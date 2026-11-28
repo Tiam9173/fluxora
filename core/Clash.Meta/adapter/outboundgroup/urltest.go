@@ -119,12 +119,16 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 		fast := proxies[0]
 		minDelay := fast.LastDelayForTestUrl(u.testUrl)
 		fastNotExist := true
+		if u.fastNode != nil {
+			for _, proxy := range proxies {
+				if proxy.Name() == u.fastNode.Name() {
+					fastNotExist = false
+					break
+				}
+			}
+		}
 
 		for _, proxy := range proxies[1:] {
-			if u.fastNode != nil && proxy.Name() == u.fastNode.Name() {
-				fastNotExist = false
-			}
-
 			if !proxy.AliveForTestUrl(u.testUrl) {
 				continue
 			}
@@ -141,7 +145,7 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 			return keep, nil
 		}
 		// tolerance
-		if u.fastNode == nil || fastNotExist || !u.fastNode.AliveForTestUrl(u.testUrl) || u.fastNode.LastDelayForTestUrl(u.testUrl) > fast.LastDelayForTestUrl(u.testUrl)+u.tolerance {
+		if u.fastNode == nil || fastNotExist || !u.fastNode.AliveForTestUrl(u.testUrl) || uint32(u.fastNode.LastDelayForTestUrl(u.testUrl)) > uint32(fast.LastDelayForTestUrl(u.testUrl))+uint32(u.tolerance) {
 			u.fastNode = fast
 		}
 		return u.fastNode, nil
