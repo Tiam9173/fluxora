@@ -63,6 +63,15 @@ func (s *Single[T]) Reset() {
 	s.mux.Unlock()
 }
 
+// ForgetAfter clears an old cached result when it matches stale.
+func (s *Single[T]) ForgetAfter(age time.Duration, stale func(T) bool) {
+	s.mux.Lock()
+	defer s.mux.Unlock()
+	if s.result != nil && time.Since(s.result.Time) >= age && stale(s.result.Val) {
+		s.result = nil
+	}
+}
+
 func NewSingle[T any](wait time.Duration) *Single[T] {
 	return &Single[T]{wait: wait}
 }
