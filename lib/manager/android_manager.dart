@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluxora/plugins/app.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +22,20 @@ class _AndroidContainerState extends ConsumerState<AndroidManager> {
       prev,
       next,
     ) {
-      app.updateExcludeFromRecents(next);
+      unawaited(
+        app
+            .updateExcludeFromRecents(next)
+            .then<void>(
+              (applied) {
+                if (applied != true) {
+                  debugPrint('Could not apply recent-task visibility: $next');
+                }
+              },
+              onError: (Object error, StackTrace stackTrace) {
+                debugPrint('Could not apply recent-task visibility: $error');
+              },
+            ),
+      );
     }, fireImmediately: true);
   }
 

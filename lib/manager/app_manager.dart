@@ -279,8 +279,10 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       mediaUnlockState.tryStartCheck();
     }
     if (state == AppLifecycleState.resumed && system.isAndroid) {
-      final hidden = ref.read(appSettingProvider.select((s) => s.hidden));
-      app.updateExcludeFromRecents(hidden);
+      // AppPlugin reapplies the persisted task flag from its native activity
+      // resume callback. AndroidManager already syncs user changes; sending a
+      // second unawaited channel call here only races that request and can
+      // surface a platform error as an unhandled async exception.
       SystemChrome.setSystemUIOverlayStyle(
         globalState.appState.systemUiOverlayStyle,
       );
