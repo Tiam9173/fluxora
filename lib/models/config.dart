@@ -441,6 +441,7 @@ extension ProxiesStyleIconExtension on ProxiesStyle {
     iconStyle: iconStyle == ProxiesIconStyle.none
         ? ProxiesIconStyle.standard
         : iconStyle,
+    hasCustomizedStyle: true,
     iconMap: setGroupIcon(iconMap, group, url),
   );
 }

@@ -118,6 +118,7 @@ void main() {
     );
 
     expect(style.iconStyle, ProxiesIconStyle.standard);
+    expect(style.hasCustomizedStyle, isTrue);
     expect(style.iconMap[r'^Japan$'], 'https://icons.example/japan.svg');
   });
 }
