@@ -84,8 +84,8 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
               alpha: _shader != null
                   ? (dark ? .30 : .38) - .22 * widget.clarity
                   : (dark
-                        ? .76 - .12 * widget.clarity
-                        : .79 - .20 * widget.clarity),
+                        ? .58 - .12 * widget.clarity
+                        : .68 - .12 * widget.clarity),
             ),
           ),
           child: widget.child,
@@ -184,7 +184,7 @@ class _RenderLensFilter extends RenderBackdropFilter {
   void _updateFilter() {
     final effect = shader;
     if (effect == null || size.isEmpty) {
-      final sigma = .8 + 1.6 * (1 - clarity) + .7 * strength;
+      final sigma = 6 + 10 * (1 - clarity) + strength;
       filter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
       return;
     }
@@ -222,47 +222,21 @@ class _GlassRim extends CustomPainter {
       shape,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
+        ..strokeWidth = .85
         ..shader = ui.Gradient.radial(
           focus,
-          size.longestSide * (.82 + .12 * pressure),
+          size.longestSide * (.82 + .08 * pressure),
           [
             Colors.white.withValues(
-              alpha: (dark ? .14 : .56) + .06 * strength + .08 * pressure,
+              alpha: (dark ? .075 : .50) + .04 * strength + .04 * pressure,
             ),
             (dark ? Colors.white : const Color(0xFF7585A7)).withValues(
-              alpha: dark ? .045 : .12,
+              alpha: dark ? .025 : .10,
             ),
+            const Color(0xFF94A9E8).withValues(alpha: dark ? .06 : .12),
           ],
+          const [0, .58, 1],
         ),
-    );
-    final insetShape = RRect.fromRectAndRadius(
-      bounds.deflate(1.5),
-      Radius.circular((radius - 1.5).clamp(0, double.infinity)),
-    );
-    canvas.drawRRect(
-      insetShape,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .7
-        ..shader = ui.Gradient.linear(
-          Offset.zero,
-          Offset(size.width, size.height),
-          [
-            Colors.white.withValues(alpha: (dark ? .12 : .48) + .08 * pressure),
-            Colors.white.withValues(alpha: dark ? .02 : .035),
-            const Color(0xFF94A9E8).withValues(alpha: dark ? .07 : .12),
-          ],
-          const [0, .5, 1],
-        ),
-    );
-    canvas.drawRRect(
-      shape,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .55
-        ..color = (dark ? const Color(0xFF8195D8) : const Color(0xFF8291AC))
-            .withValues(alpha: dark ? .07 : .10),
     );
   }
 
