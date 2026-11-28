@@ -74,6 +74,11 @@ class _Core extends Fake implements ClashHandlerInterface {
   @override
   Future<String> validateConfig(String config, {String? ageSecretKey}) async {
     final raw = loadYaml(config);
+    final seenNames = <String>{'DIRECT', 'REJECT'};
+    for (final item in [...?raw['proxies'], ...?raw['proxy-groups']]) {
+      final name = item['name'] as String;
+      if (!seenNames.add(name)) return 'proxy $name is the duplicate name';
+    }
     final names = {
       for (final item in [...?raw['proxies'], ...?raw['proxy-groups']])
         item['name'],
@@ -366,6 +371,35 @@ proxy-groups:
           throwsA('missing Unknown'),
         );
         expect(await file.readAsString(), accepted);
+      });
+    },
+  );
+
+  testWidgets(
+    'string saves normalize duplicate subscription nodes before core validation',
+    (tester) async {
+      await tester.runAsync(() async {
+        final profile = profiles.first;
+        const duplicateConfig = '''
+proxies:
+  - {name: Shared node, type: ss, server: one.example, port: 443, cipher: aes-128-gcm, password: fixture}
+  - {name: Shared node, type: ss, server: two.example, port: 443, cipher: aes-128-gcm, password: fixture}
+proxy-groups:
+  - {name: Select, type: select, proxies: [Shared node]}
+rules: ['MATCH,Select']
+''';
+
+        await profile.saveFileWithString(duplicateConfig);
+
+        final saved = loadYaml(await (await profile.getFile()).readAsString());
+        expect((saved['proxies'] as List).map((proxy) => proxy['name']), [
+          'Shared node',
+          'Shared node (2)',
+        ]);
+        expect((saved['proxy-groups'] as List).single['proxies'], [
+          'Shared node',
+          'Shared node (2)',
+        ]);
       });
     },
   );
