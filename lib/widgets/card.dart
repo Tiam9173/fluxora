@@ -223,6 +223,11 @@ class CommonCard extends StatelessWidget {
     }
 
     final isInteractive = onPressed != null || onLongPress != null;
+    // Liquid glass should be visible on the app's main cards, while dense filled
+    // rows (such as every proxy node) stay inexpensive. Selected filled cards
+    // still get the lens so the active choice has a clear material state.
+    final useLiquidLens =
+        material.liquid && (type != CommonCardType.filled || isSelected);
     Widget card = OutlinedButton(
       onLongPress: onLongPress,
       clipBehavior: Clip.antiAlias,
@@ -254,6 +259,8 @@ class CommonCard extends StatelessWidget {
             material.liquid)) {
       card = GlassSurface(
         radius: actualRadius,
+        blur: useLiquidLens,
+        readable: useLiquidLens,
         border: type == CommonCardType.filled && !isSelected,
         child: card,
       );

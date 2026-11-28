@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'card.dart';
 import 'common.dart';
 import 'icon_library.dart';
+import 'notification_switch_card.dart';
 
 bool _stackGroupActions(BuildContext context) =>
     MediaQuery.sizeOf(context).width < 360 ||
@@ -392,6 +393,10 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList> {
                           onToggle: () => _handleToggle(group.name),
                           cardType: widget.cardType,
                           columns: widget.columns,
+                          onLongPress: () => showNotificationSwitchCard(
+                            context,
+                            initialGroupName: group.name,
+                          ),
                           onScrollToSelected: () =>
                               _scrollToSelected(group.name),
                         );
@@ -456,6 +461,7 @@ class _GroupHeader extends ConsumerWidget {
   final VoidCallback onToggle;
   final ProxyCardType cardType;
   final int columns;
+  final VoidCallback? onLongPress;
   final VoidCallback? onScrollToSelected;
 
   const _GroupHeader({
@@ -465,6 +471,7 @@ class _GroupHeader extends ConsumerWidget {
     required this.onToggle,
     required this.cardType,
     required this.columns,
+    this.onLongPress,
     this.onScrollToSelected,
   });
 
@@ -478,78 +485,88 @@ class _GroupHeader extends ConsumerWidget {
         .watch(getSelectedProxyNameProvider(group.name))
         .getSafeValue('');
 
-    return FluxoraCard(
-      filled: true,
-      onTap: onToggle,
-      // Zero padding keeps the explicit 16/12 inset below, so the list's fixed
-      // item extent is unchanged.
-      padding: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                _buildIcon(context, iconStyle, icon),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      EmojiText(
-                        group.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      EmojiText(
-                        '${group.type.name}${selectedProxyName.isEmpty ? '' : ' · $selectedProxyName'}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.labelMedium?.toLight,
-                      ),
-                    ],
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: FluxoraCard(
+        filled: true,
+        onTap: onToggle,
+        // Zero padding keeps the explicit 16/12 inset below, so the list's fixed
+        // item extent is unchanged.
+        padding: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  _buildIcon(context, ref, iconStyle, icon),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        EmojiText(
+                          group.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        EmojiText(
+                          '${group.type.name}${selectedProxyName.isEmpty ? '' : ' · $selectedProxyName'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.labelMedium?.toLight,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (group.type.isComputedSelected)
-                  GroupSelectionControl(group: group),
-                if (isExpand && !_stackGroupActions(context))
-                  ..._buildActions(context),
-                IconButton.filledTonal(
-                  key: ValueKey('toggle-group-${group.name}'),
-                  visualDensity: VisualDensity.compact,
-                  icon: CommonExpandIcon(expand: isExpand),
-                  onPressed: onToggle,
-                  style: ButtonStyle(
-                    backgroundColor: WidgetStateProperty.resolveWith((states) {
-                      if (states.contains(WidgetState.focused)) {
-                        return context.colorScheme.primary.withValues(
-                          alpha: 0.2,
-                        );
-                      }
-                      return null;
-                    }),
+                  if (group.type.isComputedSelected)
+                    GroupSelectionControl(group: group),
+                  if (isExpand && !_stackGroupActions(context))
+                    ..._buildActions(context, ref),
+                  IconButton.filledTonal(
+                    key: ValueKey('toggle-group-${group.name}'),
+                    visualDensity: VisualDensity.compact,
+                    icon: CommonExpandIcon(expand: isExpand),
+                    onPressed: onToggle,
+                    style: ButtonStyle(
+                      backgroundColor: WidgetStateProperty.resolveWith((
+                        states,
+                      ) {
+                        if (states.contains(WidgetState.focused)) {
+                          return context.colorScheme.primary.withValues(
+                            alpha: 0.2,
+                          );
+                        }
+                        return null;
+                      }),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            if (isExpand && _stackGroupActions(context))
-              SizedBox(
-                height: 48,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: _buildActions(context),
-                ),
+                ],
               ),
-          ],
+              if (isExpand && _stackGroupActions(context))
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: _buildActions(context, ref),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  List<Widget> _buildActions(BuildContext context) => [
+  List<Widget> _buildActions(BuildContext context, WidgetRef ref) => [
+    IconButton(
+      icon: const Icon(Icons.photo_library_outlined),
+      onPressed: () => _chooseGroupIcon(context, ref),
+      tooltip: _groupIconTooltip(context),
+    ),
     IconButton(
       icon: const Icon(Icons.adjust),
       onPressed: onScrollToSelected,
@@ -572,26 +589,42 @@ class _GroupHeader extends ConsumerWidget {
     ),
   ];
 
+  String _groupIconTooltip(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'zh'
+      ? '更换分组图标'
+      : 'Change group icon';
+
+  Future<void> _chooseGroupIcon(BuildContext context, WidgetRef ref) async {
+    final selectedIcon = await showProxyIconLibrary(
+      context,
+      groupName: group.name,
+      selected: ref.read(proxyIconProvider(group.name)),
+    );
+    if (selectedIcon == null || !context.mounted) return;
+    ref
+        .read(proxiesStyleSettingProvider.notifier)
+        .updateState((state) => state.withGroupIcon(group.name, selectedIcon));
+  }
+
   Widget _buildIcon(
     BuildContext context,
+    WidgetRef ref,
     ProxiesIconStyle style,
     String icon,
   ) {
-    if (style == ProxiesIconStyle.none) return const SizedBox();
+    final hasCustomIcon = icon.isNotEmpty;
+    if (style == ProxiesIconStyle.none && !hasCustomIcon) {
+      return const SizedBox();
+    }
     const iconSize = 40.0;
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     return Padding(
       padding: const EdgeInsets.only(right: 16),
       child: Tooltip(
-        message: chinese ? '更换分组图标' : 'Change group icon',
+        message: _groupIconTooltip(context),
         child: InkWell(
           key: ValueKey('change-group-icon-${group.name}'),
           borderRadius: BorderRadius.circular(FluxoraRadius.md),
-          onTap: () => showProxyIconLibrary(
-            context,
-            groupName: group.name,
-            selected: icon,
-          ),
+          onTap: () => _chooseGroupIcon(context, ref),
           child: Container(
             width: iconSize,
             height: iconSize,

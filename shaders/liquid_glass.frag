@@ -52,9 +52,20 @@ void main() {
   vec2 pixel = pixelsPerUnit / u_size;
   vec2 refracted = uv + normal * rim * u_strength * 12.0 * pixel;
 
-  // Keep the face sharp; refract only at its rim so text under a panel never
-  // appears doubled.
-  vec4 color = sampleBackdrop(refracted);
+  // A small nine-tap blur keeps text beneath the translucent face from reading
+  // twice while retaining enough detail for the material to feel clear.
+  float blurRadius = (3.0 + 5.0 * (1.0 - u_clarity)) * pixel.x;
+  vec2 blurX = vec2(blurRadius, 0.0);
+  vec2 blurY = vec2(0.0, blurRadius * u_size.x / u_size.y);
+  vec4 color = sampleBackdrop(refracted) * 0.36;
+  color += sampleBackdrop(refracted + blurX) * 0.08;
+  color += sampleBackdrop(refracted - blurX) * 0.08;
+  color += sampleBackdrop(refracted + blurY) * 0.08;
+  color += sampleBackdrop(refracted - blurY) * 0.08;
+  color += sampleBackdrop(refracted + blurX + blurY) * 0.08;
+  color += sampleBackdrop(refracted + blurX - blurY) * 0.08;
+  color += sampleBackdrop(refracted - blurX + blurY) * 0.08;
+  color += sampleBackdrop(refracted - blurX - blurY) * 0.08;
   vec3 rgb = mix(color.rgb / max(color.a, 0.0001), u_tint, 0.18 - 0.12 * u_clarity);
   float coverageMask = smoothstep(0.82, 0.99, coverage);
   float edgeShade = 1.0 - smoothstep(0.0, 1.25, inset);

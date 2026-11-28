@@ -28,6 +28,7 @@ import 'package:fluxora/views/logs.dart';
 import 'package:fluxora/views/connection/requests.dart';
 import 'package:fluxora/views/proxies/notification_switch_card.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import 'package:fluxora/widgets/liquid_backdrop.dart';
 
 import '../support/recording_app_controller.dart';
 import '../theme/hybrid_glass_test.dart' show glassTestTheme;
@@ -209,22 +210,58 @@ void main() {
   }
 
   for (final entry in pages.entries) {
-    for (final brightness in Brightness.values) {
-      for (final size in [const Size(1200, 800), const Size(360, 780)]) {
-        testWidgets('${entry.key} $brightness at $size', (tester) async {
-          await pump(tester, entry.value(), brightness: brightness, size: size);
-          expect(tester.takeException(), isNull);
-          expectOnlyPreviewBlur();
-          if (const bool.fromEnvironment('GLASS_CAPTURE') &&
-              size.width == 1200) {
-            await _capture(tester, '${entry.key}-${brightness.name}');
-          }
-          await tester.pumpWidget(const SizedBox());
-          await tester.pump();
-        });
+    for (final style in [
+      FluxoraSurfaceStyle.hybrid,
+      FluxoraSurfaceStyle.liquid,
+    ]) {
+      for (final brightness in Brightness.values) {
+        for (final size in [const Size(1200, 800), const Size(360, 780)]) {
+          testWidgets('${entry.key} $style $brightness at $size', (
+            tester,
+          ) async {
+            await pump(
+              tester,
+              entry.value(),
+              brightness: brightness,
+              style: style,
+              size: size,
+            );
+            expect(tester.takeException(), isNull);
+            expectOnlyPreviewBlur();
+            if (const bool.fromEnvironment('GLASS_CAPTURE') &&
+                size.width == 1200) {
+              await _capture(
+                tester,
+                '${entry.key}-${style.name}-${brightness.name}',
+              );
+            }
+            if (const bool.fromEnvironment('GLASS_CAPTURE') &&
+                size.width == 360) {
+              await _capture(
+                tester,
+                'mobile-${entry.key}-${style.name}-${brightness.name}',
+              );
+            }
+            await tester.pumpWidget(const SizedBox());
+            await tester.pump();
+          });
+        }
       }
     }
   }
+
+  testWidgets('liquid theme lenses the dashboard connection card', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      pages['connection']!(),
+      style: FluxoraSurfaceStyle.liquid,
+      size: const Size(360, 780),
+    );
+    expect(find.byType(LiquidBackdrop), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'theme material selection uses existing config persistence model',

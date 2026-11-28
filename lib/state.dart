@@ -833,6 +833,7 @@ class GlobalState {
     final clashConfig = await patchRawConfig(
       patchConfig: pathConfig,
       policyAliases: aliases,
+      rethrowScriptErrors: true,
     );
     await _writeRunningConfig(clashConfig);
     final aggregate = config.aggregateForProfile(sourceProfileId);
@@ -864,6 +865,7 @@ class GlobalState {
     required ClashConfig patchConfig,
     Profile? profile,
     ChainPolicyAliases? policyAliases,
+    bool rethrowScriptErrors = false,
   }) async {
     final selectedId = profile?.id ?? this.config.currentProfileId;
     final aggregate = this.config.aggregateForProfile(selectedId);
@@ -888,7 +890,11 @@ class GlobalState {
         scriptConfigured;
     var rawConfig = postMergeScript
         ? configMap
-        : await handleEvaluate(configMap, profile: targetProfile);
+        : await handleEvaluate(
+            configMap,
+            profile: targetProfile,
+            rethrowScriptErrors: rethrowScriptErrors,
+          );
     var aggregateProxies = const <String, Map<String, dynamic>>{};
     if (postMergeScript) {
       // Merge first so the script sees every aggregate node and can generate
@@ -908,7 +914,11 @@ class GlobalState {
         'groups=${beforeGroups is List ? beforeGroups.length : 0}, '
         'rules=${beforeRules is List ? beforeRules.length : 0}',
       );
-      rawConfig = await handleEvaluate(rawConfig, profile: targetProfile);
+      rawConfig = await handleEvaluate(
+        rawConfig,
+        profile: targetProfile,
+        rethrowScriptErrors: rethrowScriptErrors,
+      );
       final afterProxies = rawConfig['proxies'];
       final afterGroups = rawConfig['proxy-groups'];
       final afterRules = rawConfig['rules'];
@@ -916,6 +926,14 @@ class GlobalState {
         'aggregate script output: nodes=${afterProxies is List ? afterProxies.length : 0}, '
         'groups=${afterGroups is List ? afterGroups.length : 0}, '
         'rules=${afterRules is List ? afterRules.length : 0}',
+      );
+    }
+    final normalizedNames = normalizeDuplicateProxyNamesInConfig(rawConfig);
+    rawConfig = normalizedNames.config;
+    if (normalizedNames.renamedCount > 0) {
+      commonPrint.log(
+        '[Config] assigned unique names to '
+        '${normalizedNames.renamedCount} duplicate proxy nodes',
       );
     }
     final originalProxyGroups = rawConfig['proxy-groups'];
@@ -2052,6 +2070,7 @@ class GlobalState {
     Profile? profile,
     Script? script,
     bool applyProviderNodeOverrides = true,
+    bool rethrowScriptErrors = false,
   }) async {
     final currentScript =
         script ?? globalState.config.scriptProps.currentScript;
@@ -2093,6 +2112,7 @@ class GlobalState {
         globalState.showNotifier(
           '${appLocalizations.profileParseErrorDesc}: $e',
         );
+        if (rethrowScriptErrors) rethrow;
         return config;
       }
     });
@@ -2172,11 +2192,14 @@ final globalState = GlobalState();
 
 class DetectionState {
   static DetectionState? _instance;
+  static const _ipPrivacyKey = 'network_detection_hide_ip';
   bool? _preIsStart;
   int _requestId = 0;
+  int _ipPrivacyRevision = 0;
   CancelToken? _cancelToken;
   bool _isIpMasked = false;
   IpInfo? _rawIpInfo;
+  Future<void> _ipPrivacySave = Future<void>.value();
 
   final state = ValueNotifier<NetworkDetectionState>(
     const NetworkDetectionState(
@@ -2186,7 +2209,19 @@ class DetectionState {
     ),
   );
 
-  DetectionState._internal();
+  DetectionState._internal() {
+    unawaited(_restoreIpPrivacy());
+  }
+
+  Future<void> _restoreIpPrivacy() async {
+    final revision = _ipPrivacyRevision;
+    final prefs = await preferences.sharedPreferencesCompleter.future;
+    if (revision != _ipPrivacyRevision) return;
+    _isIpMasked = prefs?.getBool(_ipPrivacyKey) ?? false;
+    if (_rawIpInfo != null) {
+      state.value = state.value.copyWith(ipInfo: _maskIpInfo(_rawIpInfo));
+    }
+  }
 
   factory DetectionState() {
     _instance ??= DetectionState._internal();
@@ -2203,6 +2238,14 @@ class DetectionState {
 
   void toggleIpPrivacy() {
     _isIpMasked = !_isIpMasked;
+    final revision = ++_ipPrivacyRevision;
+    final masked = _isIpMasked;
+    _ipPrivacySave = _ipPrivacySave.then((_) async {
+      final prefs = await preferences.sharedPreferencesCompleter.future;
+      if (revision == _ipPrivacyRevision) {
+        await prefs?.setBool(_ipPrivacyKey, masked);
+      }
+    });
     if (_rawIpInfo != null) {
       state.value = state.value.copyWith(ipInfo: _maskIpInfo(_rawIpInfo));
     }
@@ -2210,7 +2253,6 @@ class DetectionState {
 
   void manualRefresh() {
     _rawIpInfo = null;
-    _isIpMasked = false;
     state.value = state.value.copyWith(
       isLoading: true,
       ipInfo: null,
@@ -2231,7 +2273,6 @@ class DetectionState {
 
   Future<void> switchToDomesticIp() async {
     _rawIpInfo = null;
-    _isIpMasked = false;
 
     _cancelPreviousRequest();
     _cancelToken = CancelToken();

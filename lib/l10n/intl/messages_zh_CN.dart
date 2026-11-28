@@ -1735,6 +1735,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage("托盘点击行为"),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("托盘增强"),
     "quickSwitch": MessageLookupByLibrary.simpleMessage("快速切换"),
+    "switchCard": MessageLookupByLibrary.simpleMessage("切换卡片"),
     "trayEnhancementDesc": MessageLookupByLibrary.simpleMessage(
       "在系统托盘区菜单中控制代理组",
     ),

@@ -293,6 +293,7 @@ Widget _previewContent(
   final value = switch (type) {
     DashboardWidget.trafficUsage => '128.6 GB',
     DashboardWidget.intranetIp => narrow ? '192.168' : '192.168.1.8',
+    DashboardWidget.profileConfig => chinese ? '默认配置' : 'Default profile',
     DashboardWidget.memoryInfo => '128 MB',
     DashboardWidget.connectionsCount => '24',
     DashboardWidget.providersInfo => chinese ? '3 个订阅' : '3 sources',
@@ -301,6 +302,7 @@ Widget _previewContent(
   final label = switch (type) {
     DashboardWidget.trafficUsage => chinese ? '流量' : 'Traffic',
     DashboardWidget.intranetIp => chinese ? '内网 IP' : 'LAN IP',
+    DashboardWidget.profileConfig => chinese ? '当前配置' : 'Current profile',
     DashboardWidget.memoryInfo => chinese ? '内存' : 'Memory',
     DashboardWidget.connectionsCount => chinese ? '连接数' : 'Connections',
     DashboardWidget.providersInfo => chinese ? '订阅' : 'Providers',

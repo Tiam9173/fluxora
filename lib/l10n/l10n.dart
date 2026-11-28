@@ -622,6 +622,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Switch card`
+  String get switchCard {
+    return Intl.message(
+      'Switch card',
+      name: 'switchCard',
+      desc: 'Open the compact proxy switcher from the system tray',
+      args: [],
+    );
+  }
+
   /// `Tray Click Behavior`
   String get trayClickBehavior {
     return Intl.message(

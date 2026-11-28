@@ -2403,6 +2403,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("Tray Enhancement"),
     "quickSwitch": MessageLookupByLibrary.simpleMessage("Quick switch"),
+    "switchCard": MessageLookupByLibrary.simpleMessage("Switch card"),
     "trayEnhancementDesc": MessageLookupByLibrary.simpleMessage(
       "Control proxy groups in system tray menu",
     ),

@@ -128,7 +128,8 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
         ? (_received / _total).clamp(0.0, 1.0).toDouble()
         : null;
     return CommonDialog(
-      title: widget.tag,
+      title: appLocalizations.discoverNewVersion,
+      maxWidth: 480,
       actions: [
         TextButton(
           onPressed: _cancelOrClose,
@@ -141,20 +142,72 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
         ),
       ],
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 310),
+        constraints: const BoxConstraints(maxHeight: 400),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(FluxoraRadius.full),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    widget.tag,
+                    style: context.textTheme.labelLarge?.copyWith(
+                      color: context.colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (widget.notes.isNotEmpty) const SizedBox(height: 12),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
                 children: [
                   for (final note in widget.notes)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text('• $note'),
-                    ),
+                    if (note.startsWith('## '))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 4),
+                        child: Text(
+                          note.substring(3),
+                          style: context.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      )
+                    else if (note.startsWith('• '))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2, right: 8),
+                              child: Icon(
+                                Icons.circle,
+                                size: 6,
+                                color: context.colorScheme.primary,
+                              ),
+                            ),
+                            Expanded(child: Text(note.substring(2))),
+                          ],
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(note),
+                      ),
                 ],
               ),
             ),

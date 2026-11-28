@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:fluxora/common/icon_collection.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/models/config.dart';
 
 void main() {
   const manifest = '''
@@ -107,5 +109,15 @@ void main() {
       '(?i)Japan': 'broad.svg',
       'literal': 'other.svg',
     });
+  });
+
+  test('selecting a group icon enables its visible style', () {
+    final style = const ProxiesStyle().withGroupIcon(
+      'Japan',
+      'https://icons.example/japan.svg',
+    );
+
+    expect(style.iconStyle, ProxiesIconStyle.standard);
+    expect(style.iconMap[r'^Japan$'], 'https://icons.example/japan.svg');
   });
 }

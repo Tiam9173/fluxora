@@ -49,6 +49,7 @@ void main() {
     String? sourceProfileId,
     List<Group>? candidateGroups,
     List<Group>? runtimeGroups,
+    String? initialGroupName,
     String title = '默认前置跳板',
     String? selectedName,
     Size size = const Size(390, 844),
@@ -145,7 +146,9 @@ void main() {
                           onSelect: (value) => selected = value,
                         );
                       } else {
-                        globalState.showCommonDialog(child: const SwitchCard());
+                        globalState.showCommonDialog(
+                          child: SwitchCard(initialGroupName: initialGroupName),
+                        );
                       }
                     },
                     child: const Text('选择'),
@@ -208,6 +211,32 @@ void main() {
           .first,
     );
     expect(row.onTap, isNotNull);
+  });
+
+  testWidgets('switch card opens on the requested policy group', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      picking: false,
+      initialGroupName: '备用组',
+      runtimeGroups: const [
+        Group(
+          name: '自动测速组',
+          type: GroupType.URLTest,
+          all: [Proxy(name: 'Tokyo node', type: 'vless')],
+        ),
+        Group(
+          name: '备用组',
+          type: GroupType.Selector,
+          all: [Proxy(name: 'Singapore node', type: 'trojan')],
+        ),
+      ],
+    );
+
+    expect(find.text('Singapore node'), findsOneWidget);
+    expect(find.text('Tokyo node'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

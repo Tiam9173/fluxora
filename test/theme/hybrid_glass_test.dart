@@ -22,7 +22,7 @@ ThemeData glassTestTheme(Brightness brightness, FluxoraSurfaceStyle style) =>
         fontFamily: 'HarmonyOS_Sans',
         colorScheme: fluxoraSchemeFromSeed(
           brightness: brightness,
-          seed: FluxoraColors.fluxCyan,
+          seed: FluxoraColors.brandSeed,
           variant: DynamicSchemeVariant.tonalSpot,
         ),
       ),

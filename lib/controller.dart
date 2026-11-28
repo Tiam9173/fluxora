@@ -2241,23 +2241,6 @@ class AppController {
       final tagName = data['tag_name'];
       final body = data['body'];
       final submits = utils.parseReleaseBody(body);
-      final textTheme = context.textTheme;
-      final res = await globalState.showMessage(
-        title: appLocalizations.discoverNewVersion,
-        message: TextSpan(
-          text: '$tagName \n',
-          style: textTheme.headlineSmall,
-          children: [
-            TextSpan(text: '\n', style: textTheme.bodyMedium),
-            for (final submit in submits)
-              TextSpan(text: '- $submit \n', style: textTheme.bodyMedium),
-          ],
-        ),
-        confirmText: appLocalizations.goDownload,
-      );
-      if (res != true) {
-        return;
-      }
       const String assetSuffix = String.fromEnvironment('APP_ASSET_SUFFIX');
       final linuxArchitecture = switch (Abi.current()) {
         Abi.linuxX64 => 'amd64',
@@ -2267,6 +2250,7 @@ class AppController {
       final linuxOsRelease = system.isLinux
           ? await File('/etc/os-release').readAsString().catchError((_) => '')
           : '';
+      if (!context.mounted) return;
       final installSuffix = system.isAndroid
           ? (Abi.current() == Abi.androidArm64
                 ? 'android-arm64-v8a.apk'
@@ -2283,6 +2267,26 @@ class AppController {
           ? resolveLinuxUpdateAssetSuffix(linuxOsRelease, linuxArchitecture)
           : null;
       if (installSuffix == null || appPath.isPortable) {
+        final textTheme = context.textTheme;
+        final confirmed = await globalState.showMessage(
+          title: appLocalizations.discoverNewVersion,
+          message: TextSpan(
+            text: '$tagName\n',
+            style: textTheme.headlineSmall,
+            children: [
+              for (final submit in submits)
+                TextSpan(
+                  text:
+                      '\n${submit.startsWith('## ') ? submit.substring(3) : submit}',
+                  style: submit.startsWith('## ')
+                      ? textTheme.titleSmall
+                      : textTheme.bodyMedium,
+                ),
+            ],
+          ),
+          confirmText: appLocalizations.goDownload,
+        );
+        if (confirmed != true) return;
         globalState.openUrl('https://github.com/$repository/releases/latest');
         return;
       }

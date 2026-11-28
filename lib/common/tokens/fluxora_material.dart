@@ -58,6 +58,10 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
                 ? 1
                 : floating
                 ? .98 - .04 * strength
+                : liquid
+                ? scheme.brightness == Brightness.dark
+                      ? .78 - .06 * strength
+                      : .88 - .06 * strength
                 : scheme.brightness == Brightness.dark
                 ? .92 - .14 * strength
                 : .97 - .08 * strength,

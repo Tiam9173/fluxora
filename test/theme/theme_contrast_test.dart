@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/common/tokens/fluxora_colors.dart';
+import 'package:fluxora/common/tokens/fluxora_material.dart';
 
 /// Phase 05.2 — WCAG 2.2 AA contrast over the **mapped** scheme.
 ///
@@ -17,7 +18,9 @@ import 'package:fluxora/common/tokens/fluxora_colors.dart';
 /// Ratios are printed for the record; the assertions are the contract.
 double _channel(double v) {
   final c = v / 255.0;
-  return c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  return c <= 0.03928
+      ? c / 12.92
+      : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
 }
 
 double luminance(Color c) =>
@@ -50,10 +53,43 @@ String hex(Color c) =>
 void main() {
   final rows = <String>[];
 
+  test('Fluxora uses violet while Obsidian keeps its dedicated seed', () {
+    expect(FluxoraColors.brandSeed, FluxoraColors.flowViolet);
+    for (final brightness in Brightness.values) {
+      final fluxora = fluxoraSchemeFromSeed(
+        brightness: brightness,
+        seed: FluxoraColors.brandSeed,
+        variant: DynamicSchemeVariant.tonalSpot,
+      );
+      final fluxoraOriginal = ColorScheme.fromSeed(
+        seedColor: FluxoraColors.flowViolet,
+        brightness: brightness,
+        dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
+      );
+      expect(fluxora.primary, fluxoraOriginal.primary);
+      expect(fluxora.secondary, fluxoraOriginal.secondary);
+
+      final obsidian = fluxoraSchemeFromSeed(
+        brightness: brightness,
+        seed: FluxoraColors.brandSeed,
+        variant: DynamicSchemeVariant.tonalSpot,
+        visualStyle: FluxoraVisualStyle.obsidian,
+      );
+      final obsidianOriginal = ColorScheme.fromSeed(
+        seedColor: const Color(0xFF526AE6),
+        brightness: brightness,
+        dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
+      );
+      expect(obsidian.primary, obsidianOriginal.primary);
+      expect(obsidian.secondary, obsidianOriginal.secondary);
+    }
+    expect(FluxoraColors.dark.success, const Color(0xFF5CDBA0));
+  });
+
   for (final brightness in Brightness.values) {
     final scheme = fluxoraSchemeFromSeed(
       brightness: brightness,
-      seed: FluxoraColors.fluxCyan,
+      seed: FluxoraColors.brandSeed,
       variant: DynamicSchemeVariant.tonalSpot,
     );
     final fluxora = FluxoraColorSet.of(brightness);
@@ -130,7 +166,10 @@ void main() {
 
     // A field edge is a *necessary* boundary: 3:1 after compositing. Computed at
     // registration time so the printed table contains it.
-    final borderComposite = alphaOver(fluxoraFieldBorder(scheme), scheme.surface);
+    final borderComposite = alphaOver(
+      fluxoraFieldBorder(scheme),
+      scheme.surface,
+    );
     final borderRatio = contrast(borderComposite, scheme.surface);
     rows.add(
       '${brightness.name.padRight(5)} ${'field border (composited)'.padRight(34)} '

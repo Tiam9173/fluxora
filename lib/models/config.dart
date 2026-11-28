@@ -56,6 +56,7 @@ const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.outboundMode,
   DashboardWidget.networkDetection,
   DashboardWidget.intranetIp,
+  DashboardWidget.profileConfig,
   DashboardWidget.trafficUsage,
   DashboardWidget.memoryInfo,
   DashboardWidget.connectionsCount,
@@ -69,6 +70,7 @@ const List<DashboardWidget> defaultAndroidDashboardWidgets = [
   DashboardWidget.trafficUsage,
   DashboardWidget.networkDetection,
   DashboardWidget.intranetIp,
+  DashboardWidget.profileConfig,
   DashboardWidget.connectionsCount,
   DashboardWidget.memoryInfo,
 ];
@@ -432,6 +434,15 @@ abstract class ProxiesStyle with _$ProxiesStyle {
 
   factory ProxiesStyle.fromJson(Map<String, Object?>? json) =>
       json == null ? defaultProxiesStyle : _$ProxiesStyleFromJson(json);
+}
+
+extension ProxiesStyleIconExtension on ProxiesStyle {
+  ProxiesStyle withGroupIcon(String group, String url) => copyWith(
+    iconStyle: iconStyle == ProxiesIconStyle.none
+        ? ProxiesIconStyle.standard
+        : iconStyle,
+    iconMap: setGroupIcon(iconMap, group, url),
+  );
 }
 
 @freezed
