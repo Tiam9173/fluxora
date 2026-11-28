@@ -53,8 +53,8 @@ String hex(Color c) =>
 void main() {
   final rows = <String>[];
 
-  test('Fluxora uses violet while Obsidian keeps its dedicated seed', () {
-    expect(FluxoraColors.brandSeed, FluxoraColors.flowViolet);
+  test('Fluxora uses indigo while Obsidian keeps its dedicated seed', () {
+    expect(FluxoraColors.brandSeed, const Color(0xFF6366F1));
     for (final brightness in Brightness.values) {
       final fluxora = fluxoraSchemeFromSeed(
         brightness: brightness,
@@ -62,7 +62,7 @@ void main() {
         variant: DynamicSchemeVariant.tonalSpot,
       );
       final fluxoraOriginal = ColorScheme.fromSeed(
-        seedColor: FluxoraColors.flowViolet,
+        seedColor: FluxoraColors.brandSeed,
         brightness: brightness,
         dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
       );

@@ -54,7 +54,7 @@ void main() {
 
   // A small nine-tap blur keeps text beneath the translucent face from reading
   // twice while retaining enough detail for the material to feel clear.
-  float blurRadius = (3.0 + 5.0 * (1.0 - u_clarity)) * pixel.x;
+  float blurRadius = (6.0 + 14.0 * (1.0 - u_clarity)) * pixel.x;
   vec2 blurX = vec2(blurRadius, 0.0);
   vec2 blurY = vec2(0.0, blurRadius * u_size.x / u_size.y);
   vec4 color = sampleBackdrop(refracted) * 0.36;
