@@ -71,3 +71,29 @@ func TestReset(t *testing.T) {
 
 	assert.Equal(t, 2, foo)
 }
+func TestForgetAfterExpiresOldMatchingResult(t *testing.T) {
+	age := time.Millisecond
+	single := NewSingle[string](time.Second)
+	var calls int
+	probe := func() (string, error) {
+		calls++
+		if calls == 1 {
+			return "unmeasured", nil
+		}
+		return "measured", nil
+	}
+
+	value, _, _ := single.Do(probe)
+	if value != "unmeasured" {
+		t.Fatalf("first value = %q, want unmeasured", value)
+	}
+	time.Sleep(age)
+	single.ForgetAfter(age, func(value string) bool {
+		return value == "unmeasured"
+	})
+
+	value, _, _ = single.Do(probe)
+	if value != "measured" {
+		t.Fatalf("value after shortened lifetime = %q, want measured", value)
+	}
+}

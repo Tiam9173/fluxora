@@ -101,6 +101,7 @@ func (u *URLTest) healthCheck() {
 }
 
 func (u *URLTest) fast(touch bool) C.Proxy {
+	u.forgetUnmeasuredPick()
 	elm, _, shared := u.fastSingle.Do(func() (C.Proxy, error) {
 		proxies := u.GetProxies(touch)
 		if u.selected != "" {
@@ -134,6 +135,10 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 				minDelay = delay
 			}
 
+		}
+		if keep := u.keepDeadFastNode(proxies, fast); keep != nil {
+			u.fastNode = keep
+			return keep, nil
 		}
 		// tolerance
 		if u.fastNode == nil || fastNotExist || !u.fastNode.AliveForTestUrl(u.testUrl) || u.fastNode.LastDelayForTestUrl(u.testUrl) > fast.LastDelayForTestUrl(u.testUrl)+u.tolerance {
