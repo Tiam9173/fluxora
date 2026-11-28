@@ -456,7 +456,7 @@ class Request {
         return {
           'tag_name': title,
           'html_url': link ?? 'https://github.com/$repository/releases',
-          'body': _releaseNotesFromHtml(content),
+          'body': releaseNotesFromHtml(content),
         };
       }
     } catch (e) {
@@ -468,7 +468,7 @@ class Request {
   /// Turns the Atom entry's HTML into the `- ` bullet lines that
   /// `utils.parseReleaseBody` reads, so the dialog shows the real notes instead
   /// of a placeholder sentence.
-  static String _releaseNotesFromHtml(String html) {
+  static String releaseNotesFromHtml(String html) {
     // GitHub escapes the release body inside <content>, so the markup arrives
     // as entities (&lt;li&gt;). Decoding has to happen *first*: stripping tags
     // before that finds no <li> at all, every bullet is lost, and the dialog
@@ -481,28 +481,38 @@ class Request {
         .replaceAll('&gt;', '>')
         .replaceAll('&quot;', '"')
         .replaceAll('&#39;', "'")
+        .replaceAll('&#x27;', "'")
+        .replaceAll('&nbsp;', ' ')
         // Last, so an escaped entity (&amp;lt;) is not decoded twice.
         .replaceAll('&amp;', '&');
 
     final decoded = decode(decode(html));
     final text = decoded
+        .replaceAll(
+          RegExp(r'<(script|style)\b[^>]*>[\s\S]*?</\1>', caseSensitive: false),
+          '',
+        )
+        .replaceAll(RegExp(r'<h[1-6]\b[^>]*>', caseSensitive: false), '\n## ')
+        .replaceAll(RegExp(r'</h[1-6]\s*>', caseSensitive: false), '\n')
         .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<li\b[^>]*>', caseSensitive: false), '\n- ')
         .replaceAll(RegExp(r'</li>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'<li[^>]*>', caseSensitive: false), '- ')
+        .replaceAll(RegExp(r'</p>|</div>', caseSensitive: false), '\n')
         .replaceAll(RegExp(r'<[^>]+>'), '');
     final lines = text
         .split('\n')
-        .map((line) => line.trim())
+        .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
         .where((line) => line.isNotEmpty)
         .toList();
 
-    // Release bodies are mostly boilerplate: community links, download tables,
-    // feedback and the licence credits. Only the changelog belongs in an update
-    // prompt, so stop at the first section that is clearly not one.
+    // Keep every release and install note. Only omit the repository's separate
+    // community, download, feedback, and credit sections.
     const stopMarkers = [
       'telegram',
       'download',
       '下载',
+      '下载链接',
+      'community',
       'feedback',
       '反馈',
       '致谢',
@@ -511,13 +521,13 @@ class Request {
       '开源协议',
       'license',
       'licence',
-      'notice',
-      'lineage',
     ];
     final notes = <String>[];
     for (final line in lines) {
-      final lower = line.toLowerCase();
-      if (stopMarkers.any(lower.contains)) break;
+      final heading = line.startsWith('## ')
+          ? line.substring(3).toLowerCase()
+          : '';
+      if (heading.isNotEmpty && stopMarkers.any(heading.contains)) break;
       notes.add(line);
     }
     return notes.join('\n');

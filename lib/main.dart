@@ -470,7 +470,10 @@ Future<void> _service(List<String> flags) async {
     if (globalState.config.appSetting.smartDelayLaunch) {
       unawaited(preferences.markPendingAutoDelayTest());
     }
-    await ClashCore.initGeo();
+    final codeForgeInit = globalState.config.scriptProps.scripts.isNotEmpty
+        ? _initCodeForge()
+        : Future<void>.value();
+    await Future.wait([ClashCore.initGeo(), codeForgeInit]);
     app.tip(appLocalizations.startVpn);
     final homeDirPath = await appPath.homeDirPath;
     final version = await system.version;
@@ -480,9 +483,6 @@ Future<void> _service(List<String> flags) async {
 
     Future(() async {
       try {
-        if (globalState.config.scriptProps.scripts.isNotEmpty) {
-          await _initCodeForge();
-        }
         final params = await globalState.getSetupParams(
           pathConfig: clashConfig,
         );

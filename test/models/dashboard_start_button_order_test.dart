@@ -49,14 +49,15 @@ void main() {
   // it there would reintroduce the same "below the fold" problem for those
   // users, so the fallback must prepend.
   test('every other default widget is still present', () {
-    expect(defaultDashboardWidgets.length, 10);
-    expect(defaultAndroidDashboardWidgets.length, 8);
+    expect(defaultDashboardWidgets.length, 11);
+    expect(defaultAndroidDashboardWidgets.length, 9);
     // Spot-check that reordering did not drop or duplicate anything.
     for (final w in const [
       DashboardWidget.networkSpeed,
       DashboardWidget.trafficUsage,
       DashboardWidget.networkDetection,
       DashboardWidget.intranetIp,
+      DashboardWidget.profileConfig,
       DashboardWidget.memoryInfo,
       DashboardWidget.connectionsCount,
     ]) {

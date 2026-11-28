@@ -4,6 +4,7 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/common.dart';
+import 'package:fluxora/views/proxies/notification_switch_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -175,11 +176,11 @@ class Tray {
         );
       }
       menuItems.add(MenuItem.separator());
-      if (trayState.trayEnhancement) {
-        final quickSwitchItems = <MenuItem>[];
-        for (final group in trayState.groups) {
-          List<MenuItem> subMenuItems = [];
+      final quickSwitchItems = <MenuItem>[];
+      for (final group in trayState.groups) {
+        final subMenuItems = <MenuItem>[];
 
+        if (trayState.trayEnhancement) {
           final isTestingThisGroup = delayTestCoordinator.isTestingGroup(
             group.name,
           );
@@ -196,51 +197,63 @@ class Tray {
           );
 
           subMenuItems.add(MenuItem.separator());
+        }
 
-          final proxies = globalState.appController.getSortProxies(
-            proxies: group.all,
-            sortType: globalState.config.proxiesStyle.sortType,
+        final proxies = globalState.appController.getSortProxies(
+          proxies: group.all,
+          sortType: globalState.config.proxiesStyle.sortType,
+          testUrl: group.testUrl,
+        );
+        for (final proxy in proxies) {
+          final delay = globalState.appController.getTrayProxyDelay(
+            proxyName: proxy.name,
             testUrl: group.testUrl,
           );
-          for (final proxy in proxies) {
-            final delay = globalState.appController.getTrayProxyDelay(
-              proxyName: proxy.name,
-              testUrl: group.testUrl,
-            );
 
-            subMenuItems.add(
-              MenuItem.checkbox(
-                key: 'proxy-item:${proxy.name}',
-                label: proxy.name,
-                sublabel: _formatProxySublabel(delay),
-                checked:
-                    group.getCurrentSelectedName(
-                      trayState.selectedMap[group.name] ?? '',
-                    ) ==
-                    proxy.name,
-                onClick: (_) {
-                  globalState.appController.selectProxy(group.name, proxy.name);
-                },
-              ),
-            );
-          }
-          quickSwitchItems.add(
-            MenuItem.submenu(
-              label: group.name,
-              submenu: Menu(items: subMenuItems),
+          subMenuItems.add(
+            MenuItem.checkbox(
+              key: 'proxy-item:${proxy.name}',
+              label: proxy.name,
+              sublabel: _formatProxySublabel(delay),
+              checked:
+                  group.getCurrentSelectedName(
+                    trayState.selectedMap[group.name] ?? '',
+                  ) ==
+                  proxy.name,
+              onClick: (_) {
+                globalState.appController.selectProxy(group.name, proxy.name);
+              },
             ),
           );
         }
-        if (quickSwitchItems.isNotEmpty) {
-          menuItems.add(
-            MenuItem.submenu(
-              label: appLocalizations.quickSwitch,
-              submenu: Menu(items: quickSwitchItems),
-            ),
+        if (subMenuItems.isNotEmpty) {
+          quickSwitchItems.add(
+            MenuItem.submenu(label: group.name, submenu: Menu(items: subMenuItems)),
           );
-          menuItems.add(MenuItem.separator());
         }
       }
+      if (quickSwitchItems.isNotEmpty) {
+        menuItems.add(
+          MenuItem.submenu(
+            label: appLocalizations.quickSwitch,
+            submenu: Menu(items: quickSwitchItems),
+          ),
+        );
+        menuItems.add(MenuItem.separator());
+      }
+      menuItems.add(
+        MenuItem(
+          label: appLocalizations.switchCard,
+          onClick: (_) async {
+            await window?.show();
+            final context = globalState.navigatorKey.currentContext;
+            if (context != null && context.mounted) {
+              showNotificationSwitchCard(context);
+            }
+          },
+        ),
+      );
+      menuItems.add(MenuItem.separator());
       if (trayState.isStart) {
         menuItems.add(
           MenuItem.checkbox(

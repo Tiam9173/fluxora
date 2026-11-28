@@ -12,6 +12,7 @@ class GlassSurface extends StatelessWidget {
     this.radius = FluxoraRadius.card,
     this.floating = false,
     this.blur = false,
+    this.allowNestedBlur = false,
     this.border = true,
     this.readable = false,
   });
@@ -20,6 +21,7 @@ class GlassSurface extends StatelessWidget {
   final double radius;
   final bool floating;
   final bool blur;
+  final bool allowNestedBlur;
   final bool border;
   final bool readable;
 
@@ -33,7 +35,7 @@ class GlassSurface extends StatelessWidget {
     final useBlur =
         (blur || (material.liquid && floating)) &&
         material.blurEnabled &&
-        !hasBlur;
+        (!hasBlur || allowNestedBlur);
     final fill = material.fill(scheme, floating: floating);
     final panel = material.blurEnabled && !useBlur;
     Widget surface = DecoratedBox(
@@ -53,7 +55,9 @@ class GlassSurface extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: panel
-              ? material.panelGradient(scheme)
+              ? material.liquid
+                    ? material.sheen(scheme)
+                    : material.panelGradient(scheme)
               : material.blurEnabled
               ? material.sheen(scheme)
               : null,
@@ -67,7 +71,11 @@ class GlassSurface extends StatelessWidget {
     );
     if (panel && (floating || material.isObsidian || material.liquid)) {
       surface = CustomPaint(
-        foregroundPainter: _PanelRim(radius, scheme.brightness),
+        foregroundPainter: _PanelRim(
+          radius,
+          scheme.brightness,
+          material.isObsidian,
+        ),
         child: surface,
       );
     }
@@ -105,9 +113,10 @@ class GlassSurface extends StatelessWidget {
 }
 
 class _PanelRim extends CustomPainter {
-  const _PanelRim(this.radius, this.brightness);
+  const _PanelRim(this.radius, this.brightness, this.isObsidian);
   final double radius;
   final Brightness brightness;
+  final bool isObsidian;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -123,9 +132,17 @@ class _PanelRim extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: dark ? .28 : .95),
+            Colors.white.withValues(
+              alpha: isObsidian
+                  ? (dark ? .28 : .95)
+                  : (dark ? .16 : .88),
+            ),
             Colors.white.withValues(alpha: dark ? .025 : .2),
-            const Color(0xFF8492DA).withValues(alpha: dark ? .17 : .18),
+            const Color(0xFF8492DA).withValues(
+              alpha: isObsidian
+                  ? (dark ? .17 : .18)
+                  : (dark ? .12 : .16),
+            ),
           ],
           stops: const [0, .46, 1],
         ).createShader(bounds),
@@ -134,7 +151,9 @@ class _PanelRim extends CustomPainter {
 
   @override
   bool shouldRepaint(_PanelRim old) =>
-      radius != old.radius || brightness != old.brightness;
+      radius != old.radius ||
+      brightness != old.brightness ||
+      isObsidian != old.isObsidian;
 }
 
 class _GlassBlurScope extends InheritedWidget {
@@ -179,12 +198,16 @@ class GlassCanvas extends StatelessWidget {
                       end: Alignment.bottomRight,
                       colors: [
                         Color.alphaBlend(
-                          scheme.tertiary.withValues(alpha: .055),
+                          scheme.tertiary.withValues(
+                            alpha: material.liquid ? .085 : .055,
+                          ),
                           scheme.surface,
                         ),
                         scheme.surface,
                         Color.alphaBlend(
-                          scheme.primary.withValues(alpha: .035),
+                          scheme.primary.withValues(
+                            alpha: material.liquid ? .06 : .035,
+                          ),
                           scheme.surface,
                         ),
                       ],
@@ -197,7 +220,7 @@ class GlassCanvas extends StatelessWidget {
             material.blurEnabled &&
                 !material.isObsidian &&
                 scheme.surface != Colors.black
-            ? _NebulaPainter(scheme)
+            ? _NebulaPainter(scheme, liquid: material.liquid)
             : null,
         child: child,
       ),
@@ -206,8 +229,9 @@ class GlassCanvas extends StatelessWidget {
 }
 
 class _NebulaPainter extends CustomPainter {
-  const _NebulaPainter(this.scheme);
+  const _NebulaPainter(this.scheme, {required this.liquid});
   final ColorScheme scheme;
+  final bool liquid;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -227,7 +251,9 @@ class _NebulaPainter extends CustomPainter {
         Paint()
           ..shader = RadialGradient(
             colors: [
-              color.withValues(alpha: dark ? .08 : .06),
+              color.withValues(
+                alpha: liquid ? (dark ? .14 : .10) : (dark ? .08 : .06),
+              ),
               color.withValues(alpha: 0),
             ],
           ).createShader(Rect.fromCircle(center: center, radius: radius)),
@@ -237,5 +263,6 @@ class _NebulaPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_NebulaPainter old) => old.scheme != scheme;
+  bool shouldRepaint(_NebulaPainter old) =>
+      old.scheme != scheme || old.liquid != liquid;
 }

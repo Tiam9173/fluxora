@@ -17,10 +17,15 @@ import 'package:fluxora/widgets/widgets.dart';
 /// then node. The data comes from exactly the same providers the proxy page
 /// reads, and the delay test is the same `delayTest` call, so a number shown
 /// here is the number shown there.
-void showNotificationSwitchCard(BuildContext context, {VoidCallback? onStart}) {
+void showNotificationSwitchCard(
+  BuildContext context, {
+  VoidCallback? onStart,
+  String? initialGroupName,
+}) {
   globalState.showCommonDialog(
     child: SwitchCard(
       onStart: onStart,
+      initialGroupName: initialGroupName,
       onOpenProfiles: () {
         globalState.navigatorKey.currentState?.pop();
         globalState.appController.toPage(PageLabel.profiles);
@@ -60,6 +65,7 @@ class SwitchCard extends ConsumerStatefulWidget {
     this.sourceProfileId,
     this.candidateGroups,
     this.selectedName,
+    this.initialGroupName,
   });
 
   /// Called once a node has been picked, so the host can dismiss itself.
@@ -86,6 +92,7 @@ class SwitchCard extends ConsumerStatefulWidget {
   final String? sourceProfileId;
   final List<Group>? candidateGroups;
   final String? selectedName;
+  final String? initialGroupName;
 
   @override
   ConsumerState<SwitchCard> createState() => _SwitchCardState();
@@ -159,6 +166,9 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
     // the group list is replaced wholesale when the subscription changes.
     final currentGroup =
         visibleGroups.where((g) => g.name == _groupName).firstOrNull ??
+        visibleGroups
+            .where((g) => g.name == widget.initialGroupName)
+            .firstOrNull ??
         visibleGroups.where((g) => g.name == initialGroup).firstOrNull ??
         (visibleGroups.isEmpty ? null : visibleGroups.first);
     final policyNames = widget.allowPolicyGroups

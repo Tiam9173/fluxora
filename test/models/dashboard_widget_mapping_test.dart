@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/models/config.dart';
 import 'package:fluxora/widgets/widgets.dart';
 
 /// Saving the dashboard layout maps each grid tile back to its enum value.
@@ -33,6 +34,22 @@ void main() {
       DashboardWidget.networkSpeed,
     );
   });
+
+  test(
+    'fresh dashboards include the active profile card on both platforms',
+    () {
+      expect(defaultDashboardWidgets, contains(DashboardWidget.profileConfig));
+      expect(
+        defaultAndroidDashboardWidgets,
+        contains(DashboardWidget.profileConfig),
+      );
+      expect(defaultDashboardWidgets, contains(DashboardWidget.intranetIp));
+      expect(
+        defaultAndroidDashboardWidgets,
+        contains(DashboardWidget.intranetIp),
+      );
+    },
+  );
 
   test('an unknown tile maps to null instead of throwing', () {
     final stranger = GridItem(

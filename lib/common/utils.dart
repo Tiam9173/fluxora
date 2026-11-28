@@ -936,19 +936,25 @@ class Utils {
 
   List<String> parseReleaseBody(String? body) {
     if (body == null) return [];
-    const pattern = r'^\s*-\s+(.+)';
-    final regex = RegExp(pattern, multiLine: true);
-    return regex
-        .allMatches(body)
-        .map((match) => match.group(1)?.trim() ?? '')
+    return body
+        .split('\n')
+        .map((line) => line.trim())
         .where(
-          (item) =>
-              item.isNotEmpty &&
-              !item.startsWith('---') &&
-              !item.startsWith(':') &&
-              !item.startsWith('|') &&
-              !item.startsWith('['),
+          (line) =>
+              line.isNotEmpty &&
+              line != '---' &&
+              !line.startsWith('|') &&
+              !line.startsWith('![') &&
+              !RegExp(
+                r'^#{1,2}\s*Fluxora\s+v',
+                caseSensitive: false,
+              ).hasMatch(line),
         )
+        .map((line) {
+          if (line.startsWith('## ')) return line;
+          if (line.startsWith('- ')) return '• ${line.substring(2).trim()}';
+          return line;
+        })
         .toList();
   }
 

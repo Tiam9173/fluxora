@@ -603,6 +603,7 @@ class _GlassPreviewState extends State<_GlassPreview> {
                     radius: 28,
                     floating: true,
                     blur: true,
+                  allowNestedBlur: true,
                     child: Material(
                       type: FluxoraMaterial.of(context).enabled
                           ? MaterialType.transparency

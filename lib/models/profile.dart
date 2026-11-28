@@ -59,10 +59,10 @@ abstract class SubscriptionInfo with _$SubscriptionInfo {
 extension SubscriptionInfoExtension on SubscriptionInfo {
   String? get expireDesc {
     if (expire > 0) {
-      final expireDate =
-          DateTime.fromMillisecondsSinceEpoch(expire * 1000).show;
-      final isExpired =
-          expire * 1000 < DateTime.now().millisecondsSinceEpoch;
+      final expireDate = DateTime.fromMillisecondsSinceEpoch(
+        expire * 1000,
+      ).show;
+      final isExpired = expire * 1000 < DateTime.now().millisecondsSinceEpoch;
       return isExpired
           ? '${appLocalizations.expired} · $expireDate'
           : expireDate;
@@ -96,7 +96,9 @@ abstract class Profile with _$Profile {
     @Default(true) bool useScriptOverride,
     String? scriptId,
     String? ageSecretKey,
-    @JsonKey(name: 'group-switches') @Default({}) Map<String, bool> groupSwitches,
+    @JsonKey(name: 'group-switches')
+    @Default({})
+    Map<String, bool> groupSwitches,
 
     /// 是否参与多订阅聚合。
     ///
@@ -111,7 +113,11 @@ abstract class Profile with _$Profile {
   factory Profile.fromJson(Map<String, Object?> json) =>
       _$ProfileFromJson(json);
 
-  factory Profile.normal({String? label, String url = '', String? ageSecretKey}) {
+  factory Profile.normal({
+    String? label,
+    String url = '',
+    String? ageSecretKey,
+  }) {
     return Profile(
       label: label,
       url: url,
@@ -188,8 +194,7 @@ extension ProfileExtension on Profile {
   Profile withSubscriptionPortalHeader(String? header) {
     final normalized = header?.trim() ?? '';
     final adopt =
-        portalSource != ProfilePortalSource.manual &&
-        normalized.isSafeWebUrl;
+        portalSource != ProfilePortalSource.manual && normalized.isSafeWebUrl;
     if (!adopt) return this;
     return copyWith(
       portalUrl: normalized,
@@ -231,8 +236,7 @@ extension ProfileExtension on Profile {
     final response = await request.getFileResponseForUrl(url);
     final disposition = response.headers['content-disposition']?.firstOrNull;
     final userinfo = response.headers['subscription-userinfo']?.firstOrNull;
-    final portalHeader = response.headers['profile-web-page-url']
-        ?.firstOrNull
+    final portalHeader = response.headers['profile-web-page-url']?.firstOrNull
         ?.trim();
     return await withSubscriptionPortalHeader(portalHeader)
         .copyWith(
@@ -254,6 +258,14 @@ extension ProfileExtension on Profile {
       } catch (_) {}
     }
     content = utils.patchYamlConfig(content);
+    final normalized = await normalizeDuplicateProxyNames(content);
+    content = normalized.content;
+    if (normalized.renamedCount > 0) {
+      commonPrint.log(
+        '[Subscription] assigned unique names to '
+        '${normalized.renamedCount} duplicate proxy nodes',
+      );
+    }
     if (validate) {
       final message = await clashCore.validateConfig(
         content,
