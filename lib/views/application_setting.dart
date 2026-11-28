@@ -1,4 +1,5 @@
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/plugins/app.dart';
 import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -145,11 +146,47 @@ class AutoRunItem extends ConsumerWidget {
   }
 }
 
-class HiddenItem extends ConsumerWidget {
+class HiddenItem extends ConsumerStatefulWidget {
   const HiddenItem({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HiddenItem> createState() => _HiddenItemState();
+}
+
+class _HiddenItemState extends ConsumerState<HiddenItem> {
+  bool _isApplying = false;
+
+  Future<void> _updateVisibility(bool value, bool previousValue) async {
+    if (_isApplying) return;
+    setState(() => _isApplying = true);
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState((state) => state.copyWith(hidden: value));
+    try {
+      final applied = await app.updateExcludeFromRecents(value);
+      if (!mounted) return;
+      if (applied == true) return;
+      ref
+          .read(appSettingProvider.notifier)
+          .updateState((state) => state.copyWith(hidden: previousValue));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(appLocalizations.syncFailed)));
+    } catch (_) {
+      if (!mounted) return;
+      ref
+          .read(appSettingProvider.notifier)
+          .updateState((state) => state.copyWith(hidden: previousValue));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(appLocalizations.syncFailed)));
+    } finally {
+      if (mounted) setState(() => _isApplying = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final hidden = ref.watch(
       appSettingProvider.select((state) => state.hidden),
     );
@@ -158,16 +195,13 @@ class HiddenItem extends ConsumerWidget {
       subtitle: Text(appLocalizations.excludeDesc),
       delegate: SwitchDelegate(
         value: hidden,
-        onChanged: (value) {
-          ref
-              .read(appSettingProvider.notifier)
-              .updateState((state) => state.copyWith(hidden: value));
-        },
+        onChanged: _isApplying
+            ? null
+            : (value) => _updateVisibility(value, hidden),
       ),
     );
   }
 }
-
 
 class ShowStartSwitchItem extends ConsumerWidget {
   const ShowStartSwitchItem({super.key});
@@ -277,8 +311,7 @@ class ApplicationSettingView extends StatelessWidget {
       const AutoDelayTestItem(),
       if (system.isAndroid) ...[HiddenItem()],
       if (system.isDesktop) ...[
-        if (system.isWindows || system.isLinux)
-          const AlwaysShowTitleBarItem(),
+        if (system.isWindows || system.isLinux) const AlwaysShowTitleBarItem(),
       ],
       const ShowStartSwitchItem(),
       if (system.isAndroid) ...[NavBarHapticFeedbackItem()],

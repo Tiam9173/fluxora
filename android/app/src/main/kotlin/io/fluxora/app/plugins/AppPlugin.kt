@@ -246,6 +246,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             "updateExcludeFromRecents" -> {
                 val value = call.argument<Boolean>("value") ?: false
                 val request = ++excludeFromRecentsRequest
+                val previousValue = taskPreferences.getBoolean("hidden", false)
                 taskPreferences.edit().putBoolean("hidden", value).apply()
                 if (updateExcludeFromRecents(value)) {
                     result.success(true)
@@ -264,6 +265,8 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                         if (attempt < 3) delay(150L)
                     }
                     if (request == excludeFromRecentsRequest) {
+                        taskPreferences.edit().putBoolean("hidden", previousValue).apply()
+                        updateExcludeFromRecents(previousValue)
                         android.util.Log.w(
                             "AppPlugin",
                             "Could not apply the recent-task visibility setting",

@@ -10,6 +10,8 @@ class App {
   static App? _instance;
   late MethodChannel methodChannel;
   Future<void> Function(bool activityFinishing)? onExit;
+  Future<bool?>? _recentTaskUpdate;
+  bool? _recentTaskValue;
 
   App._internal() {
     methodChannel = const MethodChannel('app');
@@ -118,9 +120,31 @@ class App {
   }
 
   Future<bool?> updateExcludeFromRecents(bool value) async {
-    return await methodChannel.invokeMethod<bool>('updateExcludeFromRecents', {
-      'value': value,
-    });
+    final inFlight = _recentTaskUpdate;
+    if (inFlight != null && _recentTaskValue == value) return inFlight;
+
+    late final Future<bool?> request;
+    request = methodChannel
+        .invokeMethod<bool>('updateExcludeFromRecents', {'value': value})
+        .then(
+          (result) {
+            if (identical(_recentTaskUpdate, request)) {
+              _recentTaskUpdate = null;
+              _recentTaskValue = null;
+            }
+            return result;
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (identical(_recentTaskUpdate, request)) {
+              _recentTaskUpdate = null;
+              _recentTaskValue = null;
+            }
+            Error.throwWithStackTrace(error, stackTrace);
+          },
+        );
+    _recentTaskUpdate = request;
+    _recentTaskValue = value;
+    return request;
   }
 
   Future<int> getSelfLastUpdateTime() async {
