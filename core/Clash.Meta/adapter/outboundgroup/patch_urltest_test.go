@@ -39,6 +39,16 @@ func (p deadURLTestProxy) Name() string                      { return p.name }
 func (p deadURLTestProxy) AliveForTestUrl(string) bool       { return false }
 func (p deadURLTestProxy) LastDelayForTestUrl(string) uint16 { return math.MaxUint16 }
 
+type measuredURLTestProxy struct {
+	C.Proxy
+	name  string
+	delay uint16
+}
+
+func (p measuredURLTestProxy) Name() string                      { return p.name }
+func (p measuredURLTestProxy) AliveForTestUrl(string) bool       { return true }
+func (p measuredURLTestProxy) LastDelayForTestUrl(string) uint16 { return p.delay }
+
 func TestURLTestKeepsItsLastMemberWhenEveryCandidateIsUnhealthy(t *testing.T) {
 	first := deadURLTestProxy{name: "first"}
 	previous := deadURLTestProxy{name: "previous"}
@@ -55,6 +65,44 @@ func TestURLTestKeepsItsLastMemberWhenEveryCandidateIsUnhealthy(t *testing.T) {
 
 	if got := group.Now(); got != "previous" {
 		t.Fatalf("unhealthy group pick = %q, want previous", got)
+	}
+}
+
+func TestURLTestHonorsToleranceWhenPreviousPickIsFirstProxy(t *testing.T) {
+	first := measuredURLTestProxy{name: "first", delay: 100}
+	slightlyFaster := measuredURLTestProxy{name: "slightly-faster", delay: 90}
+	group, err := NewURLTest(
+		GroupCommonOption{Name: "auto", URL: "https://probe.invalid"},
+		URLTestOption{Tolerance: 50},
+		urlTestProxy("COMPATIBLE"),
+		[]P.ProxyProvider{&urlTestFakeProvider{proxies: []C.Proxy{first, slightlyFaster}}},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	group.fastNode = first
+
+	if got := group.Now(); got != "first" {
+		t.Fatalf("pick within tolerance = %q, want previous node first", got)
+	}
+}
+
+func TestURLTestToleranceDoesNotOverflowNearMaximumDelay(t *testing.T) {
+	first := measuredURLTestProxy{name: "first", delay: math.MaxUint16 - 5}
+	slightlyFaster := measuredURLTestProxy{name: "slightly-faster", delay: math.MaxUint16 - 15}
+	group, err := NewURLTest(
+		GroupCommonOption{Name: "auto", URL: "https://probe.invalid"},
+		URLTestOption{Tolerance: 50},
+		urlTestProxy("COMPATIBLE"),
+		[]P.ProxyProvider{&urlTestFakeProvider{proxies: []C.Proxy{first, slightlyFaster}}},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	group.fastNode = first
+
+	if got := group.Now(); got != "first" {
+		t.Fatalf("pick within tolerance near maximum delay = %q, want previous node first", got)
 	}
 }
 
