@@ -306,6 +306,14 @@ extension ProfileExtension on Profile {
       } catch (_) {}
     }
     content = utils.patchYamlConfig(content);
+    final normalized = await normalizeDuplicateProxyNames(content);
+    content = normalized.content;
+    if (normalized.renamedCount > 0) {
+      commonPrint.log(
+        '[Profile] assigned unique names to '
+        '${normalized.renamedCount} duplicate proxy nodes before saving',
+      );
+    }
     final message = await clashCore.validateConfig(
       content,
       ageSecretKey: ageSecretKey,
