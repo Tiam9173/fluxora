@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:fluxora/common/curve25519.dart';
 
 import 'chain_proxy.dart';
@@ -28,6 +29,7 @@ enum WarpMode {
 }
 
 enum WarpRoutingMode {
+  direct('直连 WARP', '当前网络直接连接 WARP，无需代理跳板'),
   warpOverProxy('通过代理路由 WARP', '通过代理路由 WARP (推荐: 机场套 WARP 出口，防送中、解锁流媒体与 AI)'),
   proxyOverWarp('通过 WARP 路由代理', '通过 WARP 路由代理 (WARP 作为前置跳板连通被封锁的节点)');
 
@@ -39,6 +41,7 @@ enum WarpRoutingMode {
   static WarpRoutingMode fromString(String? val) {
     if (val == null) return WarpRoutingMode.warpOverProxy;
     final lower = val.toLowerCase().trim();
+    if (lower == 'direct') return WarpRoutingMode.direct;
     if (lower.contains('proxy_over_warp') ||
         lower.contains('proxyoverwarp') ||
         lower.contains('warp_as_entry') ||
@@ -122,6 +125,114 @@ class WarpConfig {
     this.noiseDelay = '10-30',
     this.customRules = const [],
   });
+
+  bool get hasRegisteredIdentity =>
+      privateKey.isNotEmpty &&
+      publicKey.isNotEmpty &&
+      accountId.isNotEmpty &&
+      accountToken.isNotEmpty;
+
+  /// Cloudflare returns device data at the top level; some API gateways wrap it.
+  /// Validate the complete identity before replacing the currently usable one.
+  WarpConfig withRegistration(Map<String, dynamic> response) {
+    final result = response['result'] is Map
+        ? response['result'] as Map
+        : response;
+    final id = result['id'];
+    final token = result['token'];
+    if (response['success'] == false ||
+        id is! String ||
+        id.isEmpty ||
+        token is! String ||
+        token.isEmpty ||
+        result['config'] is! Map) {
+      throw const FormatException('Incomplete WARP registration');
+    }
+    final config = result['config'] as Map;
+    final peers = config['peers'];
+    if (peers is! List || peers.isEmpty || peers.first is! Map) {
+      throw const FormatException('Missing WARP peer');
+    }
+    final peer = peers.first as Map;
+    final key = peer['public_key'];
+    final clientId = config['client_id'];
+    List<int> decodeKey(Object? value, int size) {
+      try {
+        final bytes = base64Decode(value is String ? value : '');
+        if (bytes.length == size) return bytes;
+      } catch (_) {}
+      throw const FormatException('Invalid WARP identity');
+    }
+
+    final peerKey = base64Encode(decodeKey(key, 32));
+    final clientBytes = decodeKey(clientId, 3);
+    final addresses = (config['interface'] as Map?)?['addresses'] as Map?;
+    String address(Object? value, InternetAddressType type) {
+      if (value == null || value == '') return '';
+      final text = value.toString().split('/').first;
+      final parsed = InternetAddress.tryParse(text);
+      if (parsed == null ||
+          parsed.type != type ||
+          parsed.isLoopback ||
+          parsed.isLinkLocal ||
+          parsed.address == '0.0.0.0' ||
+          parsed.address == '::') {
+        throw const FormatException('Invalid WARP interface address');
+      }
+      return '${parsed.address}/${type == InternetAddressType.IPv4 ? 32 : 128}';
+    }
+
+    final v4 = address(addresses?['v4'], InternetAddressType.IPv4);
+    final v6 = address(addresses?['v6'], InternetAddressType.IPv6);
+    if (v4.isEmpty && v6.isEmpty) {
+      throw const FormatException('Missing WARP interface address');
+    }
+    final endpoint = peer['endpoint'] as Map? ?? const {};
+    (String, int) hostPort(Object? value) {
+      if (value is! String || value.trim().isEmpty) return ('', 0);
+      final uri = Uri.tryParse('udp://${value.trim()}');
+      if (uri == null ||
+          uri.host.isEmpty ||
+          uri.userInfo.isNotEmpty ||
+          uri.path.isNotEmpty) {
+        return ('', 0);
+      }
+      return (uri.host, uri.hasPort ? uri.port : 0);
+    }
+
+    final endpointV4 = hostPort(endpoint['v4']);
+    final endpointHost = hostPort(endpoint['host']);
+    final apiServer =
+        InternetAddress.tryParse(endpointV4.$1)?.type ==
+            InternetAddressType.IPv4
+        ? endpointV4.$1
+        : endpointHost.$1;
+    bool validPort(int value) => value > 0 && value <= 65535;
+    final ports = [
+      endpointV4.$2,
+      endpointHost.$2,
+      ...?((endpoint['ports'] as List?)?.whereType<int>()),
+    ];
+    final apiPort = ports.where(validPort).firstOrNull ?? defaultPort;
+    final useApiEndpoint =
+        server.isEmpty || server == defaultEndpoint || server == 'auto';
+    return copyWith(
+      accountId: id,
+      accountToken: token,
+      accountType:
+          (result['account'] as Map?)?['account_type']?.toString() ?? 'free',
+      peerPublicKey: peerKey,
+      reserved: clientBytes,
+      ip: v4,
+      ipv6: v6,
+      server: useApiEndpoint
+          ? (apiServer.isEmpty ? 'engage.cloudflareclient.com' : apiServer)
+          : server,
+      port: useApiEndpoint && (port <= 0 || port == defaultPort)
+          ? apiPort
+          : port,
+    );
+  }
 
   /// The effective endpoint server hostname / IP address
   String get effectiveServer {
@@ -339,7 +450,7 @@ class WarpConfig {
       'type': 'wireguard',
       'server': effectiveServer,
       'port': effectivePort,
-      'ip': ip.trim().isNotEmpty ? ip.trim() : defaultV4,
+      if (ip.trim().isNotEmpty) 'ip': ip.trim(),
       if (ipv6.trim().isNotEmpty) 'ipv6': ipv6.trim(),
       'private-key': privateKey.trim(),
       'public-key': peerPublicKey.trim().isNotEmpty
@@ -347,6 +458,7 @@ class WarpConfig {
           : defaultPeerPublicKey,
       'reserved': reserved.length == 3 ? reserved : [0, 0, 0],
       'mtu': mtu > 0 ? mtu : 1280,
+      'persistent-keepalive': 25,
       'udp': udp,
       'remote-dns-resolve': remoteDnsResolve,
       'dns': ['1.1.1.1', '1.0.0.1'],
@@ -358,6 +470,19 @@ class WarpConfig {
     }
 
     return map;
+  }
+
+  void _routeRegistration(
+    Map<String, dynamic> config,
+    String hop,
+    int protectedCount,
+  ) {
+    final rules = List<dynamic>.from((config['rules'] as List?) ?? const []);
+    final rule = 'DOMAIN,api.cloudflareclient.com,$hop';
+    if (!rules.contains(rule)) {
+      rules.insert(protectedCount.clamp(0, rules.length), rule);
+    }
+    config['rules'] = rules;
   }
 
   /// Injects WARP WireGuard proxy, dedicated group, and anti-redirect rules into Clash rawConfig
@@ -426,7 +551,9 @@ class WarpConfig {
       for (final item in proxiesList) {
         if (item is Map && item['name'] != null) {
           final name = item['name'].toString();
-          if (name != proxyName && item['type'] != null) {
+          if (name != proxyName &&
+              item['type'] != null &&
+              (item['dialer-proxy'] == null || item['dialer-proxy'] == '')) {
             item['dialer-proxy'] = proxyName;
           }
         }
@@ -441,13 +568,16 @@ class WarpConfig {
           }
         }
       }
+      _routeRegistration(rawConfig, 'DIRECT', protectedRuleCount);
       return;
     }
 
     // Case B: warpOverProxy ("通过代理路由 WARP", default)
     // Client -> Airport Proxy (hop) -> WARP (WireGuard) -> Destination
     const String dedicatedWarpHopGroup = WarpConfig.warpHopGroupName;
-    final configuredHop = defaultDialerProxy.trim();
+    final configuredHop = routingMode == WarpRoutingMode.direct
+        ? 'DIRECT'
+        : defaultDialerProxy.trim();
     freezeProxyGroupIncludes(rawConfig, [configuredHop]);
     final warpOutboundGroupName = dedicatedGroupName.trim().isNotEmpty
         ? dedicatedGroupName.trim()
@@ -541,7 +671,8 @@ class WarpConfig {
     final List<String> warpGroupProxies = [
       proxyName,
       'DIRECT',
-      if (effectiveHop != warpOutboundGroupName) effectiveHop,
+      if (effectiveHop != warpOutboundGroupName && effectiveHop != 'DIRECT')
+        effectiveHop,
     ];
 
     final warpGroupMap = <String, dynamic>{
@@ -587,7 +718,8 @@ class WarpConfig {
         'DOMAIN-SUFFIX,gemini.google.com,$warpOutboundGroupName',
         // Cloudflare challenge & trace
         'DOMAIN-SUFFIX,cloudflare.com,$warpOutboundGroupName',
-        'DOMAIN-SUFFIX,cloudflareclient.com,$warpOutboundGroupName',
+        // Account repair must not depend on the WARP identity being repaired.
+        'DOMAIN,api.cloudflareclient.com,$effectiveHop',
         'DOMAIN-SUFFIX,workers.dev,$warpOutboundGroupName',
       ];
 
@@ -618,6 +750,9 @@ class WarpConfig {
           )
           .toList();
       rulesList.insertAll(protectedRuleCount, rulesToInsert);
+    }
+    if (mode != WarpMode.googleAndAi) {
+      _routeRegistration(rawConfig, effectiveHop, protectedRuleCount);
     }
   }
 }

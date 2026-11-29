@@ -3,6 +3,50 @@ import 'package:fluxora/models/warp_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('direct WARP preserves node identity and explicit chain hops', () {
+    final config = WarpConfig(
+      enable: true,
+      privateKey: 'test',
+      routingMode: WarpRoutingMode.direct,
+      defaultDialerProxy: 'Old hop',
+    );
+    final raw = <String, dynamic>{
+      'proxies': [
+        {
+          'name': 'TLS Node',
+          'type': 'trojan',
+          'server': 'node.example',
+          'sni': 'node.example',
+          'skip-cert-verify': false,
+          'dialer-proxy': 'Entry',
+        },
+      ],
+      'proxy-groups': <dynamic>[],
+      'rules': <dynamic>[],
+    };
+    final original = Map<String, dynamic>.from((raw['proxies'] as List).single);
+    config.applyToClashConfig(raw);
+    final proxies = raw['proxies'] as List;
+    expect(proxies.first, original);
+    final warp = proxies.last as Map;
+    expect(warp.containsKey('dialer-proxy'), isFalse);
+    expect(warp['persistent-keepalive'], 25);
+    final groups = raw['proxy-groups'] as List;
+    expect(
+      groups.any((g) => g['name'] == WarpConfig.warpHopGroupName),
+      isFalse,
+    );
+    expect(groups.first['proxies'], [config.proxyName, 'DIRECT']);
+    expect(raw['rules'], contains('DOMAIN,api.cloudflareclient.com,DIRECT'));
+    expect(
+      WarpConfig.fromJson(config.toJson()).routingMode,
+      WarpRoutingMode.direct,
+    );
+    config
+        .copyWith(routingMode: WarpRoutingMode.proxyOverWarp)
+        .applyToClashConfig(raw);
+    expect((raw['proxies'] as List).first['dialer-proxy'], 'Entry');
+  });
   test(
     'WARP dials the selected policy group without injecting into its nested groups',
     () {

@@ -230,7 +230,7 @@ void main() {
         expect(rules.take(protection.length), protection);
         expect(protection, contains('DST-PORT,3478,REJECT'));
         expect(
-          rules[protection.length],
+          rules[protection.length + (mode == WarpMode.custom ? 1 : 0)],
           mode == WarpMode.custom
               ? customRule
               : 'DOMAIN-SUFFIX,google.com,${warp.dedicatedGroupName}',
@@ -253,7 +253,11 @@ void main() {
         protectedRuleCount: chain.webRtcProtectionRuleCount,
       );
 
-      expect(sampleConfig['rules'], [warpRule, 'MATCH,PROXY']);
+      expect(sampleConfig['rules'], [
+        'DOMAIN,api.cloudflareclient.com,${WarpConfig.warpHopGroupName}',
+        warpRule,
+        'MATCH,PROXY',
+      ]);
     });
 
     test('TC-CLEAN-01: 停用链式代理时彻底清除所有影子节点与专属组 (Zero Residue Teardown)', () {

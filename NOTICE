@@ -22,6 +22,10 @@ and the Windows loopback component — was developed on top of that base startin
 
 ## Bundled components
 
+- WARP registration response validation follows Bettbox 1.20.2
+  (`core/toolbox/warp.go`, GPL-3.0). Fluxora's Dart implementation keeps
+  existing identities until a complete registration succeeds.
+
 - **Mihomo (Clash.Meta)** — the proxy core. Licensed GPL-3.0; the licence text
   is at `core/Clash.Meta/LICENSE` and the corresponding source is in `core/`.
 - **Flutter / Dart packages** — their licence texts are collected automatically

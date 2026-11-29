@@ -304,6 +304,7 @@ enum ActionMethod {
   getMode,
   parseExternalProviderContent,
   readProviderNodes,
+  probeWarp,
   getCoreStatus,
   speedTest,
   speedTestStatus,

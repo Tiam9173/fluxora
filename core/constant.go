@@ -139,6 +139,7 @@ const (
 	getModeMethod                        Method = "getMode"
 	parseExternalProviderContentMethod   Method = "parseExternalProviderContent"
 	readProviderNodesMethod              Method = "readProviderNodes"
+	probeWarpMethod                      Method = "probeWarp"
 	getCoreStatusMethod                  Method = "getCoreStatus"
 )
 

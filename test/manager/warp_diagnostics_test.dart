@@ -1,174 +1,149 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
-// ignore: depend_on_referenced_packages
-import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
+import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/manager/warp_manager.dart';
+import 'package:fluxora/manager/warp_clean_ip_scanner.dart';
+import 'package:fluxora/models/warp_config.dart';
+import '../support/temp_dir_cleanup.dart';
 
-class _OfflineCore extends Fake implements ClashHandlerInterface {
+class _ProbeCore extends Fake implements ClashHandlerInterface {
+  Completer<String> response = Completer<String>();
+  final calls = <Map<String, dynamic>>[];
+  bool running = true;
   @override
-  Future<bool> get isInit async => false;
+  bool get hasLiveProcess => running;
   @override
-  bool get hasLiveProcess => false;
-}
-
-class _Headers extends Fake implements HttpHeaders {
-  @override
-  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
-  @override
-  String? value(String name) => null;
-}
-
-class _Response extends Stream<List<int>> implements HttpClientResponse {
-  _Response(this.statusCode, this.body);
-  @override
-  final int statusCode;
-  final String body;
-  @override
-  final HttpHeaders headers = _Headers();
-  @override
-  StreamSubscription<List<int>> listen(
-    void Function(List<int>)? onData, {
-    Function? onError,
-    void Function()? onDone,
-    bool? cancelOnError,
-  }) => Stream.value(utf8.encode(body)).listen(
-    onData,
-    onError: onError,
-    onDone: onDone,
-    cancelOnError: cancelOnError,
-  );
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _Request extends Fake implements HttpClientRequest {
-  _Request(this.response);
-  final Future<HttpClientResponse> response;
-  @override
-  final HttpHeaders headers = _Headers();
-  @override
-  set followRedirects(bool value) {}
-  @override
-  Future<HttpClientResponse> close() => response;
-}
-
-class _Client extends Fake implements HttpClient {
-  _Client(this.response);
-  final Future<HttpClientResponse> response;
-  bool closed = false;
-  bool certificateBypass = false;
-  @override
-  set connectionTimeout(Duration? timeout) {}
-  @override
-  set findProxy(String Function(Uri)? callback) {}
-  @override
-  set badCertificateCallback(
-    bool Function(X509Certificate, String, int)? callback,
-  ) {
-    certificateBypass = callback != null;
-  }
-
-  @override
-  Future<HttpClientRequest> getUrl(Uri url) async => _Request(response);
-  @override
-  void close({bool force = false}) {
-    closed = true;
+  Future<T> invoke<T>({
+    required ActionMethod method,
+    dynamic data,
+    Duration? timeout,
+    FutureOr<T> Function()? onTimeout,
+    T? defaultValue,
+  }) async {
+    expect(method, ActionMethod.probeWarp);
+    calls.add(jsonDecode(data as String) as Map<String, dynamic>);
+    return await response.future as T;
   }
 }
 
 void main() {
   late ClashHandlerInterface original;
-  setUp(() {
+  late _ProbeCore core;
+  late Directory tmp;
+  setUp(() async {
+    tmp = Directory.systemTemp.createTempSync('fluxora_warp_probe_');
+    WarpManager.configFilePathOverride = '${tmp.path}/warp.json';
     original = clashCore.clashInterface;
-    clashCore.clashInterface = _OfflineCore();
-  });
-  tearDown(() => clashCore.clashInterface = original);
-
-  test(
-    'duplicate diagnostics share work and close both HTTP clients',
-    () async {
-      final trace = Completer<HttpClientResponse>();
-      final clients = <_Client>[];
-      await HttpOverrides.runZoned(
-        () async {
-          final first = warpManager.checkWarpStatus();
-          final second = warpManager.checkWarpStatus();
-          expect(identical(first, second), isTrue);
-          await Future<void>.delayed(Duration.zero);
-          expect(clients, hasLength(1));
-          trace.complete(
-            _Response(200, 'warp=on\nip=203.0.113.1\ncolo=FRA\nloc=DE\n'),
-          );
-          final report = await first;
-          expect(report.isSuccess, isTrue);
-          expect(report.isWarpActive, isTrue);
-          expect(clients, hasLength(2));
-          expect(clients.every((c) => c.closed), isTrue);
-          expect(clients.any((c) => c.certificateBypass), isFalse);
-          expect(warpManager.isTesting, isFalse);
-        },
-        createHttpClient: (_) {
-          final client = _Client(
-            clients.isEmpty ? trace.future : Future.value(_Response(204, '')),
-          );
-          clients.add(client);
-          return client;
-        },
-      );
-    },
-  );
-
-  test(
-    'a stalled response has a whole-request deadline and releases the client',
-    () {
-      fakeAsync((clock) {
-        final clients = <_Client>[];
-        var completed = false;
-        HttpOverrides.runZoned(
-          () {
-            warpManager.checkWarpStatus().then((report) {
-              expect(report.isSuccess, isFalse);
-              completed = true;
-            });
-            clock.flushMicrotasks();
-            expect(warpManager.isTesting, isTrue);
-            clock.elapse(const Duration(seconds: 13));
-            expect(completed, isTrue);
-            expect(clients.single.closed, isTrue);
-            expect(warpManager.isTesting, isFalse);
-          },
-          createHttpClient: (_) {
-            final client = _Client(Completer<HttpClientResponse>().future);
-            clients.add(client);
-            return client;
-          },
-        );
-      });
-    },
-  );
-
-  test('an HTTP error is a failed diagnostic and can be retried', () async {
-    final clients = <_Client>[];
-    await HttpOverrides.runZoned(
-      () async {
-        final first = await warpManager.checkWarpStatus();
-        expect(first.isSuccess, isFalse);
-        expect(clients.single.closed, isTrue);
-        final second = await warpManager.checkWarpStatus();
-        expect(second.isSuccess, isFalse);
-        expect(clients, hasLength(2));
-        expect(clients.every((c) => c.closed), isTrue);
-      },
-      createHttpClient: (_) {
-        final client = _Client(Future.value(_Response(503, 'not a trace')));
-        clients.add(client);
-        return client;
-      },
+    core = _ProbeCore();
+    clashCore.clashInterface = core;
+    await warpManager.updateConfig(
+      (_) => const WarpConfig(
+        enable: true,
+        privateKey: 'test',
+        publicKey: 'test',
+        accountId: 'test',
+        accountToken: 'test',
+      ),
+      reloadCore: false,
     );
   });
+  tearDown(() async {
+    clashCore.clashInterface = original;
+    WarpManager.configFilePathOverride = null;
+    await deleteTempDirWithRetry(tmp);
+  });
+  test('duplicate diagnostics share one named WARP request', () async {
+    final first = warpManager.checkWarpStatus();
+    final second = warpManager.checkWarpStatus();
+    expect(identical(first, second), isTrue);
+    await Future<void>.delayed(Duration.zero);
+    expect(core.calls, hasLength(1));
+    expect(core.calls.single['name'], warpManager.config.proxyName);
+    expect(core.calls.single['proxy'], isNull);
+    core.response.complete(
+      jsonEncode({
+        'trace': 'warp=on\nip=203.0.113.1\ncolo=FRA\nloc=DE\n',
+        'latencyMs': 42,
+        'googleOk': true,
+        'googleStatus': 'OK',
+      }),
+    );
+    final report = await first;
+    expect(report.isWarpActive, isTrue);
+    expect(report.latencyMs, 42);
+    expect(warpManager.isTesting, isFalse);
+  });
+  test(
+    'a failed tunnel is not replaced by the current ordinary proxy',
+    () async {
+      core.response.complete(jsonEncode({'error': 'WARP tunnel timed out'}));
+      expect((await warpManager.checkWarpStatus()).isSuccess, isFalse);
+      expect(warpManager.isTesting, isFalse);
+      core.response = Completer<String>()
+        ..complete(
+          jsonEncode({'trace': 'warp=off\nip=203.0.113.2', 'latencyMs': 12}),
+        );
+      expect((await warpManager.checkWarpStatus()).isWarpActive, isFalse);
+      expect(core.calls, hasLength(2));
+    },
+  );
+  test(
+    'offline diagnostics do not start the service or probe another exit',
+    () async {
+      core.running = false;
+      expect((await warpManager.checkWarpStatus()).isSuccess, isFalse);
+      expect(core.calls, isEmpty);
+    },
+  );
+  test(
+    'scanner requires WARP trace and probes UDP ports sequentially',
+    () async {
+      var active = 0, maxActive = 0;
+      final ports = <int>{};
+      final scanner = WarpCleanIpScanner(
+        probe: (ip, port) async {
+          active++;
+          if (active > maxActive) maxActive = active;
+          ports.add(port);
+          await Future<void>.delayed(Duration.zero);
+          active--;
+          return WarpStatusReport.fromTrace(
+            traceText: 'warp=${port == 500 ? 'on' : 'off'}\nip=203.0.113.2',
+            latencyMs: ip.endsWith('2') ? 20 : 50,
+            googleOk: false,
+            googleDetail: '',
+          );
+        },
+      );
+      final results = await scanner.scan(['162.159.192.1', '162.159.193.2']);
+      expect(maxActive, 1);
+      expect(ports, containsAll([2408, 500, 1701, 4500]));
+      expect(results.where((r) => r.ok), hasLength(2));
+      expect(results.first.port, 500);
+      expect(results.first.ip, '162.159.193.2');
+    },
+  );
+  test(
+    'cancelled scan stops scheduling endpoints after the active endpoint',
+    () async {
+      var calls = 0;
+      var cancelled = false;
+      final scanner = WarpCleanIpScanner(
+        probe: (ip, port) async {
+          calls++;
+          cancelled = true;
+          return WarpStatusReport.failure('unreachable');
+        },
+      );
+      await scanner.scan([
+        '162.159.192.1',
+        '162.159.193.2',
+      ], isCancelled: () => cancelled);
+      expect(calls, 1);
+    },
+  );
 }
