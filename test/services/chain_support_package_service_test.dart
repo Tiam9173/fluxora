@@ -69,6 +69,24 @@ void main() {
       }
     });
 
+    test('concurrent exports keep independent archives', () async {
+      final pkg = await service.createPackage(manager);
+      final files = await Future.wait([
+        service.exportPackage(pkg),
+        service.exportPackage(pkg),
+      ]);
+      try {
+        expect(files[0].path, isNot(files[1].path));
+        await files[0].delete();
+        final archive = ZipDecoder().decodeBytes(await files[1].readAsBytes());
+        expect(archive.files.map((file) => file.name), contains('summary.md'));
+      } finally {
+        for (final file in files) {
+          await file.parent.delete(recursive: true);
+        }
+      }
+    });
+
     test('4. Export File Large Data Truncation limits', () async {
       // We simulate maxFileSize handling within archive.addFile using a mocked object or by injecting large metadata.
       // Actually since it's hard to inject directly into manager here without extensive mocking,

@@ -130,7 +130,7 @@ class ChainSupportPackageService implements IChainSupportPackageService {
     final zipData = ZipEncoder().encode(archive);
 
     // Save to temp
-    final tempDir = Directory.systemTemp;
+    final tempDir = await Directory.systemTemp.createTemp('fluxora_support_');
     final filename =
         'Fluxora_Chain_Diagnostic_${_formatDate(package.createdAt)}.zip';
     final file = File('${tempDir.path}/$filename');
