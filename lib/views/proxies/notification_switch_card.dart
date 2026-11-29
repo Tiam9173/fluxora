@@ -154,7 +154,11 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
 
     final profile = profiles.where((e) => e.id == currentProfileId).firstOrNull;
     final visibleGroups = groups
-        .where((g) => g.hidden != true && !widget.excludeNames.contains(g.name))
+        .where(
+          (g) =>
+              (g.hidden != true || g.name == widget.initialGroupName) &&
+              !widget.excludeNames.contains(g.name),
+        )
         .toList();
     final mode = fromHome
         ? ref.watch(patchClashConfigProvider.select((state) => state.mode))

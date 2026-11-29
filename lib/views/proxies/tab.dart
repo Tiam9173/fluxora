@@ -14,6 +14,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../../models/common.dart';
 import 'card.dart';
 import 'common.dart';
+import 'notification_switch_card.dart';
 
 typedef ProxyGroupViewKeyMap =
     Map<String, GlobalObjectKey<_ProxyGroupViewState>>;
@@ -410,20 +411,30 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
                         for (final group in groups)
                           Tab(
                             height: 56,
-                            child: Padding(
-                              padding: globalState.isAndroidTV
-                                  ? const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    )
-                                  : EdgeInsets.zero,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  EmojiText(group.name),
-                                  if (group.type.isComputedSelected)
-                                    GroupSelectionControl(group: group),
-                                ],
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onLongPress: () => showNotificationSwitchCard(
+                                context,
+                                initialGroupName: group.name,
+                              ),
+                              child: SizedBox(
+                                height: 56,
+                                child: Padding(
+                                  padding: globalState.isAndroidTV
+                                      ? const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        )
+                                      : EdgeInsets.zero,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      EmojiText(group.name),
+                                      if (group.type.isComputedSelected)
+                                        GroupSelectionControl(group: group),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ),

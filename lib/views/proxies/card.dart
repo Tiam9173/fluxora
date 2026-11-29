@@ -12,6 +12,7 @@ import 'package:emoji_regex/emoji_regex.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/views/proxies/node_details_dialog.dart';
+import 'notification_switch_card.dart';
 
 final proxyIconProvider = Provider.family<String, String>((ref, proxyName) {
   if (proxyName.isEmpty) return '';
@@ -335,16 +336,21 @@ class ProxyCard extends StatelessWidget {
           // `min` cards only ever showed one line; the wider types showed two.
           nameMaxLines: type == ProxyCardType.min ? 1 : 2,
           onTap: () => _changeProxy(ref),
-          // 长按看配置：节点名、服务器、加密方式这些平时看不到的信息。
-          onLongPress: () => showNodeDetailsDialog(
-            context,
-            proxyName: proxy.name,
-            profileId: globalState.config.currentProfileId,
-            protocol: proxy.type,
-            delay: ref.read(
-              getDelayProvider(proxyName: proxy.name, testUrl: testUrl),
-            ),
-          ),
+          onLongPress: () {
+            if (ref.read(groupsProvider).getGroup(proxy.name) != null) {
+              showNotificationSwitchCard(context, initialGroupName: proxy.name);
+              return;
+            }
+            showNodeDetailsDialog(
+              context,
+              proxyName: proxy.name,
+              profileId: globalState.config.currentProfileId,
+              protocol: proxy.type,
+              delay: ref.read(
+                getDelayProvider(proxyName: proxy.name, testUrl: testUrl),
+              ),
+            );
+          },
           padding: const EdgeInsets.symmetric(
             horizontal: FluxoraSpacing.sm,
             vertical: 6,
