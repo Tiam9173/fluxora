@@ -2494,6 +2494,16 @@ void main() {
           brightness: brightness,
           surfaceStyle: FluxoraSurfaceStyle.liquid,
           reduce: true,
+          groups: [
+            Group(
+              name: '节点选择',
+              type: GroupType.Selector,
+              all: [
+                for (var index = 0; index < 12; index++)
+                  Proxy(name: 'Tokyo Relay / 测试节点 $index', type: 'VLESS'),
+              ],
+            ),
+          ],
         );
         await tester.pumpAndSettle();
         expect(find.byType(LiquidBackdrop), findsWidgets);
@@ -2511,6 +2521,22 @@ void main() {
         expect(find.text(appLocalizations.aggregateManage), findsOneWidget);
         expect(tester.takeException(), isNull);
         await capture(tester, 'liquid-cards-profile-menu-$suffix');
+        Navigator.of(
+          tester.element(find.byType(PopupMenuItem<String>).first),
+        ).pop();
+        await tester.pumpAndSettle();
+        container.read(currentPageLabelProvider.notifier).value =
+            PageLabel.proxies;
+        container
+            .read(themeSettingProvider.notifier)
+            .updateState((state) => state.copyWith(glassClarity: 1));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip(appLocalizations.more).first);
+        await tester.pumpAndSettle();
+        expect(find.text('显示与筛选'), findsOneWidget);
+        expect(find.text('路由工具'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await capture(tester, 'liquid-proxy-menu-$suffix');
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
       });

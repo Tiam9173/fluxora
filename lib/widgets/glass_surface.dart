@@ -86,6 +86,7 @@ class GlassSurface extends StatelessWidget {
             ? LiquidBackdrop(
                 radius: radius,
                 strength: material.strength,
+                readable: readable,
                 clarity: readable
                     ? material.clarity.clamp(0, .35)
                     : material.clarity,
@@ -133,15 +134,11 @@ class _PanelRim extends CustomPainter {
           end: Alignment.bottomRight,
           colors: [
             Colors.white.withValues(
-              alpha: isObsidian
-                  ? (dark ? .28 : .95)
-                  : (dark ? .16 : .88),
+              alpha: isObsidian ? (dark ? .28 : .95) : (dark ? .16 : .88),
             ),
             Colors.white.withValues(alpha: dark ? .025 : .2),
             const Color(0xFF8492DA).withValues(
-              alpha: isObsidian
-                  ? (dark ? .17 : .18)
-                  : (dark ? .12 : .16),
+              alpha: isObsidian ? (dark ? .17 : .18) : (dark ? .12 : .16),
             ),
           ],
           stops: const [0, .46, 1],
