@@ -27,10 +27,10 @@ float roundedRectDistance(vec2 p, vec2 halfExtent, float radius) {
 
 void main() {
   vec2 uv = FlutterFragCoord().xy / u_size;
-  // The viewport may clip a scrolled lens. Sample only the texture the engine
-  // supplied, keeping the rounded geometry on the same pixel scale.
+  // A backdrop capture can extend beyond the widget. Keep optical edges at
+  // the capture boundary; the foreground painter draws the actual card rim.
   float pixelsPerUnit = u_size.x / max(u_extent.x, 1.0);
-  vec2 halfExtent = min(u_size / pixelsPerUnit, u_extent) * 0.5;
+  vec2 halfExtent = u_size / pixelsPerUnit * 0.5;
   vec2 p = (uv - 0.5) * u_size / pixelsPerUnit;
   float radius = min(u_radius, min(halfExtent.x, halfExtent.y));
   float inset = -roundedRectDistance(p, halfExtent, radius);
@@ -52,20 +52,8 @@ void main() {
   vec2 pixel = pixelsPerUnit / u_size;
   vec2 refracted = uv + normal * rim * u_strength * 12.0 * pixel;
 
-  // A small nine-tap blur keeps text beneath the translucent face from reading
-  // twice while retaining enough detail for the material to feel clear.
-  float blurRadius = (6.0 + 14.0 * (1.0 - u_clarity)) * pixel.x;
-  vec2 blurX = vec2(blurRadius, 0.0);
-  vec2 blurY = vec2(0.0, blurRadius * u_size.x / u_size.y);
-  vec4 color = sampleBackdrop(refracted) * 0.36;
-  color += sampleBackdrop(refracted + blurX) * 0.08;
-  color += sampleBackdrop(refracted - blurX) * 0.08;
-  color += sampleBackdrop(refracted + blurY) * 0.08;
-  color += sampleBackdrop(refracted - blurY) * 0.08;
-  color += sampleBackdrop(refracted + blurX + blurY) * 0.08;
-  color += sampleBackdrop(refracted + blurX - blurY) * 0.08;
-  color += sampleBackdrop(refracted - blurX + blurY) * 0.08;
-  color += sampleBackdrop(refracted - blurX - blurY) * 0.08;
+  // The native Gaussian filter smooths this result without duplicating strokes.
+  vec4 color = sampleBackdrop(refracted);
   vec3 rgb = mix(color.rgb / max(color.a, 0.0001), u_tint, 0.18 - 0.12 * u_clarity);
   float coverageMask = smoothstep(0.82, 0.99, coverage);
   float edgeShade = 1.0 - smoothstep(0.0, 1.25, inset);

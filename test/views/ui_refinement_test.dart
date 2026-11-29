@@ -2483,6 +2483,40 @@ void main() {
     },
   );
 
+  for (final size in [const Size(390, 844), const Size(1200, 820)]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('liquid cards remain readable $size $brightness', (
+        tester,
+      ) async {
+        final container = await show(
+          tester,
+          size: size,
+          brightness: brightness,
+          surfaceStyle: FluxoraSurfaceStyle.liquid,
+          reduce: true,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(LiquidBackdrop), findsWidgets);
+        expect(tester.takeException(), isNull);
+        final suffix = '${size.width.toInt()}-${brightness.name}';
+        await capture(tester, 'liquid-cards-home-$suffix');
+        container.read(currentPageLabelProvider.notifier).value =
+            PageLabel.profiles;
+        await tester.pumpAndSettle();
+        expect(find.text('日常网络'), findsWidgets);
+        expect(find.byType(LiquidBackdrop), findsWidgets);
+        await capture(tester, 'liquid-cards-profiles-$suffix');
+        await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+        await tester.pumpAndSettle();
+        expect(find.text(appLocalizations.aggregateManage), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await capture(tester, 'liquid-cards-profile-menu-$suffix');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+    }
+  }
+
   testWidgets('all four materials preview their real surface', (tester) async {
     final container = await show(
       tester,
