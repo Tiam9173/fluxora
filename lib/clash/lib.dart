@@ -224,6 +224,9 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
 class ClashLibHandler {
   static ClashLibHandler? _instance;
 
+  @visibleForTesting
+  static ClashLibHandler? instanceOverride;
+
   late final ClashFFI clashFFI;
 
   late final DynamicLibrary lib;
@@ -238,6 +241,7 @@ class ClashLibHandler {
   }
 
   factory ClashLibHandler() {
+    if (instanceOverride case final handler?) return handler;
     _instance ??= ClashLibHandler._internal();
     return _instance!;
   }

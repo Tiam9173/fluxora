@@ -1510,11 +1510,25 @@ class GlobalState {
       final remappedProfile = targetProfile.copyWith(
         selectedMap: remappedSelection,
       );
-      Future.microtask(() {
-        if (globalState.config.currentProfileId == targetProfile.id) {
-          globalState.appController.setProfile(remappedProfile);
-        }
-      });
+      if (isService) {
+        // Quick-start parameters need this selection without a UI controller
+        // or a stale whole-config write from the service isolate.
+        this.config = this.config.copyWith(
+          profiles: [
+            for (final profile in this.config.profiles)
+              if (profile.id == remappedProfile.id)
+                remappedProfile
+              else
+                profile,
+          ],
+        );
+      } else {
+        Future.microtask(() {
+          if (globalState.config.currentProfileId == targetProfile.id) {
+            globalState.appController.setProfile(remappedProfile);
+          }
+        });
+      }
     }
 
     final summary = AggregateConfigSummary.fromConfig(rawConfig);
@@ -1711,7 +1725,7 @@ class GlobalState {
         _aggregateMemberCache.remove(cacheKey);
         evaluated = await materializeProviderNodes(
           evaluated,
-          clashCore.readProviderNodes,
+          ClashCore.readProviderNodes,
           flattenGroups: true,
         );
         if (config.effectiveApplyNodeOverrides) {
@@ -2094,7 +2108,7 @@ class GlobalState {
             input,
             customOptions: currentScript.customOptions,
           ),
-          clashCore.readProviderNodes,
+          ClashCore.readProviderNodes,
           applyNodeOverrides: (input) {
             if (profile != null && applyProviderNodeOverrides) {
               final baseId = this.config
