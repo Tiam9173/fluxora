@@ -139,13 +139,13 @@ func TestStartListenerRejectsUnconfiguredAndOccupiedPort(t *testing.T) {
 
 	// A failed address change can restore the old listener on the same port.
 	// The port alone is not enough to report startup success.
-	udpOnNewAddress, err := net.ListenPacket("udp4", net.JoinHostPort("127.0.0.2", strconv.Itoa(conflict)))
+	udpOnNewAddress, err := net.ListenPacket("udp6", net.JoinHostPort("::1", strconv.Itoa(conflict)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer udpOnNewAddress.Close()
 	currentConfig.General.AllowLan = true
-	currentConfig.General.BindAddress = "127.0.0.2"
+	currentConfig.General.BindAddress = "::1"
 	if handleStartListener() || isRunning {
 		t.Fatal("core reported running after a failed mixed-listener address change")
 	}
