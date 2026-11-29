@@ -66,6 +66,119 @@ Future<ui.Image> renderBackdropShader({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   for (final dark in [true, false]) {
+    for (final kind in ['clear', 'readable', 'panel']) {
+      for (final control in ['clarity', 'strength']) {
+        testWidgets(
+          '$kind glass $control changes across its full range, dark=$dark',
+          (tester) async {
+            tester.view.physicalSize = const Size(320, 200);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.resetPhysicalSize);
+            addTearDown(tester.view.resetDevicePixelRatio);
+            List<int>? previous;
+            for (final value in [0.0, .5, 1.0]) {
+              await tester.pumpWidget(
+                MaterialApp(
+                  theme: ThemeData(
+                    brightness: dark ? Brightness.dark : Brightness.light,
+                    extensions: [
+                      FluxoraMaterial(
+                        style: FluxoraSurfaceStyle.liquid,
+                        glassClarity: control == 'clarity' ? value : .5,
+                        glassIntensity: control == 'strength' ? value : .5,
+                      ),
+                    ],
+                  ),
+                  home: RepaintBoundary(
+                    key: const ValueKey('adjustable-glass'),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        for (var i = 0; i < 8; i++)
+                          Positioned(
+                            left: i * 40,
+                            top: 0,
+                            bottom: 0,
+                            width: 40,
+                            child: ColoredBox(
+                              color: i.isEven
+                                  ? const Color(0xFF4571BD)
+                                  : const Color(0xFF9F557A),
+                            ),
+                          ),
+                        Center(
+                          child: GlassSurface(
+                            floating: kind != 'panel',
+                            readable: kind == 'readable',
+                            child: SizedBox(
+                              width: 280,
+                              height: 140,
+                              child: Center(
+                                child: DefaultTextStyle(
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontFamily: 'HarmonyOS_Sans',
+                                    color: dark ? Colors.white : Colors.black,
+                                  ),
+                                  child: const Text('Fluxora'),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+              final boundary = tester.renderObject<RenderRepaintBoundary>(
+                find.byKey(const ValueKey('adjustable-glass')),
+              );
+              final pixels = (await tester.runAsync(() async {
+                final image = await boundary.toImage();
+                try {
+                  return (await image.toByteData())!.buffer
+                      .asUint8List()
+                      .toList();
+                } finally {
+                  image.dispose();
+                }
+              }))!;
+              if (previous != null) {
+                var difference = 0.0;
+                var samples = 0;
+                for (var y = 45; y < 155; y++) {
+                  for (var x = 35; x < 285; x++) {
+                    for (var c = 0; c < 3; c++) {
+                      final offset = (y * 320 + x) * 4 + c;
+                      difference += (pixels[offset] - previous[offset]).abs();
+                      samples++;
+                    }
+                  }
+                }
+                expect(
+                  difference / samples,
+                  greaterThan(1.5),
+                  reason:
+                      '$control must visibly change the material up to $value',
+                );
+              }
+              previous = pixels;
+              if (const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) {
+                await captureFlutterFrame(
+                  tester,
+                  find.byKey(const ValueKey('adjustable-glass')),
+                  'build/liquid_glass/captures/adjust-$kind-$control-$dark-$value.png',
+                );
+              }
+            }
+          },
+        );
+      }
+    }
+  }
+  for (final dark in [true, false]) {
     testWidgets('expanded backdrop has no interior rim bands, dark=$dark', (
       tester,
     ) async {
