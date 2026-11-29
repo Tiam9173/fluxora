@@ -456,6 +456,38 @@ void main() {
             });
             await tester.pumpAndSettle();
             expect(warpManager.config.routingMode, WarpRoutingMode.direct);
+            final compatibility = find.byKey(
+              const ValueKey('warp-handshake-compatibility'),
+            );
+            await tester.ensureVisible(compatibility);
+            await tester.pumpAndSettle();
+            final previous = warpManager.config.handshakeCompatibility;
+            await tester.runAsync(() async {
+              final saved = Completer<void>();
+              void onSaved() {
+                if (warpManager.config.handshakeCompatibility != previous &&
+                    !saved.isCompleted) {
+                  saved.complete();
+                }
+              }
+
+              warpManager.addListener(onSaved);
+              try {
+                await tester.tap(compatibility);
+                await saved.future.timeout(const Duration(seconds: 3));
+              } finally {
+                warpManager.removeListener(onSaved);
+              }
+            });
+            await tester.pumpAndSettle();
+            expect(warpManager.config.handshakeCompatibility, !previous);
+            if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
+              await captureFlutterFrame(
+                tester,
+                find.byKey(const ValueKey('warp-capture')),
+                'build/feedback_fixes/screenshots/warp-compat-${size.width.toInt()}-${brightness.name}.png',
+              );
+            }
             expect(tester.takeException(), isNull);
           },
         );

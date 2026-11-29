@@ -468,7 +468,12 @@ class WarpManager extends ChangeNotifier {
       // the live tunnel's peer session at Cloudflare.
       final identity = await _getProbeIdentity();
       final proxy = identity
-          .copyWith(cleanIp: server, port: port, mtu: c.mtu)
+          .copyWith(
+            cleanIp: server,
+            port: port,
+            mtu: c.mtu,
+            handshakeCompatibility: c.handshakeCompatibility,
+          )
           .toMihomoProxyMap(hop);
       final data = await clashCore.probeWarp(proxy: proxy, probeOnly: true);
       return WarpStatusReport.fromTrace(

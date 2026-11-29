@@ -347,6 +347,20 @@ void main() {
       expect(first['dialer-proxy'], isNull);
       expect(first['server'], '162.159.193.2');
       expect(first['port'], 500);
+      expect(first['warp-compat'], isTrue);
+      await manager.updateConfig(
+        (c) => c.copyWith(handshakeCompatibility: false),
+        reloadCore: false,
+      );
+      await manager.probeEndpoint('188.114.98.14', 987);
+      expect(
+        (core.calls.last['proxy'] as Map).containsKey('warp-compat'),
+        isFalse,
+      );
+      await manager.updateConfig(
+        (c) => c.copyWith(handshakeCompatibility: true),
+        reloadCore: false,
+      );
       expect(manager.config.toJson(), before);
       expect(await file.readAsString(), saved);
     },

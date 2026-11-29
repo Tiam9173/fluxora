@@ -83,6 +83,7 @@ class WarpConfig {
   final int mtu;
   final bool udp;
   final bool remoteDnsResolve;
+  final bool handshakeCompatibility;
   final String defaultDialerProxy;
   final WarpRoutingMode routingMode;
   final WarpMode mode;
@@ -112,6 +113,7 @@ class WarpConfig {
     this.mtu = 1280,
     this.udp = true,
     this.remoteDnsResolve = true,
+    this.handshakeCompatibility = true,
     this.defaultDialerProxy = '',
     this.routingMode = WarpRoutingMode.warpOverProxy,
     this.mode = WarpMode.googleAndAi,
@@ -286,6 +288,7 @@ class WarpConfig {
     int? mtu,
     bool? udp,
     bool? remoteDnsResolve,
+    bool? handshakeCompatibility,
     String? defaultDialerProxy,
     WarpRoutingMode? routingMode,
     WarpMode? mode,
@@ -315,6 +318,8 @@ class WarpConfig {
       mtu: mtu ?? this.mtu,
       udp: udp ?? this.udp,
       remoteDnsResolve: remoteDnsResolve ?? this.remoteDnsResolve,
+      handshakeCompatibility:
+          handshakeCompatibility ?? this.handshakeCompatibility,
       defaultDialerProxy: defaultDialerProxy ?? this.defaultDialerProxy,
       routingMode: routingMode ?? this.routingMode,
       mode: mode ?? this.mode,
@@ -347,6 +352,7 @@ class WarpConfig {
       'mtu': mtu,
       'udp': udp,
       'remoteDnsResolve': remoteDnsResolve,
+      'handshakeCompatibility': handshakeCompatibility,
       'defaultDialerProxy': defaultDialerProxy,
       'routingMode': routingMode.name,
       'mode': mode.name,
@@ -391,6 +397,7 @@ class WarpConfig {
           : int.tryParse(json['mtu']?.toString() ?? '') ?? 1280,
       udp: json['udp'] != false,
       remoteDnsResolve: json['remoteDnsResolve'] != false,
+      handshakeCompatibility: json['handshakeCompatibility'] != false,
       defaultDialerProxy: json['defaultDialerProxy']?.toString() ?? '',
       routingMode: WarpRoutingMode.fromString(json['routingMode']?.toString()),
       mode: WarpMode.fromString(json['mode']?.toString()),
@@ -459,6 +466,7 @@ class WarpConfig {
       'reserved': reserved.length == 3 ? reserved : [0, 0, 0],
       'mtu': mtu > 0 ? mtu : 1280,
       'persistent-keepalive': 25,
+      if (handshakeCompatibility) 'warp-compat': true,
       'udp': udp,
       'remote-dns-resolve': remoteDnsResolve,
       'dns': ['1.1.1.1', '1.0.0.1'],

@@ -283,8 +283,8 @@ class _WarpViewState extends ConsumerState<WarpView> {
                       padding: EdgeInsets.only(bottom: 10),
                       child: Text(
                         Localizations.localeOf(context).languageCode == 'zh'
-                            ? '通过 WARP 隧道验证实际出口，结果取决于当前网络。'
-                            : 'Verify the exit through the WARP tunnel on this network.',
+                            ? '检测最多 90 秒，可随时取消。仅显示当前网络下已验证的 WARP 出口。'
+                            : 'Scan for up to 90 seconds. Cancel anytime. Only verified WARP exits are shown.',
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ),
@@ -763,7 +763,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
           const SizedBox(height: FluxoraSpacing.lg),
           _buildModeSelectorCard(config, colorScheme),
           const SizedBox(height: FluxoraSpacing.lg),
-        ] else ...[
+        ] else if (config.routingMode == WarpRoutingMode.proxyOverWarp) ...[
           _buildProxyOverWarpNoticeCard(colorScheme),
           const SizedBox(height: FluxoraSpacing.lg),
         ],
@@ -1228,6 +1228,36 @@ class _WarpViewState extends ConsumerState<WarpView> {
           const Divider(height: 1),
 
           // 4. 许可证密钥
+          SwitchListTile(
+            key: const ValueKey('warp-handshake-compatibility'),
+            secondary: Icon(
+              Icons.network_check_rounded,
+              color: colorScheme.primary,
+            ),
+            title: Text(
+              Intl.getCurrentLocale().startsWith('zh')
+                  ? '握手兼容'
+                  : 'Handshake compatibility',
+            ),
+            subtitle: Text(
+              Intl.getCurrentLocale().startsWith('zh')
+                  ? '改善部分网络的握手超时'
+                  : 'May help with handshake timeouts.',
+              style: TextStyle(
+                fontSize: 12,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            value: config.handshakeCompatibility,
+            onChanged: (value) => _applyChange(
+              () => warpManager.updateConfig(
+                (c) => c.copyWith(handshakeCompatibility: value),
+              ),
+              appLocalizations.warpStr12,
+            ),
+          ),
+          const Divider(height: 1),
+
           ListTile(
             leading: Icon(Icons.vpn_key_rounded, color: colorScheme.primary),
             title: Text(appLocalizations.warpStr92),

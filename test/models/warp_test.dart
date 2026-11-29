@@ -3,6 +3,21 @@ import 'package:fluxora/models/warp_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'WARP compatibility persists and can be disabled without changing identity',
+    () {
+      final config = WarpConfig.fromJson({'privateKey': 'fixture'});
+      final enabled = config.toMihomoProxyMap('DIRECT');
+      expect(enabled['warp-compat'], isTrue);
+      final restored = WarpConfig.fromJson(
+        config.copyWith(handshakeCompatibility: false).toJson(),
+      );
+      final disabled = restored.toMihomoProxyMap('DIRECT');
+      expect(disabled.containsKey('warp-compat'), isFalse);
+      enabled.remove('warp-compat');
+      expect(disabled, enabled);
+    },
+  );
   test('direct WARP preserves node identity and explicit chain hops', () {
     final config = WarpConfig(
       enable: true,
