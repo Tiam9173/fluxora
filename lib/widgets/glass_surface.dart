@@ -87,9 +87,7 @@ class GlassSurface extends StatelessWidget {
                 radius: radius,
                 strength: material.strength,
                 readable: readable,
-                clarity: readable
-                    ? material.clarity.clamp(0, .35)
-                    : material.clarity,
+                clarity: material.clarity,
                 child: surface,
               )
             : BackdropFilter(

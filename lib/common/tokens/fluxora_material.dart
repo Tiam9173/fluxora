@@ -60,8 +60,8 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
                 ? .98 - .04 * strength
                 : liquid
                 ? scheme.brightness == Brightness.dark
-                      ? .78 - .06 * strength
-                      : .88 - .06 * strength
+                      ? .92 - .16 * clarity - .12 * strength
+                      : .98 - .12 * clarity - .10 * strength
                 : scheme.brightness == Brightness.dark
                 ? .92 - .14 * strength
                 : .97 - .08 * strength,
@@ -101,9 +101,9 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: .12),
+            Colors.white.withValues(alpha: .03 + .20 * strength),
             Colors.transparent,
-            scheme.primary.withValues(alpha: .02),
+            scheme.primary.withValues(alpha: .015 + .045 * strength),
           ],
           stops: const [0, .18, 1],
         )
