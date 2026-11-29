@@ -36,6 +36,7 @@ import 'common/flclash_database_extractor.dart';
 import 'common/profile_recovery.dart';
 import 'manager/chain_proxy_manager.dart';
 import 'manager/profile_chain_manager.dart';
+import 'services/core_health_service.dart';
 import 'services/network_fingerprint_provider.dart';
 import 'services/system_proxy_readback.dart';
 import 'services/tun_readback.dart';
@@ -2392,21 +2393,37 @@ class AppController {
   Future<void> _checkCoreAlive() async {
     if (_coreRestartInFlight) return;
 
-    // 用户没让内核跑，就不是"意外退出"。
-    if (!globalState.isStart) {
-      _coreDeadTicks = 0;
-      _coreRestartAttempts = 0;
-      return;
-    }
-    if (_ref.read(isRestartingCoreProvider)) {
-      _coreDeadTicks = 0;
-      return;
-    }
+    final timer = _coreWatchdogTimer;
+    final generation = _coreGeneration;
+    bool stillExpected() =>
+        context.mounted &&
+        timer != null &&
+        identical(timer, _coreWatchdogTimer) &&
+        generation == _coreGeneration &&
+        globalState.isStart &&
+        !globalState.isExiting &&
+        !_isStarting &&
+        !_ref.read(isRestartingCoreProvider) &&
+        _ref.read(connectionTargetProvider) == null;
 
-    if (clashCore.hasLiveProcess) {
+    if (!stillExpected()) {
       _coreDeadTicks = 0;
-      // 活过一次就认为恢复了，下次崩溃重新从最短退避开始。
+      if (!globalState.isStart) _coreRestartAttempts = 0;
+      return;
+    }
+    final health = await _watchdogCoreHealth();
+    if (health == CoreHealthState.running) {
+      _coreDeadTicks = 0;
       _coreRestartAttempts = 0;
+      return;
+    }
+    if (health == CoreHealthState.starting ||
+        health == CoreHealthState.unknown) {
+      _coreDeadTicks = 0;
+      return;
+    }
+    if (!stillExpected()) {
+      _coreDeadTicks = 0;
       return;
     }
 
@@ -2427,25 +2444,49 @@ class AppController {
     }
 
     final delay = _coreRestartBackoff[_coreRestartAttempts];
-    _coreRestartAttempts++;
     commonPrint.log(
-      'core watchdog: core is gone, restart attempt $_coreRestartAttempts '
+      'core watchdog: core health check failed, retrying '
+      '${_coreRestartAttempts + 1} '
       'after ${delay.inSeconds}s',
     );
-    if (_coreRestartAttempts == 1) {
-      globalState.showNotifier(appLocalizations.coreAutoRestart);
-    }
 
     _coreRestartInFlight = true;
     try {
       await Future.delayed(delay);
-      if (!globalState.isStart) return;
-      await restartCore();
+      if (!stillExpected()) return;
+      await _coreLifecycleLock.synchronized(() async {
+        if (!stillExpected()) return;
+        final health = await _watchdogCoreHealth();
+        if (health == CoreHealthState.running) {
+          _coreRestartAttempts = 0;
+          return;
+        }
+        if (health == CoreHealthState.starting ||
+            health == CoreHealthState.unknown) {
+          _coreDeadTicks = 0;
+          return;
+        }
+        if (!stillExpected()) return;
+        _coreRestartAttempts++;
+        if (_coreRestartAttempts == 1) {
+          globalState.showNotifier(appLocalizations.coreAutoRestart);
+        }
+        await restartCore();
+      });
     } catch (err) {
       commonPrint.log('core watchdog: restart failed: $err');
     } finally {
       _coreRestartInFlight = false;
     }
+  }
+
+  Future<CoreHealthState> _watchdogCoreHealth() async {
+    if (!system.isDesktop) {
+      return clashCore.hasLiveProcess
+          ? CoreHealthState.running
+          : CoreHealthState.stopped;
+    }
+    return (await CoreHealthService.instance.check()).state;
   }
 
   void startWakelockAutoRecovery() {
