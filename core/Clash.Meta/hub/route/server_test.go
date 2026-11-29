@@ -102,7 +102,7 @@ func TestReCreateServerRestoresHTTPListenerWhenSamePortRebindFails(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	blocker, err := net.Listen("tcp", net.JoinHostPort("127.0.0.2", port))
+	blocker, err := net.Listen("tcp6", net.JoinHostPort("::1", port))
 	if err != nil {
 		t.Fatal(err)
 	}
