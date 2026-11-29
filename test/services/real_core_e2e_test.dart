@@ -20,26 +20,23 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 /// ```
 /// FLUXORA_REAL_CORE_TEST=1 flutter test test/services/real_core_e2e_test.dart
 /// ```
+/// `FLUXORA_REAL_CORE_PATH` may select a downloaded preview core instead of the
+/// local build.
 ///
 /// What is real: the production `ClashService` start path, `Process.start` on the
-/// repo's built core, the AF_UNIX socket the core dials back on, and every RPC
-/// reply. Nothing is mocked — the only injection is
-/// `AppPath.corePathOverrideForTest`, which points `corePath` at the repo build
-/// because a VM test runs from the Flutter SDK's `flutter_tester` directory.
+/// selected core, its loopback TCP control connection, and every RPC reply.
+/// The path provider is isolated and the helper registration hook selects
+/// direct launch, so this suite never modifies an installed Windows service.
 ///
 /// Isolation: the data/home directory is a throwaway temp dir, the socket is
 /// per-process unique, the core never loads a user profile, and nothing touches
 /// the system proxy, DNS, routes or firewall. Every test kills its core in
 /// `tearDown` even when it fails.
-final bool _enabled =
-    Platform.environment['FLUXORA_REAL_CORE_TEST'] == '1';
+final bool _enabled = Platform.environment['FLUXORA_REAL_CORE_TEST'] == '1';
 
-final String _corePath = p.join(
-  Directory.current.path,
-  'libclash',
-  'windows',
-  'FluxoraDevCore.exe',
-);
+final String _corePath =
+    Platform.environment['FLUXORA_REAL_CORE_PATH'] ??
+    p.join(Directory.current.path, 'libclash', 'windows', 'FluxoraDevCore.exe');
 
 String _skipReason() {
   if (!_enabled) {
@@ -92,9 +89,9 @@ void main() {
     service = null;
     if (s != null) {
       try {
-        await Future<void>.value(s.destroy()).timeout(
-          const Duration(seconds: 10),
-        );
+        await Future<void>.value(
+          s.destroy(),
+        ).timeout(const Duration(seconds: 10));
       } catch (_) {}
       // Last resort: never leave a core behind, even if destroy() failed.
       try {
@@ -106,20 +103,6 @@ void main() {
     ClashService.skipTransportForTest = true;
     ClashService.resetForTest();
   });
-
-  /// The core's control sockets that **this process** created.
-  ///
-  /// `_initTransport` puts them in `Directory.systemTemp` (not `appPath`), and
-  /// `flutter test` runs files in parallel, so the set is scoped to this pid.
-  Set<String> coreSockets() => Directory.systemTemp
-      .listSync(followLinks: false)
-      .map((e) => e.path)
-      .where(
-        (path) =>
-            path.endsWith('.sock') &&
-            path.split(Platform.pathSeparator).last.startsWith('Fluxora_${pid}_'),
-      )
-      .toSet();
 
   /// Binds, lets the constructor's own `reStart()` spawn the core, and waits for
   /// the core to dial back — which is the production "core is reachable" signal.
@@ -135,11 +118,7 @@ void main() {
 
   /// Sends one real RPC. `onTimeout` throws, so a returned value is always a
   /// genuine reply rather than `invoke`'s default.
-  Future<T> rpc<T>(
-    ClashService s,
-    ActionMethod method, {
-    Object? data,
-  }) {
+  Future<T> rpc<T>(ClashService s, ActionMethod method, {Object? data}) {
     return s.invoke<T>(
       method: method,
       data: data,
@@ -254,15 +233,18 @@ void main() {
   test(
     'T4 — shutdown stops the core and releases the control socket',
     () async {
-      final before = coreSockets();
       final s = await bootCore();
       final process = s.process!;
-
+      final listener = await s.serverCompleter.future;
+      final address = listener.address;
+      final port = listener.port;
       expect(
-        coreSockets().difference(before),
-        hasLength(1),
-        reason: 'precondition: the control socket exists while running',
+        address,
+        InternetAddress.loopbackIPv4,
+        reason: 'Windows uses a loopback TCP control connection',
       );
+      expect(port, greaterThan(0));
+      expect(await rpc<bool>(s, ActionMethod.getIsInit), isFalse);
 
       await s.shutdown().timeout(const Duration(seconds: 30));
 
@@ -272,13 +254,19 @@ void main() {
         reason: 'the core process must exit',
       );
       expect(s.process, isNull);
-      expect(
-        coreSockets().difference(before),
-        isEmpty,
-        reason: 'the control socket must be released, not left behind',
+      await expectLater(
+        Socket.connect(
+          address,
+          port,
+          timeout: const Duration(seconds: 2),
+        ).then((socket) => socket.destroy()),
+        throwsA(isA<SocketException>()),
+        reason: 'shutdown must stop accepting control connections',
       );
+      final rebound = await ServerSocket.bind(address, port);
+      await rebound.close();
       // ignore: avoid_print
-      print('P7D3 T4 pid=${process.pid} exited, socket released');
+      print('P7D3 T4 pid=${process.pid} exited, port=$port released');
     },
     skip: skip.isEmpty ? false : skip,
     timeout: const Timeout(Duration(minutes: 2)),
@@ -330,9 +318,7 @@ String jsonEncodeInit(String homeDir) =>
     '{"home-dir":${_jsonString(homeDir)},"version":1}';
 
 String _jsonString(String value) {
-  final escaped = value
-      .replaceAll(r'\', r'\\')
-      .replaceAll('"', r'\"');
+  final escaped = value.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
   return '"$escaped"';
 }
 
