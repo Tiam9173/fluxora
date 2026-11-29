@@ -329,7 +329,10 @@ class ClashCore {
     return clashInterface.parseExternalProviderContent(providerName);
   }
 
-  Future<List<Map<String, dynamic>>> readProviderNodes(Map definition) async {
+  // The headless service owns its FFI handler and has no UI bridge to construct.
+  static Future<List<Map<String, dynamic>>> readProviderNodes(
+    Map definition,
+  ) async {
     final data = jsonEncode(definition);
     final Result result;
     if (clashLibHandler case final handler?) {
@@ -345,7 +348,7 @@ class ClashCore {
       );
       result = ActionResult.fromJson(jsonDecode(raw)).toResult;
     } else {
-      result = await clashInterface.invoke<Result>(
+      result = await clashCore.clashInterface.invoke<Result>(
         method: ActionMethod.readProviderNodes,
         data: data,
         timeout: const Duration(seconds: 22),
