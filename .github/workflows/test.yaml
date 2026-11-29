@@ -137,6 +137,8 @@ jobs:
           test/controller/change_proxies_batch_test.dart
           test/controller/core_watchdog_test.dart
           test/controller/profile_switch_sync_test.dart
+          test/controller/backup_recovery_test.dart
+          test/common/icon_collection_test.dart
           test/services/android_vpn_sync_test.dart
           test/views/dashboard/start_button_state_test.dart
           test/views/proxies/chain_hop_picker_test.dart

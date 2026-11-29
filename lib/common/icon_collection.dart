@@ -152,7 +152,31 @@ class IconCollectionStore {
     ];
   }
 
-  Future<void> save(List<IconCollection> collections) async {
+  /// Validate the complete restore before the caller changes any saved data.
+  static List<IconCollection> fromBackup(
+    Object? data, {
+    List<IconCollection> existing = const [],
+  }) {
+    if (data is! List || data.length > maxCollections) {
+      throw const FormatException(
+        'Expected at most 8 imported icon collections',
+      );
+    }
+    final incoming = [
+      for (final item in data) IconCollection.parse(jsonEncode(item)),
+    ];
+    _encodeCollections(incoming);
+    final merged = {
+      for (final collection in existing) collection.name: collection,
+      for (final collection in incoming) collection.name: collection,
+    }.values.toList();
+    _encodeCollections(merged);
+    return merged;
+  }
+
+  static List<(String, String)> _encodeCollections(
+    List<IconCollection> collections,
+  ) {
     if (collections.length > maxCollections) {
       throw const FormatException('At most 8 imported collections');
     }
@@ -174,6 +198,11 @@ class IconCollectionStore {
     if (totalBytes > maxTotalBytes) {
       throw const FormatException('Imported collections exceed 8 MiB');
     }
+    return encoded;
+  }
+
+  Future<void> save(List<IconCollection> collections) async {
+    final encoded = _encodeCollections(collections);
     final dir = await directory;
     await dir.create(recursive: true);
     final targetNames = <String>{};
