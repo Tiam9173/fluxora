@@ -1,11 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"strconv"
 	"testing"
 	"time"
 
@@ -20,11 +22,14 @@ import (
 
 func TestStartListenerRejectsUnconfiguredAndOccupiedPort(t *testing.T) {
 	previous := currentConfig
+	previousAllowLan, previousBindAddress := listener.AllowLan(), listener.BindAddress()
 	proxies, providers, mode := tunnel.Proxies(), tunnel.Providers(), tunnel.Mode()
 	status := tunnel.Status()
 	allowed, denied, skipAuth := inbound.AllowedIPs(), inbound.DisAllowedIPs(), inbound.SkipAuthPrefixes()
 	t.Cleanup(func() {
 		handleStopListener()
+		listener.SetAllowLan(previousAllowLan)
+		listener.SetBindAddress(previousBindAddress)
 		currentConfig = previous
 		tunnel.UpdateProxies(proxies, providers)
 		tunnel.SetMode(mode)
@@ -71,6 +76,42 @@ func TestStartListenerRejectsUnconfiguredAndOccupiedPort(t *testing.T) {
 		t.Fatal("core could not start after the port became available")
 	}
 
+	controllerAddress := "127.0.0.1:0"
+	if err := updateConfig(&UpdateParams{ExternalController: &controllerAddress}); err == nil {
+		t.Fatal("accepted a controller change without a controller configuration")
+	}
+
+	free, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	udp, err := net.ListenPacket("udp4", free.Addr().String())
+	if err != nil {
+		free.Close()
+		t.Fatal(err)
+	}
+	if err := free.Close(); err != nil {
+		udp.Close()
+		t.Fatal(err)
+	}
+	conflict := udp.LocalAddr().(*net.UDPAddr).Port
+	payload, err := json.Marshal(&UpdateParams{MixedPort: &conflict})
+	if err != nil {
+		udp.Close()
+		t.Fatal(err)
+	}
+	if message := handleUpdateConfig(payload); message == "" {
+		udp.Close()
+		t.Fatal("accepted a mixed port occupied by UDP")
+	}
+	if currentConfig.General.MixedPort != port || listener.GetPorts().MixedPort != port {
+		udp.Close()
+		t.Fatal("failed rebind displaced the active mixed listener")
+	}
+	if err := udp.Close(); err != nil {
+		t.Fatal(err)
+	}
+
 	origin := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
@@ -88,5 +129,24 @@ func TestStartListenerRejectsUnconfiguredAndOccupiedPort(t *testing.T) {
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusNoContent {
 		t.Fatalf("HTTPS through the mixed listener returned %s", response.Status)
+	}
+	if message := handleUpdateConfig(payload); message != "" {
+		t.Fatalf("could not retry the mixed port after it became available: %s", message)
+	}
+	if currentConfig.General.MixedPort != conflict || listener.GetPorts().MixedPort != conflict {
+		t.Fatal("mixed listener did not retry the same port after the conflict cleared")
+	}
+
+	// A failed address change can restore the old listener on the same port.
+	// The port alone is not enough to report startup success.
+	udpOnNewAddress, err := net.ListenPacket("udp4", net.JoinHostPort("127.0.0.2", strconv.Itoa(conflict)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer udpOnNewAddress.Close()
+	currentConfig.General.AllowLan = true
+	currentConfig.General.BindAddress = "127.0.0.2"
+	if handleStartListener() || isRunning {
+		t.Fatal("core reported running after a failed mixed-listener address change")
 	}
 }

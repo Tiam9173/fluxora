@@ -52,17 +52,18 @@ func WithSecret(secret string) Option {
 }
 
 // ApplyConfig dispatch configure to all parts include ExternalController
-func ApplyConfig(cfg *config.Config) {
-	applyRoute(cfg)
+func ApplyConfig(cfg *config.Config) error {
+	if err := applyRoute(cfg); err != nil {
+		return err
+	}
 	executor.ApplyConfig(cfg, true)
+	return nil
 }
 
-func applyRoute(cfg *config.Config) {
-	if cfg.Controller.ExternalUI != "" {
-		route.SetUIPath(cfg.Controller.ExternalUI)
-	}
-	route.ReCreateServer(&route.Config{
+func applyRoute(cfg *config.Config) error {
+	if err := route.ReCreateServer(&route.Config{
 		Addr:           cfg.Controller.ExternalController,
+		ExternalUI:     cfg.Controller.ExternalUI,
 		TLSAddr:        cfg.Controller.ExternalControllerTLS,
 		UnixAddr:       cfg.Controller.ExternalControllerUnix,
 		PipeAddr:       cfg.Controller.ExternalControllerPipe,
@@ -79,7 +80,10 @@ func applyRoute(cfg *config.Config) {
 			AllowOrigins:        cfg.Controller.Cors.AllowOrigins,
 			AllowPrivateNetwork: cfg.Controller.Cors.AllowPrivateNetwork,
 		},
-	})
+	}); err != nil {
+		return err
+	}
+	return nil
 }
 
 // Parse call at the beginning of mihomo
@@ -101,6 +105,5 @@ func Parse(configBytes []byte, options ...Option) error {
 		option(cfg)
 	}
 
-	ApplyConfig(cfg)
-	return nil
+	return ApplyConfig(cfg)
 }
