@@ -58,6 +58,7 @@ import 'package:fluxora/views/profiles/scripts.dart'
     show showGroupSwitchOptions;
 import 'package:fluxora/views/other_setting.dart';
 import 'package:fluxora/views/proxies/proxies.dart';
+import 'package:fluxora/views/proxies/card.dart';
 import 'package:fluxora/views/proxies/list.dart';
 import 'package:fluxora/views/proxies/icon_library.dart' show IconLibraryView;
 import 'package:fluxora/views/proxies/tab.dart' show DelayTestButton;
@@ -141,12 +142,13 @@ class _VisualController extends RecordingAppController {
 class _VisualCore implements ClashHandlerInterface {
   Completer<Result>? configRead;
   Completer<String>? delayReply;
+  Future<String> Function(String url, String proxyName)? onDelay;
   List<TrackerInfo> connections = [];
   bool live = false;
 
   @override
   Future<String> asyncTestDelay(String url, String proxyName) =>
-      delayReply!.future;
+      onDelay?.call(url, proxyName) ?? delayReply!.future;
 
   @override
   Future<Result> getConfig(String path, {String? ageSecretKey}) {
@@ -1090,6 +1092,138 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     },
   );
+
+  for (final size in [const Size(390, 844), const Size(1200, 820)]) {
+    for (final brightness in Brightness.values) {
+      for (final entry in ['tab', 'list', 'nested', 'hidden']) {
+        testWidgets(
+          'policy group long press $entry ${size.width.toInt()} $brightness',
+          (tester) async {
+            const groupName = '子策略组';
+            const first = '东京测试节点';
+            const second = '新加坡测试节点';
+            const url = 'https://probe.example.test/generate_204';
+            final container = await show(
+              tester,
+              size: size,
+              brightness: brightness,
+              page: PageLabel.proxies,
+              reduce: true,
+              groups: [
+                const Group(
+                  name: '节点选择',
+                  type: GroupType.Selector,
+                  all: [Proxy(name: groupName, type: 'Selector')],
+                ),
+                Group(
+                  name: groupName,
+                  type: GroupType.Selector,
+                  hidden: entry == 'hidden',
+                  testUrl: url,
+                  all: const [
+                    Proxy(name: first, type: 'VLESS'),
+                    Proxy(name: second, type: 'Trojan'),
+                  ],
+                ),
+              ],
+            );
+            if (entry == 'list') {
+              container
+                  .read(proxiesStyleSettingProvider.notifier)
+                  .updateState(
+                    (state) => state.copyWith(type: ProxiesType.list),
+                  );
+            }
+            final effectiveUrl = container.read(getRealTestUrlProvider(url));
+            container
+                .read(delayDataSourceProvider.notifier)
+                .setDelay(Delay(url: effectiveUrl, name: first, value: 88));
+            await tester.pumpAndSettle();
+            final target = switch (entry) {
+              'tab' => find.ancestor(
+                of: find.text(groupName),
+                matching: find.byType(Tab),
+              ),
+              'list' => find.byKey(const ValueKey('header_$groupName')),
+              _ => find.ancestor(
+                of: find.text(groupName),
+                matching: find.byType(ProxyCard),
+              ),
+            };
+            await tester.longPress(target.first);
+            await tester.pumpAndSettle();
+            final card = find.byType(SwitchCard);
+            expect(card, findsOneWidget);
+            Finder inCard(Finder finder) =>
+                find.descendant(of: card, matching: finder);
+            expect(inCard(find.text(first)), findsOneWidget);
+            expect(inCard(find.text(second)), findsOneWidget);
+            expect(inCard(find.text('88 ms')), findsOneWidget);
+            expect(
+              container.read(currentProfileProvider)!.currentGroupName,
+              '节点选择',
+            );
+            await capture(
+              tester,
+              'policy-$entry-${size.width.toInt()}-${brightness.name}',
+            );
+
+            final core = clashCore.clashInterface as _VisualCore;
+            final requested = <String>[];
+            final pending = Completer<void>();
+            core.live = true;
+            core.onDelay = (actualUrl, name) async {
+              expect(actualUrl, effectiveUrl);
+              requested.add(name);
+              await pending.future;
+              return jsonEncode(Delay(url: actualUrl, name: name, value: 62));
+            };
+            addTearDown(() {
+              if (!pending.isCompleted) pending.complete();
+              core.onDelay = null;
+              core.live = false;
+            });
+            await tester.tap(
+              inCard(find.byTooltip(appLocalizations.startTest)),
+            );
+            await tester.pump();
+            expect(requested, unorderedEquals([first, second]));
+            expect(
+              inCard(find.byType(CircularProgressIndicator)),
+              findsWidgets,
+            );
+            pending.complete();
+            await tester.pumpAndSettle();
+            expect(inCard(find.text('62 ms')), findsNWidgets(2));
+            requested.clear();
+            await tester.longPress(inCard(find.text(first)));
+            await tester.pumpAndSettle();
+            expect(requested, [first]);
+
+            final controller = globalState.appController as _VisualController;
+            controller.proxyReply = Completer<void>()..complete();
+            await tester.tap(inCard(find.text(second)));
+            await tester.pumpAndSettle();
+            expect(container.read(selectedMapProvider)[groupName], second);
+            if (entry == 'tab') {
+              globalState.navigatorKey.currentState!.pop();
+              await tester.pumpAndSettle();
+              await tester.tap(target.first);
+              await tester.pumpAndSettle();
+              expect(
+                container.read(currentProfileProvider)!.currentGroupName,
+                groupName,
+              );
+              expect(find.byType(SwitchCard), findsNothing);
+            }
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox());
+            await tester.pump(const Duration(seconds: 1));
+          },
+        );
+      }
+    }
+  }
 
   for (final brightness in Brightness.values) {
     testWidgets('node details from long press $brightness', (tester) async {
