@@ -10,8 +10,136 @@ import 'package:fluxora/widgets/glass_surface.dart';
 import 'package:fluxora/widgets/liquid_backdrop.dart';
 import '../support/render_capture.dart';
 
+Future<ui.Image> renderBackdropShader({
+  required Size textureSize,
+  required Size lensSize,
+  required void Function(Canvas canvas) paintBackground,
+  double strength = .55,
+  double clarity = .5,
+  bool dark = true,
+}) async {
+  final program = await ui.FragmentProgram.fromAsset(
+    'shaders/liquid_glass.frag',
+  );
+  final recorder = ui.PictureRecorder();
+  paintBackground(Canvas(recorder));
+  final picture = recorder.endRecording();
+  final input = await picture.toImage(
+    textureSize.width.toInt(),
+    textureSize.height.toInt(),
+  );
+  picture.dispose();
+  final shader = program.fragmentShader()
+    ..setFloat(0, textureSize.width)
+    ..setFloat(1, textureSize.height)
+    ..setFloat(2, lensSize.width)
+    ..setFloat(3, lensSize.height)
+    ..setFloat(4, 28)
+    ..setFloat(5, strength)
+    ..setFloat(6, dark ? 1 : 0)
+    ..setFloat(7, .1)
+    ..setFloat(8, .1)
+    ..setFloat(9, .15)
+    ..setFloat(10, clarity)
+    ..setImageSampler(0, input);
+  final outputRecorder = ui.PictureRecorder();
+  Canvas(
+    outputRecorder,
+  ).drawRect(Offset.zero & textureSize, Paint()..shader = shader);
+  final outputPicture = outputRecorder.endRecording();
+  final output = await outputPicture.toImage(input.width, input.height);
+  outputPicture.dispose();
+  shader.dispose();
+  input.dispose();
+  if (const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) {
+    const prefix = String.fromEnvironment('GLASS_CAPTURE_PREFIX');
+    final file = File(
+      'build/liquid_glass/captures/$prefix-${lensSize.height.toInt()}-$dark-$clarity.png',
+    );
+    await file.parent.create(recursive: true);
+    final png = (await output.toByteData(format: ui.ImageByteFormat.png))!;
+    await file.writeAsBytes(png.buffer.asUint8List());
+  }
+  return output;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  for (final dark in [true, false]) {
+    testWidgets('expanded backdrop has no interior rim bands, dark=$dark', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        final image = await renderBackdropShader(
+          textureSize: const Size(360, 240),
+          lensSize: const Size(360, 64),
+          dark: dark,
+          paintBackground: (canvas) =>
+              canvas.drawPaint(Paint()..color = const Color(0xFF253452)),
+        );
+        try {
+          final bytes = (await image.toByteData())!;
+          final reference = (120 * image.width + 180) * 4;
+          for (var y = 24; y < 216; y++) {
+            for (var channel = 0; channel < 3; channel++) {
+              expect(
+                (bytes.getUint8((y * image.width + 180) * 4 + channel) -
+                        bytes.getUint8(reference + channel))
+                    .abs(),
+                lessThanOrEqualTo(1),
+                reason: 'A uniform backdrop must not gain a band at row $y',
+              );
+            }
+          }
+        } finally {
+          image.dispose();
+        }
+      });
+    });
+  }
+  for (final clarity in [0.0, .5, 1.0]) {
+    testWidgets(
+      'background strokes have no displaced copies, clarity=$clarity',
+      (tester) async {
+        await tester.runAsync(() async {
+          final image = await renderBackdropShader(
+            textureSize: const Size(240, 160),
+            lensSize: const Size(240, 160),
+            strength: 0,
+            clarity: clarity,
+            paintBackground: (canvas) {
+              canvas.drawPaint(Paint()..color = const Color(0xFF101018));
+              canvas.drawRect(
+                const Rect.fromLTWH(30, 79, 180, 2),
+                Paint()..color = Colors.white,
+              );
+            },
+          );
+          try {
+            final bytes = (await image.toByteData())!;
+            int red(int y) => bytes.getUint8((y * image.width + 120) * 4);
+            expect(red(79), greaterThan(red(40)));
+            for (var y = 40; y < 79; y++) {
+              expect(
+                red(y),
+                lessThanOrEqualTo(red(y + 1) + 1),
+                reason: 'The upper halo must not contain a second stroke at $y',
+              );
+            }
+            for (var y = 81; y < 120; y++) {
+              expect(
+                red(y),
+                lessThanOrEqualTo(red(y - 1) + 1),
+                reason: 'The lower halo must not contain a second stroke at $y',
+              );
+            }
+          } finally {
+            image.dispose();
+          }
+        });
+      },
+    );
+  }
   testWidgets('light floating glass keeps a white canvas clear', (
     tester,
   ) async {
@@ -259,7 +387,7 @@ void main() {
       Future<ui.Image> render(
         double strength, {
         bool dark = true,
-        double lensHeight = 100,
+        double lensHeight = 200,
       }) async {
         final shader = program.fragmentShader()
           ..setFloat(0, 240)
@@ -315,8 +443,8 @@ void main() {
         reason:
             'strength changes sampled background, not just a decorative border',
       );
-      for (var y = 42; y < 50; y++) {
-        for (var x = 9; x < 48; x++) {
+      for (var y = 0; y < 8; y++) {
+        for (var x = 0; x < 8; x++) {
           final offset = (y * 240 + x) * 4;
           expect(
             b.getUint32(offset),

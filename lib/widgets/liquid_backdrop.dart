@@ -183,9 +183,10 @@ class _RenderLensFilter extends RenderBackdropFilter {
 
   void _updateFilter() {
     final effect = shader;
+    final sigma = 6 + 10 * (1 - clarity) + strength;
+    final blur = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
     if (effect == null || size.isEmpty) {
-      final sigma = 6 + 10 * (1 - clarity) + strength;
-      filter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
+      filter = blur;
       return;
     }
     effect
@@ -198,8 +199,11 @@ class _RenderLensFilter extends RenderBackdropFilter {
       ..setFloat(8, scheme.surface.g)
       ..setFloat(9, scheme.surface.b)
       ..setFloat(10, clarity);
-    // A preceding blur can change the shader input bounds on Impeller.
-    filter = ui.ImageFilter.shader(effect);
+    // Blur after refraction so its padding cannot become a new optical rim.
+    filter = ui.ImageFilter.compose(
+      outer: blur,
+      inner: ui.ImageFilter.shader(effect),
+    );
   }
 }
 
