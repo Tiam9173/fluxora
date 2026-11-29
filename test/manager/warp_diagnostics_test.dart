@@ -128,6 +128,43 @@ void main() {
     },
   );
   test(
+    'scanner rotates ports early and caps work even with many candidates',
+    () async {
+      final calls = <(String, int)>[];
+      final scanner = WarpCleanIpScanner(
+        probe: (ip, port) async {
+          calls.add((ip, port));
+          return WarpStatusReport.failure('unreachable');
+        },
+      );
+      await scanner.scan([
+        '162.159.192.1',
+        ...WarpCleanIpScanner.defaultCandidates(),
+      ]);
+      expect(calls.length, 24);
+      expect(calls[1], ('188.114.98.14', 987));
+      expect(calls.take(6).map((e) => e.$2).toSet().length, 6);
+      expect(calls.toSet().length, calls.length);
+    },
+  );
+  test('scanner returns when a probe never completes', () async {
+    var calls = 0;
+    final scanner = WarpCleanIpScanner(
+      probe: (ip, port) {
+        calls++;
+        return Completer<WarpStatusReport>().future;
+      },
+    );
+    final result = await scanner
+        .scan([
+          '162.159.192.1',
+          '188.114.98.14',
+        ], timeLimit: const Duration(milliseconds: 25))
+        .timeout(const Duration(seconds: 1));
+    expect(result, isEmpty);
+    expect(calls, 1);
+  });
+  test(
     'cancelled scan stops scheduling endpoints after the active endpoint',
     () async {
       var calls = 0;
