@@ -140,6 +140,175 @@ void main() {
       },
     );
   }
+  for (final dark in [true, false]) {
+    testWidgets('readable glass separates text from busy content, dark=$dark', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      Future<double> contrast(bool readable) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              brightness: dark ? Brightness.dark : Brightness.light,
+              extensions: const [
+                FluxoraMaterial(
+                  style: FluxoraSurfaceStyle.liquid,
+                  glassClarity: 1,
+                ),
+              ],
+            ),
+            home: RepaintBoundary(
+              key: const ValueKey('readable-glass'),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: ColoredBox(color: Colors.white)),
+                      Expanded(child: ColoredBox(color: Colors.black)),
+                    ],
+                  ),
+                  Center(
+                    child: GlassSurface(
+                      floating: true,
+                      readable: readable,
+                      child: const SizedBox(width: 280, height: 140),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(const ValueKey('readable-glass')),
+        );
+        return (await tester.runAsync(() async {
+          final image = await boundary.toImage();
+          try {
+            final bytes = (await image.toByteData())!;
+            return (bytes.getUint8((100 * 320 + 80) * 4) -
+                    bytes.getUint8((100 * 320 + 240) * 4))
+                .abs()
+                .toDouble();
+          } finally {
+            image.dispose();
+          }
+        }))!;
+      }
+
+      final clearContrast = await contrast(false);
+      final readableContrast = await contrast(true);
+      expect(clearContrast, greaterThan(12));
+      expect(
+        readableContrast,
+        lessThan(clearContrast * .75),
+        reason:
+            'Text surfaces must suppress background contrast at high clarity',
+      );
+    });
+  }
+  testWidgets(
+    'liquid touch light follows press and clears after cancellation',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 180);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      Future<void> scene({bool reduce = false}) => tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            brightness: Brightness.dark,
+            extensions: const [
+              FluxoraMaterial(style: FluxoraSurfaceStyle.liquid),
+            ],
+          ),
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: reduce),
+            child: const RepaintBoundary(
+              key: ValueKey('touch-light'),
+              child: ColoredBox(
+                color: Color(0xFF151520),
+                child: Center(
+                  child: GlassSurface(
+                    floating: true,
+                    child: SizedBox(width: 280, height: 120),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      Future<int> centreRed() async => (await tester.runAsync(() async {
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(const ValueKey('touch-light')),
+        );
+        final image = await boundary.toImage();
+        try {
+          return (await image.toByteData())!.getUint8((90 * 320 + 160) * 4);
+        } finally {
+          image.dispose();
+        }
+      }))!;
+      await scene();
+      await tester.pumpAndSettle();
+      final resting = await centreRed();
+      final frames = <String>[];
+      Future<void> frame(String label) async {
+        if (!const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) return;
+        final path = 'build/liquid_glass/captures/touch-$label.png';
+        frames.add(path);
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('touch-light')),
+          path,
+        );
+      }
+
+      await frame('rest');
+      final press = await tester.startGesture(const Offset(160, 90));
+      await tester.pump();
+      for (var tick = 0; tick < 8; tick++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await frame('press-$tick');
+      }
+      await tester.pumpAndSettle();
+      expect(await centreRed(), greaterThan(resting + 3));
+      await press.moveTo(const Offset(230, 90));
+      await tester.pump();
+      await frame('move');
+      await press.cancel();
+      await tester.pump();
+      for (var tick = 0; tick < 8; tick++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await frame('cancel-$tick');
+      }
+      await tester.pumpAndSettle();
+      expect(await centreRed(), resting);
+      expect(tester.hasRunningAnimations, isFalse);
+      await scene(reduce: true);
+      await tester.pumpAndSettle();
+      final reduced = await centreRed();
+      final reducedPress = await tester.startGesture(const Offset(160, 90));
+      await tester.pumpAndSettle();
+      expect(await centreRed(), reduced);
+      expect(tester.hasRunningAnimations, isFalse);
+      await reducedPress.up();
+      if (frames.isNotEmpty) {
+        await tester.runAsync(
+          () => File(
+            'build/liquid_glass/captures/touch-frames.json',
+          ).writeAsString(jsonEncode(frames)),
+        );
+      }
+    },
+  );
   testWidgets('light floating glass keeps a white canvas clear', (
     tester,
   ) async {
