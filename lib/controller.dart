@@ -3506,6 +3506,7 @@ class AppController {
     final config = globalState.config;
     final chainConfig = chainProxyManager.config.toJson();
     final profileChains = profileChainManager.backupConfig();
+    final iconCollections = await IconCollectionStore().load();
     // Use the legacy inline field only in the backup. Normal preferences
     // continue to store script metadata and keep the body in its side file.
     final scripts = [
@@ -3516,6 +3517,9 @@ class AppController {
       ...config.copyWith.scriptProps(scripts: scripts).toJson(),
       'chainProxy': chainConfig,
       'profileChains': profileChains,
+      'iconCollections': [
+        for (final collection in iconCollections) collection.toJson(),
+      ],
     };
 
     // Get valid profile IDs
@@ -3717,6 +3721,14 @@ class AppController {
       final merge =
           _ref.read(appSettingProvider).recoveryStrategy ==
           RecoveryStrategy.compatible;
+      // Missing data in an older backup must not erase the local library.
+      final iconStore = IconCollectionStore();
+      final iconCollections = fullRestore && raw.containsKey('iconCollections')
+          ? IconCollectionStore.fromBackup(
+              raw['iconCollections'],
+              existing: merge ? await iconStore.load() : const [],
+            )
+          : null;
       final localAggregates = {
         for (final aggregate in globalState.config.aggregates)
           aggregate.id: aggregate,
@@ -3802,6 +3814,9 @@ class AppController {
         homeDirPath,
       );
       if (fullRestore) {
+        if (iconCollections != null) {
+          await iconStore.save(iconCollections);
+        }
         final scripts = <Script>[];
         for (final script in config.scriptProps.scripts) {
           var content = script.content;

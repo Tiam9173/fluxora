@@ -189,6 +189,164 @@ void main() {
     );
   }
 
+  IconCollection icons(String name, String filename) => IconCollection(
+    name: name,
+    description: '自定义图标集',
+    source: 'https://icons.example/$name.json',
+    icons: [
+      CollectionIcon(name: '东京', url: 'https://icons.example/$filename.svg'),
+    ],
+  );
+
+  for (final platforms in [('android', 'windows'), ('windows', 'android')]) {
+    testWidgets(
+      'full backup restores imported icon libraries ${platforms.$1} to ${platforms.$2}',
+      (tester) async {
+        await mount(tester);
+        await tester.runAsync(() async {
+          System.platformOverride = platforms.$1;
+          final imported = [
+            icons('Custom', 'backup'),
+            icons('Second', 'second'),
+          ];
+          await IconCollectionStore().save(imported);
+          globalState.config = globalState.config.copyWith(
+            proxiesStyle: const ProxiesStyle().withGroupIcon(
+              'Tokyo',
+              imported.first.icons.first.url,
+            ),
+          );
+          final backup = await controller.backupData();
+          useHome(target);
+          System.platformOverride = platforms.$2;
+          globalState.config = const Config(themeProps: ThemeProps());
+          final local = [
+            icons('Custom', 'local'),
+            icons('Local', 'local-only'),
+          ];
+          await IconCollectionStore().save(local);
+          await controller.recoveryData(backup, RecoveryOption.onlyProfiles);
+          expect(
+            (await IconCollectionStore().load())
+                .map((c) => c.toJson())
+                .toList(),
+            local.map((c) => c.toJson()).toList(),
+          );
+          await controller.recoveryData(backup, RecoveryOption.all);
+          final restored = await IconCollectionStore().load();
+          expect(restored.map((c) => c.name), ['Custom', 'Local', 'Second']);
+          expect(restored.first.toJson(), imported.first.toJson());
+          expect(restored.last.toJson(), imported.last.toJson());
+          expect(
+            (await preferences.getConfig())!.proxiesStyle.iconMap[r'^Tokyo$'],
+            imported.first.icons.first.url,
+          );
+        });
+      },
+    );
+  }
+
+  List<int> libraryBackup(Object? iconData, {bool includeIcons = true}) {
+    final config = <String, dynamic>{
+      ...globalState.config.toJson(),
+      if (includeIcons) 'iconCollections': iconData,
+    };
+    final bytes = utf8.encode(jsonEncode(config));
+    return ZipEncoder().encode(
+      Archive()
+        ..addFile(ArchiveFile('.fluxora_marker', 2, [123, 125]))
+        ..addFile(ArchiveFile('config.json', bytes.length, bytes)),
+    );
+  }
+
+  testWidgets(
+    'override restores explicit empty library but old backups retain local icons',
+    (tester) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        globalState.config = globalState.config.copyWith(
+          appSetting: globalState.config.appSetting.copyWith(
+            recoveryStrategy: RecoveryStrategy.override,
+          ),
+        );
+        await IconCollectionStore().save([icons('Local', 'local')]);
+        await controller.recoveryData(
+          libraryBackup(null, includeIcons: false),
+          RecoveryOption.all,
+        );
+        expect((await IconCollectionStore().load()).single.name, 'Local');
+        final incoming = icons('Imported', 'incoming');
+        await controller.recoveryData(
+          libraryBackup([incoming.toJson()]),
+          RecoveryOption.all,
+        );
+        expect(
+          (await IconCollectionStore().load()).single.toJson(),
+          incoming.toJson(),
+        );
+        await controller.recoveryData(libraryBackup([]), RecoveryOption.all);
+        expect(await IconCollectionStore().load(), isEmpty);
+      });
+    },
+  );
+
+  testWidgets('invalid library backup fails before replacing existing data', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.runAsync(() async {
+      final local = icons('Local', 'local');
+      await IconCollectionStore().save([local]);
+      for (final invalid in <Object?>[
+        null,
+        {},
+        [
+          {
+            'name': 'invalid',
+            'icons': [
+              {'name': 'a', 'url': 'file:///secret'},
+            ],
+          },
+        ],
+        [local.toJson(), local.toJson()],
+        List.generate(9, (i) => icons('Too many $i', 'image').toJson()),
+      ]) {
+        final previous = globalState.config.toJson();
+        await expectLater(
+          controller.recoveryData(libraryBackup(invalid), RecoveryOption.all),
+          throwsA(isNotNull),
+        );
+        expect(
+          (await IconCollectionStore().load()).single.toJson(),
+          local.toJson(),
+        );
+        expect(globalState.config.toJson(), previous);
+      }
+    });
+  });
+
+  testWidgets(
+    'compatible restore refuses an oversized merged icon library without dropping sets',
+    (tester) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        final local = List.generate(8, (i) => icons('Local $i', 'local-$i'));
+        await IconCollectionStore().save(local);
+        await expectLater(
+          controller.recoveryData(
+            libraryBackup([icons('New', 'new').toJson()]),
+            RecoveryOption.all,
+          ),
+          throwsA(isNotNull),
+        );
+        expect(
+          (await IconCollectionStore().load()).map((c) => c.toJson()).toList(),
+          local.map((c) => c.toJson()).toList(),
+        );
+      });
+    },
+  );
+
   testWidgets('Android backup restores scripts and both chains on Windows', (
     tester,
   ) async {
