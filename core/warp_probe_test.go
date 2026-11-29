@@ -120,3 +120,54 @@ func TestWarpProbeUsesUDPAndClosesBlackholedTunnel(t *testing.T) {
 		t.Fatal("no WireGuard UDP handshake sent")
 	}
 }
+
+func TestWarpProbeCompatibilityPreamble(t *testing.T) {
+	listener, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	key, _ := ecdh.X25519().GenerateKey(rand.Reader)
+	peer, _ := ecdh.X25519().GenerateKey(rand.Reader)
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		probeWarp(ctx, warpProbeParams{ProbeOnly: true, Proxy: map[string]any{
+			"name": "warp-compat-test", "type": "wireguard", "server": "127.0.0.1",
+			"port": listener.LocalAddr().(*net.UDPAddr).Port, "ip": "172.16.0.2/32",
+			"private-key": base64.StdEncoding.EncodeToString(key.Bytes()),
+			"public-key":  base64.StdEncoding.EncodeToString(peer.PublicKey().Bytes()),
+			"reserved":    []int{201, 223, 144}, "warp-compat": true, "mtu": 1280, "udp": true,
+			"remote-dns-resolve": true, "dns": []string{"1.1.1.1"},
+		}})
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+	listener.SetReadDeadline(time.Now().Add(time.Second))
+	var source string
+	for i := 0; i < 5; i++ {
+		b := make([]byte, 2048)
+		n, addr, err := listener.ReadFrom(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			source = addr.String()
+		}
+		if addr.String() != source {
+			t.Fatal("preamble did not use the tunnel socket")
+		}
+		if i < 4 {
+			if n < 64 || n > 192 || b[0] <= 4 {
+				t.Fatal("missing bounded pre-handshake noise")
+			}
+		} else if n != 148 || b[0] != 1 || b[1] != 201 || b[2] != 223 || b[3] != 144 {
+			t.Fatal("standard WARP handshake or reserved bytes changed")
+		}
+	}
+	<-done
+}

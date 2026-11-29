@@ -121,6 +121,15 @@ jobs:
       - name: smux queued write regression
         working-directory: core/third_party/smux
         run: go test -mod=readonly -run '^TestWriteDeadlineKeepsQueuedPayload$' .
+      - name: WARP WireGuard compatibility
+        working-directory: core/Clash.Meta
+        env:
+          CGO_ENABLED: '0'
+        run: go test -mod=readonly -tags=with_gvisor ./adapter/outbound -run '^(TestWireGuardCoreX|TestWarpCompatibility)' -count=1
+      - name: WARP cancellation and tunnel race checks
+        if: runner.os == 'Linux'
+        working-directory: core/Clash.Meta
+        run: go test -race -mod=readonly -tags=with_gvisor ./adapter/outbound -run '^(TestWireGuardCoreX|TestWarpCompatibility)' -count=1
       - name: Controller and desktop navigation regressions
         run: >-
           flutter test

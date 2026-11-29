@@ -28,6 +28,7 @@ import (
 	amnezia "github.com/metacubex/amneziawg-go/device_v1"
 	"github.com/metacubex/mipstack"
 	wireguard "github.com/metacubex/sing-wireguard"
+	wgconn "github.com/metacubex/wireguard-go/conn"
 	"github.com/metacubex/wireguard-go/device"
 	"github.com/metacubex/wireguard-go/tun"
 
@@ -80,6 +81,7 @@ type WireGuardOption struct {
 	MTU                 int    `proxy:"mtu,omitempty"`
 	UDP                 bool   `proxy:"udp,omitempty"`
 	PersistentKeepalive int    `proxy:"persistent-keepalive,omitempty"`
+	WarpCompat          bool   `proxy:"warp-compat,omitempty"`
 
 	IPStack IPStackOption `proxy:"ip-stack,omitempty"`
 
@@ -571,7 +573,11 @@ func (w *WireGuard) init0(ctx context.Context) (err error) {
 			wgDevice = amnezia.NewDevice(tunDevice, w.bind, logger, w.option.Workers)
 		}
 	} else {
-		wgDevice = device.NewDevice(tunDevice, w.bind, logger, w.option.Workers)
+		var bind wgconn.Bind = w.bind
+		if w.option.WarpCompat {
+			bind = &warpCompatBind{Bind: bind, ctx: w.runCtx}
+		}
+		wgDevice = device.NewDevice(tunDevice, bind, logger, w.option.Workers)
 	}
 	defer func() {
 		if err != nil {

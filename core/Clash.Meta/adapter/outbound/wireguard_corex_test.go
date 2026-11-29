@@ -96,6 +96,7 @@ func TestWireGuardCoreX(t *testing.T) {
 				}
 				client, err := NewWireGuard(WireGuardOption{
 					Name: "corex-fixture", Ip: "10.55.0.1", Workers: 2, MTU: 1280,
+					WarpCompat: i == 1,
 					PrivateKey: base64.StdEncoding.EncodeToString(clientKey.Bytes()),
 					IPStack:    IPStackOption{Mode: stackMode},
 					WireGuardPeerOption: WireGuardPeerOption{
