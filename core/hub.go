@@ -121,7 +121,12 @@ func handleStartListener() bool {
 		return false
 	}
 	isRunning = true
-	updateListeners()
+	if err := updateListeners(); err != nil {
+		log.Errorln("[APP] failed to start listeners: %s", err)
+		isRunning = false
+		listener.StopListener()
+		return false
+	}
 	general := currentConfig.General
 	if (general.MixedPort > 0 && listener.GetPorts().MixedPort != general.MixedPort) ||
 		(!features.Android && general.Tun.Enable && !listener.GetTunConf().Enable) {
@@ -812,7 +817,9 @@ func handleUpdateConfig(bytes []byte) string {
 	if err != nil {
 		return err.Error()
 	}
-	updateConfig(params)
+	if err := updateConfig(params); err != nil {
+		return err.Error()
+	}
 	return ""
 }
 

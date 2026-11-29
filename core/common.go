@@ -118,12 +118,12 @@ func sideUpdateExternalProvider(p cp.Provider, bytes []byte) error {
 	}
 }
 
-func updateListeners() {
+func updateListeners() error {
 	if !isRunning {
-		return
+		return nil
 	}
 	if currentConfig == nil {
-		return
+		return nil
 	}
 	listeners := currentConfig.Listeners
 	general := currentConfig.General
@@ -137,13 +137,14 @@ func updateListeners() {
 	listener.ReCreateSocks(general.SocksPort, tunnel.Tunnel)
 	listener.ReCreateRedir(general.RedirPort, tunnel.Tunnel)
 	listener.ReCreateTProxy(general.TProxyPort, tunnel.Tunnel)
-	listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel)
+	mixedErr := listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel)
 	listener.ReCreateShadowSocks(general.ShadowSocksConfig, tunnel.Tunnel)
 	listener.ReCreateVmess(general.VmessConfig, tunnel.Tunnel)
 	listener.ReCreateTuic(general.TuicServer, tunnel.Tunnel)
 	if !features.Android {
 		listener.ReCreateTun(general.Tun, tunnel.Tunnel)
 	}
+	return mixedErr
 }
 
 func stopListeners() {
@@ -182,15 +183,68 @@ func readFile(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-func updateConfig(params *UpdateParams) {
+func updateConfig(params *UpdateParams) error {
 	runLock.Lock()
 	defer runLock.Unlock()
 	if currentConfig == nil {
 		log.Infoln("[APP] updateConfig called before setupConfig")
-		return
+		return errors.New("updateConfig called before setupConfig")
 	}
 	general := currentConfig.General
+	previousMixedPort := general.MixedPort
 	wasDebug := general.LogLevel == log.DEBUG
+	controller, tls := currentConfig.Controller, currentConfig.TLS
+	var nextExternalController string
+	if controller != nil {
+		nextExternalController = controller.ExternalController
+	}
+	if params.ExternalController != nil {
+		if controller == nil {
+			return errors.New("external controller configuration is unavailable")
+		}
+		nextExternalController = *params.ExternalController
+	}
+	nextDebug := wasDebug
+	if params.LogLevel != nil {
+		nextDebug = *params.LogLevel == log.DEBUG
+	}
+	needRecreateServer := controller != nil &&
+		(nextExternalController != controller.ExternalController || nextDebug != wasDebug)
+	if needRecreateServer && tls == nil {
+		return errors.New("external controller TLS configuration is unavailable")
+	}
+
+	if params.MixedPort != nil && isRunning {
+		if err := listener.ReCreateMixed(*params.MixedPort, tunnel.Tunnel); err != nil {
+			return err
+		}
+	}
+	if needRecreateServer {
+		if err := route.ReCreateServer(&route.Config{
+			Addr:           nextExternalController,
+			TLSAddr:        controller.ExternalControllerTLS,
+			UnixAddr:       controller.ExternalControllerUnix,
+			PipeAddr:       controller.ExternalControllerPipe,
+			RoutingMark:    controller.ExternalControllerRoutingMark,
+			Secret:         controller.Secret,
+			Certificate:    tls.Certificate,
+			PrivateKey:     tls.PrivateKey,
+			ClientAuthType: tls.ClientAuthType,
+			ClientAuthCert: tls.ClientAuthCert,
+			EchKey:         tls.EchKey,
+			DohServer:      controller.ExternalDohServer,
+			IsDebug:        nextDebug,
+			Cors: route.Cors{
+				AllowOrigins:        controller.Cors.AllowOrigins,
+				AllowPrivateNetwork: controller.Cors.AllowPrivateNetwork,
+			},
+		}); err != nil {
+			if params.MixedPort != nil && isRunning {
+				return errors.Join(err, listener.ReCreateMixed(previousMixedPort, tunnel.Tunnel))
+			}
+			return err
+		}
+	}
 	if params.MixedPort != nil {
 		general.MixedPort = *params.MixedPort
 	}
@@ -227,32 +281,7 @@ func updateConfig(params *UpdateParams) {
 		resolver.DisableIPv6.Store(!general.IPv6)
 	}
 	if params.ExternalController != nil {
-		currentConfig.Controller.ExternalController = *params.ExternalController
-	}
-
-	isDebug := general.LogLevel == log.DEBUG
-	needRecreateServer := params.ExternalController != nil ||
-		(params.LogLevel != nil && isDebug != wasDebug)
-
-	if needRecreateServer {
-		route.ReCreateServer(&route.Config{
-			Addr:           currentConfig.Controller.ExternalController,
-			TLSAddr:        currentConfig.Controller.ExternalControllerTLS,
-			UnixAddr:       currentConfig.Controller.ExternalControllerUnix,
-			PipeAddr:       currentConfig.Controller.ExternalControllerPipe,
-			Secret:         currentConfig.Controller.Secret,
-			Certificate:    currentConfig.TLS.Certificate,
-			PrivateKey:     currentConfig.TLS.PrivateKey,
-			ClientAuthType: currentConfig.TLS.ClientAuthType,
-			ClientAuthCert: currentConfig.TLS.ClientAuthCert,
-			EchKey:         currentConfig.TLS.EchKey,
-			DohServer:      currentConfig.Controller.ExternalDohServer,
-			IsDebug:        isDebug,
-			Cors: route.Cors{
-				AllowOrigins:        currentConfig.Controller.Cors.AllowOrigins,
-				AllowPrivateNetwork: currentConfig.Controller.Cors.AllowPrivateNetwork,
-			},
-		})
+		controller.ExternalController = *params.ExternalController
 	}
 
 	if params.Tun != nil {
@@ -274,7 +303,11 @@ func updateConfig(params *UpdateParams) {
 		general.Tun.DisableICMPForwarding = *params.Tun.DisableICMPForwarding
 	}
 
-	updateListeners()
+	if err := updateListeners(); err != nil {
+		general.MixedPort = previousMixedPort
+		return err
+	}
+	return nil
 }
 
 func setupConfig(params *SetupParams) error {
@@ -328,13 +361,15 @@ func setupConfig(params *SetupParams) error {
 		finishReload := tunnel.BeginConfigReload()
 		defer finishReload()
 	}
+	if err := hub.ApplyConfig(nextConfig); err != nil {
+		return err
+	}
 	currentConfig = nextConfig
 	currentRawConfig = rawCfg
-	hub.ApplyConfig(currentConfig)
 	patchSelectGroup(params.SelectedMap)
-	updateListeners()
+	err = updateListeners()
 	debug.FreeOSMemory()
-	return nil
+	return err
 }
 
 func UnmarshalJson(data []byte, v any) error {
