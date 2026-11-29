@@ -5,6 +5,7 @@ import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/providers/warp.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/manager/warp_clean_ip_scanner.dart';
@@ -28,6 +29,8 @@ String _coloCityLabel(WarpStatusReport report) {
 }
 
 String _routingLabel(WarpRoutingMode m, AppLocalizations l) => switch (m) {
+  WarpRoutingMode.direct =>
+    Intl.getCurrentLocale().startsWith('zh') ? '直连 WARP' : 'Direct WARP',
   WarpRoutingMode.warpOverProxy => l.warpRouteWarpOverProxy,
   WarpRoutingMode.proxyOverWarp => l.warpRouteProxyOverWarp,
 };
@@ -48,6 +51,20 @@ class WarpView extends ConsumerStatefulWidget {
 
 class _WarpViewState extends ConsumerState<WarpView> {
   bool _isGuideExpanded = false;
+
+  Future<void> _applyChange(
+    Future<void> Function() change,
+    String message, {
+    BuildContext? dialog,
+  }) async {
+    try {
+      await change();
+      if (dialog != null && dialog.mounted) Navigator.of(dialog).pop();
+      if (mounted) context.showSnackBar(message);
+    } catch (_) {
+      if (mounted) context.showSnackBar(appLocalizations.warpStr76);
+    }
+  }
 
   @override
   void initState() {
@@ -91,6 +108,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
         return StatefulBuilder(
           builder: (context, setDlgState) {
             return GlassAlertDialog(
+              scrollable: true,
               title: Text(
                 appLocalizations.warpStr13,
                 style: TextStyle(fontWeight: FontWeight.bold),
@@ -106,6 +124,19 @@ class _WarpViewState extends ConsumerState<WarpView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     RadioListTile<WarpRoutingMode>(
+                      value: WarpRoutingMode.direct,
+                      title: Text(
+                        Localizations.localeOf(context).languageCode == 'zh'
+                            ? '直连 WARP'
+                            : 'Direct WARP',
+                      ),
+                      subtitle: Text(
+                        Localizations.localeOf(context).languageCode == 'zh'
+                            ? '使用当前网络连接，无需代理跳板'
+                            : 'Connect over this network without a proxy hop',
+                      ),
+                    ),
+                    RadioListTile<WarpRoutingMode>(
                       value: WarpRoutingMode.proxyOverWarp,
                       title: Text(appLocalizations.warpStr100),
                       subtitle: Text(appLocalizations.warpStr71),
@@ -120,11 +151,13 @@ class _WarpViewState extends ConsumerState<WarpView> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () {
-                    warpManager.setRoutingMode(WarpRoutingMode.warpOverProxy);
-                    Navigator.of(ctx).pop();
-                    context.showSnackBar(appLocalizations.warpStr56);
-                  },
+                  onPressed: () => _applyChange(
+                    () => warpManager.setRoutingMode(
+                      WarpRoutingMode.warpOverProxy,
+                    ),
+                    appLocalizations.warpStr56,
+                    dialog: ctx,
+                  ),
                   child: Text(appLocalizations.warpStr103),
                 ),
                 TextButton(
@@ -132,13 +165,13 @@ class _WarpViewState extends ConsumerState<WarpView> {
                   child: Text(appLocalizations.warpStr42),
                 ),
                 FilledButton(
-                  onPressed: () {
-                    warpManager.setRoutingMode(selected);
-                    Navigator.of(ctx).pop();
-                    context.showSnackBar(
-                      appLocalizations.warpSwitchedTo(selected.label),
-                    );
-                  },
+                  onPressed: () => _applyChange(
+                    () => warpManager.setRoutingMode(selected),
+                    appLocalizations.warpSwitchedTo(
+                      _routingLabel(selected, appLocalizations),
+                    ),
+                    dialog: ctx,
+                  ),
                   child: Text(appLocalizations.warpStr78),
                 ),
               ],
@@ -154,14 +187,41 @@ class _WarpViewState extends ConsumerState<WarpView> {
   /// Kept as a dialog rather than a background job: the numbers depend on the
   /// network at this moment, so a result the user did not just watch being
   /// measured would be misleading.
-  void _showCleanIpScanDialog(TextEditingController ctrl) {
+  Future<void> _showCleanIpScanDialog() async {
+    if (!warpManager.config.hasRegisteredIdentity &&
+        !await warpManager.registerCloudflareAccount()) {
+      if (mounted) {
+        context.showSnackBar(
+          warpManager.registrationError ?? appLocalizations.warpStr76,
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
     var scanning = true;
     var started = false;
     var done = 0;
     var total = 0;
+    String? scanError;
     List<CleanIpResult> results = const [];
+    var cancelled = false;
+    Future<void> choose(BuildContext dialog, CleanIpResult selected) async {
+      try {
+        await warpManager.updateConfig(
+          (c) => c.copyWith(cleanIp: selected.ip, port: selected.port),
+        );
+        if (dialog.mounted) Navigator.of(dialog).pop();
+        if (mounted) {
+          context.showSnackBar(
+            appLocalizations.warpIpChosen('${selected.ip}:${selected.port}'),
+          );
+        }
+      } catch (_) {
+        if (mounted) context.showSnackBar(appLocalizations.warpStr76);
+      }
+    }
 
-    showDialog(
+    await showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) {
@@ -169,23 +229,41 @@ class _WarpViewState extends ConsumerState<WarpView> {
           builder: (ctx, setDialogState) {
             if (scanning && !started) {
               started = true;
-              final candidates = WarpCleanIpScanner.defaultCandidates();
+              final candidates = {
+                warpManager.config.effectiveServer,
+                ...WarpCleanIpScanner.defaultCandidates(),
+              }.toList();
               total = candidates.length;
-              warpCleanIpScanner
-                  .scan(
-                    candidates,
-                    onProgress: (d, t) {
-                      if (!ctx.mounted) return;
-                      setDialogState(() {
-                        done = d;
-                        total = t;
-                      });
-                    },
+              warpManager
+                  .prepareEndpointScan()
+                  .then(
+                    (_) => warpCleanIpScanner.scan(
+                      candidates,
+                      preferredPort: warpManager.config.effectivePort,
+                      isCancelled: () => cancelled,
+                      onProgress: (d, t) {
+                        if (!ctx.mounted) return;
+                        setDialogState(() {
+                          done = d;
+                          total = t;
+                        });
+                      },
+                    ),
                   )
                   .then((value) {
                     if (!ctx.mounted) return;
                     setDialogState(() {
                       results = value;
+                      scanning = false;
+                    });
+                  })
+                  .catchError((Object _) {
+                    if (!ctx.mounted) return;
+                    setDialogState(() {
+                      scanError =
+                          Localizations.localeOf(context).languageCode == 'zh'
+                          ? '无法开始检测，请确认服务已启动且网络正常'
+                          : 'Unable to start the probe. Check that the service is running and the network is available.';
                       scanning = false;
                     });
                   });
@@ -204,7 +282,9 @@ class _WarpViewState extends ConsumerState<WarpView> {
                     Padding(
                       padding: EdgeInsets.only(bottom: 10),
                       child: Text(
-                        appLocalizations.warpStr60,
+                        Localizations.localeOf(context).languageCode == 'zh'
+                            ? '通过 WARP 隧道验证实际出口，结果取决于当前网络。'
+                            : 'Verify the exit through the WARP tunnel on this network.',
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ),
@@ -224,7 +304,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                       )
                     else if (reachable.isEmpty)
                       Text(
-                        appLocalizations.warpStr70,
+                        scanError ?? appLocalizations.warpStr70,
                         style: TextStyle(fontSize: 13),
                       )
                     else
@@ -238,7 +318,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                                   dense: true,
                                   contentPadding: EdgeInsets.zero,
                                   title: Text(
-                                    r.ip,
+                                    '${r.ip}:${r.port}',
                                     style: const TextStyle(fontSize: 13),
                                   ),
                                   trailing: Text(
@@ -253,13 +333,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                                           : Colors.red,
                                     ),
                                   ),
-                                  onTap: () {
-                                    ctrl.text = r.ip;
-                                    Navigator.of(ctx).pop();
-                                    context.showSnackBar(
-                                      appLocalizations.warpIpChosen(r.ip),
-                                    );
-                                  },
+                                  onTap: () => choose(ctx, r),
                                 ),
                             ],
                           ),
@@ -270,18 +344,15 @@ class _WarpViewState extends ConsumerState<WarpView> {
               ),
               actions: [
                 TextButton(
-                  onPressed: scanning ? null : () => Navigator.of(ctx).pop(),
+                  onPressed: () {
+                    cancelled = true;
+                    Navigator.of(ctx).pop();
+                  },
                   child: Text(appLocalizations.warpStr38),
                 ),
                 if (!scanning && reachable.isNotEmpty)
                   FilledButton(
-                    onPressed: () {
-                      ctrl.text = reachable.first.ip;
-                      Navigator.of(ctx).pop();
-                      context.showSnackBar(
-                        appLocalizations.warpFastestChosen(reachable.first.ip),
-                      );
-                    },
+                    onPressed: () => choose(ctx, reachable.first),
                     child: Text(appLocalizations.warpStr36),
                   ),
               ],
@@ -289,7 +360,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
           },
         );
       },
-    );
+    ).whenComplete(() => cancelled = true);
   }
 
   void _showCleanIpDialog(WarpConfig config) {
@@ -346,17 +417,17 @@ class _WarpViewState extends ConsumerState<WarpView> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                warpManager.setCleanIp('auto');
-                Navigator.of(ctx).pop();
-                context.showSnackBar(appLocalizations.warpStr32);
-              },
+              onPressed: () => _applyChange(
+                () => warpManager.setCleanIp('auto'),
+                appLocalizations.warpStr32,
+                dialog: ctx,
+              ),
               child: Text(appLocalizations.warpStr103),
             ),
             TextButton(
               onPressed: () {
                 Navigator.of(ctx).pop();
-                _showCleanIpScanDialog(ctrl);
+                _showCleanIpScanDialog();
               },
               child: Text(appLocalizations.warpStr24),
             ),
@@ -367,9 +438,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
             FilledButton(
               onPressed: () {
                 final val = ctrl.text.trim();
-                warpManager.setCleanIp(val.isEmpty ? 'auto' : val);
-                Navigator.of(ctx).pop();
-                context.showSnackBar(appLocalizations.warpStr31);
+                _applyChange(
+                  () => warpManager.setCleanIp(val.isEmpty ? 'auto' : val),
+                  appLocalizations.warpStr31,
+                  dialog: ctx,
+                );
               },
               child: Text(appLocalizations.warpStr37),
             ),
@@ -436,9 +509,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
           actions: [
             TextButton(
               onPressed: () {
-                warpManager.setPort(0);
-                Navigator.of(ctx).pop();
-                context.showSnackBar(appLocalizations.warpStr83);
+                _applyChange(
+                  () => warpManager.setPort(0),
+                  appLocalizations.warpStr83,
+                  dialog: ctx,
+                );
               },
               child: Text(appLocalizations.warpStr103),
             ),
@@ -449,9 +524,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
             FilledButton(
               onPressed: () {
                 final p = int.tryParse(ctrl.text.trim()) ?? 0;
-                warpManager.setPort(p);
-                Navigator.of(ctx).pop();
-                context.showSnackBar(appLocalizations.warpStr82);
+                _applyChange(
+                  () => warpManager.setPort(p),
+                  appLocalizations.warpStr82,
+                  dialog: ctx,
+                );
               },
               child: Text(appLocalizations.warpStr37),
             ),
@@ -495,9 +572,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
           if (config.licenseKey.isNotEmpty)
             TextButton(
               onPressed: () {
-                warpManager.setLicenseKey('');
-                Navigator.of(ctx).pop();
-                context.showSnackBar(appLocalizations.warpStr53);
+                _applyChange(
+                  () => warpManager.setLicenseKey(''),
+                  appLocalizations.warpStr53,
+                  dialog: ctx,
+                );
               },
               child: Text(appLocalizations.warpStr91),
             ),
@@ -514,7 +593,6 @@ class _WarpViewState extends ConsumerState<WarpView> {
                   context.showSnackBar(appLocalizations.warpStr105);
                 } else {
                   context.showSnackBar(appLocalizations.warpStr49);
-                  warpManager.setLicenseKey(lic);
                 }
               }
             },
@@ -555,12 +633,17 @@ class _WarpViewState extends ConsumerState<WarpView> {
         actions: [
           TextButton(
             onPressed: () async {
-              await warpManager.generateNewKeys();
+              final ok = await warpManager.generateNewKeys();
               if (ctx.mounted) {
                 Navigator.of(ctx).pop();
               }
               if (mounted) {
-                context.showSnackBar(appLocalizations.warpStr55);
+                context.showSnackBar(
+                  ok
+                      ? appLocalizations.warpStr55
+                      : warpManager.registrationError ??
+                            appLocalizations.warpStr76,
+                );
               }
             },
             child: Text(appLocalizations.warpStr102),
@@ -639,10 +722,10 @@ class _WarpViewState extends ConsumerState<WarpView> {
         tooltip: appLocalizations.warpStr104,
         icon: const Icon(Icons.restart_alt),
         onPressed: () async {
-          await warpManager.resetConfig();
-          if (context.mounted) {
-            context.showSnackBar(appLocalizations.warpStr12);
-          }
+          await _applyChange(
+            warpManager.resetConfig,
+            appLocalizations.warpStr12,
+          );
         },
       ),
       IconButton(
@@ -1067,12 +1150,26 @@ class _WarpViewState extends ConsumerState<WarpView> {
               ),
             ),
             value: config.enable,
-            onChanged: (val) {
-              warpManager.setEnable(val);
-              context.showSnackBar(
-                val ? appLocalizations.warpStr52 : appLocalizations.warpStr50,
-              );
-            },
+            onChanged: isRegistering
+                ? null
+                : (val) async {
+                    try {
+                      final ok = await warpManager.setEnable(val);
+                      if (!mounted) return;
+                      context.showSnackBar(
+                        ok
+                            ? (val
+                                  ? appLocalizations.warpStr52
+                                  : appLocalizations.warpStr50)
+                            : warpManager.registrationError ??
+                                  appLocalizations.warpStr76,
+                      );
+                    } catch (_) {
+                      if (mounted) {
+                        context.showSnackBar(appLocalizations.warpStr76);
+                      }
+                    }
+                  },
           ),
           const Divider(height: 1),
 
@@ -1107,7 +1204,10 @@ class _WarpViewState extends ConsumerState<WarpView> {
                       if (ok) {
                         context.showSnackBar(appLocalizations.warpStr106);
                       } else {
-                        context.showSnackBar(appLocalizations.warpStr76);
+                        context.showSnackBar(
+                          warpManager.registrationError ??
+                              appLocalizations.warpStr76,
+                        );
                       }
                     }
                   },
@@ -1244,9 +1344,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
               groupValue: config.mode,
               onChanged: (val) {
                 if (val != null) {
-                  warpManager.setMode(val);
-                  context.showSnackBar(
-                    appLocalizations.warpSwitchedTo(val.label),
+                  _applyChange(
+                    () => warpManager.setMode(val),
+                    appLocalizations.warpSwitchedTo(
+                      _modeLabel(val, appLocalizations),
+                    ),
                   );
                 }
               },
@@ -1344,9 +1446,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
                     .map((line) => line.trim())
                     .where((line) => line.isNotEmpty)
                     .toList();
-                warpManager.setCustomRules(lines);
-                Navigator.of(ctx).pop();
-                context.showSnackBar('已保存 ${lines.length} 条自定义规则');
+                _applyChange(
+                  () => warpManager.setCustomRules(lines),
+                  '已保存 ${lines.length} 条自定义规则',
+                  dialog: ctx,
+                );
               },
               child: Text(appLocalizations.warpStr37),
             ),
@@ -1389,8 +1493,8 @@ class _WarpViewState extends ConsumerState<WarpView> {
             config: config,
             currentHop: config.defaultDialerProxy,
             onSelect: (selected) {
-              warpManager.setDefaultDialer(selected);
-              context.showSnackBar(
+              _applyChange(
+                () => warpManager.setDefaultDialer(selected),
                 selected.isEmpty
                     ? appLocalizations.warpStr54
                     : appLocalizations.warpDialerSet(selected),
@@ -1495,25 +1599,31 @@ class _WarpViewState extends ConsumerState<WarpView> {
                         children: [
                           SimpleDialogOption(
                             onPressed: () {
-                              warpManager.setMtu(1280);
-                              Navigator.of(ctx).pop();
-                              context.showSnackBar(appLocalizations.warpStr8);
+                              _applyChange(
+                                () => warpManager.setMtu(1280),
+                                appLocalizations.warpStr8,
+                                dialog: ctx,
+                              );
                             },
                             child: Text(appLocalizations.warpStr1),
                           ),
                           SimpleDialogOption(
                             onPressed: () {
-                              warpManager.setMtu(1360);
-                              Navigator.of(ctx).pop();
-                              context.showSnackBar(appLocalizations.warpStr9);
+                              _applyChange(
+                                () => warpManager.setMtu(1360),
+                                appLocalizations.warpStr9,
+                                dialog: ctx,
+                              );
                             },
                             child: Text(appLocalizations.warpStr2),
                           ),
                           SimpleDialogOption(
                             onPressed: () {
-                              warpManager.setMtu(1420);
-                              Navigator.of(ctx).pop();
-                              context.showSnackBar(appLocalizations.warpStr10);
+                              _applyChange(
+                                () => warpManager.setMtu(1420),
+                                appLocalizations.warpStr10,
+                                dialog: ctx,
+                              );
                             },
                             child: Text(appLocalizations.warpStr3),
                           ),

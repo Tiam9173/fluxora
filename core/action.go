@@ -64,6 +64,14 @@ func handleAction(action *Action, result ActionResult) {
 	case speedTestMethod:
 		handleSpeedTest(action, result)
 		return
+	case probeWarpMethod:
+		data, ok := action.Data.(string)
+		if !ok {
+			result.success(`{"error":"invalid WARP probe"}`)
+			return
+		}
+		go func() { result.success(handleProbeWarp(data)) }()
+		return
 	case speedTestStatusMethod:
 		handleSpeedTestStatus(action, result)
 		return

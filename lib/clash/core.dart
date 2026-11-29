@@ -364,6 +364,25 @@ class ClashCore {
 
   Future<bool> startListener() => clashInterface.startListener();
 
+  Future<Map<String, dynamic>> probeWarp({
+    String? name,
+    Map<String, dynamic>? proxy,
+    bool probeOnly = false,
+  }) async {
+    final data = await clashInterface.invoke<String>(
+      method: ActionMethod.probeWarp,
+      data: jsonEncode({'name': name, 'proxy': proxy, 'probeOnly': probeOnly}),
+      timeout: Duration(seconds: probeOnly ? 8 : 18),
+      onTimeout: () => throw TimeoutException('WARP probe timed out'),
+    );
+    if (data.isEmpty) throw StateError('WARP probe unavailable');
+    final result = jsonDecode(data) as Map<String, dynamic>;
+    if (result['error'] case final String error when error.isNotEmpty) {
+      throw StateError(error);
+    }
+    return result;
+  }
+
   Future<void> stopListener() async {
     await clashInterface.stopListener();
   }
