@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 // `shared_preferences_platform_interface` is a direct dependency of
 // `shared_preferences` and pinned by the lock file; it is imported here to
@@ -67,7 +68,10 @@ class PortablePrefsStore extends SharedPreferencesStorePlatform {
     final data = <String, Object>{};
     try {
       if (file.existsSync()) {
-        final decoded = json.decode(await file.readAsString());
+        final content = await file.readAsString();
+        final decoded = content.length >= 128 * 1024
+            ? await compute(jsonDecode, content)
+            : jsonDecode(content);
         if (decoded is Map) {
           decoded.forEach((key, value) {
             if (key is String && value != null) {
@@ -91,7 +95,8 @@ class PortablePrefsStore extends SharedPreferencesStorePlatform {
       final data = _cache ?? const <String, Object>{};
       final tmp = File('${file.path}.tmp');
       await tmp.parent.create(recursive: true);
-      await tmp.writeAsString(json.encode(data), flush: true);
+      final encoded = await compute(jsonEncode, data);
+      await tmp.writeAsString(encoded, flush: true);
       await tmp.rename(file.path);
     });
     // Keep the chain alive even when one write fails.

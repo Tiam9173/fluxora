@@ -24,6 +24,9 @@ class RealTunEnable extends _$RealTunEnable with AutoDisposeNotifierMixin {
 
 @Riverpod(keepAlive: true)
 class Logs extends _$Logs with AutoDisposeNotifierMixin {
+  final _pending = FixedList<Log>(maxLength);
+  bool _flushScheduled = false;
+
   @override
   FixedList<Log> build() {
     return globalState.appState.logs;
@@ -36,9 +39,16 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
     // building, where mutating a provider is not allowed.
     //
     // The container may be disposed before the queued write runs.
+    _pending.add(value);
+    if (_flushScheduled) return;
+    _flushScheduled = true;
     Future.microtask(() {
+      _flushScheduled = false;
       if (!ref.mounted) return;
-      state = state.copyWith()..add(value);
+      if (_pending.length == 0) return;
+      final batch = _pending.list;
+      _pending.clear();
+      state = FixedList(state.maxLength, list: [...state.list, ...batch]);
     });
   }
 
@@ -48,6 +58,7 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
   }
 
   void clearLogs() {
+    _pending.clear();
     state = FixedList(maxLength);
   }
 
