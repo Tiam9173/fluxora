@@ -49,6 +49,7 @@ void main() {
       DashboardWidget.tunButton,
       DashboardWidget.networkDetection,
       DashboardWidget.outboundMode,
+      DashboardWidget.profileConfig,
     ]) {
       for (final layout in [
         DashboardWidgetLayout.oneByTwo,
@@ -56,6 +57,7 @@ void main() {
         DashboardWidgetLayout.twoByTwo,
         DashboardWidgetLayout.twoByOne,
         DashboardWidgetLayout.fourByOne,
+        DashboardWidgetLayout.fourByTwo,
       ]) {
         await tester.pumpWidget(
           MaterialApp(

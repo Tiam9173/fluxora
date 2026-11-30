@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'widget_preview.dart';
+import 'widget_layout_menu.dart';
 
 final customDashboardTitleProvider =
     StateNotifierProvider<CustomDashboardTitleNotifier, String?>((ref) {
@@ -273,6 +274,23 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     );
   }
 
+  void _resizeWidget(DashboardWidget entry, DashboardWidgetLayout layout) {
+    final grid = key.currentState;
+    if (grid == null) return;
+    final index = grid.children.indexWhere(
+      (item) => DashboardWidget.getDashboardWidget(item) == entry,
+    );
+    if (index < 0) return;
+    grid.updateItem(
+      index,
+      dashboardGridItemFor(
+        grid.children[index],
+        dashboardColumnCount(ref.read(dashboardStateProvider).viewWidth),
+        layout: layout,
+      ),
+    );
+  }
+
   void _showOrganize() {
     final grid = key.currentState;
     if (grid == null) return;
@@ -320,61 +338,10 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                         icon: const Icon(Icons.arrow_downward_rounded),
                       ),
                       if (entry != DashboardWidget.startButton)
-                        PopupMenuButton<String>(
+                        DashboardWidgetLayoutMenu(
                           key: ValueKey('layout-${entry.name}'),
-                          tooltip:
-                              Localizations.localeOf(context).languageCode ==
-                                  'zh'
-                              ? '组件布局'
-                              : 'Widget layout',
-                          icon: const Icon(Icons.aspect_ratio_rounded),
-                          onSelected: (name) {
-                            final layout = DashboardWidgetLayout.fromName(name);
-                            final layouts = Map<String, String>.of(
-                              ref
-                                  .read(appSettingProvider)
-                                  .dashboardWidgetLayouts,
-                            );
-                            if (layout == DashboardWidgetLayout.original) {
-                              layouts.remove(entry.name);
-                            } else {
-                              layouts[entry.name] = layout.name;
-                            }
-                            ref
-                                .read(appSettingProvider.notifier)
-                                .updateState(
-                                  (state) => state.copyWith(
-                                    dashboardWidgetLayouts: layouts,
-                                  ),
-                                );
-                            final columns = dashboardColumnCount(
-                              ref.read(dashboardStateProvider).viewWidth,
-                            );
-                            grid.updateItem(
-                              index,
-                              dashboardGridItemFor(
-                                items[index],
-                                columns,
-                                layout: layout,
-                              ),
-                            );
-                          },
-                          itemBuilder: (context) => [
-                            for (final layout in DashboardWidgetLayout.values)
-                              PopupMenuItem(
-                                value: layout.name,
-                                child: Text(
-                                  layout == DashboardWidgetLayout.original
-                                      ? (Localizations.localeOf(
-                                                  context,
-                                                ).languageCode ==
-                                                'zh'
-                                            ? '默认尺寸'
-                                            : 'Original size')
-                                      : layout.label,
-                                ),
-                              ),
-                          ],
+                          widgetType: entry,
+                          onChanged: (layout) => _resizeWidget(entry, layout),
                         ),
                       IconButton(
                         key: ValueKey('remove-${entry.name}'),
@@ -546,6 +513,27 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                                   ),
                                 ),
                             ],
+                            itemActionsBuilder: (index) {
+                              final items =
+                                  key.currentState?.children ?? children;
+                              final entry = DashboardWidget.getDashboardWidget(
+                                items[index],
+                              );
+                              if (entry == null ||
+                                  entry == DashboardWidget.startButton) {
+                                return const SizedBox.shrink();
+                              }
+                              return Material(
+                                color: context.colorScheme.surfaceContainerHigh,
+                                shape: const CircleBorder(),
+                                child: DashboardWidgetLayoutMenu(
+                                  key: ValueKey('quick-layout-${entry.name}'),
+                                  widgetType: entry,
+                                  onChanged: (layout) =>
+                                      _resizeWidget(entry, layout),
+                                ),
+                              );
+                            },
                             onUpdate: () {
                               _handleSave();
                             },
@@ -628,6 +616,23 @@ class _AddDashboardWidgetModalState extends State<_AddDashboardWidgetModal> {
           final item = widget.items[index];
           final type = DashboardWidget.getDashboardWidget(item)!;
           final layout = _layouts[type.name] ?? DashboardWidgetLayout.original;
+          final layoutOptions = <Widget>[
+            for (final option in DashboardWidgetLayout.values)
+              ChoiceChip(
+                key: ValueKey('layout-option-${type.name}-${option.name}'),
+                label: Text(
+                  option == DashboardWidgetLayout.original
+                      ? (chinese ? '默认' : 'Default')
+                      : option.label,
+                ),
+                selected: option == layout,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onSelected: (_) => setState(() {
+                  _layouts[type.name] = option;
+                }),
+              ),
+          ];
           return CommonCard(
             key: ValueKey('catalog-${type.name}'),
             child: Padding(
@@ -660,30 +665,21 @@ class _AddDashboardWidgetModalState extends State<_AddDashboardWidgetModal> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 2,
-                    children: [
-                      for (final option in DashboardWidgetLayout.values)
-                        ChoiceChip(
-                          key: ValueKey(
-                            'layout-option-${type.name}-${option.name}',
-                          ),
-                          label: Text(
-                            option == DashboardWidgetLayout.original
-                                ? (chinese ? '默认' : 'Default')
-                                : option.label,
-                          ),
-                          selected: option == layout,
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          onSelected: (_) => setState(() {
-                            _layouts[type.name] = option;
-                          }),
-                        ),
-                    ],
-                  ),
+                  if (MediaQuery.textScalerOf(context).scale(16) > 22)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final option in layoutOptions)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: option,
+                            ),
+                        ],
+                      ),
+                    )
+                  else
+                    Wrap(spacing: 4, runSpacing: 2, children: layoutOptions),
                   const SizedBox(height: 4),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,

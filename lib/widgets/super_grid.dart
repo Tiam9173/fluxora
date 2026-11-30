@@ -34,6 +34,9 @@ class SuperGrid extends StatefulWidget {
   /// dashboard relies on — its cards have no gestures of their own.
   final Widget Function(int index)? dragHandleBuilder;
 
+  /// Editor controls outside the absorbed card, without changing its identity.
+  final Widget Function(int index)? itemActionsBuilder;
+
   const SuperGrid({
     super.key,
     required this.children,
@@ -43,6 +46,7 @@ class SuperGrid extends StatefulWidget {
     this.mainAxisExtent,
     this.onUpdate,
     this.dragHandleBuilder,
+    this.itemActionsBuilder,
   });
 
   @override
@@ -587,11 +591,19 @@ class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
       ),
     );
     if (widget.dragHandleBuilder == null) {
-      return _draggableSource(
+      final draggable = _draggableSource(
         index: index,
         child: shakeTarget,
         feedback: feedback,
         childWhenDragging: childWhenDragging,
+      );
+      if (widget.itemActionsBuilder == null) return draggable;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          draggable,
+          Positioned(top: 0, left: 0, child: widget.itemActionsBuilder!(index)),
+        ],
       );
     }
 
