@@ -641,18 +641,13 @@ class _GroupHeader extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(FluxoraRadius.md),
                   ),
             clipBehavior: Clip.antiAlias,
-            child: icon.isEmpty
-                ? Icon(
-                    Icons.add_photo_alternate_outlined,
-                    size: iconSize - 8,
-                    color: context.colorScheme.onSurfaceVariant,
-                  )
-                : CommonTargetIcon(
-                    src: icon,
-                    size:
-                        iconSize -
-                        (style == ProxiesIconStyle.standard ? 12 : 8),
-                  ),
+            child: IconTheme.merge(
+              data: IconThemeData(color: context.colorScheme.primary),
+              child: CommonTargetIcon(
+                src: icon,
+                size: iconSize - (style == ProxiesIconStyle.standard ? 12 : 8),
+              ),
+            ),
           ),
         ),
       ),

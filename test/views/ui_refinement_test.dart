@@ -220,6 +220,9 @@ void main() {
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
     await (FontLoader(
+      'Icons',
+    )..addFont(rootBundle.load('assets/fonts/Icons.ttf'))).load();
+    await (FontLoader(
       FontFamily.twEmoji.value,
     )..addFont(rootBundle.load('assets/fonts/Twemoji.Mozilla.ttf'))).load();
   });
@@ -1548,59 +1551,141 @@ void main() {
     },
   );
 
-  testWidgets('list icon-only style keeps group and node content visible', (
-    tester,
-  ) async {
-    const node = '东京 · 高速线路 01';
-    const group = Group(
-      type: GroupType.Selector,
-      name: '节点选择',
-      icon: 'asset://assets/images/platforms/apple.svg',
-      all: [Proxy(name: node, type: 'VLESS')],
-    );
-    final container = await show(
-      tester,
-      page: PageLabel.proxies,
-      reduce: true,
-      groups: const [group],
-    );
-    container
-        .read(proxiesStyleSettingProvider.notifier)
-        .updateState(
-          (state) => state.copyWith(
-            type: ProxiesType.list,
-            iconStyle: ProxiesIconStyle.standard,
-          ),
-        );
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull, reason: 'standard icon style');
-    container
-        .read(proxiesStyleSettingProvider.notifier)
-        .updateState(
-          (state) => state.copyWith(iconStyle: ProxiesIconStyle.icon),
-        );
-    final profile = container.read(currentProfileProvider)!;
-    container
-        .read(profilesProvider.notifier)
-        .setProfile(profile.copyWith(unfoldSet: const {'节点选择'}));
-    await tester.pumpAndSettle();
+  for (final brightness in Brightness.values) {
+    for (final width in [390.0, 1200.0]) {
+      testWidgets(
+        'list icon styles preserve group content ${brightness.name} $width',
+        (tester) async {
+          const node = '东京 · 高速线路 01';
+          const nodes = [Proxy(name: node, type: 'VLESS')];
+          const group = Group(
+            type: GroupType.Selector,
+            name: '节点选择',
+            all: nodes,
+          );
+          const customIcon = 'asset://assets/images/platforms/apple.svg';
+          final container = await show(
+            tester,
+            brightness: brightness,
+            size: Size(width, 844),
+            page: PageLabel.proxies,
+            reduce: true,
+            groups: const [
+              group,
+              Group(
+                type: GroupType.URLTest,
+                name: '自动选择',
+                now: node,
+                all: nodes,
+              ),
+              Group(
+                type: GroupType.Fallback,
+                name: '故障转移',
+                now: node,
+                all: nodes,
+              ),
+              Group(type: GroupType.LoadBalance, name: '负载均衡', all: nodes),
+              Group(
+                type: GroupType.Selector,
+                name: '流媒体',
+                icon: customIcon,
+                all: nodes,
+              ),
+            ],
+          );
+          container
+              .read(proxiesStyleSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(
+                  type: ProxiesType.list,
+                  iconStyle: ProxiesIconStyle.standard,
+                ),
+              );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'standard icon style');
+          final defaultIcon = find.byKey(
+            const ValueKey('change-group-icon-节点选择'),
+          );
+          expect(
+            find.descendant(
+              of: defaultIcon,
+              matching: find.byIcon(IconsExt.target),
+            ),
+            findsOneWidget,
+          );
+          expect(find.byIcon(Icons.add_photo_alternate_outlined), findsNothing);
+          expect(
+            tester
+                .widget<CommonTargetIcon>(
+                  find.descendant(
+                    of: find.byKey(const ValueKey('change-group-icon-流媒体')),
+                    matching: find.byType(CommonTargetIcon),
+                  ),
+                )
+                .src,
+            customIcon,
+          );
+          await capture(
+            tester,
+            'proxies-list-standard-${brightness.name}-${width.toInt()}',
+          );
+          container
+              .read(proxiesStyleSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(iconStyle: ProxiesIconStyle.icon),
+              );
+          await tester.pumpAndSettle();
+          expect(
+            find.descendant(
+              of: defaultIcon,
+              matching: find.byIcon(IconsExt.target),
+            ),
+            findsOneWidget,
+          );
+          await capture(
+            tester,
+            'proxies-list-icon-only-${brightness.name}-${width.toInt()}',
+          );
+          final profile = container.read(currentProfileProvider)!;
+          container
+              .read(profilesProvider.notifier)
+              .setProfile(profile.copyWith(unfoldSet: const {'节点选择'}));
+          await tester.pumpAndSettle();
 
-    expect(find.text('节点选择'), findsOneWidget);
-    expect(find.text(node), findsOneWidget);
-    expect(find.byType(ErrorWidget), findsNothing);
-    expect(
-      find.byKey(const ValueKey('change-group-icon-节点选择')),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-    await capture(tester, 'proxies-list-icon-only');
+          expect(find.text('节点选择'), findsOneWidget);
+          expect(find.text(node), findsOneWidget);
+          expect(find.byType(ErrorWidget), findsNothing);
+          expect(
+            find.byKey(const ValueKey('change-group-icon-节点选择')),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+          container
+              .read(proxiesStyleSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(iconStyle: ProxiesIconStyle.none),
+              );
+          await tester.pumpAndSettle();
+          expect(defaultIcon, findsNothing);
+          expect(find.text('节点选择'), findsOneWidget);
+          container
+              .read(proxiesStyleSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(iconStyle: ProxiesIconStyle.icon),
+              );
+          await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('change-group-icon-节点选择')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(IconLibraryView), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+          await tester.tap(
+            find.byKey(const ValueKey('change-group-icon-节点选择')),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.byType(IconLibraryView), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
 
   testWidgets(
     'navigation lens moves continuously to a tapped nonadjacent tab',
