@@ -132,11 +132,11 @@ class _PanelRim extends CustomPainter {
           end: Alignment.bottomRight,
           colors: [
             Colors.white.withValues(
-              alpha: isObsidian ? (dark ? .28 : .95) : (dark ? .16 : .88),
+              alpha: isObsidian ? (dark ? .15 : .85) : (dark ? .12 : .8),
             ),
             Colors.white.withValues(alpha: dark ? .025 : .2),
             const Color(0xFF8492DA).withValues(
-              alpha: isObsidian ? (dark ? .17 : .18) : (dark ? .12 : .16),
+              alpha: isObsidian ? (dark ? .10 : .16) : (dark ? .09 : .14),
             ),
           ],
           stops: const [0, .46, 1],
@@ -180,13 +180,13 @@ class GlassCanvas extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         Color.alphaBlend(
-                          scheme.primary.withValues(alpha: .07),
+                          scheme.primary.withValues(alpha: .095),
                           scheme.surface,
                         ),
                         scheme.surface,
                         scheme.surface,
                       ],
-                      stops: const [0, .38, 1],
+                      stops: const [0, .48, 1],
                     )
                   : LinearGradient(
                       begin: Alignment.topLeft,

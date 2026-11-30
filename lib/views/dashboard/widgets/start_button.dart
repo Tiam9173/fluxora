@@ -368,7 +368,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
           return SizedBox(
             height: getWidgetHeight(largeText ? 2.4 : 2),
             child: FluxoraCard(
-              filled: true,
+              filled: !material.liquid,
               onTap: action,
               onLongPress: canPress ? _handleLongPress : null,
               semanticLabel: hero.label,
@@ -376,28 +376,18 @@ class _StartButtonState extends ConsumerState<StartButton> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (material.liquid)
-                    Positioned.fill(
-                      child: GlassSurface(
-                        radius: FluxoraRadius.card,
-                        floating: true,
-                        blur: true,
-                        border: false,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
                   AnimatedContainer(
                     duration: FluxoraMotion.ofContext(context).base,
                     curve: FluxoraMotion.standard,
                     decoration: BoxDecoration(
                       borderRadius: FluxoraRadius.cardAll,
-                      color: material.liquid
-                          ? Colors.transparent
+                      color: material.blurEnabled
+                          ? null
                           : material.fill(scheme),
                       gradient: material.liquid
-                          ? material.sheen(scheme)
+                          ? material.accentSheen(scheme)
                           : material.blurEnabled
-                          ? material.panelGradient(scheme)
+                          ? material.panelGradient(scheme, accented: true)
                           : null,
                     ),
                     child: Padding(

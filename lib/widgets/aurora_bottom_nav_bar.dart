@@ -254,7 +254,7 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
                             : _position.value;
                         final liftAmount = lift * (.5 + .5 * motion.intensity);
                         final stretch = liftAmount * .27;
-                        final lensWidth = (itemWidth * (1 + stretch)).clamp(
+                        final lensWidth = (itemWidth * (.9 + stretch)).clamp(
                           0.0,
                           width,
                         );
@@ -339,6 +339,7 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
                     radius: FluxoraRadius.sheet,
                     floating: true,
                     blur: true,
+                    readable: true,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: material.enabled

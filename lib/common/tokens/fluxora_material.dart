@@ -60,8 +60,8 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
                 ? .98 - .04 * strength
                 : liquid
                 ? scheme.brightness == Brightness.dark
-                      ? .92 - .16 * clarity - .12 * strength
-                      : .98 - .12 * clarity - .10 * strength
+                      ? .92 - .62 * clarity - .04 * strength
+                      : .98 - .60 * clarity - .04 * strength
                 : scheme.brightness == Brightness.dark
                 ? .92 - .14 * strength
                 : .97 - .08 * strength,
@@ -70,42 +70,63 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
   Color border(ColorScheme scheme) => scheme.onSurface.withValues(
     alpha: scheme.brightness == Brightness.dark
         ? isObsidian
-              ? .07 + .09 * strength
+              ? .045 + .055 * strength
               : .045 + .045 * strength
         : .09 + .08 * strength,
   );
 
   /// Colour and depth for content panels; optical filters belong to overlays.
-  LinearGradient panelGradient(ColorScheme scheme) {
+  LinearGradient panelGradient(ColorScheme scheme, {bool accented = false}) {
     final dark = scheme.brightness == Brightness.dark;
     return LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
         Color.alphaBlend(
-          Colors.white.withValues(alpha: dark ? .025 : .72),
+          (accented ? scheme.primaryContainer : Colors.white).withValues(
+            alpha: accented ? (dark ? .85 : .72) : (dark ? .025 : .72),
+          ),
           scheme.surfaceContainer,
         ),
-        scheme.surfaceContainerLow,
         Color.alphaBlend(
-          scheme.primary.withValues(alpha: dark ? .045 : .025),
+          scheme.primaryContainer.withValues(alpha: accented ? .30 : 0),
+          scheme.surfaceContainerLow,
+        ),
+        Color.alphaBlend(
+          scheme.primary.withValues(
+            alpha: accented ? .08 : (dark ? .025 : .015),
+          ),
           scheme.surfaceContainerLow,
         ),
       ],
-      stops: const [0, .48, 1],
+      stops: const [0, .62, 1],
     );
   }
+
+  LinearGradient accentSheen(ColorScheme scheme) => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color.alphaBlend(
+        scheme.primary.withValues(alpha: .18),
+        scheme.primaryContainer,
+      ).withValues(alpha: scheme.brightness == Brightness.dark ? .85 : .65),
+      scheme.primaryContainer.withValues(alpha: .38),
+      scheme.primaryContainer.withValues(alpha: .06),
+    ],
+    stops: const [0, .6, 1],
+  );
 
   LinearGradient sheen(ColorScheme scheme) => liquid
       ? LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: .03 + .20 * strength),
+            Colors.white.withValues(alpha: .02 + .10 * strength),
             Colors.transparent,
             scheme.primary.withValues(alpha: .015 + .045 * strength),
           ],
-          stops: const [0, .18, 1],
+          stops: const [0, .38, 1],
         )
       : isObsidian
       ? LinearGradient(

@@ -64,9 +64,8 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
       // Text surfaces retain a regular material even at maximum clarity.
       alpha: widget.readable
           ? (dark ? .80 : .88) - .24 * widget.clarity + .10 * widget.strength
-          : _shader != null
-          ? (dark ? .46 : .56) - .28 * widget.clarity + .12 * widget.strength
-          : (dark ? .58 : .68) - .24 * widget.clarity + .12 * widget.strength,
+          : (dark ? .08 : .10) +
+                (.46 + .06 * widget.strength) * (1 - widget.clarity),
     );
     return MouseRegion(
       onExit: (_) {
@@ -113,7 +112,7 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
                                 : pressure * .22 * motion.intensity))
                         .clamp(0, 1),
                 // Scale the whole slider range while keeping background text blurred.
-                clarity: widget.clarity * (widget.readable ? .65 : 1),
+                clarity: widget.clarity * (widget.readable ? .55 : 1),
                 shader: _shader,
                 scheme: scheme,
                 child: DecoratedBox(
@@ -201,7 +200,9 @@ class _RenderLensFilter extends RenderBackdropFilter {
 
   void _updateFilter() {
     final effect = shader;
-    final sigma = 4 + 16 * (1 - clarity) + 8 * strength;
+    // At full clarity the face stays clear; strength controls the curved rim.
+    final frost = 1 - clarity;
+    final sigma = .65 + 18 * frost * frost + 4 * strength * frost;
     final blur = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
     if (effect == null || size.isEmpty) {
       filter = blur;
