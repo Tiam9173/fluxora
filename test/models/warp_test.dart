@@ -1,8 +1,267 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final mode in WarpMode.values) {
+    for (final routing in WarpRoutingMode.values) {
+      test('WARP is selectable in rule mode: $mode / $routing', () {
+        final config = WarpConfig(
+          enable: true,
+          privateKey: 'fixture',
+          mode: mode,
+          routingMode: routing,
+        );
+        final raw = <String, dynamic>{
+          'mode': 'rule',
+          'proxies': [
+            {'name': 'Node', 'type': 'ss'},
+          ],
+          'proxy-providers': {
+            'Subscription': {'type': 'inline', 'payload': []},
+          },
+          'proxy-groups': [
+            {
+              'name': 'Main',
+              'type': 'select',
+              'proxies': ['Auto', 'Node'],
+            },
+            {
+              'name': 'Providers',
+              'type': 'select',
+              'use': ['Subscription'],
+              'default-selected': 'Provider node',
+            },
+            {
+              'name': 'Auto',
+              'type': 'url-test',
+              'proxies': ['Node'],
+            },
+          ],
+          'rules': ['MATCH,Main'],
+        };
+        config.applyToClashConfig(raw);
+        final groups = {
+          for (final g in raw['proxy-groups'] as List) g['name']: g,
+        };
+        expect(
+          groups['Main']['proxies'],
+          mode == WarpMode.all && routing != WarpRoutingMode.proxyOverWarp
+              ? [config.proxyName, 'Auto', 'Node']
+              : ['Auto', 'Node', config.proxyName],
+        );
+        expect(groups['Providers']['use'], ['Subscription']);
+        expect(groups['Providers']['default-selected'], 'Provider node');
+        final providerMembers = groups['Providers']['proxies'] as List;
+        expect(providerMembers, contains(config.proxyName));
+        if (mode != WarpMode.all || routing == WarpRoutingMode.proxyOverWarp) {
+          expect(groups[providerMembers.first]['use'], ['Subscription']);
+          expect(groups[providerMembers.first]['hidden'], isTrue);
+        }
+        expect(groups['Auto']['proxies'], ['Node']);
+        expect(raw['rules'], contains('MATCH,Main'));
+        config.applyToClashConfig(raw);
+        expect(
+          groups['Main']['proxies'].where((p) => p == config.proxyName),
+          hasLength(1),
+        );
+      });
+    }
+  }
+  for (final routing in WarpRoutingMode.values) {
+    test(
+      'include-all keeps automatic membership and manual WARP entry: $routing',
+      () {
+        final config = WarpConfig(
+          enable: true,
+          privateKey: base64Encode(List.filled(32, 1)),
+          routingMode: routing,
+        );
+        final raw = <String, dynamic>{
+          'proxies': [
+            {
+              'name': 'Node',
+              'type': 'socks5',
+              'server': '127.0.0.1',
+              'port': 9,
+            },
+          ],
+          'proxy-providers': {
+            'Subscription': {
+              'type': 'inline',
+              'payload': [
+                {
+                  'name': 'Provider node',
+                  'type': 'socks5',
+                  'server': '127.0.0.1',
+                  'port': 9,
+                },
+              ],
+            },
+          },
+          'proxy-groups': [
+            {
+              'name': 'Main',
+              'type': 'select',
+              'proxies': ['Auto', 'Node'],
+            },
+            {'name': 'All', 'type': 'select', 'include-all-proxies': true},
+            {
+              'name': 'Filtered',
+              'type': 'select',
+              'include-all-proxies': true,
+              'filter': '^Node\$',
+            },
+            {
+              'name': 'Providers',
+              'type': 'select',
+              'use': ['Subscription'],
+            },
+            {
+              'name': 'Auto',
+              'type': 'url-test',
+              'include-all-proxies': true,
+              'lazy': true,
+            },
+          ],
+          'rules': ['MATCH,Main'],
+        };
+        config.applyToClashConfig(raw);
+        final groups = {
+          for (final g in raw['proxy-groups'] as List) g['name']: g,
+        };
+        expect(groups['Auto'].containsKey('include-all-proxies'), isFalse);
+        final providerName = (groups['Auto']['use'] as List).single;
+        final payload = raw['proxy-providers'][providerName]['payload'] as List;
+        expect(payload.map((p) => p['name']), ['Node']);
+        if (routing == WarpRoutingMode.proxyOverWarp) {
+          expect(payload.single['dialer-proxy'], config.proxyName);
+        }
+        expect(groups['All'].containsKey('include-all-proxies'), isFalse);
+        expect(groups['All']['proxies'], contains(config.proxyName));
+        expect(groups['Main']['proxies'], ['Auto', 'Node', config.proxyName]);
+        if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
+          final file = File(
+            'build/feedback_fixes/warp-selector-${routing.name}.json',
+          );
+          file.parent.createSync(recursive: true);
+          file.writeAsStringSync(jsonEncode(raw));
+        }
+        config.copyWith(enable: false).applyToClashConfig(raw);
+        expect(
+          (raw['proxy-groups'] as List).where(
+            (g) => g['x-fluxora-warp-default'] != null,
+          ),
+          isEmpty,
+        );
+        expect(groups['Providers']['proxies'], isEmpty);
+        expect(payload.single.containsKey('dialer-proxy'), isFalse);
+      },
+    );
+  }
+  test('WARP keeps provider aliases and include-all defaults valid', () {
+    final config = WarpConfig(
+      enable: true,
+      privateKey: base64Encode(List.filled(32, 1)),
+      routingMode: WarpRoutingMode.direct,
+    );
+    final raw = <String, dynamic>{
+      'proxies': [
+        for (final name in ['🧪 Last', '🧪 First', 'Ａ Node'])
+          {'name': name, 'type': 'socks5', 'server': '127.0.0.1', 'port': 9},
+      ],
+      'proxy-providers': {
+        'Subscription': {
+          'type': 'inline',
+          'payload': [
+            {
+              'name': 'Provider node',
+              'type': 'socks5',
+              'server': '127.0.0.1',
+              'port': 9,
+            },
+          ],
+        },
+      },
+      'proxy-groups': [
+        {
+          'name': 'Subscription',
+          'type': 'select',
+          'use': ['Subscription'],
+        },
+        {'name': 'All', 'type': 'select', 'include-all': true},
+        {'name': 'Auto', 'type': 'fallback', 'include-all': true, 'lazy': true},
+      ],
+      'rules': ['MATCH,All'],
+    };
+    config.applyToClashConfig(raw);
+    final groups = {for (final g in raw['proxy-groups'] as List) g['name']: g};
+    final providers = raw['proxy-providers'] as Map;
+    expect(providers.containsKey('Subscription'), isFalse);
+    final source = (groups['Subscription']['use'] as List).single;
+    expect(providers[source]['payload'].single['name'], 'Provider node');
+    final allDefault = groups[(groups['All']['proxies'] as List).first];
+    final snapshot = providers[(allDefault['use'] as List).first];
+    expect(snapshot['payload'].map((p) => p['name']), [
+      'Ａ Node',
+      '🧪 First',
+      '🧪 Last',
+    ]);
+    expect(groups['Auto']['use'], allDefault['use']);
+    if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
+      final file = File('build/feedback_fixes/warp-selector-edges.json');
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(jsonEncode(raw));
+    }
+    config.copyWith(enable: false).applyToClashConfig(raw);
+    expect(groups['Subscription']['proxies'], isEmpty);
+    expect(providers[source]['payload'].single['name'], 'Provider node');
+  });
+  test('WARP skips implicit hop dependencies and freezes include-all hops', () {
+    final config = WarpConfig(enable: true, privateKey: 'fixture');
+    final raw = <String, dynamic>{
+      'proxies': [
+        {'name': 'Chained', 'type': 'ss', 'dialer-proxy': 'Entry'},
+        {'name': 'Node', 'type': 'ss'},
+      ],
+      'proxy-groups': [
+        {
+          'name': 'Entry',
+          'type': 'select',
+          'proxies': ['Node'],
+        },
+        {
+          'name': 'Main',
+          'type': 'select',
+          'proxies': ['Chained'],
+        },
+      ],
+    };
+    config.applyToClashConfig(raw);
+    final groups = {for (final g in raw['proxy-groups'] as List) g['name']: g};
+    expect(groups['Entry']['proxies'], ['Node']);
+    expect(groups['Main']['proxies'], ['Chained', config.proxyName]);
+    final included = <String, dynamic>{
+      'proxies': [
+        {'name': 'Node', 'type': 'ss'},
+      ],
+      'proxy-groups': [
+        {'name': 'Entry', 'type': 'select', 'include-all': true},
+        {
+          'name': 'Main',
+          'type': 'select',
+          'proxies': ['Entry'],
+        },
+      ],
+    };
+    config.copyWith(defaultDialerProxy: 'Entry').applyToClashConfig(included);
+    final entry = (included['proxy-groups'] as List).singleWhere(
+      (g) => g['name'] == 'Entry',
+    );
+    expect(entry.containsKey('include-all'), isFalse);
+    expect(entry['proxies'] ?? [], isNot(contains(config.proxyName)));
+  });
   test(
     'WARP compatibility persists and can be disabled without changing identity',
     () {

@@ -439,9 +439,27 @@ class WarpConfig {
         }
       }
     }
+    // Include-all snapshots may contain proxies routed through WARP.
+    final providers = rawConfig['proxy-providers'];
+    if (providers is Map) {
+      for (final provider in providers.values.whereType<Map>()) {
+        for (final proxy
+            in ((provider['payload'] as List?) ?? const []).whereType<Map>()) {
+          if (names.contains(proxy['dialer-proxy'])) {
+            proxy.remove('dialer-proxy');
+          }
+        }
+      }
+    }
 
     final rawGroups = rawConfig['proxy-groups'];
     if (rawGroups is List) {
+      names.addAll([
+        for (final group in rawGroups.whereType<Map>())
+          if (group['x-fluxora-warp-default'] == proxyName &&
+              group['name'] is String)
+            group['name'] as String,
+      ]);
       rawGroups.removeWhere((g) => g is Map && names.contains(g['name']));
       for (final g in rawGroups) {
         if (g is Map && g['proxies'] is List) {
@@ -491,6 +509,70 @@ class WarpConfig {
       rules.insert(protectedCount.clamp(0, rules.length), rule);
     }
     config['rules'] = rules;
+  }
+
+  void _addToSelectors(
+    List<dynamic> groups,
+    Set<String> excluded,
+    Set<String> names,
+    Map providers,
+  ) {
+    names.addAll(groups.whereType<Map>().map((g) => g['name'].toString()));
+    names.addAll(providers.keys.whereType<String>());
+    final prepend =
+        mode == WarpMode.all && routingMode != WarpRoutingMode.proxyOverWarp;
+    for (final group in groups.whereType<Map>().toList()) {
+      if (group['type'] != 'select' ||
+          excluded.contains(group['name']) ||
+          group['x-fluxora-warp-default'] == proxyName) {
+        continue;
+      }
+      final members = List<dynamic>.from(
+        (group['proxies'] as List?) ?? const [],
+      );
+      if (!prepend &&
+          members.isEmpty &&
+          (group['use'] is List || group['include-all-providers'] == true)) {
+        // Inline exits precede provider members in Mihomo. Keep the original
+        // provider default when no saved selection is available at startup.
+        final base = '${group['name']} · 订阅默认';
+        var name = base;
+        for (var i = 2; names.contains(name); i++) {
+          name = '$base $i';
+        }
+        names.add(name);
+        groups.add({
+          ...group,
+          'name': name,
+          'hidden': true,
+          'x-fluxora-warp-default': proxyName,
+        });
+        members.add(name);
+      }
+      if (!members.contains(proxyName)) {
+        members.insert(prepend ? 0 : members.length, proxyName);
+      }
+      // Explicit members create a Mihomo provider named after the group.
+      // Move a same-named subscription without changing its source or cache.
+      final groupName = group['name'];
+      if (providers.containsKey(groupName)) {
+        final base = '$groupName · 订阅源';
+        var alias = base;
+        for (var i = 2; names.contains(alias); i++) {
+          alias = '$base $i';
+        }
+        names.add(alias);
+        providers[alias] = providers.remove(groupName);
+        for (final target in groups.whereType<Map>()) {
+          if (target['use'] case final List use) {
+            target['use'] = [
+              for (final source in use) source == groupName ? alias : source,
+            ];
+          }
+        }
+      }
+      group['proxies'] = members;
+    }
   }
 
   /// Injects WARP WireGuard proxy, dedicated group, and anti-redirect rules into Clash rawConfig
@@ -547,14 +629,16 @@ class WarpConfig {
         : <dynamic>[];
     rawConfig['proxy-groups'] = groupList;
 
+    // Preserve original membership and ordering before adding a manual exit.
+    final frozenGroups = [
+      for (final group in groupList.whereType<Map>())
+        if (group['name'] is String) group['name'] as String,
+    ];
+
     // Check routingMode:
     // Case A: proxyOverWarp ("通过 WARP 路由代理")
     // Client -> WARP (direct) -> Airport Proxy -> Destination
     if (routingMode == WarpRoutingMode.proxyOverWarp) {
-      // Inject WireGuard proxy with direct connection (no dialer-proxy)
-      proxiesList.removeWhere((p) => p is Map && p['name'] == proxyName);
-      proxiesList.add(toMihomoProxyMap(''));
-
       // Set dialer-proxy = proxyName for all airport proxies
       for (final item in proxiesList) {
         if (item is Map && item['name'] != null) {
@@ -566,16 +650,16 @@ class WarpConfig {
           }
         }
       }
-
-      // Add WARP node to general groups if not present
-      for (final group in groupList) {
-        if (group is Map) {
-          final pList = group['proxies'];
-          if (pList is List && !pList.contains(proxyName)) {
-            pList.add(proxyName);
-          }
-        }
-      }
+      // Snapshot after assigning the entry, before adding the selectable exit.
+      freezeProxyGroupIncludes(rawConfig, frozenGroups);
+      proxiesList.removeWhere((p) => p is Map && p['name'] == proxyName);
+      proxiesList.add(toMihomoProxyMap(''));
+      _addToSelectors(
+        groupList,
+        {warpHopGroupName},
+        existingNames,
+        (rawConfig['proxy-providers'] as Map?) ?? const {},
+      );
       _routeRegistration(rawConfig, 'DIRECT', protectedRuleCount);
       return;
     }
@@ -586,7 +670,7 @@ class WarpConfig {
     final configuredHop = routingMode == WarpRoutingMode.direct
         ? 'DIRECT'
         : defaultDialerProxy.trim();
-    freezeProxyGroupIncludes(rawConfig, [configuredHop]);
+    freezeProxyGroupIncludes(rawConfig, [configuredHop, ...frozenGroups]);
     final warpOutboundGroupName = dedicatedGroupName.trim().isNotEmpty
         ? dedicatedGroupName.trim()
         : defaultDedicatedGroupName;
@@ -667,6 +751,15 @@ class WarpConfig {
       }
     }
 
+    // Include dependencies of the generated hop pool, including chained nodes.
+    freezeProxyGroupIncludes(rawConfig, [effectiveHop]);
+    final excludedSelectors = proxyDependencyClosure(
+      [effectiveHop],
+      groupList,
+      proxiesList,
+      (rawConfig['proxy-providers'] as Map?) ?? const {},
+    )..addAll({warpOutboundGroupName, dedicatedWarpHopGroup});
+
     // 3. Inject WireGuard proxy
     proxiesList.removeWhere((p) => p is Map && p['name'] == proxyName);
     proxiesList.add(toMihomoProxyMap(effectiveHop));
@@ -695,7 +788,15 @@ class WarpConfig {
       groupList.insert(0, warpGroupMap);
     }
 
-    // 5. Handle routing rules and group injection based on mode
+    // Manual selection is available independently of the WARP routing rules.
+    _addToSelectors(
+      groupList,
+      excludedSelectors,
+      existingNames,
+      (rawConfig['proxy-providers'] as Map?) ?? const {},
+    );
+
+    // 5. Handle routing rules based on mode
     final rawRules = rawConfig['rules'];
     final List<dynamic> rulesList = (rawRules is List)
         ? List<dynamic>.from(rawRules)
@@ -736,20 +837,6 @@ class WarpConfig {
           .where((r) => !existingRuleSet.contains(r))
           .toList();
       rulesList.insertAll(protectedRuleCount, rulesToInsert);
-    } else if (mode == WarpMode.all) {
-      // In all mode: add WARP proxy to other selector groups so it's globally selectable / top
-      for (final group in groupList) {
-        if (group is Map &&
-            group['name'] != warpOutboundGroupName &&
-            group['name'] != dedicatedWarpHopGroup &&
-            !(effectiveHop == configuredHop &&
-                hopDependencies.contains(group['name']))) {
-          final pList = group['proxies'];
-          if (pList is List && !pList.contains(proxyName)) {
-            pList.insert(0, proxyName);
-          }
-        }
-      }
     } else if (mode == WarpMode.custom && customRules.isNotEmpty) {
       final existingRuleSet = rulesList.map((e) => e.toString().trim()).toSet();
       final rulesToInsert = customRules
