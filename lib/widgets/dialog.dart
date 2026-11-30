@@ -10,6 +10,44 @@ import '../common/tokens/tokens.dart';
 import 'glass_surface.dart';
 import 'text.dart';
 
+class DialogSectionTitle extends StatelessWidget {
+  const DialogSectionTitle(
+    this.title, {
+    super.key,
+    this.padding = const EdgeInsets.only(top: 14, bottom: 8),
+  });
+
+  final String title;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: padding,
+    child: Semantics(
+      header: true,
+      label: title,
+      excludeSemantics: true,
+      child: DefaultTextStyle(
+        style:
+            Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.bold,
+              letterSpacing: .5,
+            ) ??
+            const TextStyle(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('[ '),
+            Flexible(child: Text(title)),
+            const Text(' ]'),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class GlassAlertDialog extends AlertDialog {
   const GlassAlertDialog({
     super.key,
