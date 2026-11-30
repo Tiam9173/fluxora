@@ -139,6 +139,7 @@ jobs:
           test/controller/profile_switch_sync_test.dart
           test/controller/backup_recovery_test.dart
           test/common/icon_collection_test.dart
+          test/models/warp_test.dart
           test/services/android_vpn_sync_test.dart
           test/views/dashboard/start_button_state_test.dart
           test/views/proxies/chain_hop_picker_test.dart
@@ -150,11 +151,11 @@ jobs:
           test/widgets/kept_page_view_test.dart
           test/widgets/route_motion_test.dart
       - name: Connection UI on wide and narrow screens
-        run: flutter test test/views/ui_refinement_test.dart --name 'connection node|rejected picker|motion state and navigation frames|actual home and settings|network result motion'
+        run: flutter test test/views/ui_refinement_test.dart --name 'connection node|rejected picker|motion state and navigation frames|actual home and settings|network result motion|obsidian reference'
       - name: Liquid glass with Impeller
         if: runner.os == 'Windows'
         run: >-
           flutter test --enable-impeller
           test/theme/liquid_glass_test.dart
           test/views/ui_refinement_test.dart
-          --name 'backdrop|background strokes|live glass|readable glass|liquid touch light|shader bends|liquid cards|liquid material preview|liquid dock'
+          --name 'backdrop|maximum clarity|background strokes|live glass|readable glass|liquid touch light|shader bends|liquid cards|liquid material preview|liquid dock|obsidian reference'
