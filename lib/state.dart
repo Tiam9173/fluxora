@@ -332,6 +332,7 @@ class GlobalState {
   String get ua => subscriptionUserAgent(config.patchClashConfig.globalUa);
 
   Future<void> startUpdateTasks([UpdateTasks? tasks]) async {
+    if (isExiting) return;
     if (tasks != null) {
       this.tasks = tasks;
     }
@@ -346,7 +347,7 @@ class GlobalState {
   }
 
   Future<void> _runUpdateLoop(int token) async {
-    if (token != _taskLoopToken) return;
+    if (isExiting || token != _taskLoopToken) return;
     _isExecutingTasks = true;
     try {
       await executorUpdateTask();
@@ -358,7 +359,7 @@ class GlobalState {
       await _runUpdateLoop(_taskLoopToken);
       return;
     }
-    if (token != _taskLoopToken) return;
+    if (isExiting || token != _taskLoopToken) return;
     timer = Timer(const Duration(seconds: 1), () {
       unawaited(_runUpdateLoop(token));
     });
@@ -366,6 +367,7 @@ class GlobalState {
 
   Future<void> executorUpdateTask() async {
     for (final task in tasks) {
+      if (isExiting) break;
       try {
         await task();
       } catch (e) {
@@ -383,6 +385,14 @@ class GlobalState {
   }
 
   Future<void> handleBackground() async {
+    if (isExiting) {
+      animationEnabled.value = false;
+      stopUpdateTasks();
+      dashboardRefreshManager.stop();
+      _backgroundCleanupTimer?.cancel();
+      _backgroundCleanupTimer = null;
+      return;
+    }
     if (system.isDesktop) {
       final isMinimized = await window?.isMinimized ?? false;
       final isVisible = await window?.isVisible ?? true;
@@ -409,6 +419,7 @@ class GlobalState {
   }
 
   void handleForeground() {
+    if (isExiting) return;
     if (system.isDesktop) {
       animationEnabled.value = true;
     }
@@ -450,13 +461,12 @@ class GlobalState {
   }
 
   Future<void> resumeForegroundUpdates() async {
+    if (isExiting) return;
     dashboardRefreshManager.start();
     if (!isStart) {
       return;
     }
 
-    await appController.updateRunTime();
-    await appController.updateTraffic();
     await startUpdateTasks([
       appController.updateRunTime,
       appController.updateTraffic,
@@ -2136,6 +2146,7 @@ class GlobalState {
 class DashboardRefreshManager {
   Timer? _timer;
   bool _isRunning = false;
+  bool _checkingActive = false;
   int _counter = 0;
   int _tickToken = 0;
 
@@ -2169,22 +2180,29 @@ class DashboardRefreshManager {
   }
 
   Future<void> _tryTick(int token) async {
-    if (!await _isActive()) {
-      return;
-    }
-    if (token != _tickToken) return;
-    _counter++;
-    tick1s.value++;
-    if (_counter % 2 == 0) {
-      tick2s.value++;
-    }
-    if (_counter % 5 == 0) {
-      tick5s.value++;
+    if (_checkingActive || globalState.isExiting) return;
+    _checkingActive = true;
+    try {
+      if (!await _isActive() || token != _tickToken || globalState.isExiting) {
+        return;
+      }
+      _counter++;
+      tick1s.value++;
+      if (_counter % 2 == 0) {
+        tick2s.value++;
+      }
+      if (_counter % 5 == 0) {
+        tick5s.value++;
+      }
+    } catch (error) {
+      commonPrint.log('Dashboard visibility check failed: $error');
+    } finally {
+      _checkingActive = false;
     }
   }
 
   void start() {
-    if (_isRunning) return;
+    if (_isRunning || globalState.isExiting) return;
     _isRunning = true;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       _tryTick(_tickToken);

@@ -15,6 +15,7 @@ import 'print.dart';
 class Preferences {
   static Preferences? _instance;
   final _saveConfigLock = Lock();
+  String? _lastSavedConfig;
   Completer<SharedPreferences?> sharedPreferencesCompleter = Completer();
 
   Future<bool> get isInit async => await sharedPreferencesCompleter.future != null;
@@ -127,7 +128,9 @@ class Preferences {
     final configString = preferences?.getString(configKey);
     if (configString == null) return null;
     try {
-      final configMap = json.decode(configString);
+      final configMap = configString.length >= 128 * 1024
+          ? await compute(jsonDecode, configString)
+          : jsonDecode(configString);
       var config = Config.compatibleFromJson(configMap);
 
       final withAggregates = config.withAggregateProfiles();
@@ -166,11 +169,26 @@ class Preferences {
     }
   }
 
-  Future<bool> saveConfig(Config config) => _saveConfigLock.synchronized(() async {
-    final preferences = await sharedPreferencesCompleter.future;
-    await preferences?.setBool('autoLaunch', config.appSetting.autoLaunch);
-    return await preferences?.setString(configKey, json.encode(config)) ?? false;
-  });
+  Future<bool> saveConfig(Config config) =>
+      _saveConfigLock.synchronized(() async {
+        final preferences = await sharedPreferencesCompleter.future;
+        if (preferences == null) return false;
+        final encoded = await compute(jsonEncode, config);
+        if (_lastSavedConfig == encoded &&
+            preferences.getString(configKey) == encoded &&
+            preferences.getBool('autoLaunch') == config.appSetting.autoLaunch) {
+          return true;
+        }
+        // The plugin updates its memory cache even when persistence fails.
+        _lastSavedConfig = null;
+        final flagSaved = await preferences.setBool(
+          'autoLaunch',
+          config.appSetting.autoLaunch,
+        );
+        final configSaved = await preferences.setString(configKey, encoded);
+        if (flagSaved && configSaved) _lastSavedConfig = encoded;
+        return flagSaved && configSaved;
+      });
 
   static const trustedPortalHostsKey = 'trustedPortalHosts';
 
@@ -239,10 +257,11 @@ class Preferences {
     preferences?.remove(clashConfigKey);
   }
 
-  Future<void> clearPreferences() async {
+  Future<void> clearPreferences() => _saveConfigLock.synchronized(() async {
+    _lastSavedConfig = null;
     final sharedPreferencesIns = await sharedPreferencesCompleter.future;
-    sharedPreferencesIns?.clear();
-  }
+    await sharedPreferencesIns?.clear();
+  });
 }
 
 final preferences = Preferences();

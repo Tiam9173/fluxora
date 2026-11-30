@@ -139,6 +139,9 @@ jobs:
           test/controller/profile_switch_sync_test.dart
           test/controller/backup_recovery_test.dart
           test/common/icon_collection_test.dart
+          test/common/preferences_save_test.dart
+          test/state_refresh_lifecycle_test.dart
+          test/providers/log_burst_test.dart
           test/models/warp_test.dart
           test/services/android_vpn_sync_test.dart
           test/views/dashboard/start_button_state_test.dart
