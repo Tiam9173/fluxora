@@ -86,16 +86,18 @@ GridItem dashboardGridItemFor(
   DashboardWidgetLayout layout = DashboardWidgetLayout.original,
 }) {
   final type = DashboardWidget.getDashboardWidget(item);
+  if (type != null) layout = type.resolveLayout(layout);
   if (layout == DashboardWidgetLayout.original && type != null) {
     item = type.widget;
   }
   if (layout != DashboardWidgetLayout.original &&
       !identical(item.child, DashboardWidget.startButton.widget.child)) {
     return GridItem(
+      key: type == null ? item.key : ValueKey(type),
       crossAxisCellCount: layout.crossAxisCellCount(columns),
       mainAxisCellCount: layout.heightRows,
       isDeletable: item.isDeletable,
-      child: item.child,
+      child: type?.variantFor(layout).widget.child ?? item.child,
     );
   }
   if (!identical(item, DashboardWidget.startButton.widget)) return item;
@@ -251,6 +253,15 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   void _handleAddWidget(GridItem item, DashboardWidgetLayout layout) {
     final type = DashboardWidget.getDashboardWidget(item);
     if (type == null || type == DashboardWidget.startButton) return;
+    final grid = key.currentState;
+    if (grid == null ||
+        grid.children.any(
+          (item) =>
+              DashboardWidget.getDashboardWidget(item)?.family == type.family,
+        )) {
+      return;
+    }
+    layout = type.resolveLayout(layout);
 
     final layouts = Map<String, String>.of(
       ref.read(appSettingProvider).dashboardWidgetLayouts,
@@ -269,9 +280,13 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final columns = dashboardColumnCount(
       ref.read(dashboardStateProvider).viewWidth,
     );
-    key.currentState?.handleAdd(
-      dashboardGridItemFor(item, columns, layout: layout),
-    );
+    grid.handleAdd(dashboardGridItemFor(item, columns, layout: layout));
+    _addedWidgetsNotifier.value = _addedWidgetsNotifier.value
+        .where(
+          (item) =>
+              DashboardWidget.getDashboardWidget(item)?.family != type.family,
+        )
+        .toList();
   }
 
   void _resizeWidget(DashboardWidget entry, DashboardWidgetLayout layout) {
@@ -418,10 +433,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       // Unknown items are dropped rather than crashing the save: the grid can
       // hand back a re-wrapped `GridItem` (the Hero is widened to the full
       // column count), and one unmappable tile must not cost the whole edit.
-      final dashboardWidgets = children
-          .map(DashboardWidget.getDashboardWidget)
-          .whereType<DashboardWidget>()
-          .toList();
+      final dashboardWidgets = DashboardWidget.unique(
+        children
+            .map(DashboardWidget.getDashboardWidget)
+            .whereType<DashboardWidget>(),
+      );
       // An empty result means the mapping failed wholesale; writing it would
       // wipe the dashboard instead of saving an edit.
       if (dashboardWidgets.isEmpty) return;
@@ -450,7 +466,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final columns = dashboardColumnCount(dashboardState.viewWidth);
     final spacing = 16.ap;
     final isMobileView = ref.watch(isMobileViewProvider);
-    final visibleItems = dashboardState.dashboardWidgets
+    final visibleItems = DashboardWidget.unique(dashboardState.dashboardWidgets)
         .where(
           (item) => item.platforms.contains(SupportPlatform.currentPlatform),
         )
@@ -468,7 +484,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       _addedWidgetsNotifier.value = DashboardWidget.values
           .where(
             (item) =>
-                !visibleItems.any((v) => identical(v.widget, item.widget)) &&
+                item == item.family &&
+                !visibleItems.any((v) => v.family == item.family) &&
                 item.platforms.contains(SupportPlatform.currentPlatform),
           )
           .map((item) => item.widget)
@@ -590,8 +607,8 @@ class _AddDashboardWidgetModalState extends State<_AddDashboardWidgetModal> {
     for (final item in widget.items) {
       final type = DashboardWidget.getDashboardWidget(item);
       if (type == null) continue;
-      _layouts[type.name] = DashboardWidgetLayout.fromName(
-        widget.currentLayouts[type.name],
+      _layouts[type.name] = type.resolveLayout(
+        DashboardWidgetLayout.fromName(widget.currentLayouts[type.name]),
       );
     }
   }
@@ -617,7 +634,7 @@ class _AddDashboardWidgetModalState extends State<_AddDashboardWidgetModal> {
           final type = DashboardWidget.getDashboardWidget(item)!;
           final layout = _layouts[type.name] ?? DashboardWidgetLayout.original;
           final layoutOptions = <Widget>[
-            for (final option in DashboardWidgetLayout.values)
+            for (final option in type.supportedLayouts)
               ChoiceChip(
                 key: ValueKey('layout-option-${type.name}-${option.name}'),
                 label: Text(

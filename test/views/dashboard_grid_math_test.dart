@@ -39,9 +39,7 @@ void main() {
 
   test('dashboard layout choices map to their saved grid spans', () {
     const cases = {
-      DashboardWidgetLayout.oneByTwo: (2, 2),
       DashboardWidgetLayout.twoByTwo: (4, 2),
-      DashboardWidgetLayout.oneByFour: (2, 4),
       DashboardWidgetLayout.twoByOne: (4, 1),
       DashboardWidgetLayout.fourByOne: (8, 1),
       DashboardWidgetLayout.fourByTwo: (8, 2),
@@ -49,7 +47,7 @@ void main() {
 
     for (final entry in cases.entries) {
       final item = dashboardGridItemFor(
-        DashboardWidget.memoryInfo.widget,
+        DashboardWidget.profileConfig.widget,
         8,
         layout: entry.key,
       );
@@ -63,7 +61,7 @@ void main() {
     final resized = dashboardGridItemFor(
       original,
       8,
-      layout: DashboardWidgetLayout.oneByFour,
+      layout: DashboardWidgetLayout.fourByTwo,
     );
     final restored = dashboardGridItemFor(
       resized,
@@ -71,7 +69,11 @@ void main() {
       layout: DashboardWidgetLayout.original,
     );
 
-    expect(resized.mainAxisCellCount, 4);
+    expect(resized.mainAxisCellCount, 2);
+    expect(
+      DashboardWidget.getDashboardWidget(resized),
+      DashboardWidget.networkSpeedSmall,
+    );
     expect(restored.crossAxisCellCount, original.crossAxisCellCount);
     expect(restored.mainAxisCellCount, original.mainAxisCellCount);
     expect(identical(restored.child, original.child), isTrue);
@@ -84,7 +86,7 @@ void main() {
         DashboardWidget.startButton.widget,
         columns,
       );
-      for (final layout in DashboardWidgetLayout.values.where(
+      for (final layout in DashboardWidget.profileConfig.supportedLayouts.where(
         (l) => l != DashboardWidgetLayout.original,
       )) {
         final profile = dashboardGridItemFor(

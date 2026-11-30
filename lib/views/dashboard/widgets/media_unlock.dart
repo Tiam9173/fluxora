@@ -255,17 +255,20 @@ class _MediaUnlockState extends ConsumerState<MediaUnlock> {
             child: Center(child: icon),
           ),
           SizedBox(width: 8.ap),
-          SizedBox(
-            width: 64.ap,
-            child: Text(
-              platform.defaultName,
-              style: context.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-                fontSize: 12.ap,
-                color: context.colorScheme.onSurface,
+          Flexible(
+            flex: 2,
+            child: SizedBox(
+              width: 64.ap,
+              child: Text(
+                platform.defaultName,
+                style: context.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  fontSize: 12.ap,
+                  color: context.colorScheme.onSurface,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           SizedBox(width: 6.ap),

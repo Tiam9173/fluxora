@@ -14,6 +14,52 @@ import 'package:fluxora/widgets/widgets.dart';
 /// value equality then misses, `indexWhere` returns -1, and indexing with -1
 /// threw inside the post-frame save callback — the write never happened.
 void main() {
+  test('obsolete sizes restore to the component default without losing it', () {
+    final settings = AppSettingProps.fromJson({
+      'mobileDashboardWidgets': ['memoryInfo', 'trafficUsage', 'profileConfig'],
+      'dashboardWidgetLayouts': {
+        'memoryInfo': 'oneByFour',
+        'trafficUsage': 'twoByOne',
+        'profileConfig': 'fourByTwo',
+      },
+    });
+    expect(settings.mobileDashboardWidgets, [
+      DashboardWidget.memoryInfo,
+      DashboardWidget.trafficUsage,
+      DashboardWidget.profileConfig,
+    ]);
+    expect(settings.dashboardWidgetLayouts, {'profileConfig': 'fourByTwo'});
+  });
+
+  test('restoring a dashboard keeps only the first widget in each family', () {
+    for (final key in [
+      'dashboardWidgets',
+      'mobileDashboardWidgets',
+      'desktopDashboardWidgets',
+    ]) {
+      final settings = AppSettingProps.fromJson({
+        key: [
+          'startButton',
+          'networkSpeedSmall',
+          'networkSpeed',
+          'memoryInfo',
+          'memoryInfo',
+          'outboundMode',
+          'outboundModeV2',
+          'mediaUnlockSmall',
+          'mediaUnlock',
+        ],
+      });
+      expect(settings.toJson()[key], [
+        'startButton',
+        'networkSpeedSmall',
+        'memoryInfo',
+        'outboundMode',
+        'mediaUnlockSmall',
+      ]);
+    }
+  });
+
   test('a full-width Hero maps back to startButton', () {
     final rewrapped = GridItem(
       crossAxisCellCount: 4, // the phone column count, not the stored 8

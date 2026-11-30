@@ -40,11 +40,15 @@ class DashboardWidgetLayoutMenu extends ConsumerWidget {
         onChanged?.call(layout);
       },
       itemBuilder: (_) => [
-        for (final layout in DashboardWidgetLayout.values)
+        for (final layout in widgetType.supportedLayouts)
           CheckedPopupMenuItem(
             key: ValueKey('size-${widgetType.name}-${layout.name}'),
             value: layout,
-            checked: layout == DashboardWidgetLayout.fromName(current),
+            checked:
+                layout ==
+                widgetType.resolveLayout(
+                  DashboardWidgetLayout.fromName(current),
+                ),
             child: Text(
               layout == DashboardWidgetLayout.original
                   ? (chinese ? '默认尺寸' : 'Default size')

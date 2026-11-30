@@ -376,9 +376,17 @@ enum DashboardWidgetLayout {
   );
 
   static DashboardWidgetLayout defaultPreviewFor(DashboardWidget widget) =>
-      widget.widget.mainAxisCellCount == 2
-      ? (widget.widget.crossAxisCellCount > 4 ? fourByTwo : twoByTwo)
-      : (widget.widget.crossAxisCellCount > 4 ? fourByOne : twoByOne);
+      switch (widget) {
+        DashboardWidget.networkSpeed ||
+        DashboardWidget.mediaUnlock ||
+        DashboardWidget.startButton => fourByTwo,
+        DashboardWidget.outboundMode ||
+        DashboardWidget.trafficUsage ||
+        DashboardWidget.mediaUnlockSmall ||
+        DashboardWidget.profileConfig => twoByTwo,
+        DashboardWidget.outboundModeV2 => fourByOne,
+        _ => twoByOne,
+      };
 }
 
 enum DashboardWidget {
@@ -435,6 +443,67 @@ enum DashboardWidget {
 
   const DashboardWidget(this.widget, {this.platforms = SupportPlatform.values});
 
+  DashboardWidget get family => switch (this) {
+    networkSpeedSmall => networkSpeed,
+    outboundMode => outboundModeV2,
+    mediaUnlockSmall => mediaUnlock,
+    _ => this,
+  };
+
+  /// Sizes are offered only when the content has a readable layout for them.
+  List<DashboardWidgetLayout> get supportedLayouts => switch (family) {
+    startButton => const [DashboardWidgetLayout.original],
+    networkSpeed || profileConfig => const [
+      DashboardWidgetLayout.original,
+      DashboardWidgetLayout.twoByOne,
+      DashboardWidgetLayout.fourByOne,
+      DashboardWidgetLayout.twoByTwo,
+      DashboardWidgetLayout.fourByTwo,
+    ],
+    outboundModeV2 || trafficUsage => const [
+      DashboardWidgetLayout.original,
+      DashboardWidgetLayout.twoByTwo,
+      DashboardWidgetLayout.fourByOne,
+    ],
+    mediaUnlock => const [
+      DashboardWidgetLayout.original,
+      DashboardWidgetLayout.twoByTwo,
+      DashboardWidgetLayout.fourByTwo,
+    ],
+    _ => const [
+      DashboardWidgetLayout.original,
+      DashboardWidgetLayout.twoByOne,
+      DashboardWidgetLayout.fourByOne,
+    ],
+  };
+
+  DashboardWidgetLayout resolveLayout(DashboardWidgetLayout layout) =>
+      supportedLayouts.contains(layout)
+      ? layout
+      : DashboardWidgetLayout.original;
+
+  DashboardWidget variantFor(DashboardWidgetLayout layout) =>
+      switch ((family, layout)) {
+        (networkSpeed, DashboardWidgetLayout.twoByOne) => networkSpeedSmall,
+        (
+          networkSpeed,
+          DashboardWidgetLayout.fourByOne ||
+              DashboardWidgetLayout.twoByTwo ||
+              DashboardWidgetLayout.fourByTwo,
+        ) =>
+          networkSpeed,
+        (outboundModeV2, DashboardWidgetLayout.twoByTwo) => outboundMode,
+        (outboundModeV2, DashboardWidgetLayout.fourByOne) => outboundModeV2,
+        (mediaUnlock, DashboardWidgetLayout.twoByTwo) => mediaUnlockSmall,
+        (mediaUnlock, DashboardWidgetLayout.fourByTwo) => mediaUnlock,
+        _ => this,
+      };
+
+  static List<DashboardWidget> unique(Iterable<DashboardWidget> widgets) {
+    final seen = <DashboardWidget>{};
+    return widgets.where((widget) => seen.add(widget.family)).toList();
+  }
+
   String get title => switch (this) {
     networkSpeed || networkSpeedSmall => appLocalizations.networkSpeed,
     outboundMode || outboundModeV2 => appLocalizations.outboundMode,
@@ -490,6 +559,9 @@ enum DashboardWidget {
   /// inside a post-frame callback — which is why "add or reorder the dashboard
   /// widgets, save, and nothing changes".
   static DashboardWidget? getDashboardWidget(GridItem gridItem) {
+    // A resized variant keeps the saved component identity and its position.
+    final key = gridItem.key;
+    if (key is ValueKey<DashboardWidget>) return key.value;
     for (final item in DashboardWidget.values) {
       if (identical(item.widget.child, gridItem.child)) return item;
     }
