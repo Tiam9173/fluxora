@@ -2208,6 +2208,66 @@ void main() {
 
   for (final size in [const Size(390, 844), const Size(1200, 900)]) {
     for (final brightness in Brightness.values) {
+      testWidgets('liquid profile stack surfaces $size $brightness', (
+        tester,
+      ) async {
+        final container = await show(
+          tester,
+          size: size,
+          brightness: brightness,
+          reduce: true,
+          surfaceStyle: FluxoraSurfaceStyle.liquid,
+          dashboardWidgets: [DashboardWidget.profileConfig],
+        );
+        container.read(profilesProvider.notifier).value = stackProfiles;
+        container.read(currentProfileIdProvider.notifier).value =
+            stackProfiles.first.id;
+        for (final clarity in [.5, 1.0]) {
+          container
+              .read(themeSettingProvider.notifier)
+              .updateState((s) => s.copyWith(glassClarity: clarity));
+          for (final layout in [
+            DashboardWidgetLayout.twoByTwo,
+            DashboardWidgetLayout.fourByTwo,
+          ]) {
+            container
+                .read(appSettingProvider.notifier)
+                .updateState(
+                  (s) => s.copyWith(
+                    dashboardWidgetLayouts: {'profileConfig': layout.name},
+                  ),
+                );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            const prefix = String.fromEnvironment(
+              'PROFILE_STACK_CAPTURE_PREFIX',
+            );
+            await capture(
+              tester,
+              '${prefix}liquid-profile-stack-${size.width.toInt()}-${brightness.name}-${layout.name}-$clarity',
+            );
+          }
+        }
+        await tester.tap(find.byKey(const ValueKey('profile-stack-next')));
+        await tester.pump();
+        expect(container.read(currentProfileIdProvider), 'stack-work');
+        expect(
+          tester
+              .widget<IconButton>(
+                find.byKey(const ValueKey('profile-stack-next')),
+              )
+              .onPressed,
+          isNull,
+        );
+        container.read(pendingProfileIdProvider.notifier).state = null;
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  }
+
+  for (final size in [const Size(390, 844), const Size(1200, 900)]) {
+    for (final brightness in Brightness.values) {
       testWidgets('profile stack layouts and switching $size $brightness', (
         tester,
       ) async {

@@ -161,4 +161,4 @@ jobs:
           flutter test --enable-impeller
           test/theme/liquid_glass_test.dart
           test/views/ui_refinement_test.dart
-          --name 'backdrop|maximum clarity|background strokes|live glass|readable glass|liquid touch light|shader bends|liquid cards|liquid material preview|liquid dock|obsidian reference'
+          --name 'backdrop|maximum clarity|background strokes|live glass|readable glass|liquid touch light|shader bends|liquid cards|liquid material preview|liquid dock|obsidian reference|profile stack'

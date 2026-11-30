@@ -220,6 +220,8 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
         final compact = height < 150;
         final narrow = constraints.maxWidth < 140;
         final layered = profiles.length > 1;
+        const faceInset = 12.0;
+        final material = FluxoraMaterial.of(context);
         const layout = DashboardWidgetLayoutMenu(
           key: ValueKey('profile-stack-layout'),
           widgetType: DashboardWidget.profileConfig,
@@ -354,29 +356,33 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
             child: Stack(
               children: [
                 if (layered)
-                  for (final layer in [2, 1])
-                    Positioned(
-                      top: (2 - layer) * 6,
-                      left: layer * 8,
-                      right: layer * 8,
-                      height: 36,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Color.alphaBlend(
-                            scheme.primary.withValues(
-                              alpha: layer == 2 ? .10 : .16,
+                  Positioned.fill(
+                    child: ClipPath(
+                      clipper: const _ProfileStackClipper(faceInset),
+                      child: Stack(
+                        children: [
+                          for (final layer in [2, 1])
+                            Positioned(
+                              top: (2 - layer) * 6,
+                              left: layer * 8,
+                              right: layer * 8,
+                              bottom: layer * 4,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: material.fill(scheme),
+                                  borderRadius: FluxoraRadius.cardAll,
+                                  border: Border.all(
+                                    color: material.border(scheme),
+                                  ),
+                                ),
+                              ),
                             ),
-                            scheme.surfaceContainerLow,
-                          ),
-                          borderRadius: FluxoraRadius.lgAll,
-                          border: Border.all(
-                            color: scheme.primary.withValues(alpha: .12),
-                          ),
-                        ),
+                        ],
                       ),
                     ),
+                  ),
                 Positioned.fill(
-                  top: layered ? 12 : 0,
+                  top: layered ? faceInset : 0,
                   child: IconButtonTheme(
                     data: controls,
                     child: FluxoraCard(
@@ -497,4 +503,26 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
       },
     );
   }
+}
+
+class _ProfileStackClipper extends CustomClipper<Path> {
+  const _ProfileStackClipper(this.faceInset);
+  final double faceInset;
+
+  @override
+  Path getClip(Size size) {
+    // Transparent glass must sample the page, without a backing layer under text.
+    final face = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, faceInset, size.width, size.height - faceInset),
+      const Radius.circular(FluxoraRadius.card),
+    );
+    return Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(face);
+  }
+
+  @override
+  bool shouldReclip(_ProfileStackClipper oldClipper) =>
+      oldClipper.faceInset != faceInset;
 }
