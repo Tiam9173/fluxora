@@ -130,7 +130,20 @@ void main() {
     await tester.ensureVisible(button);
     await tester.runAsync(() async {
       await tester.tap(button);
-      await Future<void>.delayed(Duration.zero);
+      await tester.pump();
+      // Config encoding runs on a real isolate, outside the widget fake clock.
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      final saving = find.descendant(
+        of: button,
+        matching: find.byType(CircularProgressIndicator),
+      );
+      while (saving.evaluate().isNotEmpty) {
+        if (DateTime.now().isAfter(deadline)) {
+          fail('Applying the icon did not finish');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+      }
     });
     await tester.pumpAndSettle();
   }
