@@ -150,8 +150,8 @@ void main() {
     final provider = raw['proxy-providers'][(entry['use'] as List).single];
     expect((provider['payload'] as List).map((p) => p['name']), [
       'Entry',
-      'Relay',
       'Exit',
+      'Relay',
     ]);
     expect(entry['filter'], r'^Entry$');
     if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {

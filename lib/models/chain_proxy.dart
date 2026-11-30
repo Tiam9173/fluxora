@@ -71,12 +71,24 @@ void freezeProxyGroupIncludes(
   Map<String, dynamic> config,
   Iterable<String> roots,
 ) {
+  // Go orders names by UTF-8, including full-width text and supplementary emoji.
+  int compareNames(String a, String b) {
+    final left = a.runes.iterator;
+    final right = b.runes.iterator;
+    while (left.moveNext()) {
+      if (!right.moveNext()) return 1;
+      final order = left.current.compareTo(right.current);
+      if (order != 0) return order;
+    }
+    return right.moveNext() ? -1 : 0;
+  }
+
   final groups = (config['proxy-groups'] as List?) ?? const [];
   final proxies = (config['proxies'] as List?) ?? const [];
   final providers = Map<String, dynamic>.from(
     (config['proxy-providers'] as Map?) ?? const {},
   );
-  final originalProviderNames = providers.keys.toList();
+  final originalProviderNames = providers.keys.toList()..sort(compareNames);
   final reachable = proxyDependencyClosure(roots, groups, proxies, providers);
   String? snapshot;
   for (final group in groups.whereType<Map>().where(
@@ -87,8 +99,11 @@ void freezeProxyGroupIncludes(
     final allProviders =
         group['include-all'] == true || group['include-all-providers'] == true;
     if (!allProxies && !allProviders) continue;
-    final use = ((group['use'] as List?) ?? const []).toSet();
-    if (allProviders) use.addAll(originalProviderNames);
+    var use =
+        (allProviders
+                ? originalProviderNames
+                : (group['use'] as List?) ?? const [])
+            .toSet();
     if (allProxies && proxies.isNotEmpty) {
       if (snapshot == null) {
         final base = '🔗快照·${roots.join(' · ')}';
@@ -98,13 +113,18 @@ void freezeProxyGroupIncludes(
         }
         providers[snapshot!] = {
           'type': 'inline',
-          'payload': [
-            for (final p in proxies.whereType<Map>())
-              Map<String, dynamic>.from(p),
-          ],
+          'payload':
+              ([
+                for (final p in proxies.whereType<Map>())
+                  Map<String, dynamic>.from(p),
+              ]..sort(
+                (a, b) =>
+                    compareNames(a['name'].toString(), b['name'].toString()),
+              )),
         };
       }
-      use.add(snapshot);
+      // Mihomo sorts include-all nodes and places them before subscriptions.
+      use = {snapshot, ...use};
       if (group['type'] != 'select' &&
           (group['interval'] == null || group['interval'] == 0)) {
         group['interval'] = 300;
