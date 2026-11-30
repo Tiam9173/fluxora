@@ -306,6 +306,10 @@ class _StartButtonState extends ConsumerState<StartButton> {
 
           final scheme = context.colorScheme;
           final material = FluxoraMaterial.of(context);
+          final secondaryText =
+              material.blurEnabled && scheme.brightness == Brightness.dark
+              ? scheme.onSurface
+              : scheme.onSurfaceVariant;
           final action = canPress
               ? _handleStart
               : hasNoProfile
@@ -349,8 +353,8 @@ class _StartButtonState extends ConsumerState<StartButton> {
                               : appLocalizations.powerSwitch,
                           style: IconButton.styleFrom(
                             fixedSize: const Size(56, 56),
-                            backgroundColor: scheme.primary,
-                            foregroundColor: scheme.onPrimary,
+                            backgroundColor: material.actionFill(scheme),
+                            foregroundColor: material.onAction(scheme),
                           ),
                           icon: Icon(
                             hasNoProfile
@@ -390,201 +394,216 @@ class _StartButtonState extends ConsumerState<StartButton> {
                           ? material.panelGradient(scheme, accented: true)
                           : null,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(FluxoraSpacing.lg),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          ExcludeSemantics(
-                                            child: FluxoraStatus(
-                                              status: hero.kind,
-                                              showLabel: false,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: FluxoraRadius.cardAll,
+                        gradient: material.blurEnabled
+                            ? material.panelLight(scheme)
+                            : null,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(FluxoraSpacing.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            ExcludeSemantics(
+                                              child: FluxoraStatus(
+                                                status: hero.kind,
+                                                showLabel: false,
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(
-                                            width: FluxoraSpacing.sm,
-                                          ),
-                                          Flexible(
-                                            child: Text(
-                                              displayStart
-                                                  ? appLocalizations
-                                                        .networkDetection
-                                                  : appLocalizations
-                                                        .connections,
-                                              style: context
-                                                  .textTheme
-                                                  .labelMedium
-                                                  ?.copyWith(
-                                                    color:
-                                                        scheme.onSurfaceVariant,
-                                                  ),
+                                            const SizedBox(
+                                              width: FluxoraSpacing.sm,
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: FluxoraSpacing.sm),
-                                      Text(
-                                        statusLabel,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: context.textTheme.titleLarge
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                              color: scheme.onSurface,
+                                            Flexible(
+                                              child: Text(
+                                                displayStart
+                                                    ? appLocalizations
+                                                          .networkDetection
+                                                    : appLocalizations
+                                                          .connections,
+                                                style: context
+                                                    .textTheme
+                                                    .labelMedium
+                                                    ?.copyWith(
+                                                      color: secondaryText,
+                                                    ),
+                                              ),
                                             ),
-                                      ),
-                                      if (readOut.isNotEmpty) ...[
+                                          ],
+                                        ),
                                         const SizedBox(
-                                          height: FluxoraSpacing.xs,
+                                          height: FluxoraSpacing.sm,
                                         ),
                                         Text(
-                                          readOut,
-                                          style: FluxoraTypography.numericLabel
-                                              .copyWith(
-                                                color: scheme.onSurfaceVariant,
+                                          statusLabel,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: context.textTheme.titleLarge
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                                color: scheme.onSurface,
                                               ),
                                         ),
+                                        if (readOut.isNotEmpty) ...[
+                                          const SizedBox(
+                                            height: FluxoraSpacing.xs,
+                                          ),
+                                          Text(
+                                            readOut,
+                                            style: FluxoraTypography
+                                                .numericLabel
+                                                .copyWith(color: secondaryText),
+                                          ),
+                                        ],
                                       ],
-                                    ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: FluxoraSpacing.md),
+                                  control,
+                                ],
+                              ),
+                            ),
+                            Divider(
+                              color: scheme.onSurface.withValues(alpha: .1),
+                              height: FluxoraSpacing.lg,
+                            ),
+                            Row(
+                              children: [
+                                ExcludeSemantics(
+                                  child: Icon(
+                                    Icons.route_outlined,
+                                    size: 18,
+                                    color: secondaryText,
                                   ),
                                 ),
-                                const SizedBox(width: FluxoraSpacing.md),
-                                control,
+                                const SizedBox(width: FluxoraSpacing.sm),
+                                Expanded(
+                                  child: InkWell(
+                                    key: const ValueKey(
+                                      'connection-node-picker',
+                                    ),
+                                    borderRadius: FluxoraRadius.smAll,
+                                    onTap: busy
+                                        ? null
+                                        : hasNoProfile
+                                        ? _handleShowAddProfile
+                                        : () => showNotificationSwitchCard(
+                                            context,
+                                            onStart: () =>
+                                                _handleStart(forceStart: true),
+                                          ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: EmojiText(
+                                              selectedName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: context
+                                                  .textTheme
+                                                  .bodyMedium
+                                                  ?.copyWith(
+                                                    color: scheme.onSurface,
+                                                  ),
+                                            ),
+                                          ),
+                                          if (!busy)
+                                            const Icon(
+                                              Icons.expand_more_rounded,
+                                              size: 18,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: FluxoraSpacing.sm),
+                                Text(
+                                  Intl.message(mode.name),
+                                  style: context.textTheme.labelMedium
+                                      ?.copyWith(color: secondaryText),
+                                ),
+                                if (displayStart)
+                                  connectionCheck !=
+                                              ConnectionCheck.reachable &&
+                                          !systemProxyFailed &&
+                                          !systemProxyPending &&
+                                          !localOnly
+                                      ? TextButton.icon(
+                                          key: const ValueKey(
+                                            'connection-retry',
+                                          ),
+                                          onPressed:
+                                              busy ||
+                                                  target == false ||
+                                                  connectionCheck ==
+                                                      ConnectionCheck.checking
+                                              ? null
+                                              : () => globalState.appController
+                                                    .refreshConnectionCheck(
+                                                      immediate: true,
+                                                    ),
+                                          style: TextButton.styleFrom(
+                                            minimumSize: const Size(48, 48),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                            ),
+                                          ),
+                                          label: Text(appLocalizations.retry),
+                                          icon:
+                                              connectionCheck ==
+                                                  ConnectionCheck.checking
+                                              ? SizedBox.square(
+                                                  dimension: 16,
+                                                  child:
+                                                      FluxoraMotion.ofContext(
+                                                        context,
+                                                      ).reduceMotion
+                                                      ? const Icon(
+                                                          Icons
+                                                              .hourglass_top_rounded,
+                                                          size: 16,
+                                                        )
+                                                      : const CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                        ),
+                                                )
+                                              : const Icon(
+                                                  Icons.refresh_rounded,
+                                                  size: 18,
+                                                ),
+                                        )
+                                      : IconButton(
+                                          onPressed: busy
+                                              ? null
+                                              : _handleRestartCore,
+                                          tooltip: appLocalizations.restartCore,
+                                          icon: const Icon(
+                                            Icons.restart_alt,
+                                            size: 22,
+                                          ),
+                                        ),
                               ],
                             ),
-                          ),
-                          Divider(
-                            color: scheme.onSurface.withValues(alpha: .1),
-                            height: FluxoraSpacing.lg,
-                          ),
-                          Row(
-                            children: [
-                              ExcludeSemantics(
-                                child: Icon(
-                                  Icons.route_outlined,
-                                  size: 18,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(width: FluxoraSpacing.sm),
-                              Expanded(
-                                child: InkWell(
-                                  key: const ValueKey('connection-node-picker'),
-                                  borderRadius: FluxoraRadius.smAll,
-                                  onTap: busy
-                                      ? null
-                                      : hasNoProfile
-                                      ? _handleShowAddProfile
-                                      : () => showNotificationSwitchCard(
-                                          context,
-                                          onStart: () =>
-                                              _handleStart(forceStart: true),
-                                        ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: EmojiText(
-                                            selectedName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: context.textTheme.bodyMedium
-                                                ?.copyWith(
-                                                  color: scheme.onSurface,
-                                                ),
-                                          ),
-                                        ),
-                                        if (!busy)
-                                          const Icon(
-                                            Icons.expand_more_rounded,
-                                            size: 18,
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: FluxoraSpacing.sm),
-                              Text(
-                                Intl.message(mode.name),
-                                style: context.textTheme.labelMedium?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              if (displayStart)
-                                connectionCheck != ConnectionCheck.reachable &&
-                                        !systemProxyFailed &&
-                                        !systemProxyPending &&
-                                        !localOnly
-                                    ? TextButton.icon(
-                                        key: const ValueKey('connection-retry'),
-                                        onPressed:
-                                            busy ||
-                                                target == false ||
-                                                connectionCheck ==
-                                                    ConnectionCheck.checking
-                                            ? null
-                                            : () => globalState.appController
-                                                  .refreshConnectionCheck(
-                                                    immediate: true,
-                                                  ),
-                                        style: TextButton.styleFrom(
-                                          minimumSize: const Size(48, 48),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                          ),
-                                        ),
-                                        label: Text(appLocalizations.retry),
-                                        icon:
-                                            connectionCheck ==
-                                                ConnectionCheck.checking
-                                            ? SizedBox.square(
-                                                dimension: 16,
-                                                child:
-                                                    FluxoraMotion.ofContext(
-                                                      context,
-                                                    ).reduceMotion
-                                                    ? const Icon(
-                                                        Icons
-                                                            .hourglass_top_rounded,
-                                                        size: 16,
-                                                      )
-                                                    : const CircularProgressIndicator(
-                                                        strokeWidth: 2,
-                                                      ),
-                                              )
-                                            : const Icon(
-                                                Icons.refresh_rounded,
-                                                size: 18,
-                                              ),
-                                      )
-                                    : IconButton(
-                                        onPressed: busy
-                                            ? null
-                                            : _handleRestartCore,
-                                        tooltip: appLocalizations.restartCore,
-                                        icon: const Icon(
-                                          Icons.restart_alt,
-                                          size: 22,
-                                        ),
-                                      ),
-                            ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

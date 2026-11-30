@@ -114,7 +114,7 @@ class OutboundModeV2 extends StatelessWidget {
   const OutboundModeV2({super.key});
 
   Color _getTextColor(BuildContext context, Mode mode) =>
-      context.colorScheme.onSurface;
+      FluxoraMaterial.of(context).onSelection(context.colorScheme);
 
   @override
   Widget build(BuildContext context) {
@@ -128,11 +128,9 @@ class OutboundModeV2 extends StatelessWidget {
             final mode = ref.watch(
               patchClashConfigProvider.select((state) => state.mode),
             );
-            final thumbColor = context.colorScheme.onSurface.withValues(
-              alpha: context.colorScheme.brightness == Brightness.dark
-                  ? .09
-                  : .06,
-            );
+            final thumbColor = FluxoraMaterial.of(
+              context,
+            ).selectionFill(context.colorScheme);
             if (globalState.isAndroidTV) {
               return Container(
                 constraints: const BoxConstraints.expand(),

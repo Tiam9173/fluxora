@@ -66,8 +66,13 @@ void main() {
         brightness: brightness,
         dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
       );
-      expect(fluxora.primary, fluxoraOriginal.primary);
-      expect(fluxora.secondary, fluxoraOriginal.secondary);
+      expect(
+        fluxora.primary,
+        brightness == Brightness.light
+            ? FluxoraColors.light.primary
+            : fluxoraOriginal.primary,
+      );
+      expect(fluxora.secondary, FluxoraColorSet.of(brightness).secondary);
 
       final obsidian = fluxoraSchemeFromSeed(
         brightness: brightness,
@@ -80,7 +85,12 @@ void main() {
         brightness: brightness,
         dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
       );
-      expect(obsidian.primary, obsidianOriginal.primary);
+      expect(
+        obsidian.primary,
+        brightness == Brightness.light
+            ? const Color(0xFF4357B4)
+            : obsidianOriginal.primary,
+      );
       expect(obsidian.secondary, obsidianOriginal.secondary);
     }
     expect(FluxoraColors.dark.success, const Color(0xFF5CDBA0));

@@ -34,6 +34,7 @@ class FluxoraCard extends StatelessWidget {
     this.semanticLabel,
     this.enterAnimated = false,
     this.radius,
+    this.tint,
   });
 
   /// Card content.
@@ -81,6 +82,7 @@ class FluxoraCard extends StatelessWidget {
   /// Reuses [CommonCard]'s fade+scale entrance.
   final bool enterAnimated;
   final double? radius;
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +90,7 @@ class FluxoraCard extends StatelessWidget {
     // `CommonCard.padding` is declared but never applied inside its `build`,
     // so the inset is applied here rather than passed through.
     Widget card = CommonCard(
+      tint: tint,
       radius: actualRadius,
       type: filled ? CommonCardType.filled : CommonCardType.plain,
       isSelected: selected,

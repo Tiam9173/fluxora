@@ -15,6 +15,7 @@ class GlassSurface extends StatelessWidget {
     this.allowNestedBlur = false,
     this.border = true,
     this.readable = false,
+    this.tint,
   });
 
   final Widget child;
@@ -24,6 +25,7 @@ class GlassSurface extends StatelessWidget {
   final bool allowNestedBlur;
   final bool border;
   final bool readable;
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +38,10 @@ class GlassSurface extends StatelessWidget {
         (blur || (material.liquid && floating)) &&
         material.blurEnabled &&
         (!hasBlur || allowNestedBlur);
-    final fill = material.fill(scheme, floating: floating);
+    final baseFill = material.fill(scheme, floating: floating);
+    final fill = tint == null
+        ? baseFill
+        : Color.alphaBlend(tint!.withValues(alpha: .08), baseFill);
     final panel = material.blurEnabled && !useBlur;
     Widget surface = DecoratedBox(
       decoration: BoxDecoration(
@@ -57,7 +62,7 @@ class GlassSurface extends StatelessWidget {
           gradient: panel
               ? material.liquid
                     ? material.sheen(scheme)
-                    : material.panelGradient(scheme)
+                    : material.panelGradient(scheme, tint: tint)
               : material.blurEnabled
               ? material.sheen(scheme)
               : null,
@@ -66,7 +71,12 @@ class GlassSurface extends StatelessWidget {
               ? Border.all(color: material.border(scheme))
               : null,
         ),
-        child: _GlassBlurScope(hasBlur: hasBlur || useBlur, child: child),
+        child: _GlassBlurScope(
+          hasBlur: hasBlur || useBlur,
+          child: tint != null && useBlur
+              ? ColoredBox(color: tint!.withValues(alpha: .055), child: child)
+              : child,
+        ),
       ),
     );
     if (panel && (floating || material.isObsidian || material.liquid)) {
@@ -94,6 +104,24 @@ class GlassSurface extends StatelessWidget {
                 filter: _blurFilter(material.sigma),
                 child: surface,
               ),
+      );
+    }
+    if (material.blurEnabled &&
+        !floating &&
+        scheme.brightness == Brightness.light) {
+      surface = DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: rounded,
+          boxShadow: [
+            BoxShadow(
+              color: scheme.shadow.withValues(alpha: .07),
+              blurRadius: 16,
+              offset: const Offset(0, 5),
+              spreadRadius: -6,
+            ),
+          ],
+        ),
+        child: surface,
       );
     }
     return surface;
@@ -193,7 +221,7 @@ class GlassCanvas extends StatelessWidget {
                       end: Alignment.bottomRight,
                       colors: [
                         Color.alphaBlend(
-                          scheme.tertiary.withValues(
+                          scheme.secondary.withValues(
                             alpha: material.liquid ? .085 : .055,
                           ),
                           scheme.surface,
@@ -238,6 +266,7 @@ class _NebulaPainter extends CustomPainter {
     for (final (center, color) in [
       (Offset(size.width * .9, 0), scheme.primary),
       (Offset(0, size.height * .4), scheme.secondary),
+      (Offset(size.width, size.height * .8), scheme.tertiary),
     ]) {
       final radius = size.shortestSide.clamp(280.0, 600.0) * .8;
       canvas.drawCircle(

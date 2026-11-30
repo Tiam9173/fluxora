@@ -45,6 +45,7 @@ class NetworkSpeedSmall extends ConsumerWidget {
       child: SizedBox(
         height: getWidgetHeight(1),
         child: FluxoraCard(
+          tint: context.colorScheme.secondary,
           onTap: () {
             showDialog(context: context, builder: (_) => const SpeedTestCard());
           },

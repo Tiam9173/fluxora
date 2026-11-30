@@ -125,6 +125,7 @@ class CommonCard extends StatelessWidget {
     this.padding,
     this.enterAnimated = false,
     this.info,
+    this.tint,
   }) : isSelected = isSelected ?? false;
 
   final bool enterAnimated;
@@ -135,6 +136,7 @@ class CommonCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets? padding;
   final Info? info;
+  final Color? tint;
   final CommonCardType type;
   final double? radius;
 
@@ -258,6 +260,7 @@ class CommonCard extends StatelessWidget {
             material.isObsidian ||
             material.liquid)) {
       card = GlassSurface(
+        tint: tint,
         radius: actualRadius,
         blur: useLiquidLens,
         border: type == CommonCardType.filled && !isSelected,
