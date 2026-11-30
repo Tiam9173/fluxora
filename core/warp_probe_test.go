@@ -129,7 +129,8 @@ func TestWarpProbeCompatibilityPreamble(t *testing.T) {
 	defer listener.Close()
 	key, _ := ecdh.X25519().GenerateKey(rand.Reader)
 	peer, _ := ecdh.X25519().GenerateKey(rand.Reader)
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	// This checks packet contents and socket identity, not cold-start latency.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	done := make(chan struct{})
 	go func() {
@@ -147,7 +148,8 @@ func TestWarpProbeCompatibilityPreamble(t *testing.T) {
 		cancel()
 		<-done
 	})
-	listener.SetReadDeadline(time.Now().Add(time.Second))
+	deadline, _ := ctx.Deadline()
+	listener.SetReadDeadline(deadline)
 	var source string
 	for i := 0; i < 5; i++ {
 		b := make([]byte, 2048)
@@ -169,5 +171,6 @@ func TestWarpProbeCompatibilityPreamble(t *testing.T) {
 			t.Fatal("standard WARP handshake or reserved bytes changed")
 		}
 	}
+	cancel()
 	<-done
 }
