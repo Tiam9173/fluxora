@@ -346,15 +346,16 @@ enum FunctionTag {
   autoScrollToEnd,
 }
 
-/// User-selectable dashboard spans: width is split into four logical columns,
-/// while height uses the dashboard's fixed row size.
+/// Four logical columns fill a phone row and stay at the connection card's
+/// maximum width on desktop. Height uses the dashboard's fixed row size.
 enum DashboardWidgetLayout {
   original(0, 0),
   oneByTwo(1, 2),
   twoByTwo(2, 2),
   oneByFour(1, 4),
   twoByOne(2, 1),
-  fourByOne(4, 1);
+  fourByOne(4, 1),
+  fourByTwo(4, 2);
 
   const DashboardWidgetLayout(this.widthUnits, this.heightRows);
 
@@ -363,7 +364,8 @@ enum DashboardWidgetLayout {
 
   int crossAxisCellCount(int columns) {
     if (this == original) return columns;
-    return ((columns * widthUnits) / 4).round().clamp(1, columns).toInt();
+    final widgetColumns = columns.clamp(1, 8);
+    return ((widgetColumns * widthUnits) / 4).round().clamp(1, columns).toInt();
   }
 
   String get label => this == original ? '' : '$widthUnits × $heightRows';
@@ -374,7 +376,9 @@ enum DashboardWidgetLayout {
   );
 
   static DashboardWidgetLayout defaultPreviewFor(DashboardWidget widget) =>
-      widget.widget.crossAxisCellCount > 4 ? fourByOne : twoByOne;
+      widget.widget.mainAxisCellCount == 2
+      ? (widget.widget.crossAxisCellCount > 4 ? fourByTwo : twoByTwo)
+      : (widget.widget.crossAxisCellCount > 4 ? fourByOne : twoByOne);
 }
 
 enum DashboardWidget {
@@ -399,7 +403,13 @@ enum DashboardWidget {
     platforms: desktopPlatforms,
   ),
   intranetIp(GridItem(crossAxisCellCount: 4, child: IntranetIP())),
-  profileConfig(GridItem(crossAxisCellCount: 4, child: ProfileConfigCard())),
+  profileConfig(
+    GridItem(
+      crossAxisCellCount: 4,
+      mainAxisCellCount: 2,
+      child: ProfileConfigCard(),
+    ),
+  ),
   memoryInfo(GridItem(crossAxisCellCount: 4, child: MemoryInfo())),
   connectionsCount(GridItem(crossAxisCellCount: 4, child: ConnectionsCount())),
   ipv6Switch(GridItem(crossAxisCellCount: 4, child: Ipv6Switch())),

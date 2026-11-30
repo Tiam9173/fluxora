@@ -1,41 +1,500 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ProfileConfigCard extends ConsumerWidget {
+import '../widget_layout_menu.dart';
+
+class ProfileConfigCard extends ConsumerStatefulWidget {
   const ProfileConfigCard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(currentProfileProvider);
-    return SizedBox(
-      height: getWidgetHeight(1),
-      child: FluxoraCard(
-        info: Info(
-          label: appLocalizations.profile,
-          iconData: Icons.folder_open_rounded,
-        ),
-        onTap: () => globalState.appController.toPage(PageLabel.profiles),
-        child: Padding(
-          padding: baseInfoEdgeInsets.copyWith(top: 0),
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: Text(
-              profile?.label ??
-                  (profile == null
-                      ? appLocalizations.noProfileInEffect
-                      : profile.id),
-              style: context.textTheme.bodyMedium,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+  ConsumerState<ProfileConfigCard> createState() => _ProfileConfigCardState();
+}
+
+class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
+  bool _refreshing = false;
+  double _dragDistance = 0;
+
+  void _manage() => globalState.appController.toPage(PageLabel.profiles);
+
+  List<Profile> _sources(Profile profile) {
+    final aggregate = globalState.config.aggregateForProfile(profile.id);
+    if (aggregate == null) return [profile];
+    final ids = {aggregate.baseProfileId, ...aggregate.memberIds}..remove(null);
+    return ref.read(profilesProvider).where((p) => ids.contains(p.id)).toList();
+  }
+
+  Future<void> _refresh(Profile profile) async {
+    if (_refreshing) return;
+    final sources = _sources(
+      profile,
+    ).where((p) => p.type == ProfileType.url && !p.isUpdating).toList();
+    if (sources.isEmpty) return;
+    setState(() => _refreshing = true);
+    final errors = <String>[];
+    final keepAlive = ProviderScope.containerOf(
+      context,
+    ).listen(profilesProvider, (_, _) {});
+    final notifier = ref.read(profilesProvider.notifier);
+    final controller = globalState.appController;
+    try {
+      for (final source in sources) {
+        notifier.updateProfile(source.id, (p) => p.copyWith(isUpdating: true));
+        try {
+          await controller.updateProfile(source);
+        } catch (error) {
+          errors.add('${source.label ?? source.id}: ${error.formatError}');
+        } finally {
+          // Preserve edits made while the download was running.
+          notifier.updateProfile(
+            source.id,
+            (p) => p.copyWith(isUpdating: false),
+          );
+        }
+      }
+    } finally {
+      keepAlive.close();
+      if (mounted) setState(() => _refreshing = false);
+    }
+    if (errors.isNotEmpty) {
+      globalState.showMessage(
+        title: appLocalizations.tip,
+        message: TextSpan(text: errors.join('\n')),
+        cancelable: false,
+      );
+    }
+  }
+
+  Future<void> _select(Profile profile) async {
+    if (ref.read(pendingProfileIdProvider) != null ||
+        ref.read(currentProfileIdProvider) == profile.id) {
+      return;
+    }
+    try {
+      await globalState.appController.selectProfile(profile.id);
+    } catch (error) {
+      if (mounted && ref.read(pendingProfileIdProvider) == profile.id) {
+        ref.read(pendingProfileIdProvider.notifier).state = null;
+      }
+      globalState.showMessage(
+        title: appLocalizations.switchProfileFailed,
+        message: TextSpan(text: error.formatError),
+        cancelable: false,
+      );
+    }
+  }
+
+  void _step(int direction) {
+    final profiles = ref.read(profilesProvider);
+    if (profiles.length < 2) return;
+    final index = profiles.indexWhere(
+      (p) => p.id == ref.read(currentProfileIdProvider),
+    );
+    _select(profiles[(index + direction) % profiles.length]);
+  }
+
+  String _summary(Profile profile) {
+    final aggregate = globalState.config.aggregateForProfile(profile.id);
+    if (aggregate != null) {
+      final ids = {aggregate.baseProfileId, ...aggregate.memberIds}
+        ..remove(null);
+      return '${appLocalizations.aggregateMembers} · ${ids.length}';
+    }
+    final info = profile.subscriptionInfo;
+    if (info != null && (info.total > 0 || info.upload + info.download > 0)) {
+      final used = TrafficValue(value: info.upload + info.download);
+      if (info.total <= 0) return used.shortShow;
+      final total = TrafficValue(value: info.total);
+      final usedText = used.showUnit == total.showUnit
+          ? used.trafficValueShow.value.fixed(decimals: 1)
+          : used.shortShow;
+      return '$usedText / ${total.shortShow}';
+    }
+    return profile.type == ProfileType.file
+        ? appLocalizations.localFile
+        : appLocalizations.noUsageData;
+  }
+
+  void _showProfiles() {
+    if (ref.read(profilesProvider).isEmpty) {
+      _manage();
+      return;
+    }
+    showSheet(
+      context: context,
+      builder: (context, type) => AdaptiveSheetScaffold(
+        type: type,
+        title: appLocalizations.profile,
+        actions: [
+          IconButton(
+            key: const ValueKey('profile-stack-manage'),
+            tooltip: appLocalizations.edit,
+            icon: const Icon(Icons.folder_open_rounded),
+            onPressed: () {
+              Navigator.of(context).pop();
+              _manage();
+            },
           ),
+        ],
+        body: Consumer(
+          builder: (context, ref, _) {
+            final profiles = ref.watch(profilesProvider);
+            final current = ref.watch(currentProfileIdProvider);
+            final pending = ref.watch(pendingProfileIdProvider);
+            return ListView.builder(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+              itemCount: profiles.length,
+              itemBuilder: (context, index) {
+                final profile = profiles[index];
+                return ListTile(
+                  key: ValueKey('profile-stack-select-${profile.id}'),
+                  selected: current == profile.id,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: FluxoraRadius.lgAll,
+                  ),
+                  leading: Icon(
+                    globalState.config.aggregateForProfile(profile.id) != null
+                        ? Icons.layers_rounded
+                        : Icons.description_outlined,
+                  ),
+                  title: Text(
+                    profile.label ?? profile.id,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    _summary(profile),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: pending == profile.id
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : current == profile.id
+                      ? const Icon(Icons.check_circle_rounded)
+                      : null,
+                  onTap: pending != null
+                      ? null
+                      : () {
+                          Navigator.of(context).pop();
+                          _select(profile);
+                        },
+                );
+              },
+            );
+          },
         ),
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profiles = ref.watch(profilesProvider);
+    final profile = ref.watch(currentProfileProvider);
+    final pending = ref.watch(pendingProfileIdProvider);
+    final busy =
+        _refreshing ||
+        (profile != null && _sources(profile).any((p) => p.isUpdating));
+    final canRefresh =
+        profile != null &&
+        _sources(profile).any((p) => p.type == ProfileType.url);
+    final scheme = context.colorScheme;
+    final index = profiles.indexWhere((p) => p.id == profile?.id);
+    final motion = FluxoraMotion.ofContext(context);
+    final title =
+        profile?.label ?? profile?.id ?? appLocalizations.noProfileInEffect;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = constraints.hasBoundedHeight
+            ? constraints.maxHeight
+            : getWidgetHeight(2);
+        final compact = height < 150;
+        final narrow = constraints.maxWidth < 140;
+        final layered = profiles.length > 1;
+        const layout = DashboardWidgetLayoutMenu(
+          key: ValueKey('profile-stack-layout'),
+          widgetType: DashboardWidget.profileConfig,
+        );
+        final controls = IconButtonThemeData(
+          style: IconButton.styleFrom(
+            minimumSize: const Size(40, 40),
+            padding: EdgeInsets.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        );
+        final refresh = IconButton(
+          key: const ValueKey('profile-stack-refresh'),
+          tooltip: appLocalizations.update,
+          onPressed: busy || pending != null || !canRefresh
+              ? null
+              : () => _refresh(profile),
+          icon: busy
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded, size: 20),
+        );
+        final name = Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: context.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: !compact && narrow ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (!narrow) const Icon(Icons.unfold_more_rounded, size: 18),
+          ],
+        );
+        Widget details = InkWell(
+          key: const ValueKey('profile-stack-switch'),
+          borderRadius: FluxoraRadius.mdAll,
+          onTap: _showProfiles,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                name,
+                if (profile != null && !compact) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _summary(profile),
+                    style: context.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    maxLines: narrow ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (profile.subscriptionInfo case final info?
+                      when info.total > 0 &&
+                          globalState.config.aggregateForProfile(profile.id) ==
+                              null) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: FluxoraRadius.fullAll,
+                      child: LinearProgressIndicator(
+                        value: ((info.upload + info.download) / info.total)
+                            .clamp(0, 1),
+                        minHeight: 4,
+                        backgroundColor: scheme.primary.withValues(alpha: .12),
+                      ),
+                    ),
+                  ],
+                  if (!narrow &&
+                      profile.subscriptionInfo?.expireDesc != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      profile.subscriptionInfo!.expireDesc!,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        );
+        details = AnimatedSwitcher(
+          duration: motion.fast,
+          child: KeyedSubtree(key: ValueKey(profile?.id), child: details),
+        );
+        final count = pending != null
+            ? Semantics(
+                label: appLocalizations.switchLabel,
+                child: const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            : Text(
+                '${index < 0 ? 0 : index + 1} / ${profiles.length}',
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              );
+        return SizedBox(
+          height: height,
+          child: GestureDetector(
+            onHorizontalDragStart: layered ? (_) => _dragDistance = 0 : null,
+            onHorizontalDragUpdate: layered
+                ? (event) => _dragDistance += event.delta.dx
+                : null,
+            onHorizontalDragEnd: layered
+                ? (event) {
+                    if (_dragDistance.abs() < 48 &&
+                        (event.primaryVelocity ?? 0).abs() < 400) {
+                      return;
+                    }
+                    final direction = _dragDistance < 0 ? 1 : -1;
+                    _step(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? -direction
+                          : direction,
+                    );
+                  }
+                : null,
+            child: Stack(
+              children: [
+                if (layered)
+                  for (final layer in [2, 1])
+                    Positioned(
+                      top: (2 - layer) * 6,
+                      left: layer * 8,
+                      right: layer * 8,
+                      height: 36,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Color.alphaBlend(
+                            scheme.primary.withValues(
+                              alpha: layer == 2 ? .10 : .16,
+                            ),
+                            scheme.surfaceContainerLow,
+                          ),
+                          borderRadius: FluxoraRadius.lgAll,
+                          border: Border.all(
+                            color: scheme.primary.withValues(alpha: .12),
+                          ),
+                        ),
+                      ),
+                    ),
+                Positioned.fill(
+                  top: layered ? 12 : 0,
+                  child: IconButtonTheme(
+                    data: controls,
+                    child: FluxoraCard(
+                      key: const ValueKey('profile-stack-face'),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: narrow ? 6 : 12,
+                        vertical: compact ? 8 : 4,
+                      ),
+                      child: compact
+                          ? Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        appLocalizations.profile,
+                                        style: context.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                      Flexible(child: details),
+                                      if (pending != null)
+                                        const LinearProgressIndicator(
+                                          minHeight: 2,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                if (constraints.maxWidth > 280 && canRefresh)
+                                  refresh,
+                                layout,
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    if (!narrow) ...[
+                                      Icon(
+                                        Icons.layers_rounded,
+                                        size: 18,
+                                        color: scheme.primary,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          constraints.maxWidth >= 300 &&
+                                                  profile?.lastUpdateDate !=
+                                                      null
+                                              ? '${appLocalizations.profile} · ${profile!.lastUpdateDate!.lastUpdateTimeDesc}'
+                                              : appLocalizations.profile,
+                                          style: context.textTheme.labelMedium,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ] else
+                                      const Spacer(),
+                                    if (canRefresh && !narrow) refresh,
+                                    layout,
+                                  ],
+                                ),
+                                Expanded(
+                                  child: SingleChildScrollView(child: details),
+                                ),
+                                if (layered && !narrow)
+                                  Row(
+                                    children: [
+                                      IconButton(
+                                        key: const ValueKey(
+                                          'profile-stack-previous',
+                                        ),
+                                        tooltip: MaterialLocalizations.of(
+                                          context,
+                                        ).previousPageTooltip,
+                                        onPressed: pending != null
+                                            ? null
+                                            : () => _step(-1),
+                                        icon: const Icon(
+                                          Icons.chevron_left_rounded,
+                                        ),
+                                      ),
+                                      Expanded(child: Center(child: count)),
+                                      IconButton(
+                                        key: const ValueKey(
+                                          'profile-stack-next',
+                                        ),
+                                        tooltip: MaterialLocalizations.of(
+                                          context,
+                                        ).nextPageTooltip,
+                                        onPressed: pending != null
+                                            ? null
+                                            : () => _step(1),
+                                        icon: const Icon(
+                                          Icons.chevron_right_rounded,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                else
+                                  SizedBox(
+                                    height: 40,
+                                    child: Center(child: count),
+                                  ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

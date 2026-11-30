@@ -83,6 +83,95 @@ Widget _previewContent(
   bool chinese,
 ) {
   final narrow = size.width < 94;
+  if (type == DashboardWidget.profileConfig) {
+    final compact = size.height < 75;
+    return Stack(
+      children: [
+        for (final layer in [2, 1])
+          Positioned(
+            top: (2 - layer) * 4,
+            left: layer * 5,
+            right: layer * 5,
+            height: 24,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: layer == 2 ? .15 : .25),
+                borderRadius: FluxoraRadius.mdAll,
+              ),
+            ),
+          ),
+        Positioned.fill(
+          top: 8,
+          child: Container(
+            padding: EdgeInsets.all(narrow ? 4 : 8),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLow,
+              borderRadius: FluxoraRadius.mdAll,
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: .5),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (!compact)
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.layers_rounded,
+                        size: 12,
+                        color: scheme.primary,
+                      ),
+                      if (!narrow) ...[
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: _previewLabel(
+                            chinese ? '配置' : 'Profile',
+                            scheme,
+                          ),
+                        ),
+                        Icon(
+                          Icons.refresh_rounded,
+                          size: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ],
+                  ),
+                Flexible(
+                  child: _previewValue(
+                    chinese ? '日常网络' : 'Everyday',
+                    scheme,
+                    size: narrow ? 9 : 12,
+                  ),
+                ),
+                if (!compact) ...[
+                  _previewProgress(scheme),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Icon(
+                        Icons.chevron_left_rounded,
+                        size: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      if (!narrow) _previewLabel('1 / 3', scheme),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
   final isSpeed =
       type == DashboardWidget.networkSpeed ||
       type == DashboardWidget.networkSpeedSmall;

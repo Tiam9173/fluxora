@@ -44,6 +44,7 @@ void main() {
       DashboardWidgetLayout.oneByFour: (2, 4),
       DashboardWidgetLayout.twoByOne: (4, 1),
       DashboardWidgetLayout.fourByOne: (8, 1),
+      DashboardWidgetLayout.fourByTwo: (8, 2),
     };
 
     for (final entry in cases.entries) {
@@ -74,6 +75,30 @@ void main() {
     expect(restored.crossAxisCellCount, original.crossAxisCellCount);
     expect(restored.mainAxisCellCount, original.mainAxisCellCount);
     expect(identical(restored.child, original.child), isTrue);
+  });
+
+  test('desktop layouts never exceed the four-cell connection card', () {
+    for (final width in [1200.0, 1920.0, 2560.0]) {
+      final columns = dashboardColumnCount(width);
+      final hero = dashboardGridItemFor(
+        DashboardWidget.startButton.widget,
+        columns,
+      );
+      for (final layout in DashboardWidgetLayout.values.where(
+        (l) => l != DashboardWidgetLayout.original,
+      )) {
+        final profile = dashboardGridItemFor(
+          DashboardWidget.profileConfig.widget,
+          columns,
+          layout: layout,
+        );
+        expect(
+          profile.crossAxisCellCount,
+          lessThanOrEqualTo(hero.crossAxisCellCount),
+        );
+        expect(profile.crossAxisCellCount, layout.widthUnits * 2);
+      }
+    }
   });
 
   // Registered, not fixed: the floor of 8 columns exists so the 8-cell hero owns

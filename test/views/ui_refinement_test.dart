@@ -93,6 +93,14 @@ class _VisualController extends RecordingAppController {
   Completer<void>? proxyReply;
   bool? requestedStart;
   int connectionRetries = 0;
+  Completer<void>? profileUpdate;
+  final updatedProfiles = <String>[];
+
+  @override
+  Future<void> updateProfile(Profile profile, {bool validate = true}) async {
+    updatedProfiles.add(profile.id);
+    await profileUpdate?.future;
+  }
 
   @override
   void refreshConnectionCheck({bool immediate = false}) {
@@ -242,6 +250,7 @@ void main() {
     double textScale = 1,
     PageLabel page = PageLabel.dashboard,
     List<DashboardWidget>? dashboardWidgets,
+    Map<String, String> dashboardWidgetLayouts = const {},
     List<Group> groups = const [],
     FluxoraVisualStyle visualStyle = FluxoraVisualStyle.fluxora,
     FluxoraSurfaceStyle surfaceStyle = FluxoraSurfaceStyle.hybrid,
@@ -262,6 +271,7 @@ void main() {
       networkProps: NetworkProps(systemProxy: systemProxy),
       appSetting: AppSettingProps(
         locale: 'zh_CN',
+        dashboardWidgetLayouts: dashboardWidgetLayouts,
         mobileDashboardWidgets:
             dashboardWidgets ?? defaultAndroidDashboardWidgets,
         desktopDashboardWidgets: dashboardWidgets ?? defaultDashboardWidgets,
@@ -2169,6 +2179,366 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     },
   );
+
+  final stackProfiles = [
+    Profile(
+      id: 'stack-home',
+      label: '日常网络 · 高速订阅',
+      url: 'https://example.invalid/home',
+      autoUpdateDuration: const Duration(days: 1),
+      lastUpdateDate: DateTime(2026, 11, 29, 12),
+      subscriptionInfo: SubscriptionInfo(
+        download: 42 * 1024 * 1024 * 1024,
+        total: 200 * 1024 * 1024 * 1024,
+        expire: DateTime(2027, 12, 31).millisecondsSinceEpoch ~/ 1000,
+      ),
+    ),
+    const Profile(
+      id: 'stack-work',
+      label: '工作专线',
+      url: 'https://example.invalid/work',
+      autoUpdateDuration: Duration(days: 1),
+    ),
+    const Profile(
+      id: 'stack-local',
+      label: '本地配置',
+      autoUpdateDuration: Duration(days: 1),
+    ),
+  ];
+
+  for (final size in [const Size(390, 844), const Size(1200, 900)]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('profile stack layouts and switching $size $brightness', (
+        tester,
+      ) async {
+        final container = await show(
+          tester,
+          size: size,
+          brightness: brightness,
+          reduce: true,
+          dashboardWidgets: [
+            DashboardWidget.profileConfig,
+            DashboardWidget.memoryInfo,
+          ],
+        );
+        container.read(profilesProvider.notifier).value = stackProfiles;
+        container.read(currentProfileIdProvider.notifier).value =
+            stackProfiles.first.id;
+        for (final layout in [
+          DashboardWidgetLayout.twoByTwo,
+          DashboardWidgetLayout.fourByTwo,
+          DashboardWidgetLayout.twoByOne,
+          DashboardWidgetLayout.fourByOne,
+          DashboardWidgetLayout.oneByTwo,
+          DashboardWidgetLayout.oneByFour,
+        ]) {
+          container
+              .read(appSettingProvider.notifier)
+              .updateState(
+                (s) => s.copyWith(
+                  dashboardWidgetLayouts: {'profileConfig': layout.name},
+                ),
+              );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: layout.name);
+          await capture(
+            tester,
+            'profile-stack-${layout.name}-${brightness.name}-${size.width.toInt()}',
+          );
+        }
+        container
+            .read(appSettingProvider.notifier)
+            .updateState(
+              (s) => s.copyWith(
+                dashboardWidgetLayouts: {'profileConfig': 'fourByTwo'},
+              ),
+            );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('profile-stack-next')));
+        await tester.pump();
+        expect(container.read(currentProfileIdProvider), 'stack-work');
+        expect(
+          tester
+              .widget<IconButton>(
+                find.byKey(const ValueKey('profile-stack-next')),
+              )
+              .onPressed,
+          isNull,
+        );
+        await capture(
+          tester,
+          'profile-stack-pending-${brightness.name}-${size.width.toInt()}',
+        );
+        container.read(pendingProfileIdProvider.notifier).state = null;
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byKey(const ValueKey('profile-stack-switch')),
+          const Offset(100, 0),
+        );
+        await tester.pump();
+        expect(container.read(currentProfileIdProvider), 'stack-home');
+        container.read(pendingProfileIdProvider.notifier).state = null;
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('profile-stack-switch')));
+        await tester.pumpAndSettle();
+        await capture(
+          tester,
+          'profile-stack-picker-${brightness.name}-${size.width.toInt()}',
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('profile-stack-select-stack-local')),
+        );
+        await tester.pump();
+        expect(container.read(currentProfileIdProvider), 'stack-local');
+        container.read(pendingProfileIdProvider.notifier).state = null;
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('profile-stack-refresh')),
+          findsNothing,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('profile-stack-layout')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('size-profileConfig-twoByTwo')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          container
+              .read(appSettingProvider)
+              .dashboardWidgetLayouts['profileConfig'],
+          'twoByTwo',
+        );
+        await tester.tap(find.byKey(const ValueKey('dashboard-edit-toggle')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('quick-layout-profileConfig')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('size-profileConfig-fourByTwo')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          container
+              .read(appSettingProvider)
+              .dashboardWidgetLayouts['profileConfig'],
+          'fourByTwo',
+        );
+        expect(
+          container.read(dashboardStateProvider).dashboardWidgets,
+          contains(DashboardWidget.profileConfig),
+        );
+        final grid = tester.state<SuperGridState>(find.byType(SuperGrid));
+        expect(
+          grid.children
+              .singleWhere(
+                (item) =>
+                    DashboardWidget.getDashboardWidget(item) ==
+                    DashboardWidget.profileConfig,
+              )
+              .mainAxisCellCount,
+          2,
+        );
+        await capture(
+          tester,
+          'profile-stack-edit-${brightness.name}-${size.width.toInt()}',
+        );
+        await tester.tap(find.byKey(const ValueKey('dashboard-edit-toggle')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+    }
+  }
+
+  testWidgets('profile stack update failure retains edits and can retry', (
+    tester,
+  ) async {
+    final container = await show(
+      tester,
+      reduce: true,
+      dashboardWidgets: [DashboardWidget.profileConfig],
+    );
+    container.read(profilesProvider.notifier).value = stackProfiles;
+    container.read(currentProfileIdProvider.notifier).value =
+        stackProfiles.first.id;
+    final controller = globalState.appController as _VisualController;
+    controller.profileUpdate = Completer<void>();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-stack-refresh')));
+    await tester.pump();
+    expect(container.read(profilesProvider).first.isUpdating, isTrue);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.byKey(const ValueKey('profile-stack-refresh')),
+          )
+          .onPressed,
+      isNull,
+    );
+    container
+        .read(profilesProvider.notifier)
+        .updateProfile('stack-home', (p) => p.copyWith(label: '编辑后的名称'));
+    controller.profileUpdate!.completeError(StateError('Update unavailable'));
+    await tester.pumpAndSettle();
+    expect(container.read(profilesProvider).first.label, '编辑后的名称');
+    expect(container.read(profilesProvider).first.isUpdating, isFalse);
+    expect(
+      find.textContaining('Update unavailable', findRichText: true),
+      findsWidgets,
+    );
+    await capture(tester, 'profile-stack-update-error');
+    globalState.navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    controller.profileUpdate = null;
+    await tester.tap(find.byKey(const ValueKey('profile-stack-refresh')));
+    await tester.pumpAndSettle();
+    expect(controller.updatedProfiles, ['stack-home', 'stack-home']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('profile stack switching motion stays bounded', (tester) async {
+    final container = await show(
+      tester,
+      dashboardWidgets: [DashboardWidget.profileConfig],
+      dashboardWidgetLayouts: {'profileConfig': 'fourByTwo'},
+    );
+    container.read(profilesProvider.notifier).value = stackProfiles;
+    container.read(currentProfileIdProvider.notifier).value =
+        stackProfiles.first.id;
+    await tester.pumpAndSettle();
+    final before = tester.getRect(
+      find.byKey(const ValueKey('profile-stack-face')),
+    );
+    for (var frame = 0; frame < 25; frame++) {
+      if (frame == 6) {
+        await tester.tap(find.byKey(const ValueKey('profile-stack-next')));
+      }
+      if (frame == 13) {
+        container.read(pendingProfileIdProvider.notifier).state = null;
+      }
+      if (frame == 17) {
+        await tester.tap(find.byKey(const ValueKey('profile-stack-previous')));
+      }
+      if (frame == 23) {
+        container.read(pendingProfileIdProvider.notifier).state = null;
+      }
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        tester.getRect(find.byKey(const ValueKey('profile-stack-face'))),
+        before,
+      );
+      expect(tester.takeException(), isNull);
+      await capture(
+        tester,
+        'profile-stack-motion/${frame.toString().padLeft(3, '0')}',
+      );
+    }
+    await tester.pumpAndSettle();
+    expect(container.read(currentProfileIdProvider), 'stack-home');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('profile stack aggregate refresh updates remote sources only', (
+    tester,
+  ) async {
+    final container = await show(
+      tester,
+      reduce: true,
+      dashboardWidgets: [DashboardWidget.profileConfig],
+    );
+    const aggregate = Profile(
+      id: 'stack-aggregate',
+      label: '旅行聚合',
+      autoUpdateDuration: Duration(days: 1),
+    );
+    globalState.config = globalState.config.copyWith(
+      aggregates: [
+        const AggregateProfile(
+          id: 'aggregate',
+          name: '旅行聚合',
+          profileId: 'stack-aggregate',
+          baseProfileId: 'stack-home',
+          memberIds: ['stack-work', 'stack-local', 'stack-home'],
+        ),
+      ],
+    );
+    container.read(profilesProvider.notifier).value = [
+      ...stackProfiles,
+      aggregate,
+    ];
+    container.read(currentProfileIdProvider.notifier).value = aggregate.id;
+    await tester.pumpAndSettle();
+    expect(
+      find.text('${appLocalizations.aggregateMembers} · 3'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('profile-stack-refresh')));
+    await tester.pumpAndSettle();
+    expect((globalState.appController as _VisualController).updatedProfiles, [
+      'stack-home',
+      'stack-work',
+    ]);
+    expect(container.read(currentProfileIdProvider), aggregate.id);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  for (final empty in [false, true]) {
+    testWidgets('profile stack long text and empty state $empty', (
+      tester,
+    ) async {
+      final container = await show(
+        tester,
+        size: const Size(320, 800),
+        empty: empty,
+        textScale: 2,
+        reduce: true,
+        dashboardWidgets: [DashboardWidget.profileConfig],
+      );
+      if (!empty) {
+        container.read(profilesProvider.notifier).value = [
+          stackProfiles.first.copyWith(
+            label: '非常长的订阅名称 · A long profile name that should stay readable',
+          ),
+        ];
+        container.read(currentProfileIdProvider.notifier).value =
+            stackProfiles.first.id;
+      }
+      for (final layout in [
+        DashboardWidgetLayout.twoByOne,
+        DashboardWidgetLayout.twoByTwo,
+        DashboardWidgetLayout.fourByTwo,
+      ]) {
+        container
+            .read(appSettingProvider.notifier)
+            .updateState(
+              (s) => s.copyWith(
+                dashboardWidgetLayouts: {'profileConfig': layout.name},
+              ),
+            );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: layout.name);
+        await capture(tester, 'profile-stack-accessible-$empty-${layout.name}');
+      }
+      if (empty) {
+        await tester.tap(find.byKey(const ValueKey('profile-stack-switch')));
+        await tester.pumpAndSettle();
+        expect(
+          (globalState.appController as _VisualController).pages.last,
+          PageLabel.profiles,
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
 
   for (final size in [const Size(390, 844), const Size(1280, 900)]) {
     testWidgets('connection node search and explicit start on $size', (

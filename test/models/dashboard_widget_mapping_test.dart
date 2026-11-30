@@ -35,19 +35,40 @@ void main() {
     );
   });
 
+  test('fresh dashboards omit the optional profile card and retain LAN IP', () {
+    expect(
+      defaultDashboardWidgets,
+      isNot(contains(DashboardWidget.profileConfig)),
+    );
+    expect(
+      defaultAndroidDashboardWidgets,
+      isNot(contains(DashboardWidget.profileConfig)),
+    );
+    expect(defaultDashboardWidgets, contains(DashboardWidget.intranetIp));
+    expect(
+      defaultAndroidDashboardWidgets,
+      contains(DashboardWidget.intranetIp),
+    );
+  });
+
   test(
-    'fresh dashboards include the active profile card on both platforms',
+    'saved mobile and desktop layouts retain an explicitly added profile',
     () {
-      expect(defaultDashboardWidgets, contains(DashboardWidget.profileConfig));
-      expect(
-        defaultAndroidDashboardWidgets,
-        contains(DashboardWidget.profileConfig),
-      );
-      expect(defaultDashboardWidgets, contains(DashboardWidget.intranetIp));
-      expect(
-        defaultAndroidDashboardWidgets,
-        contains(DashboardWidget.intranetIp),
-      );
+      final settings = AppSettingProps.fromJson({
+        'mobileDashboardWidgets': ['startButton', 'profileConfig'],
+        'desktopDashboardWidgets': ['profileConfig', 'startButton'],
+        'dashboardWidgetLayouts': {'profileConfig': 'fourByTwo'},
+      });
+      final restored = AppSettingProps.fromJson(settings.toJson());
+      expect(restored.mobileDashboardWidgets, [
+        DashboardWidget.startButton,
+        DashboardWidget.profileConfig,
+      ]);
+      expect(restored.desktopDashboardWidgets, [
+        DashboardWidget.profileConfig,
+        DashboardWidget.startButton,
+      ]);
+      expect(restored.dashboardWidgetLayouts['profileConfig'], 'fourByTwo');
     },
   );
 

@@ -56,7 +56,6 @@ const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.outboundMode,
   DashboardWidget.networkDetection,
   DashboardWidget.intranetIp,
-  DashboardWidget.profileConfig,
   DashboardWidget.trafficUsage,
   DashboardWidget.memoryInfo,
   DashboardWidget.connectionsCount,
@@ -70,7 +69,6 @@ const List<DashboardWidget> defaultAndroidDashboardWidgets = [
   DashboardWidget.trafficUsage,
   DashboardWidget.networkDetection,
   DashboardWidget.intranetIp,
-  DashboardWidget.profileConfig,
   DashboardWidget.connectionsCount,
   DashboardWidget.memoryInfo,
 ];
