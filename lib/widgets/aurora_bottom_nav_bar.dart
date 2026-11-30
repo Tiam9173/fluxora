@@ -35,7 +35,6 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
     vsync: this,
     value: _selected.toDouble(),
   );
-  final _previewIndex = ValueNotifier<int?>(null);
   bool _dragging = false;
   int? _destination;
 
@@ -47,7 +46,6 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.navigationItems.length != widget.navigationItems.length) {
       _dragging = false;
-      _previewIndex.value = null;
       _destination = null;
       _position.value = _selected.toDouble();
     } else if (oldWidget.selectedIndex != widget.selectedIndex && !_dragging) {
@@ -57,7 +55,6 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
 
   @override
   void dispose() {
-    _previewIndex.dispose();
     _position.dispose();
     super.dispose();
   }
@@ -101,11 +98,6 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
     final scheme = Theme.of(context).colorScheme;
     final motion = FluxoraMotion.ofContext(context);
     final material = FluxoraMaterial.of(context);
-    final pearl =
-        material.isObsidian &&
-        material.blurEnabled &&
-        scheme.brightness == Brightness.light;
-    final lensHighlight = pearl ? Colors.white : scheme.onSurface;
     final enableHapticFeedback = ref.watch(
       appSettingProvider.select((state) => state.enableNavBarHapticFeedback),
     );
@@ -117,24 +109,17 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
       widget.onTabChange(index);
     }
 
-    final lensMaterial = material.liquid
+    final lensMaterial = material.enabled
         ? DecoratedBox(
             // The dock already samples the background. A second filter here
             // bends the first lens and makes its edges visible twice.
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(FluxoraRadius.sheet),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(
-                    alpha: scheme.brightness == Brightness.dark ? .13 : .52,
-                  ),
-                  scheme.primary.withValues(alpha: .11),
-                ],
-              ),
+              gradient: material.selectionSheen(scheme),
               border: Border.fromBorderSide(
-                BorderSide(color: lensHighlight.withValues(alpha: .16)),
+                BorderSide(
+                  color: material.onSelection(scheme).withValues(alpha: .16),
+                ),
               ),
             ),
           )
@@ -143,19 +128,9 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
               color: scheme.onSurface.withValues(
                 alpha: scheme.brightness == Brightness.dark ? .09 : .06,
               ),
-              gradient: material.isObsidian && material.blurEnabled
-                  ? LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        lensHighlight.withValues(alpha: pearl ? .9 : .13),
-                        lensHighlight.withValues(alpha: pearl ? .35 : .035),
-                      ],
-                    )
-                  : null,
               borderRadius: BorderRadius.circular(FluxoraRadius.xl),
               border: Border.all(
-                color: lensHighlight.withValues(alpha: pearl ? .95 : .16),
+                color: scheme.onSurface.withValues(alpha: .16),
               ),
             ),
           );
@@ -176,7 +151,6 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
         _position.value = motion.reduceMotion
             ? inside
             : inside + excess * .18 / (1 + excess.abs());
-        _previewIndex.value = inside.round();
       }
 
       void finishDrag({double? pixelsPerSecond}) {
@@ -191,7 +165,6 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
             ? _selected
             : (_position.value + lead).round().clamp(0, count - 1);
         setState(() => _dragging = false);
-        _previewIndex.value = null;
         _settle(destination, velocity: velocity);
         if (destination != selectedIndex) {
           handleTabChange(destination);
@@ -294,9 +267,9 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
                   ),
                 ),
               ),
-              ValueListenableBuilder<int?>(
-                valueListenable: _previewIndex,
-                builder: (context, preview, _) => Row(
+              AnimatedBuilder(
+                animation: _position,
+                builder: (context, _) => Row(
                   children: [
                     for (var index = 0; index < count; index++)
                       Expanded(
@@ -306,7 +279,9 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
                             navigationItems[index].label.name,
                           ),
                           selected: index == selectedIndex,
-                          emphasized: index == (preview ?? selectedIndex),
+                          emphasized:
+                              index ==
+                              _position.value.round().clamp(0, count - 1),
                           onTap: () => handleTabChange(index),
                         ),
                       ),
@@ -409,8 +384,9 @@ class _AuroraDockItemState extends State<_AuroraDockItem> {
     final hoverWash = scheme.onSurface.withValues(
       alpha: brightness == Brightness.dark ? 0.06 : 0.05,
     );
+    final material = FluxoraMaterial.of(context);
     final foreground = widget.emphasized
-        ? scheme.onSurface
+        ? material.onSelection(scheme)
         : scheme.onSurfaceVariant;
     final radius = BorderRadius.circular(FluxoraRadius.xl);
     final motion = FluxoraMotion.ofContext(context);

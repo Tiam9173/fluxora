@@ -7,6 +7,55 @@ import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/models/models.dart';
 
 void main() {
+  for (final visual in FluxoraVisualStyle.values) {
+    for (final brightness in Brightness.values) {
+      test(
+        'hero and selected controls retain text contrast $visual $brightness',
+        () {
+          final scheme = fluxoraSchemeFromSeed(
+            brightness: brightness,
+            seed: FluxoraColors.brandSeed,
+            variant: DynamicSchemeVariant.tonalSpot,
+            visualStyle: visual,
+          );
+          final material = FluxoraMaterial(
+            style: FluxoraSurfaceStyle.hybrid,
+            visualStyle: visual,
+          );
+          final foreground = brightness == Brightness.dark
+              ? scheme.onSurface
+              : scheme.onSurfaceVariant;
+          final surfaces = [
+            for (final background
+                in material.panelGradient(scheme, accented: true).colors)
+              (
+                foreground,
+                Color.alphaBlend(
+                  material.panelLight(scheme).colors.first,
+                  background,
+                ),
+              ),
+            (material.onAction(scheme), material.actionFill(scheme)),
+            (
+              material.onSelection(scheme),
+              Color.alphaBlend(
+                material.selectionFill(scheme),
+                scheme.surfaceContainer,
+              ),
+            ),
+          ];
+          for (final (text, background) in surfaces) {
+            final a = text.computeLuminance(),
+                b = background.computeLuminance();
+            expect(
+              (math.max(a, b) + .05) / (math.min(a, b) + .05),
+              greaterThanOrEqualTo(4.5),
+            );
+          }
+        },
+      );
+    }
+  }
   for (final brightness in Brightness.values) {
     test(
       'obsidian surfaces keep readable text and custom accent $brightness',

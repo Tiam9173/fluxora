@@ -20,6 +20,7 @@ class IntranetIP extends ConsumerWidget {
     return SizedBox(
       height: getWidgetHeight(1),
       child: FluxoraCard(
+        tint: context.colorScheme.secondary,
         info: Info(label: appLocalizations.intranetIP, iconData: Icons.devices),
         onTap: _openLanSettings,
         child: Padding(

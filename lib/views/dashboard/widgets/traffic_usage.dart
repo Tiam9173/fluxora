@@ -57,6 +57,7 @@ class TrafficUsage extends ConsumerWidget {
     return SizedBox(
       height: getWidgetHeight(2),
       child: CommonCard(
+        tint: context.colorScheme.tertiary,
         info: Info(
           label: appLocalizations.trafficUsage,
           iconData: Icons.data_usage_rounded,

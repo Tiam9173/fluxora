@@ -146,15 +146,24 @@ class _AuroraRailItemState extends State<_AuroraRailItem> {
     final brightness = scheme.brightness;
     final selected = widget.selected;
     final accent = scheme.primary;
+    final material = FluxoraMaterial.of(context);
 
-    final tint = FluxoraColorSet.selectionTint(accent, brightness);
+    final tint = material.enabled
+        ? material.selectionFill(scheme)
+        : FluxoraColorSet.selectionTint(accent, brightness);
     final hoverWash = scheme.onSurface.withValues(
       alpha: brightness == Brightness.dark ? 0.06 : 0.05,
     );
-    final iconColor = selected ? accent : scheme.onSurfaceVariant;
-    // Text stays neutral; the icon and edge carry the violet brand colour.
-    final labelColor = selected ? scheme.onSurface : scheme.onSurfaceVariant;
-    final radius = BorderRadius.circular(FluxoraRadius.md);
+    final iconColor = selected
+        ? (material.enabled ? material.onSelection(scheme) : accent)
+        : scheme.onSurfaceVariant;
+    // Match the foreground to the selected capsule in both brightness modes.
+    final labelColor = selected
+        ? material.onSelection(scheme)
+        : scheme.onSurfaceVariant;
+    final radius = BorderRadius.circular(
+      material.enabled ? FluxoraRadius.xl : FluxoraRadius.md,
+    );
 
     final background = selected
         ? tint

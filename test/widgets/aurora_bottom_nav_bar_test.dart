@@ -296,6 +296,42 @@ void main() {
   });
 
   group('behaviour', () {
+    testWidgets('light selection foreground follows the moving capsule', (
+      tester,
+    ) async {
+      const material = FluxoraMaterial(style: FluxoraSurfaceStyle.liquid);
+      await pumpNavBar(
+        tester,
+        brightness: Brightness.light,
+        material: material,
+      );
+      await tester.pumpAndSettle();
+      await pumpNavBar(
+        tester,
+        brightness: Brightness.light,
+        material: material,
+        selectedIndex: 1,
+      );
+      final scheme = schemeOf(tester);
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.dashboard)).color,
+        material.onSelection(scheme),
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.folder)).color,
+        scheme.onSurfaceVariant,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.folder)).color,
+        material.onSelection(scheme),
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.dashboard)).color,
+        scheme.onSurfaceVariant,
+      );
+    });
+
     testWidgets('a reduced-motion long press follows RTL and commits once', (
       tester,
     ) async {

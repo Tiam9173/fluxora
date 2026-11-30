@@ -60,13 +60,16 @@ class _LiquidBackdropState extends State<LiquidBackdrop> {
     final scheme = Theme.of(context).colorScheme;
     final motion = FluxoraMotion.ofContext(context);
     final dark = scheme.brightness == Brightness.dark;
-    final tint = (dark ? scheme.surfaceContainer : Colors.white).withValues(
-      // Text surfaces retain a regular material even at maximum clarity.
-      alpha: widget.readable
-          ? (dark ? .80 : .88) - .24 * widget.clarity + .10 * widget.strength
-          : (dark ? .08 : .10) +
-                (.46 + .06 * widget.strength) * (1 - widget.clarity),
-    );
+    final tint = (dark ? scheme.surfaceContainer : scheme.surfaceContainerLowest)
+        .withValues(
+          // Text surfaces retain a regular material even at maximum clarity.
+          alpha: widget.readable
+              ? (dark ? .80 : .88) -
+                    .24 * widget.clarity +
+                    .10 * widget.strength
+              : (dark ? .08 : .10) +
+                    (.40 + .18 * widget.strength) * (1 - widget.clarity),
+        );
     return MouseRegion(
       onExit: (_) {
         if (!_pressed) _light.value = null;

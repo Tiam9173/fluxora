@@ -80,32 +80,11 @@ ThemeData fluxoraMaterialTheme(
       ],
     );
   }
-  final original = base.colorScheme;
-  final scheme = original.surface == Colors.black || material.isObsidian
-      ? original
-      : original.copyWith(
-          surfaceContainerLow: Color.alphaBlend(
-            original.tertiary.withValues(alpha: .035),
-            original.surfaceContainerLow,
-          ),
-          surfaceContainer: Color.alphaBlend(
-            original.tertiary.withValues(alpha: .04),
-            original.surfaceContainer,
-          ),
-          surfaceContainerHigh: Color.alphaBlend(
-            original.primary.withValues(alpha: .025),
-            original.surfaceContainerHigh,
-          ),
-        );
+  final scheme = base.colorScheme;
   final side = BorderSide(color: material.border(scheme));
   return base.copyWith(
     colorScheme: scheme,
-    scaffoldBackgroundColor: Color.alphaBlend(
-      scheme.tertiary.withValues(
-        alpha: scheme.surface == Colors.black ? 0 : .035,
-      ),
-      scheme.surface,
-    ),
+    scaffoldBackgroundColor: scheme.surface,
     extensions: [
       ...base.extensions.values.where((e) => e is! FluxoraMaterial),
       material,
@@ -141,6 +120,16 @@ ThemeData fluxoraMaterialTheme(
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: (base.filledButtonTheme.style ?? const ButtonStyle()).copyWith(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? null
+              : material.actionFill(scheme),
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? null
+              : material.onAction(scheme),
+        ),
         backgroundBuilder: material.isObsidian && material.blurEnabled
             ? (context, states, child) {
                 if (states.contains(WidgetState.disabled)) {
@@ -264,6 +253,36 @@ ColorScheme fluxoraSchemeFromSeed({
   }
 
   final scheme = seeded.copyWith(
+    primary: seed == FluxoraColors.brandSeed && brightness == Brightness.light
+        ? fluxora.primary
+        : null,
+    onPrimary: seed == FluxoraColors.brandSeed && brightness == Brightness.light
+        ? fluxora.onPrimary
+        : null,
+    primaryContainer:
+        seed == FluxoraColors.brandSeed && brightness == Brightness.light
+        ? fluxora.primaryContainer
+        : null,
+    onPrimaryContainer:
+        seed == FluxoraColors.brandSeed && brightness == Brightness.light
+        ? fluxora.onPrimaryContainer
+        : null,
+    secondary: seed == FluxoraColors.brandSeed ? fluxora.secondary : null,
+    onSecondary: seed == FluxoraColors.brandSeed ? fluxora.onSecondary : null,
+    secondaryContainer: seed == FluxoraColors.brandSeed
+        ? fluxora.secondaryContainer
+        : null,
+    onSecondaryContainer: seed == FluxoraColors.brandSeed
+        ? fluxora.onSecondaryContainer
+        : null,
+    tertiary: seed == FluxoraColors.brandSeed ? fluxora.tertiary : null,
+    onTertiary: seed == FluxoraColors.brandSeed ? fluxora.onTertiary : null,
+    tertiaryContainer: seed == FluxoraColors.brandSeed
+        ? fluxora.tertiaryContainer
+        : null,
+    onTertiaryContainer: seed == FluxoraColors.brandSeed
+        ? fluxora.onTertiaryContainer
+        : null,
     // Page canvas. The app shell paints `Material(color: colorScheme.surface)`
     // (`lib/pages/home.dart`), and `scaffoldBackgroundColor` also defaults to
     // `surface` — so D4.2's "Background" (#F6F9FB / #0C1222) belongs here.
@@ -286,23 +305,30 @@ ColorScheme fluxoraSchemeFromSeed({
     onError: fluxora.onError,
   );
   return visualStyle == FluxoraVisualStyle.obsidian
-      ? _obsidianScheme(scheme)
+      ? _obsidianScheme(
+          seeded.copyWith(error: fluxora.error, onError: fluxora.onError),
+          cobalt: true,
+        )
       : scheme;
 }
 
-ColorScheme _obsidianScheme(ColorScheme scheme) {
+ColorScheme _obsidianScheme(ColorScheme scheme, {bool cobalt = false}) {
   final dark = scheme.brightness == Brightness.dark;
   return scheme.copyWith(
-    surface: Color(dark ? 0xFF08090D : 0xFFF4F5FA),
-    surfaceDim: Color(dark ? 0xFF06070A : 0xFFE4E6F0),
-    surfaceBright: Color(dark ? 0xFF292C38 : 0xFFF9FAFE),
-    surfaceContainerLowest: Color(dark ? 0xFF0E0F14 : 0xFFFFFFFF),
-    surfaceContainerLow: Color(dark ? 0xFF121319 : 0xFFFCFCFF),
-    surfaceContainer: Color(dark ? 0xFF1A1C26 : 0xFFF2F3FA),
-    surfaceContainerHigh: Color(dark ? 0xFF242735 : 0xFFEBEEF8),
-    surfaceContainerHighest: Color(dark ? 0xFF303443 : 0xFFE3E7F2),
-    onSurface: Color(dark ? 0xFFF2F3FA : 0xFF181B29),
-    onSurfaceVariant: Color(dark ? 0xFFBFC3D4 : 0xFF535B72),
+    primary: cobalt && !dark ? const Color(0xFF4357B4) : null,
+    onPrimary: cobalt && !dark ? const Color(0xFFF8FAFF) : null,
+    primaryContainer: cobalt ? Color(dark ? 0xFF3C50AE : 0xFFDCE3FF) : null,
+    onPrimaryContainer: cobalt ? Color(dark ? 0xFFF2F4FF : 0xFF192654) : null,
+    surface: Color(dark ? 0xFF0C0F1B : 0xFFE5EBF8),
+    surfaceDim: Color(dark ? 0xFF090B13 : 0xFFE4E6F0),
+    surfaceBright: Color(dark ? 0xFF30364B : 0xFFF5F7FF),
+    surfaceContainerLowest: Color(dark ? 0xFF141723 : 0xFFF3F6FF),
+    surfaceContainerLow: Color(dark ? 0xFF191D2B : 0xFFEEF2FD),
+    surfaceContainer: Color(dark ? 0xFF222738 : 0xFFDFE7F8),
+    surfaceContainerHigh: Color(dark ? 0xFF2D3449 : 0xFFD7E1F5),
+    surfaceContainerHighest: Color(dark ? 0xFF3A4259 : 0xFFCDD9F0),
+    onSurface: Color(dark ? 0xFFF2F3FA : 0xFF202F50),
+    onSurfaceVariant: Color(dark ? 0xFFD0D6E9 : 0xFF4B5B7A),
     outline: Color(dark ? 0xFF777C92 : 0xFF717A92),
     outlineVariant: Color(dark ? 0xFF3B3E50 : 0xFFC8CDDE),
   );
