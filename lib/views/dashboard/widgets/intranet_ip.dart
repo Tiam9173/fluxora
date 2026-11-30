@@ -198,6 +198,7 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
               label: Text(appLocalizations.retry),
             ),
           ),
+        DialogSectionTitle(appLocalizations.network),
         _buildRow(
           icon: _networkIcon(info.type),
           label: appLocalizations.networkType,
@@ -256,7 +257,7 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
           label: appLocalizations.systemDns,
           value: info.dns.isEmpty ? placeholder : info.dns.join(', '),
         ),
-        _buildSectionLabel(appLocalizations.allowLan),
+        DialogSectionTitle(appLocalizations.allowLan),
         _buildLanTile(clashConfig.allowLan),
         // Real editing, not a link to nowhere: the same credential dialog the
         // core settings use, so a change here is the change there.
@@ -300,36 +301,6 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
             ),
           ),
       ],
-    );
-  }
-
-  /// Our own section marker: small caps label with a hairline rule. The
-  /// upstream dialog used bracketed headers; this reads as one panel instead of
-  /// a stack of separate ones.
-  Widget _buildSectionLabel(String title) {
-    final colorScheme = context.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 6),
-      child: Row(
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.6,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Container(
-              height: 1,
-              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

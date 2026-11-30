@@ -70,11 +70,7 @@ class _TrafficDetailDialogState extends ConsumerState<_TrafficDetailDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            appLocalizations.trafficSinceStart,
-            style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 12),
+          DialogSectionTitle(appLocalizations.trafficSinceStart),
           Row(
             children: [
               Expanded(

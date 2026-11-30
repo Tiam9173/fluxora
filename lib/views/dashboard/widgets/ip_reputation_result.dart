@@ -1,6 +1,7 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/ip_reputation.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
+import 'package:fluxora/widgets/dialog.dart';
 import 'package:flutter/material.dart';
 
 /// Displays the source report without starting a lookup or deriving a verdict.
@@ -348,7 +349,7 @@ class _ResultCard extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(title!, style: context.textTheme.titleSmall),
+                  child: DialogSectionTitle(title!, padding: EdgeInsets.zero),
                 ),
               ),
             ],

@@ -59,20 +59,6 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
     return NumberFormat.decimalPattern().format(count);
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 8),
-      child: Text(
-        '[ $title ]',
-        style: context.textTheme.labelMedium?.copyWith(
-          color: context.colorScheme.primary,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-
   Widget _buildLegendItem({
     required Color color,
     required String label,
@@ -593,7 +579,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionHeader(appLocalizations.memoryAndRuntime),
+          DialogSectionTitle(appLocalizations.memoryAndRuntime),
           _buildMemoryCard(
             inUse: inUse,
             reclaimable: reclaimable,
@@ -621,7 +607,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
               ),
             ],
           ),
-          _buildSectionHeader(appLocalizations.profileAndRules),
+          DialogSectionTitle(appLocalizations.profileAndRules),
           _buildMetricGrid(metricItems),
           const SizedBox(height: 8),
           _buildGeodataSection(geodataUseText),

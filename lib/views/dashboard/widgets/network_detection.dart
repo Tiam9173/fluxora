@@ -316,11 +316,9 @@ class NetworkIpInfoDialog extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: DialogSectionTitle(
                         appLocalizations.ipAddress,
-                        style: context.textTheme.labelMedium?.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
-                        ),
+                        padding: EdgeInsets.zero,
                       ),
                     ),
                     IconButton(
@@ -766,9 +764,9 @@ class _IpRiskSectionState extends ConsumerState<_IpRiskSection> {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(
+                      child: DialogSectionTitle(
                         appLocalizations.ipRiskIntel,
-                        style: context.textTheme.titleSmall,
+                        padding: EdgeInsets.zero,
                       ),
                     ),
                   ),
