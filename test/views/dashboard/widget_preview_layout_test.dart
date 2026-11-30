@@ -18,8 +18,8 @@ void main() {
               width: 320,
               height: 200,
               child: DashboardWidgetPreview(
-                type: DashboardWidget.memoryInfo,
-                layout: DashboardWidgetLayout.oneByFour,
+                type: DashboardWidget.profileConfig,
+                layout: DashboardWidgetLayout.twoByTwo,
               ),
             ),
           ),
@@ -29,11 +29,11 @@ void main() {
 
     final preview = tester.getSize(
       find.byKey(
-        const ValueKey('dashboard-widget-preview-memoryInfo-oneByFour'),
+        const ValueKey('dashboard-widget-preview-profileConfig-twoByTwo'),
       ),
     );
     expect(preview.height, closeTo(200, .1));
-    expect(preview.width, closeTo(40, .1));
+    expect(preview.width, closeTo(160, .1));
   });
 
   testWidgets('widget previews adapt to narrow and short layouts', (
@@ -51,14 +51,7 @@ void main() {
       DashboardWidget.outboundMode,
       DashboardWidget.profileConfig,
     ]) {
-      for (final layout in [
-        DashboardWidgetLayout.oneByTwo,
-        DashboardWidgetLayout.oneByFour,
-        DashboardWidgetLayout.twoByTwo,
-        DashboardWidgetLayout.twoByOne,
-        DashboardWidgetLayout.fourByOne,
-        DashboardWidgetLayout.fourByTwo,
-      ]) {
+      for (final layout in type.supportedLayouts) {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(

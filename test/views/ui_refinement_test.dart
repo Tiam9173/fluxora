@@ -3313,6 +3313,167 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final size in [
+    const Size(320, 800),
+    const Size(390, 844),
+    const Size(1280, 900),
+  ]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('dashboard supported sizes $size $brightness', (
+        tester,
+      ) async {
+        final platform = size.width < 1000
+            ? SupportPlatform.Android
+            : SupportPlatform.Windows;
+        final widgets = DashboardWidget.unique(
+          DashboardWidget.values.where(
+            (item) => item.platforms.contains(platform),
+          ),
+        );
+        final container = await show(
+          tester,
+          size: size,
+          brightness: brightness,
+          textScale: size.width == 320 && brightness == Brightness.light
+              ? 2
+              : 1,
+          reduce: true,
+          dashboardWidgets: widgets,
+        );
+        for (final layout in [
+          DashboardWidgetLayout.twoByOne,
+          DashboardWidgetLayout.fourByOne,
+          DashboardWidgetLayout.twoByTwo,
+          DashboardWidgetLayout.fourByTwo,
+          DashboardWidgetLayout.oneByFour,
+        ]) {
+          container
+              .read(appSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(
+                  dashboardWidgetLayouts: {
+                    for (final item in widgets) item.name: layout.name,
+                  },
+                ),
+              );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: layout.name);
+          final scrollable = find
+              .descendant(
+                of: find.byKey(const ValueKey('refinement-home')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          final position = tester.state<ScrollableState>(scrollable).position;
+          position.jumpTo(0);
+          await tester.pump();
+          await capture(
+            tester,
+            'sizes-${size.width.toInt()}-${brightness.name}-${layout.name}',
+          );
+          for (double offset = 0; offset < position.maxScrollExtent;) {
+            offset = (offset + size.height * .65).clamp(
+              0,
+              position.maxScrollExtent,
+            );
+            position.jumpTo(offset);
+            await tester.pump();
+            expect(tester.takeException(), isNull, reason: layout.name);
+          }
+          for (final card in find.byType(CommonCard).evaluate()) {
+            expect(card.size!.width, greaterThan(100), reason: layout.name);
+            expect(card.size!.height, greaterThan(40), reason: layout.name);
+          }
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+    }
+  }
+
+  testWidgets('dashboard catalog excludes installed widget variants', (
+    tester,
+  ) async {
+    await show(tester, reduce: true);
+    await tester.tap(find.byKey(const ValueKey('dashboard-edit-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('dashboard-add-components')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('catalog-networkSpeedSmall')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('catalog-outboundMode')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('dashboard compact speed tile shows both rates', (tester) async {
+    final container = await show(
+      tester,
+      size: const Size(320, 800),
+      reduce: true,
+      dashboardWidgets: [DashboardWidget.networkSpeed],
+      dashboardWidgetLayouts: {'networkSpeed': 'twoByOne'},
+    );
+    container
+        .read(trafficsProvider.notifier)
+        .addTraffic(Traffic(down: 32768, up: 4096));
+    dashboardRefreshManager.tick1s.value++;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('32.0 KB/s'), findsOneWidget);
+    expect(find.text('4.0 KB/s'), findsOneWidget);
+    await capture(tester, 'compact-speed-with-data');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('dashboard variant resize retains order and identity', (
+    tester,
+  ) async {
+    final container = await show(
+      tester,
+      reduce: true,
+      dashboardWidgets: [
+        DashboardWidget.startButton,
+        DashboardWidget.networkSpeedSmall,
+        DashboardWidget.memoryInfo,
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('dashboard-edit-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('quick-layout-networkSpeedSmall')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('size-networkSpeedSmall-oneByFour')),
+      findsNothing,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('size-networkSpeedSmall-fourByTwo')),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(container.read(appSettingProvider).mobileDashboardWidgets, [
+      DashboardWidget.startButton,
+      DashboardWidget.networkSpeedSmall,
+      DashboardWidget.memoryInfo,
+    ]);
+    expect(
+      container
+          .read(appSettingProvider)
+          .dashboardWidgetLayouts['networkSpeedSmall'],
+      'fourByTwo',
+    );
+    await tester.tap(find.byKey(const ValueKey('dashboard-edit-toggle')));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(NetworkSpeed)).height, closeTo(184, 1));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   for (final brightness in Brightness.values) {
     for (final size in [const Size(390, 844), const Size(1280, 900)]) {
       testWidgets('actual home and settings $brightness $size', (tester) async {
@@ -3479,9 +3640,11 @@ void main() {
         final platform = size.width < 1000
             ? SupportPlatform.Android
             : SupportPlatform.Windows;
-        final widgets = DashboardWidget.values
-            .where((item) => item.platforms.contains(platform))
-            .toList();
+        final widgets = DashboardWidget.unique(
+          DashboardWidget.values.where(
+            (item) => item.platforms.contains(platform),
+          ),
+        );
         await show(
           tester,
           brightness: brightness,
@@ -3546,7 +3709,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('dashboard-add-components')));
       await tester.pumpAndSettle();
-      final catalog = find.byKey(const ValueKey('catalog-networkSpeed'));
+      final catalog = find.byKey(const ValueKey('catalog-memoryInfo'));
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('add-memoryInfo')),
+        220,
+        scrollable: find
+            .descendant(
+              of: find.byType(GridView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
       expect(catalog, findsOneWidget);
       // The catalog must never instantiate live controls merely to preview them.
       expect(
@@ -3554,7 +3728,8 @@ void main() {
         findsNothing,
       );
       await capture(tester, 'catalog-${size.width.toInt()}');
-      await tester.tap(find.byKey(const ValueKey('add-networkSpeed')));
+      await tester.tap(find.byKey(const ValueKey('add-memoryInfo')));
+      await tester.tap(find.byKey(const ValueKey('add-memoryInfo')));
       await tester.pumpAndSettle();
       List<DashboardWidget> saved() => size.width < 1000
           ? container.read(appSettingProvider).mobileDashboardWidgets
@@ -3562,7 +3737,7 @@ void main() {
       expect(saved(), [
         DashboardWidget.startButton,
         DashboardWidget.networkSpeedSmall,
-        DashboardWidget.networkSpeed,
+        DashboardWidget.memoryInfo,
       ]);
       await tester.tapAt(Offset(size.width < 1000 ? 8 : 300, 100));
       await tester.pumpAndSettle();
@@ -3577,7 +3752,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(saved().first, DashboardWidget.networkSpeedSmall);
       await capture(tester, 'organize-${size.width.toInt()}');
-      await tester.tap(find.byKey(const ValueKey('remove-networkSpeed')));
+      await tester.tap(find.byKey(const ValueKey('remove-memoryInfo')));
       await tester.pumpAndSettle();
       expect(saved(), [
         DashboardWidget.networkSpeedSmall,

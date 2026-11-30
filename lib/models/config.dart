@@ -77,12 +77,14 @@ List<DashboardWidget> dashboardWidgetsSafeFromJson(
   List<dynamic>? dashboardWidgets,
 ) {
   try {
-    return dashboardWidgets
-            ?.map((e) => $enumDecode(_$DashboardWidgetEnumMap, e))
-            .toList() ??
-        (system.isAndroid
-            ? defaultAndroidDashboardWidgets
-            : defaultDashboardWidgets);
+    return DashboardWidget.unique(
+      dashboardWidgets
+              ?.map((e) => $enumDecode(_$DashboardWidgetEnumMap, e))
+              .toList() ??
+          (system.isAndroid
+              ? defaultAndroidDashboardWidgets
+              : defaultDashboardWidgets),
+    );
   } catch (_) {
     return system.isAndroid
         ? defaultAndroidDashboardWidgets
@@ -94,10 +96,12 @@ List<DashboardWidget> mobileDashboardWidgetsSafeFromJson(
   List<dynamic>? dashboardWidgets,
 ) {
   try {
-    return dashboardWidgets
-            ?.map((e) => $enumDecode(_$DashboardWidgetEnumMap, e))
-            .toList() ??
-        defaultAndroidDashboardWidgets;
+    return DashboardWidget.unique(
+      dashboardWidgets
+              ?.map((e) => $enumDecode(_$DashboardWidgetEnumMap, e))
+              .toList() ??
+          defaultAndroidDashboardWidgets,
+    );
   } catch (_) {
     return defaultAndroidDashboardWidgets;
   }
@@ -107,10 +111,12 @@ List<DashboardWidget> desktopDashboardWidgetsSafeFromJson(
   List<dynamic>? dashboardWidgets,
 ) {
   try {
-    return dashboardWidgets
-            ?.map((e) => $enumDecode(_$DashboardWidgetEnumMap, e))
-            .toList() ??
-        defaultDashboardWidgets;
+    return DashboardWidget.unique(
+      dashboardWidgets
+              ?.map((e) => $enumDecode(_$DashboardWidgetEnumMap, e))
+              .toList() ??
+          defaultDashboardWidgets,
+    );
   } catch (_) {
     return defaultDashboardWidgets;
   }
@@ -130,7 +136,10 @@ Map<String, String> dashboardWidgetLayoutsSafeFromJson(
         entry.value is! String) {
       continue;
     }
-    final layout = DashboardWidgetLayout.fromName(entry.value as String);
+    final widget = DashboardWidget.values.byName(entry.key);
+    final layout = widget.resolveLayout(
+      DashboardWidgetLayout.fromName(entry.value as String),
+    );
     if (layout != DashboardWidgetLayout.original) {
       result[entry.key] = layout.name;
     }

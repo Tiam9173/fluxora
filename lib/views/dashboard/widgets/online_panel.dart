@@ -68,13 +68,14 @@ class OnlinePanel extends ConsumerWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.start,
                     children: [
-                      Text(
-                        appLocalizations.openDashboard,
-                        style: context.textTheme.bodyMedium?.toLight.adjustSize(
-                          0,
+                      Expanded(
+                        child: Text(
+                          appLocalizations.openDashboard,
+                          style: context.textTheme.bodyMedium?.toLight
+                              .adjustSize(0),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

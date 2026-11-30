@@ -19,9 +19,10 @@ class DashboardWidgetPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final chinese = Localizations.localeOf(context).languageCode == 'zh';
-    final selected = layout == DashboardWidgetLayout.original
+    final resolved = type.resolveLayout(layout);
+    final selected = resolved == DashboardWidgetLayout.original
         ? DashboardWidgetLayout.defaultPreviewFor(type)
-        : layout;
+        : resolved;
     final aspectRatio = selected.widthUnits * .8 / selected.heightRows;
 
     return LayoutBuilder(
@@ -59,7 +60,7 @@ class DashboardWidgetPreview extends StatelessWidget {
                     padding: EdgeInsets.all(math.min(12, width * .08)),
                     child: LayoutBuilder(
                       builder: (context, inner) => _previewContent(
-                        type,
+                        type.variantFor(resolved),
                         Size(inner.maxWidth, inner.maxHeight),
                         scheme,
                         chinese,
@@ -193,6 +194,19 @@ Widget _previewContent(
   }.contains(type);
 
   if (isSpeed) {
+    if (type == DashboardWidget.networkSpeedSmall) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.speed_rounded, size: 16, color: scheme.primary),
+          const SizedBox(height: 6),
+          _previewValue('↓ 12.8 MB/s', scheme, size: 12),
+          const SizedBox(height: 4),
+          _previewValue('↑ 1.2 MB/s', scheme, size: 12),
+        ],
+      );
+    }
     final chart = CustomPaint(
       painter: _PreviewTrend(scheme.primary),
       child: const SizedBox.expand(),
@@ -281,15 +295,16 @@ Widget _previewContent(
   if (type == DashboardWidget.outboundMode ||
       type == DashboardWidget.outboundModeV2) {
     final labels = chinese ? ['规则', '全局', '直连'] : ['Rule', 'Global', 'Direct'];
+    final vertical = type == DashboardWidget.outboundMode;
     return Flex(
-      direction: narrow ? Axis.vertical : Axis.horizontal,
+      direction: vertical ? Axis.vertical : Axis.horizontal,
       children: [
         for (final (index, label) in labels.indexed)
           Expanded(
             child: Container(
               margin: EdgeInsets.symmetric(
-                horizontal: narrow ? 0 : 2,
-                vertical: narrow ? 2 : 0,
+                horizontal: vertical ? 0 : 2,
+                vertical: vertical ? 2 : 0,
               ),
               alignment: Alignment.center,
               decoration: BoxDecoration(

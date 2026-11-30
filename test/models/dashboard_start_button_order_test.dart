@@ -76,7 +76,7 @@ void main() {
   test('widget layouts persist only valid dashboard choices', () {
     final settings = AppSettingProps.fromJson({
       'dashboardWidgetLayouts': {
-        'memoryInfo': DashboardWidgetLayout.twoByTwo.name,
+        'memoryInfo': DashboardWidgetLayout.fourByOne.name,
         'startButton': DashboardWidgetLayout.oneByFour.name,
         'unknownWidget': DashboardWidgetLayout.fourByOne.name,
         'intranetIp': 'not-a-layout',
@@ -84,7 +84,7 @@ void main() {
     });
 
     expect(settings.dashboardWidgetLayouts, {
-      'memoryInfo': DashboardWidgetLayout.twoByTwo.name,
+      'memoryInfo': DashboardWidgetLayout.fourByOne.name,
     });
     expect(
       AppSettingProps.fromJson(settings.toJson()).dashboardWidgetLayouts,

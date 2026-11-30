@@ -15,8 +15,9 @@ class TrafficUsage extends ConsumerWidget {
     BuildContext context,
     String label,
     IconData icon,
-    TrafficValue value,
-  ) {
+    TrafficValue value, {
+    bool compact = false,
+  }) {
     return Expanded(
       child: Row(
         children: [
@@ -27,20 +28,25 @@ class TrafficUsage extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
+                if (!compact)
+                  Text(
+                    label,
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: FluxoraSpacing.xs),
-                Text(
-                  '${value.showValue} ${value.showUnit}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: FluxoraTypography.numericBody.copyWith(
-                    color: context.colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                if (!compact) const SizedBox(height: FluxoraSpacing.xs),
+                FittedBox(
+                  alignment: Alignment.centerLeft,
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${value.showValue} ${value.showUnit}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: FluxoraTypography.numericBody.copyWith(
+                      color: context.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -69,23 +75,51 @@ class TrafficUsage extends ConsumerWidget {
             valueListenable: TickerMode.valuesOf(context).enabled
                 ? dashboardRefreshManager.tick1s
                 : dashboardRefreshManager.paused,
-            builder: (_, _, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _total(
-                  context,
-                  appLocalizations.download,
-                  Icons.arrow_downward_rounded,
-                  traffic.down,
-                ),
-                Divider(height: 1, color: context.colorScheme.outlineVariant),
-                _total(
-                  context,
-                  appLocalizations.upload,
-                  Icons.arrow_upward_rounded,
-                  traffic.up,
-                ),
-              ],
+            builder: (_, _, _) => LayoutBuilder(
+              builder: (context, box) {
+                if (box.maxWidth >= 240 && box.maxHeight < 100) {
+                  return Row(
+                    children: [
+                      _total(
+                        context,
+                        appLocalizations.download,
+                        Icons.arrow_downward_rounded,
+                        traffic.down,
+                        compact: true,
+                      ),
+                      const SizedBox(width: 12),
+                      _total(
+                        context,
+                        appLocalizations.upload,
+                        Icons.arrow_upward_rounded,
+                        traffic.up,
+                        compact: true,
+                      ),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _total(
+                      context,
+                      appLocalizations.download,
+                      Icons.arrow_downward_rounded,
+                      traffic.down,
+                    ),
+                    Divider(
+                      height: 1,
+                      color: context.colorScheme.outlineVariant,
+                    ),
+                    _total(
+                      context,
+                      appLocalizations.upload,
+                      Icons.arrow_upward_rounded,
+                      traffic.up,
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),

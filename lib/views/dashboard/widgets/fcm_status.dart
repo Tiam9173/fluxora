@@ -171,16 +171,22 @@ class _FcmStatusState extends State<FcmStatus> {
                                   .adjustSize(2),
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              ' Minutes',
-                              style: context.textTheme.bodyMedium?.toLight
-                                  .adjustSize(0),
+                            Flexible(
+                              child: Text(
+                                ' Minutes',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.textTheme.bodyMedium?.toLight
+                                    .adjustSize(0),
+                              ),
                             ),
                           ],
                         );
                       } else {
                         return Text(
                           appLocalizations.noStatusAvailable,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: context.textTheme.bodyMedium?.toLight
                               .adjustSize(0),
                         );
