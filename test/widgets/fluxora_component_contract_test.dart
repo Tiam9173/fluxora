@@ -304,7 +304,7 @@ void main() {
     ) async {
       // Deliberate difference, not drift: the rail/dock/TV paint
       // `selectionTint(primary)` while a card uses the `secondaryContainer`
-      // role. Both are teal washes a few units apart, and each surface also
+      // role. Both are blue-grey washes a few units apart, and each surface also
       // carries its own accent (left bar vs. 3 px tick + primary border), so
       // unifying them would buy nothing and cost the role semantics.
       //

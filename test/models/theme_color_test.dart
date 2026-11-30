@@ -157,7 +157,7 @@ void main() {
 
   group('genColorSchemeProvider Tests', () {
     test(
-      'ColorSource.fluxora always seeds FluxoraColors.brandSeed regardless of primaryColor',
+      'ColorSource.fluxora uses the pearl blue palette regardless of primaryColor',
       () {
         final container = ProviderContainer(
           overrides: [
@@ -174,13 +174,9 @@ void main() {
         );
 
         final scheme = container.read(genColorSchemeProvider(Brightness.light));
-        // Primary color must match seed ColorScheme.fromSeed with FluxoraColors.brandSeed
-        final expectedScheme = ColorScheme.fromSeed(
-          seedColor: FluxoraColors.brandSeed,
-          brightness: Brightness.light,
-          dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
-        );
-        expect(scheme.primary, expectedScheme.primary);
+        expect(scheme.primary, FluxoraColors.light.primary);
+        expect(scheme.onPrimary, FluxoraColors.light.onPrimary);
+        expect(scheme.primaryContainer, FluxoraColors.light.primaryContainer);
         expect(
           scheme.primary,
           isNot(
@@ -337,11 +333,11 @@ void main() {
       }
     });
 
-    test('primary still tracks the seed', () {
-      final scheme = schemeFor(Brightness.light);
+    test('dark primary still tracks the seed', () {
+      final scheme = schemeFor(Brightness.dark);
       final seeded = ColorScheme.fromSeed(
         seedColor: FluxoraColors.brandSeed,
-        brightness: Brightness.light,
+        brightness: Brightness.dark,
         dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
       );
       expect(scheme.primary, seeded.primary);
