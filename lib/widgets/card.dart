@@ -260,7 +260,6 @@ class CommonCard extends StatelessWidget {
       card = GlassSurface(
         radius: actualRadius,
         blur: useLiquidLens,
-        readable: useLiquidLens,
         border: type == CommonCardType.filled && !isSelected,
         child: card,
       );

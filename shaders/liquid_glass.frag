@@ -68,7 +68,7 @@ void main() {
     float shoulder = 0.10 + 0.10 * (1.0 - exp(-(luminance - 0.10) * 2.0));
     linear *= shoulder / luminance;
   } else if (u_dark < 0.5) {
-    float minimum = 0.86 - 0.23 * u_clarity;
+    float minimum = 0.86 - 0.48 * u_clarity;
     if (luminance < minimum) {
       linear = mix(linear, vec3(1.0), (minimum - luminance) / max(1.0 - luminance, 0.001));
     }

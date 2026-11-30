@@ -66,6 +66,78 @@ Future<ui.Image> renderBackdropShader({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   for (final dark in [true, false]) {
+    testWidgets('maximum clarity retains fine backdrop detail, dark=$dark', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(240, 160);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final contrast = <double>[];
+      for (final clarity in [0.0, 1.0]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              brightness: dark ? Brightness.dark : Brightness.light,
+            ),
+            home: RepaintBoundary(
+              key: const ValueKey('fine-detail'),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (var i = 0; i < 20; i++)
+                    Positioned(
+                      left: i * 12,
+                      top: 0,
+                      bottom: 0,
+                      width: 12,
+                      child: ColoredBox(
+                        color: i.isEven
+                            ? const Color(0xFF223050)
+                            : const Color(0xFF536CAD),
+                      ),
+                    ),
+                  Center(
+                    child: LiquidBackdrop(
+                      radius: 20,
+                      strength: .55,
+                      clarity: clarity,
+                      child: const SizedBox(width: 220, height: 140),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(const ValueKey('fine-detail')),
+        );
+        contrast.add(
+          (await tester.runAsync(() async {
+            final image = await boundary.toImage();
+            try {
+              final bytes = (await image.toByteData())!;
+              return (bytes.getUint8((80 * 240 + 114) * 4 + 2) -
+                      bytes.getUint8((80 * 240 + 126) * 4 + 2))
+                  .abs()
+                  .toDouble();
+            } finally {
+              image.dispose();
+            }
+          }))!,
+        );
+      }
+      expect(
+        contrast.last,
+        greaterThan(20),
+        reason: 'Fine detail must remain visible at full clarity',
+      );
+      expect(contrast.last, greaterThan(contrast.first * 3));
+    });
+  }
+  for (final dark in [true, false]) {
     for (final kind in ['clear', 'readable', 'panel']) {
       for (final control in ['clarity', 'strength']) {
         testWidgets(

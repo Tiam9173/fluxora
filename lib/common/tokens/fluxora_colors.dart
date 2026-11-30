@@ -91,13 +91,13 @@ abstract final class FluxoraColors {
     onTertiary: Color(0xFFFFFFFF),
     tertiaryContainer: Color(0xFFE3DFFF),
     onTertiaryContainer: Color(0xFF170065),
-    background: Color(0xFFF7F9FF),
-    onBackground: Color(0xFF172642),
+    background: Color(0xFFF6F7FC),
+    onBackground: Color(0xFF202438),
     surface: Color(0xFFFFFFFF),
-    onSurface: Color(0xFF172642),
-    surfaceContainer: Color(0xFFEDF2FF),
-    surfaceContainerHigh: Color(0xFFE6ECFA),
-    surfaceContainerHighest: Color(0xFFDEE6F6),
+    onSurface: Color(0xFF202438),
+    surfaceContainer: Color(0xFFEEF0F9),
+    surfaceContainerHigh: Color(0xFFE7EAF5),
+    surfaceContainerHighest: Color(0xFFDEE3F1),
     outline: Color(0xFFCBD5E1),
     outlineVariant: Color(0xFFE2E8ED),
     success: Color(0xFF006D4B),
@@ -112,9 +112,9 @@ abstract final class FluxoraColors {
 
   /// Dark semantic colors. Access as `FluxoraColors.dark.primary`.
   ///
-  /// Dark surfaces deliberately use a navy ladder instead of pure black:
-  /// background `#0A0E1A` → surface `#0F192B` → container `#152137`
-  /// → containerHigh `#1D2B43`. Pure black stays a user opt-in
+  /// Dark surfaces use a restrained indigo-grey elevation ladder:
+  /// background `#0C0E17` → surface `#161923` → container `#1D202E`
+  /// → containerHigh `#272C3B`. Pure black stays a user opt-in
   /// (`ThemeProps.pureBlack`) and is intentionally not represented here.
   static const dark = FluxoraColorSet(
     brightness: Brightness.dark,
@@ -130,13 +130,13 @@ abstract final class FluxoraColors {
     onTertiary: Color(0xFF2B1F86),
     tertiaryContainer: Color(0xFF4239AC),
     onTertiaryContainer: Color(0xFFE3DFFF),
-    background: Color(0xFF0A0E1A),
+    background: Color(0xFF0C0E17),
     onBackground: Color(0xFFEAF0FF),
-    surface: Color(0xFF0F192B),
+    surface: Color(0xFF161923),
     onSurface: Color(0xFFEAF0FF),
-    surfaceContainer: Color(0xFF152137),
-    surfaceContainerHigh: Color(0xFF1D2B43),
-    surfaceContainerHighest: Color(0xFF293952),
+    surfaceContainer: Color(0xFF1D202E),
+    surfaceContainerHigh: Color(0xFF272C3B),
+    surfaceContainerHighest: Color(0xFF343A4C),
     outline: Color(0xFF334155),
     outlineVariant: Color(0xFF243049),
     success: Color(0xFF5CDBA0),

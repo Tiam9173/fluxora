@@ -327,16 +327,10 @@ class CommonScaffoldState extends State<CommonScaffold> {
                       // the toolbar on purpose: the global `surfaceTint` question
                       // (native `Card`, dialogs) is still an open decision.
                       surfaceTintColor: Colors.transparent,
-                      flexibleSpace: FluxoraMaterial.of(context).enabled
-                          ? FluxoraMaterial.of(context).isObsidian
-                                ? const GlassCanvas(child: SizedBox.expand())
-                                : const GlassSurface(
-                                    radius: 0,
-                                    floating: true,
-                                    border: false,
-                                    child: SizedBox.expand(),
-                                  )
-                          : null,
+                      // The scaffold already paints one continuous glass canvas.
+                      elevation: FluxoraMaterial.of(context).enabled ? 0 : null,
+                      scrolledUnderElevation:
+                          FluxoraMaterial.of(context).enabled ? 0 : null,
                       backgroundColor: FluxoraMaterial.of(context).enabled
                           ? Colors.transparent
                           : null,
