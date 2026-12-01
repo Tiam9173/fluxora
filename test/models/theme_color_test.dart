@@ -333,14 +333,10 @@ void main() {
       }
     });
 
-    test('dark primary still tracks the seed', () {
+    test('dark brand primary uses the Fluxora palette', () {
       final scheme = schemeFor(Brightness.dark);
-      final seeded = ColorScheme.fromSeed(
-        seedColor: FluxoraColors.brandSeed,
-        brightness: Brightness.dark,
-        dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
-      );
-      expect(scheme.primary, seeded.primary);
+      expect(scheme.primary, FluxoraColors.dark.primary);
+      expect(scheme.onPrimary, FluxoraColors.dark.onPrimary);
     });
   });
 
