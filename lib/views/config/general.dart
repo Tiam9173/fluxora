@@ -4,6 +4,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/config/user_auth.dart';
+import 'package:fluxora/views/config/config_icon.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,7 +20,7 @@ class LogLevelItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.logLevel),
     );
     return ListItem<LogLevel>.options(
-      leading: const Icon(Icons.info_outline),
+      leading: const CoreConfigIcon(Icons.receipt_long_outlined),
       title: Text(appLocalizations.logLevel),
       subtitle: Text(logLevel.name),
       delegate: OptionsDelegate<LogLevel>(
@@ -62,7 +63,7 @@ class _UaItemState extends ConsumerState<UaItem> {
     }
 
     return ListItem(
-      leading: const Icon(Icons.computer_outlined),
+      leading: const CoreConfigIcon(Icons.badge_outlined),
       title: const Text('UA'),
       subtitle: Text(
         isCustom ? appLocalizations.custom : appLocalizations.defaultText,
@@ -215,7 +216,7 @@ class KeepAliveIntervalItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.keepAliveInterval),
     );
     return ListItem.input(
-      leading: const Icon(Icons.timer_outlined),
+      leading: const CoreConfigIcon(Icons.timer_outlined),
       title: Text(appLocalizations.keepAliveIntervalDesc),
       subtitle: Text('$keepAliveInterval ${appLocalizations.seconds}'),
       delegate: InputDelegate(
@@ -259,7 +260,7 @@ class TestUrlItem extends ConsumerWidget {
     );
 
     return ListItem(
-      leading: const Icon(Icons.timeline),
+      leading: const CoreConfigIcon(Icons.speed_rounded),
       title: Text(appLocalizations.testUrl),
       subtitle: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -463,7 +464,7 @@ class PortItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.mixedPort),
     );
     return ListItem(
-      leading: const Icon(Icons.adjust_outlined),
+      leading: const CoreConfigIcon(Icons.settings_input_component_outlined),
       title: Text(appLocalizations.port),
       subtitle: Text('$mixedPort'),
       onTap: () {
@@ -482,7 +483,7 @@ class PortFallbackItem extends ConsumerWidget {
       vpnSettingProvider.select((state) => state.portFallback),
     );
     return ListItem.switchItem(
-      leading: const Icon(Icons.swap_horiz_rounded),
+      leading: const CoreConfigIcon(Icons.swap_horiz_rounded),
       title: Text(appLocalizations.portFallback),
       subtitle: Text(appLocalizations.portFallbackDesc),
       delegate: SwitchDelegate(
@@ -506,7 +507,7 @@ class Ipv6Item extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.ipv6),
     );
     return ListItem.switchItem(
-      leading: const Icon(Icons.filter_6_rounded),
+      leading: const CoreConfigIcon(Icons.language_rounded),
       title: const Text('IPv6'),
       subtitle: Text(appLocalizations.ipv6Desc),
       delegate: SwitchDelegate(
@@ -538,7 +539,7 @@ class AllowLanItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.allowLan),
     );
     return ListItem.switchItem(
-      leading: const Icon(Icons.device_hub),
+      leading: const CoreConfigIcon(Icons.lan_outlined),
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -590,7 +591,7 @@ class UnifiedDelayItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      leading: const Icon(Icons.compress_outlined),
+      leading: const CoreConfigIcon(Icons.equalizer_rounded),
       title: Text(appLocalizations.unifiedDelay),
       subtitle: Text(appLocalizations.unifiedDelayDesc),
       delegate: SwitchDelegate(
@@ -617,7 +618,7 @@ class FindProcessItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      leading: const Icon(Icons.polymer_outlined),
+      leading: const CoreConfigIcon(Icons.manage_search_rounded),
       title: Text(appLocalizations.findProcessMode),
       subtitle: Text(appLocalizations.findProcessModeDesc),
       delegate: SwitchDelegate(
@@ -647,7 +648,7 @@ class TcpConcurrentItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.tcpConcurrent),
     );
     return ListItem.switchItem(
-      leading: const Icon(Icons.double_arrow_outlined),
+      leading: const CoreConfigIcon(Icons.call_split_rounded),
       title: Text(appLocalizations.tcpConcurrent),
       subtitle: Text(appLocalizations.tcpConcurrentDesc),
       delegate: SwitchDelegate(
@@ -673,7 +674,7 @@ class GeodataLoaderItem extends ConsumerWidget {
       ),
     );
     return ListItem.switchItem(
-      leading: const Icon(Icons.memory),
+      leading: const CoreConfigIcon(Icons.memory_rounded),
       title: Text(appLocalizations.geodataLoader),
       subtitle: Text(appLocalizations.geodataLoaderDesc),
       delegate: SwitchDelegate(
@@ -710,7 +711,7 @@ class TolerateRuleProviderItem extends ConsumerWidget {
     return Column(
       children: [
         ListItem.switchItem(
-          leading: const Icon(Icons.fact_check_outlined),
+          leading: const CoreConfigIcon(Icons.fact_check_outlined),
           title: Text(appLocalizations.tolerateRuleProviderErrors),
           subtitle: Text(appLocalizations.tolerateRuleProviderErrorsDesc),
           delegate: SwitchDelegate(
@@ -822,7 +823,7 @@ class ExternalControllerItem extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ListItem.switchItem(
-          leading: const Icon(Icons.api_outlined),
+          leading: const CoreConfigIcon(Icons.terminal_rounded),
           title: Text(appLocalizations.externalController),
           subtitle: Text(appLocalizations.externalControllerDesc),
           delegate: SwitchDelegate(
@@ -866,7 +867,7 @@ class ExternalControllerItem extends ConsumerWidget {
         // 控制器端口避让单独一个开关：和「混合端口避让」解耦，有人希望
         // 上网端口自动避让，但控制器保持固定便于调试。
         ListItem.switchItem(
-          leading: const Icon(Icons.settings_ethernet),
+          leading: const CoreConfigIcon(Icons.settings_ethernet_rounded),
           title: Text(appLocalizations.controllerPortFallback),
           subtitle: Text(appLocalizations.controllerPortFallbackDesc),
           delegate: SwitchDelegate(
@@ -898,7 +899,7 @@ class ExternalControllerItem extends ConsumerWidget {
             endIndent: 16,
           ),
           ListItem(
-            leading: const Icon(Icons.password_outlined),
+            leading: const CoreConfigIcon(Icons.key_rounded),
             title: Text(appLocalizations.controlSecret),
             subtitle: Text(
               secret.isEmpty ? appLocalizations.controlSecretDesc : secret,
@@ -1016,7 +1017,7 @@ class RestartCoreItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ListItem(
-      leading: const Icon(Icons.restart_alt_rounded),
+      leading: const CoreConfigIcon(Icons.restart_alt_rounded),
       title: Text(appLocalizations.restartCore),
       subtitle: Text(appLocalizations.restartCoreDesc),
       onTap: () async {
@@ -1492,7 +1493,7 @@ class _ForceLoopbackControllerItemState
   @override
   Widget build(BuildContext context) {
     return ListItem.switchItem(
-      leading: const Icon(Icons.settings_ethernet),
+      leading: const CoreConfigIcon(Icons.settings_ethernet_rounded),
       title: Text(appLocalizations.generalCardCoreTitle),
       subtitle: Text(appLocalizations.generalCardCoreDesc),
       delegate: SwitchDelegate(value: _enabled, onChanged: _set),

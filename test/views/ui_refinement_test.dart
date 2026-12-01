@@ -3976,26 +3976,63 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
-    testWidgets('connection configuration sections $brightness', (
-      tester,
-    ) async {
-      await show(
-        tester,
-        brightness: brightness,
-        page: PageLabel.tools,
-        reduce: true,
-      );
-      final config = find.text(appLocalizations.basicConfig).first;
-      await tester.ensureVisible(config);
-      await tester.tap(config);
-      await tester.pumpAndSettle();
-      expect(find.byType(ConfigView), findsOneWidget);
-      expect(find.text('连接基础'), findsOneWidget);
-      await capture(tester, 'config-${brightness.name}');
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 1));
-    });
+    for (final visualStyle in FluxoraVisualStyle.values) {
+      for (final width in [390.0, 1200.0]) {
+        testWidgets(
+          'connection configuration sections $brightness $visualStyle $width',
+          (tester) async {
+            await show(
+              tester,
+              brightness: brightness,
+              page: PageLabel.tools,
+              reduce: true,
+              size: Size(width, 844),
+              visualStyle: visualStyle,
+              surfaceStyle: visualStyle == FluxoraVisualStyle.obsidian
+                  ? FluxoraSurfaceStyle.liquid
+                  : FluxoraSurfaceStyle.hybrid,
+            );
+            final config = find.text(appLocalizations.basicConfig).first;
+            await tester.ensureVisible(config);
+            await tester.tap(config);
+            await tester.pumpAndSettle();
+            expect(find.byType(ConfigView), findsOneWidget);
+            expect(find.text('连接基础'), findsOneWidget);
+            final suffix =
+                '${visualStyle.name}-${brightness.name}-${width.toInt()}';
+            await capture(tester, 'config-$suffix');
+            await tester.scrollUntilVisible(
+              find.text(appLocalizations.experimental),
+              240,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(ConfigView),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
+            await capture(tester, 'config-advanced-$suffix');
+            await tester.scrollUntilVisible(
+              find.text(appLocalizations.general),
+              -280,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(ConfigView),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.tap(find.text(appLocalizations.general));
+            await tester.pumpAndSettle();
+            await capture(tester, 'config-general-$suffix');
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox());
+            await tester.pump(const Duration(seconds: 1));
+          },
+        );
+      }
+    }
   }
 
   for (final brightness in Brightness.values) {
