@@ -57,7 +57,7 @@ void main() {
     expect(fluxoraMaterialTheme(base, FluxoraSurfaceStyle.classic), same(base));
   });
 
-  test('dark glass edges remain subtle in both visual styles', () {
+  test('dark glass edges keep the brand tint and subtle opacity', () {
     final scheme = glassTestTheme(
       Brightness.dark,
       FluxoraSurfaceStyle.classic,
@@ -67,14 +67,9 @@ void main() {
       style: FluxoraSurfaceStyle.hybrid,
       glassIntensity: strength,
     ).border(scheme);
-    final obsidian = const FluxoraMaterial(
-      style: FluxoraSurfaceStyle.hybrid,
-      glassIntensity: strength,
-      visualStyle: FluxoraVisualStyle.obsidian,
-    ).border(scheme);
-
-    expect(fluxora.a, lessThan(obsidian.a));
-    expect(obsidian.a, lessThan(.09));
+    expect(fluxora.withValues(alpha: 1), scheme.primary.withValues(alpha: 1));
+    expect(fluxora.a, closeTo(.05925, 1e-12));
+    expect(fluxora.a, lessThan(.09));
   });
 
   test('Fluxora dark glass uses indigo light without a white rim', () {
@@ -82,10 +77,7 @@ void main() {
       Brightness.dark,
       FluxoraSurfaceStyle.classic,
     ).colorScheme;
-    const material = FluxoraMaterial(
-      style: FluxoraSurfaceStyle.hybrid,
-      visualStyle: FluxoraVisualStyle.fluxora,
-    );
+    const material = FluxoraMaterial(style: FluxoraSurfaceStyle.hybrid);
     final sheen = material.sheen(scheme);
     final topLight = sheen.colors.first;
     final selection = material.selectionFill(scheme);

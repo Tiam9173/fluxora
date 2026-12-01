@@ -174,11 +174,6 @@ class CommonCard extends StatelessWidget {
   Color? getBackgroundColor(BuildContext context, Set<WidgetState> states) {
     final colorScheme = context.colorScheme;
     final material = FluxoraMaterial.of(context);
-    if ((material.isObsidian || material.liquid) && material.blurEnabled) {
-      return isSelected
-          ? colorScheme.primary.withValues(alpha: .12)
-          : Colors.transparent;
-    }
     if (type == CommonCardType.filled) {
       if (isSelected) {
         return FluxoraMaterial.of(context).enabled
@@ -186,6 +181,11 @@ class CommonCard extends StatelessWidget {
             : colorScheme.secondaryContainer.opacity80;
       }
       return colorScheme.surfaceContainer;
+    }
+    if (material.liquid && material.blurEnabled) {
+      return isSelected
+          ? colorScheme.primary.withValues(alpha: .12)
+          : Colors.transparent;
     }
     if (isSelected) {
       return colorScheme.secondaryContainer;
@@ -225,11 +225,8 @@ class CommonCard extends StatelessWidget {
     }
 
     final isInteractive = onPressed != null || onLongPress != null;
-    // Liquid glass should be visible on the app's main cards, while dense filled
-    // rows (such as every proxy node) stay inexpensive. Selected filled cards
-    // still get the lens so the active choice has a clear material state.
-    final useLiquidLens =
-        material.liquid && (type != CommonCardType.filled || isSelected);
+    // Content cards scroll and update together. Their transparent surface and
+    // rim share the material; live backdrop lenses belong to floating controls.
     Widget card = OutlinedButton(
       onLongPress: onLongPress,
       clipBehavior: Clip.antiAlias,
@@ -255,15 +252,11 @@ class CommonCard extends StatelessWidget {
       onPressed: onPressed,
       child: childWidget,
     );
-    if (material.enabled &&
-        (type != CommonCardType.filled ||
-            material.isObsidian ||
-            material.liquid)) {
+    if (material.enabled && type != CommonCardType.filled) {
       card = GlassSurface(
         tint: tint,
         radius: actualRadius,
-        blur: useLiquidLens,
-        border: type == CommonCardType.filled && !isSelected,
+        border: false,
         child: card,
       );
     }

@@ -11,6 +11,93 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ThemeProps Migration Tests', () {
+    for (final style in ['obsidian', 'fluxora', 'future-style']) {
+      test('legacy visual style $style preserves every current preference', () {
+        const expected = ThemeProps(
+          primaryColor: 0xFFE91E63,
+          primaryColors: [0xFFE91E63, 0xFFAB391C],
+          themeMode: ThemeMode.light,
+          schemeVariant: DynamicSchemeVariant.expressive,
+          colorSource: ColorSource.custom,
+          pureBlack: true,
+          textScale: TextScale(enable: true, scale: 1.3),
+          useDarkIcon: true,
+          appIconStyle: 'sunset',
+          notificationIconStyle: 'outline',
+          surfaceStyle: FluxoraSurfaceStyle.liquid,
+          motionStyle: FluxoraMotionStyle.depth,
+          glassIntensity: .8,
+          glassClarity: .7,
+          motionIntensity: .6,
+          launchAnimation: false,
+          autoHideNavigationBar: true,
+          useHarmonyFont: true,
+          invertTrayIcon: true,
+        );
+        final legacy = jsonDecode(jsonEncode(expected)) as Map<String, dynamic>
+          ..['visualStyle'] = style;
+        final props = ThemeProps.safeFromJson(legacy);
+
+        expect(props, expected);
+        expect(ThemeProps.fromJson(legacy), expected);
+        expect(props.toJson(), isNot(contains('visualStyle')));
+        expect(ThemeProps.fromJson(jsonDecode(jsonEncode(props))), expected);
+        expect(legacy['visualStyle'], style);
+
+        final original = Config(
+          themeProps: expected,
+          appSetting: const AppSettingProps(locale: 'zh_CN'),
+          networkProps: const NetworkProps(systemProxy: true),
+          profiles: const [
+            Profile(
+              id: 'saved-profile',
+              label: 'Saved profile',
+              autoUpdateDuration: Duration(hours: 6),
+            ),
+          ],
+          currentProfileId: 'saved-profile',
+        );
+        final backup = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
+        (backup['themeProps'] as Map<String, dynamic>)['visualStyle'] = style;
+        final restored = Config.compatibleFromJson(backup);
+        expect(restored, original);
+        expect(
+          (jsonDecode(jsonEncode(restored)) as Map)['themeProps'],
+          isNot(contains('visualStyle')),
+        );
+      });
+    }
+
+    test(
+      'legacy obsidian brand settings render the current Fluxora palette',
+      () {
+        final theme = ThemeProps.safeFromJson({
+          'visualStyle': 'obsidian',
+          'colorSource': 'fluxora',
+          'themeMode': 'dark',
+          'surfaceStyle': 'liquid',
+          'glassClarity': .8,
+        });
+        final container = ProviderContainer(
+          overrides: [
+            themeSettingProvider.overrideWith(() => _MockThemeSetting(theme)),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        for (final brightness in Brightness.values) {
+          final scheme = container.read(genColorSchemeProvider(brightness));
+          final brand = FluxoraColorSet.of(brightness);
+          expect(scheme.primary, brand.primary);
+          expect(scheme.surface, brand.background);
+          expect(scheme.surfaceContainer, brand.surfaceContainer);
+        }
+        expect(theme.themeMode, ThemeMode.dark);
+        expect(theme.surfaceStyle, FluxoraSurfaceStyle.liquid);
+        expect(theme.glassClarity, .8);
+      },
+    );
+
     test('only the original example prefix is replaced', () {
       const examples = [
         0xFF7C75FF,

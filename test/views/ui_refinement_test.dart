@@ -220,6 +220,7 @@ void main() {
       version: '1.1.2-rc.2',
       buildNumber: '2026110701',
     );
+    globalState.accentColor = FluxoraColors.brandSeed;
     SharedPreferences.setMockInitialValues({});
     await preferences.sharedPreferencesCompleter.future;
     await appPath.getProfilePath('visual-fixture');
@@ -253,7 +254,7 @@ void main() {
     List<DashboardWidget>? dashboardWidgets,
     Map<String, String> dashboardWidgetLayouts = const {},
     List<Group> groups = const [],
-    FluxoraVisualStyle visualStyle = FluxoraVisualStyle.fluxora,
+    ThemeProps? themeProps,
     FluxoraSurfaceStyle surfaceStyle = FluxoraSurfaceStyle.hybrid,
     bool systemProxy = false,
   }) async {
@@ -277,11 +278,9 @@ void main() {
             dashboardWidgets ?? defaultAndroidDashboardWidgets,
         desktopDashboardWidgets: dashboardWidgets ?? defaultDashboardWidgets,
       ),
-      themeProps: ThemeProps(
-        useHarmonyFont: true,
-        visualStyle: visualStyle,
-        surfaceStyle: surfaceStyle,
-      ),
+      themeProps:
+          themeProps ??
+          ThemeProps(useHarmonyFont: true, surfaceStyle: surfaceStyle),
       profiles: empty
           ? []
           : const [
@@ -347,7 +346,6 @@ void main() {
                 glassIntensity: appearance.glassIntensity,
                 glassClarity: appearance.glassClarity,
                 motionIntensity: appearance.motionIntensity,
-                visualStyle: appearance.visualStyle,
               ),
               locale: const Locale('zh', 'CN'),
               localizationsDelegates: const [
@@ -1375,7 +1373,6 @@ void main() {
     final container = await show(
       tester,
       surfaceStyle: FluxoraSurfaceStyle.liquid,
-      visualStyle: FluxoraVisualStyle.obsidian,
       dashboardWidgets: [DashboardWidget.startButton],
     );
     final lens = find.byKey(const ValueKey('aurora-dock-lens'));
@@ -1703,7 +1700,6 @@ void main() {
     (tester) async {
       final container = await show(
         tester,
-        visualStyle: FluxoraVisualStyle.obsidian,
         dashboardWidgets: [DashboardWidget.startButton],
       );
       final lens = find.byKey(const ValueKey('aurora-dock-lens'));
@@ -1737,57 +1733,78 @@ void main() {
   for (final brightness in Brightness.values) {
     for (final size in [const Size(390, 844), const Size(1280, 850)]) {
       testWidgets(
-        'obsidian theme covers home, navigation and settings $brightness $size',
+        'legacy theme opens Fluxora settings without a theme picker $brightness $size',
         (tester) async {
+          final expected = ThemeProps(
+            useHarmonyFont: true,
+            themeMode: brightness == Brightness.dark
+                ? ThemeMode.dark
+                : ThemeMode.light,
+            colorSource: ColorSource.custom,
+            primaryColor: 0xFFAB391C,
+            primaryColors: const [0xFFAB391C],
+            surfaceStyle: FluxoraSurfaceStyle.liquid,
+            glassIntensity: .8,
+            glassClarity: .7,
+            motionIntensity: .6,
+          );
+          final legacy =
+              jsonDecode(jsonEncode(expected)) as Map<String, dynamic>
+                ..['visualStyle'] = 'obsidian';
           final container = await show(
             tester,
             brightness: brightness,
             size: size,
-            visualStyle: FluxoraVisualStyle.obsidian,
-            surfaceStyle: FluxoraSurfaceStyle.liquid,
+            themeProps: ThemeProps.safeFromJson(legacy),
             dashboardWidgets: [
               DashboardWidget.startButton,
               DashboardWidget.networkSpeed,
               DashboardWidget.trafficUsage,
             ],
           );
-          expect(
-            FluxoraMaterial.of(
-              tester.element(find.byType(HomePage)),
-            ).isObsidian,
-            isTrue,
-          );
           final suffix = size.width > 1000 ? '-desktop' : '';
-          await capture(tester, 'obsidian-home-${brightness.name}$suffix');
+          await capture(tester, 'migrated-home-${brightness.name}$suffix');
           container.read(currentPageLabelProvider.notifier).value =
               PageLabel.tools;
           await tester.pumpAndSettle();
-          await capture(tester, 'obsidian-settings-${brightness.name}$suffix');
           await tester.tap(find.text(appLocalizations.theme).first);
           await tester.pumpAndSettle();
-          expect(find.byKey(const ValueKey('visual-obsidian')), findsOneWidget);
-          await capture(tester, 'obsidian-theme-${brightness.name}$suffix');
-          await tester.tap(find.byKey(const ValueKey('visual-obsidian')));
+          expect(find.byType(ThemeView), findsOneWidget);
+          expect(find.byKey(const ValueKey('visual-obsidian')), findsNothing);
+          expect(find.byKey(const ValueKey('visual-fluxora')), findsNothing);
+          expect(find.text('曜石玻璃'), findsNothing);
+          expect(find.text('Obsidian glass'), findsNothing);
+          expect(container.read(themeSettingProvider), expected);
+          await capture(tester, 'migrated-theme-${brightness.name}$suffix');
+
+          final mode = find.byKey(const ValueKey('theme-mode-system'));
+          await tester.ensureVisible(mode);
+          await tester.tap(mode);
+          await tester.pumpAndSettle();
+          final reduced = find.byKey(const ValueKey('surface-style-reduced'));
+          await tester.ensureVisible(reduced);
+          await tester.tap(reduced);
+          await tester.pumpAndSettle();
+          final motion = find.byKey(const ValueKey('motion-off'));
+          await tester.ensureVisible(motion);
+          await tester.tap(motion);
+          await tester.pumpAndSettle();
+          final brand = find.widgetWithText(
+            ChoiceChip,
+            AppIdentity.displayName,
+          );
+          await tester.ensureVisible(brand);
+          await tester.tap(brand);
           await tester.pumpAndSettle();
           expect(
-            container.read(themeSettingProvider).themeMode,
-            ThemeMode.system,
-          );
-          await tester.tap(find.byKey(const ValueKey('visual-fluxora')));
-          await tester.pumpAndSettle();
-          expect(
-            container.read(themeSettingProvider).visualStyle,
-            FluxoraVisualStyle.fluxora,
-          );
-          await tester.tap(find.byKey(const ValueKey('visual-obsidian')));
-          await tester.pumpAndSettle();
-          expect(
-            container.read(themeSettingProvider).visualStyle,
-            FluxoraVisualStyle.obsidian,
-          );
-          expect(
-            container.read(themeSettingProvider).themeMode,
-            ThemeMode.dark,
+            container.read(themeSettingProvider),
+            expected.copyWith(
+              themeMode: ThemeMode.system,
+              surfaceStyle: FluxoraSurfaceStyle.reduced,
+              motionStyle: FluxoraMotionStyle.off,
+              colorSource: ColorSource.fluxora,
+              primaryColor: defaultPrimaryColor,
+            ),
           );
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
@@ -1799,7 +1816,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-      'obsidian reference surfaces across lists and menus $brightness',
+      'liquid reference surfaces across lists and menus $brightness',
       (tester) async {
         for (final page in [
           PageLabel.dashboard,
@@ -1811,7 +1828,6 @@ void main() {
             tester,
             brightness: brightness,
             page: page,
-            visualStyle: FluxoraVisualStyle.obsidian,
             surfaceStyle: FluxoraSurfaceStyle.liquid,
             groups: [
               Group(
@@ -1933,7 +1949,6 @@ void main() {
         tester,
         brightness: brightness,
         page: PageLabel.proxies,
-        visualStyle: FluxoraVisualStyle.obsidian,
         surfaceStyle: FluxoraSurfaceStyle.liquid,
         groups: [
           Group(
@@ -2013,7 +2028,6 @@ void main() {
           textScale: size.width < 400 ? 1.4 : 1,
           brightness: brightness,
           page: PageLabel.proxies,
-          visualStyle: FluxoraVisualStyle.obsidian,
           surfaceStyle: FluxoraSurfaceStyle.liquid,
           groups: [
             Group(
@@ -2043,10 +2057,7 @@ void main() {
         scene
             .read(themeSettingProvider.notifier)
             .updateState(
-              (s) => s.copyWith(
-                visualStyle: FluxoraVisualStyle.fluxora,
-                surfaceStyle: FluxoraSurfaceStyle.classic,
-              ),
+              (s) => s.copyWith(surfaceStyle: FluxoraSurfaceStyle.classic),
             );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
@@ -2066,7 +2077,6 @@ void main() {
     final container = await show(
       tester,
       page: PageLabel.proxies,
-      visualStyle: FluxoraVisualStyle.obsidian,
       surfaceStyle: FluxoraSurfaceStyle.liquid,
       groups: [
         Group(
@@ -3022,7 +3032,10 @@ void main() {
           ],
         );
         await tester.pumpAndSettle();
-        expect(find.byType(LiquidBackdrop), findsWidgets);
+        expect(
+          find.byType(LiquidBackdrop).evaluate().length,
+          lessThanOrEqualTo(1),
+        );
         expect(tester.takeException(), isNull);
         final suffix = '${size.width.toInt()}-${brightness.name}';
         await capture(tester, 'liquid-cards-home-$suffix');
@@ -3030,7 +3043,10 @@ void main() {
             PageLabel.profiles;
         await tester.pumpAndSettle();
         expect(find.text('日常网络'), findsWidgets);
-        expect(find.byType(LiquidBackdrop), findsWidgets);
+        expect(
+          find.byType(LiquidBackdrop).evaluate().length,
+          lessThanOrEqualTo(1),
+        );
         await capture(tester, 'liquid-cards-profiles-$suffix');
         await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
         await tester.pumpAndSettle();
@@ -3168,7 +3184,6 @@ void main() {
           tester,
           brightness: brightness,
           page: PageLabel.tools,
-          visualStyle: FluxoraVisualStyle.obsidian,
         );
         await tester.tap(find.text(appLocalizations.theme).first);
         await tester.pumpAndSettle();
@@ -3498,30 +3513,33 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    testWidgets('speed chart waits for its first real sample $brightness', (
-      tester,
-    ) async {
-      final container = await show(
-        tester,
-        brightness: brightness,
-        size: const Size(390, 844),
-        reduce: true,
-        dashboardWidgets: [DashboardWidget.networkSpeed],
-      );
-      expect(find.byType(LineChart), findsNothing);
-      expect(find.byType(FluxoraSpeedGauge), findsNWidgets(2));
+    testWidgets(
+      'idle speed chart stays flat until its first sample $brightness',
+      (tester) async {
+        final container = await show(
+          tester,
+          brightness: brightness,
+          size: const Size(390, 844),
+          reduce: true,
+          dashboardWidgets: [DashboardWidget.networkSpeed],
+        );
+        final idleChart = tester.widget<LineChart>(find.byType(LineChart));
+        expect(idleChart.points.every((point) => point.y == 0), true);
+        expect(idleChart.duration, Duration.zero);
+        expect(find.byType(FluxoraSpeedGauge), findsNWidgets(2));
 
-      container
-          .read(trafficsProvider.notifier)
-          .addTraffic(Traffic(down: 32768, up: 4096));
-      dashboardRefreshManager.tick1s.value++;
-      await tester.pump();
-      expect(find.byType(LineChart), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await capture(tester, 'theme-speed-sampled-${brightness.name}');
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 1));
-    });
+        container
+            .read(trafficsProvider.notifier)
+            .addTraffic(Traffic(down: 32768, up: 4096));
+        dashboardRefreshManager.tick1s.value++;
+        await tester.pump();
+        expect(find.byType(LineChart), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await capture(tester, 'theme-speed-sampled-${brightness.name}');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      },
+    );
 
     for (final size in [const Size(390, 844), const Size(1280, 900)]) {
       testWidgets('actual home and settings $brightness $size', (tester) async {
@@ -3976,10 +3994,13 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
-    for (final visualStyle in FluxoraVisualStyle.values) {
+    for (final surfaceStyle in [
+      FluxoraSurfaceStyle.hybrid,
+      FluxoraSurfaceStyle.liquid,
+    ]) {
       for (final width in [390.0, 1200.0]) {
         testWidgets(
-          'connection configuration sections $brightness $visualStyle $width',
+          'connection configuration sections $brightness $surfaceStyle $width',
           (tester) async {
             await show(
               tester,
@@ -3987,10 +4008,7 @@ void main() {
               page: PageLabel.tools,
               reduce: true,
               size: Size(width, 844),
-              visualStyle: visualStyle,
-              surfaceStyle: visualStyle == FluxoraVisualStyle.obsidian
-                  ? FluxoraSurfaceStyle.liquid
-                  : FluxoraSurfaceStyle.hybrid,
+              surfaceStyle: surfaceStyle,
             );
             final config = find.text(appLocalizations.basicConfig).first;
             await tester.ensureVisible(config);
@@ -3999,7 +4017,7 @@ void main() {
             expect(find.byType(ConfigView), findsOneWidget);
             expect(find.text('连接基础'), findsOneWidget);
             final suffix =
-                '${visualStyle.name}-${brightness.name}-${width.toInt()}';
+                '${surfaceStyle.name}-${brightness.name}-${width.toInt()}';
             await capture(tester, 'config-$suffix');
             await tester.scrollUntilVisible(
               find.text(appLocalizations.experimental),

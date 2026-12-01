@@ -144,8 +144,6 @@ class AdaptiveSheetScaffold extends StatelessWidget {
     final glassOverlay = material.liquid && type != SheetType.page;
     final backgroundColor = glassOverlay
         ? Colors.transparent
-        : material.isObsidian
-        ? context.colorScheme.surface
         : material.enabled
         ? material.fill(context.colorScheme, floating: true)
         : context.colorScheme.surface;

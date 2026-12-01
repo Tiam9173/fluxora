@@ -187,10 +187,7 @@ void main() {
     testWidgets('Fluxora dark glass selection carries the brand light', (
       tester,
     ) async {
-      const material = FluxoraMaterial(
-        style: FluxoraSurfaceStyle.hybrid,
-        visualStyle: FluxoraVisualStyle.fluxora,
-      );
+      const material = FluxoraMaterial(style: FluxoraSurfaceStyle.hybrid);
       await pumpNavBar(tester, material: material);
       final scheme = schemeOf(tester);
 

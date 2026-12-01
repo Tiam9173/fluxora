@@ -531,13 +531,6 @@ _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
   motionIntensity: (json['motionIntensity'] as num?)?.toDouble() ?? .5,
   launchAnimation: json['launchAnimation'] as bool? ?? true,
   autoHideNavigationBar: json['autoHideNavigationBar'] as bool? ?? false,
-  visualStyle:
-      $enumDecodeNullable(
-        _$FluxoraVisualStyleEnumMap,
-        json['visualStyle'],
-        unknownValue: FluxoraVisualStyle.fluxora,
-      ) ??
-      FluxoraVisualStyle.fluxora,
   useHarmonyFont: json['useHarmonyFont'] as bool? ?? false,
   invertTrayIcon: json['invertTrayIcon'] as bool? ?? false,
 );
@@ -561,7 +554,6 @@ Map<String, dynamic> _$ThemePropsToJson(_ThemeProps instance) =>
       'motionIntensity': instance.motionIntensity,
       'launchAnimation': instance.launchAnimation,
       'autoHideNavigationBar': instance.autoHideNavigationBar,
-      'visualStyle': _$FluxoraVisualStyleEnumMap[instance.visualStyle]!,
       'useHarmonyFont': instance.useHarmonyFont,
       'invertTrayIcon': instance.invertTrayIcon,
     };
@@ -602,11 +594,6 @@ const _$FluxoraMotionStyleEnumMap = {
   FluxoraMotionStyle.fluid: 'fluid',
   FluxoraMotionStyle.depth: 'depth',
   FluxoraMotionStyle.off: 'off',
-};
-
-const _$FluxoraVisualStyleEnumMap = {
-  FluxoraVisualStyle.fluxora: 'fluxora',
-  FluxoraVisualStyle.obsidian: 'obsidian',
 };
 
 _ScriptProps _$ScriptPropsFromJson(Map<String, dynamic> json) => _ScriptProps(

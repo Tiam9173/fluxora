@@ -56,12 +56,10 @@ ThemeData fluxoraMaterialTheme(
   double glassIntensity = .55,
   double glassClarity = .5,
   double motionIntensity = .5,
-  FluxoraVisualStyle visualStyle = FluxoraVisualStyle.fluxora,
 }) {
   if (style == FluxoraSurfaceStyle.classic &&
       motionStyle == FluxoraMotionStyle.system &&
-      motionIntensity == .5 &&
-      visualStyle == FluxoraVisualStyle.fluxora) {
+      motionIntensity == .5) {
     return base;
   }
   final material = FluxoraMaterial(
@@ -70,7 +68,6 @@ ThemeData fluxoraMaterialTheme(
     glassIntensity: glassIntensity,
     glassClarity: glassClarity,
     motionIntensity: motionIntensity,
-    visualStyle: visualStyle,
   );
   if (style == FluxoraSurfaceStyle.classic) {
     return base.copyWith(
@@ -130,38 +127,6 @@ ThemeData fluxoraMaterialTheme(
               ? null
               : material.onAction(scheme),
         ),
-        backgroundBuilder: material.isObsidian && material.blurEnabled
-            ? (context, states, child) {
-                if (states.contains(WidgetState.disabled)) {
-                  return child ?? const SizedBox.shrink();
-                }
-                return Builder(
-                  builder: (context) {
-                    final shape = context
-                        .findAncestorWidgetOfExactType<Material>()
-                        ?.shape;
-                    return DecoratedBox(
-                      decoration: ShapeDecoration(
-                        shape: shape is OutlinedBorder
-                            ? shape.copyWith(side: BorderSide.none)
-                            : shape ?? const StadiumBorder(),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0x2EFFFFFF),
-                            Colors.transparent,
-                            Color(0x14000000),
-                          ],
-                          stops: [0, .45, 1],
-                        ),
-                      ),
-                      child: child,
-                    );
-                  },
-                );
-              }
-            : null,
         side: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? null
@@ -225,13 +190,10 @@ ColorScheme fluxoraSchemeFromSeed({
   required Color seed,
   required DynamicSchemeVariant variant,
   bool followSeed = false,
-  FluxoraVisualStyle visualStyle = FluxoraVisualStyle.fluxora,
 }) {
   final fluxora = FluxoraColorSet.of(brightness);
   final seeded = ColorScheme.fromSeed(
-    seedColor: visualStyle == FluxoraVisualStyle.obsidian && !followSeed
-        ? const Color(0xFF526AE6)
-        : seed,
+    seedColor: seed,
     brightness: brightness,
     dynamicSchemeVariant: variant,
   );
@@ -243,16 +205,10 @@ ColorScheme fluxoraSchemeFromSeed({
   // roles in *both* modes — a red seed must not turn "failed" into something
   // that reads as the accent colour.
   if (followSeed) {
-    final scheme = seeded.copyWith(
-      error: fluxora.error,
-      onError: fluxora.onError,
-    );
-    return visualStyle == FluxoraVisualStyle.obsidian
-        ? _obsidianScheme(scheme)
-        : scheme;
+    return seeded.copyWith(error: fluxora.error, onError: fluxora.onError);
   }
 
-  final scheme = seeded.copyWith(
+  return seeded.copyWith(
     primary: seed == FluxoraColors.brandSeed ? fluxora.primary : null,
     onPrimary: seed == FluxoraColors.brandSeed ? fluxora.onPrimary : null,
     primaryContainer: seed == FluxoraColors.brandSeed
@@ -296,34 +252,6 @@ ColorScheme fluxoraSchemeFromSeed({
     // they stay seed-derived (tracked as 01-B2 follow-up).
     error: fluxora.error,
     onError: fluxora.onError,
-  );
-  return visualStyle == FluxoraVisualStyle.obsidian
-      ? _obsidianScheme(
-          seeded.copyWith(error: fluxora.error, onError: fluxora.onError),
-          cobalt: true,
-        )
-      : scheme;
-}
-
-ColorScheme _obsidianScheme(ColorScheme scheme, {bool cobalt = false}) {
-  final dark = scheme.brightness == Brightness.dark;
-  return scheme.copyWith(
-    primary: cobalt && !dark ? const Color(0xFF4357B4) : null,
-    onPrimary: cobalt && !dark ? const Color(0xFFF8FAFF) : null,
-    primaryContainer: cobalt ? Color(dark ? 0xFF3C50AE : 0xFFDCE3FF) : null,
-    onPrimaryContainer: cobalt ? Color(dark ? 0xFFF2F4FF : 0xFF192654) : null,
-    surface: Color(dark ? 0xFF0C0F1B : 0xFFE5EBF8),
-    surfaceDim: Color(dark ? 0xFF090B13 : 0xFFE4E6F0),
-    surfaceBright: Color(dark ? 0xFF30364B : 0xFFF5F7FF),
-    surfaceContainerLowest: Color(dark ? 0xFF141723 : 0xFFF3F6FF),
-    surfaceContainerLow: Color(dark ? 0xFF191D2B : 0xFFEEF2FD),
-    surfaceContainer: Color(dark ? 0xFF222738 : 0xFFDFE7F8),
-    surfaceContainerHigh: Color(dark ? 0xFF2D3449 : 0xFFD7E1F5),
-    surfaceContainerHighest: Color(dark ? 0xFF3A4259 : 0xFFCDD9F0),
-    onSurface: Color(dark ? 0xFFF2F3FA : 0xFF202F50),
-    onSurfaceVariant: Color(dark ? 0xFFD0D6E9 : 0xFF4B5B7A),
-    outline: Color(dark ? 0xFF777C92 : 0xFF717A92),
-    outlineVariant: Color(dark ? 0xFF3B3E50 : 0xFFC8CDDE),
   );
 }
 

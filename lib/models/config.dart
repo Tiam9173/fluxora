@@ -494,9 +494,6 @@ abstract class ThemeProps with _$ThemeProps {
     @Default(.5) double motionIntensity,
     @Default(true) bool launchAnimation,
     @Default(false) bool autoHideNavigationBar,
-    @JsonKey(unknownEnumValue: FluxoraVisualStyle.fluxora)
-    @Default(FluxoraVisualStyle.fluxora)
-    FluxoraVisualStyle visualStyle,
     @Default(false) bool useHarmonyFont,
     @Default(false) bool invertTrayIcon,
   }) = _ThemeProps;
