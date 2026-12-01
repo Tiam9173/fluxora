@@ -250,11 +250,17 @@ Future<AggregateMergeReport> mergeAggregateMembers(
           node['name'] as String: '[${member.alias}] ${node['name']}',
     };
     final groupMap = <String, String>{};
-    if (mergeGroups && memberGroups is List) {
+    final requiredGroups = aggregateDialerGroups(
+      member.config,
+    ).map((group) => group['name']).toSet();
+    if (memberGroups is List) {
       for (final group in memberGroups) {
         if (group is! Map || group['name'] is! String) continue;
         final original = group['name'] as String;
-        if (member.profile.groupSwitches[original] == false) continue;
+        if (!requiredGroups.contains(original) &&
+            (!mergeGroups || member.profile.groupSwitches[original] == false)) {
+          continue;
+        }
         final candidate = '[${member.alias}] $original';
         final unique = uniqueAggregateGroupName(candidate, usedGroupNames);
         if (unique != candidate) {
@@ -281,7 +287,19 @@ Future<AggregateMergeReport> mergeAggregateMembers(
           )
         : const <String, String>{};
 
-    if (mergeGroups && memberGroups is List) {
+    final mergedNodes = {
+      for (final node
+          in (rawConfig['proxies'] as List? ?? const []).whereType<Map>())
+        node['name']: node,
+    };
+    for (final node in (memberProxies as List? ?? const []).whereType<Map>()) {
+      final dialer = node['dialer-proxy'];
+      final mappedDialer = nodeMap[dialer] ?? groupMap[dialer];
+      if (mappedDialer != null) {
+        mergedNodes[nodeMap[node['name']]]?['dialer-proxy'] = mappedDialer;
+      }
+    }
+    if (memberGroups is List) {
       for (final group in memberGroups) {
         if (group is! Map || group['name'] is! String) continue;
         final mappedName = groupMap[group['name'] as String];
