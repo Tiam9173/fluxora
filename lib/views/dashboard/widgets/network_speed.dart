@@ -71,7 +71,8 @@ class NetworkSpeed extends ConsumerWidget {
                     context,
                   ).scale(dense ? 16 : 20);
                   final ratesHeight = rateHeight * (horizontal ? 1 : 2);
-                  final showChart = box.maxHeight >= ratesHeight + 32;
+                  final showChart =
+                      traffics.isNotEmpty && box.maxHeight >= ratesHeight + 32;
                   Widget rate(FluxoraSpeedGaugeMode mode) => FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
