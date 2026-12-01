@@ -647,6 +647,7 @@ extension ScriptPropsExt on ScriptProps {
   }
 }
 
+// `full` remains readable for existing backups and maps to custom merging.
 enum AggregateMode { nodePool, full, custom }
 
 enum AggregateScriptTiming { before, after }
@@ -818,16 +819,18 @@ extension ConfigExt on Config {
     };
     final claimedIds = <String>{};
     for (final aggregate in nextAggregates) {
+      final mode = aggregate.mode ?? aggregateMode;
       final independent = aggregate.copyWith(
-        mode: aggregate.mode ?? aggregateMode,
-        scriptTiming: aggregate.scriptTiming ?? aggregateScriptTiming,
-        mergeNodes: aggregate.mergeNodes ?? aggregateMergeNodes,
+        mode: mode == AggregateMode.full ? AggregateMode.custom : mode,
+        scriptTiming: AggregateScriptTiming.after,
+        mergeNodes: mode == AggregateMode.full
+            ? false
+            : aggregate.mergeNodes ?? aggregateMergeNodes,
         mergeGroups: aggregate.mergeGroups ?? aggregateMergeGroups,
         mergeRules: aggregate.mergeRules ?? aggregateMergeRules,
         mergeRuleProviders:
             aggregate.mergeRuleProviders ?? aggregateMergeRuleProviders,
-        mergeMemberScripts:
-            aggregate.mergeMemberScripts ?? aggregateMergeMemberScripts,
+        mergeMemberScripts: false,
         applyNodeOverrides:
             aggregate.applyNodeOverrides ?? aggregateApplyNodeOverrides,
         overrideData: aggregate.overrideData ?? aggregateOverrideData,
@@ -880,6 +883,14 @@ extension ConfigExt on Config {
             ? updated.where((a) => a.id == oldAggregate).firstOrNull
             : null);
     return copyWith(
+      aggregateMode: aggregateMode == AggregateMode.full
+          ? AggregateMode.custom
+          : aggregateMode,
+      aggregateScriptTiming: AggregateScriptTiming.after,
+      aggregateMergeNodes: aggregateMode == AggregateMode.full
+          ? false
+          : aggregateMergeNodes,
+      aggregateMergeMemberScripts: false,
       profiles: nextProfiles
           .map((p) => p.copyWith(joinAggregate: false))
           .toList(),
@@ -904,14 +915,18 @@ extension ConfigExt on Config {
     return null;
   }
 
-  AggregateMode get effectiveAggregateMode =>
-      currentAggregate?.mode ?? aggregateMode;
+  AggregateMode get effectiveAggregateMode {
+    final mode = currentAggregate?.mode ?? aggregateMode;
+    return mode == AggregateMode.full ? AggregateMode.custom : mode;
+  }
 
   AggregateScriptTiming get effectiveScriptTiming =>
-      currentAggregate?.scriptTiming ?? aggregateScriptTiming;
+      AggregateScriptTiming.after;
 
   bool get effectiveMergeNodes =>
-      currentAggregate?.mergeNodes ?? aggregateMergeNodes;
+      (currentAggregate?.mode ?? aggregateMode) == AggregateMode.full
+      ? false
+      : currentAggregate?.mergeNodes ?? aggregateMergeNodes;
 
   bool get effectiveMergeGroups =>
       currentAggregate?.mergeGroups ?? aggregateMergeGroups;
@@ -921,9 +936,6 @@ extension ConfigExt on Config {
 
   bool get effectiveMergeRuleProviders =>
       currentAggregate?.mergeRuleProviders ?? aggregateMergeRuleProviders;
-
-  bool get effectiveMergeMemberScripts =>
-      currentAggregate?.mergeMemberScripts ?? aggregateMergeMemberScripts;
 
   bool get effectiveApplyNodeOverrides =>
       currentAggregate?.applyNodeOverrides ?? aggregateApplyNodeOverrides;

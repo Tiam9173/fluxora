@@ -1364,7 +1364,7 @@
   "aggregateDesc": "Объединяет узлы нескольких подписок в одну агрегированную группу",
   "aggregateBaseProfile": "Базовая подписка",
   "aggregateNodePool": "Пул узлов",
-  "aggregateNodePoolDesc": "Объединяет только узлы, сохраняя текущие правила и группы",
+  "aggregateNodePoolDesc": "Добавляет узлы участников в группы базовой подписки, сохраняя её правила",
   "aggregateMode": "Режим объединения",
   "aggregateFullMerge": "Полное объединение",
   "aggregateFullMergeDesc": "Объединяет узлы, группы, правила и скрипты; конфликты получают префикс участника",
@@ -1378,7 +1378,7 @@
   "aggregateApplyNodeOverrides": "Применять локальные правки узлов",
   "aggregateMemberScript": "Скрипт участника",
   "aggregateFollowGlobalScript": "Следовать глобальному скрипту",
-  "aggregateNodesOffHint": "Если выключено, используется стиль полного объединения: группы «узлы» и «авто-выбор»",
+  "aggregateNodesOffHint": "Если выключено, выбор узла и автоматический выбор отображаются отдельными группами",
   "aggregateOverride": "Переопределение агрегата",
   "aggregateOverrideHint": "Применяется после объединения и скрипта",
   "aggregateConflicts": "Конфликты объединения",
@@ -1434,5 +1434,10 @@
   "aggregateSourceMissing": "Исходная подписка отсутствует",
   "aggregateSourceInUse": "Перед удалением исключите подписку из этих объединений или замените базовую подписку: {names}",
   "ipRiskPublicReportNote": "Общедоступные признаки риска получены. Оценки чистоты и сценариев не предоставлены.",
-  "ipInfoFieldsTitle": "Отображаемые сведения"
+  "ipInfoFieldsTitle": "Отображаемые сведения",
+  "downloadAndInstall": "Скачать и установить",
+  "preparingInstall": "Подготовка установщика",
+  "updateDownloadFailed": "Не удалось скачать обновление",
+  "installPermissionRequired": "Разрешите Fluxora устанавливать приложения в системных настройках и повторите попытку",
+  "quickSwitch": "Быстрое переключение"
 }

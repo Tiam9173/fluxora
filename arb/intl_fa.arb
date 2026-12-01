@@ -1364,7 +1364,7 @@
   "aggregateDesc": "گره‌های چند اشتراک را در یک گروه تجمیعی ادغام می‌کند",
   "aggregateBaseProfile": "اشتراک پایه",
   "aggregateNodePool": "استخر گره",
-  "aggregateNodePoolDesc": "فقط گره‌ها ادغام می‌شوند و قواعد و گروه‌های فعلی حفظ می‌شوند",
+  "aggregateNodePoolDesc": "گره‌های اعضا به گروه‌های اشتراک پایه اضافه می‌شوند و قواعد آن حفظ می‌شوند",
   "aggregateMode": "حالت ادغام",
   "aggregateFullMerge": "ادغام کامل",
   "aggregateFullMergeDesc": "گره‌ها، گروه‌ها، قواعد و اسکریپت‌ها ادغام می‌شوند و تعارض‌ها پیشوند عضو می‌گیرند",
@@ -1378,7 +1378,7 @@
   "aggregateApplyNodeOverrides": "اعمال ویرایش‌های محلی گره",
   "aggregateMemberScript": "اسکریپت عضو",
   "aggregateFollowGlobalScript": "پیروی از اسکریپت سراسری",
-  "aggregateNodesOffHint": "در حالت خاموش از سبک دوگروهی ادغام کامل استفاده می‌شود: گره‌های تجمیعی + انتخاب خودکار",
+  "aggregateNodesOffHint": "در حالت خاموش، انتخاب گره و انتخاب خودکار در گروه‌های جداگانه نمایش داده می‌شوند",
   "aggregateOverride": "بازنویسی تجمیعی",
   "aggregateOverrideHint": "پس از ادغام و اسکریپت اعمال می‌شود",
   "aggregateConflicts": "تعارض‌های ادغام",
@@ -1434,5 +1434,10 @@
   "aggregateSourceMissing": "اشتراک منبع موجود نیست",
   "aggregateSourceInUse": "پیش از حذف، این اشتراک را از تجمیع‌های زیر خارج کنید یا اشتراک پایه را تغییر دهید: {names}",
   "ipRiskPublicReportNote": "شاخص‌های عمومی خطر دریافت شد. امتیاز پاکی و کاربردها ارائه نشده است.",
-  "ipInfoFieldsTitle": "اطلاعات نمایشی"
+  "ipInfoFieldsTitle": "اطلاعات نمایشی",
+  "downloadAndInstall": "دانلود و نصب",
+  "preparingInstall": "در حال آماده‌سازی نصب‌کننده",
+  "updateDownloadFailed": "بارگیری به‌روزرسانی ناموفق بود",
+  "installPermissionRequired": "در تنظیمات سیستم، اجازه نصب برنامه را به Fluxora بدهید و دوباره تلاش کنید",
+  "quickSwitch": "تعویض سریع"
 }

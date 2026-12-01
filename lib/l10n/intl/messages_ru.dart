@@ -338,10 +338,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "aggregateNodePool": MessageLookupByLibrary.simpleMessage("Пул узлов"),
     "aggregateNodePoolDesc": MessageLookupByLibrary.simpleMessage(
-      "Объединяет только узлы, сохраняя текущие правила и группы",
+      "Добавляет узлы участников в группы базовой подписки, сохраняя её правила",
     ),
     "aggregateNodesOffHint": MessageLookupByLibrary.simpleMessage(
-      "Если выключено, используется стиль полного объединения: группы «узлы» и «авто-выбор»",
+      "Если выключено, выбор узла и автоматический выбор отображаются отдельными группами",
     ),
     "aggregateNotCurrent": MessageLookupByLibrary.simpleMessage("Участник"),
     "aggregateOverride": MessageLookupByLibrary.simpleMessage(
@@ -1033,15 +1033,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "downloadAndInstall": MessageLookupByLibrary.simpleMessage(
       "Скачать и установить",
     ),
-    "preparingInstall": MessageLookupByLibrary.simpleMessage(
-      "Подготовка установщика",
-    ),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
-      "Не удалось скачать обновление",
-    ),
-    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
-      "Разрешите Fluxora устанавливать приложения в системных настройках и повторите попытку",
-    ),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("Поддержка Doze"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "Синхронизация с режимом сна Android",
@@ -1363,6 +1354,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "inputProxyTextHint": MessageLookupByLibrary.simpleMessage(
       "Вставьте данные резидентного IP, например:\n198.51.100.1:8000:username:password\nили socks5://user:pass@198.51.100.1:8000\nПоддерживается вставка нескольких строк сразу",
+    ),
+    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
+      "Разрешите Fluxora устанавливать приложения в системных настройках и повторите попытку",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("Время установки"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("Умный выбор"),
@@ -1946,6 +1940,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage(
       "Приоритет HTTP/3 для DoH",
     ),
+    "preparingInstall": MessageLookupByLibrary.simpleMessage(
+      "Подготовка установщика",
+    ),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("Нажмите клавиши"),
     "preventDnsLeak": MessageLookupByLibrary.simpleMessage(
       "Защита от утечки DNS",
@@ -2062,6 +2059,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickResponseDesc": MessageLookupByLibrary.simpleMessage(
       "Активно отключать соединения при изменении сети",
     ),
+    "quickSwitch": MessageLookupByLibrary.simpleMessage("Быстрое переключение"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("Радуга"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("Текущая скорость"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage(
@@ -2515,7 +2513,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Действие при нажатии на значок",
     ),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("Улучшение трея"),
-    "quickSwitch": MessageLookupByLibrary.simpleMessage("Быстрое переключение"),
     "trayEnhancementDesc": MessageLookupByLibrary.simpleMessage(
       "Управление группами прокси в меню системного трея",
     ),
@@ -2691,6 +2688,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpin": MessageLookupByLibrary.simpleMessage("Открепить"),
     "upLabel": MessageLookupByLibrary.simpleMessage("Вверх"),
     "update": MessageLookupByLibrary.simpleMessage("Обновить"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось скачать обновление",
+    ),
     "updateTime": MessageLookupByLibrary.simpleMessage("Время обновления"),
     "upload": MessageLookupByLibrary.simpleMessage("Отправка"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),

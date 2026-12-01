@@ -164,6 +164,18 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
   reStart() => refreshIpc();
 
   @override
+  Future<Result> getConfig(String path, {String? ageSecretKey}) async {
+    try {
+      return await super.getConfig(path, ageSecretKey: ageSecretKey);
+    } on TimeoutException {
+      // A SendPort to an old service isolate drops messages without throwing.
+      // Rebind only this read-only request; parsing failures are not retried.
+      await refreshIpc();
+      return super.getConfig(path, ageSecretKey: ageSecretKey);
+    }
+  }
+
+  @override
   Future<bool> shutdown() async {
     await super.shutdown();
     destroy();
@@ -373,9 +385,28 @@ class ClashLibHandler {
 
   Future<String> quickStart(
     InitParams initParams,
-    SetupParams setupParams,
+    Future<SetupParams> Function() prepareConfig,
     CoreState state,
-  ) {
+  ) async {
+    final initialized =
+        jsonDecode(
+              await invokeAction(
+                jsonEncode(
+                  Action(
+                    id: 'quick-start-init',
+                    method: ActionMethod.initClash,
+                    data: jsonEncode(initParams),
+                  ),
+                ),
+                timeout: const Duration(seconds: 5),
+              ),
+            )
+            as Map;
+    if (initialized['code'] != 0 || initialized['data'] != true) {
+      throw StateError('Could not initialize the core configuration directory');
+    }
+    // Provider expansion needs the same home directory as the foreground core.
+    final setupParams = await prepareConfig();
     final completer = Completer<String>();
     final receiver = ReceivePort();
     receiver.listen((message) {

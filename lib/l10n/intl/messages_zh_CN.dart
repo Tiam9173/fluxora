@@ -264,10 +264,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateNoMembers": MessageLookupByLibrary.simpleMessage("还没有订阅参与聚合"),
     "aggregateNodePool": MessageLookupByLibrary.simpleMessage("节点池"),
     "aggregateNodePoolDesc": MessageLookupByLibrary.simpleMessage(
-      "只合并节点，保留当前规则和策略组",
+      "将成员节点加入基础订阅的策略组，沿用基础规则",
     ),
     "aggregateNodesOffHint": MessageLookupByLibrary.simpleMessage(
-      "关闭后使用完整合并的双组样式：聚合节点 + 聚合自动选择",
+      "关闭后分别显示节点选择组和自动选择组",
     ),
     "aggregateNotCurrent": MessageLookupByLibrary.simpleMessage("成员"),
     "aggregateOverride": MessageLookupByLibrary.simpleMessage("聚合覆写"),
@@ -729,11 +729,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "downLabel": MessageLookupByLibrary.simpleMessage("下行"),
     "download": MessageLookupByLibrary.simpleMessage("下载"),
     "downloadAndInstall": MessageLookupByLibrary.simpleMessage("下载并安装"),
-    "preparingInstall": MessageLookupByLibrary.simpleMessage("正在准备安装包"),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("更新包下载失败"),
-    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
-      "请在系统设置中允许 Fluxora 安装应用，然后重试",
-    ),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("休眠支持"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "开启后同步系统 Doze 休眠模式",
@@ -953,6 +948,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage("请输入正确的快捷键"),
     "inputProxyTextHint": MessageLookupByLibrary.simpleMessage(
       "粘贴住宅IP信息，例如：\n198.51.100.1:8000:username:password\n或 socks5://user:pass@198.51.100.1:8000\n支持多行批量粘贴",
+    ),
+    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
+      "请在系统设置中允许 Fluxora 安装应用，然后重试",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("安装时间"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("智能选择"),
@@ -1351,6 +1349,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "preProxySectionTitle": MessageLookupByLibrary.simpleMessage("1. 前置代理"),
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("优先使用 DoH 的 HTTP/3"),
+    "preparingInstall": MessageLookupByLibrary.simpleMessage("正在准备安装包"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("请按下按键"),
     "preventDnsLeak": MessageLookupByLibrary.simpleMessage("防止 DNS 泄露"),
     "preventDnsLeakDesc": MessageLookupByLibrary.simpleMessage(
@@ -1429,6 +1428,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "quickResponse": MessageLookupByLibrary.simpleMessage("快速响应"),
     "quickResponseDesc": MessageLookupByLibrary.simpleMessage("网络发生变化时主动断开连接"),
+    "quickSwitch": MessageLookupByLibrary.simpleMessage("快速切换"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("彩虹"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("实时速度"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage("REALITY 公钥"),
@@ -1660,6 +1660,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionWebsiteUrl": MessageLookupByLibrary.simpleMessage("快捷链接"),
     "success": MessageLookupByLibrary.simpleMessage("Success"),
+    "switchCard": MessageLookupByLibrary.simpleMessage("切换卡片"),
     "switchLabel": MessageLookupByLibrary.simpleMessage("开关"),
     "switchProfileFailed": MessageLookupByLibrary.simpleMessage("切换订阅失败"),
     "switchProxy": MessageLookupByLibrary.simpleMessage("切换"),
@@ -1734,8 +1735,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "trafficUsage": MessageLookupByLibrary.simpleMessage("流量统计"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage("托盘点击行为"),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("托盘增强"),
-    "quickSwitch": MessageLookupByLibrary.simpleMessage("快速切换"),
-    "switchCard": MessageLookupByLibrary.simpleMessage("切换卡片"),
     "trayEnhancementDesc": MessageLookupByLibrary.simpleMessage(
       "在系统托盘区菜单中控制代理组",
     ),
@@ -1845,6 +1844,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpin": MessageLookupByLibrary.simpleMessage("取消置顶"),
     "upLabel": MessageLookupByLibrary.simpleMessage("上行"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("更新包下载失败"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新时间"),
     "upload": MessageLookupByLibrary.simpleMessage("上传"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),

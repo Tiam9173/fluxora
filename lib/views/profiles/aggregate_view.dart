@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/node_details.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 
 /// Edits a derived configuration without switching the active subscription.
@@ -59,8 +62,19 @@ class _AggregateViewState extends State<AggregateView> {
     }
     final next = <String, _AggregateMemberStats>{};
     for (final profile in profiles) {
+      if (!mounted) return;
       try {
-        final config = await globalState.getProfileConfig(profile.id);
+        // Statistics describe saved subscriptions, even while the service is
+        // stopped or reconnecting. Do not wake the core just to count rows.
+        final content = await File(
+          await appPath.getProfilePath(profile.id),
+        ).readAsString();
+        final config =
+            content.trimLeft().startsWith('age-encryption.org/') ||
+                content.contains('-----BEGIN AGE ENCRYPTED FILE-----')
+            ? await globalState.getProfileConfig(profile.id)
+            : await compute(decodeNodeConfig, utils.patchYamlConfig(content));
+        if (config.isEmpty) throw const FormatException('Empty subscription');
         final proxies = config['proxies'];
         final groups = config['proxy-groups'];
         final rules = config['rules'] ?? config['rule'];
@@ -75,7 +89,11 @@ class _AggregateViewState extends State<AggregateView> {
           groups: 0,
           rules: 0,
           failed: true,
-          error: e.toString(),
+          error: e is FileSystemException
+              ? appLocalizations.aggregateSourceMissing
+              : e is FormatException
+              ? appLocalizations.profileParseErrorDesc
+              : e.toString(),
         );
       }
     }
@@ -207,8 +225,7 @@ class _AggregateViewState extends State<AggregateView> {
                       id: utils.uuidV4,
                       name: name,
                       baseProfileId: _baseProfileId,
-                      mode: current.aggregateMode,
-                      scriptTiming: current.aggregateScriptTiming,
+                      mode: current.effectiveAggregateMode,
                     );
                 await globalState.appController.saveAggregate(updated);
                 if (mounted) setState(() => _editingId = updated.id);
@@ -280,12 +297,10 @@ class _AggregateViewState extends State<AggregateView> {
 
   Config _withAggregateSettings({
     AggregateMode? mode,
-    AggregateScriptTiming? timing,
     bool? nodes,
     bool? groups,
     bool? rules,
     bool? ruleProviders,
-    bool? memberScripts,
     bool? nodeOverrides,
     OverrideData? overrideData,
   }) {
@@ -294,14 +309,11 @@ class _AggregateViewState extends State<AggregateView> {
     if (active == null) {
       return current.copyWith(
         aggregateMode: mode ?? current.aggregateMode,
-        aggregateScriptTiming: timing ?? current.aggregateScriptTiming,
         aggregateMergeNodes: nodes ?? current.aggregateMergeNodes,
         aggregateMergeGroups: groups ?? current.aggregateMergeGroups,
         aggregateMergeRules: rules ?? current.aggregateMergeRules,
         aggregateMergeRuleProviders:
             ruleProviders ?? current.aggregateMergeRuleProviders,
-        aggregateMergeMemberScripts:
-            memberScripts ?? current.aggregateMergeMemberScripts,
         aggregateApplyNodeOverrides:
             nodeOverrides ?? current.aggregateApplyNodeOverrides,
         aggregateOverrideData: overrideData ?? current.aggregateOverrideData,
@@ -309,12 +321,10 @@ class _AggregateViewState extends State<AggregateView> {
     }
     final updated = active.copyWith(
       mode: mode ?? active.mode,
-      scriptTiming: timing ?? active.scriptTiming,
       mergeNodes: nodes ?? active.mergeNodes,
       mergeGroups: groups ?? active.mergeGroups,
       mergeRules: rules ?? active.mergeRules,
       mergeRuleProviders: ruleProviders ?? active.mergeRuleProviders,
-      mergeMemberScripts: memberScripts ?? active.mergeMemberScripts,
       applyNodeOverrides: nodeOverrides ?? active.applyNodeOverrides,
       overrideData: overrideData ?? active.overrideData,
     );
@@ -334,21 +344,11 @@ class _AggregateViewState extends State<AggregateView> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _setScriptTiming(AggregateScriptTiming timing) async {
-    if (_settings.effectiveScriptTiming == timing) return;
-    final next = _withAggregateSettings(timing: timing);
-    globalState.config = next;
-    await preferences.saveConfig(next);
-    _applyIfActive();
-    if (mounted) setState(() {});
-  }
-
   Future<void> _setCustomOption({
     bool? nodes,
     bool? groups,
     bool? rules,
     bool? ruleProviders,
-    bool? memberScripts,
     bool? nodeOverrides,
   }) async {
     final next = _withAggregateSettings(
@@ -356,7 +356,6 @@ class _AggregateViewState extends State<AggregateView> {
       groups: groups,
       rules: rules,
       ruleProviders: ruleProviders,
-      memberScripts: memberScripts,
       nodeOverrides: nodeOverrides,
     );
     globalState.config = next;
@@ -639,42 +638,6 @@ class _AggregateViewState extends State<AggregateView> {
                   hintText: profile.label ?? profile.id,
                 ),
               ),
-              if (globalState.config.scriptProps.scripts.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue:
-                      globalState.config.scriptProps.scripts.any(
-                        (script) => script.id == profile.scriptId,
-                      )
-                      ? profile.scriptId!
-                      : '',
-                  decoration: InputDecoration(
-                    isDense: true,
-                    border: const OutlineInputBorder(),
-                    labelText: appLocalizations.aggregateMemberScript,
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: '',
-                      child: Text(appLocalizations.aggregateFollowGlobalScript),
-                    ),
-                    for (final script in globalState.config.scriptProps.scripts)
-                      DropdownMenuItem(
-                        value: script.id,
-                        child: Text(
-                          script.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: (value) => _replaceProfile(
-                    profile.copyWith(
-                      scriptId: value == null || value.isEmpty ? null : value,
-                    ),
-                  ),
-                ),
-              ],
             ],
           ],
         ),
@@ -763,6 +726,19 @@ class _AggregateViewState extends State<AggregateView> {
         style: context.textTheme.bodyMedium?.toLight,
       );
     }
+    if (_settings.effectiveAggregateMode == AggregateMode.nodePool) {
+      return Column(
+        children: [
+          for (final entry in aliases.entries)
+            _previewRow(
+              context,
+              icon: Icons.add_link_rounded,
+              title: entry.value,
+              source: appLocalizations.aggregateBaseProfile,
+            ),
+        ],
+      );
+    }
     final rows = <Widget>[];
     for (final entry in aliases.entries) {
       rows.add(
@@ -828,7 +804,8 @@ class _AggregateViewState extends State<AggregateView> {
   }
 
   String _scriptCoverageText(String currentProfileId) {
-    final currentProfile = _profileById(currentProfileId);
+    final currentProfile =
+        _settings.currentProfile ?? _profileById(currentProfileId);
     final scriptEnabled =
         globalState.config.scriptProps.currentScript != null &&
         (currentProfile?.useScriptOverride ?? false);
@@ -837,13 +814,6 @@ class _AggregateViewState extends State<AggregateView> {
     for (final profile in profiles) {
       if (profile.id != currentProfileId && !_isMember(profile)) continue;
       nodes += _stats[profile.id]?.nodes ?? 0;
-    }
-    final afterMerge =
-        (_settings.effectiveAggregateMode == AggregateMode.full ||
-            _settings.effectiveAggregateMode == AggregateMode.custom) &&
-        _settings.effectiveScriptTiming == AggregateScriptTiming.after;
-    if (!afterMerge) {
-      nodes = _stats[currentProfileId]?.nodes ?? 0;
     }
     return appLocalizations.aggregateScriptSees(nodes);
   }
@@ -1302,13 +1272,6 @@ class _AggregateViewState extends State<AggregateView> {
         ),
         _modeCard(
           context,
-          mode: AggregateMode.full,
-          icon: Icons.merge_type,
-          title: appLocalizations.aggregateFullMerge,
-          description: appLocalizations.aggregateFullMergeDesc,
-        ),
-        _modeCard(
-          context,
           mode: AggregateMode.custom,
           icon: Icons.tune,
           title: appLocalizations.aggregateCustom,
@@ -1349,54 +1312,9 @@ class _AggregateViewState extends State<AggregateView> {
           ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: Text(appLocalizations.aggregateMergeMemberScripts),
-            value: _settings.effectiveMergeMemberScripts,
-            onChanged: (value) => _setCustomOption(memberScripts: value),
-          ),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
             title: Text(appLocalizations.aggregateApplyNodeOverrides),
             value: _settings.effectiveApplyNodeOverrides,
             onChanged: (value) => _setCustomOption(nodeOverrides: value),
-          ),
-        ],
-        if (_settings.effectiveAggregateMode == AggregateMode.full ||
-            _settings.effectiveAggregateMode == AggregateMode.custom) ...[
-          _sectionTitle(context, appLocalizations.aggregateScriptTiming),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                label: Text(appLocalizations.aggregateScriptBefore),
-                selected:
-                    _settings.effectiveScriptTiming ==
-                    AggregateScriptTiming.before,
-                onSelected: (_) =>
-                    _setScriptTiming(AggregateScriptTiming.before),
-              ),
-              ChoiceChip(
-                label: Text(appLocalizations.aggregateScriptAfter),
-                selected:
-                    _settings.effectiveScriptTiming ==
-                    AggregateScriptTiming.after,
-                onSelected: (_) =>
-                    _setScriptTiming(AggregateScriptTiming.after),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _settings.effectiveScriptTiming == AggregateScriptTiming.after
-                ? appLocalizations.aggregateScriptAfterDesc
-                : appLocalizations.aggregateMemberScriptNote,
-            style: context.textTheme.labelSmall?.toLight,
-          ),
-        ] else ...[
-          const SizedBox(height: 4),
-          Text(
-            appLocalizations.aggregateMemberScriptNote,
-            style: context.textTheme.labelSmall?.toLight,
           ),
         ],
         const SizedBox(height: 12),

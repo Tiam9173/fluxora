@@ -1812,7 +1812,7 @@
   "aggregateDesc": "Merge nodes from multiple subscriptions into one aggregate group",
   "aggregateBaseProfile": "Base subscription",
   "aggregateNodePool": "Node pool",
-  "aggregateNodePoolDesc": "Merge nodes only; keep the current rules and groups",
+  "aggregateNodePoolDesc": "Add member nodes to the base subscription's groups and keep its rules",
   "aggregateMode": "Merge mode",
   "aggregateFullMerge": "Full merge",
   "aggregateFullMergeDesc": "Merge nodes, groups, rules and scripts; rename conflicts with the member prefix",
@@ -1826,7 +1826,7 @@
   "aggregateApplyNodeOverrides": "Apply member node edits",
   "aggregateMemberScript": "Member script",
   "aggregateFollowGlobalScript": "Follow global script",
-  "aggregateNodesOffHint": "Off uses the full-merge style: aggregate nodes + aggregate auto-select groups",
+  "aggregateNodesOffHint": "Off shows separate node selection and automatic selection groups",
   "aggregateOverride": "Aggregate override",
   "aggregateOverrideHint": "Applied after merge and script",
   "aggregateConflicts": "Merge conflicts",
@@ -1882,5 +1882,11 @@
   "aggregateSourceMissing": "Source subscription missing",
   "aggregateSourceInUse": "Remove this subscription from these aggregates before deleting it: {names}",
   "ipRiskPublicReportNote": "Public risk indicators are available. Purity and scenario scores are not provided.",
-  "ipInfoFieldsTitle": "Information shown"
+  "ipInfoFieldsTitle": "Information shown",
+  "downloadAndInstall": "Download and install",
+  "preparingInstall": "Preparing the installer",
+  "updateDownloadFailed": "Update download failed",
+  "installPermissionRequired": "Allow Fluxora to install apps in system settings, then try again",
+  "quickSwitch": "Quick switch",
+  "switchCard": "Switch card"
 }

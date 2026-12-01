@@ -6,8 +6,9 @@ Future<Map<String, dynamic>> materializeProviderNodes(
   Future<List<Map<String, dynamic>>> Function(Map) readNodes, {
   bool flattenGroups = false,
 }) async {
-  final providers = config['proxy-providers'];
-  if (providers is! Map || providers.isEmpty) return config;
+  final source = config['proxy-providers'];
+  final providers = source is Map ? source : const {};
+  if (providers.isEmpty && !flattenGroups) return config;
   final result = jsonDecode(jsonEncode(config)) as Map<String, dynamic>;
   final nodes = (result['proxies'] as List? ?? []).toList();
   final inlineNames = nodes
@@ -71,8 +72,8 @@ Future<Map<String, dynamic>> materializeProviderNodes(
       final selected = <String>[
         ...(group['proxies'] as List? ?? []).cast<String>(),
       ];
-      final include = _nameFilters(group['filter']);
-      final exclude = _nameFilters(group['exclude-filter']);
+      final include = proxyNameFilters(group['filter']);
+      final exclude = proxyNameFilters(group['exclude-filter']);
       final originalNames = {
         for (final names in providerNames.values)
           for (final entry in names.entries) entry.value: entry.key,
@@ -112,7 +113,7 @@ Future<Map<String, dynamic>> materializeProviderNodes(
   return result;
 }
 
-List<RegExp> _nameFilters(Object? raw) {
+List<RegExp> proxyNameFilters(Object? raw) {
   if (raw is! String || raw.isEmpty) return const [];
   return raw.split('`').map((pattern) {
     // Mihomo 订阅常用的前置匹配标志在 Dart 中由构造参数表达。

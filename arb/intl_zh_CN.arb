@@ -1365,7 +1365,7 @@
   "aggregateDesc": "把多个订阅的节点合并为一个聚合组",
   "aggregateBaseProfile": "基础订阅",
   "aggregateNodePool": "节点池",
-  "aggregateNodePoolDesc": "只合并节点，保留当前规则和策略组",
+  "aggregateNodePoolDesc": "将成员节点加入基础订阅的策略组，沿用基础规则",
   "aggregateMode": "合并模式",
   "aggregateFullMerge": "完整合并",
   "aggregateFullMergeDesc": "合并节点、策略组、规则和脚本；冲突自动加成员前缀",
@@ -1379,7 +1379,7 @@
   "aggregateApplyNodeOverrides": "应用成员本地节点编辑",
   "aggregateMemberScript": "成员脚本",
   "aggregateFollowGlobalScript": "跟随全局脚本",
-  "aggregateNodesOffHint": "关闭后使用完整合并的双组样式：聚合节点 + 聚合自动选择",
+  "aggregateNodesOffHint": "关闭后分别显示节点选择组和自动选择组",
   "aggregateOverride": "聚合覆写",
   "aggregateOverrideHint": "在合并和脚本之后应用",
   "aggregateConflicts": "合并冲突",
@@ -1435,5 +1435,11 @@
   "aggregateSourceMissing": "源订阅已缺失",
   "aggregateSourceInUse": "请先从以下聚合中移除此订阅或更换基础订阅，再删除：{names}",
   "ipRiskPublicReportNote": "已取得公开风险标记，暂未提供纯净度和场景评分。",
-  "ipInfoFieldsTitle": "显示栏目"
+  "ipInfoFieldsTitle": "显示栏目",
+  "downloadAndInstall": "下载并安装",
+  "preparingInstall": "正在准备安装包",
+  "updateDownloadFailed": "更新包下载失败",
+  "installPermissionRequired": "请在系统设置中允许 Fluxora 安装应用，然后重试",
+  "quickSwitch": "快速切换",
+  "switchCard": "切换卡片"
 }

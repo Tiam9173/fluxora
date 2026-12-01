@@ -266,10 +266,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateNoMembers": MessageLookupByLibrary.simpleMessage("還沒有訂閱參與聚合"),
     "aggregateNodePool": MessageLookupByLibrary.simpleMessage("節點池"),
     "aggregateNodePoolDesc": MessageLookupByLibrary.simpleMessage(
-      "只合併節點，保留目前規則和策略組",
+      "將成員節點加入基礎訂閱的策略組，沿用基礎規則",
     ),
     "aggregateNodesOffHint": MessageLookupByLibrary.simpleMessage(
-      "關閉後使用完整合併的雙組樣式：聚合節點 + 聚合自動選擇",
+      "關閉後分別顯示節點選擇組和自動選擇組",
     ),
     "aggregateNotCurrent": MessageLookupByLibrary.simpleMessage("成員"),
     "aggregateOverride": MessageLookupByLibrary.simpleMessage("聚合覆寫"),
@@ -733,11 +733,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "downLabel": MessageLookupByLibrary.simpleMessage("下行"),
     "download": MessageLookupByLibrary.simpleMessage("下載"),
     "downloadAndInstall": MessageLookupByLibrary.simpleMessage("下載並安裝"),
-    "preparingInstall": MessageLookupByLibrary.simpleMessage("正在準備安裝套件"),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("更新套件下載失敗"),
-    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
-      "請在系統設定中允許 Fluxora 安裝應用程式，然後重試",
-    ),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("休眠支援"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "開啟後同步系統 Doze 休眠模式",
@@ -965,6 +960,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage("請輸入正確的快捷鍵"),
     "inputProxyTextHint": MessageLookupByLibrary.simpleMessage(
       "貼上住宅 IP 資訊，例如：\n198.51.100.1:8000:username:password\n或 socks5://user:pass@198.51.100.1:8000\n支援多行批次貼上",
+    ),
+    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
+      "請在系統設定中允許 Fluxora 安裝應用程式，然後重試",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("安裝時間"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("智慧選擇"),
@@ -1367,6 +1365,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "preProxySectionTitle": MessageLookupByLibrary.simpleMessage("1. 前置代理"),
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("優先使用 DoH 的 HTTP/3"),
+    "preparingInstall": MessageLookupByLibrary.simpleMessage("正在準備安裝套件"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("請按下按鍵"),
     "preventDnsLeak": MessageLookupByLibrary.simpleMessage("防止 DNS 洩漏"),
     "preventDnsLeakDesc": MessageLookupByLibrary.simpleMessage(
@@ -1445,6 +1444,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "quickResponse": MessageLookupByLibrary.simpleMessage("快速響應"),
     "quickResponseDesc": MessageLookupByLibrary.simpleMessage("網路發生變化時主動斷開連接"),
+    "quickSwitch": MessageLookupByLibrary.simpleMessage("快速切換"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("彩虹"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("實時速度"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage("REALITY 公鑰"),
@@ -1752,7 +1752,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "trafficUsage": MessageLookupByLibrary.simpleMessage("流量統計"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage("托盤點擊行為"),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("托盤增強"),
-    "quickSwitch": MessageLookupByLibrary.simpleMessage("快速切換"),
     "trayEnhancementDesc": MessageLookupByLibrary.simpleMessage(
       "在系統托盤區菜單中控制代理組",
     ),
@@ -1860,6 +1859,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpin": MessageLookupByLibrary.simpleMessage("取消置頂"),
     "upLabel": MessageLookupByLibrary.simpleMessage("上行"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage("更新套件下載失敗"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新時間"),
     "upload": MessageLookupByLibrary.simpleMessage("上傳"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),

@@ -837,14 +837,17 @@ class GlobalState {
     );
   }
 
-  Future<SetupParams> getSetupParams({required ClashConfig pathConfig}) async {
+  Future<SetupParams> getSetupParams({
+    required ClashConfig pathConfig,
+    bool preferCachedProviderNodes = false,
+  }) async {
     final sourceProfileId = config.currentProfileId;
     final aliases = <String, ({String source, Map<String, String> members})>{};
     final clashConfig = await patchRawConfig(
       patchConfig: pathConfig,
       policyAliases: aliases,
       rethrowScriptErrors: true,
-      preferCachedProviderNodes: true,
+      preferCachedProviderNodes: preferCachedProviderNodes,
     );
     await _writeRunningConfig(clashConfig);
     final aggregate = config.aggregateForProfile(sourceProfileId);
@@ -896,9 +899,11 @@ class GlobalState {
         config.scriptProps.currentScript != null &&
         targetProfile.useScriptOverride;
     final postMergeScript =
-        (config.effectiveAggregateMode == AggregateMode.full ||
-            config.effectiveAggregateMode == AggregateMode.custom) &&
-        config.effectiveScriptTiming == AggregateScriptTiming.after &&
+        (aggregate != null ||
+            (config.aggregates.isEmpty &&
+                config.profiles.any(
+                  (p) => p.joinAggregate && p.id != profileId,
+                ))) &&
         scriptConfigured;
     var rawConfig = postMergeScript
         ? configMap
@@ -1556,56 +1561,8 @@ class GlobalState {
     return rawConfig;
   }
 
-  /// Writes the script/override-evaluated nodes of an aggregate member.
-  ///
-  /// `proxy-providers` with `type: file` loads the file directly, so pointing
-  /// it at the original subscription would silently discard script changes and
-  /// local node edits. This derived file is what the kernel actually loads.
-  Future<String> _writeAggregateProviderFile(
-    String profileId,
-    List nodes,
-    String alias,
-  ) async {
-    final nodeNames = {
-      for (final node in nodes)
-        if (node is Map && node['name'] is String) node['name'] as String,
-    };
-    final seenNames = <String>{};
-    final proxies = <Map<String, dynamic>>[];
-    for (final node in nodes.whereType<Map>()) {
-      if (node['name'] == null) continue;
-      final name = node['name'] as String;
-      if (!seenNames.add(name)) {
-        commonPrint.log(
-          'aggregate: drop duplicate node "$name" from $profileId',
-        );
-        continue;
-      }
-      final copy = Map<String, dynamic>.from(node);
-      copy['name'] = '[$alias] $name';
-      final dialer = copy['dialer-proxy'];
-      if (dialer is String && nodeNames.contains(dialer)) {
-        copy['dialer-proxy'] = '[$alias] $dialer';
-      }
-      proxies.add(copy);
-    }
-    if (proxies.isEmpty) {
-      throw StateError('aggregate member has no usable proxies');
-    }
-    final directoryPath = await appPath.getProvidersDirPath(profileId);
-    final file = File(p.join(directoryPath, 'aggregate_nodes.yaml'));
-    final content = await encodeYamlTask({'proxies': proxies});
-    await writeTextAtomically(file, content);
-    return file.path;
-  }
-
-  /// 把其它勾选了「参与聚合」的订阅注入成 `proxy-providers`。
-  ///
-  /// 用 `type: file` 指向订阅已经下载好的本地缓存，而不是 `type: http` 重新
-  /// 拉一遍：内核本来就要读这个文件，网络和解析都是白付的。
-  ///
-  /// 重名交给内核的 `override.additional-prefix`，我们不自己改名——那等于把
-  /// 内核已经做好的事再做一遍，还得先算出全集冲突。
+  /// Merge evaluated member nodes into a derived configuration. Source
+  /// subscriptions stay independent and aliases keep their node names unique.
   Future<Map<String, Map<String, dynamic>>> _injectAggregateProviders(
     Map<String, dynamic> rawConfig,
     String currentProfileId, {
@@ -1634,19 +1591,32 @@ class GlobalState {
         config.effectiveMergeNodes;
     if (others.isEmpty) return const {};
 
-    final providers = <String, dynamic>{};
-    // 供链路挑选跳板用：provider 节点不在 rawConfig['proxies'] 里，但用户能
-    // 在代理页看到它们。直接读订阅文件构造，而不是问内核要 —— 内核要下一次
-    // 重启才会加载刚写进去的 provider。
+    final nodePool = config.effectiveAggregateMode == AggregateMode.nodePool;
+    final baseGroups = [
+      for (final group in rawConfig['proxy-groups'] as List? ?? const [])
+        if (group is Map) Map<String, dynamic>.from(group),
+    ];
+    final expanded = await materializeProviderNodes(
+      rawConfig,
+      (definition) => _readProfileProviderNodes(
+        definition,
+        currentProfileId,
+        preferCache: preferCachedProviderNodes,
+      ),
+      flattenGroups: true,
+    );
+    if (!identical(expanded, rawConfig)) {
+      rawConfig
+        ..clear()
+        ..addAll(expanded);
+    }
+
     final providerProxies = <String, Map<String, dynamic>>{};
-    final providerNames = <String>[];
+    final originalNodeNames = <String, String>{};
     final aggregateNodeNames = <String>[];
     final memberGroups = <Map<String, dynamic>>[];
     final mergeMembers = <AggregateMemberConfig>[];
     final usedAliases = <String>{};
-    final fullMerge =
-        config.effectiveAggregateMode == AggregateMode.full ||
-        config.effectiveAggregateMode == AggregateMode.custom;
     final healthCheckUrl = config.appSetting.testUrl.trim().isNotEmpty
         ? config.appSetting.testUrl.trim()
         : 'https://www.gstatic.com/generate_204';
@@ -1666,31 +1636,14 @@ class GlobalState {
         continue;
       }
 
-      // 成员的脚本覆写和节点本地编辑必须在提取节点前应用；旧实现直接读
-      // getProfileConfig，成员的脚本等于从未存在。
       final stat = await File(path).stat();
-      final applyMemberScripts =
-          applyMemberTransforms &&
-          (config.effectiveAggregateMode != AggregateMode.custom ||
-              config.effectiveMergeMemberScripts);
-      Script? memberScript;
-      if (applyMemberScripts && profile.scriptId != null) {
-        for (final script in config.scriptProps.scripts) {
-          if (script.id == profile.scriptId) {
-            memberScript = script;
-            break;
-          }
-        }
-      }
       final cacheKey = [
         profile.id,
         stat.modified.millisecondsSinceEpoch,
         stat.size,
         applyMemberTransforms,
-        applyMemberScripts,
         config.effectiveApplyNodeOverrides,
         NodeOverrideStore.instance.revision,
-        memberScript?.digest ?? config.scriptProps.currentScript?.digest ?? '',
         profile.overrideData.hashCode,
       ].join('|');
       Map<String, dynamic> evaluated;
@@ -1698,53 +1651,32 @@ class GlobalState {
       if (cached != null) {
         evaluated = Map<String, dynamic>.from(cached);
       } else {
-        var hasProviderSource = false;
-        Future<Map<String, dynamic>> readMember() async {
-          final raw = await getProfileConfig(
-            profile.id,
-            applyNodeOverrides: config.effectiveApplyNodeOverrides,
-          );
-          hasProviderSource =
-              raw['proxy-providers'] is Map &&
-              (raw['proxy-providers'] as Map).isNotEmpty;
-          return raw;
-        }
-
-        if (!applyMemberScripts) {
-          // Post-merge script mode, or custom mode with member scripts disabled.
-          evaluated = await readMember();
-          if (applyMemberTransforms) {
-            _applyAggregateMemberOverride(evaluated, profile);
-          }
-        } else {
-          try {
-            evaluated = await handleEvaluate(
-              await readMember(),
-              profile: profile,
-              script: memberScript,
-              applyProviderNodeOverrides: config.effectiveApplyNodeOverrides,
-              preferCachedProviderNodes: preferCachedProviderNodes,
-            );
-            _applyAggregateMemberOverride(evaluated, profile);
-          } catch (e) {
-            commonPrint.log('aggregate: evaluate ${profile.id} failed: $e');
-            evaluated = await readMember();
-            _applyAggregateMemberOverride(evaluated, profile);
-          }
+        evaluated = await getProfileConfig(
+          profile.id,
+          applyNodeOverrides: config.effectiveApplyNodeOverrides,
+        );
+        final hasProviderSource =
+            evaluated['proxy-providers'] is Map &&
+            (evaluated['proxy-providers'] as Map).isNotEmpty;
+        if (applyMemberTransforms) {
+          _applyAggregateMemberOverride(evaluated, profile);
         }
         if (_aggregateMemberCache.length > 16) {
           _aggregateMemberCache.clear();
         }
         if (!hasProviderSource) _aggregateMemberCache[cacheKey] = evaluated;
       }
-      if (evaluated['proxy-providers'] is Map &&
-          (evaluated['proxy-providers'] as Map).isNotEmpty) {
+      final hasProviders =
+          evaluated['proxy-providers'] is Map &&
+          (evaluated['proxy-providers'] as Map).isNotEmpty;
+      if (nodePool || hasProviders) {
         // Provider 内容可独立更新，不能随订阅文件永久命中成员缓存。
-        _aggregateMemberCache.remove(cacheKey);
+        if (hasProviders) _aggregateMemberCache.remove(cacheKey);
         evaluated = await materializeProviderNodes(
           evaluated,
-          (definition) => ClashCore.readProviderNodes(
+          (definition) => _readProfileProviderNodes(
             definition,
+            profile.id,
             preferCache: preferCachedProviderNodes,
           ),
           flattenGroups: true,
@@ -1761,12 +1693,33 @@ class GlobalState {
         continue;
       }
 
-      final alias = uniqueAggregateAlias(
+      final dialerGroups = nodePool
+          ? aggregateDialerGroups(evaluated)
+          : <Map>[];
+      final dialerGroupNames = {
+        for (final group in dialerGroups) group['name'],
+      };
+      var alias = uniqueAggregateAlias(
         profile.aggregateAlias.isNotEmpty
             ? profile.aggregateAlias
             : (profile.label ?? profile.id),
         usedAliases,
       );
+      final usedNames = {
+        ...baseProxyNames,
+        ...providerProxies.keys,
+        for (final group in baseGroups) group['name'],
+        for (final member in mergeMembers)
+          for (final group
+              in member.config['proxy-groups'] as List? ?? const [])
+            if (group is Map) '[${member.alias}] ${group['name']}',
+      };
+      while ([
+        ...nodes.whereType<Map>(),
+        ...dialerGroups,
+      ].any((node) => usedNames.contains('[$alias] ${node['name']}'))) {
+        alias = uniqueAggregateAlias(alias, usedAliases);
+      }
       final memberNodeNames = {
         for (final node in nodes)
           if (node is Map && node['name'] is String) node['name'] as String,
@@ -1787,94 +1740,70 @@ class GlobalState {
         final copy = Map<String, dynamic>.from(node);
         copy['name'] = prefixed;
         final dialer = copy['dialer-proxy'];
-        if (dialer is String && memberNodeNames.contains(dialer)) {
+        if (dialer is String &&
+            (memberNodeNames.contains(dialer) ||
+                dialerGroupNames.contains(dialer))) {
           copy['dialer-proxy'] = '[$alias] $dialer';
         }
         prefixedNodes.add(copy);
         prefixedNames.add(prefixed);
         providerProxies[prefixed] = copy;
+        originalNodeNames[prefixed] = name;
       }
       if (prefixedNodes.isEmpty) {
         commonPrint.log('aggregate: skip ${profile.id}, no named nodes');
         continue;
       }
 
-      final key = 'agg_${profile.id}';
-      if (fullMerge) {
-        // Full merge owns the node list directly. A provider round-trip is the
-        // source of the "group references a node that the provider did not
-        // load" failure, especially when a script renames nodes.
-        final existingProxies = rawConfig['proxies'];
-        final proxiesList = existingProxies is List
-            ? List<dynamic>.of(existingProxies)
-            : <dynamic>[];
-        rawConfig['proxies'] = proxiesList;
-        proxiesList.addAll(prefixedNodes);
-        aggregateNodeNames.addAll(prefixedNames);
-      } else {
-        // provider 必须指向脚本/覆写后的节点文件，不能继续指向原始订阅 YAML，
-        // 否则内核加载的仍是旧节点，脚本只改了内存里的预览。
-        var providerPath = path;
-        var derivedProvider = false;
-        try {
-          providerPath = await _writeAggregateProviderFile(
-            profile.id,
-            nodes,
-            alias,
-          );
-          derivedProvider = true;
-        } catch (e) {
-          commonPrint.log(
-            'aggregate: write provider for ${profile.id} failed, using source: $e',
-          );
-        }
-        providers[key] = {
-          'type': 'file',
-          'path': providerPath,
-          // The derived file already contains prefixed names. Only the fallback
-          // source file needs the kernel-side prefix override.
-          if (!derivedProvider) 'override': {'additional-prefix': '[$alias] '},
-          'health-check': {
-            'enable': true,
-            'url': healthCheckUrl,
-            'interval': 300,
-            'lazy': true,
-          },
-        };
-        providerNames.add(key);
-      }
+      final existingProxies = rawConfig['proxies'];
+      rawConfig['proxies'] = [
+        if (existingProxies is List) ...existingProxies,
+        ...prefixedNodes,
+      ];
+      aggregateNodeNames.addAll(prefixedNames);
 
-      if (!customNodeMode) {
+      if (!customNodeMode && !nodePool) {
         memberGroups.add(<String, dynamic>{
           'name': appLocalizations.aggregateMemberGroup(alias),
           'type': 'select',
-          if (fullMerge) 'proxies': prefixedNames else 'use': [key],
+          'proxies': prefixedNames,
         });
         memberGroups.add(<String, dynamic>{
           'name': appLocalizations.aggregateMemberAuto(alias),
           'type': 'url-test',
           'url': healthCheckUrl,
           'interval': 300,
-          if (fullMerge) 'proxies': prefixedNames else 'use': [key],
+          'proxies': prefixedNames,
         });
       }
       mergeMembers.add(
         AggregateMemberConfig(
-          profile: profile,
-          config: evaluated,
+          profile: nodePool ? profile.copyWith(groupSwitches: {}) : profile,
+          config: nodePool
+              ? {...evaluated, 'proxy-groups': dialerGroups}
+              : evaluated,
           alias: alias,
         ),
       );
     }
-    if (providers.isEmpty && aggregateNodeNames.isEmpty) return const {};
+    if (aggregateNodeNames.isEmpty) return const {};
 
-    if (providers.isNotEmpty) {
-      final existingProviders = rawConfig['proxy-providers'];
-      rawConfig['proxy-providers'] = <String, dynamic>{
-        if (existingProviders is Map)
-          ...Map<String, dynamic>.from(existingProviders),
-        ...providers,
-      };
+    if (nodePool) {
+      extendAggregateNodePool(
+        rawConfig,
+        baseNodeNames: baseProxyNames.toSet(),
+        memberNodes: providerProxies,
+        originalNames: originalNodeNames,
+        baseGroups: baseGroups,
+      );
+      await mergeAggregateMembers(
+        rawConfig,
+        mergeMembers,
+        resolveRuleProviderPath: _resolveAggregateRuleProviderPath,
+        mergeRules: false,
+        mergeRuleProviders: false,
+      );
+      return providerProxies;
     }
 
     final existingGroups = rawConfig['proxy-groups'];
@@ -1893,7 +1822,7 @@ class GlobalState {
     groups.add(<String, dynamic>{
       'name': aggregateGroup,
       'type': 'select',
-      if (fullMerge) 'proxies': aggregateGroupProxies else 'use': providerNames,
+      'proxies': aggregateGroupProxies,
     });
     if (!customNodeMode) {
       groups.add(<String, dynamic>{
@@ -1901,7 +1830,7 @@ class GlobalState {
         'type': 'url-test',
         'url': healthCheckUrl,
         'interval': 300,
-        if (fullMerge) 'proxies': aggregateNodeNames else 'use': providerNames,
+        'proxies': aggregateNodeNames,
       });
     }
 
@@ -1938,8 +1867,7 @@ class GlobalState {
         );
       }
     }
-    if (config.effectiveAggregateMode == AggregateMode.full ||
-        config.effectiveAggregateMode == AggregateMode.custom) {
+    if (config.effectiveAggregateMode == AggregateMode.custom) {
       lastAggregateMergeReport = await mergeAggregateMembers(
         rawConfig,
         mergeMembers,
@@ -1962,10 +1890,6 @@ class GlobalState {
   ) {
     final overrideData = profile.overrideData;
     if (!overrideData.enable) return;
-    final scriptActive =
-        this.config.scriptProps.currentScript != null &&
-        profile.useScriptOverride;
-    if (scriptActive) return;
     final current = config['rules'] is List
         ? (config['rules'] as List).whereType<String>().toList()
         : <String>[];
@@ -2101,6 +2025,28 @@ class GlobalState {
     return configMap;
   }
 
+  Future<List<Map<String, dynamic>>> _readProfileProviderNodes(
+    Map definition,
+    String? profileId, {
+    required bool preferCache,
+  }) async {
+    final sourceId =
+        config.aggregateForProfile(profileId)?.baseProfileId ?? profileId;
+    final provider = Map<String, dynamic>.from(definition);
+    if (sourceId != null &&
+        provider['type'] == 'http' &&
+        provider['url'] is String) {
+      // Use the same URL-specific cache as the running configuration, including
+      // on the first scripted start after an unscripted subscription was used.
+      provider['path'] = await appPath.getProvidersFilePath(
+        sourceId,
+        'proxies',
+        provider['url'],
+      );
+    }
+    return ClashCore.readProviderNodes(provider, preferCache: preferCache);
+  }
+
   Future<Map<String, dynamic>> handleEvaluate(
     Map<String, dynamic> config, {
     Profile? profile,
@@ -2131,8 +2077,9 @@ class GlobalState {
             input,
             customOptions: currentScript.customOptions,
           ),
-          (definition) => ClashCore.readProviderNodes(
+          (definition) => _readProfileProviderNodes(
             definition,
+            profile?.id ?? this.config.currentProfileId,
             preferCache: preferCachedProviderNodes,
           ),
           applyNodeOverrides: (input) {

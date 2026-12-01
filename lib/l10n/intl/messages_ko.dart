@@ -281,10 +281,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "aggregateNodePool": MessageLookupByLibrary.simpleMessage("노드 풀"),
     "aggregateNodePoolDesc": MessageLookupByLibrary.simpleMessage(
-      "노드만 병합하고 현재 규칙과 그룹을 유지합니다",
+      "구성원 노드를 기본 구독의 그룹에 추가하고 기본 규칙을 유지합니다",
     ),
     "aggregateNodesOffHint": MessageLookupByLibrary.simpleMessage(
-      "끄면 전체 병합의 두 그룹 형식(집계 노드 + 집계 자동 선택)을 사용합니다",
+      "끄면 노드 선택 그룹과 자동 선택 그룹을 따로 표시합니다",
     ),
     "aggregateNotCurrent": MessageLookupByLibrary.simpleMessage("구성원"),
     "aggregateOverride": MessageLookupByLibrary.simpleMessage("집계 재정의"),
@@ -820,13 +820,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "downLabel": MessageLookupByLibrary.simpleMessage("다운로드"),
     "download": MessageLookupByLibrary.simpleMessage("다운로드"),
     "downloadAndInstall": MessageLookupByLibrary.simpleMessage("다운로드 및 설치"),
-    "preparingInstall": MessageLookupByLibrary.simpleMessage("설치 파일 준비 중"),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
-      "업데이트 다운로드 실패",
-    ),
-    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
-      "시스템 설정에서 Fluxora의 앱 설치를 허용한 뒤 다시 시도하세요",
-    ),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("절전 모드 연동"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 Doze 절전 모드와 동기화",
@@ -1072,6 +1065,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "inputProxyTextHint": MessageLookupByLibrary.simpleMessage(
       "주거용 IP 정보를 붙여넣으세요. 예:\n198.51.100.1:8000:username:password\n또는 socks5://user:pass@198.51.100.1:8000\n여러 줄 일괄 붙여넣기 지원",
+    ),
+    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
+      "시스템 설정에서 Fluxora의 앱 설치를 허용한 뒤 다시 시도하세요",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("설치 시간"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("스마트 선택"),
@@ -1515,6 +1511,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "preProxySectionTitle": MessageLookupByLibrary.simpleMessage("1. 사전 프록시"),
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("DoH에서 HTTP/3 우선 사용"),
+    "preparingInstall": MessageLookupByLibrary.simpleMessage("설치 파일 준비 중"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("키를 누르세요"),
     "preventDnsLeak": MessageLookupByLibrary.simpleMessage("DNS 유출 방지"),
     "preventDnsLeakDesc": MessageLookupByLibrary.simpleMessage(
@@ -1603,6 +1600,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickResponseDesc": MessageLookupByLibrary.simpleMessage(
       "네트워크 변경 시 기존 연결 즉시 끊기",
     ),
+    "quickSwitch": MessageLookupByLibrary.simpleMessage("빠른 전환"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("레인보우"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("실시간 속도"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage("REALITY 공개 키"),
@@ -1944,7 +1942,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "trafficUsage": MessageLookupByLibrary.simpleMessage("트래픽 사용량"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage("트레이 클릭 동작"),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("트레이 기능 향상"),
-    "quickSwitch": MessageLookupByLibrary.simpleMessage("빠른 전환"),
     "trayEnhancementDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 트레이 메뉴에서 프록시 그룹 제어",
     ),
@@ -2080,6 +2077,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpin": MessageLookupByLibrary.simpleMessage("고정 해제"),
     "upLabel": MessageLookupByLibrary.simpleMessage("업로드"),
     "update": MessageLookupByLibrary.simpleMessage("업데이트"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
+      "업데이트 다운로드 실패",
+    ),
     "updateTime": MessageLookupByLibrary.simpleMessage("업데이트 시간"),
     "upload": MessageLookupByLibrary.simpleMessage("업로드"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),

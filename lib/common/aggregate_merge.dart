@@ -1,5 +1,6 @@
 import 'package:fluxora/common/aggregate_plan.dart';
 import 'package:fluxora/common/print.dart';
+import 'package:fluxora/common/provider_script.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 
@@ -38,6 +39,104 @@ class AggregateMemberConfig {
     required this.config,
     required this.alias,
   });
+}
+
+/// A node pool still needs the groups used as a node's transport. Keep that
+/// dependency closure without importing unrelated member selectors or rules.
+List<Map> aggregateDialerGroups(Map<String, dynamic> config) {
+  final nodes = (config['proxies'] as List? ?? const []).whereType<Map>();
+  final nodeNames = nodes.map((node) => node['name']).toSet();
+  final groups = <String, Map>{
+    for (final group
+        in (config['proxy-groups'] as List? ?? const []).whereType<Map>())
+      if (group['name'] is String) group['name'] as String: group,
+  };
+  final needed = <String>{};
+  void visit(String name) {
+    if (nodeNames.contains(name) || isBuiltInAggregateTarget(name)) return;
+    final group = groups[name];
+    if (group == null) {
+      throw FormatException('Unknown aggregate dialer target: $name');
+    }
+    if (!needed.add(name)) return;
+    for (final target
+        in (group['proxies'] as List? ?? const []).whereType<String>()) {
+      visit(target);
+    }
+  }
+
+  for (final node in nodes) {
+    final dialer = node['dialer-proxy'];
+    if (dialer is String && dialer.isNotEmpty) visit(dialer);
+  }
+  return [
+    for (final entry in groups.entries)
+      if (needed.contains(entry.key)) entry.value,
+  ];
+}
+
+/// Extend the base subscription's node-bearing groups without adding groups or
+/// changing routing rules. Group-only selectors retain their existing hierarchy;
+/// relay chains and DIRECT/REJECT-only selectors are not node pools.
+void extendAggregateNodePool(
+  Map<String, dynamic> config, {
+  required Set<String> baseNodeNames,
+  required Map<String, Map<String, dynamic>> memberNodes,
+  required Map<String, String> originalNames,
+  required List<Map> baseGroups,
+}) {
+  final options = {for (final group in baseGroups) group['name']: group};
+  for (final group in config['proxy-groups'] as List? ?? const []) {
+    if (group is! Map ||
+        !const {
+          'select',
+          'url-test',
+          'fallback',
+          'load-balance',
+        }.contains(group['type'])) {
+      continue;
+    }
+    final source = options[group['name']] ?? group;
+    final names = <String>{
+      ...(group['proxies'] as List? ?? const []).whereType<String>(),
+    };
+    final hasNodeSource =
+        names.any(baseNodeNames.contains) ||
+        (source['use'] is List && (source['use'] as List).isNotEmpty) ||
+        source['include-all'] == true ||
+        source['include-all-proxies'] == true ||
+        source['include-all-providers'] == true;
+    if (!hasNodeSource) continue;
+    // Materialization adds an empty fallback only when no source nodes match.
+    // Remove that placeholder as soon as a member supplies a real node.
+    final emptyPlaceholder =
+        names.length == 1 &&
+        names.single == (source['empty-fallback'] ?? 'COMPATIBLE') &&
+        !(source['proxies'] as List? ?? const []).contains(names.single);
+    final include = proxyNameFilters(source['filter']);
+    final exclude = proxyNameFilters(source['exclude-filter']);
+    final excludedTypes = (source['exclude-type'] as String? ?? '')
+        .toLowerCase()
+        .split('|');
+    for (final entry in memberNodes.entries) {
+      final name = originalNames[entry.key] ?? entry.key;
+      if (include.isNotEmpty &&
+          !include.any((filter) => filter.hasMatch(name))) {
+        continue;
+      }
+      if (exclude.any((filter) => filter.hasMatch(name))) continue;
+      if (excludedTypes.contains(
+        entry.value['type']?.toString().toLowerCase(),
+      )) {
+        continue;
+      }
+      names.add(entry.key);
+    }
+    if (emptyPlaceholder && names.length > 1) {
+      names.remove(source['empty-fallback'] ?? 'COMPATIBLE');
+    }
+    group['proxies'] = names.toList();
+  }
 }
 
 /// Removes rules whose proxy target disappeared after scripts or profile

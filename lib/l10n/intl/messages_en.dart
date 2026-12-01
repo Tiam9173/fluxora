@@ -330,10 +330,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "aggregateNodePool": MessageLookupByLibrary.simpleMessage("Node pool"),
     "aggregateNodePoolDesc": MessageLookupByLibrary.simpleMessage(
-      "Merge nodes only; keep the current rules and groups",
+      "Add member nodes to the base subscription\'s groups and keep its rules",
     ),
     "aggregateNodesOffHint": MessageLookupByLibrary.simpleMessage(
-      "Off uses the full-merge style: aggregate nodes + aggregate auto-select groups",
+      "Off shows separate node selection and automatic selection groups",
     ),
     "aggregateNotCurrent": MessageLookupByLibrary.simpleMessage("Member"),
     "aggregateOverride": MessageLookupByLibrary.simpleMessage(
@@ -999,15 +999,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "downloadAndInstall": MessageLookupByLibrary.simpleMessage(
       "Download and install",
     ),
-    "preparingInstall": MessageLookupByLibrary.simpleMessage(
-      "Preparing the installer",
-    ),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
-      "Update download failed",
-    ),
-    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
-      "Allow Fluxora to install apps in system settings, then try again",
-    ),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("Doze Support"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "Sync with system Doze mode",
@@ -1307,6 +1298,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "inputProxyTextHint": MessageLookupByLibrary.simpleMessage(
       "Paste residential IP details, e.g.\n198.51.100.1:8000:username:password\nor socks5://user:pass@198.51.100.1:8000\nSupports pasting multiple lines at once.",
+    ),
+    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
+      "Allow Fluxora to install apps in system settings, then try again",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("Install Time"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("Smart Select"),
@@ -1861,6 +1855,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage(
       "Prioritize DoH HTTP/3",
     ),
+    "preparingInstall": MessageLookupByLibrary.simpleMessage(
+      "Preparing the installer",
+    ),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("Press a key"),
     "preventDnsLeak": MessageLookupByLibrary.simpleMessage("Prevent DNS leak"),
     "preventDnsLeakDesc": MessageLookupByLibrary.simpleMessage(
@@ -1967,6 +1964,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickResponseDesc": MessageLookupByLibrary.simpleMessage(
       "Disconnect on network change (WiFi/Mobile)",
     ),
+    "quickSwitch": MessageLookupByLibrary.simpleMessage("Quick switch"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("Rainbow"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("Real-time Speed"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage(
@@ -2298,6 +2296,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Quick link",
     ),
     "success": MessageLookupByLibrary.simpleMessage("Success"),
+    "switchCard": MessageLookupByLibrary.simpleMessage("Switch card"),
     "switchLabel": MessageLookupByLibrary.simpleMessage("Switch"),
     "switchProfileFailed": MessageLookupByLibrary.simpleMessage(
       "Switch Subscription Failed",
@@ -2402,8 +2401,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Tray Click Behavior",
     ),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("Tray Enhancement"),
-    "quickSwitch": MessageLookupByLibrary.simpleMessage("Quick switch"),
-    "switchCard": MessageLookupByLibrary.simpleMessage("Switch card"),
     "trayEnhancementDesc": MessageLookupByLibrary.simpleMessage(
       "Control proxy groups in system tray menu",
     ),
@@ -2567,6 +2564,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpin": MessageLookupByLibrary.simpleMessage("Unpin"),
     "upLabel": MessageLookupByLibrary.simpleMessage("Up"),
     "update": MessageLookupByLibrary.simpleMessage("Update"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
+      "Update download failed",
+    ),
     "updateTime": MessageLookupByLibrary.simpleMessage("Update Time"),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),

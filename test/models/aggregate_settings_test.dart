@@ -29,7 +29,7 @@ void main() {
       currentProfileId: migrated.aggregates.first.profileId,
       currentAggregateId: 'work',
     );
-    expect(updated.effectiveAggregateMode, AggregateMode.full);
+    expect(updated.effectiveAggregateMode, AggregateMode.custom);
     expect(updated.effectiveMergeRules, isFalse);
     final home = updated.copyWith(
       currentProfileId: migrated.aggregates.last.profileId,
@@ -213,8 +213,47 @@ void main() {
 
     expect(config.currentAggregate, isNull);
     expect(config.effectiveAggregateMode, AggregateMode.nodePool);
-    expect(config.effectiveScriptTiming, AggregateScriptTiming.before);
+    expect(config.effectiveScriptTiming, AggregateScriptTiming.after);
     expect(config.effectiveMergeNodes, isFalse);
     expect(config.effectiveMergeRules, isFalse);
   });
+
+  test(
+    'legacy aggregate modes keep merge options and run one merged script',
+    () {
+      final source = Profile.normal().copyWith(id: 'base');
+      final config = Config(
+        themeProps: defaultThemeProps,
+        profiles: [source],
+        aggregateMode: AggregateMode.full,
+        aggregateScriptTiming: AggregateScriptTiming.before,
+        aggregates: const [
+          AggregateProfile(
+            id: 'legacy',
+            name: 'Legacy',
+            baseProfileId: 'base',
+            mode: AggregateMode.full,
+            scriptTiming: AggregateScriptTiming.before,
+            mergeRules: false,
+            mergeGroups: true,
+            mergeMemberScripts: true,
+          ),
+        ],
+      ).withAggregateProfiles();
+      expect(config.aggregates.single.mode, AggregateMode.custom);
+      expect(
+        config.aggregates.single.scriptTiming,
+        AggregateScriptTiming.after,
+      );
+      expect(config.aggregates.single.mergeMemberScripts, false);
+      expect(config.aggregates.single.mergeNodes, false);
+      expect(config.aggregates.single.mergeRules, false);
+      expect(config.aggregates.single.mergeGroups, true);
+      expect(config.profiles.first, source);
+      expect(
+        Config.fromJson(jsonDecode(jsonEncode(config))).withAggregateProfiles(),
+        config,
+      );
+    },
+  );
 }
