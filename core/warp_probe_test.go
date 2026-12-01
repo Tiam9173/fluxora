@@ -129,8 +129,10 @@ func TestWarpProbeCompatibilityPreamble(t *testing.T) {
 	defer listener.Close()
 	key, _ := ecdh.X25519().GenerateKey(rand.Reader)
 	peer, _ := ecdh.X25519().GenerateKey(rand.Reader)
-	// This checks packet contents and socket identity, not cold-start latency.
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	// The WireGuard device can wait through its initial handshake retry interval
+	// before emitting the final initiation packet. This checks packet contents
+	// and socket identity, not cold-start latency.
+	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
 	done := make(chan struct{})
 	go func() {
