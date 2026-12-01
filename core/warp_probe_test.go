@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -122,6 +123,9 @@ func TestWarpProbeUsesUDPAndClosesBlackholedTunnel(t *testing.T) {
 }
 
 func TestWarpProbeCompatibilityPreamble(t *testing.T) {
+	// Make a first-packet race visible even on high-core-count CI runners.
+	previous := runtime.GOMAXPROCS(1)
+	defer runtime.GOMAXPROCS(previous)
 	listener, err := net.ListenPacket("udp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -129,10 +133,7 @@ func TestWarpProbeCompatibilityPreamble(t *testing.T) {
 	defer listener.Close()
 	key, _ := ecdh.X25519().GenerateKey(rand.Reader)
 	peer, _ := ecdh.X25519().GenerateKey(rand.Reader)
-	// The WireGuard device can wait through its initial handshake retry interval
-	// before emitting the final initiation packet. This checks packet contents
-	// and socket identity, not cold-start latency.
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	done := make(chan struct{})
 	go func() {
