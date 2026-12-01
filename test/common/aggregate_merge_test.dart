@@ -25,6 +25,66 @@ Future<AggregateMergeReport> _merge(
 }
 
 void main() {
+  for (final mergeGroups in [true, false]) {
+    test(
+      'member dialer groups stay valid with group merging $mergeGroups',
+      () async {
+        final raw = <String, dynamic>{
+          'proxies': [
+            {'name': '[M] Exit', 'dialer-proxy': 'Transit'},
+            {'name': '[M] Entry'},
+          ],
+          'proxy-groups': [
+            {
+              'name': '[M] Transit',
+              'type': 'select',
+              'proxies': ['DIRECT'],
+            },
+          ],
+        };
+        await _merge(
+          raw,
+          [
+            AggregateMemberConfig(
+              profile: _member(
+                'm',
+                'M',
+              ).copyWith(groupSwitches: {'Transit': false}),
+              alias: 'M',
+              config: {
+                'proxies': [
+                  {'name': 'Exit', 'dialer-proxy': 'Transit'},
+                  {'name': 'Entry'},
+                ],
+                'proxy-groups': [
+                  {
+                    'name': 'Transit',
+                    'type': 'select',
+                    'proxies': ['Entry'],
+                  },
+                  {
+                    'name': 'Unused',
+                    'type': 'select',
+                    'proxies': ['Exit'],
+                  },
+                ],
+              },
+            ),
+          ],
+          groups: mergeGroups,
+          rules: false,
+          ruleProviders: false,
+        );
+        expect(raw['proxies'][0]['dialer-proxy'], '[M] Transit (2)');
+        final groups = raw['proxy-groups'] as List;
+        expect(groups[0]['proxies'], ['DIRECT']);
+        expect(groups[1]['name'], '[M] Transit (2)');
+        expect(groups[1]['proxies'], ['[M] Entry']);
+        expect(groups.length, mergeGroups ? 3 : 2);
+      },
+    );
+  }
+
   test('drops stale base rule targets without blocking profile activation', () {
     final raw = <String, dynamic>{
       'proxies': [
