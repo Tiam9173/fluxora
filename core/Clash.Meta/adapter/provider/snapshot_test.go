@@ -138,6 +138,36 @@ func TestProviderSnapshotCanPreferCacheWithoutChangingFreshReads(t *testing.T) {
 	}
 }
 
+func TestProviderSnapshotPrefersConfiguredCoreCache(t *testing.T) {
+	home := snapshotHome(t)
+	cachePath := filepath.Join(home, "proxy_providers", "remote.yaml")
+	if err := os.MkdirAll(filepath.Dir(cachePath), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cachePath, []byte(snapshotFixture), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		_, _ = w.Write([]byte("proxies: []\n"))
+	}))
+	defer server.Close()
+	mapping := map[string]any{
+		"type": "http",
+		"url":  server.URL,
+		"path": "./proxy_providers/remote.yaml",
+	}
+
+	nodes, err := ReadProxyMappingsWithCache(context.Background(), mapping)
+	if err != nil || len(nodes) != 2 || nodes[0]["name"] != "HK-1" {
+		t.Fatalf("configured core cache was not used: nodes=%v err=%v", nodes, err)
+	}
+	if requests.Load() != 0 {
+		t.Fatalf("cached startup unexpectedly fetched provider: requests=%d", requests.Load())
+	}
+}
+
 func TestProviderSnapshotRejectsMalformedOversizeAndUntrustedTLS(t *testing.T) {
 	snapshotHome(t)
 	body := snapshotFixture
