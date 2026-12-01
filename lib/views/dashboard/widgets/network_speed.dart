@@ -43,10 +43,11 @@ class NetworkSpeed extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final primaryColor = Theme.of(context).colorScheme.primary;
+    final stopped = ref.watch(runTimeProvider.select((value) => value == null));
     return SizedBox(
       height: getWidgetHeight(compact ? 1 : 1.5),
       child: FluxoraCard(
-        tint: context.colorScheme.secondary,
+        filled: true,
         onTap: () {
           showDialog(context: context, builder: (_) => const SpeedTestCard());
         },
@@ -61,29 +62,28 @@ class NetworkSpeed extends ConsumerWidget {
                 : dashboardRefreshManager.paused,
             builder: (_, _, _) {
               final traffics = ref.read(trafficsProvider).list;
+              final hasSamples = traffics.isNotEmpty;
               final points = _getPoints(traffics);
               final last = _getLastTraffic(traffics);
               return LayoutBuilder(
                 builder: (context, box) {
-                  final horizontal = box.maxWidth >= 260;
+                  final textScaler = MediaQuery.textScalerOf(context);
+                  final horizontal =
+                      box.maxWidth >= 260 ||
+                      box.maxHeight < textScaler.scale(40) + FluxoraSpacing.sm;
                   final dense = compact || box.maxHeight < 100;
-                  final rateHeight = MediaQuery.textScalerOf(
-                    context,
-                  ).scale(dense ? 16 : 20);
+                  final rateHeight = textScaler.scale(dense ? 16 : 20);
                   final ratesHeight = rateHeight * (horizontal ? 1 : 2);
-                  final showChart =
-                      traffics.isNotEmpty && box.maxHeight >= ratesHeight + 32;
+                  final showChart = box.maxHeight >= ratesHeight + 32;
                   Widget rate(FluxoraSpeedGaugeMode mode) => FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: FluxoraSpeedGauge(
                       mode: mode,
                       compact: dense,
-                      download: traffics.isEmpty ? null : last.down.value,
-                      upload: traffics.isEmpty ? null : last.up.value,
-                      state: traffics.isEmpty
-                          ? FluxoraSpeedGaugeState.zero
-                          : null,
+                      download: hasSamples || stopped ? last.down.value : null,
+                      upload: hasSamples || stopped ? last.up.value : null,
+                      state: hasSamples ? null : FluxoraSpeedGaugeState.zero,
                     ),
                   );
                   final down = rate(FluxoraSpeedGaugeMode.download);
@@ -124,11 +124,42 @@ class NetworkSpeed extends ConsumerWidget {
                       ),
                       if (showChart)
                         Expanded(
-                          child: LineChart(
-                            gradient: true,
-                            color: primaryColor,
-                            points: points,
-                          ),
+                          child: hasSamples
+                              ? LineChart(
+                                  gradient: true,
+                                  color: primaryColor,
+                                  points: points,
+                                )
+                              : SizedBox.expand(
+                                  key: const ValueKey(
+                                    'network-speed-idle-chart',
+                                  ),
+                                  child: stopped
+                                      ? Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Align(
+                                              alignment: Alignment.bottomCenter,
+                                              child: FractionallySizedBox(
+                                                widthFactor: 1,
+                                                heightFactor: .3,
+                                                child: ColoredBox(
+                                                  color: primaryColor
+                                                      .withValues(alpha: .08),
+                                                ),
+                                              ),
+                                            ),
+                                            LineChart(
+                                              duration: Duration.zero,
+                                              color: primaryColor.withValues(
+                                                alpha: .55,
+                                              ),
+                                              points: points,
+                                            ),
+                                          ],
+                                        )
+                                      : null,
+                                ),
                         ),
                     ],
                   );

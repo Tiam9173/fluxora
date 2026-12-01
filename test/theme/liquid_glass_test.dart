@@ -8,6 +8,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/widgets/glass_surface.dart';
 import 'package:fluxora/widgets/liquid_backdrop.dart';
+import 'package:fluxora/widgets/card.dart';
 import '../support/render_capture.dart';
 
 Future<ui.Image> renderBackdropShader({
@@ -65,6 +66,57 @@ Future<ui.Image> renderBackdropShader({
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets(
+    'scrolling content keeps one live lens for the floating control',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            extensions: const [
+              FluxoraMaterial(style: FluxoraSurfaceStyle.liquid),
+            ],
+          ),
+          home: Scaffold(
+            body: Stack(
+              children: [
+                ListView(
+                  children: [
+                    for (var i = 0; i < 8; i++)
+                      SizedBox(
+                        height: 100,
+                        child: CommonCard(child: Text('Card $i')),
+                      ),
+                  ],
+                ),
+                const Positioned(
+                  bottom: 12,
+                  left: 12,
+                  right: 12,
+                  child: GlassSurface(
+                    floating: true,
+                    blur: true,
+                    child: SizedBox(height: 56),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(LiquidBackdrop), findsOneWidget);
+      expect(
+        tester.allRenderObjects.whereType<RenderBackdropFilter>(),
+        hasLength(1),
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pump();
+      expect(
+        tester.allRenderObjects.whereType<RenderBackdropFilter>(),
+        hasLength(1),
+      );
+    },
+  );
   for (final dark in [true, false]) {
     testWidgets('maximum clarity retains fine backdrop detail, dark=$dark', (
       tester,

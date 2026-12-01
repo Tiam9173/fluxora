@@ -5,8 +5,6 @@ enum FluxoraSurfaceStyle { classic, hybrid, liquid, reduced }
 
 enum FluxoraMotionStyle { system, fluid, depth, off }
 
-enum FluxoraVisualStyle { fluxora, obsidian }
-
 /// Material policy added to the existing Fluxora token layer.
 @immutable
 class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
@@ -16,7 +14,6 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
     this.glassIntensity = .55,
     this.glassClarity = .5,
     this.motionIntensity = .5,
-    this.visualStyle = FluxoraVisualStyle.fluxora,
   });
 
   final FluxoraSurfaceStyle style;
@@ -25,8 +22,6 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
   final double glassClarity;
   double get clarity => glassClarity.isFinite ? glassClarity.clamp(0, 1) : .5;
   final double motionIntensity;
-  final FluxoraVisualStyle visualStyle;
-  bool get isObsidian => visualStyle == FluxoraVisualStyle.obsidian;
   double get motionAmount =>
       motionIntensity.isFinite ? motionIntensity.clamp(0, 1) : .5;
   double get strength =>
@@ -37,26 +32,14 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
   bool get liquid => style == FluxoraSurfaceStyle.liquid;
   bool get blurEnabled => style == FluxoraSurfaceStyle.hybrid || liquid;
 
-  Color actionFill(ColorScheme scheme) => !enabled
-      ? scheme.primary
-      : scheme.brightness == Brightness.light
-      ? scheme.primary
-      : isObsidian
-      ? scheme.primaryContainer
-      : scheme.primary;
+  Color actionFill(ColorScheme scheme) => scheme.primary;
 
-  Color onAction(ColorScheme scheme) => !enabled
-      ? scheme.onPrimary
-      : scheme.brightness == Brightness.light
-      ? scheme.onPrimary
-      : isObsidian
-      ? scheme.onPrimaryContainer
-      : scheme.onPrimary;
+  Color onAction(ColorScheme scheme) => scheme.onPrimary;
 
   Color selectionFill(ColorScheme scheme) =>
       enabled && scheme.brightness == Brightness.light
       ? scheme.primary
-      : enabled && !isObsidian && scheme.brightness == Brightness.dark
+      : enabled && scheme.brightness == Brightness.dark
       ? scheme.primary.withValues(alpha: .20)
       : scheme.onSurface.withValues(alpha: enabled ? .15 : .09);
 
@@ -67,7 +50,7 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
 
   LinearGradient selectionSheen(ColorScheme scheme) {
     final fill = selectionFill(scheme);
-    if (!isObsidian && scheme.brightness == Brightness.dark) {
+    if (scheme.brightness == Brightness.dark) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -118,14 +101,10 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
           );
 
   Color border(ColorScheme scheme) {
-    if (!isObsidian && scheme.brightness == Brightness.dark) {
+    if (scheme.brightness == Brightness.dark) {
       return scheme.primary.withValues(alpha: .04 + .035 * strength);
     }
-    return scheme.onSurface.withValues(
-      alpha: scheme.brightness == Brightness.dark
-          ? .045 + .055 * strength
-          : .045 + .035 * strength,
-    );
+    return scheme.onSurface.withValues(alpha: .045 + .035 * strength);
   }
 
   /// Colour and depth for content panels; optical filters belong to overlays.
@@ -137,8 +116,8 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
     final dark = scheme.brightness == Brightness.dark;
     if (accented) {
       return LinearGradient(
-        begin: isObsidian ? Alignment.topCenter : Alignment.topLeft,
-        end: isObsidian ? Alignment.bottomCenter : Alignment.bottomRight,
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
         colors: [
           dark
               ? Color.alphaBlend(
@@ -164,18 +143,17 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
         stops: const [0, .56, 1],
       );
     }
-    final darkFluxora = dark && !isObsidian;
     return LinearGradient(
-      begin: isObsidian ? Alignment.topCenter : Alignment.topLeft,
-      end: isObsidian ? Alignment.bottomCenter : Alignment.bottomRight,
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
       colors: [
         Color.alphaBlend(
-          (tint ?? (darkFluxora ? scheme.secondary : Colors.white)).withValues(
+          (tint ?? (dark ? scheme.secondary : Colors.white)).withValues(
             alpha: tint != null
                 ? (dark ? .09 : .10)
-                : darkFluxora
+                : dark
                 ? .045
-                : (dark ? .025 : .42),
+                : .42,
           ),
           scheme.surfaceContainer,
         ),
@@ -186,12 +164,8 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
           scheme.surfaceContainerLow,
         ),
         Color.alphaBlend(
-          (darkFluxora ? scheme.tertiary : scheme.primary).withValues(
-            alpha: darkFluxora
-                ? .035
-                : dark
-                ? .025
-                : .015,
+          (dark ? scheme.tertiary : scheme.primary).withValues(
+            alpha: dark ? .035 : .015,
           ),
           scheme.surfaceContainerLow,
         ),
@@ -203,8 +177,8 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
   LinearGradient accentSheen(ColorScheme scheme) {
     final colors = panelGradient(scheme, accented: true).colors;
     return LinearGradient(
-      begin: isObsidian ? Alignment.topCenter : Alignment.topLeft,
-      end: isObsidian ? Alignment.bottomCenter : Alignment.bottomRight,
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
       colors: [
         colors.first.withValues(alpha: .98 - .12 * clarity),
         colors[1].withValues(alpha: .65 - .25 * clarity),
@@ -215,17 +189,13 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
   }
 
   RadialGradient panelLight(ColorScheme scheme) {
-    final darkFluxora = scheme.brightness == Brightness.dark && !isObsidian;
+    final dark = scheme.brightness == Brightness.dark;
     return RadialGradient(
       center: const Alignment(.4, -1.1),
       radius: 1.5,
       colors: [
-        (darkFluxora ? scheme.primary : Colors.white).withValues(
-          alpha: darkFluxora
-              ? .14
-              : scheme.brightness == Brightness.dark
-              ? .08
-              : .28,
+        (dark ? scheme.primary : Colors.white).withValues(
+          alpha: dark ? .14 : .28,
         ),
         Colors.transparent,
       ],
@@ -234,8 +204,7 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
   }
 
   LinearGradient sheen(ColorScheme scheme) {
-    final darkFluxora = scheme.brightness == Brightness.dark && !isObsidian;
-    if (darkFluxora) {
+    if (scheme.brightness == Brightness.dark) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -263,30 +232,11 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
         stops: const [0, .38, 1],
       );
     }
-    if (isObsidian) {
-      return LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Colors.white.withValues(
-            alpha: scheme.brightness == Brightness.dark ? .10 : .65,
-          ),
-          scheme.primary.withValues(alpha: .08 * strength),
-          Colors.transparent,
-          scheme.shadow.withValues(alpha: .06),
-        ],
-        stops: const [0, .32, .68, 1],
-      );
-    }
     return LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        Colors.white.withValues(
-          alpha: scheme.brightness == Brightness.dark
-              ? .04 + .10 * strength
-              : .24 + .28 * strength,
-        ),
+        Colors.white.withValues(alpha: .24 + .28 * strength),
         scheme.primary.withValues(alpha: .025),
         Colors.transparent,
       ],
@@ -301,14 +251,12 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
     double? glassIntensity,
     double? glassClarity,
     double? motionIntensity,
-    FluxoraVisualStyle? visualStyle,
   }) => FluxoraMaterial(
     style: style ?? this.style,
     motionStyle: motionStyle ?? this.motionStyle,
     glassIntensity: glassIntensity ?? this.glassIntensity,
     glassClarity: glassClarity ?? this.glassClarity,
     motionIntensity: motionIntensity ?? this.motionIntensity,
-    visualStyle: visualStyle ?? this.visualStyle,
   );
 
   @override

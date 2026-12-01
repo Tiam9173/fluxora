@@ -332,7 +332,6 @@ class ApplicationState extends ConsumerState<Application>
                   props.glassIntensity,
                   props.glassClarity,
                   props.motionIntensity,
-                  props.visualStyle,
                   props.useHarmonyFont,
                   props.launchAnimation,
                 ),
@@ -596,7 +595,6 @@ class ApplicationState extends ConsumerState<Application>
                 glassIntensity: themeProps.glassIntensity,
                 glassClarity: themeProps.glassClarity,
                 motionIntensity: themeProps.motionIntensity,
-                visualStyle: themeProps.visualStyle,
               ),
               darkTheme: fluxoraMaterialTheme(
                 ThemeData(
@@ -755,7 +753,6 @@ class ApplicationState extends ConsumerState<Application>
                 glassIntensity: themeProps.glassIntensity,
                 glassClarity: themeProps.glassClarity,
                 motionIntensity: themeProps.motionIntensity,
-                visualStyle: themeProps.visualStyle,
               ),
               home: FluxoraLaunchReveal(
                 enabled: themeProps.launchAnimation,

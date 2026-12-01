@@ -79,9 +79,9 @@ class GlassSurface extends StatelessWidget {
         ),
       ),
     );
-    if (panel && (floating || material.isObsidian || material.liquid)) {
+    if (panel && (floating || material.liquid)) {
       surface = CustomPaint(
-        foregroundPainter: _PanelRim(radius, scheme, material.visualStyle),
+        foregroundPainter: _PanelRim(radius, scheme),
         child: surface,
       );
     }
@@ -136,18 +136,15 @@ class GlassSurface extends StatelessWidget {
 }
 
 class _PanelRim extends CustomPainter {
-  const _PanelRim(this.radius, this.scheme, this.visualStyle);
+  const _PanelRim(this.radius, this.scheme);
   final double radius;
   final ColorScheme scheme;
-  final FluxoraVisualStyle visualStyle;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final bounds = Offset.zero & size;
     final dark = scheme.brightness == Brightness.dark;
-    final isObsidian = visualStyle == FluxoraVisualStyle.obsidian;
-    final darkFluxora = dark && !isObsidian;
     canvas.drawRRect(
       RRect.fromRectAndRadius(bounds.deflate(.6), Radius.circular(radius)),
       Paint()
@@ -156,20 +153,16 @@ class _PanelRim extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: darkFluxora
+          colors: dark
               ? [
                   scheme.primary.withValues(alpha: .16),
                   scheme.primary.withValues(alpha: .025),
                   scheme.tertiary.withValues(alpha: .12),
                 ]
               : [
-                  Colors.white.withValues(
-                    alpha: isObsidian ? (dark ? .15 : .85) : (dark ? .12 : .8),
-                  ),
+                  Colors.white.withValues(alpha: dark ? .12 : .8),
                   Colors.white.withValues(alpha: dark ? .025 : .2),
-                  const Color(0xFF8492DA).withValues(
-                    alpha: isObsidian ? (dark ? .10 : .16) : (dark ? .09 : .14),
-                  ),
+                  const Color(0xFF8492DA).withValues(alpha: dark ? .09 : .14),
                 ],
           stops: const [0, .46, 1],
         ).createShader(bounds),
@@ -178,9 +171,7 @@ class _PanelRim extends CustomPainter {
 
   @override
   bool shouldRepaint(_PanelRim old) =>
-      radius != old.radius ||
-      scheme != old.scheme ||
-      visualStyle != old.visualStyle;
+      radius != old.radius || scheme != old.scheme;
 }
 
 class _GlassBlurScope extends InheritedWidget {
@@ -206,47 +197,30 @@ class GlassCanvas extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: material.blurEnabled && scheme.surface != Colors.black
-            ? material.isObsidian
-                  ? LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color.alphaBlend(
-                          scheme.primary.withValues(alpha: .095),
-                          scheme.surface,
-                        ),
-                        scheme.surface,
-                        scheme.surface,
-                      ],
-                      stops: const [0, .48, 1],
-                    )
-                  : LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color.alphaBlend(
-                          scheme.secondary.withValues(
-                            alpha: material.liquid ? .085 : .055,
-                          ),
-                          scheme.surface,
-                        ),
-                        scheme.surface,
-                        Color.alphaBlend(
-                          scheme.primary.withValues(
-                            alpha: material.liquid ? .06 : .035,
-                          ),
-                          scheme.surface,
-                        ),
-                      ],
-                    )
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.alphaBlend(
+                    scheme.secondary.withValues(
+                      alpha: material.liquid ? .085 : .055,
+                    ),
+                    scheme.surface,
+                  ),
+                  scheme.surface,
+                  Color.alphaBlend(
+                    scheme.primary.withValues(
+                      alpha: material.liquid ? .06 : .035,
+                    ),
+                    scheme.surface,
+                  ),
+                ],
+              )
             : null,
         color: scheme.surface,
       ),
       child: CustomPaint(
-        painter:
-            material.blurEnabled &&
-                !material.isObsidian &&
-                scheme.surface != Colors.black
+        painter: material.blurEnabled && scheme.surface != Colors.black
             ? _NebulaPainter(scheme, liquid: material.liquid)
             : null,
         child: child,

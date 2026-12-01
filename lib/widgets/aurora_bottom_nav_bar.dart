@@ -62,12 +62,10 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
   void _settle(int index, {double? velocity}) {
     _destination = index;
     final motion = FluxoraMotion.ofContext(context);
-    final fluxoraMaterial = FluxoraMaterial.of(context);
     final target = index.toDouble();
     if (motion.reduceMotion || target == _position.value) {
       _position.value = target;
-    } else if (velocity != null ||
-        fluxoraMaterial.visualStyle == FluxoraVisualStyle.fluxora) {
+    } else {
       _position.animateWith(
         SpringSimulation(
           const SpringDescription(mass: 1, stiffness: 380, damping: 32),
@@ -77,12 +75,6 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
           snapToEnd: true,
           tolerance: const Tolerance(distance: .003, velocity: .03),
         ),
-      );
-    } else {
-      _position.animateTo(
-        target,
-        duration: motion.base,
-        curve: motion.standard,
       );
     }
   }

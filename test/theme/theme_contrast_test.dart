@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/common/tokens/fluxora_colors.dart';
-import 'package:fluxora/common/tokens/fluxora_material.dart';
 
 /// Phase 05.2 — WCAG 2.2 AA contrast over the **mapped** scheme.
 ///
@@ -53,7 +52,7 @@ String hex(Color c) =>
 void main() {
   final rows = <String>[];
 
-  test('Fluxora uses indigo while Obsidian keeps its dedicated seed', () {
+  test('Fluxora keeps the indigo brand and its light and dark surfaces', () {
     expect(FluxoraColors.brandSeed, const Color(0xFF6366F1));
     for (final brightness in Brightness.values) {
       final fluxora = fluxoraSchemeFromSeed(
@@ -63,25 +62,6 @@ void main() {
       );
       expect(fluxora.primary, FluxoraColorSet.of(brightness).primary);
       expect(fluxora.secondary, FluxoraColorSet.of(brightness).secondary);
-
-      final obsidian = fluxoraSchemeFromSeed(
-        brightness: brightness,
-        seed: FluxoraColors.brandSeed,
-        variant: DynamicSchemeVariant.tonalSpot,
-        visualStyle: FluxoraVisualStyle.obsidian,
-      );
-      final obsidianOriginal = ColorScheme.fromSeed(
-        seedColor: const Color(0xFF526AE6),
-        brightness: brightness,
-        dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
-      );
-      expect(
-        obsidian.primary,
-        brightness == Brightness.light
-            ? const Color(0xFF4357B4)
-            : obsidianOriginal.primary,
-      );
-      expect(obsidian.secondary, obsidianOriginal.secondary);
     }
     expect(FluxoraColors.dark.success, const Color(0xFF63D9A2));
     expect(FluxoraColors.light.background, const Color(0xFFEAF0F9));
