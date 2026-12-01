@@ -53,6 +53,7 @@ import 'package:fluxora/views/dashboard/widgets/traffic_usage.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
 import 'package:fluxora/views/tools.dart';
 import 'package:fluxora/views/profiles/profiles.dart';
+import 'package:fluxora/views/profiles/aggregate_view.dart';
 import 'package:fluxora/views/profiles/profile_chain_dialog.dart';
 import 'package:fluxora/views/profiles/profile_nodes_view.dart';
 import 'package:fluxora/views/profiles/scripts.dart'
@@ -3053,9 +3054,7 @@ void main() {
         expect(find.text(appLocalizations.aggregateManage), findsOneWidget);
         expect(tester.takeException(), isNull);
         await capture(tester, 'liquid-cards-profile-menu-$suffix');
-        Navigator.of(
-          tester.element(find.byType(PopupMenuItem<String>).first),
-        ).pop();
+        Navigator.of(tester.element(find.byType(CommonPopupMenu).first)).pop();
         await tester.pumpAndSettle();
         container.read(currentPageLabelProvider.notifier).value =
             PageLabel.proxies;
@@ -3069,6 +3068,73 @@ void main() {
         expect(find.text('路由工具'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await capture(tester, 'liquid-proxy-menu-$suffix');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+    }
+  }
+
+  for (final brightness in Brightness.values) {
+    for (final size in [const Size(390, 844), const Size(1200, 820)]) {
+      testWidgets('profile action menu follows material $brightness $size', (
+        tester,
+      ) async {
+        final container = await show(
+          tester,
+          size: size,
+          brightness: brightness,
+          page: PageLabel.profiles,
+          reduce: true,
+        );
+        for (final style in FluxoraSurfaceStyle.values) {
+          container
+              .read(themeSettingProvider.notifier)
+              .updateState((state) => state.copyWith(surfaceStyle: style));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+          await tester.pumpAndSettle();
+          final menu = find.byType(CommonPopupMenu);
+          expect(menu, findsOneWidget);
+          expect(
+            find.descendant(of: menu, matching: find.byType(LiquidBackdrop)),
+            style == FluxoraSurfaceStyle.liquid ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.descendant(of: menu, matching: find.byType(BackdropFilter)),
+            style == FluxoraSurfaceStyle.hybrid ? findsOneWidget : findsNothing,
+          );
+          final clear = find.text(appLocalizations.clearAllRulesAndScripts);
+          expect(
+            tester.widget<Text>(clear).style!.color,
+            Theme.of(tester.element(menu)).colorScheme.error,
+          );
+          expect(tester.getRect(menu).right, lessThanOrEqualTo(size.width));
+          expect(tester.takeException(), isNull);
+          await capture(
+            tester,
+            'profile-actions-${style.name}-${brightness.name}-${size.width.toInt()}',
+          );
+          Navigator.of(tester.element(menu)).pop();
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(find.byType(AggregateView), findsOneWidget);
+        Navigator.of(tester.element(find.byType(AggregateView))).pop();
+        await tester.pumpAndSettle();
+
+        final original = container.read(profilesProvider);
+        await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(appLocalizations.clearAllRulesAndScripts));
+        await tester.pumpAndSettle();
+        expect(find.byType(CommonDialog), findsOneWidget);
+        await tester.tap(find.text(appLocalizations.cancel));
+        await tester.pumpAndSettle();
+        expect(container.read(profilesProvider), original);
+        expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
       });
@@ -3942,9 +4008,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(appLocalizations.aggregateManage), findsOneWidget);
       await capture(tester, 'profile-actions-${brightness.name}');
-      Navigator.of(
-        tester.element(find.byType(PopupMenuItem<String>).first),
-      ).pop();
+      Navigator.of(tester.element(find.byType(CommonPopupMenu).first)).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('profile-sort')));
       await tester.pumpAndSettle();

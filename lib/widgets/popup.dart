@@ -359,6 +359,8 @@ class _CommonPopupMenuState extends State<CommonPopupMenu> {
     final disabled = onPressed == null;
     final color = disabled
         ? context.colorScheme.onSurface.opacity30
+        : item.type == PopupMenuItemType.danger
+        ? context.colorScheme.error
         : context.colorScheme.onSurface;
     final focused =
         _focused == index &&

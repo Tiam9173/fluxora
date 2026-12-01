@@ -103,58 +103,47 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
           icon: const Icon(Icons.sync_rounded),
           tooltip: appLocalizations.syncAll,
         ),
-      PopupMenuButton<String>(
-        tooltip: appLocalizations.more,
-        icon: const Icon(Icons.more_horiz_rounded),
-        onSelected: (value) async {
-          if (value == 'aggregate') {
-            await showExtend(
-              context,
-              builder: (_, type) => AdaptiveSheetScaffold(
-                type: type,
-                body: const AggregateView(),
-                title: appLocalizations.aggregateTitle,
-              ),
-            );
-            if (mounted) setState(() {});
-          } else if (value == 'clearRulesScripts') {
-            final confirmed = await globalState.showMessage(
-              title: appLocalizations.tip,
-              message: TextSpan(
-                text: appLocalizations.clearAllRulesAndScriptsTip,
-              ),
-            );
-            if (confirmed == true) {
-              await globalState.appController.clearAllRulesAndScripts();
-            }
-          }
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            value: 'aggregate',
-            child: Row(
-              children: [
-                const Icon(Icons.layers_outlined),
-                const SizedBox(width: 12),
-                Flexible(child: Text(appLocalizations.aggregateManage)),
-              ],
+      CommonPopupBox(
+        targetBuilder: (open) => IconButton(
+          tooltip: appLocalizations.more,
+          icon: const Icon(Icons.more_horiz_rounded),
+          onPressed: () => open(offset: const Offset(0, 20)),
+        ),
+        popup: CommonPopupMenu(
+          items: [
+            PopupMenuItemData(
+              icon: Icons.layers_outlined,
+              label: appLocalizations.aggregateManage,
+              onPressed: () async {
+                await showExtend(
+                  context,
+                  builder: (_, type) => AdaptiveSheetScaffold(
+                    type: type,
+                    body: const AggregateView(),
+                    title: appLocalizations.aggregateTitle,
+                  ),
+                );
+                if (mounted) setState(() {});
+              },
             ),
-          ),
-          const PopupMenuDivider(),
-          PopupMenuItem(
-            value: 'clearRulesScripts',
-            child: Row(
-              children: [
-                Icon(
-                  Icons.cleaning_services_outlined,
-                  color: context.colorScheme.error,
-                ),
-                const SizedBox(width: 12),
-                Flexible(child: Text(appLocalizations.clearAllRulesAndScripts)),
-              ],
+            PopupMenuItemData(
+              icon: Icons.cleaning_services_outlined,
+              label: appLocalizations.clearAllRulesAndScripts,
+              type: PopupMenuItemType.danger,
+              onPressed: () async {
+                final confirmed = await globalState.showMessage(
+                  title: appLocalizations.tip,
+                  message: TextSpan(
+                    text: appLocalizations.clearAllRulesAndScriptsTip,
+                  ),
+                );
+                if (confirmed == true) {
+                  await globalState.appController.clearAllRulesAndScripts();
+                }
+              },
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ];
   }
