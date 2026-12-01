@@ -4,6 +4,8 @@ python tool/generate_brand_icons.py sources
 flutter test --no-pub tool/render_brand_icons.dart
 python tool/generate_brand_icons.py package
 python tool/generate_brand_icons.py check
+
+Refresh only Flutter's bundled images: python tool/generate_brand_icons.py runtime
 """
 import hashlib
 import json
@@ -22,6 +24,8 @@ RES = ROOT / 'android/app/src/main/res'
 OUT = ROOT / 'design/brand_icons'
 STYLES = ['official', 'classic', 'aqua', 'premium', 'speed', 'sky', 'sunset', 'blue_night']
 NAMES = ['官方默认', '经典', '水色', '高级版', '极速', '天空', '日落', '蓝夜']
+# The largest in-app preview is 76 logical pixels; 512 covers high-density displays.
+RUNTIME_ICON_SIZE = (512, 512)
 # Simplified status silhouette traced from reference #1; app icons use its pixels.
 WINGS = [
     'M75 136 C84 111 80 86 107 66 C126 50 173 65 200 53 '
@@ -109,7 +113,7 @@ def sources():
             square = icon_cell(pair, dark)
             artwork = square.resize((1024,1024), Image.Resampling.LANCZOS)
             artwork.save(ASSETS / f'brand_{variant}.png')
-            artwork.save(ASSETS / f'brand/brand_{variant}.webp', lossless=True, method=6, exact=True)
+            save_runtime_icon(artwork, variant)
             layer = Image.new('RGBA', (432,432))
             layer.paste(square.resize((288,288), Image.Resampling.LANCZOS), (72,72))
             (RES / 'drawable-xxxhdpi').mkdir(parents=True, exist_ok=True)
@@ -182,6 +186,22 @@ def sources():
     print('Packaged 16 high-resolution designed icons from 8 dark/light masters; generated adaptive descriptors and monochrome vectors.')
 
 
+def save_runtime_icon(artwork, variant):
+    image = artwork.resize(RUNTIME_ICON_SIZE, Image.Resampling.LANCZOS)
+    image.save(ASSETS / f'brand/brand_{variant}.webp', lossless=True, method=6, exact=True)
+
+
+def runtime():
+    (ASSETS / 'brand').mkdir(exist_ok=True)
+    for style in STYLES:
+        for mode in ['dark', 'light']:
+            variant = f'{style}_{mode}'
+            with Image.open(ASSETS / f'brand_{variant}.png') as artwork:
+                save_runtime_icon(artwork.convert('RGBA'), variant)
+    total = sum(path.stat().st_size for path in (ASSETS / 'brand').glob('*.webp'))
+    print(f'Packaged 16 lossless 512px runtime icons: {total:,} bytes.')
+
+
 def package():
     OUT.mkdir(parents=True, exist_ok=True)
     sizes = [16, 24, 32, 48, 64, 128, 256]
@@ -194,9 +214,9 @@ def package():
         image = Image.open(ASSETS / f'brand_official_{mode}.png')
         image.save(ASSETS / f'icon{suffix}.png')
         image.save(ASSETS / f'icon{suffix}.ico', sizes=[(s, s) for s in sizes])
-    (ROOT / 'windows/runner/resources/app_icon.ico').write_bytes((ASSETS / 'icon.ico').read_bytes())
+    (ROOT / 'windows/runner/resources/app_icon.ico').write_bytes((ASSETS / 'icon_light.ico').read_bytes())
     for size in [16, 32, 64, 128, 256, 512, 1024]:
-        Image.open(ASSETS / 'icon.png').resize((size, size), Image.Resampling.LANCZOS).save(ROOT / f'macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_{size}.png')
+        Image.open(ASSETS / 'icon_light.png').resize((size, size), Image.Resampling.LANCZOS).save(ROOT / f'macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_{size}.png')
     base = Image.open(BUILD / 'status.png').convert('RGBA')
     for color in ['white', 'black']:
         status = Image.new('RGBA', base.size, color)
@@ -272,7 +292,9 @@ def check():
             expected = icon_cell(pair, mode == 'dark').resize((1024,1024), Image.Resampling.LANCZOS)
             assert expected.tobytes() == image.tobytes(), 'Export must match the selected master'
             with Image.open(ASSETS / f'brand/brand_{variant}.webp') as runtime_icon:
-                assert runtime_icon.size == image.size and runtime_icon.tobytes() == image.tobytes(), variant
+                expected_runtime = image.resize(RUNTIME_ICON_SIZE, Image.Resampling.LANCZOS)
+                assert runtime_icon.size == RUNTIME_ICON_SIZE, variant
+                assert runtime_icon.convert('RGBA').tobytes() == expected_runtime.convert('RGBA').tobytes(), variant
             fg = Image.open(RES / f'drawable-xxxhdpi/brand_{variant}_foreground.png')
             assert fg.size == (432,432)
             assert fg.getchannel('A').getbbox()[0] >= 72, 'Adaptive foreground must keep its 18dp inset'
@@ -319,4 +341,4 @@ def check():
 
 
 if __name__ == '__main__':
-    {'sources': sources, 'package': package, 'check': check}[sys.argv[1]]()
+    {'sources': sources, 'runtime': runtime, 'package': package, 'check': check}[sys.argv[1]]()

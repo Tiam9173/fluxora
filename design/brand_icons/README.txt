@@ -26,7 +26,7 @@ blue_night  蓝夜：午夜星空/地平弧线与浅蓝星空/地平弧线。
 
 目录与规格
 assets/images/brand_<style>_<dark|light>.png：16 枚 1024×1024 透明圆角图标，供原生资源生成。
-assets/images/brand/brand_<style>_<dark|light>.webp：Flutter 使用的无损图标，生成脚本检查与 PNG 逐像素一致。
+assets/images/brand/brand_<style>_<dark|light>.webp：Flutter 使用的 512×512 无损 WebP 图标，由 1024×1024 PNG 缩小导出，覆盖当前最大 76 逻辑像素预览的高密度显示。生成脚本检查其与缩小后的 PNG 逐像素一致。
 source/<style>_pair.png：8 个原始母版，保存生成工具原始输出。
 source/reference.png：品牌风格参考。
 source/prompts.json：生成提示词；source/catalog.json：母版尺寸与 SHA-256。
@@ -67,6 +67,7 @@ iOS 控制中心/Widget：NOT_IMPLEMENTED。仓库没有 iOS 主工程，不新�
   python tool/generate_brand_icons.py package
   python tool/generate_brand_icons.py check
 生成器不启动应用、Core、服务、TUN、DNS 或代理。
+仅更新 Flutter 包内图片：python tool/generate_brand_icons.py runtime。此命令不改原始母版、PNG、平台启动图标或通知资源。
 修改某套设计：编辑或替换 source/<style>_pair.png，保持 2:1、左深右浅和中心留白，按上述流程重新导出。PNG 母版及脚本保留，不依赖聊天临时目录。
 新增风格：同步 BrandIcons.styles、LauncherIcons.styles、Python STYLES/NAMES，并提供对应 pair；运行 sources 会更新编译期 Android aliases。Android 系统图标必须随应用打包，不能把任意下载 SVG 当原生 launcher 图标。
 单色轮廓修改：只改生成器 WINGS，两条曲线同时导出通知、磁贴、monochrome 和托盘。
