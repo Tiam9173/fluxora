@@ -241,10 +241,12 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
         end: Alignment.bottomRight,
         colors: [
           scheme.primary.withValues(
-            alpha: liquid ? .055 : .045 + .035 * strength,
+            alpha: liquid ? .025 + .12 * strength : .045 + .035 * strength,
           ),
           Colors.transparent,
-          scheme.tertiary.withValues(alpha: liquid ? .045 : .02),
+          scheme.tertiary.withValues(
+            alpha: liquid ? .01 + .07 * strength : .02,
+          ),
         ],
         stops: const [0, .42, 1],
       );
