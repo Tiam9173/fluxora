@@ -637,4 +637,51 @@ void main() {
       expect(independent['proxy-groups'].length, 1);
     },
   );
+
+  for (final mode in [AggregateMode.nodePool, AggregateMode.custom]) {
+    test(
+      'aggregate with no members still gives every base provider node to its script: $mode',
+      () async {
+        final base = globalState.config.profiles.single;
+        serviceCore.profiles[base.id] = {
+          'proxies': [
+            {..._node, 'name': 'Inline'},
+          ],
+          'proxy-providers': {'base': _provider},
+          'proxy-groups': [
+            {'name': 'Select', 'type': 'select', 'include-all': true},
+          ],
+          'rule': ['MATCH,Select'],
+        };
+        globalState.config = globalState.config
+            .copyWith(
+              aggregates: [
+                AggregateProfile(
+                  id: 'only-base',
+                  name: 'Only base',
+                  baseProfileId: base.id,
+                  mode: mode,
+                ),
+              ],
+            )
+            .withAggregateProfiles();
+        globalState.config = globalState.config.copyWith(
+          currentProfileId: globalState.config.aggregates.single.profileId,
+        );
+        await globalState.getSetupParams(
+          pathConfig: const ClashConfig(),
+          preferCachedProviderNodes: true,
+        );
+        final output = loadYaml(
+          await File(await appPath.configFilePath).readAsString(),
+        );
+        expect((output['proxies'] as List).map((node) => node['name']), [
+          'Renamed Inline',
+          'Renamed HK',
+        ]);
+        expect(serviceCore.reads, hasLength(1));
+        if (nativeScript.isEmpty) expect(scripts.calls, 1);
+      },
+    );
+  }
 }

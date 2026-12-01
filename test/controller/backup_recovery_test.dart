@@ -605,10 +605,10 @@ rules: ["MATCH,DIRECT"]
       expect(globalState.config.aggregates.single.id, 'backup-aggregate');
       expect(globalState.config.aggregates.single.memberIds, [localProfile.id]);
       expect(globalState.config.currentAggregateId, 'backup-aggregate');
-      expect(globalState.config.aggregateMode, AggregateMode.full);
+      expect(globalState.config.aggregateMode, AggregateMode.custom);
       expect(
         globalState.config.aggregateScriptTiming,
-        AggregateScriptTiming.before,
+        AggregateScriptTiming.after,
       );
       expect(globalState.config.aggregateMergeNodes, isFalse);
       expect(globalState.config.aggregateMergeGroups, isFalse);

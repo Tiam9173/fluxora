@@ -1589,7 +1589,7 @@ class GlobalState {
     final customNodeMode =
         config.effectiveAggregateMode == AggregateMode.custom &&
         config.effectiveMergeNodes;
-    if (others.isEmpty) return const {};
+    if (others.isEmpty && activeAggregate == null) return const {};
 
     final nodePool = config.effectiveAggregateMode == AggregateMode.nodePool;
     final baseGroups = [
