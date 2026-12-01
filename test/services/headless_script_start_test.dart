@@ -236,7 +236,9 @@ void main() {
     expect(output['proxies'].single['sni'], _node['sni']);
     expect(output['proxies'].single['skip-cert-verify'], false);
     expect(output['proxy-groups'].single['proxies'], ['Renamed HK']);
-    expect(serviceCore.reads, [_provider]);
+    expect(serviceCore.reads, hasLength(1));
+    expect(serviceCore.reads.single['prefer-cache'], true);
+    expect(serviceCore.reads.single['definition'], _provider);
   });
 
   test('provider failure preserves the previous running config', () async {
@@ -297,7 +299,9 @@ void main() {
       (output['proxies'] as List).map((node) => node['name']),
       contains('[Member] HK'),
     );
-    expect(serviceCore.reads, [_provider]);
+    expect(serviceCore.reads, hasLength(1));
+    expect(serviceCore.reads.single['definition'], _provider);
+    expect(serviceCore.reads.single['prefer-cache'], true);
     expect(globalState.hasAppController, false);
   });
 

@@ -7,7 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	C "github.com/metacubex/mihomo/constant"
 )
@@ -82,6 +84,57 @@ func TestProviderSnapshotRefreshIsolationCancellationAndOffline(t *testing.T) {
 	offline, err := ReadProxyMappings(context.Background(), mapping)
 	if err != nil || offline[0]["name"] != "HK-2" {
 		t.Fatal("offline cache missing", err)
+	}
+}
+
+func TestProviderSnapshotUsesCacheAfterRequestDeadline(t *testing.T) {
+	snapshotHome(t)
+	var slow atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if slow.Load() {
+			time.Sleep(100 * time.Millisecond)
+		}
+		_, _ = w.Write([]byte(snapshotFixture))
+	}))
+	defer server.Close()
+	mapping := map[string]any{"type": "http", "url": server.URL}
+	if _, err := ReadProxyMappings(context.Background(), mapping); err != nil {
+		t.Fatal("initial provider read failed", err)
+	}
+
+	slow.Store(true)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	nodes, err := ReadProxyMappings(ctx, mapping)
+	if err != nil || len(nodes) != 2 || nodes[0]["name"] != "HK-1" {
+		t.Fatalf("timed out refresh should use the verified cache: nodes=%v err=%v", nodes, err)
+	}
+}
+
+func TestProviderSnapshotCanPreferCacheWithoutChangingFreshReads(t *testing.T) {
+	snapshotHome(t)
+	content := snapshotFixture
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		_, _ = w.Write([]byte(content))
+	}))
+	defer server.Close()
+	mapping := map[string]any{"type": "http", "url": server.URL}
+	first, err := ReadProxyMappings(context.Background(), mapping)
+	if err != nil || first[0]["name"] != "HK-1" {
+		t.Fatal("initial provider read failed", err)
+	}
+
+	content = strings.ReplaceAll(snapshotFixture, "HK-1", "HK-2")
+	cached, err := ReadProxyMappingsWithCache(context.Background(), mapping)
+	if err != nil || cached[0]["name"] != "HK-1" || requests.Load() != 1 {
+		t.Fatalf("preferred cache was not used: nodes=%v requests=%d err=%v", cached, requests.Load(), err)
+	}
+
+	fresh, err := ReadProxyMappings(context.Background(), mapping)
+	if err != nil || fresh[0]["name"] != "HK-2" || requests.Load() != 2 {
+		t.Fatalf("normal read did not refresh: nodes=%v requests=%d err=%v", fresh, requests.Load(), err)
 	}
 }
 

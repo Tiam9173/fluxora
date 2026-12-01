@@ -300,6 +300,7 @@ Future<({Map<String, dynamic> config, bool editable})?> _readNodeDetails(
       final evaluated = await globalState.handleEvaluate(
         configMap,
         profile: globalState.config.profiles.getProfile(profileId),
+        preferCachedProviderNodes: true,
       );
       effectiveConfig = evaluated;
       raw =
@@ -354,6 +355,7 @@ Future<({Map<String, dynamic> config, bool editable})?> _readNodeDetails(
         final otherConfig = await globalState.handleEvaluate(
           await globalState.getProfileConfig(profile.id),
           profile: profile,
+          preferCachedProviderNodes: true,
         );
         final others = otherConfig['proxies'];
         if (others is! List) continue;

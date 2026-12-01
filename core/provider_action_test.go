@@ -29,6 +29,7 @@ func TestProviderSnapshotActionReply(t *testing.T) {
 		{"invalidType", 42, -1},
 		{"invalidJSON", "{", -1},
 		{"inline", `{"type":"inline","payload":[{"name":"node","type":"trojan","server":"tls.example.test","sni":"tls.example.test","skip-cert-verify":false}]}`, 0},
+		{"inlinePreferCache", `{"definition":{"type":"inline","payload":[{"name":"node","type":"trojan","server":"tls.example.test","sni":"tls.example.test","skip-cert-verify":false}]},"prefer-cache":true}`, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			handleAction(&Action{Method: readProviderNodesMethod, Data: tc.data}, ActionResult{Id: tc.name, Method: readProviderNodesMethod})

@@ -167,9 +167,25 @@ func handleAction(action *Action, result ActionResult) {
 				result.error("invalid provider definition")
 				return
 			}
+			preferCache := false
+			if definition, ok := mapping["definition"].(map[string]any); ok {
+				var options struct {
+					PreferCache bool `json:"prefer-cache"`
+				}
+				if err := json.Unmarshal([]byte(data), &options); err == nil {
+					mapping = definition
+					preferCache = options.PreferCache
+				}
+			}
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
-			nodes, err := proxyProvider.ReadProxyMappings(ctx, mapping)
+			var nodes []map[string]any
+			var err error
+			if preferCache {
+				nodes, err = proxyProvider.ReadProxyMappingsWithCache(ctx, mapping)
+			} else {
+				nodes, err = proxyProvider.ReadProxyMappings(ctx, mapping)
+			}
 			if err != nil {
 				result.error(err.Error())
 				return

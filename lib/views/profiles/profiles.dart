@@ -409,6 +409,7 @@ class ProfileItem extends StatelessWidget {
         final runtimeConfig = await globalState.patchRawConfig(
           patchConfig: patchConfig,
           profile: profile,
+          preferCachedProviderNodes: true,
         );
         final content = await encodeYamlTask(runtimeConfig);
         if (!context.mounted) {
@@ -761,6 +762,7 @@ class ProfileItem extends StatelessWidget {
                     await globalState.patchRawConfig(
                       patchConfig: globalState.config.patchClashConfig,
                       profile: profile,
+                      preferCachedProviderNodes: true,
                     ),
                   ),
                 ),
