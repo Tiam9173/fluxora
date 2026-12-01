@@ -841,6 +841,7 @@ class PopupMenuItemData {
   const PopupMenuItemData({
     this.icon,
     this.section,
+    this.type = PopupMenuItemType.primary,
     required this.label,
     required this.onPressed,
   });
@@ -849,6 +850,7 @@ class PopupMenuItemData {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final PopupMenuItemType type;
 }
 
 @freezed
