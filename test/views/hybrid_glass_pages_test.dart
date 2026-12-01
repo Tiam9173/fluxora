@@ -250,7 +250,7 @@ void main() {
     }
   }
 
-  testWidgets('liquid theme lenses the dashboard connection card', (
+  testWidgets('liquid dashboard retains its surface without a live filter', (
     tester,
   ) async {
     await pump(
@@ -259,7 +259,19 @@ void main() {
       style: FluxoraSurfaceStyle.liquid,
       size: const Size(360, 780),
     );
-    expect(find.byType(LiquidBackdrop), findsWidgets);
+    expect(
+      FluxoraMaterial.of(tester.element(find.byType(StartButton))).liquid,
+      isTrue,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(StartButton),
+        matching: find.byType(GlassSurface),
+      ),
+      findsWidgets,
+    );
+    expect(find.byType(LiquidBackdrop), findsNothing);
+    expect(find.byType(BackdropFilter), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
