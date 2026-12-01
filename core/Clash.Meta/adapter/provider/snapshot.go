@@ -89,6 +89,17 @@ func readProxyMappings(ctx context.Context, mapping map[string]any, preferCache 
 		identity, _ := json.Marshal([]any{schema.URL, schema.Header})
 		path := C.Path.GetPathByHash("script-providers", string(identity))
 		if preferCache {
+			// Mihomo stores a provider at its configured path. During a headless
+			// restart that file is often the only already-validated copy; checking
+			// it first avoids a network request before the VPN can start.
+			if schema.Path != "" {
+				configuredPath := C.Path.Resolve(schema.Path)
+				if C.Path.IsSafePath(configuredPath) {
+					if nodes, cacheErr := read(configuredPath); cacheErr == nil {
+						return nodes, nil
+					}
+				}
+			}
 			if nodes, cacheErr := read(path); cacheErr == nil {
 				return nodes, nil
 			}
