@@ -45,6 +45,7 @@ const (
 
 type wireguardGoDevice interface {
 	Close()
+	Up() error
 	IpcSet(uapiConf string) error
 }
 
@@ -599,6 +600,12 @@ func (w *WireGuard) init0(ctx context.Context) (err error) {
 	if err != nil {
 		w.initErr = err
 		return w.initErr
+	}
+	// EventUp is asynchronous. Publish readiness only after peers and the bind
+	// are running, so the first DNS/UDP packet cannot race peer.Start and drop.
+	if err = wgDevice.Up(); err != nil {
+		w.initErr = err
+		return err
 	}
 
 	w.deviceMutex.Lock()
