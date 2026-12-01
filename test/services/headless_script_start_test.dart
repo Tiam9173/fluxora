@@ -56,6 +56,8 @@ class _ServiceCore extends ClashLibHandler {
   final profiles = <String, Map<String, dynamic>>{};
   final reads = <Map>[];
   bool rejectProvider = false;
+  bool rejectInit = false;
+  String? initializedHome;
 
   @override
   Future<Map<String, dynamic>> getConfig(
@@ -66,6 +68,11 @@ class _ServiceCore extends ClashLibHandler {
   @override
   Future<String> invokeAction(String actionParams, {Duration? timeout}) async {
     final action = jsonDecode(actionParams) as Map<String, dynamic>;
+    if (action['method'] == 'initClash') {
+      initializedHome =
+          (jsonDecode(action['data'] as String) as Map)['home-dir'] as String?;
+      return jsonEncode({...action, 'code': 0, 'data': !rejectInit});
+    }
     expect(action['method'], 'readProviderNodes');
     expect(timeout, const Duration(seconds: 22));
     reads.add(jsonDecode(action['data'] as String) as Map);
@@ -79,6 +86,7 @@ class _ServiceCore extends ClashLibHandler {
 }
 
 class _Scripts extends Fake implements RustLibApi {
+  int calls = 0;
   @override
   Future<ScriptRun> crateApiScriptEvaluateScript({
     required String script,
@@ -86,6 +94,7 @@ class _Scripts extends Fake implements RustLibApi {
     String? customOptions,
     required int token,
   }) async {
+    calls++;
     final config = jsonDecode(configJson) as Map<String, dynamic>;
     final nodes = config['proxies'] as List? ?? [];
     if (nodes.isEmpty) throw StateError('no proxy nodes');
@@ -109,12 +118,13 @@ class _Scripts extends Fake implements RustLibApi {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const nativeScript = String.fromEnvironment('SCRIPT_DLL');
+  final scripts = _Scripts();
   late _ServiceCore serviceCore;
   final originalPaths = PathProviderPlatform.instance;
   setUpAll(() async {
     PathProviderPlatform.instance = _Paths();
     if (nativeScript.isEmpty) {
-      RustLib.initMock(api: _Scripts());
+      RustLib.initMock(api: scripts);
     } else {
       await RustLib.init(externalLibrary: ExternalLibrary.open(nativeScript));
     }
@@ -126,6 +136,7 @@ void main() {
     PathProviderPlatform.instance = originalPaths;
   });
   setUp(() {
+    scripts.calls = 0;
     // Do not initialize clashCore or an AppController before this cold start.
     System.platformOverride = 'android';
     globalState.isService = true;
@@ -181,6 +192,42 @@ void main() {
   });
 
   test(
+    'quick start initializes home before expanding a scripted provider',
+    () async {
+      final home = await appPath.homeDirPath;
+      final marker = StateError('configuration preparation reached');
+      await expectLater(
+        serviceCore.quickStart(InitParams(homeDir: home, version: 1), () async {
+          expect(serviceCore.initializedHome, home);
+          throw marker;
+        }, globalState.getCoreState()),
+        throwsA(same(marker)),
+      );
+    },
+  );
+
+  test(
+    'failed initialization never reads or replaces a configuration',
+    () async {
+      serviceCore.rejectInit = true;
+      var prepared = false;
+      await expectLater(
+        serviceCore.quickStart(
+          InitParams(homeDir: await appPath.homeDirPath, version: 1),
+          () async {
+            prepared = true;
+            throw StateError('unexpected preparation');
+          },
+          globalState.getCoreState(),
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(prepared, false);
+      expect(serviceCore.reads, isEmpty);
+    },
+  );
+
+  test(
     'cold service evaluates a script without creating the UI bridge',
     () async {
       expect(globalState.hasAppController, isFalse);
@@ -226,7 +273,10 @@ void main() {
       ],
       'rule': ['MATCH,Select'],
     };
-    await globalState.getSetupParams(pathConfig: const ClashConfig());
+    await globalState.getSetupParams(
+      pathConfig: const ClashConfig(),
+      preferCachedProviderNodes: true,
+    );
     final output = loadYaml(
       await File(await appPath.configFilePath).readAsString(),
     );
@@ -238,7 +288,18 @@ void main() {
     expect(output['proxy-groups'].single['proxies'], ['Renamed HK']);
     expect(serviceCore.reads, hasLength(1));
     expect(serviceCore.reads.single['prefer-cache'], true);
-    expect(serviceCore.reads.single['definition'], _provider);
+    expect(serviceCore.reads.single['definition'], {
+      ..._provider,
+      'path': await appPath.getProvidersFilePath(
+        'cold-start',
+        'proxies',
+        _provider['url']!,
+      ),
+    });
+    serviceCore.reads.clear();
+    await globalState.getSetupParams(pathConfig: const ClashConfig());
+    expect(serviceCore.reads.single['type'], 'http');
+    expect(serviceCore.reads.single.containsKey('prefer-cache'), false);
   });
 
   test('provider failure preserves the previous running config', () async {
@@ -291,7 +352,10 @@ void main() {
     globalState.config = globalState.config.copyWith(
       currentProfileId: globalState.config.aggregates.single.profileId,
     );
-    await globalState.getSetupParams(pathConfig: const ClashConfig());
+    await globalState.getSetupParams(
+      pathConfig: const ClashConfig(),
+      preferCachedProviderNodes: true,
+    );
     final output = loadYaml(
       await File(await appPath.configFilePath).readAsString(),
     );
@@ -300,7 +364,14 @@ void main() {
       contains('[Member] HK'),
     );
     expect(serviceCore.reads, hasLength(1));
-    expect(serviceCore.reads.single['definition'], _provider);
+    expect(serviceCore.reads.single['definition'], {
+      ..._provider,
+      'path': await appPath.getProvidersFilePath(
+        'member',
+        'proxies',
+        _provider['url']!,
+      ),
+    });
     expect(serviceCore.reads.single['prefer-cache'], true);
     expect(globalState.hasAppController, false);
   });
@@ -319,4 +390,251 @@ void main() {
     expect(params.selectedMap['Select'], 'Renamed HK');
     expect(globalState.hasAppController, false);
   });
+
+  for (final (mode, scripted) in [
+    (AggregateMode.nodePool, false),
+    (AggregateMode.nodePool, true),
+    (AggregateMode.custom, true),
+    (AggregateMode.full, true),
+  ]) {
+    test(
+      'aggregate runs one script on every node, mode=$mode script=$scripted',
+      () async {
+        final base = globalState.config.profiles.single.copyWith(
+          useScriptOverride: scripted,
+        );
+        final member = base.copyWith(
+          id: 'pool-member',
+          label: 'Member',
+          useScriptOverride: true,
+          scriptId: 'cold-start',
+        );
+        final file = await member.getFile();
+        await file.writeAsString('original member subscription');
+        if (mode != AggregateMode.nodePool) {
+          serviceCore.profiles[base.id] = {
+            'proxy-providers': {'base': _provider},
+            'proxy-groups': [
+              {
+                'name': 'Select',
+                'type': 'select',
+                'use': ['base'],
+              },
+            ],
+            'rule': ['MATCH,Select'],
+          };
+        }
+        serviceCore.profiles[member.id] = {
+          'proxies': [
+            {..._node, 'name': 'US'},
+          ],
+          'proxy-groups': [
+            {
+              'name': 'Other',
+              'type': 'select',
+              'proxies': ['US'],
+            },
+          ],
+          'rule': ['MATCH,Other'],
+        };
+        globalState.config = globalState.config
+            .copyWith(
+              profiles: [base, member],
+              aggregates: [
+                AggregateProfile(
+                  id: 'pool',
+                  name: 'Pool',
+                  baseProfileId: base.id,
+                  memberIds: [member.id],
+                  mode: mode,
+                  scriptTiming: AggregateScriptTiming.before,
+                  mergeMemberScripts: true,
+                ),
+              ],
+            )
+            .withAggregateProfiles();
+        globalState.config = globalState.config.copyWith(
+          currentProfileId: globalState.config.aggregates.single.profileId,
+        );
+        await globalState.getSetupParams(
+          pathConfig: const ClashConfig(),
+          preferCachedProviderNodes: true,
+        );
+        final output = loadYaml(
+          await File(await appPath.configFilePath).readAsString(),
+        );
+        expect(output['proxy-groups'], hasLength(1));
+        expect(output['proxy-groups'][0]['name'], 'Select');
+        expect(
+          output['proxy-groups'][0]['proxies'],
+          scripted
+              ? ['Renamed HK', 'Renamed [Member] US']
+              : ['HK', '[Member] US'],
+        );
+        expect(output['rules'], contains('MATCH,Select'));
+        expect(output['rules'], isNot(contains('MATCH,Other')));
+        expect(output['proxies'], hasLength(2));
+        if (nativeScript.isEmpty) expect(scripts.calls, scripted ? 1 : 0);
+        expect(await file.readAsString(), 'original member subscription');
+        expect(globalState.config.profiles.first, base);
+      },
+    );
+  }
+
+  test('node pool keeps only groups required by member dialers', () async {
+    final base = globalState.config.profiles.single;
+    final member = base.copyWith(id: 'dialer-member', label: 'Member');
+    await (await member.getFile()).writeAsString('dialer subscription');
+    serviceCore.profiles[member.id] = {
+      'proxies': [
+        {..._node, 'name': 'Exit', 'dialer-proxy': 'Transit'},
+        {..._node, 'name': 'Entry'},
+      ],
+      'proxy-groups': [
+        {
+          'name': 'Transit',
+          'type': 'select',
+          'proxies': ['Auto'],
+        },
+        {
+          'name': 'Auto',
+          'type': 'url-test',
+          'proxies': ['Entry'],
+          'url': 'https://example.test/204',
+        },
+        {
+          'name': 'Unused',
+          'type': 'select',
+          'proxies': ['Exit'],
+        },
+      ],
+    };
+    globalState.config = globalState.config
+        .copyWith(
+          profiles: [base, member],
+          scriptProps: const ScriptProps(),
+          aggregates: [
+            AggregateProfile(
+              id: 'dialer-pool',
+              name: 'Pool',
+              baseProfileId: base.id,
+              memberIds: [member.id],
+            ),
+          ],
+        )
+        .withAggregateProfiles();
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: globalState.config.aggregates.single.profileId,
+    );
+    await globalState.getSetupParams(pathConfig: const ClashConfig());
+    final output = loadYaml(
+      await File(await appPath.configFilePath).readAsString(),
+    );
+    final nodes = output['proxies'] as List;
+    final groups = output['proxy-groups'] as List;
+    expect(
+      nodes.singleWhere((n) => n['name'] == '[Member] Exit')['dialer-proxy'],
+      '[Member] Transit',
+    );
+    expect(groups.map((g) => g['name']), [
+      'Select',
+      '[Member] Transit',
+      '[Member] Auto',
+    ]);
+    expect(groups[1]['proxies'], ['[Member] Auto']);
+    expect(groups[2]['proxies'], ['[Member] Entry']);
+  });
+
+  test(
+    'provider base filters members and leaves independent subscriptions intact',
+    () async {
+      final base = globalState.config.profiles.single;
+      final member = base.copyWith(
+        id: 'filtered-member',
+        label: 'HK Source',
+        joinAggregate: true,
+      );
+      await (await member.getFile()).writeAsString('filtered subscription');
+      serviceCore.profiles[base.id] = {
+        'proxy-providers': {'base': _provider},
+        'proxy-groups': [
+          {'name': 'All', 'type': 'select', 'include-all': true},
+          {
+            'name': 'US',
+            'type': 'url-test',
+            'use': ['base'],
+            'filter': '^US',
+            'exclude-filter': 'HK',
+            'url': 'https://example.test/204',
+          },
+        ],
+        'rule': ['MATCH,All'],
+      };
+      serviceCore.profiles[member.id] = {
+        'proxies': [
+          {..._node, 'name': 'US'},
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Own',
+            'type': 'select',
+            'proxies': ['US'],
+          },
+        ],
+        'rule': ['MATCH,Own'],
+      };
+      globalState.config = globalState.config
+          .copyWith(
+            profiles: [base.copyWith(useScriptOverride: false), member],
+            scriptProps: const ScriptProps(),
+            aggregates: [
+              AggregateProfile(
+                id: 'filtered-pool',
+                name: 'Pool',
+                baseProfileId: base.id,
+                memberIds: [member.id],
+              ),
+            ],
+          )
+          .withAggregateProfiles();
+      globalState.config = globalState.config.copyWith(
+        currentProfileId: globalState.config.aggregates.single.profileId,
+      );
+      await globalState.getSetupParams(
+        pathConfig: const ClashConfig(),
+        preferCachedProviderNodes: true,
+      );
+      final output = loadYaml(
+        await File(await appPath.configFilePath).readAsString(),
+      );
+      expect(output['proxy-groups'][0]['proxies'], ['HK', '[HK Source] US']);
+      expect(output['proxy-groups'][1]['proxies'], ['[HK Source] US']);
+      expect(output['proxy-groups'][1]['exclude-filter'], isNull);
+      expect(output['proxy-providers'], isNull);
+      expect(output['rules'], contains('MATCH,All'));
+      expect(
+        serviceCore.reads.single['definition']['path'],
+        await appPath.getProvidersFilePath(
+          base.id,
+          'proxies',
+          _provider['url']!,
+        ),
+      );
+      globalState.config = globalState.config.copyWith(
+        currentProfileId: member.id,
+        scriptProps: const ScriptProps(
+          currentId: 'cold-start',
+          scripts: [
+            Script(id: 'cold-start', label: 'Cold start', content: _script),
+          ],
+        ),
+      );
+      await globalState.getSetupParams(pathConfig: const ClashConfig());
+      final independent = loadYaml(
+        await File(await appPath.configFilePath).readAsString(),
+      );
+      expect(independent['proxies'].single['name'], 'Renamed US');
+      expect(independent['proxy-groups'].length, 1);
+    },
+  );
 }

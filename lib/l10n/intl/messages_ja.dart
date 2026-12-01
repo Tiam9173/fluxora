@@ -284,10 +284,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "aggregateNodePool": MessageLookupByLibrary.simpleMessage("ノードプール"),
     "aggregateNodePoolDesc": MessageLookupByLibrary.simpleMessage(
-      "ノードのみを統合し、現在のルールとグループを維持します",
+      "メンバーのノードを基礎サブスクリプションのグループに追加し、そのルールを維持します",
     ),
     "aggregateNodesOffHint": MessageLookupByLibrary.simpleMessage(
-      "オフにすると完全統合の 2 グループ形式（集約ノード + 集約自動選択）になります",
+      "オフにするとノード選択と自動選択のグループを別々に表示します",
     ),
     "aggregateNotCurrent": MessageLookupByLibrary.simpleMessage("メンバー"),
     "aggregateOverride": MessageLookupByLibrary.simpleMessage("集約上書き"),
@@ -819,13 +819,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "downloadAndInstall": MessageLookupByLibrary.simpleMessage(
       "ダウンロードしてインストール",
     ),
-    "preparingInstall": MessageLookupByLibrary.simpleMessage("インストーラーを準備中"),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
-      "更新のダウンロードに失敗しました",
-    ),
-    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
-      "システム設定で Fluxora のアプリインストールを許可してから、もう一度お試しください",
-    ),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("スリープ連携"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "OSのDozeスリープモードに同期",
@@ -1075,6 +1068,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "inputProxyTextHint": MessageLookupByLibrary.simpleMessage(
       "住宅IP情報を貼り付けてください。例：\n198.51.100.1:8000:username:password\nまたは socks5://user:pass@198.51.100.1:8000\n複数行の一括貼り付けに対応",
+    ),
+    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
+      "システム設定で Fluxora のアプリインストールを許可してから、もう一度お試しください",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("インストール日時"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("スマート選択"),
@@ -1518,6 +1514,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "preProxySectionTitle": MessageLookupByLibrary.simpleMessage("1. プリプロキシ"),
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("DoHでHTTP/3を優先使用"),
+    "preparingInstall": MessageLookupByLibrary.simpleMessage("インストーラーを準備中"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("キーを入力してください"),
     "preventDnsLeak": MessageLookupByLibrary.simpleMessage("DNS リークを防ぐ"),
     "preventDnsLeakDesc": MessageLookupByLibrary.simpleMessage(
@@ -1606,6 +1603,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickResponseDesc": MessageLookupByLibrary.simpleMessage(
       "ネットワーク変更時に接続を自動切断",
     ),
+    "quickSwitch": MessageLookupByLibrary.simpleMessage("クイック切替"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("レインボー"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("リアルタイム速度"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage("REALITY 公開鍵"),
@@ -1953,7 +1951,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "trafficUsage": MessageLookupByLibrary.simpleMessage("通信量統計"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage("トレイクリック動作"),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("トレイ拡張"),
-    "quickSwitch": MessageLookupByLibrary.simpleMessage("クイック切替"),
     "trayEnhancementDesc": MessageLookupByLibrary.simpleMessage(
       "システムトレイメニューでプロキシグループを操作",
     ),
@@ -2081,6 +2078,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpin": MessageLookupByLibrary.simpleMessage("固定解除"),
     "upLabel": MessageLookupByLibrary.simpleMessage("上り"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
+      "更新のダウンロードに失敗しました",
+    ),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新日時"),
     "upload": MessageLookupByLibrary.simpleMessage("送信"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),

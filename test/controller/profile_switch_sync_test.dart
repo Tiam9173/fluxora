@@ -577,14 +577,12 @@ function main(c) {
         expect(find.byType(Dialog), findsNothing);
         expect(globalState.config.aggregates.single.name, '出行配置');
         expect(ref.read(currentProfileIdProvider), profiles.first.id);
-        await tester.ensureVisible(
-          find.text(appLocalizations.aggregateFullMerge),
-        );
+        await tester.ensureVisible(find.text(appLocalizations.aggregateCustom));
         await tester.runAsync(() async {
-          await tester.tap(find.text(appLocalizations.aggregateFullMerge));
+          await tester.tap(find.text(appLocalizations.aggregateCustom));
           for (var attempt = 0; attempt < 100; attempt++) {
             if ((await preferences.getConfig())?.aggregates.single.mode ==
-                AggregateMode.full) {
+                AggregateMode.custom) {
               return;
             }
             await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -592,7 +590,7 @@ function main(c) {
           fail('aggregate merge mode was not persisted');
         });
         await tester.pumpAndSettle();
-        expect(globalState.config.aggregates.single.mode, AggregateMode.full);
+        expect(globalState.config.aggregates.single.mode, AggregateMode.custom);
         expect(ref.read(currentProfileIdProvider), profiles.first.id);
         final member = find.byKey(ValueKey(profiles.last.id));
         await tester.scrollUntilVisible(

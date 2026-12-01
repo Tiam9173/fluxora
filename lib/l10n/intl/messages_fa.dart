@@ -318,10 +318,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "aggregateNodePool": MessageLookupByLibrary.simpleMessage("استخر گره"),
     "aggregateNodePoolDesc": MessageLookupByLibrary.simpleMessage(
-      "فقط گره‌ها ادغام می‌شوند و قواعد و گروه‌های فعلی حفظ می‌شوند",
+      "گره‌های اعضا به گروه‌های اشتراک پایه اضافه می‌شوند و قواعد آن حفظ می‌شوند",
     ),
     "aggregateNodesOffHint": MessageLookupByLibrary.simpleMessage(
-      "در حالت خاموش از سبک دوگروهی ادغام کامل استفاده می‌شود: گره‌های تجمیعی + انتخاب خودکار",
+      "در حالت خاموش، انتخاب گره و انتخاب خودکار در گروه‌های جداگانه نمایش داده می‌شوند",
     ),
     "aggregateNotCurrent": MessageLookupByLibrary.simpleMessage("عضو"),
     "aggregateOverride": MessageLookupByLibrary.simpleMessage(
@@ -997,15 +997,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "downLabel": MessageLookupByLibrary.simpleMessage("پایین"),
     "download": MessageLookupByLibrary.simpleMessage("دانلود"),
     "downloadAndInstall": MessageLookupByLibrary.simpleMessage("دانلود و نصب"),
-    "preparingInstall": MessageLookupByLibrary.simpleMessage(
-      "در حال آماده‌سازی نصب‌کننده",
-    ),
-    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
-      "بارگیری به‌روزرسانی ناموفق بود",
-    ),
-    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
-      "در تنظیمات سیستم، اجازه نصب برنامه را به Fluxora بدهید و دوباره تلاش کنید",
-    ),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("پشتیبانی از Doze"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "همگام‌سازی با حالت خواب سیستم (Doze)",
@@ -1309,6 +1300,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "inputProxyTextHint": MessageLookupByLibrary.simpleMessage(
       "اطلاعات IP مسکونی را بچسبانید، مثلاً:\n198.51.100.1:8000:username:password\nیا socks5://user:pass@198.51.100.1:8000\nاز چسباندن چندخطی به‌صورت دسته‌ای پشتیبانی می‌کند",
+    ),
+    "installPermissionRequired": MessageLookupByLibrary.simpleMessage(
+      "در تنظیمات سیستم، اجازه نصب برنامه را به Fluxora بدهید و دوباره تلاش کنید",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("زمان نصب"),
     "intelligentSelected": MessageLookupByLibrary.simpleMessage(
@@ -1874,6 +1868,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage(
       "اولویت استفاده از HTTP/3 در DoH",
     ),
+    "preparingInstall": MessageLookupByLibrary.simpleMessage(
+      "در حال آماده‌سازی نصب‌کننده",
+    ),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage(
       "لطفاً کلید را فشار دهید",
     ),
@@ -1990,6 +1987,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickResponseDesc": MessageLookupByLibrary.simpleMessage(
       "قطع فوری اتصال‌ها هنگام تغییر شبکه",
     ),
+    "quickSwitch": MessageLookupByLibrary.simpleMessage("تعویض سریع"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("رنگین‌کمان"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("سرعت لحظه‌ای"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage(
@@ -2441,7 +2439,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "رفتار کلیک روی سینی",
     ),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("ارتقای منوی سینی"),
-    "quickSwitch": MessageLookupByLibrary.simpleMessage("تعویض سریع"),
     "trayEnhancementDesc": MessageLookupByLibrary.simpleMessage(
       "کنترل گروه‌های پروکسی در منوی سینی سیستم",
     ),
@@ -2603,6 +2600,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpin": MessageLookupByLibrary.simpleMessage("برداشتن پین"),
     "upLabel": MessageLookupByLibrary.simpleMessage("بالا"),
     "update": MessageLookupByLibrary.simpleMessage("بروزرسانی"),
+    "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
+      "بارگیری به‌روزرسانی ناموفق بود",
+    ),
     "updateTime": MessageLookupByLibrary.simpleMessage("زمان به‌روزرسانی"),
     "upload": MessageLookupByLibrary.simpleMessage("آپلود"),
     "url": MessageLookupByLibrary.simpleMessage("آدرس URL"),

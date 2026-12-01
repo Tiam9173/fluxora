@@ -1364,7 +1364,7 @@
   "aggregateDesc": "여러 구독의 노드를 하나의 집계 그룹으로 병합합니다",
   "aggregateBaseProfile": "기본 구독",
   "aggregateNodePool": "노드 풀",
-  "aggregateNodePoolDesc": "노드만 병합하고 현재 규칙과 그룹을 유지합니다",
+  "aggregateNodePoolDesc": "구성원 노드를 기본 구독의 그룹에 추가하고 기본 규칙을 유지합니다",
   "aggregateMode": "병합 모드",
   "aggregateFullMerge": "전체 병합",
   "aggregateFullMergeDesc": "노드, 그룹, 규칙, 스크립트를 병합하고 충돌 시 구성원 접두사를 붙입니다",
@@ -1378,7 +1378,7 @@
   "aggregateApplyNodeOverrides": "구성원 노드 편집 적용",
   "aggregateMemberScript": "구성원 스크립트",
   "aggregateFollowGlobalScript": "전역 스크립트 따르기",
-  "aggregateNodesOffHint": "끄면 전체 병합의 두 그룹 형식(집계 노드 + 집계 자동 선택)을 사용합니다",
+  "aggregateNodesOffHint": "끄면 노드 선택 그룹과 자동 선택 그룹을 따로 표시합니다",
   "aggregateOverride": "집계 재정의",
   "aggregateOverrideHint": "병합과 스크립트 이후에 적용됩니다",
   "aggregateConflicts": "병합 충돌",
@@ -1434,5 +1434,10 @@
   "aggregateSourceMissing": "원본 구독이 없습니다",
   "aggregateSourceInUse": "삭제하기 전에 다음 통합에서 이 구독을 제거하거나 기본 구독을 변경하세요: {names}",
   "ipRiskPublicReportNote": "공개 위험 정보를 가져왔습니다. 순도 및 용도별 점수는 제공되지 않습니다.",
-  "ipInfoFieldsTitle": "표시할 정보"
+  "ipInfoFieldsTitle": "표시할 정보",
+  "downloadAndInstall": "다운로드 및 설치",
+  "preparingInstall": "설치 파일 준비 중",
+  "updateDownloadFailed": "업데이트 다운로드 실패",
+  "installPermissionRequired": "시스템 설정에서 Fluxora의 앱 설치를 허용한 뒤 다시 시도하세요",
+  "quickSwitch": "빠른 전환"
 }

@@ -1365,7 +1365,7 @@
   "aggregateDesc": "將多個訂閱的節點合併為一個聚合組",
   "aggregateBaseProfile": "基礎訂閱",
   "aggregateNodePool": "節點池",
-  "aggregateNodePoolDesc": "只合併節點，保留目前規則和策略組",
+  "aggregateNodePoolDesc": "將成員節點加入基礎訂閱的策略組，沿用基礎規則",
   "aggregateMode": "合併模式",
   "aggregateFullMerge": "完整合併",
   "aggregateFullMergeDesc": "合併節點、策略組、規則和腳本；衝突自動加成員前綴",
@@ -1379,7 +1379,7 @@
   "aggregateApplyNodeOverrides": "套用成員本機節點編輯",
   "aggregateMemberScript": "成員腳本",
   "aggregateFollowGlobalScript": "跟隨全域腳本",
-  "aggregateNodesOffHint": "關閉後使用完整合併的雙組樣式：聚合節點 + 聚合自動選擇",
+  "aggregateNodesOffHint": "關閉後分別顯示節點選擇組和自動選擇組",
   "aggregateOverride": "聚合覆寫",
   "aggregateOverrideHint": "在合併和腳本之後套用",
   "aggregateConflicts": "合併衝突",
@@ -1435,5 +1435,10 @@
   "aggregateSourceMissing": "來源訂閱已遺失",
   "aggregateSourceInUse": "請先從以下聚合中移除此訂閱或更換基礎訂閱，再刪除：{names}",
   "ipRiskPublicReportNote": "已取得公開風險標記，暫未提供純淨度和情境評分。",
-  "ipInfoFieldsTitle": "顯示欄位"
+  "ipInfoFieldsTitle": "顯示欄位",
+  "downloadAndInstall": "下載並安裝",
+  "preparingInstall": "正在準備安裝套件",
+  "updateDownloadFailed": "更新套件下載失敗",
+  "installPermissionRequired": "請在系統設定中允許 Fluxora 安裝應用程式，然後重試",
+  "quickSwitch": "快速切換"
 }

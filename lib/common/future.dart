@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:fluxora/common/common.dart';
-
 extension CompleterExt<T> on Completer<T> {
   Future<T> safeFuture({
     Duration? timeout,
@@ -11,16 +9,13 @@ extension CompleterExt<T> on Completer<T> {
     required String functionName,
   }) {
     final realTimeout = timeout ?? const Duration(seconds: 30);
-    Timer(realTimeout + commonDuration, () {
-      if (onLast != null) {
-        onLast();
-      }
-    });
-    return future.withTimeout(
-      timeout: realTimeout,
-      functionName: functionName,
-      onTimeout: onTimeout,
-    );
+    return future
+        .withTimeout(
+          timeout: realTimeout,
+          functionName: functionName,
+          onTimeout: onTimeout,
+        )
+        .whenComplete(() => onLast?.call());
   }
 }
 

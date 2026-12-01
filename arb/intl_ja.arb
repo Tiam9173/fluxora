@@ -1364,7 +1364,7 @@
   "aggregateDesc": "複数のサブスクリプションのノードを 1 つの集約グループにまとめます",
   "aggregateBaseProfile": "ベースのサブスクリプション",
   "aggregateNodePool": "ノードプール",
-  "aggregateNodePoolDesc": "ノードのみを統合し、現在のルールとグループを維持します",
+  "aggregateNodePoolDesc": "メンバーのノードを基礎サブスクリプションのグループに追加し、そのルールを維持します",
   "aggregateMode": "統合モード",
   "aggregateFullMerge": "完全統合",
   "aggregateFullMergeDesc": "ノード、グループ、ルール、スクリプトを統合し、競合にはメンバーのプレフィックスを付けます",
@@ -1378,7 +1378,7 @@
   "aggregateApplyNodeOverrides": "メンバーのノード編集を適用",
   "aggregateMemberScript": "メンバーのスクリプト",
   "aggregateFollowGlobalScript": "グローバルスクリプトに従う",
-  "aggregateNodesOffHint": "オフにすると完全統合の 2 グループ形式（集約ノード + 集約自動選択）になります",
+  "aggregateNodesOffHint": "オフにするとノード選択と自動選択のグループを別々に表示します",
   "aggregateOverride": "集約上書き",
   "aggregateOverrideHint": "統合とスクリプトの後に適用されます",
   "aggregateConflicts": "統合の競合",
@@ -1434,5 +1434,10 @@
   "aggregateSourceMissing": "元のサブスクリプションがありません",
   "aggregateSourceInUse": "削除する前に、次の集約からこのサブスクリプションを外すか、基本サブスクリプションを変更してください：{names}",
   "ipRiskPublicReportNote": "公開のリスク指標を取得しました。純度と用途別スコアは提供されていません。",
-  "ipInfoFieldsTitle": "表示する項目"
+  "ipInfoFieldsTitle": "表示する項目",
+  "downloadAndInstall": "ダウンロードしてインストール",
+  "preparingInstall": "インストーラーを準備中",
+  "updateDownloadFailed": "更新のダウンロードに失敗しました",
+  "installPermissionRequired": "システム設定で Fluxora のアプリインストールを許可してから、もう一度お試しください",
+  "quickSwitch": "クイック切替"
 }

@@ -483,9 +483,6 @@ Future<void> _service(List<String> flags) async {
 
     Future(() async {
       try {
-        final params = await globalState.getSetupParams(
-          pathConfig: clashConfig,
-        );
         final profileId = globalState.config.currentProfileId;
         if (profileId == null) {
           // headless 引擎没有任何界面，静默 return 等于"磁贴按了没反应"。
@@ -496,7 +493,10 @@ Future<void> _service(List<String> flags) async {
         }
         final res = await clashLibHandler.quickStart(
           InitParams(homeDir: homeDirPath, version: version),
-          params,
+          () => globalState.getSetupParams(
+            pathConfig: clashConfig,
+            preferCachedProviderNodes: true,
+          ),
           globalState.getCoreState(),
         );
         commonPrint.log(res);
