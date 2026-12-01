@@ -865,6 +865,7 @@ class _AggregateViewState extends State<AggregateView> {
       final raw = await globalState.patchRawConfig(
         patchConfig: globalState.config.patchClashConfig,
         profile: profile,
+        preferCachedProviderNodes: true,
       );
       if (raw.isEmpty) throw StateError('empty config');
       final yaml = await encodeYamlTask(raw);

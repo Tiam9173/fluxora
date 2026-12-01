@@ -18,6 +18,17 @@ const MaxSnapshotBytes int64 = 64 << 20
 
 // ReadProxyMappings 为脚本和聚合读取指定配置的节点，不依赖当前活动 profile。
 func ReadProxyMappings(ctx context.Context, mapping map[string]any) ([]map[string]any, error) {
+	return readProxyMappings(ctx, mapping, false)
+}
+
+// ReadProxyMappingsWithCache reuses the last validated HTTP provider snapshot
+// before making a network request. It is intended for headless cold start,
+// where the config must be available before the proxy core can serve requests.
+func ReadProxyMappingsWithCache(ctx context.Context, mapping map[string]any) ([]map[string]any, error) {
+	return readProxyMappings(ctx, mapping, true)
+}
+
+func readProxyMappings(ctx context.Context, mapping map[string]any, preferCache bool) ([]map[string]any, error) {
 	schema := &proxyProviderSchema{}
 	if err := structure.NewDecoder(structure.Option{TagName: "provider", WeaklyTypedInput: true}).Decode(mapping, schema); err != nil {
 		return nil, errors.New("invalid provider options")
@@ -77,6 +88,11 @@ func ReadProxyMappings(ctx context.Context, mapping map[string]any) ([]map[strin
 		// URL 和请求头共同确定缓存，避免同名 provider 串用另一个订阅的节点。
 		identity, _ := json.Marshal([]any{schema.URL, schema.Header})
 		path := C.Path.GetPathByHash("script-providers", string(identity))
+		if preferCache {
+			if nodes, cacheErr := read(path); cacheErr == nil {
+				return nodes, nil
+			}
+		}
 		vehicle := resource.NewHTTPVehicle(schema.URL, path, schema.Proxy, schema.Header, resource.DefaultHttpTimeout, limit+1)
 		buf, _, err := vehicle.Read(ctx, utils.HashType{})
 		if err == nil {
@@ -88,11 +104,14 @@ func ReadProxyMappings(ctx context.Context, mapping map[string]any) ([]map[strin
 			_ = vehicle.Write(buf)
 			return nodes, nil
 		}
-		if ctx.Err() != nil {
+		if ctx.Err() == context.Canceled {
 			return nil, ctx.Err()
 		}
 		if nodes, cachedErr := read(path); cachedErr == nil {
 			return nodes, nil
+		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
 		}
 		return nil, errors.New("cannot download provider nodes")
 	default:

@@ -844,6 +844,7 @@ class GlobalState {
       patchConfig: pathConfig,
       policyAliases: aliases,
       rethrowScriptErrors: true,
+      preferCachedProviderNodes: true,
     );
     await _writeRunningConfig(clashConfig);
     final aggregate = config.aggregateForProfile(sourceProfileId);
@@ -876,6 +877,7 @@ class GlobalState {
     Profile? profile,
     ChainPolicyAliases? policyAliases,
     bool rethrowScriptErrors = false,
+    bool preferCachedProviderNodes = false,
   }) async {
     final selectedId = profile?.id ?? this.config.currentProfileId;
     final aggregate = this.config.aggregateForProfile(selectedId);
@@ -904,6 +906,7 @@ class GlobalState {
             configMap,
             profile: targetProfile,
             rethrowScriptErrors: rethrowScriptErrors,
+            preferCachedProviderNodes: preferCachedProviderNodes,
           );
     var aggregateProxies = const <String, Map<String, dynamic>>{};
     if (postMergeScript) {
@@ -915,6 +918,7 @@ class GlobalState {
         aggregate?.baseProfileId ?? targetProfile.id,
         applyMemberTransforms: false,
         settings: config,
+        preferCachedProviderNodes: preferCachedProviderNodes,
       );
       final beforeProxies = rawConfig['proxies'];
       final beforeGroups = rawConfig['proxy-groups'];
@@ -928,6 +932,7 @@ class GlobalState {
         rawConfig,
         profile: targetProfile,
         rethrowScriptErrors: rethrowScriptErrors,
+        preferCachedProviderNodes: preferCachedProviderNodes,
       );
       final afterProxies = rawConfig['proxies'];
       final afterGroups = rawConfig['proxy-groups'];
@@ -1440,6 +1445,7 @@ class GlobalState {
         rawConfig,
         aggregate?.baseProfileId ?? targetProfile.id,
         settings: config,
+        preferCachedProviderNodes: preferCachedProviderNodes,
       );
     }
 
@@ -1605,6 +1611,7 @@ class GlobalState {
     String currentProfileId, {
     bool applyMemberTransforms = true,
     Config? settings,
+    bool preferCachedProviderNodes = false,
   }) async {
     final config = settings ?? this.config;
     final activeAggregate = config.currentAggregate;
@@ -1716,6 +1723,7 @@ class GlobalState {
               profile: profile,
               script: memberScript,
               applyProviderNodeOverrides: config.effectiveApplyNodeOverrides,
+              preferCachedProviderNodes: preferCachedProviderNodes,
             );
             _applyAggregateMemberOverride(evaluated, profile);
           } catch (e) {
@@ -1735,7 +1743,10 @@ class GlobalState {
         _aggregateMemberCache.remove(cacheKey);
         evaluated = await materializeProviderNodes(
           evaluated,
-          ClashCore.readProviderNodes,
+          (definition) => ClashCore.readProviderNodes(
+            definition,
+            preferCache: preferCachedProviderNodes,
+          ),
           flattenGroups: true,
         );
         if (config.effectiveApplyNodeOverrides) {
@@ -2045,6 +2056,7 @@ class GlobalState {
     final evaluated = await handleEvaluate(
       raw,
       profile: config.profiles.getProfile(profileId),
+      preferCachedProviderNodes: true,
     );
     return ClashConfigSnippet.fromJson(evaluated).copyWith(rule: original.rule);
   }
@@ -2095,6 +2107,7 @@ class GlobalState {
     Script? script,
     bool applyProviderNodeOverrides = true,
     bool rethrowScriptErrors = false,
+    bool preferCachedProviderNodes = false,
   }) async {
     final currentScript =
         script ?? globalState.config.scriptProps.currentScript;
@@ -2118,7 +2131,10 @@ class GlobalState {
             input,
             customOptions: currentScript.customOptions,
           ),
-          ClashCore.readProviderNodes,
+          (definition) => ClashCore.readProviderNodes(
+            definition,
+            preferCache: preferCachedProviderNodes,
+          ),
           applyNodeOverrides: (input) {
             if (profile != null && applyProviderNodeOverrides) {
               final baseId = this.config

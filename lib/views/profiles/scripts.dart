@@ -1004,6 +1004,7 @@ Future<void> showGroupSwitchOptions(
         final evaluated = await globalState.handleEvaluate(
           rawConfig,
           profile: globalState.config.profiles.getProfile(profileId),
+          preferCachedProviderNodes: true,
         );
         final rules = evaluated['rules'] as List? ?? [];
         final proxyGroups = evaluated['proxy-groups'] as List? ?? [];
@@ -1154,6 +1155,7 @@ class _GroupSwitchOptionsSheetState
       final patchConfig = ref.read(patchClashConfigProvider);
       final rawConfig = await globalState.patchRawConfig(
         patchConfig: patchConfig,
+        preferCachedProviderNodes: true,
       );
 
       final configForValidation = Map<String, dynamic>.from(rawConfig);
