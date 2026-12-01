@@ -61,17 +61,7 @@ void main() {
         seed: FluxoraColors.brandSeed,
         variant: DynamicSchemeVariant.tonalSpot,
       );
-      final fluxoraOriginal = ColorScheme.fromSeed(
-        seedColor: FluxoraColors.brandSeed,
-        brightness: brightness,
-        dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
-      );
-      expect(
-        fluxora.primary,
-        brightness == Brightness.light
-            ? FluxoraColors.light.primary
-            : fluxoraOriginal.primary,
-      );
+      expect(fluxora.primary, FluxoraColorSet.of(brightness).primary);
       expect(fluxora.secondary, FluxoraColorSet.of(brightness).secondary);
 
       final obsidian = fluxoraSchemeFromSeed(
@@ -93,7 +83,12 @@ void main() {
       );
       expect(obsidian.secondary, obsidianOriginal.secondary);
     }
-    expect(FluxoraColors.dark.success, const Color(0xFF5CDBA0));
+    expect(FluxoraColors.dark.success, const Color(0xFF63D9A2));
+    expect(FluxoraColors.light.background, const Color(0xFFEAF0F9));
+    expect(FluxoraColors.light.surface, const Color(0xFFF4F7FF));
+    expect(FluxoraColors.dark.background, const Color(0xFF0A0C16));
+    expect(FluxoraColors.dark.surface, const Color(0xFF111422));
+    expect(FluxoraColors.dark.surfaceContainer, const Color(0xFF1A1E31));
   });
 
   for (final brightness in Brightness.values) {
@@ -133,12 +128,24 @@ void main() {
         4.5,
       ),
       ('onPrimary / primary', scheme.onPrimary, scheme.primary, 4.5),
+      (
+        'onPrimaryContainer / primaryContainer',
+        scheme.onPrimaryContainer,
+        scheme.primaryContainer,
+        4.5,
+      ),
       ('error / surface', scheme.error, scheme.surface, 4.5),
       ('onError / error', scheme.onError, scheme.error, 4.5),
       ('success / surface', fluxora.success, scheme.surface, 4.5),
       ('warning / surface', fluxora.warning, scheme.surface, 4.5),
       ('info / surface', fluxora.info, scheme.surface, 4.5),
     ];
+    if (brightness == Brightness.dark) {
+      pairs.addAll([
+        ('secondary / surface', scheme.secondary, scheme.surface, 4.5),
+        ('tertiary / surface', scheme.tertiary, scheme.surface, 4.5),
+      ]);
+    }
 
     for (final (label, fg, bg, min) in pairs) {
       final ratio = contrast(fg, bg);

@@ -253,18 +253,12 @@ ColorScheme fluxoraSchemeFromSeed({
   }
 
   final scheme = seeded.copyWith(
-    primary: seed == FluxoraColors.brandSeed && brightness == Brightness.light
-        ? fluxora.primary
-        : null,
-    onPrimary: seed == FluxoraColors.brandSeed && brightness == Brightness.light
-        ? fluxora.onPrimary
-        : null,
-    primaryContainer:
-        seed == FluxoraColors.brandSeed && brightness == Brightness.light
+    primary: seed == FluxoraColors.brandSeed ? fluxora.primary : null,
+    onPrimary: seed == FluxoraColors.brandSeed ? fluxora.onPrimary : null,
+    primaryContainer: seed == FluxoraColors.brandSeed
         ? fluxora.primaryContainer
         : null,
-    onPrimaryContainer:
-        seed == FluxoraColors.brandSeed && brightness == Brightness.light
+    onPrimaryContainer: seed == FluxoraColors.brandSeed
         ? fluxora.onPrimaryContainer
         : null,
     secondary: seed == FluxoraColors.brandSeed ? fluxora.secondary : null,
@@ -285,11 +279,10 @@ ColorScheme fluxoraSchemeFromSeed({
         : null,
     // Page canvas. The app shell paints `Material(color: colorScheme.surface)`
     // (`lib/pages/home.dart`), and `scaffoldBackgroundColor` also defaults to
-    // `surface` — so D4.2's "Background" (#F6F9FB / #0C1222) belongs here.
+    // `surface`, so the per-brightness Fluxora canvas belongs here.
     surface: fluxora.background,
     // Card / panel surfaces. `CommonCard` reads `surfaceContainerLow` (plain)
-    // and `surfaceContainer` (filled), so D4.2's "Surface" (#FFFFFF / #121A2B)
-    // lands on the container ladder.
+    // and `surfaceContainer` (filled), so both brightness ladders land here.
     surfaceContainerLowest: fluxora.surface,
     surfaceContainerLow: fluxora.surface,
     surfaceContainer: fluxora.surfaceContainer,

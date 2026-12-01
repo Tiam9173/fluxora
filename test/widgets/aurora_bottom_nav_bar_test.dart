@@ -184,6 +184,24 @@ void main() {
       );
     });
 
+    testWidgets('Fluxora dark glass selection carries the brand light', (
+      tester,
+    ) async {
+      const material = FluxoraMaterial(
+        style: FluxoraSurfaceStyle.hybrid,
+        visualStyle: FluxoraVisualStyle.fluxora,
+      );
+      await pumpNavBar(tester, material: material);
+      final scheme = schemeOf(tester);
+
+      expect(
+        material.selectionSheen(scheme).colors.first,
+        isNot(scheme.surfaceContainer),
+      );
+      expect(material.selectionFill(scheme).a, .20);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('only the current page carries the selection highlight', (
       tester,
     ) async {

@@ -88,11 +88,7 @@ abstract final class FluxoraElevation {
     brightness: Brightness.light,
     level0: <BoxShadow>[],
     level1: <BoxShadow>[
-      BoxShadow(
-        color: Color(0x0F000000),
-        blurRadius: 2,
-        offset: Offset(0, 1),
-      ),
+      BoxShadow(color: Color(0x0F000000), blurRadius: 2, offset: Offset(0, 1)),
     ],
     level2: <BoxShadow>[
       BoxShadow(
@@ -180,8 +176,8 @@ abstract final class FluxoraElevation {
   /// shadow. This maps the elevation ladder onto the surface-container ladder
   /// declared in [FluxoraColorSet]:
   ///
-  /// `surface #121A2B → surfaceContainer #18223A → surfaceContainerHigh #1F2A44
-  /// → surfaceContainerHighest #26334F`.
+  /// `surface #111422 → surfaceContainer #1A1E31 → surfaceContainerHigh #232941
+  /// → surfaceContainerHighest #2D3450` in the Fluxora midnight palette.
   ///
   /// In light themes prefer [of] shadows; this helper exists for the dark path
   /// (and stays harmless if called with a light set).

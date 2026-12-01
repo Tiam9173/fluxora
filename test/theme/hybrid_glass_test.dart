@@ -77,6 +77,27 @@ void main() {
     expect(obsidian.a, lessThan(.09));
   });
 
+  test('Fluxora dark glass uses indigo light without a white rim', () {
+    final scheme = glassTestTheme(
+      Brightness.dark,
+      FluxoraSurfaceStyle.classic,
+    ).colorScheme;
+    const material = FluxoraMaterial(
+      style: FluxoraSurfaceStyle.hybrid,
+      visualStyle: FluxoraVisualStyle.fluxora,
+    );
+    final sheen = material.sheen(scheme);
+    final topLight = sheen.colors.first;
+    final selection = material.selectionFill(scheme);
+
+    expect(topLight, scheme.primary.withValues(alpha: .06425));
+    expect(selection, scheme.primary.withValues(alpha: .20));
+    expect(
+      material.panelLight(scheme).colors.first,
+      scheme.primary.withValues(alpha: .14),
+    );
+  });
+
   test(
     'motion and glass preferences round trip and invalid strength is bounded',
     () {

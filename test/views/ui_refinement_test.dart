@@ -3475,6 +3475,31 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
+    testWidgets('speed chart waits for its first real sample $brightness', (
+      tester,
+    ) async {
+      final container = await show(
+        tester,
+        brightness: brightness,
+        size: const Size(390, 844),
+        reduce: true,
+        dashboardWidgets: [DashboardWidget.networkSpeed],
+      );
+      expect(find.byType(LineChart), findsNothing);
+      expect(find.byType(FluxoraSpeedGauge), findsNWidgets(2));
+
+      container
+          .read(trafficsProvider.notifier)
+          .addTraffic(Traffic(down: 32768, up: 4096));
+      dashboardRefreshManager.tick1s.value++;
+      await tester.pump();
+      expect(find.byType(LineChart), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'theme-speed-sampled-${brightness.name}');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     for (final size in [const Size(390, 844), const Size(1280, 900)]) {
       testWidgets('actual home and settings $brightness $size', (tester) async {
         final container = await show(

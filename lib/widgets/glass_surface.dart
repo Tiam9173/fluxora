@@ -81,11 +81,7 @@ class GlassSurface extends StatelessWidget {
     );
     if (panel && (floating || material.isObsidian || material.liquid)) {
       surface = CustomPaint(
-        foregroundPainter: _PanelRim(
-          radius,
-          scheme.brightness,
-          material.isObsidian,
-        ),
+        foregroundPainter: _PanelRim(radius, scheme, material.visualStyle),
         child: surface,
       );
     }
@@ -140,16 +136,18 @@ class GlassSurface extends StatelessWidget {
 }
 
 class _PanelRim extends CustomPainter {
-  const _PanelRim(this.radius, this.brightness, this.isObsidian);
+  const _PanelRim(this.radius, this.scheme, this.visualStyle);
   final double radius;
-  final Brightness brightness;
-  final bool isObsidian;
+  final ColorScheme scheme;
+  final FluxoraVisualStyle visualStyle;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final bounds = Offset.zero & size;
-    final dark = brightness == Brightness.dark;
+    final dark = scheme.brightness == Brightness.dark;
+    final isObsidian = visualStyle == FluxoraVisualStyle.obsidian;
+    final darkFluxora = dark && !isObsidian;
     canvas.drawRRect(
       RRect.fromRectAndRadius(bounds.deflate(.6), Radius.circular(radius)),
       Paint()
@@ -158,15 +156,21 @@ class _PanelRim extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(
-              alpha: isObsidian ? (dark ? .15 : .85) : (dark ? .12 : .8),
-            ),
-            Colors.white.withValues(alpha: dark ? .025 : .2),
-            const Color(0xFF8492DA).withValues(
-              alpha: isObsidian ? (dark ? .10 : .16) : (dark ? .09 : .14),
-            ),
-          ],
+          colors: darkFluxora
+              ? [
+                  scheme.primary.withValues(alpha: .16),
+                  scheme.primary.withValues(alpha: .025),
+                  scheme.tertiary.withValues(alpha: .12),
+                ]
+              : [
+                  Colors.white.withValues(
+                    alpha: isObsidian ? (dark ? .15 : .85) : (dark ? .12 : .8),
+                  ),
+                  Colors.white.withValues(alpha: dark ? .025 : .2),
+                  const Color(0xFF8492DA).withValues(
+                    alpha: isObsidian ? (dark ? .10 : .16) : (dark ? .09 : .14),
+                  ),
+                ],
           stops: const [0, .46, 1],
         ).createShader(bounds),
     );
@@ -175,8 +179,8 @@ class _PanelRim extends CustomPainter {
   @override
   bool shouldRepaint(_PanelRim old) =>
       radius != old.radius ||
-      brightness != old.brightness ||
-      isObsidian != old.isObsidian;
+      scheme != old.scheme ||
+      visualStyle != old.visualStyle;
 }
 
 class _GlassBlurScope extends InheritedWidget {
@@ -276,7 +280,7 @@ class _NebulaPainter extends CustomPainter {
           ..shader = RadialGradient(
             colors: [
               color.withValues(
-                alpha: liquid ? (dark ? .14 : .10) : (dark ? .08 : .06),
+                alpha: liquid ? (dark ? .16 : .10) : (dark ? .11 : .06),
               ),
               color.withValues(alpha: 0),
             ],
