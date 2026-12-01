@@ -12,6 +12,7 @@ import 'package:fluxora/views/app_icons.dart';
 import 'package:fluxora/views/access.dart';
 import 'package:fluxora/views/application_setting.dart';
 import 'package:fluxora/views/config/config.dart';
+import 'package:fluxora/views/config/config_icon.dart';
 import 'package:fluxora/views/config/dns.dart';
 import 'package:fluxora/views/config/experimental.dart';
 import 'package:fluxora/views/config/general.dart';
@@ -310,7 +311,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         title: appLocalizations.basicConfig,
         subtitle: appLocalizations.basicConfigDesc,
         category: settingsCategory,
-        leading: const Icon(Icons.tune_rounded),
+        leading: CoreConfigIcon.general,
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.basicConfig,
@@ -1351,6 +1352,16 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   }
 
   List<Widget> _buildSearchResults(List<_SearchItem> items) {
+    final coreIcons = {
+      appLocalizations.general: CoreConfigIcon.general,
+      appLocalizations.network: CoreConfigIcon.network,
+      'DNS': CoreConfigIcon.dns,
+      'NTP': CoreConfigIcon.ntp,
+      'Hosts': CoreConfigIcon.hosts,
+      appLocalizations.sniffer: CoreConfigIcon.sniffer,
+      appLocalizations.tunnel: CoreConfigIcon.tunnel,
+      appLocalizations.experimental: CoreConfigIcon.experimental,
+    };
     final query = _query.toLowerCase();
     final filtered = items.where((item) {
       return item.title.toLowerCase().contains(query) ||
@@ -1376,7 +1387,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           items: entry.value
               .map(
                 (item) => ListItem(
-                  leading: item.leading,
+                  leading:
+                      item.leading ?? coreIcons[item.category.split('/').last],
                   title: Text(item.title),
                   subtitle: item.subtitle != null ? Text(item.subtitle!) : null,
                   onTap: () => item.onTap(context, ref),
@@ -1687,7 +1699,7 @@ class _ConfigItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      leading: const _SettingsIcon(Icons.tune_rounded),
+      leading: CoreConfigIcon.general,
       title: Text(appLocalizations.basicConfig),
       subtitle: Text(appLocalizations.basicConfigDesc),
       delegate: NextDelegate(

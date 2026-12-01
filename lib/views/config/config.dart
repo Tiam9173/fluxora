@@ -4,6 +4,7 @@ import 'package:fluxora/models/config.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/config/dns.dart';
+import 'package:fluxora/views/config/config_icon.dart';
 import 'package:fluxora/views/config/general.dart';
 import 'package:fluxora/views/config/network.dart';
 import 'package:fluxora/views/config/ntp.dart';
@@ -28,7 +29,7 @@ class _ConfigViewState extends State<ConfigView> {
       ListItem.next(
         title: Text(appLocalizations.general),
         subtitle: Text(appLocalizations.generalDesc),
-        leading: const Icon(Icons.build),
+        leading: CoreConfigIcon.general,
         delegate: NextDelegate(
           title: appLocalizations.general,
           builder: (_) => const GeneralListView(),
@@ -38,7 +39,7 @@ class _ConfigViewState extends State<ConfigView> {
       ListItem.next(
         title: Text(appLocalizations.network),
         subtitle: Text(appLocalizations.networkDesc),
-        leading: const Icon(Icons.vpn_key),
+        leading: CoreConfigIcon.network,
         delegate: NextDelegate(
           title: appLocalizations.network,
           blur: false,
@@ -83,7 +84,7 @@ class _ConfigViewState extends State<ConfigView> {
       ListItem.next(
         title: const Text('DNS'),
         subtitle: Text(appLocalizations.dnsDesc),
-        leading: const Icon(Icons.dns),
+        leading: CoreConfigIcon.dns,
         delegate: NextDelegate(
           title: 'DNS',
           actions: [
@@ -117,7 +118,7 @@ class _ConfigViewState extends State<ConfigView> {
       ListItem.next(
         title: const Text('NTP'),
         subtitle: Text(appLocalizations.ntpDesc),
-        leading: const Icon(Icons.access_time),
+        leading: CoreConfigIcon.ntp,
         delegate: NextDelegate(
           title: 'NTP',
           actions: [
@@ -151,7 +152,7 @@ class _ConfigViewState extends State<ConfigView> {
       ListItem.next(
         title: const Text('Hosts'),
         subtitle: Text(appLocalizations.hostsDesc),
-        leading: const Icon(Icons.view_list_outlined),
+        leading: CoreConfigIcon.hosts,
         delegate: NextDelegate(
           blur: false,
           title: 'Hosts',
@@ -187,7 +188,7 @@ class _ConfigViewState extends State<ConfigView> {
       ListItem.next(
         title: Text(appLocalizations.sniffer),
         subtitle: Text(appLocalizations.snifferDesc),
-        leading: const Icon(Icons.radar),
+        leading: CoreConfigIcon.sniffer,
         delegate: NextDelegate(
           title: appLocalizations.sniffer,
           actions: [
@@ -221,7 +222,7 @@ class _ConfigViewState extends State<ConfigView> {
       ListItem.next(
         title: Text(appLocalizations.tunnel),
         subtitle: Text(appLocalizations.tunnelDesc),
-        leading: const Icon(Icons.swap_horiz),
+        leading: CoreConfigIcon.tunnel,
         delegate: NextDelegate(
           title: appLocalizations.tunnel,
           actions: [
@@ -255,7 +256,7 @@ class _ConfigViewState extends State<ConfigView> {
       ListItem.next(
         title: Text(appLocalizations.experimental),
         subtitle: Text(appLocalizations.experimentalDesc),
-        leading: const Icon(Icons.science),
+        leading: CoreConfigIcon.experimental,
         delegate: NextDelegate(
           title: appLocalizations.experimental,
           actions: [
