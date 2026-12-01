@@ -28,6 +28,7 @@ class IntranetIP extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.max,
             mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
                 height: globalState.measure.bodyMediumHeight + 2,
@@ -38,7 +39,7 @@ class IntranetIP extends ConsumerWidget {
                         : localIp.isEmpty
                         ? appLocalizations.noNetwork
                         : localIp,
-                    style: context.textTheme.bodyMedium,
+                    style: context.textTheme.bodyMedium?.toLight.adjustSize(1),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
