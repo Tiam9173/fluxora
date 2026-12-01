@@ -47,6 +47,7 @@ import 'package:fluxora/views/about.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:fluxora/views/config/config.dart';
 import 'package:fluxora/views/dashboard/widgets/memory_info.dart';
+import 'package:fluxora/views/dashboard/widgets/intranet_ip.dart';
 import 'package:fluxora/views/dashboard/widgets/network_speed.dart';
 import 'package:fluxora/views/dashboard/widgets/traffic_usage.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
@@ -3428,6 +3429,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
+
+  for (final size in [const Size(390, 844), const Size(1280, 900)]) {
+    testWidgets('intranet IP content aligns at $size', (tester) async {
+      final container = await show(
+        tester,
+        size: size,
+        dashboardWidgets: [DashboardWidget.intranetIp],
+      );
+      container.read(localIpProvider.notifier).state = '192.168.1.42';
+      await tester.pump();
+
+      final card = tester.getRect(find.byType(IntranetIP));
+      final title = tester.getRect(find.text(appLocalizations.intranetIP));
+      final value = tester.getRect(find.text('192.168.1.42'));
+      expect(title.left, closeTo(card.left + 42, 1));
+      expect(value.left, closeTo(card.left + 16, 1));
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'intranet-ip-aligned-${size.width.toInt()}');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
 
   testWidgets('dashboard variant resize retains order and identity', (
     tester,
