@@ -45,6 +45,13 @@ class _Paths extends Fake
 
 class _Core extends Fake implements ClashHandlerInterface {
   int providerReads = 0;
+  final providerRequests = <Map>[];
+  bool providerCacheAvailable = true;
+  Completer<void>? pendingProviderRead;
+  int listenerStarts = 0;
+  int externalProviderReads = 0;
+  Completer<String>? pendingExternalProviders;
+  int proxyReads = 0;
   @override
   Future<T> invoke<T>({
     required ActionMethod method,
@@ -55,6 +62,11 @@ class _Core extends Fake implements ClashHandlerInterface {
   }) async {
     if (method != ActionMethod.readProviderNodes) {
       throw StateError('Unexpected action $method');
+    }
+    final request = jsonDecode(data as String) as Map;
+    providerRequests.add(request);
+    if (request['prefer-cache'] != true || !providerCacheAvailable) {
+      await pendingProviderRead?.future;
     }
     providerReads++;
     return Result.success([
@@ -94,6 +106,16 @@ class _Core extends Fake implements ClashHandlerInterface {
 
   @override
   Future<bool> setState(CoreState state) async => true;
+  @override
+  Future<bool> startListener() async {
+    listenerStarts++;
+    return true;
+  }
+
+  @override
+  Future<bool> stopListener() async => true;
+  @override
+  void resetTraffic() {}
   String node = 'A-node';
   bool rejectB = false;
   int emptyReads = 0;
@@ -148,11 +170,16 @@ class _Core extends Fake implements ClashHandlerInterface {
   }
 
   @override
-  Future<String> getExternalProviders() async => '[]';
+  Future<String> getExternalProviders() async {
+    externalProviderReads++;
+    return await pendingExternalProviders?.future ?? '[]';
+  }
+
   @override
   Future<String> getMode() async => 'rule';
   @override
   Future<Map> getProxies() async {
+    proxyReads++;
     if (emptyReads > 0) {
       emptyReads--;
       return {};
@@ -205,6 +232,8 @@ class _Controller extends AppController {
   @override
   void addCheckIpNumDebounce() {}
   @override
+  Future<void> updateTraffic() async {}
+  @override
   void scheduleIdleGc({Duration delay = const Duration(seconds: 2)}) {}
 }
 
@@ -250,6 +279,7 @@ void main() {
   final thirdProfile = profiles.first.copyWith(id: 'switch-C', label: 'C');
 
   setUp(() async {
+    globalState.isInit = false;
     PathProviderPlatform.instance = _Paths();
     original = clashCore.clashInterface;
     core = _Core();
@@ -288,11 +318,279 @@ rules: ['MATCH,Select']
     }
   });
   tearDown(() {
+    globalState.isInit = false;
     if (!core.flush.isCompleted) core.flush.complete(true);
+    globalState.stopUpdateTasks();
     clashCore.clashInterface = original;
     System.platformOverride = null;
     globalState.startTime = null;
   });
+
+  Future<void> pumpStartup(
+    WidgetTester tester, {
+    bool systemProxy = true,
+  }) async {
+    System.platformOverride = 'windows';
+    const windowChannel = MethodChannel('window_manager');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      windowChannel,
+      (call) async => switch (call.method) {
+        'isVisible' => true,
+        'isMinimized' => false,
+        _ => throw StateError('Unexpected window action ${call.method}'),
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        windowChannel,
+        null,
+      );
+    });
+    globalState.config = globalState.config.copyWith(
+      networkProps: NetworkProps(systemProxy: systemProxy),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, r, _) {
+              ref = r;
+              controller = _Controller(context, ref);
+              globalState.appController = controller;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> waitForStartupGroups(WidgetTester tester) async {
+    await tester.runAsync(() async {
+      for (var i = 0; i < 200 && ref.read(groupsProvider).isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    expect(ref.read(groupsProvider).last.all.single.name, 'A-node');
+  }
+
+  for (final cached in [true, false]) {
+    testWidgets(
+      'foreground script startup uses cached nodes and waits for missing nodes: cached=$cached',
+      (tester) async {
+        globalState.config = globalState.config.copyWith(
+          scriptProps: const ScriptProps(
+            currentId: 'startup-script',
+            scripts: [
+              Script(
+                id: 'startup-script',
+                label: 'Startup script',
+                content: '''function main(c) {
+  if (!c.proxies || !c.proxies.length) throw new Error('no proxy nodes');
+  c.rules = ['DOMAIN,script.example,Select', 'MATCH,Select'];
+  return c;
+}''',
+              ),
+            ],
+          ),
+        );
+        await tester.runAsync(() async {
+          await (await profiles.first.getFile()).writeAsString('''
+proxy-providers:
+  remote: {type: http, url: 'https://fixture.invalid/startup', path: ./startup.yaml}
+proxy-groups:
+  - {name: Select, type: select, use: [remote]}
+rules: ['MATCH,Select']
+''');
+        });
+        await pumpStartup(tester);
+        controller.connectionProbeForTest = () async => true;
+        core.providerCacheAvailable = cached;
+        late final Completer<void> pendingRead;
+        try {
+          await tester.runAsync(() async {
+            pendingRead = core.pendingProviderRead = Completer<void>();
+            final start = controller.updateStatus(true);
+            if (!cached) {
+              for (var i = 0; i < 200 && core.providerRequests.isEmpty; i++) {
+                await Future<void>.delayed(const Duration(milliseconds: 10));
+              }
+              expect(core.providerRequests, hasLength(1));
+              expect(core.listenerStarts, 0);
+              expect(core.setups, isEmpty);
+              pendingRead.complete();
+            }
+            await start.timeout(const Duration(seconds: 3));
+            expect(core.providerRequests.single['prefer-cache'], true);
+            final definition =
+                core.providerRequests.single['definition'] as Map;
+            expect(
+              definition['path'],
+              await appPath.getProvidersFilePath(
+                profiles.first.id,
+                'proxies',
+                'https://fixture.invalid/startup',
+              ),
+            );
+            expect(core.listenerStarts, 1);
+            expect(core.setups, ['remote-1']);
+            final output = loadYaml(
+              await File(await appPath.configFilePath).readAsString(),
+            );
+            expect(output['rules'], contains('DOMAIN,script.example,Select'));
+            expect(output['proxy-groups'][0]['proxies'], ['remote-1']);
+            if (!pendingRead.isCompleted) pendingRead.complete();
+            core.pendingProviderRead = null;
+            await controller
+                .applyProfile(silence: true)
+                .timeout(const Duration(seconds: 3));
+            expect(core.providerRequests.last['prefer-cache'], isNot(true));
+            expect(core.setups.last, 'remote-2');
+            await controller
+                .updateStatus(false)
+                .timeout(const Duration(seconds: 3));
+          });
+        } finally {
+          if (!pendingRead.isCompleted) pendingRead.complete();
+          await tester.pumpWidget(const SizedBox());
+        }
+      },
+      skip: scriptDll.isEmpty,
+    );
+  }
+
+  testWidgets(
+    'foreground startup checks connectivity before loading core data',
+    (tester) async {
+      await pumpStartup(tester);
+      final probe = Completer<bool>();
+      controller.connectionProbeForTest = () => probe.future;
+      await tester.runAsync(() => controller.updateStatus(true));
+      expect(ref.read(runTimeProvider.notifier).isStart, true);
+      expect(ref.read(connectionCheckProvider), ConnectionCheck.checking);
+      expect(core.externalProviderReads, 0);
+      expect(core.proxyReads, 0);
+      probe.complete(true);
+      await waitForStartupGroups(tester);
+      expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
+      expect(core.setups, ['A-node']);
+      expect(core.changes, isEmpty);
+      await tester.runAsync(() => controller.updateStatus(false));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('a failed short startup check loads nodes for manual recovery', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    var probes = 0;
+    controller.connectionProbeForTest = () async {
+      probes++;
+      return false;
+    };
+    await tester.runAsync(() => controller.updateStatus(true));
+    expect(core.externalProviderReads, 0);
+    await waitForStartupGroups(tester);
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.limited);
+    expect(probes, 2);
+    expect(core.setups, ['A-node']);
+    expect(core.changes, isEmpty);
+    await tester.runAsync(() => controller.updateStatus(false));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a local-only desktop start loads nodes without a health check', (
+    tester,
+  ) async {
+    await pumpStartup(tester, systemProxy: false);
+    var probes = 0;
+    controller.connectionProbeForTest = () async {
+      probes++;
+      return true;
+    };
+    await tester.runAsync(() => controller.updateStatus(true));
+    await waitForStartupGroups(tester);
+    expect(probes, 0);
+    expect(core.setups, ['A-node']);
+    await tester.runAsync(() => controller.updateStatus(false));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'a rejected startup script never starts an unmodified configuration',
+    (tester) async {
+      globalState.config = globalState.config.copyWith(
+        scriptProps: const ScriptProps(
+          currentId: 'rejected-startup-script',
+          scripts: [
+            Script(
+              id: 'rejected-startup-script',
+              label: 'Rejected startup script',
+              content:
+                  "function main(c) { throw new Error('startup rejected'); }",
+            ),
+          ],
+        ),
+      );
+      await pumpStartup(tester);
+      await tester.runAsync(() async {
+        await expectLater(
+          controller.updateStatus(true),
+          throwsA(
+            predicate<Object>(
+              (error) => error.toString().contains('startup rejected'),
+            ),
+          ),
+        );
+      });
+      expect(core.listenerStarts, 0);
+      expect(core.setups, isEmpty);
+      expect(ref.read(runTimeProvider), isNull);
+      expect(ref.read(currentProfileIdProvider), profiles.first.id);
+      await tester.pumpWidget(const SizedBox());
+    },
+    skip: scriptDll.isEmpty,
+  );
+
+  for (final invalidate in ['stop', 'profile', 'dispose']) {
+    testWidgets(
+      'startup background data ignores late reads after $invalidate',
+      (tester) async {
+        await pumpStartup(tester);
+        controller.connectionProbeForTest = () async => true;
+        final providers = core.pendingExternalProviders = Completer<String>();
+        await tester.runAsync(() => controller.updateStatus(true));
+        await tester.runAsync(() async {
+          await Future<void>.delayed(Duration.zero);
+        });
+        expect(core.externalProviderReads, 1);
+        if (invalidate == 'stop') {
+          await tester.runAsync(() => controller.updateStatus(false));
+        } else if (invalidate == 'profile') {
+          ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
+        } else {
+          globalState.stopUpdateTasks();
+          await tester.runAsync(() async {
+            await Future<void>.delayed(Duration.zero);
+          });
+          await tester.pumpWidget(const SizedBox());
+        }
+        providers.complete('');
+        await tester.runAsync(() async {
+          await Future<void>.delayed(Duration.zero);
+        });
+        expect(core.proxyReads, 0);
+        expect(core.setups, ['A-node']);
+        expect(core.changes, isEmpty);
+        if (invalidate != 'dispose') {
+          expect(ref.read(groupsProvider), isEmpty);
+          await tester.runAsync(() => controller.updateStatus(false));
+          await tester.pumpWidget(const SizedBox());
+        }
+      },
+    );
+  }
 
   testWidgets('node import repairs the default target in an existing group', (
     tester,

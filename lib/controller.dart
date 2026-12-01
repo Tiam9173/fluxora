@@ -74,6 +74,7 @@ class AppController {
   Completer<void>? _exitLock;
   final Lock _coreLifecycleLock = Lock(reentrant: true);
   int _backgroundLoadVersion = 0;
+  String? _pendingStartupProfileId;
 
   int _updateGroupsRetryCount = 0;
   bool _isUpdatingGroups = false;
@@ -167,6 +168,7 @@ class AppController {
     _backgroundTimeoutCounts.clear();
     _coreGeneration++;
     _backgroundLoadVersion++;
+    _pendingStartupProfileId = null;
     _connectionCheckGeneration++;
     _connectionCheckClient?.close(force: true);
     _connectionCheckClient = null;
@@ -382,7 +384,10 @@ class AppController {
     if (_ref.read(currentProfileProvider) == null) {
       throw StateError(appLocalizations.checkOrAddProfile);
     }
-    if (!await _setupCoreConfig(requireRequestedTun: true)) {
+    if (!await _setupCoreConfig(
+      requireRequestedTun: true,
+      preferCachedProviderNodes: true,
+    )) {
       throw StateError(appLocalizations.checkError);
     }
     if (cancellation.isCompleted) return;
@@ -395,11 +400,12 @@ class AppController {
     if (_ref.read(runTimeProvider) == null) {
       _ref.read(runTimeProvider.notifier).value = 0;
     }
-    _scheduleCheckIpRefresh();
+    _pendingStartupProfileId = _ref.read(currentProfileIdProvider);
+    _scheduleCheckIpRefresh(immediate: true);
     if (system.isDesktop && _ref.read(realTunEnableProvider)) {
       unawaited(_observeTun());
     }
-    _backgroundLoad();
+    if (desktopLocalProxyOnly) _loadPendingStartupData();
   }
 
   bool get desktopLocalProxyOnly => _ref.read(desktopLocalProxyOnlyProvider);
@@ -437,6 +443,11 @@ class AppController {
       return;
     }
     void refresh() {
+      if (!context.mounted ||
+          globalState.isExiting ||
+          generation != _connectionCheckGeneration) {
+        return;
+      }
       if (!_ref.read(runTimeProvider.notifier).isStart) return;
       detectionState.startCheck(immediate: true, clearPrevious: true);
       addCheckIpNumDebounce();
@@ -474,6 +485,9 @@ class AppController {
         : retries == 0
         ? ConnectionCheck.checking
         : ConnectionCheck.limited;
+    // Prioritize the first connectivity check. A failed short retry still needs
+    // the proxy list so the user can choose another node manually.
+    if (reachable || retries > 0) _loadPendingStartupData();
     if (reachable || retries >= 3) return;
 
     final delay = switch (retries) {
@@ -499,47 +513,65 @@ class AppController {
     }
   }
 
+  void _loadPendingStartupData() {
+    final profileId = _pendingStartupProfileId;
+    _pendingStartupProfileId = null;
+    if (profileId == null ||
+        !context.mounted ||
+        globalState.isExiting ||
+        profileId != _ref.read(currentProfileIdProvider) ||
+        !_ref.read(runTimeProvider.notifier).isStart ||
+        _ref.read(connectionTargetProvider) == false) {
+      return;
+    }
+    _backgroundLoad();
+  }
+
   void _backgroundLoad() {
     final version = ++_backgroundLoadVersion;
     final generation = _coreGeneration;
+    final profileId = _ref.read(currentProfileIdProvider);
+    bool isCurrent() =>
+        context.mounted &&
+        !globalState.isExiting &&
+        version == _backgroundLoadVersion &&
+        generation == _coreGeneration &&
+        profileId == _ref.read(currentProfileIdProvider) &&
+        _ref.read(runTimeProvider.notifier).isStart &&
+        _ref.read(connectionTargetProvider) != false;
 
-    Future.microtask(() async {
+    Future<void>(() async {
       try {
+        if (!isCurrent()) return;
         final providers = await clashCore.getExternalProviders();
-        if (version != _backgroundLoadVersion ||
-            generation != _coreGeneration) {
-          return;
-        }
+        if (!isCurrent()) return;
         _ref.read(providersProvider.notifier).value = providers;
         List<Group> groups = [];
         for (var attempt = 0; attempt < 3; attempt++) {
-          if (version != _backgroundLoadVersion) return;
-          if (generation != _coreGeneration) return;
           if (attempt > 0) {
             await Future.delayed(Duration(milliseconds: 200 * attempt));
           }
+          if (!isCurrent()) return;
           groups = await clashCore.getProxiesGroups(
             preloadedProviders: providers,
           );
           if (groups.isNotEmpty) break;
         }
-        if (version != _backgroundLoadVersion) return;
-        if (generation != _coreGeneration) return;
+        if (!isCurrent()) return;
 
         if (groups.isNotEmpty) {
           _ref.read(groupsProvider.notifier).value = groups;
         }
-
-        await Future.delayed(const Duration(seconds: 2));
-        if (version != _backgroundLoadVersion) return;
-        await clashCore.requestGc(forceFreeOSMemory: true);
       } catch (e) {
         commonPrint.log('Background load error: $e');
       }
     });
   }
 
-  Future<bool> _setupCoreConfig({bool requireRequestedTun = false}) async {
+  Future<bool> _setupCoreConfig({
+    bool requireRequestedTun = false,
+    bool preferCachedProviderNodes = false,
+  }) async {
     final currentProfile = _ref.read(currentProfileProvider);
     if (currentProfile == null) {
       return false;
@@ -582,6 +614,7 @@ class AppController {
     final setupTimer = Stopwatch()..start();
     final params = await globalState.getSetupParams(
       pathConfig: effectivePatchConfig,
+      preferCachedProviderNodes: preferCachedProviderNodes,
     );
     final generateMs = setupTimer.elapsedMilliseconds;
     setupTimer.reset();
