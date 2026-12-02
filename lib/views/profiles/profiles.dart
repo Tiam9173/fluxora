@@ -598,9 +598,7 @@ class ProfileItem extends StatelessWidget {
         if (subtitleText != null && subtitleText.isNotEmpty) ...[
           Text(
             subtitleText,
-            style: context.textTheme.labelMedium?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
+            style: context.textTheme.labelMedium?.toLight,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -656,50 +654,54 @@ class ProfileItem extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const SizedBox(height: 6),
-        if (hasUsageBar)
-          SizedBox(
-            height: 14,
-            child: Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2.5),
-                child: Container(
-                  height: 5,
-                  alignment: Alignment.centerLeft,
-                  color: context.colorScheme.primary.withValues(alpha: 0.15),
-                  child: FractionallySizedBox(
-                    widthFactor:
-                        (subscriptionInfo.total > 0
-                                ? (subscriptionInfo.upload +
-                                          subscriptionInfo.download) /
-                                      subscriptionInfo.total
-                                : 0.0)
-                            .clamp(0.0, 1.0),
+        SizedBox(
+          height: hasUsageBar ? 14 : MediaQuery.textScalerOf(context).scale(14),
+          child: hasUsageBar
+              ? Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2.5),
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: context.colorScheme.primary,
-                        borderRadius: BorderRadius.circular(2.5),
+                      height: 5,
+                      alignment: Alignment.centerLeft,
+                      color: context.colorScheme.primary.withValues(
+                        alpha: 0.15,
+                      ),
+                      child: FractionallySizedBox(
+                        widthFactor:
+                            (subscriptionInfo.total > 0
+                                    ? (subscriptionInfo.upload +
+                                              subscriptionInfo.download) /
+                                          subscriptionInfo.total
+                                    : 0.0)
+                                .clamp(0.0, 1.0),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: context.colorScheme.primary,
+                            borderRadius: BorderRadius.circular(2.5),
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                )
+              : Center(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      appLocalizations.noUsageData,
+                      style: context.textTheme.labelSmall?.toLight.copyWith(
+                        height: 1.0,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          )
-        else
-          Text(
-            appLocalizations.noUsageData,
-            style: context.textTheme.labelSmall?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+        ),
         const SizedBox(height: 6),
         Text(
           bottomText,
-          style: context.textTheme.labelMedium?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
-          ),
+          style: context.textTheme.labelMedium?.toLight,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -909,7 +911,7 @@ class ProfileItem extends StatelessWidget {
     final trailingWidget = FadeThroughBox(
       child: profile.isUpdating
           ? SizedBox.square(
-              dimension: 48,
+              dimension: 36,
               child: Semantics(
                 container: true,
                 label: Localizations.localeOf(context).languageCode == 'zh'
@@ -960,94 +962,53 @@ class ProfileItem extends StatelessWidget {
               ],
             ),
     );
-    final stateIcon = Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: context.colorScheme.primary.withValues(alpha: .10),
-        borderRadius: FluxoraRadius.smAll,
-      ),
-      child: isPending
-          ? _pendingIndicator(context)
-          : Icon(
-              profile.id == groupValue
-                  ? Icons.check_rounded
-                  : (_aggregate != null
-                        ? Icons.layers_outlined
-                        : profile.type == ProfileType.file
-                        ? Icons.description_outlined
-                        : Icons.cloud_download_outlined),
-              size: 20,
-              color: context.colorScheme.primary,
-            ),
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final stackActions =
-            constraints.maxWidth < 360 ||
-            MediaQuery.textScalerOf(context).scale(1) > 1.3;
-        if (stackActions) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    stateIcon,
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        profile.id == groupValue && !isPending
-                            ? appLocalizations.selected
-                            : '',
-                        style: context.textTheme.labelMedium?.copyWith(
-                          color: context.colorScheme.primary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: context.colorScheme.primary.withValues(alpha: .10),
+                  borderRadius: FluxoraRadius.smAll,
+                ),
+                child: isPending
+                    ? _pendingIndicator(context)
+                    : Icon(
+                        profile.id == groupValue
+                            ? Icons.check_rounded
+                            : (_aggregate != null
+                                  ? Icons.layers_outlined
+                                  : profile.type == ProfileType.file
+                                  ? Icons.description_outlined
+                                  : Icons.cloud_download_outlined),
+                        size: 20,
+                        color: context.colorScheme.primary,
                       ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(right: hasPortal ? 88 : 40),
+                      child: _buildTitleRow(context),
                     ),
-                    trailingWidget,
+                    _buildContentInfo(context),
                   ],
                 ),
-                const SizedBox(height: 8),
-                _buildTitleRow(context),
-                _buildContentInfo(context),
-              ],
-            ),
-          );
-        }
-        return Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  stateIcon,
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(right: hasPortal ? 88 : 40),
-                          child: _buildTitleRow(context),
-                        ),
-                        _buildContentInfo(context),
-                      ],
-                    ),
-                  ),
-                ],
               ),
-            ),
-            Positioned(top: 4, right: 4, child: trailingWidget),
-          ],
-        );
-      },
+            ],
+          ),
+        ),
+        Positioned(top: 4, right: 4, child: trailingWidget),
+      ],
     );
   }
 

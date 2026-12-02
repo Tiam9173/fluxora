@@ -71,6 +71,7 @@ Future<void> pumpPhasePage(
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
+        debugShowCheckedModeBanner: false,
         locale: const Locale('zh', 'CN'),
         localizationsDelegates: const [
           AppLocalizations.delegate,

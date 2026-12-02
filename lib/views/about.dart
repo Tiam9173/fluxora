@@ -6,6 +6,7 @@ import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/app_brand_icon.dart';
 import 'package:fluxora/widgets/card.dart';
+import 'package:fluxora/widgets/preview_badge.dart';
 import 'package:fluxora/widgets/list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,6 +181,7 @@ class AboutView extends StatelessWidget {
                             appName,
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
+                          if (globalState.isPre) const PreviewBadge(),
                           Text(
                             globalState.packageInfo.buildNumber.isNotEmpty
                                 ? '${globalState.packageInfo.version}+${globalState.packageInfo.buildNumber}'

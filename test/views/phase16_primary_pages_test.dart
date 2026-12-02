@@ -125,7 +125,8 @@ void main() {
       );
       final title = find.byTooltip(_longProfile);
       expect(title, findsOneWidget);
-      expect(tester.getSize(title).width, greaterThan(190));
+      expect(title.hitTestable(), findsOneWidget);
+      expect(find.text(appLocalizations.selected), findsNothing);
       expect(find.text(appLocalizations.noUsageData), findsOneWidget);
       final portal = find.byTooltip(appLocalizations.openSubscriptionWebsite);
       expect(portal, findsOneWidget);
@@ -291,7 +292,8 @@ void main() {
       expect(find.byTooltip('已选择 · Core 已确认'), findsNothing);
       expect(find.byTooltip('已选择 · 尚未由运行中的 Core 确认'), findsOneWidget);
       final testButton = find.byTooltip(appLocalizations.startTest);
-      expect(tester.getSize(testButton), const Size(48, 48));
+      expect(testButton.hitTestable(), findsOneWidget);
+      expect(tester.getSize(testButton).width, 28);
 
       binding.container.read(runTimeProvider.notifier).value = 42000;
       await tester.pump();
@@ -324,7 +326,11 @@ void main() {
       await tester.pump();
       final retry = find.byTooltip(appLocalizations.retry);
       expect(retry, findsOneWidget);
-      expect(tester.getSize(retry).height, greaterThanOrEqualTo(48));
+      expect(retry.hitTestable(), findsOneWidget);
+      expect(
+        tester.getSize(retry).height,
+        lessThanOrEqualTo(globalState.measure.labelSmallHeight + 8),
+      );
       expect(tester.takeException(), isNull);
       await capturePhasePage(tester, 'phase16-proxy-timeout-280');
     },

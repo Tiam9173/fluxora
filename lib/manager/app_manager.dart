@@ -11,8 +11,8 @@ import 'package:fluxora/plugins/vpn.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/widgets/aurora_navigation_rail.dart';
 import 'package:fluxora/widgets/glass_surface.dart';
+import 'package:fluxora/widgets/preview_badge.dart';
 import 'package:fluxora/state.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -307,33 +307,6 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   }
 }
 
-class AppEnvManager extends StatelessWidget {
-  final Widget child;
-
-  const AppEnvManager({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    if (kDebugMode) {
-      if (globalState.isPre) {
-        return Banner(
-          message: 'DEBUG',
-          location: BannerLocation.topEnd,
-          child: child,
-        );
-      }
-    }
-    if (globalState.isPre) {
-      return Banner(
-        message: 'PRE',
-        location: BannerLocation.topEnd,
-        child: child,
-      );
-    }
-    return child;
-  }
-}
-
 class AppSidebarContainer extends ConsumerWidget {
   final Widget child;
 
@@ -566,11 +539,21 @@ class AppSidebarContainer extends ConsumerWidget {
           const AppIcon(size: 32),
           const SizedBox(width: FluxoraSpacing.sm),
           Expanded(
-            child: Text(
-              appName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleSmall,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  appName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                if (globalState.isPre) ...[
+                  const SizedBox(height: 4),
+                  const PreviewBadge(compact: true),
+                ],
+              ],
             ),
           ),
           toggle,
@@ -580,7 +563,14 @@ class AppSidebarContainer extends ConsumerWidget {
 
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: [const AppIcon(size: 36), toggle],
+      children: [
+        const AppIcon(size: 36),
+        if (globalState.isPre) ...[
+          const SizedBox(height: 4),
+          const PreviewBadge(compact: true),
+        ],
+        toggle,
+      ],
     );
   }
 }
