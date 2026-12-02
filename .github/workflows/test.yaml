@@ -133,6 +133,10 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: core/Clash.Meta
         run: go test -race -mod=readonly -tags=with_gvisor ./adapter/outbound -run '^(TestWireGuardCoreX|TestWarpCompatibility)' -count=1
+      - name: DNS recording lifecycle race checks
+        if: runner.os == 'Linux'
+        working-directory: core/Clash.Meta
+        run: go test -race -mod=readonly -tags=with_gvisor ./dns ./hub/route -run '^(TestQueryEvents|TestDNSHistory|TestDNSQueryCancellation)' -count=1
       - name: Controller and desktop navigation regressions
         run: >-
           flutter test

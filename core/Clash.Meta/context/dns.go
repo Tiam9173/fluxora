@@ -17,8 +17,10 @@ const (
 type DNSContext struct {
 	context.Context
 
-	id uuid.UUID
-	tp string
+	id            uuid.UUID
+	tp            string
+	cacheHit      bool
+	cacheObserved bool
 }
 
 func NewDNSContext(ctx context.Context) *DNSContext {
@@ -42,4 +44,14 @@ func (c *DNSContext) SetType(tp string) {
 // Type return type of response
 func (c *DNSContext) Type() string {
 	return c.tp
+}
+
+func (c *DNSContext) SetCacheHit(hit bool) { c.cacheHit, c.cacheObserved = hit, true }
+
+func (c *DNSContext) CacheHit() *bool {
+	if !c.cacheObserved {
+		return nil
+	}
+	hit := c.cacheHit
+	return &hit
 }

@@ -33,6 +33,15 @@ class DnsControllerAccess {
 }
 
 typedef DnsControllerLoader = Future<DnsControllerAccess?> Function();
+typedef DnsHistoryRequest =
+    Future<Response<dynamic>> Function({
+      required Uri controller,
+      required String secret,
+      required CancelToken cancelToken,
+      required Duration timeout,
+      bool? enabled,
+      bool clear,
+    });
 typedef DnsQueryRequest =
     Future<Response<dynamic>> Function({
       required Uri controller,
@@ -43,19 +52,27 @@ typedef DnsQueryRequest =
       required Duration timeout,
     });
 
-/// Read-only controller access. No core action/invoke call is needed to resolve
-/// readiness, so opening the page or querying a stopped core cannot start it.
+/// Local DNS diagnostics. Readiness is checked without core action/invoke calls,
+/// so opening the page or querying a stopped core cannot start it.
 class DnsQueryService {
   DnsQueryService({
     DnsControllerLoader? controllerLoader,
     DnsQueryRequest? queryRequest,
+    DnsHistoryRequest? historyRequest,
     this.timeout = const Duration(seconds: 12),
   }) : _controllerLoader = controllerLoader ?? _loadController,
-       _queryRequest = queryRequest ?? request.queryDns;
+       _queryRequest = queryRequest ?? request.queryDns,
+       _historyRequest = historyRequest ?? request.dnsHistory;
 
   final DnsControllerLoader _controllerLoader;
   final DnsQueryRequest _queryRequest;
+  final DnsHistoryRequest _historyRequest;
   final Duration timeout;
+
+  // A late start/renew response must finish before a pause or a new page's
+  // start reaches the controller. Cancelling the UI wait does not reorder
+  // already submitted recording commands.
+  static Future<void> _historyPending = Future<void>.value();
 
   static bool _isReady() =>
       globalState.isInit &&
@@ -104,6 +121,60 @@ class DnsQueryService {
     } on FormatException {
       throw const DnsQueryException(DnsQueryFailure.invalidName);
     }
+    return _withController(cancelToken, (access, token) async {
+      final response = await _queryRequest(
+        controller: access.uri,
+        secret: access.secret,
+        name: name,
+        type: type.label,
+        cancelToken: token,
+        timeout: timeout,
+      );
+      return parseResponse(response, name: name, type: type);
+    });
+  }
+
+  Future<DnsEventSnapshot> history({
+    bool? enabled,
+    bool clear = false,
+    CancelToken? cancelToken,
+  }) {
+    final operation = _historyPending.then((_) {
+      if (cancelToken?.isCancelled == true) {
+        throw const DnsQueryException(DnsQueryFailure.cancelled);
+      }
+      return _withController(null, (access, token) async {
+        if (cancelToken?.isCancelled == true) {
+          throw const DnsQueryException(DnsQueryFailure.cancelled);
+        }
+        final response = await _historyRequest(
+          controller: access.uri,
+          secret: access.secret,
+          enabled: enabled,
+          clear: clear,
+          cancelToken: token,
+          timeout: timeout,
+        );
+        if (response.statusCode != HttpStatus.ok) {
+          parseResponse(response, name: '', type: DnsRecordType.a);
+        }
+        return DnsEventSnapshot.fromJson(response.data);
+      });
+    });
+    _historyPending = operation.then<void>((_) {}, onError: (Object _) {});
+    if (cancelToken == null) return operation;
+    return Future.any([
+      operation,
+      cancelToken.whenCancel.then<DnsEventSnapshot>((_) {
+        throw const DnsQueryException(DnsQueryFailure.cancelled);
+      }),
+    ]);
+  }
+
+  Future<T> _withController<T>(
+    CancelToken? cancelToken,
+    Future<T> Function(DnsControllerAccess, CancelToken) action,
+  ) async {
     final token = cancelToken ?? CancelToken();
     void checkCancelled() {
       if (token.isCancelled) {
@@ -127,21 +198,14 @@ class DnsQueryService {
             access.uri.hasFragment) {
           throw const DnsQueryException(DnsQueryFailure.controllerUnavailable);
         }
-        final response = await _queryRequest(
-          controller: access.uri,
-          secret: access.secret,
-          name: name,
-          type: type.label,
-          cancelToken: token,
-          timeout: timeout,
-        );
+        final result = await action(access, token);
         checkCancelled();
-        return parseResponse(response, name: name, type: type);
+        return result;
       })();
       final result =
-          await Future.any<DnsQueryResult>([
+          await Future.any<T>([
             operation,
-            token.whenCancel.then<DnsQueryResult>((_) {
+            token.whenCancel.then<T>((_) {
               throw const DnsQueryException(DnsQueryFailure.cancelled);
             }),
           ]).timeout(

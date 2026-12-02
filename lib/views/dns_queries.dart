@@ -5,6 +5,7 @@ import 'package:fluxora/services/dns_query_service.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dns_events.dart';
 
 String dnsQueriesTitle(BuildContext context) =>
     Localizations.localeOf(context).languageCode == 'zh'
@@ -32,6 +33,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
   CancelToken? _token;
   var _generation = 0;
   var _busy = false;
+  var _showHistory = false;
 
   String tr(String zh, String en) =>
       Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
@@ -347,174 +349,214 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
-          child: CustomScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.all(FluxoraSpacing.md),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: FluxoraSpacing.md,
-                    children: [
-                      _form(),
-                      Text(
-                        tr(
-                          '主动查询使用当前 Mihomo DNS 配置，受 Fake-IP、缓存和策略影响；不代表历史连接的解析记录或上游。',
-                          'Active lookup uses the current Mihomo DNS configuration, including Fake-IP, cache and policies. It does not identify a past connection’s records or upstream.',
-                        ),
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (_failure != null)
-                        Semantics(
-                          liveRegion: true,
-                          child: FluxoraCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: FluxoraSpacing.sm,
-                              children: [
-                                _statusHeading(
-                                  _failure!.failure == DnsQueryFailure.cancelled
-                                      ? tr('已取消', 'Cancelled')
-                                      : tr('查询失败', 'Lookup failed'),
-                                  _failure!.failure == DnsQueryFailure.cancelled
-                                      ? Icons.info_outline
-                                      : Icons.error_outline,
-                                  _failure!.failure == DnsQueryFailure.cancelled
-                                      ? context.colorScheme.onSurfaceVariant
-                                      : context.colorScheme.error,
-                                ),
-                                Text(
-                                  _failureText(_failure!.failure),
-                                  style: context.textTheme.bodyMedium,
-                                ),
-                                if (_failure!.httpStatus != null &&
-                                    ![401, 403].contains(_failure!.httpStatus))
-                                  Text(
-                                    'HTTP ${_failure!.httpStatus}',
-                                    style: context.textTheme.bodySmall,
-                                  ),
-                                TextButton.icon(
-                                  onPressed: _query,
-                                  icon: const Icon(Icons.refresh),
-                                  label: Text(appLocalizations.retry),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      if (result != null)
-                        Semantics(
-                          liveRegion: true,
-                          child: FluxoraCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: FluxoraSpacing.sm,
-                              children: [
-                                _statusHeading(
-                                  result.rcode == 0
-                                      ? tr('查询完成', 'Lookup complete')
-                                      : tr('DNS 返回异常', 'DNS response error'),
-                                  result.rcode == 0
-                                      ? Icons.check_circle_outline
-                                      : Icons.warning_amber_rounded,
-                                  result.rcode == 0
-                                      ? context.colorScheme.primary
-                                      : FluxoraColorSet.of(
-                                          Theme.of(context).brightness,
-                                        ).warning,
-                                ),
-                                SelectableText(
-                                  '${result.name} · ${result.type.label}',
-                                  style: context.textTheme.titleMedium,
-                                ),
-                                Text(
-                                  _statusText(result),
-                                  style: context.textTheme.bodyMedium,
-                                  key: const ValueKey('dns-result-status'),
-                                ),
-                                if (result.truncated)
-                                  Text(
-                                    tr(
-                                      '响应带有 TC 标志，答案可能不完整。',
-                                      'The response has the TC flag; answers may be incomplete.',
-                                    ),
-                                  ),
-                                TextButton.icon(
-                                  onPressed: () => _copy(result.copyText),
-                                  icon: const Icon(Icons.copy_all_outlined),
-                                  label: Text(tr('复制全部结果', 'Copy all results')),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              if (result != null)
-                for (final section in [
-                  ('Answer', result.answers),
-                  ('Authority', result.authority),
-                  ('Additional', result.additional),
-                ])
-                  if (section.$2.isNotEmpty) ...[
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(
-                        FluxoraSpacing.md,
-                        0,
-                        FluxoraSpacing.md,
-                        FluxoraSpacing.sm,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: Text(
-                          '${section.$1} · ${section.$2.length}',
-                          style: context.textTheme.titleSmall,
-                        ),
-                      ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      icon: const Icon(Icons.search_rounded),
+                      label: Text(tr('主动查询', 'Lookup')),
                     ),
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: FluxoraSpacing.md,
-                      ),
-                      sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) => _record(section.$2[index]),
-                          childCount: section.$2.length,
-                        ),
-                      ),
+                    ButtonSegment(
+                      value: true,
+                      icon: const Icon(Icons.history_rounded),
+                      label: Text(tr('查询记录', 'History')),
                     ),
                   ],
-              SliverPadding(
-                padding: const EdgeInsets.all(FluxoraSpacing.md),
-                sliver: SliverToBoxAdapter(
-                  child: FluxoraCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: FluxoraSpacing.sm,
-                      children: [
-                        _statusHeading(
-                          tr(
-                            'DNS 查询记录暂不可用',
-                            'DNS event history is unavailable',
-                          ),
-                          Icons.history_toggle_off,
-                          context.colorScheme.onSurfaceVariant,
-                        ),
-                        Text(
-                          tr(
-                            '当前内核未提供真实 DNS 事件源。主动查询结果只在此页面显示，不会记为访问日志。',
-                            'The current core has no DNS event source. Active lookup results stay on this page and are not recorded as traffic history.',
-                          ),
-                          style: context.textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
+                  selected: {_showHistory},
+                  onSelectionChanged: (selected) => setState(() {
+                    _invalidate();
+                    _showHistory = selected.single;
+                  }),
                 ),
+              ),
+              Expanded(
+                child: _showHistory
+                    ? DnsEventsView(service: _service)
+                    : CustomScrollView(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        slivers: [
+                          SliverPadding(
+                            padding: const EdgeInsets.all(FluxoraSpacing.md),
+                            sliver: SliverToBoxAdapter(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: FluxoraSpacing.md,
+                                children: [
+                                  _form(),
+                                  Text(
+                                    tr(
+                                      '主动查询使用当前内核解析器的缓存与策略；Fake-IP 映射可在查询记录中查看。',
+                                      'Active lookup uses the current resolver’s cache and policies. See DNS history for Fake-IP replies.',
+                                    ),
+                                    style: context.textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: context
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                  if (_failure != null)
+                                    Semantics(
+                                      liveRegion: true,
+                                      child: FluxoraCard(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          spacing: FluxoraSpacing.sm,
+                                          children: [
+                                            _statusHeading(
+                                              _failure!.failure ==
+                                                      DnsQueryFailure.cancelled
+                                                  ? tr('已取消', 'Cancelled')
+                                                  : tr('查询失败', 'Lookup failed'),
+                                              _failure!.failure ==
+                                                      DnsQueryFailure.cancelled
+                                                  ? Icons.info_outline
+                                                  : Icons.error_outline,
+                                              _failure!.failure ==
+                                                      DnsQueryFailure.cancelled
+                                                  ? context
+                                                        .colorScheme
+                                                        .onSurfaceVariant
+                                                  : context.colorScheme.error,
+                                            ),
+                                            Text(
+                                              _failureText(_failure!.failure),
+                                              style:
+                                                  context.textTheme.bodyMedium,
+                                            ),
+                                            if (_failure!.httpStatus != null &&
+                                                ![401, 403].contains(
+                                                  _failure!.httpStatus,
+                                                ))
+                                              Text(
+                                                'HTTP ${_failure!.httpStatus}',
+                                                style:
+                                                    context.textTheme.bodySmall,
+                                              ),
+                                            TextButton.icon(
+                                              onPressed: _query,
+                                              icon: const Icon(Icons.refresh),
+                                              label: Text(
+                                                appLocalizations.retry,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  if (result != null)
+                                    Semantics(
+                                      liveRegion: true,
+                                      child: FluxoraCard(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          spacing: FluxoraSpacing.sm,
+                                          children: [
+                                            _statusHeading(
+                                              result.rcode == 0
+                                                  ? tr(
+                                                      '查询完成',
+                                                      'Lookup complete',
+                                                    )
+                                                  : tr(
+                                                      'DNS 返回异常',
+                                                      'DNS response error',
+                                                    ),
+                                              result.rcode == 0
+                                                  ? Icons.check_circle_outline
+                                                  : Icons.warning_amber_rounded,
+                                              result.rcode == 0
+                                                  ? context.colorScheme.primary
+                                                  : FluxoraColorSet.of(
+                                                      Theme.of(
+                                                        context,
+                                                      ).brightness,
+                                                    ).warning,
+                                            ),
+                                            SelectableText(
+                                              '${result.name} · ${result.type.label}',
+                                              style:
+                                                  context.textTheme.titleMedium,
+                                            ),
+                                            Text(
+                                              _statusText(result),
+                                              style:
+                                                  context.textTheme.bodyMedium,
+                                              key: const ValueKey(
+                                                'dns-result-status',
+                                              ),
+                                            ),
+                                            if (result.truncated)
+                                              Text(
+                                                tr(
+                                                  '响应带有 TC 标志，答案可能不完整。',
+                                                  'The response has the TC flag; answers may be incomplete.',
+                                                ),
+                                              ),
+                                            TextButton.icon(
+                                              onPressed: () =>
+                                                  _copy(result.copyText),
+                                              icon: const Icon(
+                                                Icons.copy_all_outlined,
+                                              ),
+                                              label: Text(
+                                                tr(
+                                                  '复制全部结果',
+                                                  'Copy all results',
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (result != null)
+                            for (final section in [
+                              ('Answer', result.answers),
+                              ('Authority', result.authority),
+                              ('Additional', result.additional),
+                            ])
+                              if (section.$2.isNotEmpty) ...[
+                                SliverPadding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    FluxoraSpacing.md,
+                                    0,
+                                    FluxoraSpacing.md,
+                                    FluxoraSpacing.sm,
+                                  ),
+                                  sliver: SliverToBoxAdapter(
+                                    child: Text(
+                                      '${section.$1} · ${section.$2.length}',
+                                      style: context.textTheme.titleSmall,
+                                    ),
+                                  ),
+                                ),
+                                SliverPadding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: FluxoraSpacing.md,
+                                  ),
+                                  sliver: SliverList(
+                                    delegate: SliverChildBuilderDelegate(
+                                      (context, index) =>
+                                          _record(section.$2[index]),
+                                      childCount: section.$2.length,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                        ],
+                      ),
               ),
             ],
           ),
