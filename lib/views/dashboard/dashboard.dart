@@ -7,6 +7,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import 'package:fluxora/widgets/preview_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -494,7 +495,16 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     return CommonScaffold(
       // The title is the edit entry point: tapping it opens the text + colour
       // editor, so customising does not require entering dashboard edit mode.
-      titleWidget: _buildCustomTitle(context),
+      titleWidget: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: _buildCustomTitle(context)),
+          if (globalState.isPre && isMobileView) ...[
+            const SizedBox(width: 8),
+            const PreviewBadge(compact: true),
+          ],
+        ],
+      ),
       actions: _buildActions(),
       body: Align(
         alignment: Alignment.topCenter,

@@ -77,7 +77,7 @@ class ProxyCard extends StatelessWidget {
   /// otherwise. Non-testable nodes (REJECT / PASS / REMATCH) render nothing.
   Widget _buildLatencySlot(BuildContext context) {
     return SizedBox(
-      height: 48,
+      height: measure.labelSmallHeight + 8,
       child: Align(
         alignment: AlignmentDirectional.centerEnd,
         widthFactor: 1,
@@ -99,28 +99,24 @@ class ProxyCard extends StatelessWidget {
                 label: appLocalizations.checking,
                 liveRegion: true,
                 child: SizedBox.square(
-                  dimension: 48,
-                  child: Center(
-                    child: SizedBox.square(
-                      dimension: measure.labelSmallHeight,
-                      child: FluxoraMotion.ofContext(context).reduceMotion
-                          ? const Icon(Icons.hourglass_top_rounded, size: 18)
-                          : delayAnimation == DelayAnimationType.none
-                          ? const CircularProgressIndicator(strokeWidth: 2)
-                          : _buildDelayAnimation(
-                              delayAnimation,
-                              measure.labelSmallHeight,
-                              context.colorScheme.primary,
-                            ),
-                    ),
-                  ),
+                  dimension: measure.labelSmallHeight,
+                  child: FluxoraMotion.ofContext(context).reduceMotion
+                      ? const Icon(Icons.hourglass_top_rounded, size: 18)
+                      : delayAnimation == DelayAnimationType.none
+                      ? const CircularProgressIndicator(strokeWidth: 2)
+                      : _buildDelayAnimation(
+                          delayAnimation,
+                          measure.labelSmallHeight,
+                          context.colorScheme.primary,
+                        ),
                 ),
               );
             }
 
             if (delay == null) {
-              return SizedBox.square(
-                dimension: 48,
+              return SizedBox(
+                height: measure.labelSmallHeight + 8,
+                width: 28,
                 child: IconButton(
                   icon: const Icon(Icons.network_ping_rounded),
                   iconSize: 16,
@@ -135,24 +131,12 @@ class ProxyCard extends StatelessWidget {
               message: delay < 0
                   ? appLocalizations.retry
                   : appLocalizations.startTest,
-              child: InkWell(
+              child: FluxoraLatencyBadge(
+                delay: delay,
+                dense: true,
+                tintBackground: false,
+                timeoutLabel: appLocalizations.timeoutLabel,
                 onTap: _handleTestCurrentDelay,
-                borderRadius: FluxoraRadius.smAll,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    child: FluxoraLatencyBadge(
-                      delay: delay,
-                      dense: true,
-                      tintBackground: false,
-                      timeoutLabel: appLocalizations.timeoutLabel,
-                    ),
-                  ),
-                ),
               ),
             );
           },

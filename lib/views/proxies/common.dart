@@ -96,14 +96,11 @@ double get listHeaderHeight {
 
 double getItemHeight(ProxyCardType proxyCardType) {
   final measure = globalState.measure;
-  // The latency action keeps a full touch target inside the fixed list extent.
-  final latencyHeight = (measure.labelSmallHeight + 8).clamp(
-    48.0,
-    double.infinity,
-  );
-  final baseHeight = 16 + measure.bodyMediumHeight * 2 + latencyHeight + 8 + 4;
+  final baseHeight =
+      16 + measure.bodyMediumHeight * 2 + measure.bodySmallHeight + 8 + 4;
   return switch (proxyCardType) {
-    ProxyCardType.expand => baseHeight + measure.labelSmallHeight + 4,
+    ProxyCardType.expand =>
+      baseHeight - measure.bodySmallHeight + measure.labelSmallHeight * 2 + 4,
     ProxyCardType.shrink => baseHeight,
     ProxyCardType.min => baseHeight - measure.bodyMediumHeight,
   };

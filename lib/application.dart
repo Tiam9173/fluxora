@@ -414,14 +414,12 @@ class ApplicationState extends ConsumerState<Application>
                         builder: (_, enabled, _) {
                           return TickerMode(
                             enabled: enabled,
-                            child: AppEnvManager(
-                              // 这里已经在 MaterialApp 之下，`Theme.of` 拿到的是
-                              // 解析后的主题；单色通知图标的着色由 Android 管理。
-                              child: _NotificationIconSync(
-                                child: _buildApp(
-                                  AppSidebarContainer(
-                                    child: _buildPlatformApp(child!),
-                                  ),
+                            // 这里已经在 MaterialApp 之下，`Theme.of` 拿到的是
+                            // 解析后的主题；单色通知图标的着色由 Android 管理。
+                            child: _NotificationIconSync(
+                              child: _buildApp(
+                                AppSidebarContainer(
+                                  child: _buildPlatformApp(child!),
                                 ),
                               ),
                             ),
