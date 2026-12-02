@@ -1,0 +1,423 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:archive/archive.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/common/archive.dart';
+import 'package:fluxora/common/backup_archive.dart';
+import 'package:fluxora/common/backup_transaction.dart';
+import 'package:fluxora/common/profile_recovery.dart';
+import 'package:fluxora/models/profile.dart';
+import 'package:path/path.dart' as p;
+
+Archive backup({
+  Map<String, dynamic>? config,
+  Map<String, String> files = const {},
+  bool seal = true,
+}) {
+  config =
+      jsonDecode(jsonEncode(config ?? {'profiles': []}))
+          as Map<String, dynamic>;
+  for (final profile
+      in ((config['profiles'] as List?) ?? []).whereType<Map>()) {
+    profile.putIfAbsent(
+      'autoUpdateDuration',
+      () => const Duration(days: 1).inMicroseconds,
+    );
+  }
+  for (final aggregate
+      in ((config['aggregates'] as List?) ?? []).whereType<Map>()) {
+    aggregate.putIfAbsent('name', () => 'Aggregate');
+  }
+  for (final script
+      in (((config['scriptProps'] as Map?)?['scripts'] as List?) ?? [])
+          .whereType<Map>()) {
+    script.putIfAbsent('label', () => 'Fixture script');
+  }
+  final archive = Archive()
+    ..addFile(ArchiveFile.bytes('.fluxora_marker', utf8.encode('{}')))
+    ..addFile(
+      ArchiveFile.bytes('config.json', utf8.encode(jsonEncode(config))),
+    );
+  for (final entry in files.entries) {
+    archive.addFile(ArchiveFile.bytes(entry.key, utf8.encode(entry.value)));
+  }
+  if (seal) sealBackupArchive(archive, appVersion: 'fixture');
+  return archive;
+}
+
+void main() {
+  final invalid = throwsA(isA<BackupValidationException>());
+  test(
+    'versioned backup roundtrip verifies bytes; legacy is explicitly unverified',
+    () {
+      final archive = backup(
+        config: {
+          'profiles': [
+            {'id': 'p'},
+          ],
+        },
+        files: {'profiles/p.yaml': 'rules: ["MATCH,DIRECT"]'},
+      );
+      final inspection = inspectBackup(ZipEncoder().encode(archive));
+      expect(inspection.integrityVerified, isTrue);
+      expect(inspection.canRestore(onlyProfiles: false), isTrue);
+      expect(inspection.schemaVersion, 1);
+      expect(inspection.createdAt, isNotNull);
+      expect(
+        inspectBackup(
+          ZipEncoder().encode(backup(seal: false)),
+        ).integrityVerified,
+        isFalse,
+      );
+    },
+  );
+
+  test(
+    'manifest corruption, unsupported version and changed payload are rejected',
+    () {
+      final archive = backup();
+      final manifest =
+          jsonDecode(utf8.decode(archive.findFile(backupManifestName)!.content))
+              as Map;
+      manifest['schemaVersion'] = 99;
+      archive.addFile(
+        ArchiveFile.bytes(
+          backupManifestName,
+          utf8.encode(jsonEncode(manifest)),
+        ),
+      );
+      expect(() => inspectBackup(ZipEncoder().encode(archive)), invalid);
+      final changed = backup();
+      changed.addFile(
+        ArchiveFile.bytes(
+          'config.json',
+          utf8.encode('{"profiles":[],"changed":true}'),
+        ),
+      );
+      expect(() => inspectBackup(ZipEncoder().encode(changed)), invalid);
+      final bytes = ZipEncoder().encode(backup());
+      expect(() => inspectBackup(bytes.sublist(0, bytes.length ~/ 2)), invalid);
+    },
+  );
+
+  test('unsafe and ambiguous names cannot reach the filesystem', () {
+    for (final path in [
+      '../config.json',
+      'profiles/../config.json',
+      '/config.json',
+      r'C:\config.json',
+      r'profiles\..\secret',
+      'profiles/a:stream',
+      'profiles/CON.yaml',
+      'profiles/a.',
+    ]) {
+      expect(() => safeBackupPath(path), invalid, reason: path);
+      expect(
+        () => inspectBackup(ZipEncoder().encode(backup(files: {path: 'data'}))),
+        invalid,
+        reason: path,
+      );
+    }
+    expect(
+      () => inspectBackup(
+        ZipEncoder().encode(
+          backup(files: {'profiles/A.yaml': '{}', 'profiles/a.yaml': '{}'}),
+        ),
+      ),
+      invalid,
+    );
+  });
+
+  test(
+    'missing source, script and local provider dependencies block their restore scope',
+    () {
+      final archive = backup(
+        config: {
+          'profiles': [
+            {'id': 'source'},
+          ],
+          'aggregates': [
+            {
+              'id': 'aggregate',
+              'memberIds': ['missing'],
+              'baseProfileId': 'source',
+            },
+          ],
+          'scriptProps': {
+            'currentId': 's',
+            'scripts': [
+              {'id': 's', 'content': ''},
+            ],
+          },
+        },
+        files: {
+          'profiles/source.yaml':
+              'proxy-providers: {local: {type: file, path: absent.yaml}}\n',
+        },
+      );
+      final inspection = inspectBackup(ZipEncoder().encode(archive));
+      expect(
+        inspection.problems.map((p) => p.code),
+        containsAll([
+          'missing-local-provider',
+          'missing-aggregate-source',
+          'missing-script',
+        ]),
+      );
+      expect(inspection.canRestore(onlyProfiles: true), isFalse);
+      expect(inspection.canRestore(onlyProfiles: false), isFalse);
+      final scriptOnly = inspectBackup(
+        ZipEncoder().encode(
+          backup(
+            config: {
+              'profiles': [],
+              'scriptProps': {
+                'scripts': [
+                  {'id': 's'},
+                ],
+              },
+            },
+          ),
+        ),
+      );
+      expect(scriptOnly.canRestore(onlyProfiles: true), isTrue);
+      expect(scriptOnly.canRestore(onlyProfiles: false), isFalse);
+    },
+  );
+
+  test(
+    'derived aggregate body is optional, its actual sources remain required',
+    () {
+      final config = {
+        'profiles': [
+          {'id': 'base', 'url': 'https://example.test/sub'},
+          {'id': 'generated', 'url': ''},
+        ],
+        'aggregates': [
+          {
+            'id': 'a',
+            'profileId': 'generated',
+            'baseProfileId': 'base',
+            'memberIds': [],
+          },
+        ],
+      };
+      final inspection = inspectBackup(
+        ZipEncoder().encode(
+          backup(
+            config: config,
+            files: {'profiles/base.yaml': 'rules: ["MATCH,DIRECT"]'},
+          ),
+        ),
+      );
+      expect(inspection.canRestore(onlyProfiles: true), isTrue);
+      expect(
+        inspectBackup(
+          ZipEncoder().encode(backup(config: config)),
+        ).canRestore(onlyProfiles: true),
+        isFalse,
+      );
+    },
+  );
+
+  test(
+    'script-generated policies remain unknown while YAML syntax is checked',
+    () {
+      final inspection = inspectBackup(
+        ZipEncoder().encode(
+          backup(
+            config: {
+              'profiles': [
+                {'id': 'base', 'useScriptOverride': true},
+              ],
+              'scriptProps': {
+                'currentId': 's',
+                'scripts': [
+                  {'id': 's', 'content': 'function main(c) { return c; }'},
+                ],
+              },
+            },
+            files: {'profiles/base.yaml': 'rules: ["MATCH,ScriptGenerated"]'},
+          ),
+        ),
+      );
+      expect(inspection.canRestore(onlyProfiles: false), isTrue);
+      expect(
+        inspection.preflights.values.single.issues.any(
+          (i) => i.code == 'script_reference_unknown',
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'profile yml is restored to the canonical yaml path, dual bodies are rejected',
+    () {
+      final profile = Profile.normal().copyWith(id: 'p');
+      final plan = ProfileRecoveryPlan.exact([profile]);
+      expect(
+        plan.remapArchiveFile(ArchiveFile.bytes('profiles/p.yml', [1])).name,
+        'profiles/p.yaml',
+      );
+      expect(
+        () => inspectBackup(
+          ZipEncoder().encode(
+            backup(
+              config: {
+                'profiles': [
+                  {'id': 'p'},
+                ],
+              },
+              files: {'profiles/p.yml': '{}', 'profiles/p.yaml': '{}'},
+            ),
+          ),
+        ),
+        invalid,
+      );
+    },
+  );
+
+  test(
+    'payload fingerprint ignores creation time but detects file or settings edits',
+    () {
+      final first = backup();
+      final second = backup();
+      expect(backupPayloadFingerprint(first), backupPayloadFingerprint(second));
+      second.addFile(ArchiveFile.bytes('profiles/p.yaml', [1]));
+      expect(
+        backupPayloadFingerprint(first),
+        isNot(backupPayloadFingerprint(second)),
+      );
+    },
+  );
+
+  test(
+    'encrypted profile without its decryption key cannot claim a complete restore',
+    () {
+      final inspection = inspectBackup(
+        ZipEncoder().encode(
+          backup(
+            config: {
+              'profiles': [
+                {'id': 'encrypted'},
+              ],
+            },
+            files: {
+              'profiles/encrypted.yaml': 'age-encryption.org/v1\nfixture',
+            },
+          ),
+        ),
+      );
+      expect(inspection.canRestore(onlyProfiles: true), isFalse);
+      expect(inspection.problems.single.code, 'missing-decryption-key');
+    },
+  );
+
+  test(
+    'partial write failure restores exact old bytes and removes new files',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'fluxora_restore_rollback_',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final old = File(p.join(root.path, 'profiles', 'p.yaml'));
+      await old.parent.create();
+      await old.writeAsBytes([0, 1, 2, 255]);
+      var state = 'old';
+      await expectLater(
+        BackupTransaction(root.path, ['profiles']).run(
+          () async {
+            await restoreBackupFiles([
+              ArchiveFile.bytes('profiles/p.yaml', [3]),
+              ArchiveFile.bytes('profiles/new.yaml', [4]),
+            ], root.path);
+            state = 'new';
+            throw StateError('simulated save failure');
+          },
+          rollbackState: () async {
+            state = 'old';
+          },
+        ),
+        invalid,
+      );
+      expect(await old.readAsBytes(), [0, 1, 2, 255]);
+      expect(
+        await File(p.join(root.path, 'profiles', 'new.yaml')).exists(),
+        isFalse,
+      );
+      expect(state, 'old');
+      expect(
+        await root
+            .list()
+            .where((e) => p.basename(e.path).startsWith('.restore-rollback-'))
+            .isEmpty,
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'rollback persistence failure retains an independently recoverable snapshot',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'fluxora_restore_recovery_',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final old = File(p.join(root.path, 'settings.json'));
+      await old.writeAsString('old');
+      await expectLater(
+        BackupTransaction(root.path, ['settings.json']).run(
+          () async {
+            await old.writeAsString('new');
+            throw StateError('simulated write failure');
+          },
+          recoveryState: {
+            'config': {'fixtureSecret': 'recoverable-fixture'},
+          },
+          rollbackState: () async {
+            throw StateError('simulated preference failure');
+          },
+        ),
+        invalid,
+      );
+      expect(await old.readAsString(), 'old');
+      final snapshot =
+          (await root.list().where((e) => e is Directory).toList()).single;
+      expect(
+        await File(p.join(snapshot.path, 'settings.json')).readAsString(),
+        'old',
+      );
+      expect(
+        await File(p.join(snapshot.path, 'recovery-state.json')).readAsString(),
+        contains('recoverable-fixture'),
+      );
+    },
+  );
+
+  test(
+    'destination traversal and a non-directory ancestor fail before writing',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'fluxora_restore_paths_',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      await File(p.join(root.path, 'profiles')).writeAsString('unchanged');
+      await expectLater(
+        backupTargetPath(root.path, '../outside.yaml'),
+        invalid,
+      );
+      await expectLater(
+        restoreBackupFiles([
+          ArchiveFile.bytes('profiles/p.yaml', [1]),
+        ], root.path),
+        invalid,
+      );
+      expect(
+        await File(p.join(root.path, 'profiles')).readAsString(),
+        'unchanged',
+      );
+    },
+  );
+}

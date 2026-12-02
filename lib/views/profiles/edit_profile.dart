@@ -9,6 +9,7 @@ import 'package:fluxora/pages/editor.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import 'package:fluxora/views/profiles/config_review.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -55,9 +56,7 @@ class EditProfileViewState extends State<EditProfileView> {
     super.initState();
     labelController = TextEditingController(text: widget.profile.label);
     urlController = TextEditingController(text: widget.profile.url);
-    portalUrlController = TextEditingController(
-      text: widget.profile.portalUrl,
-    );
+    portalUrlController = TextEditingController(text: widget.profile.portalUrl);
     portalLabelController = TextEditingController(
       text: widget.profile.portalLabel,
     );
@@ -282,6 +281,11 @@ class EditProfileViewState extends State<EditProfileView> {
     final editorPage = EditorPage(
       title: title,
       content: rawText ?? '',
+      onReview: (context, content) => showProfileConfigReview(
+        context,
+        widget.profile,
+        candidateText: content,
+      ),
       onSave: (context, _, content) {
         _handleSaveEdit(context, content);
       },

@@ -27,13 +27,18 @@ import 'package:synchronized/synchronized.dart';
 import 'package:tray_manager/tray_manager.dart';
 
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:yaml/yaml.dart';
 
 import 'common/archive.dart' show restoreBackupFiles;
+import 'common/backup_archive.dart';
+import 'common/backup_restore_preview.dart';
+import 'common/backup_transaction.dart';
+import 'common/config_diff.dart';
+import 'common/config_preflight.dart';
 import 'common/common.dart';
 import 'common/external_control.dart';
 import 'common/flclash_database_extractor.dart';
 import 'common/profile_recovery.dart';
+import 'common/node_overrides.dart';
 import 'manager/chain_proxy_manager.dart';
 import 'manager/profile_chain_manager.dart';
 import 'services/core_health_service.dart';
@@ -3535,120 +3540,259 @@ class AppController {
 
   Future<List<int>> backupData() async {
     final homeDirPath = await appPath.homeDirPath;
-    final profilesPath = await appPath.profilesPath;
     final config = globalState.config;
-    final chainConfig = chainProxyManager.config.toJson();
-    final profileChains = profileChainManager.backupConfig();
-    final iconCollections = await IconCollectionStore().load();
-    // Use the legacy inline field only in the backup. Normal preferences
-    // continue to store script metadata and keep the body in its side file.
     final scripts = [
       for (final script in config.scriptProps.scripts)
         script.copyWith(content: await script.readContent()),
     ];
+    final iconCollections = await IconCollectionStore().load();
+    final validIds = config.profiles.map((profile) => profile.id).toSet();
     final configJson = {
       ...config.copyWith.scriptProps(scripts: scripts).toJson(),
-      'chainProxy': chainConfig,
-      'profileChains': profileChains,
+      'chainProxy': chainProxyManager.config.toJson(),
+      'profileChains': {
+        for (final entry in profileChainManager.backupConfig().entries)
+          if (validIds.contains(entry.key)) entry.key: entry.value,
+      },
       'iconCollections': [
         for (final collection in iconCollections) collection.toJson(),
       ],
+      'nodeOverrides': await NodeOverrideStore.instance.exportBackup(
+        profileIds: validIds,
+      ),
     };
-
-    // Get valid profile IDs
-    final validProfileIds = config.profiles.map((p) => p.id).toSet();
-    final currentProfileId = config.currentProfileId;
-
-    commonPrint.log(
-      'Starting backup: ${validProfileIds.length} profiles, current: $currentProfileId',
-    );
-
-    return Isolate.run<List<int>>(() async {
-      // Use ZipFileEncoder like FLClash - more reliable than ZipEncoder + Archive
-      final tempDir = await Directory.systemTemp.createTemp('fluxora_backup_');
-      try {
-        final tempZipPath = join(tempDir.path, 'backup.zip');
-        final encoder = ZipFileEncoder()..create(tempZipPath);
-        try {
-          // Add marker file
-          final markerData = json.encode({
-            'app': 'Fluxora',
-            'version': '1.0',
-            'timestamp': DateTime.now().millisecondsSinceEpoch,
-          });
-          final markerBytes = utf8.encode(markerData);
-          final tempMarkerFile = File(join(tempDir.path, '.fluxora_marker'));
-          await tempMarkerFile.writeAsBytes(markerBytes);
-          await encoder.addFile(tempMarkerFile, '.fluxora_marker');
-          await tempMarkerFile.delete();
-
-          // Add config file
-          final configStr = json.encode(configJson);
-          final tempConfigFile = File(join(tempDir.path, 'config.json'));
-          await tempConfigFile.writeAsString(configStr);
-          await encoder.addFile(tempConfigFile, 'config.json');
-          await tempConfigFile.delete();
-
-          // Add profiles dir (valid subscriptions only)
-          final profilesDir = Directory(profilesPath);
-          if (await profilesDir.exists()) {
-            final files = await profilesDir
-                .list(recursive: false)
-                .toList(); // First level only
-
-            for (final file in files) {
-              if (file is File) {
-                // Check if valid subscription config
-                final fileName = basename(file.path);
-                final profileId = fileName.replaceAll(
-                  RegExp(r'\.(yaml|yml)$'),
-                  '',
-                );
-
-                if (validProfileIds.contains(profileId)) {
-                  // Normalize path: use Unix-style / separator
-                  final relativePath = relative(
-                    file.path,
-                    from: homeDirPath,
-                  ).replaceAll('\\', '/');
-                  await encoder.addFile(file, relativePath);
-                }
-              }
-            }
-
-            // Add current active subscription Providers
-            if (currentProfileId != null &&
-                validProfileIds.contains(currentProfileId)) {
-              final providersDir = Directory(
-                join(profilesPath, 'providers', currentProfileId),
-              );
-
-              if (await providersDir.exists()) {
-                final providerFiles = await providersDir
-                    .list(recursive: true)
-                    .toList();
-
-                for (final providerFile in providerFiles) {
-                  if (providerFile is File) {
-                    final relativePath = relative(
-                      providerFile.path,
-                      from: homeDirPath,
-                    ).replaceAll('\\', '/');
-                    await encoder.addFile(providerFile, relativePath);
-                  }
-                }
-              }
-            }
-          }
-        } finally {
-          await encoder.close();
+    return Isolate.run(() async {
+      final archive = Archive();
+      var expandedBytes = 0;
+      void addBytes(String name, List<int> bytes) {
+        expandedBytes += bytes.length;
+        if (bytes.length > backupMaxEntryBytes ||
+            expandedBytes > backupMaxExpandedBytes ||
+            archive.files.length >= backupMaxEntries - 1) {
+          throw const BackupValidationException(
+            'Backup contents exceed the supported size limit.',
+          );
         }
-        return await File(tempZipPath).readAsBytes();
-      } finally {
-        await tempDir.delete(recursive: true);
+        archive.addFile(ArchiveFile.bytes(name, bytes));
       }
+
+      void addJson(String name, Object data) {
+        addBytes(name, utf8.encode(jsonEncode(data)));
+      }
+
+      addJson('.fluxora_marker', {'app': 'Fluxora', 'version': '1.0'});
+      addJson('config.json', configJson);
+      for (final id in validIds) {
+        for (final extension in ['yaml', 'yml']) {
+          final name = 'profiles/$id.$extension';
+          final file = File(await backupTargetPath(homeDirPath, name));
+          if (await file.exists()) {
+            if (await file.length() > backupMaxEntryBytes) {
+              throw const BackupValidationException(
+                'A profile exceeds 32 MiB.',
+              );
+            }
+            addBytes(name, await file.readAsBytes());
+          }
+        }
+        final providerDirectory = Directory(
+          await backupTargetPath(homeDirPath, 'profiles/providers/$id'),
+        );
+        if (!await providerDirectory.exists()) continue;
+        await for (final entity in providerDirectory.list(
+          recursive: true,
+          followLinks: false,
+        )) {
+          final name = relative(
+            entity.path,
+            from: homeDirPath,
+          ).replaceAll('\\', '/');
+          await backupTargetPath(homeDirPath, name);
+          if (entity is File) {
+            if (await entity.length() > backupMaxEntryBytes) {
+              throw const BackupValidationException(
+                'A provider cache exceeds 32 MiB.',
+              );
+            }
+            addBytes(name, await entity.readAsBytes());
+          }
+        }
+      }
+      sealBackupArchive(archive, appVersion: AppIdentity.appVersion);
+      final bytes = ZipEncoder().encode(archive);
+      if (bytes.length > backupMaxBytes) {
+        throw const BackupValidationException('Backup exceeds 128 MiB.');
+      }
+      return bytes;
     });
   }
+
+  Future<BackupInspection> inspectBackupData(List<int> data) async {
+    return Isolate.run(() => inspectBackup(data));
+  }
+
+  Future<BackupRestorePreview> previewRecoveryData(
+    List<int> data,
+    RecoveryOption option,
+  ) async {
+    try {
+      return await _previewRecoveryData(data, option);
+    } on BackupValidationException {
+      rethrow;
+    } catch (_) {
+      throw const BackupValidationException(
+        'Cannot prepare a reliable restore preview. Check the backup format and local storage.',
+      );
+    }
+  }
+
+  Future<BackupRestorePreview> _previewRecoveryData(
+    List<int> data,
+    RecoveryOption option,
+  ) async {
+    final inspection = await inspectBackupData(data);
+    final current = await inspectBackupData(await backupData());
+    final isLegacy = inspection.archive.findFile('.fluxora_marker') == null;
+    if (isLegacy) option = RecoveryOption.onlyProfiles;
+    final sourceConfig = isLegacy
+        ? await _readLegacyBackupConfig(inspection.archive)
+        : Config.compatibleFromJson(
+            jsonDecode(jsonEncode(inspection.config)) as Map<String, dynamic>,
+          ).withAggregateProfiles();
+    final strategy = _ref.read(appSettingProvider).recoveryStrategy;
+    final plan = _backupProfileRecoveryPlan(sourceConfig);
+    final incoming = _remapRecoveryConfig(sourceConfig, plan);
+    final profileDiffs = <BackupProfileDiff>[];
+    for (final entry in inspection.preflights.entries) {
+      final remapped = plan.remapArchiveFile(
+        inspection.archive.findFile(entry.key)!,
+      );
+      final before = current.archive.findFile(remapped.name);
+      final currentText = before == null ? '' : utf8.decode(before.content);
+      final currentMap = before == null
+          ? <String, dynamic>{}
+          : preflightConfig(currentText).config ?? <String, dynamic>{};
+      final candidateText = utf8.decode(
+        inspection.archive.findFile(entry.key)!.content,
+      );
+      final diff = await Isolate.run(
+        () => diffConfigs(
+          currentMap,
+          entry.value.config ?? <String, dynamic>{},
+          currentText: currentText,
+          candidateText: candidateText,
+          maxEntries: 150,
+        ),
+      );
+      if (diff.hasChanges) {
+        profileDiffs.add(
+          BackupProfileDiff(redactConfigText(remapped.name), diff),
+        );
+      }
+    }
+    final currentSettings = current.config;
+    final candidate = _buildRecoveryConfig(incoming, option);
+    final candidateSettings = <String, dynamic>{
+      ...currentSettings,
+      ...candidate.toJson(),
+    };
+    if (option == RecoveryOption.all) {
+      if (inspection.config.containsKey('nodeOverrides')) {
+        final overrides = _remapBackupNodeOverrides(
+          inspection.config['nodeOverrides'],
+          plan,
+        );
+        final currentOverrides = NodeOverrideStore.validateBackup(
+          currentSettings['nodeOverrides'],
+        );
+        candidateSettings['nodeOverrides'] = {
+          for (final section in ['nodes', 'renames'])
+            section: {
+              if (strategy == RecoveryStrategy.compatible)
+                ...currentOverrides[section] as Map,
+              ...overrides[section] as Map,
+            },
+        };
+      }
+      if (inspection.config['chainProxy'] != null) {
+        candidateSettings['chainProxy'] = inspection.config['chainProxy'];
+      }
+      if (inspection.config['profileChains']
+          case final Map<String, dynamic> chains) {
+        candidateSettings['profileChains'] = {
+          if (strategy == RecoveryStrategy.compatible)
+            ...currentSettings['profileChains'] as Map<String, dynamic>,
+          for (final entry in chains.entries)
+            plan.targetId(entry.key)!: {
+              ...entry.value as Map<String, dynamic>,
+              'profileId': plan.targetId(entry.key),
+            },
+        };
+      }
+      if (inspection.config.containsKey('iconCollections')) {
+        candidateSettings['iconCollections'] = [
+          for (final item in IconCollectionStore.fromBackup(
+            inspection.config['iconCollections'],
+            existing: strategy == RecoveryStrategy.compatible
+                ? await IconCollectionStore().load()
+                : const [],
+          ))
+            item.toJson(),
+        ];
+      }
+    }
+    // Replacement also removes profile metadata; show the removed profile's
+    // configuration contents, even though unused files are retained on disk.
+    if (strategy == RecoveryStrategy.override) {
+      final targetIds = incoming.profiles.map((profile) => profile.id).toSet();
+      for (final entry in current.preflights.entries) {
+        if (targetIds.contains(basenameWithoutExtension(entry.key))) continue;
+        profileDiffs.add(
+          BackupProfileDiff(
+            redactConfigText(entry.key),
+            diffConfigs(entry.value.config ?? {}, {}, maxEntries: 150),
+          ),
+        );
+      }
+    }
+    final settingsDiff = await Isolate.run(
+      () => diffConfigs(
+        currentSettings,
+        candidateSettings,
+        currentOverrides: currentSettings['patchClashConfig'],
+        candidateOverrides: candidateSettings['patchClashConfig'],
+      ),
+    );
+    return BackupRestorePreview(
+      bytes: data,
+      inspection: inspection,
+      option: option,
+      strategy: strategy,
+      currentFingerprint: backupPayloadFingerprint(current.archive),
+      settingsDiff: settingsDiff,
+      profileDiffs: List.unmodifiable(profileDiffs),
+      sourceConfig: sourceConfig,
+    );
+  }
+
+  /// The UI calls this only after showing and confirming this exact preview.
+  Future<List<String>> confirmRecovery(
+    BackupRestorePreview preview,
+  ) => _coreLifecycleLock.synchronized(() async {
+    final current = await inspectBackupData(await backupData());
+    if (backupPayloadFingerprint(current.archive) !=
+            preview.currentFingerprint ||
+        _ref.read(appSettingProvider).recoveryStrategy != preview.strategy) {
+      throw const BackupValidationException(
+        'Settings changed while the preview was open. Preview the backup again.',
+      );
+    }
+    return recoveryData(
+      preview.bytes,
+      preview.option,
+      preparedConfig: preview.sourceConfig,
+    );
+  });
 
   Future<void> updateTray([
     bool focus = false,
@@ -3664,49 +3808,58 @@ class AppController {
     );
   }
 
-  Future<List<String>> _processRecoveryArchive(
-    Future<Archive> Function() getArchive,
-    RecoveryOption recoveryOption,
-  ) async {
+  /// Programmatic entry also validates before touching storage. UI callers use
+  /// previewRecoveryData + confirmRecovery to bind consent to a fixed snapshot.
+  Future<List<String>> recoveryData(
+    List<int> data,
+    RecoveryOption recoveryOption, {
+    Config? preparedConfig,
+  }) async {
+    final inspection = await inspectBackupData(data);
+    if (inspection.archive.findFile('.fluxora_marker') == null) {
+      recoveryOption = RecoveryOption.onlyProfiles;
+    }
+    if (!inspection.canRestore(
+      onlyProfiles: recoveryOption == RecoveryOption.onlyProfiles,
+    )) {
+      throw const BackupValidationException(
+        'Backup is incomplete or contains invalid references. Nothing was restored.',
+      );
+    }
     try {
-      final archive = await getArchive();
-      commonPrint.log('Archive decoded: ${archive.files.length} files');
-      return await _recoveryFromArchive(archive, recoveryOption);
-    } catch (e) {
-      commonPrint.log('Recovery failed: $e');
-      throw 'Backup file is corrupted or invalid: $e';
+      return await _coreLifecycleLock.synchronized(
+        () => _recoveryFromArchive(
+          inspection.archive,
+          recoveryOption,
+          preparedConfig: preparedConfig,
+        ),
+      );
+    } on BackupValidationException {
+      rethrow;
+    } on Object {
+      throw const BackupValidationException(
+        'Backup restore failed. No unverified error details are displayed.',
+      );
     }
   }
 
-  /// Restore data from bytes
-  Future<List<String>> recoveryData(
-    List<int> data,
-    RecoveryOption recoveryOption,
-  ) async {
-    commonPrint.log('Starting recovery from bytes: ${data.length} bytes');
-    return _processRecoveryArchive(
-      () => Isolate.run<Archive>(() {
-        final zipDecoder = ZipDecoder();
-        return zipDecoder.decodeBytes(data);
-      }),
-      recoveryOption,
-    );
-  }
-
-  /// Restore data from file path
   Future<List<String>> recoveryDataFromFile(
     String path,
     RecoveryOption recoveryOption,
   ) async {
-    commonPrint.log('Starting recovery from file: $path');
-    return recoveryData(await File(path).readAsBytes(), recoveryOption);
+    final file = File(path);
+    if (await file.length() > backupMaxBytes) {
+      throw const BackupValidationException('Backup exceeds 128 MiB.');
+    }
+    return recoveryData(await file.readAsBytes(), recoveryOption);
   }
 
   /// Unified recovery entry: check marker and dispatch to recovery logic
   Future<List<String>> _recoveryFromArchive(
     Archive archive,
-    RecoveryOption recoveryOption,
-  ) async {
+    RecoveryOption recoveryOption, {
+    Config? preparedConfig,
+  }) async {
     if (archive.files.isEmpty) {
       throw 'Backup file is empty or corrupted';
     }
@@ -3719,9 +3872,19 @@ class AppController {
     );
 
     if (hasFluxoraMarker) {
-      return _recoveryFluxoraBackup(archive, recoveryOption, homeDirPath);
+      return _recoveryFluxoraBackup(
+        archive,
+        recoveryOption,
+        homeDirPath,
+        preparedConfig: preparedConfig,
+      );
     }
-    await _recoveryLegacyBackup(archive, recoveryOption, homeDirPath);
+    await _recoveryLegacyBackup(
+      archive,
+      recoveryOption,
+      homeDirPath,
+      preparedConfig: preparedConfig,
+    );
     return const [];
   }
 
@@ -3729,8 +3892,9 @@ class AppController {
   Future<List<String>> _recoveryFluxoraBackup(
     Archive archive,
     RecoveryOption recoveryOption,
-    String homeDirPath,
-  ) async {
+    String homeDirPath, {
+    Config? preparedConfig,
+  }) async {
     final configFile = archive.files.firstWhereOrNull(
       (file) => file.name == 'config.json' && file.isFile,
     );
@@ -3739,7 +3903,9 @@ class AppController {
     }
     final raw =
         json.decode(utf8.decode(configFile.content)) as Map<String, dynamic>;
-    var config = Config.compatibleFromJson(raw).withAggregateProfiles();
+    var config =
+        preparedConfig ??
+        Config.compatibleFromJson(raw).withAggregateProfiles();
     final fullRestore = recoveryOption == RecoveryOption.all;
     final chainData = fullRestore ? raw['chainProxy'] : null;
     final chainConfig = chainData == null
@@ -3750,7 +3916,6 @@ class AppController {
         : null;
     final missingScripts = <String>[];
     await _coreLifecycleLock.synchronized(() async {
-      final previousSetup = _ref.read(needSetupProvider);
       final merge =
           _ref.read(appSettingProvider).recoveryStrategy ==
           RecoveryStrategy.compatible;
@@ -3762,68 +3927,11 @@ class AppController {
               existing: merge ? await iconStore.load() : const [],
             )
           : null;
-      final localAggregates = {
-        for (final aggregate in globalState.config.aggregates)
-          aggregate.id: aggregate,
-      };
-      final sourceIds = {
-        for (final aggregate in [
-          ...config.aggregates,
-          ...localAggregates.values,
-        ]) ...[aggregate.baseProfileId, ...aggregate.memberIds],
-      };
-      final profileRecovery = merge
-          ? ProfileRecoveryPlan.compatible(
-              config.profiles,
-              _ref.read(profilesProvider),
-              generatedProfileIds: {
-                for (final aggregate in config.aggregates)
-                  if (aggregate.profileId case final incomingId?
-                      when !sourceIds.contains(incomingId))
-                    if (localAggregates[aggregate.id]?.profileId
-                        case final localId?
-                        when !sourceIds.contains(localId) &&
-                            globalState.config.profiles
-                                    .getProfile(localId)
-                                    ?.url ==
-                                '')
-                      incomingId: localId,
-              },
-            )
-          : ProfileRecoveryPlan.exact(config.profiles);
-      final recoveredProfileIds = profileRecovery.profiles
+      final profileRecovery = _backupProfileRecoveryPlan(config);
+      config = _remapRecoveryConfig(config, profileRecovery);
+      final recoveredProfileIds = config.profiles
           .map((profile) => profile.id)
           .toSet();
-      final restoredAggregateIds = config.aggregates
-          .map((aggregate) => aggregate.id)
-          .toSet();
-      final currentProfileId = profileRecovery.targetId(
-        config.currentProfileId,
-      );
-      config = config.copyWith(
-        profiles: profileRecovery.profiles,
-        currentProfileId: recoveredProfileIds.contains(currentProfileId)
-            ? currentProfileId
-            : null,
-        currentAggregateId:
-            restoredAggregateIds.contains(config.currentAggregateId)
-            ? config.currentAggregateId
-            : null,
-        aggregates: [
-          for (final aggregate in config.aggregates)
-            aggregate.copyWith(
-              profileId: profileRecovery.targetId(aggregate.profileId),
-              baseProfileId: profileRecovery.targetId(aggregate.baseProfileId),
-              memberIds: <String>{
-                for (final memberId in aggregate.memberIds)
-                  if (recoveredProfileIds.contains(
-                    profileRecovery.targetId(memberId),
-                  ))
-                    profileRecovery.targetId(memberId)!,
-              }.toList(),
-            ),
-        ],
-      );
       final profileChains = profileChainData == null
           ? null
           : {
@@ -3837,441 +3945,397 @@ class AppController {
                     entry.value as Map<String, dynamic>,
                   ).copyWith(profileId: profileRecovery.targetId(entry.key)!),
             };
-      await restoreBackupFiles(
-        archive.files
-            .where((file) {
-              final name = posix.normalize(file.name.replaceAll(r'\', '/'));
-              return name.startsWith('$profilesDirectoryName/');
-            })
-            .map(profileRecovery.remapArchiveFile),
-        homeDirPath,
-      );
-      if (fullRestore) {
-        if (iconCollections != null) {
-          await iconStore.save(iconCollections);
-        }
-        final scripts = <Script>[];
-        for (final script in config.scriptProps.scripts) {
-          var content = script.content;
-          if (content.trim().isEmpty) {
-            final entry = archive.findFile('scripts/${basename(script.id)}.js');
-            if (entry != null && entry.isFile) {
-              content = utf8.decode(entry.content);
+      final previousConfig = globalState.config;
+      final previousNodeOverrides = await NodeOverrideStore.instance
+          .exportBackup();
+      final previousChain = chainProxyManager.config;
+      final previousProfileChains = {
+        for (final entry in profileChainManager.backupConfig().entries)
+          entry.key: ProfileChainConfig.fromJson(
+            entry.value as Map<String, dynamic>,
+          ),
+      };
+      final transaction = BackupTransaction(homeDirPath, [
+        'profiles',
+        if (fullRestore) ...[
+          'scripts',
+          'icon-sets',
+          'chain_proxies.json',
+          'chain_proxies.json.bak',
+          'profile_chains.json',
+          'profile_chains.json.bak',
+        ],
+      ]);
+      final restored = await transaction.run<Config>(
+        () async {
+          await restoreBackupFiles(
+            archive.files
+                .where((file) {
+                  final name = posix.normalize(file.name.replaceAll(r'\', '/'));
+                  return name.startsWith('$profilesDirectoryName/');
+                })
+                .map(profileRecovery.remapArchiveFile),
+            homeDirPath,
+          );
+          if (fullRestore) {
+            if (raw.containsKey('nodeOverrides')) {
+              await NodeOverrideStore.instance.restoreBackup(
+                _remapBackupNodeOverrides(
+                  raw['nodeOverrides'],
+                  profileRecovery,
+                ),
+                merge: merge,
+              );
+            }
+            if (iconCollections != null) {
+              await iconStore.save(iconCollections);
+            }
+            final scripts = <Script>[];
+            for (final script in config.scriptProps.scripts) {
+              var content = script.content;
+              if (content.trim().isEmpty) {
+                final entry = archive.findFile(
+                  'scripts/${basename(script.id)}.js',
+                );
+                if (entry != null && entry.isFile) {
+                  content = utf8.decode(entry.content);
+                }
+              }
+              if (content.trim().isNotEmpty) {
+                scripts.add(await script.writeContent(content));
+                continue;
+              }
+              final local = await script.readContent();
+              if (local.trim().isNotEmpty && local.toMd5() == script.digest) {
+                scripts.add(script);
+              } else {
+                throw const BackupValidationException(
+                  'A required script body is missing.',
+                );
+              }
+            }
+            final currentId = config.scriptProps.currentId;
+            config = config.copyWith(
+              scriptProps: ScriptProps(
+                scripts: scripts,
+                currentId: scripts.any((script) => script.id == currentId)
+                    ? currentId
+                    : null,
+              ),
+            );
+            if (chainConfig != null) {
+              await chainProxyManager.restoreBackupConfig(chainConfig);
+            }
+            if (profileChains != null) {
+              await profileChainManager.restoreBackupConfig(
+                profileChains,
+                merge: merge,
+              );
             }
           }
-          if (content.trim().isNotEmpty) {
-            scripts.add(await script.writeContent(content));
-            continue;
-          }
-          final local = await script.readContent();
-          if (local.trim().isNotEmpty && local.toMd5() == script.digest) {
-            scripts.add(script);
-          } else {
-            missingScripts.add(script.label);
-          }
-        }
-        final currentId = config.scriptProps.currentId;
-        config = config.copyWith(
-          scriptProps: ScriptProps(
-            scripts: scripts,
-            currentId: scripts.any((script) => script.id == currentId)
-                ? currentId
-                : null,
-          ),
-        );
-        if (chainConfig != null) {
-          await chainProxyManager.restoreBackupConfig(chainConfig);
-        }
-        if (profileChains != null) {
-          await profileChainManager.restoreBackupConfig(
-            profileChains,
-            merge: merge,
+          final restored = _buildRecoveryConfig(
+            config.withAggregateProfiles(),
+            recoveryOption,
           );
-        }
-      }
-      _recovery(config.withAggregateProfiles(), recoveryOption);
-      if (!await preferences.saveConfig(globalState.config)) {
-        throw StateError('Failed to save restored settings');
-      }
-      // A profile file or its chain can change without a new setup key.
-      if (_ref.read(needSetupProvider) == previousSetup &&
-          _ref.read(currentProfileProvider) != null) {
-        await _applyProfile();
-      }
+          if (!await preferences.saveConfig(restored)) {
+            throw StateError('Failed to save restored settings');
+          }
+          return restored;
+        },
+        recoveryState: {
+          'nodeOverrides': previousNodeOverrides,
+          'config': previousConfig.toJson(),
+          'chainProxy': previousChain.toJson(),
+          'profileChains': {
+            for (final entry in previousProfileChains.entries)
+              entry.key: entry.value.toJson(),
+          },
+        },
+        rollbackState: () async {
+          // Managers publish only persisted values. Restore their caches before
+          // the transaction restores the byte-for-byte filesystem snapshot.
+          var failed = false;
+          if (fullRestore) {
+            try {
+              await NodeOverrideStore.instance.restoreBackup(
+                previousNodeOverrides,
+                merge: false,
+              );
+            } catch (_) {
+              failed = true;
+            }
+            try {
+              await chainProxyManager.restoreBackupConfig(previousChain);
+            } catch (_) {
+              failed = true;
+            }
+            try {
+              await profileChainManager.restoreBackupConfig(
+                previousProfileChains,
+                merge: false,
+              );
+            } catch (_) {
+              failed = true;
+            }
+          }
+          if (!await preferences.saveConfig(previousConfig)) failed = true;
+          if (failed) {
+            throw const BackupValidationException(
+              'Rollback persistence failed.',
+            );
+          }
+        },
+      );
+      _publishRecoveredConfig(restored);
     });
     return missingScripts;
   }
 
-  /// Restore legacy
+  /// Legacy archives retain their subscriptions-only import scope. Database
+  /// metadata is read in a private temporary directory, never extracted at home.
+  Future<Config> _readLegacyBackupConfig(Archive archive) async {
+    final raw =
+        jsonDecode(utf8.decode(archive.findFile('config.json')!.content))
+            as Map<String, dynamic>;
+    final backupConfig = Config.compatibleFromJson(raw);
+    var profiles = backupConfig.profiles;
+    final database = archive.findFile('database.sqlite');
+    if (database != null && database.content.isNotEmpty) {
+      final temp = await Directory.systemTemp.createTemp(
+        'fluxora_legacy_metadata_',
+      );
+      try {
+        final file = await File(
+          join(temp.path, 'database.sqlite'),
+        ).writeAsBytes(database.content);
+        profiles = await FlClashDatabaseExtractor.extractProfiles(file.path);
+      } on Object {
+        throw const BackupValidationException(
+          'Legacy database metadata could not be read.',
+        );
+      } finally {
+        await temp.delete(recursive: true);
+      }
+    }
+    if (profiles.isEmpty) {
+      profiles = [
+        for (final file in archive.files)
+          if (file.name.split('/').length == 2 &&
+              file.name.startsWith('profiles/') &&
+              (file.name.endsWith('.yaml') || file.name.endsWith('.yml')))
+            Profile(
+              id: basenameWithoutExtension(file.name),
+              label: basenameWithoutExtension(file.name),
+              autoUpdateDuration: defaultUpdateDuration,
+            ),
+      ];
+    }
+    return globalState.config.copyWith(
+      profiles: profiles,
+      currentProfileId: profiles.firstOrNull?.id,
+      aggregates: const [],
+      currentAggregateId: null,
+    );
+  }
+
   Future<void> _recoveryLegacyBackup(
     Archive archive,
     RecoveryOption recoveryOption,
-    String homeDirPath,
-  ) async {
-    // Separate config and profile files
-    final configs = archive.files
-        .where((item) => item.name.endsWith('.json'))
-        .toList();
-    final profileFiles = archive.files
-        .where(
-          (item) =>
-              !item.name.endsWith('.json') && !item.name.endsWith('.sqlite'),
-        )
-        .toList();
-
-    // Find config.json
-    final configIndex = configs.indexWhere(
-      (config) => config.name == 'config.json',
+    String homeDirPath, {
+    Config? preparedConfig,
+  }) async {
+    final limited = preparedConfig ?? await _readLegacyBackupConfig(archive);
+    final normalized = Archive();
+    for (final file in archive.files) {
+      if (file.name.startsWith('profiles/')) normalized.addFile(file);
+    }
+    normalized.addFile(
+      ArchiveFile.bytes('config.json', utf8.encode(jsonEncode(limited))),
     );
-    if (configIndex == -1) throw 'invalid backup file';
-
-    // Parse backup config
-    final configFile = configs[configIndex];
-    final configContent = configFile.content;
-    if (configContent.isEmpty) {
-      throw 'Config file is empty or corrupted';
+    // Revalidate identities obtained from SQLite before they can form paths.
+    final recheck = inspectBackup(ZipEncoder().encode(normalized));
+    if (!recheck.canRestore(onlyProfiles: true)) {
+      throw const BackupValidationException(
+        'Legacy backup is missing a required profile.',
+      );
     }
-    final backupConfig = Config.compatibleFromJson(
-      json.decode(utf8.decode(configContent)),
+    await _recoveryFluxoraBackup(
+      normalized,
+      RecoveryOption.onlyProfiles,
+      homeDirPath,
     );
-
-    await restoreBackupFiles(profileFiles, homeDirPath);
-
-    // Extract profiles from backup
-    List<Profile> profiles = [];
-    bool extractedFromDatabase = false;
-
-    // 1. Try SQLite database first (FlClash backup)
-    final dbFile = archive.files.firstWhereOrNull(
-      (file) => file.name.endsWith('database.sqlite'),
-    );
-
-    if (dbFile != null && dbFile.content.isNotEmpty) {
-      try {
-        // Save database temporarily
-        final tempDbPath = join(await appPath.tempPath, 'temp_flclash.db');
-        final tempDb = File(tempDbPath);
-        await tempDb.writeAsBytes(dbFile.content);
-
-        // Extract profiles from database
-        profiles = await FlClashDatabaseExtractor.extractProfiles(tempDbPath);
-        extractedFromDatabase = true;
-
-        // Clean up temp file
-        if (await tempDb.exists()) {
-          await tempDb.delete();
-        }
-
-        commonPrint.log(
-          'Extracted ${profiles.length} profiles from FlClash database',
-        );
-      } catch (e) {
-        commonPrint.log(
-          'Failed to extract from database, fallback to file names: $e',
-        );
-        profiles = [];
-        extractedFromDatabase = false;
-      }
-    }
-
-    // 2. Fallback if database extraction failed
-    if (profiles.isEmpty) {
-      // Get from config.json
-      if (backupConfig.profiles.isNotEmpty) {
-        profiles = backupConfig.profiles;
-      } else {
-        // Extract ID from profile file names (FlClash mode)
-        for (final profileFile in profileFiles) {
-          final fileName = profileFile.name.split('/').last;
-          if (fileName.endsWith('.yaml') || fileName.endsWith('.yml')) {
-            final id = fileName.replaceAll(RegExp(r'\.(yaml|yml)$'), '');
-
-            // Try to extract friendly label from YAML
-            final label = await _extractLabelFromYaml(profileFile) ?? id;
-
-            // Create basic Profile object
-            profiles.add(
-              Profile(
-                id: id,
-                label: label,
-                autoUpdateDuration: defaultUpdateDuration,
-                url: '', // Mark empty, user needs to add
-              ),
-            );
-          }
-        }
-      }
-    }
-
-    // Create limited recovery config (subscriptions only)
-    Config limitedConfig = globalState.config.copyWith(profiles: profiles);
-
-    // Android: also restore app list
-    if (system.isAndroid) {
-      // FlClash uses accessControlProps instead of accessControl
-      final vpnProps = backupConfig.vpnProps;
-      AccessControl? accessControl;
-
-      // Try to get from vpnProps.accessControl
-      try {
-        accessControl = vpnProps.accessControl;
-      } catch (_) {
-        // Fallback: try accessControlProps from raw JSON
-        try {
-          final configJson = json.decode(utf8.decode(configFile.content));
-          final vpnPropsJson = configJson['vpnProps'];
-          if (vpnPropsJson != null && vpnPropsJson is Map) {
-            final accessControlPropsJson = vpnPropsJson['accessControlProps'];
-            if (accessControlPropsJson != null &&
-                accessControlPropsJson is Map) {
-              accessControl = AccessControl.fromJson(
-                Map<String, dynamic>.from(accessControlPropsJson),
-              );
-            }
-          }
-        } catch (_) {}
-      }
-
-      if (accessControl != null) {
-        limitedConfig = limitedConfig.copyWith.vpnProps(
-          accessControl: accessControl,
-        );
-      }
-    }
-
-    // Apply limited recovery
-    _recoveryLimited(limitedConfig, recoveryOption);
-
-    // Show recovery result message
-    _showRecoveryResultMessage(profiles, extractedFromDatabase);
   }
 
-  /// Extract label
-  Future<String?> _extractLabelFromYaml(ArchiveFile profileFile) async {
-    try {
-      final yamlContent = utf8.decode(profileFile.content);
-
-      // Try to extract from comments
-      final lines = yamlContent.split('\n');
-      for (final line in lines) {
-        if (line.trim().startsWith('#')) {
-          final comment = line.trim().substring(1).trim();
-          if (comment.isNotEmpty &&
-              comment.length < 50 &&
-              !comment.startsWith('!')) {
-            return comment;
-          }
-        }
-      }
-
-      // Try to extract from first proxy name
-      final yamlMap = loadYaml(yamlContent);
-      if (yamlMap is Map && yamlMap['proxies'] is List) {
-        final proxies = yamlMap['proxies'] as List;
-        if (proxies.isNotEmpty && proxies[0] is Map) {
-          final firstProxy = proxies[0] as Map;
-          final name = firstProxy['name'];
-          if (name != null && name.toString().isNotEmpty) {
-            return 'Sub - $name';
-          }
-        }
-      }
-    } catch (e) {
-      commonPrint.log('Failed to extract label from YAML: $e');
-    }
-    return null;
-  }
-
-  /// Show results
-  void _showRecoveryResultMessage(
-    List<Profile> profiles,
-    bool extractedFromDatabase,
+  Map<String, dynamic> _remapBackupNodeOverrides(
+    Object? raw,
+    ProfileRecoveryPlan plan,
   ) {
-    if (profiles.isEmpty) return;
-
-    final hasEmptyUrl = profiles.any((p) => p.url.isEmpty);
-
-    String message;
-    if (extractedFromDatabase) {
-      // Successfully extracted from database
-      message = 'Restored ${profiles.length} subscriptions with URLs.';
-    } else if (hasEmptyUrl) {
-      // Partial recovery, missing URLs
-      message =
-          'Restored ${profiles.length} subscriptions.\n\n'
-          'Warning: URLs not included. Edit subscriptions to add URLs for auto-update.';
-    } else {
-      // Complete recovery
-      message = 'Restored ${profiles.length} subscriptions.';
-    }
-
-    globalState.showMessage(
-      title: appLocalizations.recoverySuccess,
-      message: TextSpan(text: message),
-      cancelable: false,
-    );
+    final overrides = NodeOverrideStore.validateBackup(raw);
+    return {
+      for (final section in ['nodes', 'renames'])
+        section: {
+          for (final entry
+              in (overrides[section] as Map<String, dynamic>).entries)
+            plan.targetId(entry.key)!: entry.value,
+        },
+    };
   }
 
-  void _restoreProfiles(List<Profile> profiles) {
-    final recoveryStrategy = _ref.read(
-      appSettingProvider.select((state) => state.recoveryStrategy),
-    );
-    if (recoveryStrategy == RecoveryStrategy.override) {
-      _ref.read(profilesProvider.notifier).value = profiles;
-    } else {
-      for (final profile in profiles) {
-        _ref.read(profilesProvider.notifier).setProfile(profile);
-      }
-    }
-  }
-
-  void _ensureCurrentProfile(List<Profile> profiles) {
-    final currentProfile = _ref.read(currentProfileProvider);
-    if (currentProfile == null && profiles.isNotEmpty) {
-      _ref.read(currentProfileIdProvider.notifier).value = profiles.first.id;
-    }
-  }
-
-  /// Partial restore
-  void _recoveryLimited(Config config, RecoveryOption recoveryOption) {
-    final profiles = config.profiles;
-
-    // Restore subscriptions
-    _restoreProfiles(profiles);
-
-    // Android: restore app list
-    if (system.isAndroid) {
-      _ref
-          .read(vpnSettingProvider.notifier)
-          .updateState(
-            (state) =>
-                state.copyWith(accessControl: config.vpnProps.accessControl),
-          );
-    }
-
-    // Ensure current profile exists
-    _ensureCurrentProfile(profiles);
-  }
-
-  /// Full restore
-  void _recovery(Config config, RecoveryOption recoveryOption) {
-    final profiles = config.profiles;
-    final incomingIds = config.aggregates.map((item) => item.id).toSet();
+  ProfileRecoveryPlan _backupProfileRecoveryPlan(Config config) {
     final merge =
         _ref.read(appSettingProvider).recoveryStrategy ==
         RecoveryStrategy.compatible;
-    // Aggregate definitions are part of the profiles, including a profiles-only
-    // restore. Their generated YAML can always be recreated from the sources.
-    globalState.config = globalState.config.copyWith(
-      aggregates: [
-        if (merge)
-          for (final aggregate in globalState.config.aggregates)
-            if (!incomingIds.contains(aggregate.id)) aggregate,
+    final localAggregates = {
+      for (final aggregate in globalState.config.aggregates)
+        aggregate.id: aggregate,
+    };
+    final sourceIds = {
+      for (final aggregate in [
         ...config.aggregates,
+        ...localAggregates.values,
+      ]) ...[aggregate.baseProfileId, ...aggregate.memberIds],
+    };
+    return merge
+        ? ProfileRecoveryPlan.compatible(
+            config.profiles,
+            _ref.read(profilesProvider),
+            generatedProfileIds: {
+              for (final aggregate in config.aggregates)
+                if (aggregate.profileId case final incomingId?
+                    when !sourceIds.contains(incomingId))
+                  if (localAggregates[aggregate.id]?.profileId
+                      case final localId?
+                      when !sourceIds.contains(localId) &&
+                          globalState.config.profiles
+                                  .getProfile(localId)
+                                  ?.url ==
+                              '')
+                    incomingId: localId,
+            },
+          )
+        : ProfileRecoveryPlan.exact(config.profiles);
+  }
+
+  Config _remapRecoveryConfig(
+    Config config,
+    ProfileRecoveryPlan profileRecovery,
+  ) {
+    final recoveredProfileIds = profileRecovery.profiles
+        .map((profile) => profile.id)
+        .toSet();
+    final restoredAggregateIds = config.aggregates
+        .map((aggregate) => aggregate.id)
+        .toSet();
+    final currentProfileId = profileRecovery.targetId(config.currentProfileId);
+    return config.copyWith(
+      profiles: profileRecovery.profiles,
+      currentProfileId: recoveredProfileIds.contains(currentProfileId)
+          ? currentProfileId
+          : null,
+      currentAggregateId:
+          restoredAggregateIds.contains(config.currentAggregateId)
+          ? config.currentAggregateId
+          : null,
+      aggregates: [
+        for (final aggregate in config.aggregates)
+          aggregate.copyWith(
+            profileId: profileRecovery.targetId(aggregate.profileId),
+            baseProfileId: profileRecovery.targetId(aggregate.baseProfileId),
+            memberIds: <String>{
+              for (final memberId in aggregate.memberIds)
+                if (recoveredProfileIds.contains(
+                  profileRecovery.targetId(memberId),
+                ))
+                  profileRecovery.targetId(memberId)!,
+            }.toList(),
+          ),
       ],
     );
+  }
 
-    // Restore subscriptions
-    _restoreProfiles(profiles);
-
-    final onlyProfiles = recoveryOption == RecoveryOption.onlyProfiles;
-    if (!onlyProfiles) {
-      // Restore settings
-
-      // 1. Clash config
-      if (system.isDesktop) {
-        // Desktop: preserve current TUN state, avoid mobile backup override
-        final currentTunEnable = _ref.read(patchClashConfigProvider).tun.enable;
-        _ref.read(patchClashConfigProvider.notifier).value = config
-            .patchClashConfig
-            .copyWith
-            .tun(enable: currentTunEnable);
-      } else {
-        // Mobile: restore directly
-        _ref.read(patchClashConfigProvider.notifier).value =
-            config.patchClashConfig;
-      }
-
-      // 2. App settings
-      final backupAppSetting = config.appSetting;
-
-      _ref.read(appSettingProvider.notifier).value = backupAppSetting.copyWith(
-        mobileDashboardWidgets: backupAppSetting.mobileDashboardWidgets,
-        desktopDashboardWidgets: backupAppSetting.desktopDashboardWidgets,
-        dashboardWidgets: system.isAndroid
-            ? backupAppSetting.mobileDashboardWidgets
-            : backupAppSetting.desktopDashboardWidgets,
+  Config _buildRecoveryConfig(Config incoming, RecoveryOption option) {
+    final current = globalState.config;
+    final merge =
+        _ref.read(appSettingProvider).recoveryStrategy ==
+        RecoveryStrategy.compatible;
+    final profiles = {
+      if (merge)
+        for (final item in current.profiles) item.id: item,
+      for (final item in incoming.profiles) item.id: item,
+    }.values.toList();
+    final aggregates = {
+      if (merge)
+        for (final item in current.aggregates) item.id: item,
+      for (final item in incoming.aggregates) item.id: item,
+    }.values.toList();
+    var result = option == RecoveryOption.onlyProfiles ? current : incoming;
+    result = result.copyWith(profiles: profiles, aggregates: aggregates);
+    if (option == RecoveryOption.all) {
+      result = result.copyWith(
+        patchClashConfig: system.isDesktop
+            ? incoming.patchClashConfig.copyWith.tun(
+                enable: current.patchClashConfig.tun.enable,
+              )
+            : incoming.patchClashConfig,
+        appSetting: incoming.appSetting.copyWith(
+          dashboardWidgets: system.isAndroid
+              ? incoming.appSetting.mobileDashboardWidgets
+              : incoming.appSetting.desktopDashboardWidgets,
+        ),
+        windowProps: system.isDesktop
+            ? incoming.windowProps
+            : current.windowProps,
+        networkProps: system.isDesktop
+            ? incoming.networkProps
+            : current.networkProps,
+        hotKeyActions: system.isDesktop
+            ? incoming.hotKeyActions
+            : current.hotKeyActions,
+        vpnProps: system.isDesktop
+            ? incoming.vpnProps.copyWith(enable: current.vpnProps.enable)
+            : incoming.vpnProps.copyWith(
+                accessControl:
+                    incoming.vpnProps.accessControl.enable ||
+                        incoming.vpnProps.accessControl.acceptList.isNotEmpty ||
+                        incoming.vpnProps.accessControl.rejectList.isNotEmpty
+                    ? incoming.vpnProps.accessControl
+                    : current.vpnProps.accessControl,
+              ),
       );
-
-      // 3. Restore current profile ID
-      _ref.read(currentProfileIdProvider.notifier).value =
-          config.currentProfileId;
-
-      // 4. Restore WebDAV settings
-      _ref.read(appDAVSettingProvider.notifier).value = config.dav;
-
-      // 5. Restore theme settings
-      _ref.read(themeSettingProvider.notifier).value = config.themeProps;
-
-      // 6. Restore window settings (desktop only)
-      if (system.isDesktop) {
-        _ref.read(windowSettingProvider.notifier).value = config.windowProps;
-      }
-
-      // 7. VPN settings
-      if (system.isAndroid) {
-        final currentVpnProps = _ref.read(vpnSettingProvider);
-        final hasBackupAccessControl =
-            config.vpnProps.accessControl.enable ||
-            config.vpnProps.accessControl.acceptList.isNotEmpty ||
-            config.vpnProps.accessControl.rejectList.isNotEmpty;
-        _ref.read(vpnSettingProvider.notifier).value = config.vpnProps.copyWith(
-          accessControl: hasBackupAccessControl
-              ? config.vpnProps.accessControl
-              : currentVpnProps.accessControl,
-        );
-      } else if (system.isDesktop) {
-        // Desktop: restore network settings, preserve TUN state
-        final currentVpnProps = _ref.read(vpnSettingProvider);
-        _ref.read(networkSettingProvider.notifier).value = config.networkProps;
-
-        // Only restore non-platform-specific VPN settings
-        _ref.read(vpnSettingProvider.notifier).value = config.vpnProps.copyWith(
-          enable: currentVpnProps.enable, // Preserve current TUN state
-        );
-      }
-
-      // 8. Restore proxy style
-      _ref.read(proxiesStyleSettingProvider.notifier).value =
-          config.proxiesStyle;
-
-      globalState.config = globalState.config.copyWith(
-        aggregateMode: config.aggregateMode,
-        aggregateScriptTiming: config.aggregateScriptTiming,
-        aggregateMergeNodes: config.aggregateMergeNodes,
-        aggregateMergeGroups: config.aggregateMergeGroups,
-        aggregateMergeRules: config.aggregateMergeRules,
-        aggregateMergeRuleProviders: config.aggregateMergeRuleProviders,
-        aggregateMergeMemberScripts: config.aggregateMergeMemberScripts,
-        aggregateApplyNodeOverrides: config.aggregateApplyNodeOverrides,
-        aggregateOverrideData: config.aggregateOverrideData,
-        currentAggregateId: config.currentAggregateId,
-      );
-
-      // 9. Restore DNS override settings
-      _ref.read(overrideDnsProvider.notifier).value = config.overrideDns;
-
-      // 10. Restore hotkey settings (desktop only)
-      if (system.isDesktop) {
-        _ref.read(hotKeyActionsProvider.notifier).value = config.hotKeyActions;
-      }
-
-      // 11. Restore script settings
-      _ref.read(scriptStateProvider.notifier).value = config.scriptProps;
     }
+    if (!profiles.any((item) => item.id == result.currentProfileId)) {
+      result = result.copyWith(currentProfileId: profiles.firstOrNull?.id);
+    }
+    if (!aggregates.any((item) => item.id == result.currentAggregateId)) {
+      result = result.copyWith(currentAggregateId: null);
+    }
+    return result;
+  }
 
-    // Ensure current profile exists
-    _ensureCurrentProfile(profiles);
+  /// Publish once every file and preference has committed. Existing listeners
+  /// own subsequent runtime application; restore itself does not execute Core.
+  void _publishRecoveredConfig(Config config) {
+    globalState.config = config;
+    _ref.invalidate(profilesProvider);
+    _ref.invalidate(currentProfileIdProvider);
+    _ref.invalidate(appSettingProvider);
+    _ref.invalidate(patchClashConfigProvider);
+    _ref.invalidate(appDAVSettingProvider);
+    _ref.invalidate(themeSettingProvider);
+    _ref.invalidate(windowSettingProvider);
+    _ref.invalidate(vpnSettingProvider);
+    _ref.invalidate(networkSettingProvider);
+    _ref.invalidate(proxiesStyleSettingProvider);
+    _ref.invalidate(overrideDnsProvider);
+    _ref.invalidate(overrideNtpProvider);
+    _ref.invalidate(overrideSnifferProvider);
+    _ref.invalidate(overrideTunnelProvider);
+    _ref.invalidate(overrideExperimentalProvider);
+    _ref.invalidate(overrideTestUrlProvider);
+    _ref.invalidate(hotKeyActionsProvider);
+    _ref.invalidate(scriptStateProvider);
+    _ref.invalidate(nodeExcludeFilterProvider);
+    _ref.invalidate(healthCheckTimeoutProvider);
   }
 
   Future<T?> safeRun<T>(

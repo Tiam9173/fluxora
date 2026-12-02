@@ -1,4 +1,5 @@
 import 'dart:ffi';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
@@ -15,11 +16,16 @@ final _getLastError = _windowsKernel32
 
 /// Publish the complete file, leaving the last good copy intact on failure.
 Future<void> writeTextAtomically(File file, String content) async {
+  await writeBytesAtomically(file, utf8.encode(content));
+}
+
+/// Binary counterpart used by backup restore for provider caches.
+Future<void> writeBytesAtomically(File file, List<int> content) async {
   await file.parent.create(recursive: true);
   final staging = await file.parent.createTemp('.fluxora-write-');
   try {
     final temp = File(p.join(staging.path, 'data'));
-    await temp.writeAsString(content, flush: true);
+    await temp.writeAsBytes(content, flush: true);
     if (Platform.isWindows) {
       final source = temp.path.toNativeUtf16();
       final destination = file.path.toNativeUtf16();

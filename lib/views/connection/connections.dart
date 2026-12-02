@@ -40,6 +40,8 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       : _ConnectionScope.active;
   var _network = 'all';
   var _autoScrollToEnd = false;
+  var _loading = false;
+  var _refreshFailed = false;
 
   bool get _isForeground {
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
@@ -97,7 +99,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     if (system.isDesktop && await window?.isVisible == false) {
       return false;
     }
-    return true;
+    return mounted;
   }
 
   Future<void> _syncUpdateTimer() async {
@@ -124,8 +126,11 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   Future<void> _updateConnections() async {
     try {
       await _connectionUpdateGate.run(_refreshConnectionsOnce);
-    } catch (e) {
-      commonPrint.log('Connections refresh failed: $e');
+    } catch (_) {
+      if (mounted) setState(() => _refreshFailed = true);
+      commonPrint.log('Connections refresh failed');
+    } finally {
+      if (mounted && _loading) setState(() => _loading = false);
     }
   }
 
@@ -135,8 +140,11 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       _timer = null;
       return;
     }
+    if (ref.read(connectionsProvider).isEmpty && !_refreshFailed) {
+      setState(() => _loading = true);
+    }
     final connections = clashCore.hasLiveProcess
-        ? await clashCore.getConnections()
+        ? await clashCore.getConnections(throwOnError: true)
         : const <TrackerInfo>[];
     if (!mounted || !await _shouldRunTimer()) {
       _timer?.cancel();
@@ -144,6 +152,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       return;
     }
     final oldConnections = ref.read(connectionsProvider);
+    if (_refreshFailed) setState(() => _refreshFailed = false);
     final oldMap = {for (final e in oldConnections) e.id: e};
     var hasChanges = oldConnections.length != connections.length;
     final newConnections = connections.map((item) {
@@ -308,6 +317,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
           final list = CommonScrollBar(
             controller: _scrollController,
             child: ListView.builder(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               controller: _scrollController,
               padding: EdgeInsets.only(
                 bottom: 16 + getFloatingBottomBarReserveHeight(context),
@@ -320,15 +330,16 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                   index: index,
                   count: rows.length,
                   trackerInfo: trackerInfo,
+                  active: active,
                   onClickKeyword: (value) {
                     context.commonScaffoldState?.addKeyword(value);
                   },
                   trailing: active
                       ? IconButton(
-                          padding: EdgeInsets.zero,
-                          visualDensity: VisualDensity.compact,
-                          style: const ButtonStyle(
-                            minimumSize: WidgetStatePropertyAll(Size.zero),
+                          tooltip: chinese ? '关闭此连接' : 'Close connection',
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
                           ),
                           icon: const Icon(Icons.block),
                           onPressed: () =>
@@ -377,12 +388,52 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                     ),
                 ],
               ),
+              if (_loading) const LinearProgressIndicator(),
+              if (_refreshFailed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 20,
+                          color: context.colorScheme.error,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            chinese
+                                ? '连接刷新失败，保留上次记录。'
+                                : 'Refresh failed. Showing the last snapshot.',
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _updateConnections,
+                          child: Text(chinese ? '重试' : 'Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               Expanded(
                 child: rows.isEmpty
                     ? FluxoraEmptyState(
-                        title: appLocalizations.nullTip(
-                          appLocalizations.connections,
-                        ),
+                        compact: true,
+                        icon: _scope == _ConnectionScope.closed
+                            ? Icons.history
+                            : Icons.swap_calls_outlined,
+                        title: _loading
+                            ? (chinese ? '正在读取连接…' : 'Loading connections…')
+                            : _refreshFailed
+                            ? (chinese ? '暂时无法读取连接' : 'Connections unavailable')
+                            : appLocalizations.nullTip(
+                                appLocalizations.connections,
+                              ),
                       )
                     : ScrollToEndBox(
                         controller: _scrollController,

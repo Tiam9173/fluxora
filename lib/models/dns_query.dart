@@ -1,0 +1,254 @@
+import 'dart:io';
+
+import 'package:punycode_converter/punycode_converter.dart';
+
+enum DnsRecordType {
+  a('A', 1),
+  aaaa('AAAA', 28),
+  cname('CNAME', 5),
+  mx('MX', 15),
+  txt('TXT', 16),
+  ns('NS', 2);
+
+  const DnsRecordType(this.label, this.code);
+
+  final String label;
+  final int code;
+}
+
+/// Returns an ASCII DNS question name; a single trailing root dot is retained.
+/// URLs, IP literals, control characters and invalid/oversized labels are not
+/// questions accepted by this domain lookup UI. Underscores support TXT owners
+/// such as `_dmarc` and `selector._domainkey`.
+String normalizeDnsQueryName(String input) {
+  if (input.length > 1024 || RegExp(r'[\x00-\x1f\x7f]').hasMatch(input)) {
+    throw const FormatException('Invalid DNS name');
+  }
+  var name = input.trim().toLowerCase().replaceAll(
+    RegExp('[\u3002\uff0e\uff61]'),
+    '.',
+  );
+  final absolute = name.endsWith('.');
+  if (absolute) name = name.substring(0, name.length - 1);
+  if (name.isEmpty ||
+      InternetAddress.tryParse(name) != null ||
+      RegExp(r'[\s/:\\@?#%\[\]]').hasMatch(name) ||
+      RegExp(
+        '[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]',
+      ).hasMatch(name)) {
+    throw const FormatException('Invalid DNS name');
+  }
+  try {
+    final unicodeLabel = RegExp(
+      r'^[\p{L}\p{N}_][\p{L}\p{N}\p{M}_-]*$',
+      unicode: true,
+    );
+    name = name
+        .split('.')
+        .map((label) {
+          if (!unicodeLabel.hasMatch(label)) {
+            throw const FormatException('Invalid DNS label');
+          }
+          if (label.startsWith('xn--')) {
+            final decoded = Punycode.decode(label.substring(4));
+            if (!unicodeLabel.hasMatch(decoded) ||
+                decoded.runes.every((rune) => rune < 128) ||
+                'xn--${Punycode.encode(decoded)}' != label) {
+              throw const FormatException('Invalid DNS A-label');
+            }
+          }
+          // The package's domain helper rejects valid digit-leading, single-letter
+          // and underscore DNS labels. Reuse its codec with DNS-owner validation.
+          return label.runes.any((rune) => rune >= 128)
+              ? 'xn--${Punycode.encode(label)}'
+              : label;
+        })
+        .join('.');
+  } catch (_) {
+    throw const FormatException('Invalid internationalized DNS name');
+  }
+  final labelPattern = RegExp(r'^[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?$');
+  if (name.length > 253 ||
+      name
+          .split('.')
+          .any((label) => label.length > 63 || !labelPattern.hasMatch(label))) {
+    throw const FormatException('Invalid DNS name');
+  }
+  return absolute ? '$name.' : name;
+}
+
+bool isDnsQueryName(String name) {
+  try {
+    normalizeDnsQueryName(name);
+    return true;
+  } on FormatException {
+    return false;
+  }
+}
+
+String dnsRecordTypeLabel(int? type) => switch (type) {
+  1 => 'A',
+  2 => 'NS',
+  5 => 'CNAME',
+  6 => 'SOA',
+  12 => 'PTR',
+  15 => 'MX',
+  16 => 'TXT',
+  28 => 'AAAA',
+  33 => 'SRV',
+  41 => 'OPT',
+  64 => 'SVCB',
+  65 => 'HTTPS',
+  null => '—',
+  _ => 'TYPE$type',
+};
+
+class DnsResourceRecord {
+  const DnsResourceRecord({this.name, this.type, this.ttl, this.data});
+
+  final String? name;
+  final int? type;
+  final int? ttl;
+  final String? data;
+
+  factory DnsResourceRecord.fromJson(Map<dynamic, dynamic> json) {
+    final name = json['name'];
+    final type = json['type'];
+    final ttl = json['TTL'];
+    final data = json['data'];
+    if ((name != null && name is! String) ||
+        (type != null && (type is! int || type < 0 || type > 65535)) ||
+        (ttl != null && (ttl is! int || ttl < 0 || ttl > 4294967295)) ||
+        (data != null && data is! String)) {
+      throw const FormatException('Invalid DNS resource record');
+    }
+    return DnsResourceRecord(name: name, type: type, ttl: ttl, data: data);
+  }
+
+  String get copyText =>
+      '${name ?? "—"}\t${ttl ?? "—"}\t${dnsRecordTypeLabel(type)}\t${data ?? "—"}';
+}
+
+/// One user-triggered response from GET /dns/query, never a passive DNS event.
+class DnsQueryResult {
+  const DnsQueryResult({
+    required this.name,
+    required this.type,
+    required this.rcode,
+    this.answers = const [],
+    this.authority = const [],
+    this.additional = const [],
+    this.truncated = false,
+  });
+
+  final String name;
+  final DnsRecordType type;
+  final int rcode;
+  final List<DnsResourceRecord> answers;
+  final List<DnsResourceRecord> authority;
+  final List<DnsResourceRecord> additional;
+  final bool truncated;
+
+  String get status => switch (rcode) {
+    0 => 'NOERROR',
+    1 => 'FORMERR',
+    2 => 'SERVFAIL',
+    3 => 'NXDOMAIN',
+    4 => 'NOTIMP',
+    5 => 'REFUSED',
+    _ => 'RCODE $rcode',
+  };
+
+  factory DnsQueryResult.fromJson(
+    Object? raw, {
+    required String name,
+    required DnsRecordType type,
+  }) {
+    if (raw is! Map || raw['Status'] is! int) {
+      throw const FormatException('Missing DNS response status');
+    }
+    final rcode = raw['Status'] as int;
+    if (rcode < 0 || rcode > 4095) {
+      throw const FormatException('Invalid DNS response status');
+    }
+    final question = raw['Question'];
+    if (question != null) {
+      if (question is! List || question.length != 1 || question.first is! Map) {
+        throw const FormatException('Invalid DNS response question');
+      }
+      final first = question.first as Map;
+      final questionName = first['Name'] ?? first['name'];
+      final questionType = first['Qtype'] ?? first['type'];
+      if (questionName is! String ||
+          questionName.toLowerCase().replaceFirst(RegExp(r'\.$'), '') !=
+              name.toLowerCase().replaceFirst(RegExp(r'\.$'), '') ||
+          questionType != type.code) {
+        throw const FormatException('Mismatched DNS response question');
+      }
+    }
+    List<DnsResourceRecord> records(String key) {
+      final values = raw[key];
+      if (values == null) return const [];
+      if (values is! List || values.length > 4096) {
+        throw const FormatException('Invalid DNS response records');
+      }
+      return List.unmodifiable(
+        values.map((value) {
+          if (value is! Map) throw const FormatException('Invalid DNS record');
+          return DnsResourceRecord.fromJson(value);
+        }),
+      );
+    }
+
+    return DnsQueryResult(
+      name: name,
+      type: type,
+      rcode: rcode,
+      answers: records('Answer'),
+      authority: records('Authority'),
+      additional: records('Additional'),
+      truncated: raw['TC'] == true,
+    );
+  }
+
+  String get copyText {
+    final lines = <String>['$name ${type.label}', 'Status: $status'];
+    for (final section in [
+      ('Answer', answers),
+      ('Authority', authority),
+      ('Additional', additional),
+    ]) {
+      if (section.$2.isEmpty) continue;
+      lines.add('[${section.$1}]');
+      lines.addAll(section.$2.map((record) => record.copyText));
+    }
+    if (truncated) lines.add('TC: true');
+    return lines.join('\n');
+  }
+}
+
+enum DnsQueryFailure {
+  invalidName,
+  unsupportedType,
+  coreNotReady,
+  controllerUnavailable,
+  dnsDisabled,
+  unauthorized,
+  forbidden,
+  timeout,
+  cancelled,
+  unsupported,
+  network,
+  invalidResponse,
+  serverError,
+}
+
+class DnsQueryException implements Exception {
+  const DnsQueryException(this.failure, {this.httpStatus});
+
+  final DnsQueryFailure failure;
+  final int? httpStatus;
+
+  @override
+  String toString() => 'DnsQueryException(${failure.name}, $httpStatus)';
+}

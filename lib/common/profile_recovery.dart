@@ -88,9 +88,9 @@ class ProfileRecoveryPlan {
     };
     if (sourceId == null) return file;
     final target = targetId(sourceId);
-    if (target == null || target == sourceId) return file;
+    if (target == null) return file;
     final targetName = switch (parts) {
-      ['profiles', final name] => 'profiles/$target${p.posix.extension(name)}',
+      ['profiles', _] => 'profiles/$target.yaml',
       ['profiles', 'providers', _, ...] => [
         'profiles',
         'providers',

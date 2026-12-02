@@ -65,8 +65,19 @@ abstract class Metadata with _$Metadata {
     @Default('') String specialProxy,
   }) = _Metadata;
 
-  factory Metadata.fromJson(Map<String, Object?> json) =>
-      _$MetadataFromJson(json);
+  factory Metadata.fromJson(Map<String, Object?> json) {
+    // Optional diagnostics must not discard an entire connection snapshot when
+    // a newer core adds a DNS mode or represents a port as a number.
+    final normalized = Map<String, Object?>.from(json);
+    if (!_$DnsModeEnumMap.containsValue(normalized['dnsMode'])) {
+      normalized['dnsMode'] = null;
+    }
+    for (final key in ['sourcePort', 'destinationPort']) {
+      final value = normalized[key];
+      if (value is num) normalized[key] = value.toString();
+    }
+    return _$MetadataFromJson(normalized);
+  }
 }
 
 @freezed
@@ -84,11 +95,23 @@ abstract class TrackerInfo with _$TrackerInfo {
     int? uploadSpeed,
   }) = _TrackerInfo;
 
-  factory TrackerInfo.fromJson(Map<String, Object?> json) =>
-      _$TrackerInfoFromJson(json);
+  factory TrackerInfo.fromJson(Map<String, Object?> json) {
+    final normalized = Map<String, Object?>.from(json);
+    final start = json['start'];
+    normalized['start'] = start is String && DateTime.tryParse(start) != null
+        ? start
+        : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true).toIso8601String();
+    normalized['metadata'] = json['metadata'] ?? <String, Object?>{};
+    normalized['chains'] = json['chains'] ?? <String>[];
+    normalized['rule'] = json['rule'] ?? '';
+    normalized['rulePayload'] = json['rulePayload'] ?? '';
+    return _$TrackerInfoFromJson(normalized);
+  }
 }
 
 extension TrackerInfoExt on TrackerInfo {
+  bool get hasKnownStart => start.millisecondsSinceEpoch != 0;
+
   String get desc {
     var text = '${metadata.network}://';
     final ips = [

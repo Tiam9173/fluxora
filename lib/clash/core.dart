@@ -237,17 +237,23 @@ class ClashCore {
     );
   }
 
-  Future<List<TrackerInfo>> getConnections() async {
+  Future<List<TrackerInfo>> getConnections({bool throwOnError = false}) async {
     final res = await clashInterface.getConnections();
     if (res.isEmpty) {
+      if (throwOnError) throw const FormatException('Empty connections reply');
       return [];
     }
     try {
       final connectionsData = json.decode(res) as Map;
+      if (!connectionsData.containsKey('connections')) {
+        throw const FormatException('Missing connections snapshot');
+      }
       final connectionsRaw = connectionsData['connections'] as List? ?? [];
       return connectionsRaw.map((e) => TrackerInfo.fromJson(e)).toList();
     } catch (e) {
-      commonPrint.log('Failed to parse connections: $e');
+      // A malformed reply can contain private destinations; do not log it.
+      commonPrint.log('Failed to parse connections');
+      if (throwOnError) rethrow;
       return [];
     }
   }
