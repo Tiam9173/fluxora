@@ -83,6 +83,7 @@ class EditorPage extends ConsumerStatefulWidget {
   /// 内容又和初始内容一致，保存按钮会一直是灰的——刚导入完却点不了保存。
   final bool isNew;
   final Function(BuildContext context, String title, String content)? onSave;
+  final Future<void> Function(BuildContext context, String content)? onReview;
   final Future<bool> Function(
     BuildContext context,
     String title,
@@ -101,6 +102,7 @@ class EditorPage extends ConsumerStatefulWidget {
     this.simple = false,
     this.isNew = false,
     this.onSave,
+    this.onReview,
     this.onPop,
     this.onUrlImport,
     this.supportRemoteDownload = false,
@@ -607,6 +609,20 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                 autofocus: false,
               ),
               actions: genActions([
+                if (widget.onReview != null)
+                  IconButton(
+                    key: const ValueKey('editor-config-review'),
+                    onPressed: _isLoading
+                        ? null
+                        : () => widget.onReview!(
+                            context,
+                            _hasRustBackend && _controller != null
+                                ? _controller!.text
+                                : _fallbackTextController.text,
+                          ),
+                    tooltip: appLocalizations.preview,
+                    icon: const Icon(Icons.fact_check_outlined),
+                  ),
                 if (widget.onSave != null && !readOnly)
                   _wrapTitleController(() {
                     final isNewScript = widget.isNew || widget.title.isEmpty;

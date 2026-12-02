@@ -80,6 +80,7 @@ class _RequestsViewState extends ConsumerState<RequestsView> {
           icon: const Icon(Icons.delete_sweep_outlined),
         ),
         IconButton(
+          isSelected: _autoScrollToEnd,
           style: _autoScrollToEnd
               ? ButtonStyle(
                   backgroundColor: WidgetStatePropertyAll(
@@ -96,6 +97,8 @@ class _RequestsViewState extends ConsumerState<RequestsView> {
       onKeywordsUpdate: _onKeywordsUpdate,
       body: !hasRequests
           ? FluxoraEmptyState(
+              compact: true,
+              icon: Icons.history,
               title: appLocalizations.nullTip(appLocalizations.requests),
             )
           : CommonScrollBar(
@@ -110,11 +113,16 @@ class _RequestsViewState extends ConsumerState<RequestsView> {
                 child: Align(
                   alignment: Alignment.topCenter,
                   child: ListView.builder(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     reverse: true,
                     shrinkWrap: requests.length < 20,
                     physics: const NextClampingScrollPhysics(),
                     controller: _scrollController,
-                    padding: const EdgeInsets.only(bottom: 16, top: 8),
+                    padding: EdgeInsets.only(
+                      bottom: 16 + getFloatingBottomBarReserveHeight(context),
+                      top: 8,
+                    ),
                     itemBuilder: (context, index) {
                       final trackerInfo = requests[index];
                       return TrackerInfoItem(
@@ -123,6 +131,7 @@ class _RequestsViewState extends ConsumerState<RequestsView> {
                         count: requests.length,
                         reversed: true,
                         trackerInfo: trackerInfo,
+                        active: false,
                         onClickKeyword: (value) {
                           context.commonScaffoldState?.addKeyword(value);
                         },

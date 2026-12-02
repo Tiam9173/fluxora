@@ -173,13 +173,20 @@ bool _trackerMatches(TrackerInfo item, String query, List<String> keywords) {
         hostText.contains(query) ||
         destinationIPText.contains(query) ||
         processText.contains(query) ||
+        item.rule.toLowerCase().contains(query) ||
+        item.rulePayload.toLowerCase().contains(query) ||
         chainsText.contains(query);
     if (!matchesQuery) return false;
   }
   if (keywords.isNotEmpty) {
     final chains = item.chains;
     final process = item.metadata.process;
-    final matchesKeywords = {...chains, process}.containsAll(keywords);
+    final matchesKeywords = {
+      ...chains,
+      process,
+      item.rule,
+      item.rulePayload,
+    }.containsAll(keywords);
     if (!matchesKeywords) return false;
   }
   return true;

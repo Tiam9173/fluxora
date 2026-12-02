@@ -33,6 +33,7 @@ import 'package:path/path.dart' show dirname, join;
 
 import 'backup_and_recovery.dart';
 import 'developer.dart';
+import 'dns_queries.dart';
 import 'theme.dart';
 
 class _SearchItem {
@@ -158,7 +159,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       }
       return;
     }
-    _searchTimer = Timer(const Duration(milliseconds: 500), () {
+    _searchTimer = Timer(const Duration(milliseconds: 180), () {
       if (!mounted) return;
       setState(() {
         _query = query.toLowerCase();
@@ -224,6 +225,21 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     }
 
     items.addAll([
+      _SearchItem(
+        title: Localizations.localeOf(context).languageCode == 'zh'
+            ? 'DNS 查询'
+            : 'DNS query',
+        subtitle: 'DNS · A · AAAA · CNAME · TXT · MX · NS',
+        category: settingsCategory,
+        leading: const Icon(Icons.manage_search_outlined),
+        onTap: (context, _) => _pushPage(
+          context,
+          Localizations.localeOf(context).languageCode == 'zh'
+              ? 'DNS 查询'
+              : 'DNS query',
+          const DnsQueriesView(),
+        ),
+      ),
       _SearchItem(
         title: appLocalizations.language,
         subtitle: appLocalizations.language,
@@ -1439,6 +1455,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           if (system.isAndroid) _AccessItem(),
           if (system.isWindows) _LoopbackItem(),
           _ConfigItem(),
+          ListItem.next(
+            leading: const _SettingsIcon(Icons.manage_search_outlined),
+            title: Text(chinese ? 'DNS 查询' : 'DNS query'),
+            delegate: NextDelegate(
+              title: chinese ? 'DNS 查询' : 'DNS query',
+              builder: (_) => const DnsQueriesView(),
+            ),
+          ),
         ],
       ),
       _buildModernSection(

@@ -64,9 +64,10 @@ class Request {
   IpFailureReason? lastIpFailureReason;
   late final Dio _dio;
   late final Dio _clashDio;
+  Dio? _controllerDio;
   String? userAgent;
 
-  Request({Dio? dio}) {
+  Request({Dio? dio, Dio? controllerDio}) : _controllerDio = controllerDio {
     _dio = dio ?? Dio(BaseOptions(headers: {'User-Agent': browserUa}));
     if (dio == null) {
       _dio.httpClientAdapter = IOHttpClientAdapter(
@@ -88,6 +89,55 @@ class Request {
         };
         return client;
       },
+    );
+  }
+
+  /// Read-only Mihomo DNS API. Management credentials only travel to a local
+  /// controller, directly, and redirects cannot forward them to another host.
+  Future<Response<dynamic>> queryDns({
+    required Uri controller,
+    required String secret,
+    required String name,
+    required String type,
+    required CancelToken cancelToken,
+    required Duration timeout,
+  }) async {
+    final address = InternetAddress.tryParse(controller.host);
+    if (controller.scheme != 'http' ||
+        address == null ||
+        !address.isLoopback ||
+        controller.userInfo.isNotEmpty ||
+        controller.port < 1 ||
+        controller.port > 65535 ||
+        controller.hasQuery ||
+        controller.hasFragment ||
+        (controller.path.isNotEmpty && controller.path != '/')) {
+      throw const FormatException('Invalid local controller endpoint');
+    }
+    final client = _controllerDio ??= Dio()
+      ..httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () {
+          final client = HttpClient();
+          client.findProxy = (_) => 'DIRECT';
+          client.connectionTimeout = timeout;
+          return client;
+        },
+      );
+    return client.get<dynamic>(
+      controller.replace(path: '/dns/query').toString(),
+      queryParameters: {'name': name, 'type': type},
+      cancelToken: cancelToken,
+      options: Options(
+        followRedirects: false,
+        validateStatus: (_) => true,
+        responseType: ResponseType.json,
+        receiveTimeout: timeout,
+        sendTimeout: timeout,
+        headers: {
+          'Accept': 'application/json',
+          if (secret.isNotEmpty) 'Authorization': 'Bearer $secret',
+        },
+      ),
     );
   }
 

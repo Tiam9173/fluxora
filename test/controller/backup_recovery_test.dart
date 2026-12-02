@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/backup_archive.dart';
+import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/controller.dart';
 import 'package:fluxora/enum/enum.dart';
@@ -70,6 +72,28 @@ class _Paths extends Fake
   Future<String?> getDownloadsPath() async => Directory.systemTemp.path;
 }
 
+class _NoCoreAccess extends Fake implements ClashHandlerInterface {}
+
+class _FailConfigOnce extends Fake implements SharedPreferences {
+  _FailConfigOnce(this.delegate);
+  final SharedPreferences delegate;
+  var failed = false;
+  @override
+  String? getString(String key) => delegate.getString(key);
+  @override
+  bool? getBool(String key) => delegate.getBool(key);
+  @override
+  Future<bool> setBool(String key, bool value) => delegate.setBool(key, value);
+  @override
+  Future<bool> setString(String key, String value) async {
+    if (key == configKey && !failed) {
+      failed = true;
+      return false;
+    }
+    return delegate.setString(key, value);
+  }
+}
+
 class _BackupPicker extends FilePicker {
   _BackupPicker(this.path);
   final String path;
@@ -126,8 +150,10 @@ void main() {
   late Directory source;
   late Directory target;
   late AppController controller;
+  late ClashHandlerInterface originalCore;
 
   setUpAll(() async {
+    originalCore = clashCore.clashInterface;
     await AppLocalizations.load(const Locale('en'));
     if (const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) {
       await (FontLoader('HarmonyOS_Sans')..addFont(
@@ -139,15 +165,21 @@ void main() {
       )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
     }
   });
+  tearDownAll(() => clashCore.clashInterface = originalCore);
 
   void useHome(Directory home) {
     appPath.dataDir = Completer<Directory>()..complete(home);
   }
 
   setUp(() async {
+    clashCore.clashInterface = _RecoveryCore();
     PathProviderPlatform.instance = _Paths();
     SharedPreferences.setMockInitialValues({});
     await preferences.sharedPreferencesCompleter.future;
+    await NodeOverrideStore.instance.restoreBackup({
+      'nodes': {},
+      'renames': {},
+    }, merge: false);
     await appPath.dataDir.future;
     sandbox = await Directory.systemTemp.createTemp('fluxora_backup_test_');
     source = await Directory(p.join(sandbox.path, 'source')).create();
@@ -540,7 +572,7 @@ rules: ["MATCH,DIRECT"]
         url: 'HTTPS://EXAMPLE.TEST/sub?token=a#local',
         autoUpdateDuration: Duration(days: 1),
       );
-      const backupYaml = 'proxies: []\nrules: ["MATCH,PROXY"]\n';
+      const backupYaml = 'proxies: []\nrules: ["MATCH,DIRECT"]\n';
       await (await backupProfile.getFile()).writeAsString(backupYaml);
       globalState.config = globalState.config.copyWith(
         profiles: [backupProfile],
@@ -558,7 +590,7 @@ rules: ["MATCH,DIRECT"]
           const AggregateProfile(
             id: 'backup-aggregate',
             name: 'Backup aggregate',
-            memberIds: ['backup-profile', 'missing-profile', 'backup-profile'],
+            memberIds: ['backup-profile', 'backup-profile'],
           ),
         ],
         currentAggregateId: 'backup-aggregate',
@@ -668,16 +700,158 @@ rules: ["MATCH,DIRECT"]
           isEmpty,
         );
         expect(globalState.config.scriptProps.currentScript?.id, local.id);
-        expect(await controller.recoveryData(oldBackup, RecoveryOption.all), [
-          missing.label,
-        ]);
-        expect(globalState.config.scriptProps.currentId, isNull);
+        await expectLater(
+          controller.recoveryData(oldBackup, RecoveryOption.all),
+          throwsA(isA<BackupValidationException>()),
+        );
+        expect(globalState.config.scriptProps.currentId, local.id);
         expect(globalState.config.scriptProps.scripts.single.id, local.id);
         expect(chainProxyManager.config.toJson(), chain.toJson());
         expect(
           profileChainManager.getChain('subscription').toJson(),
           profileChain.toJson(),
         );
+      });
+    },
+  );
+
+  testWidgets(
+    'restore preview keeps files unchanged and confirmation restores overrides',
+    (tester) async {
+      clashCore.clashInterface = _NoCoreAccess();
+      await mount(tester);
+      await tester.runAsync(() async {
+        final profile = Profile.normal().copyWith(
+          id: 'backup',
+          url: 'https://fixture.test/sub?token=fictional',
+        );
+        const yaml =
+            'proxies: [{name: node, type: direct}]\nrules: ["MATCH,node"]\n';
+        await (await profile.getFile()).writeAsString(yaml);
+        globalState.config = globalState.config.copyWith(
+          profiles: [profile],
+          currentProfileId: profile.id,
+        );
+        await NodeOverrideStore.instance.setOverride(profile.id, 'node', {
+          'password': 'fictional-secret',
+        });
+        await NodeOverrideStore.instance.setRename(
+          profile.id,
+          'node',
+          'renamed',
+        );
+        final bytes = await controller.backupData();
+        useHome(target);
+        final local = profile.copyWith(id: 'local', label: 'Local');
+        final localFile = await local.getFile();
+        await localFile.writeAsString('rules: ["MATCH,DIRECT"]\n');
+        globalState.config = globalState.config.copyWith(
+          profiles: [local],
+          currentProfileId: local.id,
+        );
+        await NodeOverrideStore.instance.restoreBackup({
+          'nodes': {},
+          'renames': {},
+        }, merge: false);
+        final before = await localFile.readAsBytes();
+        final beforeConfig = jsonEncode(globalState.config);
+        final preview = await controller.previewRecoveryData(
+          bytes,
+          RecoveryOption.all,
+        );
+        expect(preview.canRestore, isTrue);
+        expect(await localFile.readAsBytes(), before);
+        expect(jsonEncode(globalState.config), beforeConfig);
+        final display = preview.settingsDiff.entries
+            .map((e) => '${e.before} ${e.after}')
+            .join();
+        expect(display, isNot(contains('fictional-secret')));
+        expect(display, isNot(contains('token=fictional')));
+        expect(preview.profileDiffs.single.label, 'profiles/local.yaml');
+        await controller.confirmRecovery(preview);
+        expect(await localFile.readAsString(), yaml);
+        expect(globalState.config.profiles.single.id, 'local');
+        expect(
+          NodeOverrideStore.instance.overridesFor('local', 'node')?['password'],
+          'fictional-secret',
+        );
+        expect(
+          NodeOverrideStore.instance.renameFor('local', 'node'),
+          'renamed',
+        );
+      });
+    },
+  );
+
+  testWidgets('edits after restore preview require a fresh confirmation', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.runAsync(() async {
+      final profile = Profile.normal().copyWith(id: 'p');
+      final file = await profile.getFile();
+      await file.writeAsString('rules: ["MATCH,DIRECT"]\n');
+      globalState.config = globalState.config.copyWith(profiles: [profile]);
+      final bytes = await controller.backupData();
+      final preview = await controller.previewRecoveryData(
+        bytes,
+        RecoveryOption.onlyProfiles,
+      );
+      await file.writeAsString('rules: ["MATCH,REJECT"]\n');
+      await expectLater(
+        controller.confirmRecovery(preview),
+        throwsA(isA<BackupValidationException>()),
+      );
+      expect(await file.readAsString(), 'rules: ["MATCH,REJECT"]\n');
+    });
+  });
+
+  testWidgets(
+    'controller storage failure rolls back files, preferences and override caches',
+    (tester) async {
+      clashCore.clashInterface = _NoCoreAccess();
+      await mount(tester);
+      await tester.runAsync(() async {
+        final profile = Profile.normal().copyWith(id: 'p');
+        final sourceFile = await profile.getFile();
+        await sourceFile.writeAsString('rules: ["MATCH,DIRECT"]\n');
+        globalState.config = globalState.config.copyWith(profiles: [profile]);
+        final bytes = await controller.backupData();
+        useHome(target);
+        final file = await profile.getFile();
+        await file.writeAsString('rules: ["MATCH,REJECT"]\n');
+        await NodeOverrideStore.instance.setOverride('p', 'test', {
+          'password': 'old-secret',
+        });
+        globalState.config = globalState.config.copyWith(
+          nodeExcludeFilter: 'keep-me',
+        );
+        final previous = globalState.config;
+        await preferences.saveConfig(previous);
+        final oldCompleter = preferences.sharedPreferencesCompleter;
+        final originalPrefs = (await oldCompleter.future)!;
+        preferences.sharedPreferencesCompleter = Completer<SharedPreferences?>()
+          ..complete(_FailConfigOnce(originalPrefs));
+        try {
+          await expectLater(
+            controller.recoveryData(bytes, RecoveryOption.all),
+            throwsA(isA<BackupValidationException>()),
+          );
+          expect(await file.readAsString(), 'rules: ["MATCH,REJECT"]\n');
+          expect(globalState.config, previous);
+          expect(
+            NodeOverrideStore.instance.overridesFor('p', 'test')?['password'],
+            'old-secret',
+          );
+          expect(
+            jsonDecode(
+              originalPrefs.getString(configKey)!,
+            )['nodeExcludeFilter'],
+            'keep-me',
+          );
+        } finally {
+          preferences.sharedPreferencesCompleter = oldCompleter;
+        }
       });
     },
   );
@@ -742,9 +916,18 @@ rules: ["MATCH,DIRECT"]
       );
     }
     await tester.tap(recovery);
-    await tester.pumpAndSettle();
+    for (
+      var i = 0;
+      i < 80 && find.text(appLocalizations.recoveryAll).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+    }
     await tester.tap(find.text(appLocalizations.recoveryAll));
-    final warning = find.textContaining('Their contents are missing');
+    final warning = find.textContaining('A script body is missing');
     for (var i = 0; i < 80 && warning.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 40));
       await tester.runAsync(
@@ -753,7 +936,14 @@ rules: ["MATCH,DIRECT"]
     }
     await tester.pumpAndSettle();
     expect(warning, findsOneWidget);
-    expect(find.textContaining(script.label), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Confirm restore'),
+          )
+          .onPressed,
+      isNull,
+    );
     expect(tester.takeException(), isNull);
     if (capture) {
       await captureFlutterFrame(

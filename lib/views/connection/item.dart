@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/connection_path.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/plugins/app.dart';
@@ -11,6 +12,8 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/providers/providers.dart';
+import 'package:fluxora/models/dns_query.dart';
+import 'package:fluxora/views/dns_queries.dart';
 
 Uint8List? _defaultIconCache;
 Future<Uint8List?>? _defaultIconFuture;
@@ -23,6 +26,7 @@ class TrackerInfoItem extends ConsumerWidget {
   final int index;
   final int count;
   final bool reversed;
+  final bool? active;
 
   const TrackerInfoItem({
     super.key,
@@ -33,10 +37,12 @@ class TrackerInfoItem extends ConsumerWidget {
     required this.index,
     required this.count,
     this.reversed = false,
+    this.active,
   });
 
   static double get subTitleHeight {
-    return globalState.measure.bodySmallHeight + 20;
+    final contentHeight = globalState.measure.bodySmallHeight + 20;
+    return contentHeight < 48 ? 48 : contentHeight;
   }
 
   static double get height {
@@ -81,7 +87,8 @@ class TrackerInfoItem extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           spacing: 8,
           children: [
-            Flexible(
+            Expanded(
+              flex: 3,
               child: Tooltip(
                 message: trackerInfo.desc,
                 child: Text(
@@ -94,10 +101,18 @@ class TrackerInfoItem extends ConsumerWidget {
                 ),
               ),
             ),
-            Text(
-              trackerInfo.start.lastUpdateTimeDesc,
-              style: context.textTheme.bodySmall?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
+            Flexible(
+              flex: 2,
+              child: Text(
+                trackerInfo.hasKnownStart
+                    ? trackerInfo.start.lastUpdateTimeDesc
+                    : '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -113,7 +128,8 @@ class TrackerInfoItem extends ConsumerWidget {
         ),
       ],
     );
-    final chains = trackerInfo.chains;
+    final chains = trackerInfo.chains.reversed;
+    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     final labelStyle = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
@@ -131,9 +147,23 @@ class TrackerInfoItem extends ConsumerWidget {
               child: Row(
                 spacing: 6,
                 children: [
+                  CommonChip(
+                    label: trackerInfo.rule.isEmpty
+                        ? (chinese ? '规则未提供' : 'Rule unavailable')
+                        : trackerInfo.rule,
+                    labelStyle: labelStyle,
+                    onPressed: trackerInfo.rule.isEmpty
+                        ? null
+                        : () => onClickKeyword?.call(trackerInfo.rule),
+                  ),
+                  if (chains.isEmpty)
+                    Text(
+                      chinese ? '链路未提供' : 'Path unavailable',
+                      style: labelStyle,
+                    ),
                   for (final chain in chains)
                     CommonChip(
-                      label: chain,
+                      label: chain.isEmpty ? '—' : chain,
                       labelStyle: labelStyle,
                       onPressed: () {
                         if (onClickKeyword == null) return;
@@ -166,6 +196,7 @@ class TrackerInfoItem extends ConsumerWidget {
               body: TrackerInfoDetailView(
                 trackerInfo: trackerInfo,
                 detailTitle: detailTitle,
+                initiallyActive: active,
               ),
               title: detailTitle,
             );
@@ -296,15 +327,35 @@ class _ProcessIconState extends State<_ProcessIcon> {
   }
 }
 
-class TrackerInfoDetailView extends ConsumerWidget {
+class TrackerInfoDetailView extends ConsumerStatefulWidget {
   final TrackerInfo trackerInfo;
   final String detailTitle;
+  final bool? initiallyActive;
 
   const TrackerInfoDetailView({
     super.key,
     required this.trackerInfo,
     required this.detailTitle,
+    this.initiallyActive,
   });
+
+  @override
+  ConsumerState<TrackerInfoDetailView> createState() =>
+      _TrackerInfoDetailViewState();
+}
+
+class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
+  late TrackerInfo _latest = widget.trackerInfo;
+  bool _observedLive = false;
+
+  @override
+  void didUpdateWidget(TrackerInfoDetailView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trackerInfo.id != widget.trackerInfo.id) {
+      _latest = widget.trackerInfo;
+      _observedLive = false;
+    }
+  }
 
   String _getRuleText(TrackerInfo info) {
     final rule = info.rule;
@@ -348,28 +399,6 @@ class TrackerInfoDetailView extends ConsumerWidget {
     return null;
   }
 
-  Widget _buildChains(TrackerInfo info) {
-    final chains = Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      alignment: WrapAlignment.end,
-      children: [
-        for (final chain in info.chains)
-          CommonChip(label: chain, onPressed: () {}),
-      ],
-    );
-    return ListItem(
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(appLocalizations.proxyChains),
-          Flexible(child: chains),
-        ],
-      ),
-    );
-  }
-
   Widget _buildIpItem(
     BuildContext context, {
     required String title,
@@ -383,101 +412,178 @@ class TrackerInfoDetailView extends ConsumerWidget {
       IpCategory.public => Icons.search_rounded,
     };
 
-    return ListItem(
-      title: Row(
-        spacing: 16,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Text(title),
-          Flexible(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Material(
-                  color: context.colorScheme.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(6),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () {
-                      showIpDetailDialog(context, ip);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            icon,
-                            size: 14,
-                            color: context.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              ip,
-                              style: context.textTheme.bodyMedium?.copyWith(
-                                color: context.colorScheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+    return _detailItem(
+      title: title,
+      value: Material(
+        color: context.colorScheme.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+          onTap: () => showIpDetailDialog(context, ip),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: FluxoraSpacing.sm,
+                vertical: FluxoraSpacing.sm,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18, color: context.colorScheme.primary),
+                  const SizedBox(width: FluxoraSpacing.sm),
+                  Flexible(
+                    child: Text(
+                      port == null || port.isEmpty
+                          ? ip
+                          : '${ip.contains(':') ? '[$ip]' : ip}:$port',
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: context.colorScheme.primary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                ),
-                if (port != null && port.isNotEmpty) ...[
-                  const SizedBox(width: 4),
-                  Text(':$port', style: context.textTheme.bodyMedium),
                 ],
-              ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildItem({required String title, required String desc}) {
-    return ListItem(
-      title: Row(
-        spacing: 16,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(spacing: 4, children: [Text(title)]),
-          Flexible(child: EmojiText(desc, textAlign: TextAlign.end)),
-        ],
-      ),
-    );
-  }
+  Widget _detailItem({required String title, required Widget value}) =>
+      ListItem(
+        padding: const EdgeInsets.symmetric(
+          horizontal: FluxoraSpacing.md,
+          vertical: FluxoraSpacing.sm,
+        ),
+        title: LayoutBuilder(
+          builder: (context, constraints) {
+            final label = Text(
+              title,
+              style: context.textTheme.labelMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            );
+            if (constraints.maxWidth < 560 ||
+                MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: FluxoraSpacing.xs,
+                children: [label, value],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: FluxoraSpacing.md,
+              children: [
+                Expanded(flex: 2, child: label),
+                Expanded(flex: 3, child: value),
+              ],
+            );
+          },
+        ),
+      );
+
+  Widget _buildItem({required String title, required String desc}) =>
+      _detailItem(
+        title: title,
+        value: EmojiText(desc, style: context.textTheme.bodyMedium),
+      );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final info = trackerInfo;
+  Widget build(BuildContext context) {
+    final live = ref.watch(
+      connectionsProvider.select(
+        (list) => list.firstWhereOrNull((e) => e.id == widget.trackerInfo.id),
+      ),
+    );
+    final closed = ref.watch(
+      requestsProvider.select(
+        (state) =>
+            state.list.firstWhereOrNull((e) => e.id == widget.trackerInfo.id),
+      ),
+    );
+    _observedLive |= live != null;
+    _latest = closed ?? live ?? _latest;
+    final info = _latest;
+    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+    final unknown = chinese ? '未提供' : 'Not provided';
+    final isClosed =
+        closed != null ||
+        widget.initiallyActive == false ||
+        (_observedLive && live == null);
+    final status = isClosed
+        ? (chinese ? '已结束' : 'Closed')
+        : live != null
+        ? (chinese ? '活跃' : 'Active')
+        : (chinese ? '状态未知' : 'Status unknown');
+    final groups = ref.watch(
+      groupsProvider.select(
+        (groups) => groups.map((group) => group.name).toSet(),
+      ),
+    );
+    final path = ConnectionPath(info, knownGroups: groups);
 
     final remoteDestParsed = _parseIpAndPort(info.metadata.remoteDestination);
 
     final items = [
+      _ConnectionPathCard(
+        info: info,
+        path: path,
+        status: status,
+        active: isClosed
+            ? false
+            : live != null
+            ? true
+            : null,
+      ),
+      if (info.metadata.host.isNotEmpty &&
+          !_isIpAddress(info.metadata.host) &&
+          isDnsQueryName(info.metadata.host))
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              key: const ValueKey('connection-dns-query'),
+              icon: const Icon(Icons.dns_outlined),
+              label: Text(chinese ? 'DNS 查询此域名' : 'Query this domain'),
+              onPressed: () => showExtend(
+                context,
+                builder: (_, type) => AdaptiveSheetScaffold(
+                  type: type,
+                  title: chinese ? 'DNS 查询' : 'DNS query',
+                  body: DnsQueriesView(initialName: info.metadata.host),
+                ),
+              ),
+            ),
+          ),
+        ),
       _buildItem(
         title: appLocalizations.creationTime,
-        desc: info.start.showFull,
+        desc: info.hasKnownStart ? info.start.showFull : unknown,
       ),
-      if (_getProgressText(info).isNotEmpty)
+      _buildItem(
+        title: appLocalizations.progress,
+        desc: _getProgressText(info).isEmpty ? unknown : _getProgressText(info),
+      ),
+      if (info.metadata.processPath.isNotEmpty)
         _buildItem(
-          title: appLocalizations.progress,
-          desc: _getProgressText(info),
+          title: chinese ? '进程路径' : 'Process path',
+          desc: info.metadata.processPath,
         ),
       _buildItem(
         title: appLocalizations.networkType,
-        desc: info.metadata.network,
+        desc: info.metadata.network.isEmpty
+            ? unknown
+            : info.metadata.network.toUpperCase(),
       ),
-      _buildItem(title: appLocalizations.rule, desc: _getRuleText(info)),
+      _buildItem(
+        title: appLocalizations.rule,
+        desc: _getRuleText(info).isEmpty ? unknown : _getRuleText(info),
+      ),
       if (info.metadata.host.isNotEmpty)
         _isIpAddress(info.metadata.host)
             ? _buildIpItem(
@@ -507,40 +613,22 @@ class TrackerInfoDetailView extends ConsumerWidget {
               ? info.metadata.destinationPort
               : null,
         ),
-      Consumer(
-        builder: (context, ref, _) {
-          final liveInfo = ref.watch(
-            connectionsProvider.select(
-              (list) => list.firstWhereOrNull((e) => e.id == trackerInfo.id),
-            ),
-          );
-          final upload = liveInfo?.upload ?? trackerInfo.upload;
-          final download = liveInfo?.download ?? trackerInfo.download;
-          final isAlive = liveInfo != null;
-
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildItem(
-                title: appLocalizations.upload,
-                desc: TrafficValue(value: upload).show,
-              ),
-              _buildItem(
-                title: appLocalizations.download,
-                desc: TrafficValue(value: download).show,
-              ),
-              if (isAlive)
-                _buildItem(
-                  title: appLocalizations.realTimeSpeed,
-                  desc: Traffic(
-                    up: liveInfo.uploadSpeed,
-                    down: liveInfo.downloadSpeed,
-                  ).toString(),
-                ),
-            ],
-          );
-        },
+      _buildItem(
+        title: appLocalizations.upload,
+        desc: TrafficValue(value: info.upload).show,
       ),
+      _buildItem(
+        title: appLocalizations.download,
+        desc: TrafficValue(value: info.download).show,
+      ),
+      if (!isClosed && live != null)
+        _buildItem(
+          title: appLocalizations.realTimeSpeed,
+          desc: Traffic(
+            up: live.uploadSpeed,
+            down: live.downloadSpeed,
+          ).toString(),
+        ),
       if (info.metadata.destinationGeoIP.isNotEmpty)
         _buildItem(
           title: appLocalizations.destinationGeoIP,
@@ -578,15 +666,186 @@ class TrackerInfoDetailView extends ConsumerWidget {
                 title: appLocalizations.remoteDestination,
                 desc: info.metadata.remoteDestination,
               ),
-      _buildChains(info),
     ];
-    return SelectionArea(
-      child: ListView.builder(
-        padding: EdgeInsets.symmetric(vertical: 12),
-        itemCount: items.length,
-        itemBuilder: (_, index) {
-          return items[index];
-        },
+    return SafeArea(
+      top: false,
+      child: SelectionArea(
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: FluxoraSpacing.md),
+          itemCount: items.length,
+          itemBuilder: (_, index) => items[index],
+        ),
+      ),
+    );
+  }
+}
+
+class _ConnectionPathCard extends StatelessWidget {
+  const _ConnectionPathCard({
+    required this.info,
+    required this.path,
+    required this.status,
+    required this.active,
+  });
+
+  final TrackerInfo info;
+  final ConnectionPath path;
+  final String status;
+  final bool? active;
+
+  @override
+  Widget build(BuildContext context) {
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final unknown = zh ? '未提供' : 'Not provided';
+    final metadata = info.metadata;
+    String endpoint(String address, String port) => address.isEmpty
+        ? unknown
+        : port.isEmpty
+        ? address
+        : '${address.contains(':') ? '[$address]' : address}:$port';
+    final source = [
+      if (info.progressText.isNotEmpty) info.progressText,
+      if (metadata.sourceIP.isNotEmpty)
+        endpoint(metadata.sourceIP, metadata.sourcePort),
+    ].join('\n');
+    final target = [
+      if (metadata.host.isNotEmpty)
+        endpoint(metadata.host, metadata.destinationPort),
+      if (metadata.destinationIP.isNotEmpty &&
+          metadata.destinationIP != metadata.host)
+        endpoint(metadata.destinationIP, metadata.destinationPort),
+    ].join('\n');
+    final rule = [
+      info.rule,
+      info.rulePayload,
+    ].where((v) => v.isNotEmpty).join(' · ');
+    final steps = <(IconData, String, String)>[
+      (
+        Icons.devices_outlined,
+        zh ? '应用 / 来源' : 'Application / source',
+        source.isEmpty ? unknown : source,
+      ),
+      (
+        Icons.language_outlined,
+        zh ? '目标' : 'Destination',
+        target.isEmpty ? unknown : target,
+      ),
+      (
+        Icons.rule_outlined,
+        zh ? '命中规则' : 'Matched rule',
+        rule.isEmpty ? unknown : rule,
+      ),
+      if (path.groups.isNotEmpty)
+        (
+          Icons.account_tree_outlined,
+          zh ? '策略组（匹配当前定义）' : 'Groups matching current definitions',
+          path.groups.join(' → '),
+        ),
+      (
+        path.rejected
+            ? Icons.block
+            : path.direct
+            ? Icons.straight
+            : Icons.route_outlined,
+        zh ? '已观测链路' : 'Observed path',
+        path.observed.isEmpty
+            ? unknown
+            : path.observed.map((v) => v.isEmpty ? unknown : v).join(' → '),
+      ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: CommonCard(
+        type: CommonCardType.plain,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    zh ? '连接路径' : 'Connection path',
+                    style: context.textTheme.titleMedium,
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: FluxoraSpacing.xs,
+                    children: [
+                      Icon(
+                        active == true
+                            ? Icons.sensors_outlined
+                            : active == false
+                            ? Icons.history
+                            : Icons.help_outline,
+                        size: 18,
+                        color: active == true
+                            ? context.colorScheme.primary
+                            : context.colorScheme.onSurfaceVariant,
+                      ),
+                      Text(
+                        status,
+                        key: const ValueKey('connection-status'),
+                        style: context.textTheme.labelMedium,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              for (final step in steps)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        step.$1,
+                        size: 20,
+                        color: context.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              step.$2,
+                              style: context.textTheme.labelMedium?.copyWith(
+                                color: context.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(step.$3, style: context.textTheme.bodyMedium),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 16),
+              Text(
+                path.terminal == null
+                    ? (zh ? '末端节点未知' : 'Terminal node unknown')
+                    : (zh
+                          ? '已观测末端：${path.terminal}'
+                          : 'Observed terminal: ${path.terminal}'),
+                style: context.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                zh
+                    ? '来自此连接的 Core 记录，不代表完整物理链路或公网出口。'
+                    : 'Recorded by Core for this connection; not a full physical route or public egress.',
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
