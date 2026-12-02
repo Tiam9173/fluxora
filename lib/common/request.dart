@@ -102,6 +102,47 @@ class Request {
     required CancelToken cancelToken,
     required Duration timeout,
   }) async {
+    return _dnsControllerRequest(
+      controller: controller,
+      secret: secret,
+      path: '/dns/query',
+      query: {'name': name, 'type': type},
+      cancelToken: cancelToken,
+      timeout: timeout,
+    );
+  }
+
+  Future<Response<dynamic>> dnsHistory({
+    required Uri controller,
+    required String secret,
+    required CancelToken cancelToken,
+    required Duration timeout,
+    bool? enabled,
+    bool clear = false,
+  }) => _dnsControllerRequest(
+    controller: controller,
+    secret: secret,
+    path: '/dns/events',
+    method: clear
+        ? 'DELETE'
+        : enabled == null
+        ? 'GET'
+        : 'POST',
+    data: enabled == null ? null : {'enabled': enabled},
+    cancelToken: cancelToken,
+    timeout: timeout,
+  );
+
+  Future<Response<dynamic>> _dnsControllerRequest({
+    required Uri controller,
+    required String secret,
+    required String path,
+    required CancelToken cancelToken,
+    required Duration timeout,
+    String method = 'GET',
+    Map<String, dynamic>? query,
+    Map<String, dynamic>? data,
+  }) async {
     final address = InternetAddress.tryParse(controller.host);
     if (controller.scheme != 'http' ||
         address == null ||
@@ -123,11 +164,13 @@ class Request {
           return client;
         },
       );
-    return client.get<dynamic>(
-      controller.replace(path: '/dns/query').toString(),
-      queryParameters: {'name': name, 'type': type},
+    return client.request<dynamic>(
+      controller.replace(path: path).toString(),
+      queryParameters: query,
+      data: data,
       cancelToken: cancelToken,
       options: Options(
+        method: method,
         followRedirects: false,
         validateStatus: (_) => true,
         responseType: ResponseType.json,

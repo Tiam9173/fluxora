@@ -19,7 +19,10 @@ func (s *Service) ServeMsg(ctx context.Context, msg *D.Msg) (*D.Msg, error) {
 		return nil, errors.New("at least one question is required")
 	}
 
-	r, err := s.handler(icontext.NewDNSContext(ctx), msg)
+	start, generation := beginQueryEvent()
+	dnsContext := icontext.NewDNSContext(ctx)
+	r, err := s.handler(dnsContext, msg)
+	finishQueryEvent(start, generation, dnsContext, msg.Question[0], r, err)
 	if err != nil {
 		return r, err
 	}

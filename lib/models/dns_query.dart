@@ -252,3 +252,119 @@ class DnsQueryException implements Exception {
   @override
   String toString() => 'DnsQueryException(${failure.name}, $httpStatus)';
 }
+
+class DnsQueryEvent {
+  const DnsQueryEvent({
+    required this.id,
+    required this.time,
+    required this.name,
+    required this.type,
+    required this.mode,
+    required this.durationMs,
+    required this.rcode,
+    required this.answers,
+    required this.addresses,
+    this.cacheHit,
+    this.failure,
+  });
+  final int id;
+  final DateTime time;
+  final String name;
+  final int type;
+  final String mode;
+  final double durationMs;
+  final int rcode;
+  final int answers;
+  final List<String> addresses;
+  final bool? cacheHit;
+  final String? failure;
+  bool get failed => failure != null || rcode != 0;
+  String get status =>
+      failure ??
+      DnsQueryResult(name: name, type: DnsRecordType.a, rcode: rcode).status;
+
+  factory DnsQueryEvent.fromJson(Object? raw) {
+    if (raw is! Map ||
+        raw['id'] is! int ||
+        (raw['id'] as int) < 1 ||
+        raw['time'] is! int ||
+        (raw['time'] as int) < 0 ||
+        (raw['time'] as int) > 8640000000000000 ||
+        raw['name'] is! String ||
+        (raw['name'] as String).length > 255 ||
+        raw['type'] is! int ||
+        (raw['type'] as int) < 0 ||
+        (raw['type'] as int) > 65535 ||
+        raw['mode'] is! String ||
+        !['', 'raw', 'host', 'fakeip'].contains(raw['mode']) ||
+        raw['durationMs'] is! num ||
+        !(raw['durationMs'] as num).isFinite ||
+        (raw['durationMs'] as num) < 0 ||
+        raw['rcode'] is! int ||
+        (raw['rcode'] as int) < 0 ||
+        (raw['rcode'] as int) > 4095 ||
+        raw['answers'] is! int ||
+        (raw['answers'] as int) < 0 ||
+        (raw['answers'] as int) > 65535 ||
+        raw['addresses'] is! List ||
+        (raw['addresses'] as List).length > 8 ||
+        (raw['cacheHit'] != null && raw['cacheHit'] is! bool) ||
+        ![
+          null,
+          'timeout',
+          'cancelled',
+          'resolver_error',
+        ].contains(raw['failure'])) {
+      throw const FormatException('Invalid DNS event');
+    }
+    final addresses = raw['addresses'] as List;
+    if (addresses.any(
+      (value) => value is! String || InternetAddress.tryParse(value) == null,
+    )) {
+      throw const FormatException('Invalid DNS event addresses');
+    }
+    return DnsQueryEvent(
+      id: raw['id'],
+      time: DateTime.fromMillisecondsSinceEpoch(raw['time']),
+      name: raw['name'],
+      type: raw['type'],
+      mode: raw['mode'],
+      durationMs: (raw['durationMs'] as num).toDouble(),
+      rcode: raw['rcode'],
+      answers: raw['answers'],
+      addresses: List<String>.unmodifiable(addresses),
+      cacheHit: raw['cacheHit'],
+      failure: raw['failure'],
+    );
+  }
+}
+
+class DnsEventSnapshot {
+  const DnsEventSnapshot({
+    required this.enabled,
+    required this.capacity,
+    required this.events,
+  });
+  final bool enabled;
+  final int capacity;
+  final List<DnsQueryEvent> events;
+
+  factory DnsEventSnapshot.fromJson(Object? raw) {
+    if (raw is! Map ||
+        raw['enabled'] is! bool ||
+        raw['capacity'] is! int ||
+        (raw['capacity'] as int) < 1 ||
+        (raw['capacity'] as int) > 1000 ||
+        raw['events'] is! List ||
+        (raw['events'] as List).length > raw['capacity']) {
+      throw const FormatException('Invalid DNS event snapshot');
+    }
+    return DnsEventSnapshot(
+      enabled: raw['enabled'],
+      capacity: raw['capacity'],
+      events: List.unmodifiable(
+        (raw['events'] as List).map(DnsQueryEvent.fromJson),
+      ),
+    );
+  }
+}
