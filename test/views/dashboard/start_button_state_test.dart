@@ -254,10 +254,10 @@ void main() {
     ref.read(connectionCheckProvider.notifier).state = ConnectionCheck.limited;
     await tester.pump();
     expect(find.text(appLocalizations.checkError), findsOneWidget);
-    expect(find.text(appLocalizations.retry), findsOneWidget);
+    expect(find.byTooltip(appLocalizations.retry), findsOneWidget);
     await tester.pumpAndSettle();
     await capture(tester, 'check-failed');
-    await tester.tap(find.text(appLocalizations.retry));
+    await tester.tap(find.byTooltip(appLocalizations.retry));
     await tester.pump();
     expect(controller.refreshConnectionCheckCalls, 1);
     expect(controller.lastConnectionCheckWasImmediate, isTrue);
@@ -317,8 +317,8 @@ void main() {
     ref.read(connectionCheckProvider.notifier).state = ConnectionCheck.limited;
     ref.read(connectionTargetProvider.notifier).state = false;
     await tester.pump();
-    final retry = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, appLocalizations.retry),
+    final retry = tester.widget<IconButton>(
+      find.byKey(const ValueKey('connection-retry')),
     );
     expect(retry.onPressed, isNull);
     expect(controller.refreshConnectionCheckCalls, 0);
@@ -448,7 +448,7 @@ void main() {
         controller.bindingRef.read(connectionCheckProvider.notifier).state =
             ConnectionCheck.limited;
         await tester.pumpAndSettle();
-        expect(find.text(appLocalizations.retry), findsOneWidget);
+        expect(find.byTooltip(appLocalizations.retry), findsOneWidget);
         expect(find.text(appLocalizations.checkError), findsOneWidget);
         expect(tester.takeException(), isNull);
         if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
@@ -463,7 +463,7 @@ void main() {
         expect(controller.connectionRetries, 1);
         expect(
           tester
-              .widget<TextButton>(
+              .widget<IconButton>(
                 find.byKey(const ValueKey('connection-retry')),
               )
               .onPressed,

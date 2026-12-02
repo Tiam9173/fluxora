@@ -333,6 +333,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.getMode: 'getMode',
   ActionMethod.parseExternalProviderContent: 'parseExternalProviderContent',
   ActionMethod.readProviderNodes: 'readProviderNodes',
+  ActionMethod.probeWarp: 'probeWarp',
   ActionMethod.getCoreStatus: 'getCoreStatus',
   ActionMethod.speedTest: 'speedTest',
   ActionMethod.speedTestStatus: 'speedTestStatus',

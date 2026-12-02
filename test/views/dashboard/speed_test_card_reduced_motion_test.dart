@@ -118,20 +118,27 @@ void main() {
     expect(headlineTweenDuration(tester), Duration.zero);
   });
 
-  testWidgets('explicit fluid motion and off work independently of the OS', (
-    tester,
-  ) async {
-    await pumpCard(
-      tester,
-      disableAnimations: true,
-      motionStyle: FluxoraMotionStyle.fluid,
-    );
-    expect(headlineTweenDuration(tester), const Duration(milliseconds: 400));
-    await pumpCard(
-      tester,
-      disableAnimations: false,
-      motionStyle: FluxoraMotionStyle.off,
-    );
-    expect(headlineTweenDuration(tester), Duration.zero);
-  });
+  testWidgets(
+    'explicit fluid motion respects system reduction and motion off',
+    (tester) async {
+      await pumpCard(
+        tester,
+        disableAnimations: false,
+        motionStyle: FluxoraMotionStyle.fluid,
+      );
+      expect(headlineTweenDuration(tester), const Duration(milliseconds: 400));
+      await pumpCard(
+        tester,
+        disableAnimations: true,
+        motionStyle: FluxoraMotionStyle.fluid,
+      );
+      expect(headlineTweenDuration(tester), Duration.zero);
+      await pumpCard(
+        tester,
+        disableAnimations: false,
+        motionStyle: FluxoraMotionStyle.off,
+      );
+      expect(headlineTweenDuration(tester), Duration.zero);
+    },
+  );
 }

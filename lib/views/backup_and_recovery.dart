@@ -281,7 +281,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
       child: Text(dav == null ? appLocalizations.bind : appLocalizations.edit),
     );
     return generateListView([
-      if (_busy)
+      if (_busy && (ModalRoute.of(context)?.isCurrent ?? true))
         Semantics(
           liveRegion: true,
           label: _backupText('正在处理备份操作', 'Processing backup operation'),
