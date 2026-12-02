@@ -227,31 +227,56 @@ class CommonCard extends StatelessWidget {
     final isInteractive = onPressed != null || onLongPress != null;
     // Content cards scroll and update together. Their transparent surface and
     // rim share the material; live backdrop lenses belong to floating controls.
-    Widget card = OutlinedButton(
-      onLongPress: onLongPress,
-      clipBehavior: Clip.antiAlias,
-      style: ButtonStyle(
-        animationDuration: FluxoraMotion.ofContext(context).fast,
-        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-        shape: WidgetStatePropertyAll(
-          SmoothRoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(actualRadius),
-          ),
-        ),
-        iconColor: WidgetStatePropertyAll(context.colorScheme.primary),
-        iconSize: WidgetStateProperty.all(20),
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => getBackgroundColor(context, states),
-        ),
-        side: WidgetStateProperty.resolveWith(
-          (states) => getBorderSide(context, states),
-        ),
-        minimumSize: WidgetStatePropertyAll(isInteractive ? null : Size.zero),
-        tapTargetSize: isInteractive ? null : MaterialTapTargetSize.shrinkWrap,
-      ),
-      onPressed: onPressed,
-      child: childWidget,
+    final shape = SmoothRoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(actualRadius),
     );
+    Widget card = isInteractive
+        ? OutlinedButton(
+            onLongPress: onLongPress,
+            clipBehavior: Clip.antiAlias,
+            style: ButtonStyle(
+              animationDuration: FluxoraMotion.ofContext(context).fast,
+              padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+              shape: WidgetStatePropertyAll(shape),
+              foregroundColor: WidgetStatePropertyAll(
+                context.colorScheme.onSurface,
+              ),
+              iconColor: WidgetStatePropertyAll(context.colorScheme.primary),
+              iconSize: WidgetStateProperty.all(20),
+              backgroundColor: WidgetStateProperty.resolveWith(
+                (states) => getBackgroundColor(context, states),
+              ),
+              side: WidgetStateProperty.resolveWith(
+                (states) => getBorderSide(context, states),
+              ),
+              minimumSize: WidgetStatePropertyAll(
+                isInteractive ? null : Size.zero,
+              ),
+              tapTargetSize: isInteractive
+                  ? null
+                  : MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: onPressed,
+            child: childWidget,
+          )
+        : Material(
+            color: getBackgroundColor(context, const {}),
+            shape: shape.copyWith(side: getBorderSide(context, const {})),
+            clipBehavior: Clip.antiAlias,
+            animationDuration: FluxoraMotion.ofContext(context).fast,
+            child: DefaultTextStyle(
+              style: context.textTheme.bodyMedium!.copyWith(
+                color: context.colorScheme.onSurface,
+              ),
+              child: IconTheme.merge(
+                data: IconThemeData(
+                  color: context.colorScheme.primary,
+                  size: 20,
+                ),
+                child: childWidget,
+              ),
+            ),
+          );
     if (material.enabled && type != CommonCardType.filled) {
       card = GlassSurface(
         tint: tint,

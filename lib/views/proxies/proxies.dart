@@ -375,17 +375,26 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       searchState: hasGroups ? AppBarSearchState(onSearch: _onSearch) : null,
       body: applying
           ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
-                  Text(
-                    Localizations.localeOf(context).languageCode == 'zh'
-                        ? '正在应用配置'
-                        : 'Applying configuration',
+              child: Padding(
+                padding: const EdgeInsets.all(FluxoraSpacing.lg),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FluxoraMotion.ofContext(context).reduceMotion
+                          ? const Icon(Icons.hourglass_top_rounded, size: 32)
+                          : const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(
+                        Localizations.localeOf(context).languageCode == 'zh'
+                            ? '正在应用配置'
+                            : 'Applying configuration',
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             )
           : Column(

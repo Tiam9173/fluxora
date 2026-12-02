@@ -619,6 +619,7 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
           itemBuilder: (_, index) {
             final proxy = sortedProxies[index];
             return ProxyCard(
+              key: ValueKey((widget.group.name, proxy.name)),
               testUrl: widget.group.testUrl,
               groupType: widget.group.type,
               type: widget.cardType,

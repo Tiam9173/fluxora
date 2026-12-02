@@ -491,45 +491,49 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                 ),
                                 const SizedBox(width: FluxoraSpacing.sm),
                                 Expanded(
-                                  child: InkWell(
-                                    key: const ValueKey(
-                                      'connection-node-picker',
-                                    ),
-                                    borderRadius: FluxoraRadius.smAll,
-                                    onTap: busy
-                                        ? null
-                                        : hasNoProfile
-                                        ? _handleShowAddProfile
-                                        : () => showNotificationSwitchCard(
-                                            context,
-                                            onStart: () =>
-                                                _handleStart(forceStart: true),
-                                          ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
+                                  child: Tooltip(
+                                    message: selectedName,
+                                    child: InkWell(
+                                      key: const ValueKey(
+                                        'connection-node-picker',
                                       ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: EmojiText(
-                                              selectedName,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: context
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.copyWith(
-                                                    color: scheme.onSurface,
-                                                  ),
+                                      borderRadius: FluxoraRadius.smAll,
+                                      onTap: busy
+                                          ? null
+                                          : hasNoProfile
+                                          ? _handleShowAddProfile
+                                          : () => showNotificationSwitchCard(
+                                              context,
+                                              onStart: () => _handleStart(
+                                                forceStart: true,
+                                              ),
                                             ),
-                                          ),
-                                          if (!busy)
-                                            const Icon(
-                                              Icons.expand_more_rounded,
-                                              size: 18,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 12,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: EmojiText(
+                                                selectedName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: context
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      color: scheme.onSurface,
+                                                    ),
+                                              ),
                                             ),
-                                        ],
+                                            if (!busy)
+                                              const Icon(
+                                                Icons.expand_more_rounded,
+                                                size: 18,
+                                              ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -546,10 +550,11 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                           !systemProxyFailed &&
                                           !systemProxyPending &&
                                           !localOnly
-                                      ? TextButton.icon(
+                                      ? IconButton(
                                           key: const ValueKey(
                                             'connection-retry',
                                           ),
+                                          tooltip: appLocalizations.retry,
                                           onPressed:
                                               busy ||
                                                   target == false ||
@@ -560,13 +565,9 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                                     .refreshConnectionCheck(
                                                       immediate: true,
                                                     ),
-                                          style: TextButton.styleFrom(
+                                          style: IconButton.styleFrom(
                                             minimumSize: const Size(48, 48),
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                            ),
                                           ),
-                                          label: Text(appLocalizations.retry),
                                           icon:
                                               connectionCheck ==
                                                   ConnectionCheck.checking

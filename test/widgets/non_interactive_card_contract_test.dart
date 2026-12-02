@@ -13,21 +13,15 @@ import 'package:fluxora/widgets/card.dart';
 /// keeps it inert.
 void main() {
   Widget host(Widget child) => MaterialApp(
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-        ),
-        home: Scaffold(body: Center(child: child)),
-      );
+    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal)),
+    home: Scaffold(body: Center(child: child)),
+  );
 
   testWidgets('a card with no action is not an enabled button', (tester) async {
     await tester.pumpWidget(host(const CommonCard(child: Text('label'))));
 
-    final button = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
-    expect(
-      button.enabled,
-      isFalse,
-      reason: 'a card without an action must not advertise a tap',
-    );
+    expect(find.byType(OutlinedButton), findsNothing);
+    expect(find.text('label'), findsOneWidget);
   });
 
   testWidgets('a card with an action stays enabled and fires', (tester) async {
@@ -52,11 +46,6 @@ void main() {
       host(const KeyboardKeyBox(keyboardKey: PhysicalKeyboardKey.space)),
     );
 
-    final button = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
-    expect(
-      button.enabled,
-      isFalse,
-      reason: 'a key label must not advertise a tap that does nothing',
-    );
+    expect(find.byType(OutlinedButton), findsNothing);
   });
 }
