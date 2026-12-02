@@ -1629,8 +1629,8 @@ dns:
     expect(
       find.byWidgetPredicate(
         (widget) =>
-            widget is CircularProgressIndicator &&
-            widget.semanticsLabel == 'Configuration queued',
+            widget is Semantics &&
+            widget.properties.label == 'Configuration queued',
       ),
       findsOneWidget,
     );

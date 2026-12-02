@@ -157,7 +157,9 @@ void main() {
                                   Padding(
                                     padding: const EdgeInsets.all(8),
                                     child: SizedBox(
-                                      height: 88,
+                                      height: getItemHeight(
+                                        ProxyCardType.shrink,
+                                      ),
                                       child: ProxyCard(
                                         groupName: 'GLOBAL',
                                         proxy: Proxy(

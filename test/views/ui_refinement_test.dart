@@ -394,7 +394,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     if (morePage) {
-      final entry = find.text(Intl.message(page.name)).last;
+      final entry = find.descendant(
+        of: find.byType(ToolsView),
+        matching: find.text(Intl.message(page.name)),
+      );
       await tester.scrollUntilVisible(
         entry,
         280,
@@ -410,9 +413,9 @@ void main() {
             )
             .first,
       );
-      await tester.ensureVisible(entry);
+      await tester.ensureVisible(entry.last);
       await tester.pumpAndSettle();
-      await tester.tap(entry);
+      await tester.tap(entry.last);
       await tester.pumpAndSettle();
       final expected = switch (page) {
         PageLabel.connections => RequestsConnectionsView,

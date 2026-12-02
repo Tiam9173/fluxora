@@ -936,6 +936,7 @@ rules: ["MATCH,DIRECT"]
     }
     await tester.pumpAndSettle();
     expect(warning, findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(
       tester
           .widget<FilledButton>(
@@ -952,5 +953,9 @@ rules: ["MATCH,DIRECT"]
         'build/core-x/delay-diagnostics/backup-missing-script.png',
       );
     }
+    await tester.tap(find.widgetWithText(TextButton, appLocalizations.cancel));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackupRestorePreviewDialog), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 }

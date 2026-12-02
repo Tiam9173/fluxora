@@ -92,7 +92,7 @@ final class LogsProvider extends $NotifierProvider<Logs, FixedList<Log>> {
   }
 }
 
-String _$logsHash() => r'2f358529d56a55ef4683592a508f89d9cc0a753f';
+String _$logsHash() => r'8242fdb66b8efc7fa2bd2611a3a5d978355191e6';
 
 abstract class _$Logs extends $Notifier<FixedList<Log>> {
   FixedList<Log> build();

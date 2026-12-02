@@ -324,15 +324,15 @@ void main() {
     );
     expect(builds, lessThan(30));
     expect(find.byType(BackdropFilter), findsNothing);
-    final context = tester.element(find.byType(OutlinedButton).first);
-    final button = tester.widget<OutlinedButton>(
-      find.byType(OutlinedButton).first,
+    final surface = find.descendant(
+      of: find.byType(CommonCard).first,
+      matching: find.byType(Material),
     );
-    expect(
-      button.style!.backgroundColor!.resolve({}),
-      Theme.of(context).colorScheme.surfaceContainer,
-    );
-    expect(button.style!.backgroundColor!.resolve({})!.a, 1);
+    final context = tester.element(surface);
+    final material = tester.widget<Material>(surface);
+    expect(find.byType(OutlinedButton), findsNothing);
+    expect(material.color, Theme.of(context).colorScheme.surfaceContainer);
+    expect(material.color!.a, 1);
     await tester.fling(find.byType(ListView), const Offset(0, -2200), 3000);
     await tester.pumpAndSettle();
     expect(builds, lessThan(180));

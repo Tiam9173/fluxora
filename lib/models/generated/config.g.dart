@@ -526,9 +526,9 @@ _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
         unknownValue: FluxoraMotionStyle.system,
       ) ??
       FluxoraMotionStyle.system,
-  glassIntensity: (json['glassIntensity'] as num?)?.toDouble() ?? .55,
-  glassClarity: (json['glassClarity'] as num?)?.toDouble() ?? .5,
-  motionIntensity: (json['motionIntensity'] as num?)?.toDouble() ?? .5,
+  glassIntensity: (json['glassIntensity'] as num?)?.toDouble() ?? 0.55,
+  glassClarity: (json['glassClarity'] as num?)?.toDouble() ?? 0.5,
+  motionIntensity: (json['motionIntensity'] as num?)?.toDouble() ?? 0.5,
   launchAnimation: json['launchAnimation'] as bool? ?? true,
   autoHideNavigationBar: json['autoHideNavigationBar'] as bool? ?? false,
   useHarmonyFont: json['useHarmonyFont'] as bool? ?? false,

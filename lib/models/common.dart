@@ -43,7 +43,8 @@ abstract class Package with _$Package {
       _$PackageFromJson(json);
 }
 
-@freezed
+// Block-bodied decoders need explicit generation for the JSON helpers they use.
+@Freezed(fromJson: true, toJson: true)
 abstract class Metadata with _$Metadata {
   const factory Metadata({
     @Default(0) int uid,
@@ -80,7 +81,7 @@ abstract class Metadata with _$Metadata {
   }
 }
 
-@freezed
+@Freezed(fromJson: true, toJson: true)
 abstract class TrackerInfo with _$TrackerInfo {
   const factory TrackerInfo({
     required String id,
