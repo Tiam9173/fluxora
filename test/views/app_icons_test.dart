@@ -294,7 +294,20 @@ void main() {
     await tester.ensureVisible(outline);
     await tester.runAsync(() async {
       await tester.tap(outline);
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await tester.pump();
+      // Saving encodes on a real isolate; a fixed delay can race that work.
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      final saving = find.descendant(
+        of: outline,
+        matching: find.byType(CircularProgressIndicator),
+      );
+      while (saving.evaluate().isNotEmpty) {
+        if (DateTime.now().isAfter(deadline)) {
+          fail('Saving the notification icon did not finish');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+      }
     });
     await tester.pumpAndSettle();
     expect(

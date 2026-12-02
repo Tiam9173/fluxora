@@ -112,8 +112,8 @@ abstract final class FluxoraMotion {
     return FluxoraMotionSet(
       reduceMotion:
           style == FluxoraMotionStyle.off ||
-          (style == FluxoraMotionStyle.system &&
-              MediaQuery.disableAnimationsOf(context)),
+          MediaQuery.disableAnimationsOf(context) ||
+          MediaQuery.accessibleNavigationOf(context),
       expressive:
           style == FluxoraMotionStyle.fluid ||
           style == FluxoraMotionStyle.depth,

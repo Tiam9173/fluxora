@@ -258,6 +258,7 @@ void main() {
     ThemeProps? themeProps,
     FluxoraSurfaceStyle surfaceStyle = FluxoraSurfaceStyle.hybrid,
     bool systemProxy = false,
+    String? platform,
   }) async {
     final morePage = [
       PageLabel.connections,
@@ -265,7 +266,8 @@ void main() {
       PageLabel.resources,
       PageLabel.script,
     ].contains(page);
-    System.platformOverride = size.width < 1000 ? 'android' : 'windows';
+    System.platformOverride =
+        platform ?? (size.width < 1000 ? 'android' : 'windows');
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -467,6 +469,60 @@ void main() {
             await capture(
               tester,
               'cosmic-${size.width.toInt()}-${brightness.name}-${page.name}',
+            );
+            await tester.pumpWidget(const SizedBox());
+            await tester.pump(const Duration(seconds: 1));
+          },
+        );
+      }
+    }
+  }
+
+  for (final scenario in [
+    (const Size(280, 640), 1.4, 'android'),
+    (const Size(320, 720), 1.3, 'android'),
+    (const Size(390, 844), 1.0, 'android'),
+    (const Size(640, 320), 1.3, 'android'),
+    (const Size(780, 600), 1.4, 'windows'),
+    (const Size(1100, 800), 1.0, 'windows'),
+  ]) {
+    for (final brightness in Brightness.values) {
+      for (final page in [
+        PageLabel.dashboard,
+        PageLabel.proxies,
+        PageLabel.profiles,
+        PageLabel.tools,
+      ]) {
+        testWidgets(
+          'phase16 primary ${scenario.$1} ${scenario.$3} $brightness $page',
+          (tester) async {
+            await show(
+              tester,
+              size: scenario.$1,
+              textScale: scenario.$2,
+              platform: scenario.$3,
+              brightness: brightness,
+              page: page,
+              reduce: true,
+              groups: [
+                const Group(
+                  type: GroupType.Selector,
+                  name: '策略组与很长的名称',
+                  all: [
+                    Proxy(
+                      name:
+                          'Tokyo · deliberately long name for narrow phone screens',
+                      type: 'VLESS',
+                    ),
+                    Proxy(name: 'DIRECT', type: 'Direct'),
+                  ],
+                ),
+              ],
+            );
+            expect(tester.takeException(), isNull);
+            await capture(
+              tester,
+              'phase16-${scenario.$3}-${scenario.$1.width.toInt()}-${brightness.name}-${page.name}',
             );
             await tester.pumpWidget(const SizedBox());
             await tester.pump(const Duration(seconds: 1));
@@ -3707,17 +3763,19 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         await capture(tester, '$screen-settings-${brightness.name}');
-        await tester.ensureVisible(
-          find.byKey(const ValueKey('settings-resources')),
-        );
-        await tester.pumpAndSettle();
-        await capture(tester, '$screen-settings-resources-${brightness.name}');
         final toolsScroll = find
             .descendant(
               of: find.byType(ToolsView),
               matching: find.byType(Scrollable),
             )
             .first;
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('settings-resources')),
+          300,
+          scrollable: toolsScroll,
+        );
+        await tester.pumpAndSettle();
+        await capture(tester, '$screen-settings-resources-${brightness.name}');
         await tester.drag(toolsScroll, const Offset(0, 1800));
         await tester.pumpAndSettle();
 
@@ -4482,9 +4540,11 @@ void main() {
 }
 
 Future<void> capture(WidgetTester tester, String name) async {
+  final output = Platform.environment['FLUXORA_PHASE16_CAPTURE_DIR'];
   const aurora = bool.fromEnvironment('AURORA_CAPTURE');
   const motion = bool.fromEnvironment('MOTION_CAPTURE');
-  if (!motion &&
+  if (output == null &&
+      !motion &&
       !aurora &&
       !const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) {
     return;
@@ -4497,13 +4557,16 @@ Future<void> capture(WidgetTester tester, String name) async {
   await tester.runAsync(() async {
     for (final element in tester.elementList(find.byType(Image))) {
       final image = element.widget as Image;
-      if (image.image is AssetImage) await precacheImage(image.image, element);
+      final source = image.image is ResizeImage
+          ? (image.image as ResizeImage).imageProvider
+          : image.image;
+      if (source is AssetImage) await precacheImage(image.image, element);
     }
   });
   await tester.pump();
   await captureFlutterFrame(
     tester,
     find.byKey(const ValueKey('refinement-capture')),
-    'build/$folder/captures/$name.png',
+    output == null ? 'build/$folder/captures/$name.png' : '$output/$name.png',
   );
 }

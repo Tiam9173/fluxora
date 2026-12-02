@@ -171,7 +171,7 @@ class _AuroraRailItemState extends State<_AuroraRailItem> {
 
     final icon = ExcludeSemantics(
       child: AnimatedScale(
-        scale: selected
+        scale: selected && !FluxoraMotion.ofContext(context).reduceMotion
             ? 1 + .1 * FluxoraMotion.ofContext(context).intensity
             : 1,
         duration: FluxoraMotion.ofContext(context).fast,

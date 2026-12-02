@@ -77,7 +77,7 @@ class ProxyCard extends StatelessWidget {
   /// otherwise. Non-testable nodes (REJECT / PASS / REMATCH) render nothing.
   Widget _buildLatencySlot(BuildContext context) {
     return SizedBox(
-      height: measure.labelSmallHeight + 8,
+      height: 48,
       child: Align(
         alignment: AlignmentDirectional.centerEnd,
         widthFactor: 1,
@@ -95,23 +95,32 @@ class ProxyCard extends StatelessWidget {
             }
 
             if (delay == 0) {
-              return SizedBox(
-                height: measure.labelSmallHeight,
-                width: measure.labelSmallHeight,
-                child: delayAnimation == DelayAnimationType.none
-                    ? const CircularProgressIndicator(strokeWidth: 2)
-                    : _buildDelayAnimation(
-                        delayAnimation,
-                        measure.labelSmallHeight,
-                        context.colorScheme.primary,
-                      ),
+              return Semantics(
+                label: appLocalizations.checking,
+                liveRegion: true,
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Center(
+                    child: SizedBox.square(
+                      dimension: measure.labelSmallHeight,
+                      child: FluxoraMotion.ofContext(context).reduceMotion
+                          ? const Icon(Icons.hourglass_top_rounded, size: 18)
+                          : delayAnimation == DelayAnimationType.none
+                          ? const CircularProgressIndicator(strokeWidth: 2)
+                          : _buildDelayAnimation(
+                              delayAnimation,
+                              measure.labelSmallHeight,
+                              context.colorScheme.primary,
+                            ),
+                    ),
+                  ),
+                ),
               );
             }
 
             if (delay == null) {
-              return SizedBox(
-                height: measure.labelSmallHeight + 8,
-                width: 28,
+              return SizedBox.square(
+                dimension: 48,
                 child: IconButton(
                   icon: const Icon(Icons.network_ping_rounded),
                   iconSize: 16,
@@ -122,12 +131,29 @@ class ProxyCard extends StatelessWidget {
               );
             }
 
-            return FluxoraLatencyBadge(
-              delay: delay,
-              dense: true,
-              tintBackground: false,
-              timeoutLabel: appLocalizations.timeoutLabel,
-              onTap: _handleTestCurrentDelay,
+            return Tooltip(
+              message: delay < 0
+                  ? appLocalizations.retry
+                  : appLocalizations.startTest,
+              child: InkWell(
+                onTap: _handleTestCurrentDelay,
+                borderRadius: FluxoraRadius.smAll,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    child: FluxoraLatencyBadge(
+                      delay: delay,
+                      dense: true,
+                      tintBackground: false,
+                      timeoutLabel: appLocalizations.timeoutLabel,
+                    ),
+                  ),
+                ),
+              ),
             );
           },
         ),
@@ -311,6 +337,17 @@ class ProxyCard extends StatelessWidget {
       builder: (_, ref, child) {
         final isSelected = _isSelectedProxy(ref);
         final isLocked = groupType.isComputedSelected && _isPinnedProxy(ref);
+        final coreConfirmed =
+            isSelected &&
+            ref.watch(runTimeProvider.select((value) => value != null)) &&
+            !ref.watch(isRestartingCoreProvider) &&
+            !ref.watch(isSmartStoppedProvider) &&
+            ref.watch(connectionTargetProvider) == null &&
+            ref.watch(
+              groupsProvider.select(
+                (groups) => groups.getGroup(groupName)?.realNow == proxy.name,
+              ),
+            );
         final latencyTier = ref.watch(
           getDelayProvider(
             proxyName: proxy.name,
@@ -319,7 +356,7 @@ class ProxyCard extends StatelessWidget {
         );
         final subGroupIcon = _subGroupIcon(ref);
 
-        // Keep the existing list extent and callbacks; only the presentation changes.
+        // Selection continues through the existing controller and its readback.
         return FluxoraProxyTile(
           name: proxy.name,
           protocol: proxy.type,
@@ -380,6 +417,23 @@ class ProxyCard extends StatelessWidget {
                   child: Icon(
                     Icons.autorenew_rounded,
                     size: 14,
+                    color: context.colorScheme.primary,
+                  ),
+                )
+              : isSelected
+              ? Tooltip(
+                  message: coreConfirmed
+                      ? (Localizations.localeOf(context).languageCode == 'zh'
+                            ? '已选择 · Core 已确认'
+                            : 'Selected · confirmed by Core')
+                      : (Localizations.localeOf(context).languageCode == 'zh'
+                            ? '已选择 · 尚未由运行中的 Core 确认'
+                            : 'Selected · not confirmed by a running Core'),
+                  child: Icon(
+                    coreConfirmed
+                        ? Icons.check_circle_rounded
+                        : Icons.check_circle_outline_rounded,
+                    size: 15,
                     color: context.colorScheme.primary,
                   ),
                 )

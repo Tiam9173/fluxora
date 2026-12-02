@@ -375,6 +375,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList> {
           const SliverPadding(padding: EdgeInsets.only(top: 16)),
           for (final group in widget.groups)
             SliverMainAxisGroup(
+              key: ValueKey(group.name),
               slivers: [
                 SliverPadding(
                   padding: horizontal,

@@ -54,7 +54,10 @@ class GlassAlertDialog extends AlertDialog {
     super.title,
     super.content,
     super.actions,
+    super.titlePadding,
     super.contentPadding,
+    super.actionsPadding,
+    super.insetPadding,
     super.backgroundColor,
     super.scrollable,
   });
@@ -117,6 +120,14 @@ class CommonDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, ref) {
     final size = ref.watch(viewSizeProvider);
+    final media = MediaQuery.of(context);
+    final availableHeight = max(
+      0.0,
+      min(size.height, media.size.height) -
+          media.viewInsets.vertical -
+          media.padding.vertical,
+    );
+    final compactHeight = availableHeight < 400;
     final isTv = globalState.isAndroidTV;
     return PopScope(
       canPop: !isTv,
@@ -129,6 +140,16 @@ class CommonDialog extends ConsumerWidget {
               Navigator.of(context).pop();
             },
       child: GlassAlertDialog(
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: size.width < 360 ? 16 : 40,
+          vertical: compactHeight ? 8 : 24,
+        ),
+        titlePadding: compactHeight
+            ? const EdgeInsets.fromLTRB(16, 12, 16, 8)
+            : null,
+        actionsPadding: compactHeight
+            ? const EdgeInsets.fromLTRB(12, 4, 12, 8)
+            : null,
         title: titleTrailing == null
             ? EmojiText(title)
             : Row(
@@ -147,11 +168,15 @@ class CommonDialog extends ConsumerWidget {
                 ],
               ),
         actions: actions,
-        contentPadding: padding,
+        contentPadding:
+            padding ??
+            (compactHeight
+                ? const EdgeInsets.symmetric(horizontal: 16, vertical: 4)
+                : null),
         backgroundColor: backgroundColor,
         content: Container(
           constraints: BoxConstraints(
-            maxHeight: min(size.height - 40, 500),
+            maxHeight: min(max(0.0, availableHeight - 40), 500),
             maxWidth: maxWidth,
           ),
           width: size.width - 40,

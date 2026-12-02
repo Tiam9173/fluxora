@@ -249,13 +249,16 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
         final name = Row(
           children: [
             Expanded(
-              child: Text(
-                title,
-                style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              child: Tooltip(
+                message: title,
+                child: Text(
+                  title,
+                  style: context.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: !compact && narrow ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: !compact && narrow ? 2 : 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             if (!narrow) const Icon(Icons.unfold_more_rounded, size: 18),
