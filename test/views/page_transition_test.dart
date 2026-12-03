@@ -142,6 +142,23 @@ void main() {
   }
 
   group('mobile page switch', () {
+    testWidgets('selecting the swipe target interrupts a cancelled drag', (
+      tester,
+    ) async {
+      final c = await pumpHome(tester, mobile: true, expressive: true);
+      final gesture = await tester.startGesture(const Offset(240, 280));
+      await gesture.moveBy(const Offset(-30, 0));
+      await tester.pump();
+      await gesture.moveBy(const Offset(-35, 0));
+      await tester.pump();
+      await gesture.cancel();
+      goTo(c, PageLabel.profiles);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(c.read(currentPageLabelProvider), PageLabel.profiles);
+      expect(find.text('page-B'), findsOneWidget);
+      expect(find.text('page-A'), findsNothing);
+    });
     testWidgets(
       'default nonadjacent selection lands in one frame without mounting skipped pages',
       (tester) async {
