@@ -152,7 +152,8 @@ class TrackerInfoItem extends ConsumerWidget {
                         ? (chinese ? '规则未提供' : 'Rule unavailable')
                         : trackerInfo.rule,
                     labelStyle: labelStyle,
-                    onPressed: trackerInfo.rule.isEmpty
+                    onPressed:
+                        trackerInfo.rule.isEmpty || onClickKeyword == null
                         ? null
                         : () => onClickKeyword?.call(trackerInfo.rule),
                   ),
@@ -165,10 +166,9 @@ class TrackerInfoItem extends ConsumerWidget {
                     CommonChip(
                       label: chain.isEmpty ? '—' : chain,
                       labelStyle: labelStyle,
-                      onPressed: () {
-                        if (onClickKeyword == null) return;
-                        onClickKeyword!(chain);
-                      },
+                      onPressed: onClickKeyword == null || chain.isEmpty
+                          ? null
+                          : () => onClickKeyword!(chain),
                     ),
                 ],
               ),

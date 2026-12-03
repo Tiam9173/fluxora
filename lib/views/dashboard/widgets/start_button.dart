@@ -418,15 +418,6 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                       children: [
                                         Row(
                                           children: [
-                                            ExcludeSemantics(
-                                              child: FluxoraStatus(
-                                                status: hero.kind,
-                                                showLabel: false,
-                                              ),
-                                            ),
-                                            const SizedBox(
-                                              width: FluxoraSpacing.sm,
-                                            ),
                                             Flexible(
                                               child: Text(
                                                 displayStart
@@ -447,15 +438,14 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                         const SizedBox(
                                           height: FluxoraSpacing.sm,
                                         ),
-                                        Text(
-                                          statusLabel,
+                                        StatusCapsule(
+                                          key: const ValueKey(
+                                            'connection-status-capsule',
+                                          ),
+                                          label: statusLabel,
+                                          status: hero.kind,
+                                          liveRegion: true,
                                           maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: context.textTheme.titleLarge
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.w700,
-                                                color: scheme.onSurface,
-                                              ),
                                         ),
                                         if (readOut.isNotEmpty) ...[
                                           const SizedBox(

@@ -207,10 +207,10 @@ void main() {
             find.byKey(const ValueKey('dns-server')),
             'https://dns.example/dns-query',
           );
-          await tester.ensureVisible(find.byKey(const ValueKey('dns-type')));
-          await tester.tap(find.byKey(const ValueKey('dns-type')));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('HTTPS · HTTPS 服务').last);
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('dns-type-https')),
+          );
+          await tester.tap(find.byKey(const ValueKey('dns-type-https')));
           await tester.pumpAndSettle();
           await tester.ensureVisible(query);
           await tester.tap(query);
@@ -431,6 +431,8 @@ void main() {
             160,
             scrollable: find.byType(Scrollable).first,
           );
+          await tester.ensureVisible(copy);
+          await tester.pumpAndSettle();
           await tester.tap(copy);
           await tester.pump();
           expect(copied, contains('long-txt-'));

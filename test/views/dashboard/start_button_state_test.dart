@@ -13,6 +13,7 @@ import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
 import 'package:fluxora/widgets/fluxora/fluxora.dart';
+import 'package:fluxora/widgets/chip.dart';
 import '../../support/render_capture.dart';
 
 /// The connection control's operation contract.
@@ -408,14 +409,14 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(FluxoraCard), findsOneWidget);
       // The status row and the read-out are still present, not clipped away.
-      expect(find.byType(FluxoraStatus), findsOneWidget);
+      expect(find.byType(StatusCapsule), findsOneWidget);
     });
 
     testWidgets('light theme keeps the same structure', (tester) async {
       await pumpHero(tester, brightness: Brightness.light);
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(FluxoraStatus), findsOneWidget);
+      expect(find.byType(StatusCapsule), findsOneWidget);
     });
 
     testWidgets('the primary connection panel has room for status and route', (
