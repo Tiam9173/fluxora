@@ -24,6 +24,7 @@ import 'application.dart';
 import 'clash/core.dart';
 import 'clash/lib.dart';
 import 'common/common.dart';
+import 'common/startup_cancellation.dart';
 import 'common/external_control.dart';
 import 'common/network_matcher.dart';
 import 'models/models.dart';
@@ -343,6 +344,16 @@ Future<void> _service(List<String> flags) async {
     final quickStart = flags.contains('quick');
     final bootStart = flags.contains('boot');
     final clashLibHandler = ClashLibHandler();
+    final quickStartCancellation = Completer<void>();
+    if (quickStart || bootStart) {
+      Service().addNativeEventCallback((method, arguments) async {
+        if (method == 'runStateChanged' &&
+            arguments == 'STOP' &&
+            !quickStartCancellation.isCompleted) {
+          quickStartCancellation.complete();
+        }
+      });
+    }
     const MethodChannel('switch_card').setMethodCallHandler(
       switchCardHandler(
         (action) => clashLibHandler.invokeAction(
@@ -420,6 +431,9 @@ Future<void> _service(List<String> flags) async {
           }
         },
         onStop: () async {
+          if (!quickStartCancellation.isCompleted) {
+            quickStartCancellation.complete();
+          }
           await app.tip(appLocalizations.stopVpn);
           await globalState.handleStop();
         },
@@ -496,9 +510,12 @@ Future<void> _service(List<String> flags) async {
           () => globalState.getSetupParams(
             pathConfig: clashConfig,
             preferCachedProviderNodes: true,
+            cancellation: quickStartCancellation,
           ),
           globalState.getCoreState(),
+          cancellation: quickStartCancellation,
         );
+        checkStartupCancellation(quickStartCancellation);
         commonPrint.log(res);
         if (res.isNotEmpty) {
           commonPrint.log('QuickStart failed with error: $res');
@@ -509,8 +526,10 @@ Future<void> _service(List<String> flags) async {
         if (!await clashLibHandler.startListener()) {
           throw StateError(appLocalizations.checkError);
         }
+        checkStartupCancellation(quickStartCancellation);
         if (!await Service().waitForVpnStart(
           options: clashLibHandler.getAndroidVpnOptions(),
+          cancellation: quickStartCancellation.future,
         )) {
           throw StateError(appLocalizations.networkErrorRetryLater);
         }
@@ -532,7 +551,10 @@ Future<void> _service(List<String> flags) async {
         // matters. This isolate owns the core (`clashLibHandler`), so the tick
         // costs one direct FFI call and no IPC round-trip.
         _startNotificationSpeedLoop(clashLibHandler);
+      } on StartupCancelled {
+        commonPrint.log('Quick start cancelled before VPN activation');
       } catch (e) {
+        if (quickStartCancellation.isCompleted) return;
         commonPrint.log('Fatal error during service background start: $e');
         await app.tip('Quick start failed: $e');
         await globalState.handleStop();

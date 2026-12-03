@@ -157,6 +157,34 @@ class Service {
     return await methodChannel.invokeMethod<bool>('status') ?? false;
   }
 
+  /// Read the native transition as well as the established tunnel. A pending
+  /// headless start already owns config preparation and must not be restarted.
+  Future<String> getRunState() async =>
+      await methodChannel.invokeMethod<String>('runState') ?? 'STOP';
+
+  Future<String> waitForSettledRunState({
+    Duration timeout = defaultVpnStartTimeout,
+    Future<void>? cancellation,
+  }) async {
+    final deadline = Completer<String>();
+    final timer = Timer(timeout, () => deadline.complete('PENDING'));
+    cancellation?.then((_) {
+      if (!deadline.isCompleted) deadline.complete('STOP');
+    });
+    try {
+      while (true) {
+        final state = await Future.any([getRunState(), deadline.future]);
+        if (state != 'PENDING' || deadline.isCompleted) return state;
+        await Future.any<void>([
+          Future<void>.delayed(const Duration(milliseconds: 250)),
+          deadline.future,
+        ]);
+      }
+    } finally {
+      timer.cancel();
+    }
+  }
+
   Future<bool?> setHighPriorityNotification(bool enabled) async {
     return await methodChannel.invokeMethod<bool>(
       'setHighPriorityNotification',

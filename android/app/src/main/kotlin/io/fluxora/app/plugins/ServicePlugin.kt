@@ -60,12 +60,10 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         when (call.method) {
             "startVpn" -> handleStartVpn(call, result)
             "stopVpn" -> {
-                VpnPlugin.handleStop(force = true)
-                result.success(true)
+                VpnPlugin.completeStop(VpnPlugin.handleStop(force = true), result)
             }
             "smartStop" -> {
-                VpnPlugin.handleSmartStop()
-                result.success(true)
+                VpnPlugin.completeStop(VpnPlugin.handleSmartStop(), result)
             }
             "getNetworkInfo" -> result.success(VpnPlugin.getNetworkInfo())
             "getPrivateDnsServerName" -> result.success(VpnPlugin.getPrivateDnsServerName())
@@ -93,6 +91,7 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
             "isServiceEngineRunning" -> result.success(GlobalState.isServiceEngineRunning())
             "status" -> result.success(VpnPlugin.getStatus())
+            "runState" -> result.success(GlobalState.currentRunState.name)
             "reconnectIpc" -> {
                 GlobalState.reconnectIpc()
                 result.success(true)

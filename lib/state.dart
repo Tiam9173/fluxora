@@ -28,6 +28,7 @@ import 'package:synchronized/synchronized.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'common/common.dart';
+import 'common/startup_cancellation.dart';
 import 'controller.dart';
 import 'manager/chain_proxy_manager.dart';
 import 'manager/warp_manager.dart';
@@ -566,12 +567,11 @@ class GlobalState {
   DateTime? testStartTimeOverride;
 
   Future updateStartTime() async {
-    if (testStartTimeOverride != null) {
-      startTime = testStartTimeOverride;
-      return;
-    }
-    startTime = await clashLib?.getRunTime();
+    startTime = await readStartTime();
   }
+
+  Future<DateTime?> readStartTime() async =>
+      testStartTimeOverride ?? await clashLib?.getRunTime();
 
   void updateWakelockState(bool enabled) {
     if (_appController != null) {
@@ -840,6 +840,7 @@ class GlobalState {
   Future<SetupParams> getSetupParams({
     required ClashConfig pathConfig,
     bool preferCachedProviderNodes = false,
+    Completer<void>? cancellation,
   }) async {
     final sourceProfileId = config.currentProfileId;
     final aliases = <String, ({String source, Map<String, String> members})>{};
@@ -848,7 +849,9 @@ class GlobalState {
       policyAliases: aliases,
       rethrowScriptErrors: true,
       preferCachedProviderNodes: preferCachedProviderNodes,
+      cancellation: cancellation,
     );
+    checkStartupCancellation(cancellation);
     await _writeRunningConfig(clashConfig);
     final aggregate = config.aggregateForProfile(sourceProfileId);
     if (aggregate?.profileId case final id?) {
@@ -881,6 +884,7 @@ class GlobalState {
     ChainPolicyAliases? policyAliases,
     bool rethrowScriptErrors = false,
     bool preferCachedProviderNodes = false,
+    Completer<void>? cancellation,
   }) async {
     final selectedId = profile?.id ?? this.config.currentProfileId;
     final aggregate = this.config.aggregateForProfile(selectedId);
@@ -894,7 +898,10 @@ class GlobalState {
     }
     final profileId = targetProfile.id;
     lastAggregateMergeReport = null;
-    final configMap = await getProfileConfig(profileId);
+    final configMap = await awaitStartupRead(
+      getProfileConfig(profileId),
+      cancellation,
+    );
     final scriptConfigured =
         config.scriptProps.currentScript != null &&
         targetProfile.useScriptOverride;
@@ -907,23 +914,31 @@ class GlobalState {
         scriptConfigured;
     var rawConfig = postMergeScript
         ? configMap
-        : await handleEvaluate(
-            configMap,
-            profile: targetProfile,
-            rethrowScriptErrors: rethrowScriptErrors,
-            preferCachedProviderNodes: preferCachedProviderNodes,
+        : await awaitStartupRead(
+            handleEvaluate(
+              configMap,
+              profile: targetProfile,
+              rethrowScriptErrors: rethrowScriptErrors,
+              preferCachedProviderNodes: preferCachedProviderNodes,
+              cancellation: cancellation,
+            ),
+            cancellation,
           );
     var aggregateProxies = const <String, Map<String, dynamic>>{};
     if (postMergeScript) {
       // Merge first so the script sees every aggregate node and can generate
       // groups/rules that cover them. App-level settings are applied below and
       // therefore still win over anything the script writes.
-      aggregateProxies = await _injectAggregateProviders(
-        rawConfig,
-        aggregate?.baseProfileId ?? targetProfile.id,
-        applyMemberTransforms: false,
-        settings: config,
-        preferCachedProviderNodes: preferCachedProviderNodes,
+      aggregateProxies = await awaitStartupRead(
+        _injectAggregateProviders(
+          rawConfig,
+          aggregate?.baseProfileId ?? targetProfile.id,
+          applyMemberTransforms: false,
+          settings: config,
+          preferCachedProviderNodes: preferCachedProviderNodes,
+          cancellation: cancellation,
+        ),
+        cancellation,
       );
       final beforeProxies = rawConfig['proxies'];
       final beforeGroups = rawConfig['proxy-groups'];
@@ -933,11 +948,15 @@ class GlobalState {
         'groups=${beforeGroups is List ? beforeGroups.length : 0}, '
         'rules=${beforeRules is List ? beforeRules.length : 0}',
       );
-      rawConfig = await handleEvaluate(
-        rawConfig,
-        profile: targetProfile,
-        rethrowScriptErrors: rethrowScriptErrors,
-        preferCachedProviderNodes: preferCachedProviderNodes,
+      rawConfig = await awaitStartupRead(
+        handleEvaluate(
+          rawConfig,
+          profile: targetProfile,
+          rethrowScriptErrors: rethrowScriptErrors,
+          preferCachedProviderNodes: preferCachedProviderNodes,
+          cancellation: cancellation,
+        ),
+        cancellation,
       );
       final afterProxies = rawConfig['proxies'];
       final afterGroups = rawConfig['proxy-groups'];
@@ -1093,10 +1112,13 @@ class GlobalState {
           continue;
         }
         if (ruleProvider['url'] != null) {
-          ruleProvider['path'] = await prepareRuleProviderCache(
-            targetProfile.id,
-            ruleProvider,
-            userAgent: realPatchConfig.globalUa,
+          ruleProvider['path'] = await awaitStartupRead(
+            prepareRuleProviderCache(
+              targetProfile.id,
+              ruleProvider,
+              userAgent: realPatchConfig.globalUa,
+            ),
+            cancellation,
           );
         }
       }
@@ -1180,7 +1202,10 @@ class GlobalState {
 
     String? privateDnsHost;
     if (system.isAndroid) {
-      final privateDnsServerName = await utils.getAndroidPrivateDnsServerName();
+      final privateDnsServerName = await awaitStartupRead(
+        utils.getAndroidPrivateDnsServerName(),
+        cancellation,
+      );
       if (privateDnsServerName != null) {
         globalState.androidPrivateDnsServerName = privateDnsServerName;
       }
@@ -1446,11 +1471,15 @@ class GlobalState {
     // Post-merge script mode already injected and scripted the aggregate above;
     // doing it again here would duplicate nodes/groups.
     if (!postMergeScript) {
-      aggregateProxies = await _injectAggregateProviders(
-        rawConfig,
-        aggregate?.baseProfileId ?? targetProfile.id,
-        settings: config,
-        preferCachedProviderNodes: preferCachedProviderNodes,
+      aggregateProxies = await awaitStartupRead(
+        _injectAggregateProviders(
+          rawConfig,
+          aggregate?.baseProfileId ?? targetProfile.id,
+          settings: config,
+          preferCachedProviderNodes: preferCachedProviderNodes,
+          cancellation: cancellation,
+        ),
+        cancellation,
       );
     }
 
@@ -1508,6 +1537,7 @@ class GlobalState {
     // Scripts may rename aggregate nodes (for example, adding a region flag).
     // Keep a best-effort selection mapping so the user does not have to pick the
     // same node again after a config apply.
+    checkStartupCancellation(cancellation);
     final finalProxies = rawConfig['proxies'];
     final finalNames = finalProxies is List
         ? finalProxies
@@ -1545,7 +1575,8 @@ class GlobalState {
         );
       } else {
         Future.microtask(() {
-          if (globalState.config.currentProfileId == targetProfile.id) {
+          if (cancellation?.isCompleted != true &&
+              globalState.config.currentProfileId == targetProfile.id) {
             globalState.appController.setProfile(remappedProfile);
           }
         });
@@ -1569,6 +1600,7 @@ class GlobalState {
     bool applyMemberTransforms = true,
     Config? settings,
     bool preferCachedProviderNodes = false,
+    Completer<void>? cancellation,
   }) async {
     final config = settings ?? this.config;
     final activeAggregate = config.currentAggregate;
@@ -1596,14 +1628,17 @@ class GlobalState {
       for (final group in rawConfig['proxy-groups'] as List? ?? const [])
         if (group is Map) Map<String, dynamic>.from(group),
     ];
-    final expanded = await materializeProviderNodes(
-      rawConfig,
-      (definition) => _readProfileProviderNodes(
-        definition,
-        currentProfileId,
-        preferCache: preferCachedProviderNodes,
+    final expanded = await awaitStartupRead(
+      materializeProviderNodes(
+        rawConfig,
+        (definition) => _readProfileProviderNodes(
+          definition,
+          currentProfileId,
+          preferCache: preferCachedProviderNodes,
+        ),
+        flattenGroups: true,
       ),
-      flattenGroups: true,
+      cancellation,
     );
     if (!identical(expanded, rawConfig)) {
       rawConfig
@@ -1629,6 +1664,7 @@ class GlobalState {
               .toList()
         : <String>[];
     for (final profile in others) {
+      checkStartupCancellation(cancellation);
       final path = await appPath.getProfilePath(profile.id);
       if (!await File(path).exists()) {
         // 还没下载过就跳过：注入一个指向空文件的 provider 会让内核直接报错。
@@ -1651,9 +1687,12 @@ class GlobalState {
       if (cached != null) {
         evaluated = Map<String, dynamic>.from(cached);
       } else {
-        evaluated = await getProfileConfig(
-          profile.id,
-          applyNodeOverrides: config.effectiveApplyNodeOverrides,
+        evaluated = await awaitStartupRead(
+          getProfileConfig(
+            profile.id,
+            applyNodeOverrides: config.effectiveApplyNodeOverrides,
+          ),
+          cancellation,
         );
         final hasProviderSource =
             evaluated['proxy-providers'] is Map &&
@@ -1672,14 +1711,17 @@ class GlobalState {
       if (nodePool || hasProviders) {
         // Provider 内容可独立更新，不能随订阅文件永久命中成员缓存。
         if (hasProviders) _aggregateMemberCache.remove(cacheKey);
-        evaluated = await materializeProviderNodes(
-          evaluated,
-          (definition) => _readProfileProviderNodes(
-            definition,
-            profile.id,
-            preferCache: preferCachedProviderNodes,
+        evaluated = await awaitStartupRead(
+          materializeProviderNodes(
+            evaluated,
+            (definition) => _readProfileProviderNodes(
+              definition,
+              profile.id,
+              preferCache: preferCachedProviderNodes,
+            ),
+            flattenGroups: true,
           ),
-          flattenGroups: true,
+          cancellation,
         );
         if (config.effectiveApplyNodeOverrides) {
           NodeOverrideStore.instance.apply(profile.id, evaluated);
@@ -2054,6 +2096,7 @@ class GlobalState {
     bool applyProviderNodeOverrides = true,
     bool rethrowScriptErrors = false,
     bool preferCachedProviderNodes = false,
+    Completer<void>? cancellation,
   }) async {
     final currentScript =
         script ?? globalState.config.scriptProps.currentScript;
@@ -2061,10 +2104,14 @@ class GlobalState {
       return config;
     }
     return _scriptEvaluateLock.synchronized(() async {
+      checkStartupCancellation(cancellation);
       config['proxy-providers'] ??= <String, dynamic>{};
 
       try {
-        final content = await currentScript.readContent();
+        final content = await awaitStartupRead(
+          currentScript.readContent(),
+          cancellation,
+        );
         if (content.trim().isEmpty) {
           throw StateError(
             'Script "${currentScript.label}" has no saved content',
@@ -2072,15 +2119,23 @@ class GlobalState {
         }
         return await evaluateProviderScript(
           config,
-          (input) => JavaScriptRuntimeManager.evaluateScript(
-            content,
-            input,
-            customOptions: currentScript.customOptions,
-          ),
-          (definition) => _readProfileProviderNodes(
-            definition,
-            profile?.id ?? this.config.currentProfileId,
-            preferCache: preferCachedProviderNodes,
+          (input) {
+            checkStartupCancellation(cancellation);
+            // Keep the script lock until the runtime finishes, even if the
+            // caller cancels; a second invocation cannot overlap this one.
+            return JavaScriptRuntimeManager.evaluateScript(
+              content,
+              input,
+              customOptions: currentScript.customOptions,
+            );
+          },
+          (definition) => awaitStartupRead(
+            _readProfileProviderNodes(
+              definition,
+              profile?.id ?? this.config.currentProfileId,
+              preferCache: preferCachedProviderNodes,
+            ),
+            cancellation,
           ),
           applyNodeOverrides: (input) {
             if (profile != null && applyProviderNodeOverrides) {
@@ -2094,7 +2149,10 @@ class GlobalState {
             }
           },
         );
+      } on StartupCancelled {
+        rethrow;
       } catch (e) {
+        checkStartupCancellation(cancellation);
         commonPrint.log('Script execution failed: $e');
         globalState.showNotifier(
           '${appLocalizations.profileParseErrorDesc}: $e',
