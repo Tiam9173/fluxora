@@ -16,6 +16,7 @@ class _History extends DnsQueryService {
   DnsQueryFailure? failure;
   var recording = false;
   var hasEvents = false;
+  List<DnsQueryEvent>? events;
   @override
   Future<DnsEventSnapshot> history({
     bool? enabled,
@@ -33,32 +34,33 @@ class _History extends DnsQueryService {
       capacity: 300,
       events: !hasEvents
           ? []
-          : [
-              DnsQueryEvent(
-                id: 2,
-                time: DateTime(2026, 12, 2, 12),
-                name: 'cached.example.test.',
-                type: 1,
-                mode: 'raw',
-                durationMs: 0.1,
-                rcode: 0,
-                answers: 1,
-                addresses: const ['192.0.2.1'],
-                cacheHit: true,
-              ),
-              DnsQueryEvent(
-                id: 1,
-                time: DateTime(2026, 12, 2, 12),
-                name: 'failed.example.test.',
-                type: 28,
-                mode: 'raw',
-                durationMs: 5000,
-                rcode: 2,
-                answers: 0,
-                addresses: const [],
-                failure: 'timeout',
-              ),
-            ],
+          : events ??
+                [
+                  DnsQueryEvent(
+                    id: 2,
+                    time: DateTime(2026, 12, 2, 12),
+                    name: 'cached.example.test.',
+                    type: 1,
+                    mode: 'raw',
+                    durationMs: 0.1,
+                    rcode: 0,
+                    answers: 1,
+                    addresses: const ['192.0.2.1'],
+                    cacheHit: true,
+                  ),
+                  DnsQueryEvent(
+                    id: 1,
+                    time: DateTime(2026, 12, 2, 12),
+                    name: 'failed.example.test.',
+                    type: 28,
+                    mode: 'raw',
+                    durationMs: 5000,
+                    rcode: 2,
+                    answers: 0,
+                    addresses: const [],
+                    failure: 'timeout',
+                  ),
+                ],
     );
   }
 }
@@ -86,6 +88,138 @@ void main() {
     expect(service.calls.single.enabled, isNull);
   }
 
+  Future<void> reveal(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('freezing the view keeps recording and refresh resumes once', (
+    tester,
+  ) async {
+    final service = _History();
+    await show(tester, service);
+    await tester.tap(find.text('开始记录'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('dns-events-follow')));
+    await tester.pumpAndSettle();
+    final reads = service.calls.length;
+    service.hasEvents = false;
+    await tester.pump(const Duration(seconds: 20));
+    expect(service.calls.length, reads);
+    expect(service.recording, true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(service.calls.length, reads);
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(service.calls.where((call) => call.enabled == false), isEmpty);
+    await capturePhasePage(tester, 'dns-history-frozen-mobile');
+    await tester.tap(find.text('恢复刷新'));
+    await tester.pumpAndSettle();
+    expect(service.calls.length, reads + 1);
+    expect(find.text('0 / 0'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(service.calls.length, reads + 2);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final size in [const Size(280, 640), const Size(1100, 800)]) {
+    testWidgets(
+      'type source filtering ordering and unknown details at ${size.width}',
+      (tester) async {
+        final service = _History()..hasEvents = true;
+        service.events = [
+          DnsQueryEvent(
+            id: 1,
+            time: DateTime(2026, 12, 2, 11),
+            name: 'old.example.test.',
+            type: 1,
+            mode: 'raw',
+            durationMs: 20,
+            rcode: 0,
+            answers: 1,
+            addresses: const ['192.0.2.1'],
+            cacheHit: false,
+          ),
+          DnsQueryEvent(
+            id: 2,
+            time: DateTime(2026, 12, 2, 12),
+            name: 'new.example.test.',
+            type: 28,
+            mode: 'fakeip',
+            durationMs: 0.1,
+            rcode: 0,
+            answers: 1,
+            addresses: const ['2001:db8::1'],
+          ),
+        ];
+        await show(tester, service, size: size);
+        await reveal(tester, find.text('new.example.test.'));
+        expect(
+          find.byKey(const ValueKey('dns-event-table-2')),
+          size.width == 1100 ? findsOneWidget : findsNothing,
+        );
+        await capturePhasePage(
+          tester,
+          'dns-history-layout-${size.width.toInt()}',
+        );
+        expect(find.text('上游 DNS：未提供'), findsNothing);
+        await tester.tap(find.text('new.example.test.'));
+        await tester.pumpAndSettle();
+        expect(find.text('上游 DNS：未提供'), findsOneWidget);
+        expect(find.text('发起来源：未提供'), findsOneWidget);
+        expect(find.text('缓存: 未提供'), findsOneWidget);
+        await tester.tap(find.text(appLocalizations.close));
+        await tester.pumpAndSettle();
+        final type = find.byKey(const ValueKey('dns-events-type'));
+        await tester.ensureVisible(type);
+        await tester.pumpAndSettle();
+        await tester.tap(type);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('AAAA').last);
+        await tester.pumpAndSettle();
+        expect(find.text('1 / 2'), findsOneWidget);
+        final source = find.byKey(const ValueKey('dns-events-source'));
+        await tester.tap(source);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('解析器').last);
+        await tester.pumpAndSettle();
+        expect(find.text('0 / 2'), findsOneWidget);
+        await tester.tap(source);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('全部来源').last);
+        await tester.pumpAndSettle();
+        await tester.tap(type);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('全部类型').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('dns-events-order')));
+        await tester.pumpAndSettle();
+        await reveal(tester, find.text('old.example.test.'));
+        final oldRow = find.ancestor(
+          of: find.text('old.example.test.'),
+          matching: find.byKey(const ValueKey(1)),
+        );
+        expect(oldRow, findsOneWidget);
+        if (size.width == 1100) {
+          expect(
+            tester.getTopLeft(find.text('old.example.test.')).dy,
+            lessThan(tester.getTopLeft(find.text('new.example.test.')).dy),
+          );
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   for (final size in [const Size(280, 640), const Size(1100, 800)]) {
     for (final brightness in Brightness.values) {
       testWidgets(
@@ -106,13 +240,11 @@ void main() {
           final stoppedCount = service.calls.length;
           await tester.pump(const Duration(seconds: 4));
           expect(service.calls.length, stoppedCount);
+          await tester.ensureVisible(find.widgetWithText(ChoiceChip, '失败'));
+          await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(ChoiceChip, '失败'));
           await tester.pumpAndSettle();
-          await tester.drag(
-            find.byType(CustomScrollView),
-            const Offset(0, -200),
-          );
-          await tester.pumpAndSettle();
+          await reveal(tester, find.text('failed.example.test.'));
           expect(find.text('failed.example.test.'), findsOneWidget);
           expect(find.text('cached.example.test.'), findsNothing);
           expect(tester.takeException(), isNull);
