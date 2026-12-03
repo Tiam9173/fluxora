@@ -162,6 +162,20 @@ class _KeptPageViewState extends State<KeptPageView>
       _controller.value = 1;
       _leaving = null;
     }
+    if (_dragging &&
+        oldWidget.index != widget.index &&
+        widget.index == _current) {
+      // The navigation tap commits the page being previewed. Retire the
+      // cancelled drag before its return animation can restore the old page.
+      _dragging = false;
+      _dragOrigin = null;
+      if (widget.duration == Duration.zero || !widget.animateIndexChanges) {
+        _controller.value = 1;
+        _leaving = null;
+      } else {
+        _controller.animateTo(1, curve: widget.inCurve);
+      }
+    }
     if (widget.index != _current &&
         (!_dragging || oldWidget.index != widget.index)) {
       _dragging = false;
