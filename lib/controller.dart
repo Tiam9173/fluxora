@@ -35,6 +35,7 @@ import 'common/backup_transaction.dart';
 import 'common/config_diff.dart';
 import 'common/config_preflight.dart';
 import 'common/common.dart';
+import 'common/startup_cancellation.dart';
 import 'common/external_control.dart';
 import 'common/flclash_database_extractor.dart';
 import 'common/profile_recovery.dart';
@@ -362,6 +363,8 @@ class AppController {
       _cancelStart = cancellation;
       try {
         await _fastStart(cancellation);
+      } on StartupCancelled {
+        // A stop request owns cleanup and the next connection intent.
       } finally {
         _cancelStart = null;
         _isStarting = false;
@@ -392,6 +395,7 @@ class AppController {
     if (!await _setupCoreConfig(
       requireRequestedTun: true,
       preferCachedProviderNodes: true,
+      cancellation: cancellation,
     )) {
       throw StateError(appLocalizations.checkError);
     }
@@ -576,6 +580,7 @@ class AppController {
   Future<bool> _setupCoreConfig({
     bool requireRequestedTun = false,
     bool preferCachedProviderNodes = false,
+    Completer<void>? cancellation,
   }) async {
     final currentProfile = _ref.read(currentProfileProvider);
     if (currentProfile == null) {
@@ -597,9 +602,11 @@ class AppController {
       await _resolveExternalControllerFallback();
     }
     await currentProfile.checkAndUpdate();
+    checkStartupCancellation(cancellation);
     final targetTun = patchConfig.tun.enable;
 
     final realTunEnable = await _prepareTun(targetTun);
+    checkStartupCancellation(cancellation);
     if (realTunEnable == null) return false;
     if (requireRequestedTun &&
         system.isDesktop &&
@@ -620,10 +627,13 @@ class AppController {
     final params = await globalState.getSetupParams(
       pathConfig: effectivePatchConfig,
       preferCachedProviderNodes: preferCachedProviderNodes,
+      cancellation: cancellation,
     );
+    checkStartupCancellation(cancellation);
     final generateMs = setupTimer.elapsedMilliseconds;
     setupTimer.reset();
     final message = await clashCore.setupConfig(params);
+    checkStartupCancellation(cancellation);
     commonPrint.log(
       '[Config] generate=${generateMs}ms apply=${setupTimer.elapsedMilliseconds}ms',
     );
@@ -2622,11 +2632,6 @@ class AppController {
     });
 
     if (system.isAndroid) {
-      // A tile can start VPN before the UI engine attaches.
-      await globalState.syncVpnState();
-    }
-
-    if (system.isAndroid) {
       await _initHighRefreshRateDefault();
     }
 
@@ -2646,13 +2651,17 @@ class AppController {
     await _initCore();
     startCoreWatchdog();
     try {
-      await _initStatus();
+      await initializeConnectionState();
     } catch (e) {
-      commonPrint.log('_initStatus failed, falling back to basic startup: $e');
-      try {
-        await applyProfile(silence: true);
-      } catch (e2) {
-        commonPrint.log('Fallback applyProfile also failed: $e2');
+      commonPrint.log('Connection initialization failed: $e');
+      // A failed UI attachment must never reload a live or pending Android
+      // session. The native service retains ownership of that connection.
+      if (!system.isAndroid) {
+        try {
+          await applyProfile(silence: true);
+        } catch (e2) {
+          commonPrint.log('Fallback applyProfile also failed: $e2');
+        }
       }
     }
 
@@ -2697,15 +2706,59 @@ class AppController {
     }
   }
 
-  Future<void> _initStatus() async {
+  Future<void> initializeConnectionState() async {
     if (system.isAndroid) {
-      if (await globalState.isVpnServiceRunning()) {
-        await globalState.updateStartTime();
+      final generation = _connectionIntent;
+      final nativeService = vpn_service.service!;
+      var state = await nativeService.getRunState().timeout(
+        const Duration(seconds: 3),
+      );
+      if (generation != _connectionIntent) return;
+      final wasPending = state == 'PENDING';
+      if (wasPending) {
+        final cancellation = Completer<void>();
+        _cancelStart = cancellation;
+        _ref.read(connectionTargetProvider.notifier).state = true;
+        try {
+          state = await nativeService.waitForSettledRunState(
+            cancellation: cancellation.future,
+          );
+        } finally {
+          if (identical(_cancelStart, cancellation)) _cancelStart = null;
+          if (generation == _connectionIntent) {
+            _ref.read(connectionTargetProvider.notifier).state = null;
+          }
+        }
+        if (generation != _connectionIntent) return;
+      }
+      if (state == 'START') {
+        final startedAt = await globalState.readStartTime().timeout(
+          const Duration(seconds: 3),
+          onTimeout: () => null,
+        );
+        if (generation != _connectionIntent) return;
+        // The service engine already applied the profile, script and selected
+        // nodes. Attaching the UI must not reload that live configuration.
+        globalState.startTime =
+            startedAt ?? globalState.startTime ?? DateTime.now();
+        if (_ref.read(runTimeProvider) == null) {
+          _ref.read(runTimeProvider.notifier).value = 0;
+        }
+        await updateStatus(true);
+        return;
       } else {
         globalState.startTime = null;
       }
-      if (globalState.isStart && _ref.read(runTimeProvider) == null) {
-        _ref.read(runTimeProvider.notifier).value = 0;
+      // Respect a failed/cancelled headless attempt instead of starting a
+      // second attempt just because the UI opened during the first one.
+      if (wasPending) {
+        if (state == 'PENDING') {
+          commonPrint.log(
+            'Android service startup did not settle before UI deadline',
+          );
+          globalState.showNotifier(appLocalizations.networkErrorRetryLater);
+        }
+        return;
       }
     } else if (system.isDesktop) {
       await syncDesktopRuntimeState();
@@ -2715,13 +2768,6 @@ class AppController {
 
     if (needRecovery) {
       commonPrint.log('Abnormal exit detected');
-      if (system.isAndroid) {
-        try {
-          await applyProfile(silence: true);
-        } catch (e) {
-          commonPrint.log('Recovery failed: $e');
-        }
-      }
     }
     if (system.isMacOS && !globalState.isStart) {
       await macOS?.updateDns(true);

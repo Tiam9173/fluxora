@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart'
     show ExternalLibrary;
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/startup_cancellation.dart';
 import 'package:fluxora/clash/generated/clash_ffi.dart';
 import 'package:fluxora/clash/lib.dart';
 import 'package:fluxora/l10n/l10n.dart';
@@ -202,6 +204,29 @@ void main() {
           throw marker;
         }, globalState.getCoreState()),
         throwsA(same(marker)),
+      );
+    },
+  );
+
+  test(
+    'cancelled headless preparation never enters native quick start',
+    () async {
+      final cancellation = Completer<void>();
+      await expectLater(
+        serviceCore.quickStart(
+          InitParams(homeDir: await appPath.homeDirPath, version: 1),
+          () async {
+            cancellation.complete();
+            return SetupParams(
+              selectedMap: {},
+              testUrl: '',
+              overrideTestUrl: false,
+            );
+          },
+          globalState.getCoreState(),
+          cancellation: cancellation,
+        ),
+        throwsA(isA<StartupCancelled>()),
       );
     },
   );

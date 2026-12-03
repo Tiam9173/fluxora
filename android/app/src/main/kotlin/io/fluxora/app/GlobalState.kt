@@ -199,15 +199,13 @@ object GlobalState {
             if (!VpnPlugin.isServiceConnected()) {
                 android.util.Log.w(
                     "GlobalState",
-                    "PENDING timed out without a connected service; resetting to STOP",
+                    "PENDING is still preparing configuration before service bind",
                 )
-                updateRunState(RunState.STOP)
-                return@launch
             }
 
-            // A connected service can still be starting the core. Do not claim
-            // STOP while the tunnel may come up; force a deferred stop when the
-            // latest user intent is stop, otherwise keep waiting honestly.
+            // Script/provider preparation precedes service binding. Both that
+            // phase and tunnel startup must retain ownership until they finish
+            // or a real stop cancels the pending attempt.
             if (hasDeferredIntent && !requestedRunning) {
                 hasDeferredIntent = false
                 beginStop(allowPending = true)
@@ -349,7 +347,7 @@ object GlobalState {
     }
 
     private fun beginStart(): Boolean {
-        if (currentRunState != RunState.STOP) return false
+        if (currentRunState != RunState.STOP || isCurrentlyStopping()) return false
         requestedRunning = true
         hasDeferredIntent = false
         updateRunState(RunState.PENDING)
@@ -398,7 +396,7 @@ object GlobalState {
     ///  * `flutterEngine == null` —— 主界面还在时，Dart 侧可能仍要通过 IPC 收尾，
     ///    提前销毁会让收尾步骤全部失败。
     fun handleTryDestroy() {
-        if (currentRunState == RunState.START || currentRunState == RunState.PENDING) {
+        if (isStopping || currentRunState == RunState.START || currentRunState == RunState.PENDING) {
             return
         }
         if (flutterEngine == null) destroyServiceEngine()

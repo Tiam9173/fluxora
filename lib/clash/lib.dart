@@ -7,6 +7,7 @@ import 'dart:ui';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/startup_cancellation.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/plugins/service.dart';
@@ -386,8 +387,9 @@ class ClashLibHandler {
   Future<String> quickStart(
     InitParams initParams,
     Future<SetupParams> Function() prepareConfig,
-    CoreState state,
-  ) async {
+    CoreState state, {
+    Completer<void>? cancellation,
+  }) async {
     final initialized =
         jsonDecode(
               await invokeAction(
@@ -406,7 +408,9 @@ class ClashLibHandler {
       throw StateError('Could not initialize the core configuration directory');
     }
     // Provider expansion needs the same home directory as the foreground core.
+    checkStartupCancellation(cancellation);
     final setupParams = await prepareConfig();
+    checkStartupCancellation(cancellation);
     final completer = Completer<String>();
     final receiver = ReceivePort();
     receiver.listen((message) {
@@ -430,7 +434,11 @@ class ClashLibHandler {
     malloc.free(initParamsChar);
     malloc.free(paramsChar);
     malloc.free(stateParamsChar);
-    return completer.future;
+    try {
+      return await completer.future.timeout(const Duration(seconds: 60));
+    } finally {
+      receiver.close();
+    }
   }
 }
 

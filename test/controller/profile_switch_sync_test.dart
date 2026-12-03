@@ -45,9 +45,11 @@ class _Paths extends Fake
 
 class _Core extends Fake implements ClashHandlerInterface {
   int providerReads = 0;
+  int configReads = 0;
   final providerRequests = <Map>[];
   bool providerCacheAvailable = true;
   Completer<void>? pendingProviderRead;
+  Completer<void>? pendingConfigRead;
   int listenerStarts = 0;
   int externalProviderReads = 0;
   Completer<String>? pendingExternalProviders;
@@ -142,6 +144,8 @@ class _Core extends Fake implements ClashHandlerInterface {
   Future<bool> flushDnsCache() => flush.future;
   @override
   Future<Result> getConfig(String path, {String? ageSecretKey}) async {
+    configReads++;
+    await pendingConfigRead?.future;
     final config =
         jsonDecode(jsonEncode(loadYaml(await File(path).readAsString())))
             as Map<String, dynamic>;
@@ -373,6 +377,194 @@ rules: ['MATCH,Select']
     });
     expect(ref.read(groupsProvider).last.all.single.name, 'A-node');
   }
+
+  testWidgets('opening Android UI adopts the running scripted tile session', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    System.platformOverride = 'android';
+    const channel = MethodChannel('service');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call.method);
+      return switch (call.method) {
+        'runState' => 'START',
+        'status' => true,
+        _ => throw StateError('Unexpected service mutation ${call.method}'),
+      };
+    });
+    addTearDown(() {
+      globalState.testStartTimeOverride = null;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      );
+    });
+    globalState.testStartTimeOverride = DateTime.now().subtract(
+      const Duration(minutes: 5),
+    );
+    globalState.config = globalState.config.copyWith(
+      profiles: [profiles.first.copyWith(useScriptOverride: true)],
+      scriptProps: const ScriptProps(
+        currentId: 'tile-script',
+        scripts: [
+          Script(
+            id: 'tile-script',
+            label: 'Tile',
+            content: 'function main(c) { return c; }',
+          ),
+        ],
+      ),
+    );
+    await tester.runAsync(controller.initializeConnectionState);
+    expect(core.setups, isEmpty);
+    expect(controller.lastApply, isNull);
+    expect(core.listenerStarts, 0);
+    expect(globalState.startTime, globalState.testStartTimeOverride);
+    expect(ref.read(runTimeProvider), isNotNull);
+    expect(calls, isNot(contains('stopVpn')));
+    globalState.stopUpdateTasks();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets(
+    'cancel during config read releases startup and ignores late config',
+    (tester) async {
+      await pumpStartup(tester);
+      await tester.runAsync(() async {
+        core.pendingConfigRead = Completer<void>();
+        final configFile = File(await appPath.configFilePath);
+        await configFile.writeAsString('previous configuration');
+        final start = controller.updateStatus(true);
+        for (var i = 0; i < 100 && core.configReads == 0; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(core.configReads, 1);
+        final stop = controller.updateStatus(false);
+        try {
+          await stop.timeout(const Duration(seconds: 1));
+          await start.timeout(const Duration(seconds: 1));
+          expect(ref.read(connectionTargetProvider), isNull);
+          expect(core.listenerStarts, 0);
+        } finally {
+          core.pendingConfigRead!.complete();
+          await start.timeout(const Duration(seconds: 3));
+          await stop.timeout(const Duration(seconds: 3));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(core.setups, isEmpty);
+        expect(await configFile.readAsString(), 'previous configuration');
+        expect(globalState.isStart, isFalse);
+      });
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final settledState in ['START', 'STOP']) {
+    testWidgets(
+      'UI waits for pending tile startup to settle as $settledState',
+      (tester) async {
+        await pumpStartup(tester);
+        System.platformOverride = 'android';
+        var nativeState = 'PENDING';
+        const channel = MethodChannel('service');
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          (call) async => switch (call.method) {
+            'runState' => nativeState,
+            'status' => nativeState == 'START',
+            _ => throw StateError('Unexpected mutation ${call.method}'),
+          },
+        );
+        addTearDown(() {
+          globalState.testStartTimeOverride = null;
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            channel,
+            null,
+          );
+        });
+        globalState.testStartTimeOverride = DateTime.now().subtract(
+          const Duration(minutes: 1),
+        );
+        var finished = false;
+        final initialization = controller.initializeConnectionState().then(
+          (_) => finished = true,
+        );
+        await tester.pump();
+        expect(finished, isFalse);
+        expect(controller.lastApply, isNull);
+        expect(core.setups, isEmpty);
+        nativeState = settledState;
+        await tester.pump(const Duration(milliseconds: 300));
+        await initialization;
+        expect(core.setups, isEmpty);
+        expect(core.listenerStarts, 0);
+        expect(ref.read(runTimeProvider) != null, settledState == 'START');
+        globalState.stopUpdateTasks();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      },
+    );
+  }
+
+  testWidgets('cancelled provider script releases the script lock for retry', (
+    tester,
+  ) async {
+    globalState.config = globalState.config.copyWith(
+      scriptProps: const ScriptProps(
+        currentId: 'cancel-script',
+        scripts: [
+          Script(
+            id: 'cancel-script',
+            label: 'Cancel script',
+            content:
+                "function main(c) { if (!c.proxies || !c.proxies.length) throw new Error('no proxies'); c['proxy-groups'] = [{name:'Select',type:'select',proxies:c.proxies.map(p=>p.name)}]; return c; }",
+          ),
+        ],
+      ),
+    );
+    await tester.runAsync(() async {
+      await (await profiles.first.getFile()).writeAsString(
+        "proxy-providers:\n  remote: {type: http, url: 'https://fixture.invalid/startup', path: ./startup.yaml}\nproxy-groups:\n  - {name: Select, type: select, use: [remote]}\nrules: ['MATCH,Select']\n",
+      );
+    });
+    await pumpStartup(tester);
+    controller.connectionProbeForTest = () async => true;
+    await tester.runAsync(() async {
+      final pending = core.pendingProviderRead = Completer<void>();
+      core.providerCacheAvailable = false;
+      final startup = controller.updateStatus(true);
+      try {
+        for (var i = 0; i < 300 && core.providerRequests.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(core.providerRequests, hasLength(1));
+        await controller
+            .updateStatus(false)
+            .timeout(const Duration(seconds: 1));
+        await startup;
+        expect(core.setups, isEmpty);
+        core.pendingProviderRead = null;
+        await controller.updateStatus(true).timeout(const Duration(seconds: 3));
+        final applied = await File(await appPath.configFilePath).readAsString();
+        expect(core.listenerStarts, 1);
+        pending.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(
+          await File(await appPath.configFilePath).readAsString(),
+          applied,
+        );
+        expect(core.setups, hasLength(1));
+        await controller.updateStatus(false);
+      } finally {
+        if (!pending.isCompleted) pending.complete();
+      }
+    });
+    await tester.pumpWidget(const SizedBox());
+  }, skip: scriptDll.isEmpty);
 
   for (final cached in [true, false]) {
     testWidgets(

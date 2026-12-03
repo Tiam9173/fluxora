@@ -9,6 +9,29 @@ import 'package:fluxora/plugins/vpn.dart';
 import 'package:fluxora/state.dart';
 
 void main() {
+  testWidgets(
+    'pending service inspection has a deadline without restarting VPN',
+    (tester) async {
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('service'),
+        (call) async {
+          calls.add(call.method);
+          return 'PENDING';
+        },
+      );
+      String? result;
+      unawaited(
+        Service()
+            .waitForSettledRunState(timeout: const Duration(seconds: 2))
+            .then((value) => result = value),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      expect(result, 'PENDING');
+      expect(calls, everyElement('runState'));
+    },
+  );
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('service');
