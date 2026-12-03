@@ -99,6 +99,8 @@ class Request {
     required String secret,
     required String name,
     required String type,
+    String source = 'core',
+    String? server,
     required CancelToken cancelToken,
     required Duration timeout,
   }) async {
@@ -106,7 +108,7 @@ class Request {
       controller: controller,
       secret: secret,
       path: '/dns/query',
-      query: {'name': name, 'type': type},
+      query: {'name': name, 'type': type, 'source': source, 'server': ?server},
       cancelToken: cancelToken,
       timeout: timeout,
     );

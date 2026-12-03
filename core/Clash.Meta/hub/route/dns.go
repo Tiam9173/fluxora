@@ -3,8 +3,10 @@ package route
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/metacubex/mihomo/component/resolver"
 	coreDNS "github.com/metacubex/mihomo/dns"
@@ -26,12 +28,7 @@ func dnsRouter() http.Handler {
 }
 
 func queryDNS(w http.ResponseWriter, r *http.Request) {
-	if resolver.DefaultResolver == nil {
-		render.Status(r, http.StatusInternalServerError)
-		render.JSON(w, r, newError("DNS section is disabled"))
-		return
-	}
-
+	w.Header().Set("Cache-Control", "no-store")
 	name := r.URL.Query().Get("name")
 	qTypeStr, _ := lo.Coalesce(strings.ToUpper(r.URL.Query().Get("type")), "A")
 	if _, valid := dns.IsDomainName(name); name == "" || !valid {
@@ -52,21 +49,60 @@ func queryDNS(w http.ResponseWriter, r *http.Request) {
 
 	msg := dns.Msg{}
 	msg.SetQuestion(dns.Fqdn(name), qType)
-	resp, err := resolver.DefaultResolver.ExchangeContext(ctx, &msg)
+	source, _ := lo.Coalesce(r.URL.Query().Get("source"), "core")
+	var resp *dns.Msg
+	var err error
+	started := time.Now()
+	switch source {
+	case "core":
+		if resolver.DefaultResolver == nil {
+			render.Status(r, http.StatusInternalServerError)
+			render.JSON(w, r, newError("DNS section is disabled"))
+			return
+		}
+		resp, err = resolver.DefaultResolver.ExchangeContext(ctx, &msg)
+	case "system":
+		resp, err = coreDNS.ExchangeDiagnostic(ctx, &msg, coreDNS.NameServer{Net: "system"})
+	case "custom":
+		server, parseErr := coreDNS.ParseDiagnosticServer(r.URL.Query().Get("server"))
+		if parseErr != nil {
+			render.Status(r, http.StatusBadRequest)
+			render.JSON(w, r, newError("invalid query server"))
+			return
+		}
+		resp, err = coreDNS.ExchangeDiagnostic(ctx, &msg, server)
+	default:
+		render.Status(r, http.StatusBadRequest)
+		render.JSON(w, r, newError("invalid query source"))
+		return
+	}
 	if err != nil {
 		render.Status(r, http.StatusInternalServerError)
-		render.JSON(w, r, newError(err.Error()))
+		message := "DNS query failed"
+		if errors.Is(err, context.DeadlineExceeded) {
+			message = "DNS query timeout"
+		} else if errors.Is(err, context.Canceled) {
+			message = "DNS query cancelled"
+		}
+		render.JSON(w, r, newError(message))
+		return
+	}
+	if resp == nil {
+		render.Status(r, http.StatusBadGateway)
+		render.JSON(w, r, newError("empty DNS response"))
 		return
 	}
 
 	responseData := render.M{
-		"Status":   resp.Rcode,
-		"Question": resp.Question,
-		"TC":       resp.Truncated,
-		"RD":       resp.RecursionDesired,
-		"RA":       resp.RecursionAvailable,
-		"AD":       resp.AuthenticatedData,
-		"CD":       resp.CheckingDisabled,
+		"Source":     source,
+		"DurationMs": float64(time.Since(started)) / float64(time.Millisecond),
+		"Status":     resp.Rcode,
+		"Question":   resp.Question,
+		"TC":         resp.Truncated,
+		"RD":         resp.RecursionDesired,
+		"RA":         resp.RecursionAvailable,
+		"AD":         resp.AuthenticatedData,
+		"CD":         resp.CheckingDisabled,
 	}
 
 	rr2Json := func(rr dns.RR, _ int) render.M {

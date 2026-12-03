@@ -20,6 +20,81 @@ void main() {
     data: data,
     statusCode: status,
   );
+  test(
+    'custom and system source metadata survive the controller boundary',
+    () async {
+      final calls = <String>[];
+      final service = DnsQueryService(
+        controllerLoader: () async => access,
+        queryRequest:
+            ({
+              required controller,
+              required secret,
+              required name,
+              required type,
+              required source,
+              String? server,
+              required cancelToken,
+              required timeout,
+            }) async {
+              calls.add(source);
+              expect(server, source == 'custom' ? 'udp://1.1.1.1' : null);
+              return response({
+                'Status': 0,
+                'Source': source,
+                'DurationMs': 12.5,
+              });
+            },
+      );
+      final result = await service.query(
+        'example.test',
+        type: DnsRecordType.https,
+        source: DnsQuerySource.custom,
+        server: '1.1.1.1',
+      );
+      expect(result.source, DnsQuerySource.custom);
+      expect(result.durationMs, 12.5);
+      expect(result.copyText, contains('12.5 ms'));
+      await service.query('example.test', source: DnsQuerySource.system);
+      await expectLater(
+        service.query(
+          'example.test',
+          source: DnsQuerySource.custom,
+          server: 'https://user:secret@example.test/dns-query',
+        ),
+        failsWith(DnsQueryFailure.invalidServer),
+      );
+      expect(calls, ['custom', 'system']);
+    },
+  );
+
+  test(
+    'older core cannot silently substitute configured DNS for custom',
+    () async {
+      final service = DnsQueryService(
+        controllerLoader: () async => access,
+        queryRequest:
+            ({
+              required controller,
+              required secret,
+              required name,
+              required type,
+              required source,
+              String? server,
+              required cancelToken,
+              required timeout,
+            }) async => response({'Status': 0}),
+      );
+      await expectLater(
+        service.query(
+          'example.test',
+          source: DnsQuerySource.custom,
+          server: '1.1.1.1',
+        ),
+        failsWith(DnsQueryFailure.unsupported),
+      );
+    },
+  );
 
   test(
     'controller requests use the actual port and Bearer secret without redirects',
@@ -37,6 +112,7 @@ void main() {
             expect(options.queryParameters, {
               'name': 'xn--bcher-kva.example.',
               'type': 'AAAA',
+              'source': 'core',
             });
             expect(options.headers['Authorization'], 'Bearer fake-secret');
             expect(options.followRedirects, false);
@@ -82,6 +158,8 @@ void main() {
               required secret,
               required name,
               required type,
+              required source,
+              String? server,
               required cancelToken,
               required timeout,
             }) async {
@@ -93,7 +171,17 @@ void main() {
       for (final type in DnsRecordType.values) {
         await service.query('example.test', type: type);
       }
-      expect(types, ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS']);
+      expect(types, [
+        'A',
+        'AAAA',
+        'CNAME',
+        'MX',
+        'TXT',
+        'NS',
+        'HTTPS',
+        'SRV',
+        'SOA',
+      ]);
     },
   );
 
@@ -107,6 +195,8 @@ void main() {
             required secret,
             required name,
             required type,
+            required source,
+            String? server,
             required cancelToken,
             required timeout,
           }) async {
@@ -176,6 +266,8 @@ void main() {
             required secret,
             required name,
             required type,
+            required source,
+            String? server,
             required cancelToken,
             required timeout,
           }) {
@@ -203,6 +295,8 @@ void main() {
             required secret,
             required name,
             required type,
+            required source,
+            String? server,
             required cancelToken,
             required timeout,
           }) async {

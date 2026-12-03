@@ -48,6 +48,8 @@ typedef DnsQueryRequest =
       required String secret,
       required String name,
       required String type,
+      required String source,
+      String? server,
       required CancelToken cancelToken,
       required Duration timeout,
     });
@@ -69,7 +71,7 @@ class DnsQueryService {
   final DnsHistoryRequest _historyRequest;
   final Duration timeout;
 
-  // A late start/renew response must finish before a pause or a new page's
+  // A late start response must finish before a pause or a new page's
   // start reaches the controller. Cancelling the UI wait does not reorder
   // already submitted recording commands.
   static Future<void> _historyPending = Future<void>.value();
@@ -113,6 +115,8 @@ class DnsQueryService {
   Future<DnsQueryResult> query(
     String input, {
     DnsRecordType type = DnsRecordType.a,
+    DnsQuerySource source = DnsQuerySource.core,
+    String? server,
     CancelToken? cancelToken,
   }) async {
     final String name;
@@ -121,16 +125,31 @@ class DnsQueryService {
     } on FormatException {
       throw const DnsQueryException(DnsQueryFailure.invalidName);
     }
+    String? queryServer;
+    if (source == DnsQuerySource.custom) {
+      try {
+        queryServer = normalizeDnsQueryServer(server ?? '');
+      } on FormatException {
+        throw const DnsQueryException(DnsQueryFailure.invalidServer);
+      }
+    }
     return _withController(cancelToken, (access, token) async {
       final response = await _queryRequest(
         controller: access.uri,
         secret: access.secret,
         name: name,
         type: type.label,
+        source: source.name,
+        server: queryServer,
         cancelToken: token,
         timeout: timeout,
       );
-      return parseResponse(response, name: name, type: type);
+      if (response.statusCode == HttpStatus.ok &&
+          source != DnsQuerySource.core &&
+          (response.data is! Map || response.data['Source'] == null)) {
+        throw const DnsQueryException(DnsQueryFailure.unsupported);
+      }
+      return parseResponse(response, name: name, type: type, source: source);
     });
   }
 
@@ -243,11 +262,17 @@ class DnsQueryService {
     Response<dynamic> response, {
     required String name,
     required DnsRecordType type,
+    DnsQuerySource source = DnsQuerySource.core,
   }) {
     final status = response.statusCode;
     if (status == HttpStatus.ok) {
       try {
-        return DnsQueryResult.fromJson(response.data, name: name, type: type);
+        return DnsQueryResult.fromJson(
+          response.data,
+          name: name,
+          type: type,
+          source: source,
+        );
       } on FormatException {
         throw const DnsQueryException(DnsQueryFailure.invalidResponse);
       }
@@ -263,10 +288,13 @@ class DnsQueryService {
       HttpStatus.notImplemented => DnsQueryFailure.unsupported,
       HttpStatus.badRequest when message.contains('query type') =>
         DnsQueryFailure.unsupportedType,
+      HttpStatus.badRequest when message.contains('query server') =>
+        DnsQueryFailure.invalidServer,
       HttpStatus.requestTimeout ||
       HttpStatus.gatewayTimeout => DnsQueryFailure.timeout,
       _ when message.contains('dns section is disabled') =>
         DnsQueryFailure.dnsDisabled,
+      _ when message.contains('query cancelled') => DnsQueryFailure.cancelled,
       _
           when message.contains('deadline exceeded') ||
               message.contains('timeout') =>

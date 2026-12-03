@@ -26,8 +26,10 @@ class DnsQueriesView extends StatefulWidget {
 class _DnsQueriesViewState extends State<DnsQueriesView> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  final _serverController = TextEditingController(text: '1.1.1.1');
   late DnsQueryService _service;
   DnsRecordType _type = DnsRecordType.a;
+  DnsQuerySource _source = DnsQuerySource.core;
   DnsQueryResult? _result;
   DnsQueryException? _failure;
   CancelToken? _token;
@@ -69,6 +71,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
   void dispose() {
     _invalidate();
     _nameController.dispose();
+    _serverController.dispose();
     super.dispose();
   }
 
@@ -85,7 +88,15 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
       _failure = null;
     });
     try {
-      final result = await _service.query(name, type: type, cancelToken: token);
+      final result = await _service.query(
+        name,
+        type: type,
+        source: _source,
+        server: _source == DnsQuerySource.custom
+            ? _serverController.text
+            : null,
+        cancelToken: token,
+      );
       if (!mounted || generation != _generation) return;
       setState(() => _result = result);
     } on DnsQueryException catch (error) {
@@ -123,6 +134,10 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
   }
 
   String _failureText(DnsQueryFailure failure) => switch (failure) {
+    DnsQueryFailure.invalidServer => tr(
+      '请输入 DNS 地址，支持 UDP、TCP、DoH、DoT 和 DoQ；请勿包含账号、查询参数或配置片段。',
+      'Enter a UDP, TCP, DoH, DoT or DoQ resolver, without credentials, query parameters or configuration fragments.',
+    ),
     DnsQueryFailure.invalidName => tr(
       '请输入有效域名，可使用中文域名或 Punycode。',
       'Enter a valid domain name, including IDN or Punycode.',
@@ -174,6 +189,27 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
     ),
   };
 
+  String _sourceLabel(DnsQuerySource source) => switch (source) {
+    DnsQuerySource.core => tr('内核', 'Core'),
+    DnsQuerySource.system => tr('系统', 'System'),
+    DnsQuerySource.custom => tr('自定义', 'Custom'),
+  };
+
+  String get _sourceHint => switch (_source) {
+    DnsQuerySource.core => tr(
+      '使用当前内核 DNS 缓存与策略；Fake-IP 回答请查看查询记录。',
+      'Uses the core DNS cache and policies. See History for Fake-IP replies.',
+    ),
+    DnsQuerySource.system => tr(
+      '使用内核检测到的系统 DNS。系统路由或 VPN 仍可能影响请求。',
+      'Uses system DNS detected by the core. System routing or VPN may still affect requests.',
+    ),
+    DnsQuerySource.custom => tr(
+      '仅本次查询使用指定服务器，不更改配置。需要内核服务运行。',
+      'Uses this resolver for one lookup without changing the profile. Requires the core service.',
+    ),
+  };
+
   String _statusText(DnsQueryResult result) => switch (result.rcode) {
     0 when result.answers.isEmpty => tr(
       'NOERROR · 查询成功，未返回此类型的答案。',
@@ -199,6 +235,44 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: FluxoraSpacing.md,
         children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final source in DnsQuerySource.values)
+                ChoiceChip(
+                  key: ValueKey('dns-source-${source.name}'),
+                  label: Text(_sourceLabel(source)),
+                  selected: _source == source,
+                  onSelected: (_) => setState(() {
+                    _invalidate();
+                    _source = source;
+                  }),
+                ),
+            ],
+          ),
+          if (_source == DnsQuerySource.custom)
+            TextFormField(
+              key: const ValueKey('dns-server'),
+              controller: _serverController,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: tr('DNS 服务器', 'DNS server'),
+                hintText: '1.1.1.1 / https://dns.example/dns-query',
+                border: const OutlineInputBorder(),
+                errorMaxLines: 5,
+              ),
+              validator: (value) {
+                try {
+                  normalizeDnsQueryServer(value ?? '');
+                  return null;
+                } on FormatException {
+                  return _failureText(DnsQueryFailure.invalidServer);
+                }
+              },
+              onChanged: (_) => setState(_invalidate),
+            ),
           TextFormField(
             key: const ValueKey('dns-name'),
             controller: _nameController,
@@ -389,10 +463,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                 children: [
                                   _form(),
                                   Text(
-                                    tr(
-                                      '主动查询使用当前内核解析器的缓存与策略；Fake-IP 映射可在查询记录中查看。',
-                                      'Active lookup uses the current resolver’s cache and policies. See DNS history for Fake-IP replies.',
-                                    ),
+                                    _sourceHint,
                                     style: context.textTheme.bodySmall
                                         ?.copyWith(
                                           color: context
@@ -492,6 +563,19 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                               key: const ValueKey(
                                                 'dns-result-status',
                                               ),
+                                            ),
+                                            Wrap(
+                                              spacing: 12,
+                                              runSpacing: 4,
+                                              children: [
+                                                Text(
+                                                  _sourceLabel(result.source),
+                                                ),
+                                                if (result.durationMs != null)
+                                                  Text(
+                                                    '${result.durationMs!.toStringAsFixed(1)} ms',
+                                                  ),
+                                              ],
                                             ),
                                             if (result.truncated)
                                               Text(

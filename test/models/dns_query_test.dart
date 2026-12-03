@@ -3,6 +3,61 @@ import 'package:fluxora/models/dns_query.dart';
 
 void main() {
   test(
+    'diagnostic server accepts protocols and rejects configuration or credentials',
+    () {
+      for (final input in [
+        '1.1.1.1',
+        '[::1]:5353',
+        '2001:db8::1',
+        'tcp://dns.example:53',
+        'tls://dns.example',
+        'https://dns.example/dns-query',
+        'quic://dns.example',
+      ]) {
+        expect(
+          () => normalizeDnsQueryServer(input),
+          returnsNormally,
+          reason: input,
+        );
+      }
+      for (final input in [
+        '',
+        'https://user:secret@dns.example',
+        'https://dns.example?token=secret',
+        'https://dns.example#DIRECT',
+        'http://dns.example',
+        'file:///tmp/dns',
+        'udp://1.1.1.1:0',
+        'udp://1.1.1.1:65536',
+        'udp://1.1.1.1/path',
+        'bad\nserver',
+      ]) {
+        expect(
+          () => normalizeDnsQueryServer(input),
+          throwsFormatException,
+          reason: input,
+        );
+      }
+    },
+  );
+
+  test('response source and duration must be authentic and finite', () {
+    for (final metadata in [
+      {'Source': 'system', 'DurationMs': 2},
+      {'Source': 'core', 'DurationMs': -1},
+      {'Source': 'core', 'DurationMs': double.infinity},
+    ]) {
+      expect(
+        () => DnsQueryResult.fromJson(
+          {'Status': 0, ...metadata},
+          name: 'example.test',
+          type: DnsRecordType.a,
+        ),
+        throwsFormatException,
+      );
+    }
+  });
+  test(
     'normalizes case, IDNs and root dots without losing DNS owner labels',
     () {
       expect(normalizeDnsQueryName(' Example.COM. '), 'example.com.');
