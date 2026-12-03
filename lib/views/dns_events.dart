@@ -26,7 +26,11 @@ class _DnsEventsViewState extends State<DnsEventsView>
   var _routeCurrent = false;
   var _foreground = true;
   var _busy = false;
+  var _following = true;
+  var _newestFirst = true;
   var _filter = 0;
+  var _typeFilter = -1;
+  var _sourceFilter = 'all';
   var _search = '';
   List<DnsQueryEvent> _events = const [];
   DnsQueryFailure? _failure;
@@ -70,7 +74,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
 
   void _refreshWhenVisible() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _visible) _refresh();
+      if (mounted && _visible && _following) _refresh();
     });
   }
 
@@ -87,7 +91,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (_foreground) {
-      if (_visible) _refresh();
+      if (_visible && _following) _refresh();
     } else {
       setState(_suspendRefresh);
     }
@@ -138,7 +142,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
           _busy = false;
           _token = null;
         });
-        if (_visible && _enabled == true) {
+        if (_visible && _following && _enabled == true) {
           _timer = Timer(const Duration(seconds: 2), _refresh);
         }
       }
@@ -175,6 +179,81 @@ class _DnsEventsViewState extends State<DnsEventsView>
     'raw' => tr('解析器', 'Resolver'),
     _ => tr('未知来源', 'Unknown source'),
   };
+
+  String _modeLabel(String mode) => switch (mode) {
+    'raw' => tr('解析器', 'Resolver'),
+    'fakeip' => 'Fake-IP',
+    'host' => 'Hosts',
+    _ => tr('未知来源', 'Unknown source'),
+  };
+
+  String _statusLabel(DnsQueryEvent event) => switch (event.failure) {
+    'timeout' => tr('超时', 'Timed out'),
+    'cancelled' => tr('已取消', 'Cancelled'),
+    'resolver_error' => tr('解析失败', 'Failed'),
+    _ => switch (event.rcode) {
+      0 => event.answers == 0 ? tr('无记录', 'No records') : tr('已解析', 'Resolved'),
+      3 => tr('域名不存在', 'Name not found'),
+      5 => tr('拒绝查询', 'Refused'),
+      _ => event.status,
+    },
+  };
+
+  void _toggleFollowing() {
+    setState(() {
+      _following = !_following;
+      if (!_following) _suspendRefresh();
+    });
+    if (_following) _refresh();
+  }
+
+  String _timeLabel(DnsQueryEvent event) {
+    final time = event.time.toLocal();
+    return '${time.hour.toString().padLeft(2, '0')}:'
+        '${time.minute.toString().padLeft(2, '0')}:'
+        '${time.second.toString().padLeft(2, '0')}';
+  }
+
+  Widget _columns(List<Widget> cells) => Row(
+    children: [
+      for (var index = 0; index < cells.length; index++)
+        Expanded(
+          flex: index == 0
+              ? 4
+              : index == 1
+              ? 1
+              : 2,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: cells[index],
+          ),
+        ),
+    ],
+  );
+
+  Widget _tableRow(DnsQueryEvent event) => FluxoraCard(
+    key: ValueKey('dns-event-table-${event.id}'),
+    onTap: () => _details(event),
+    padding: const EdgeInsets.all(12),
+    child: _columns([
+      Tooltip(
+        message: event.name,
+        child: Text(event.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      Text(dnsRecordTypeLabel(event.type)),
+      Text(_source(event), maxLines: 1, overflow: TextOverflow.ellipsis),
+      Text(
+        _statusLabel(event),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: event.failed ? context.colorScheme.error : null,
+        ),
+      ),
+      Text('${event.durationMs.toStringAsFixed(1)} ms'),
+      Text(_timeLabel(event)),
+    ]),
+  );
 
   Future<void> _details(DnsQueryEvent event) => showDialog<void>(
     context: context,
@@ -221,6 +300,15 @@ class _DnsEventsViewState extends State<DnsEventsView>
             ),
             Text(event.time.toLocal().toString()),
             Text(tr('答案 ${event.answers}', '${event.answers} answers')),
+            Text(tr('上游 DNS：未提供', 'Upstream DNS: not provided')),
+            Text(tr('发起来源：未提供', 'Initiator: not provided')),
+            Text(
+              '${tr('缓存', 'Cache')}: ${switch (event.cacheHit) {
+                true => tr('命中', 'Hit'),
+                false => tr('未命中', 'Miss'),
+                null => tr('未提供', 'Not provided'),
+              }}',
+            ),
             if (event.addresses.isNotEmpty)
               SelectableText(event.addresses.join('\n')),
             if (event.failure != null)
@@ -236,11 +324,6 @@ class _DnsEventsViewState extends State<DnsEventsView>
   );
 
   Widget _event(DnsQueryEvent event) {
-    final time = event.time.toLocal();
-    final timestamp =
-        '${time.hour.toString().padLeft(2, '0')}:'
-        '${time.minute.toString().padLeft(2, '0')}:'
-        '${time.second.toString().padLeft(2, '0')}';
     final color = event.failed
         ? context.colorScheme.error
         : context.colorScheme.primary;
@@ -287,14 +370,14 @@ class _DnsEventsViewState extends State<DnsEventsView>
             children: [
               Text(_source(event), style: context.textTheme.labelMedium),
               Text(
-                event.status,
+                _statusLabel(event),
                 style: context.textTheme.labelMedium?.copyWith(color: color),
               ),
               Text(
                 '${event.durationMs.toStringAsFixed(1)} ms',
                 style: context.textTheme.labelMedium,
               ),
-              Text(timestamp, style: context.textTheme.labelMedium),
+              Text(_timeLabel(event), style: context.textTheme.labelMedium),
             ],
           ),
           if (event.addresses.isNotEmpty)
@@ -316,135 +399,255 @@ class _DnsEventsViewState extends State<DnsEventsView>
 
   @override
   Widget build(BuildContext context) {
-    final visible = _events
-        .where(
-          (event) =>
-              (_filter != 1 || event.cacheHit == true) &&
-              (_filter != 2 || event.failed) &&
-              (_search.isEmpty || event.name.toLowerCase().contains(_search)),
-        )
-        .toList();
-    return CustomScrollView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.all(16),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                Text(
-                  tr(
-                    '开启后持续记录至手动暂停或内核结束。仅保留内核 DNS 最近 10 分钟、最多 300 条；主动查询与应用自带加密 DNS 不计入。',
-                    'Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.',
-                  ),
-                  style: context.textTheme.bodySmall,
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+    final visible =
+        _events
+            .where(
+              (event) =>
+                  (_filter != 1 || event.cacheHit == true) &&
+                  (_filter != 2 || event.failed) &&
+                  (_filter != 3 || !event.failed) &&
+                  (_typeFilter == -1 || event.type == _typeFilter) &&
+                  (_sourceFilter == 'all' || event.mode == _sourceFilter) &&
+                  (_search.isEmpty ||
+                      event.name.toLowerCase().contains(_search)),
+            )
+            .toList()
+          ..sort((a, b) {
+            final time = a.time.compareTo(b.time);
+            final order = time == 0 ? a.id.compareTo(b.id) : time;
+            return _newestFirst ? -order : order;
+          });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final table =
+            constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) >=
+            720;
+        return CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(16),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
                   children: [
-                    FilledButton.tonalIcon(
-                      key: const ValueKey('dns-events-record'),
-                      onPressed: _busy
-                          ? null
-                          : () => _refresh(
-                              enabled: _enabled == null ? null : !_enabled!,
-                            ),
-                      icon: Icon(
-                        _enabled == null
-                            ? Icons.refresh_rounded
-                            : _enabled!
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                      ),
-                      label: Text(
-                        _enabled == null
-                            ? tr('重试', 'Retry')
-                            : _enabled!
-                            ? tr('暂停记录', 'Pause')
-                            : tr('开始记录', 'Start recording'),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: appLocalizations.refresh,
-                      onPressed: _busy ? null : _refresh,
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                    IconButton(
-                      tooltip: appLocalizations.clear,
-                      onPressed: _busy ? null : () => _refresh(clear: true),
-                      icon: const Icon(Icons.delete_sweep_outlined),
-                    ),
                     Text(
-                      '${visible.length} / ${_events.length}',
-                      style: context.textTheme.labelMedium,
+                      tr(
+                        '开启后持续记录至手动暂停或内核结束。仅保留内核 DNS 最近 10 分钟、最多 300 条；主动查询与应用自带加密 DNS 不计入。',
+                        'Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.',
+                      ),
+                      style: context.textTheme.bodySmall,
                     ),
-                  ],
-                ),
-                TextField(
-                  key: const ValueKey('dns-events-search'),
-                  onChanged: (value) =>
-                      setState(() => _search = value.trim().toLowerCase()),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: tr('筛选域名', 'Filter domains'),
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final entry in [
-                      (0, tr('全部', 'All')),
-                      (1, tr('缓存', 'Cached')),
-                      (2, tr('失败', 'Failed')),
-                    ])
-                      ChoiceChip(
-                        label: Text(entry.$2),
-                        selected: _filter == entry.$1,
-                        onSelected: (_) => setState(() => _filter = entry.$1),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        FilledButton.tonalIcon(
+                          key: const ValueKey('dns-events-record'),
+                          onPressed: _busy
+                              ? null
+                              : () => _refresh(
+                                  enabled: _enabled == null ? null : !_enabled!,
+                                ),
+                          icon: Icon(
+                            _enabled == null
+                                ? Icons.refresh_rounded
+                                : _enabled!
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                          ),
+                          label: Text(
+                            _enabled == null
+                                ? tr('重试', 'Retry')
+                                : _enabled!
+                                ? tr('暂停记录', 'Pause')
+                                : tr('开始记录', 'Start recording'),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: appLocalizations.refresh,
+                          onPressed: _busy ? null : _refresh,
+                          icon: const Icon(Icons.refresh_rounded),
+                        ),
+                        IconButton(
+                          tooltip: appLocalizations.clear,
+                          onPressed: _busy ? null : () => _refresh(clear: true),
+                          icon: const Icon(Icons.delete_sweep_outlined),
+                        ),
+                        TextButton.icon(
+                          key: const ValueKey('dns-events-follow'),
+                          onPressed: _busy ? null : _toggleFollowing,
+                          icon: Icon(
+                            _following
+                                ? Icons.pause_circle_outline
+                                : Icons.play_circle_outline,
+                          ),
+                          label: Text(
+                            _following
+                                ? tr('暂停刷新', 'Freeze view')
+                                : tr('恢复刷新', 'Resume updates'),
+                          ),
+                        ),
+                        Text(
+                          '${visible.length} / ${_events.length}',
+                          style: context.textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                    TextField(
+                      key: const ValueKey('dns-events-search'),
+                      onChanged: (value) =>
+                          setState(() => _search = value.trim().toLowerCase()),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        hintText: tr('筛选域名', 'Filter domains'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final entry in [
+                          (0, tr('全部', 'All')),
+                          (1, tr('缓存', 'Cached')),
+                          (2, tr('失败', 'Failed')),
+                          (3, tr('成功', 'Successful')),
+                        ])
+                          ChoiceChip(
+                            label: Text(entry.$2),
+                            selected: _filter == entry.$1,
+                            onSelected: (_) =>
+                                setState(() => _filter = entry.$1),
+                          ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        DropdownButton<int>(
+                          key: const ValueKey('dns-events-type'),
+                          value: _typeFilter,
+                          items: [
+                            DropdownMenuItem(
+                              value: -1,
+                              child: Text(tr('全部类型', 'All types')),
+                            ),
+                            for (final type in {
+                              ...DnsRecordType.values.map((v) => v.code),
+                              ..._events.map((v) => v.type),
+                              if (_typeFilter != -1) _typeFilter,
+                            }.toList()..sort())
+                              DropdownMenuItem(
+                                value: type,
+                                child: Text(dnsRecordTypeLabel(type)),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _typeFilter = value);
+                            }
+                          },
+                        ),
+                        DropdownButton<String>(
+                          key: const ValueKey('dns-events-source'),
+                          value: _sourceFilter,
+                          items: [
+                            DropdownMenuItem(
+                              value: 'all',
+                              child: Text(tr('全部来源', 'All sources')),
+                            ),
+                            for (final mode in ['raw', 'host', 'fakeip', ''])
+                              DropdownMenuItem(
+                                value: mode,
+                                child: Text(_modeLabel(mode)),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _sourceFilter = value);
+                            }
+                          },
+                        ),
+                        IconButton(
+                          key: const ValueKey('dns-events-order'),
+                          tooltip: _newestFirst
+                              ? tr('时间：从新到旧', 'Time: newest first')
+                              : tr('时间：从旧到新', 'Time: oldest first'),
+                          onPressed: () =>
+                              setState(() => _newestFirst = !_newestFirst),
+                          icon: Icon(
+                            _newestFirst
+                                ? Icons.arrow_downward
+                                : Icons.arrow_upward,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_failure != null)
+                      Text(
+                        _errorText,
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          color: context.colorScheme.error,
+                        ),
+                      ),
+                    if (_busy && _events.isEmpty)
+                      const LinearProgressIndicator(),
+                    if (!_busy && visible.isEmpty)
+                      Text(
+                        _events.isNotEmpty
+                            ? tr('没有符合筛选条件的记录。', 'No matching records.')
+                            : _enabled == true
+                            ? tr('等待 DNS 请求…', 'Waiting for DNS requests…')
+                            : tr(
+                                '暂无记录。开始记录后，正常访问网站即可查看。',
+                                'No records yet. Start recording, then browse normally.',
+                              ),
+                        style: context.textTheme.bodyMedium,
                       ),
                   ],
                 ),
-                if (_failure != null)
-                  Text(
-                    _errorText,
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.colorScheme.error,
-                    ),
-                  ),
-                if (_busy && _events.isEmpty) const LinearProgressIndicator(),
-                if (!_busy && visible.isEmpty)
-                  Text(
-                    _events.isNotEmpty
-                        ? tr('没有符合筛选条件的记录。', 'No matching records.')
-                        : _enabled == true
-                        ? tr('等待 DNS 请求…', 'Waiting for DNS requests…')
-                        : tr(
-                            '暂无记录。开始记录后，正常访问网站即可查看。',
-                            'No records yet. Start recording, then browse normally.',
-                          ),
-                    style: context.textTheme.bodyMedium,
-                  ),
-              ],
+              ),
             ),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          sliver: SliverList.builder(
-            itemCount: visible.length,
-            itemBuilder: (_, index) => Padding(
-              key: ValueKey(visible[index].id),
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _event(visible[index]),
+            if (table && visible.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 28,
+                  vertical: 8,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: DefaultTextStyle.merge(
+                    style: context.textTheme.labelMedium,
+                    child: _columns([
+                      Text(tr('域名', 'Domain')),
+                      Text(tr('类型', 'Type')),
+                      Text(tr('来源', 'Source')),
+                      Text(tr('结果', 'Result')),
+                      Text(tr('耗时', 'Duration')),
+                      Text(tr('时间', 'Time')),
+                    ]),
+                  ),
+                ),
+              ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              sliver: SliverList.builder(
+                itemCount: visible.length,
+                itemBuilder: (_, index) => Padding(
+                  key: ValueKey(visible[index].id),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: table
+                      ? _tableRow(visible[index])
+                      : _event(visible[index]),
+                ),
+              ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
