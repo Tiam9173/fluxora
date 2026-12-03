@@ -16,6 +16,8 @@ class _Queries extends DnsQueryService {
         ({
           String name,
           DnsRecordType type,
+          DnsQuerySource source,
+          String? server,
           CancelToken? token,
           Completer<DnsQueryResult> reply,
         })
@@ -24,10 +26,19 @@ class _Queries extends DnsQueryService {
   Future<DnsQueryResult> query(
     String input, {
     DnsRecordType type = DnsRecordType.a,
+    DnsQuerySource source = DnsQuerySource.core,
+    String? server,
     CancelToken? cancelToken,
   }) {
     final reply = Completer<DnsQueryResult>();
-    calls.add((name: input, type: type, token: cancelToken, reply: reply));
+    calls.add((
+      name: input,
+      type: type,
+      source: source,
+      server: server,
+      token: cancelToken,
+      reply: reply,
+    ));
     return reply.future;
   }
 }
@@ -48,6 +59,85 @@ void main() {
   setUpAll(initializePhaseAcceptance);
   setUp(resetPhaseAcceptance);
   final query = find.byKey(const ValueKey('dns-query'));
+
+  for (final width in [280.0, 1100.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'custom source HTTPS result and invalid server $width $brightness',
+        (tester) async {
+          final service = _Queries();
+          await pumpPhasePage(
+            tester,
+            DnsQueriesView(initialName: 'example.test', service: service),
+            size: Size(width, 800),
+            brightness: brightness,
+            scale: 1.3,
+          );
+          await tester.tap(find.byKey(const ValueKey('dns-source-custom')));
+          await tester.pumpAndSettle();
+          expect(service.calls, isEmpty);
+          await tester.enterText(
+            find.byKey(const ValueKey('dns-server')),
+            'https://dns.example/dns-query',
+          );
+          await tester.ensureVisible(find.byKey(const ValueKey('dns-type')));
+          await tester.tap(find.byKey(const ValueKey('dns-type')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('HTTPS').last);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(query);
+          await tester.tap(query);
+          await tester.pump();
+          expect(service.calls.single.source, DnsQuerySource.custom);
+          expect(service.calls.single.type, DnsRecordType.https);
+          expect(service.calls.single.server, 'https://dns.example/dns-query');
+          service.calls.single.reply.complete(
+            const DnsQueryResult(
+              name: 'example.test',
+              type: DnsRecordType.https,
+              source: DnsQuerySource.custom,
+              durationMs: 14.2,
+              rcode: 0,
+              answers: [
+                DnsResourceRecord(
+                  name: 'example.test.',
+                  type: 65,
+                  ttl: 60,
+                  data: '1 . alpn="h2"',
+                ),
+              ],
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text('14.2 ms'),
+            160,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await capturePhasePage(
+            tester,
+            'dns-custom-result-${width.toInt()}-${brightness.name}',
+          );
+          expect(tester.takeException(), isNull);
+          await tester.ensureVisible(find.byKey(const ValueKey('dns-server')));
+          await tester.enterText(
+            find.byKey(const ValueKey('dns-server')),
+            'https://user:secret@dns.example',
+          );
+          await tester.ensureVisible(query);
+          await tester.tap(query);
+          await tester.pumpAndSettle();
+          expect(service.calls, hasLength(1));
+          expect(find.textContaining('请输入 DNS 地址'), findsOneWidget);
+          await capturePhasePage(
+            tester,
+            'dns-custom-invalid-${width.toInt()}-${brightness.name}',
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
 
   testWidgets(
     'prefill, invalid input and duplicate click do not send extra queries',

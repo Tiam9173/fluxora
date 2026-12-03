@@ -4,8 +4,10 @@ import 'package:dio/dio.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/dns_query.dart';
 import 'package:fluxora/services/dns_query_service.dart';
+import 'package:fluxora/widgets/dialog.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class DnsEventsView extends StatefulWidget {
   const DnsEventsView({super.key, required this.service});
@@ -20,7 +22,9 @@ class _DnsEventsViewState extends State<DnsEventsView>
   Timer? _timer;
   CancelToken? _token;
   var _generation = 0;
-  var _following = false;
+  bool? _enabled;
+  var _routeCurrent = false;
+  var _foreground = true;
   var _busy = false;
   var _filter = 0;
   var _search = '';
@@ -34,58 +38,70 @@ class _DnsEventsViewState extends State<DnsEventsView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
   }
 
   @override
   void didUpdateWidget(covariant DnsEventsView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.service != widget.service) {
-      _stop(service: oldWidget.service);
+      _suspendRefresh();
+      _enabled = null;
       _events = const [];
+      _refreshWhenVisible();
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (ModalRoute.isCurrentOf(context) == false && _following) _stop();
+    final current = ModalRoute.isCurrentOf(context) != false;
+    if (_routeCurrent == current) return;
+    _routeCurrent = current;
+    if (current) {
+      _refreshWhenVisible();
+    } else {
+      _suspendRefresh();
+    }
   }
 
-  void _stop({DnsQueryService? service}) {
+  bool get _visible => _routeCurrent && _foreground;
+
+  void _refreshWhenVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _visible) _refresh();
+    });
+  }
+
+  void _suspendRefresh() {
     _timer?.cancel();
     _timer = null;
     _generation++;
     _token?.cancel();
     _token = null;
     _busy = false;
-    final wasFollowing = _following;
-    _following = false;
-    if (wasFollowing) {
-      // The core lease also expires if the connection has already disappeared.
-      unawaited(
-        (service ?? widget.service)
-            .history(enabled: false)
-            .then<void>((_) {}, onError: (Object _) {}),
-      );
-    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && _following) {
-      setState(_stop);
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) {
+      if (_visible) _refresh();
+    } else {
+      setState(_suspendRefresh);
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _stop();
+    _suspendRefresh();
     super.dispose();
   }
 
-  Future<void> _refresh({bool clear = false}) async {
-    if (_busy) return;
+  Future<void> _refresh({bool clear = false, bool? enabled}) async {
+    if (_busy || !_visible) return;
     _timer?.cancel();
     final generation = ++_generation;
     final token = _token = CancelToken();
@@ -95,27 +111,34 @@ class _DnsEventsViewState extends State<DnsEventsView>
     });
     try {
       final snapshot = await widget.service.history(
-        enabled: _following && !clear ? true : null,
+        enabled: enabled,
         clear: clear,
         cancelToken: token,
       );
       if (!mounted || generation != _generation) return;
-      setState(() => _events = snapshot.events);
+      setState(() {
+        _events = snapshot.events;
+        _enabled = snapshot.enabled;
+      });
     } on DnsQueryException catch (error) {
       if (!mounted || generation != _generation) return;
-      _stop();
-      setState(() => _failure = error.failure);
+      setState(() {
+        _enabled = null;
+        _failure = error.failure;
+      });
     } catch (_) {
       if (!mounted || generation != _generation) return;
-      _stop();
-      setState(() => _failure = DnsQueryFailure.network);
+      setState(() {
+        _enabled = null;
+        _failure = DnsQueryFailure.network;
+      });
     } finally {
       if (mounted && generation == _generation) {
         setState(() {
           _busy = false;
           _token = null;
         });
-        if (_following) {
+        if (_visible && _enabled == true) {
           _timer = Timer(const Duration(seconds: 2), _refresh);
         }
       }
@@ -136,11 +159,11 @@ class _DnsEventsViewState extends State<DnsEventsView>
       'Controller authentication failed. Reconnect the service and retry.',
     ),
     DnsQueryFailure.timeout => tr(
-      '读取超时，已暂停记录，可重试。',
-      'The request timed out. Recording is paused; try again.',
+      '读取超时，记录状态暂不可用，请重试。',
+      'The request timed out. Recording status is unavailable; retry.',
     ),
     _ => tr(
-      '无法读取内核记录，已暂停。请检查服务状态后重试。',
+      '无法读取内核记录，状态暂不可用。请检查服务后重试。',
       'Could not read core history. Check the service and retry.',
     ),
   };
@@ -153,6 +176,65 @@ class _DnsEventsViewState extends State<DnsEventsView>
     _ => tr('未知来源', 'Unknown source'),
   };
 
+  Future<void> _details(DnsQueryEvent event) => showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      final details =
+          '${event.name}\n${dnsRecordTypeLabel(event.type)} · ${event.status}\n'
+          '${_source(event)} · ${event.durationMs.toStringAsFixed(1)} ms\n'
+          '${event.time.toLocal()}\n${event.addresses.join('\n')}';
+      return CommonDialog(
+        title: tr('查询详情', 'Query details'),
+        maxWidth: 420,
+        actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.copy_outlined),
+            label: Text(appLocalizations.copy),
+            onPressed: () async {
+              try {
+                await Clipboard.setData(ClipboardData(text: details));
+                if (dialogContext.mounted) {
+                  dialogContext.showNotifier(appLocalizations.copySuccess);
+                }
+              } catch (_) {
+                if (dialogContext.mounted) {
+                  dialogContext.showNotifier(
+                    tr('无法复制，请重试', 'Could not copy. Try again.'),
+                  );
+                }
+              }
+            },
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(appLocalizations.close),
+          ),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            SelectableText(event.name, style: context.textTheme.titleMedium),
+            Text('${dnsRecordTypeLabel(event.type)} · ${event.status}'),
+            Text(
+              '${_source(event)} · ${event.durationMs.toStringAsFixed(1)} ms',
+            ),
+            Text(event.time.toLocal().toString()),
+            Text(tr('答案 ${event.answers}', '${event.answers} answers')),
+            if (event.addresses.isNotEmpty)
+              SelectableText(event.addresses.join('\n')),
+            if (event.failure != null)
+              Text(switch (event.failure) {
+                'timeout' => tr('解析超时', 'Resolution timed out'),
+                'cancelled' => tr('请求已取消', 'Request cancelled'),
+                _ => tr('解析失败', 'Resolution failed'),
+              }),
+          ],
+        ),
+      );
+    },
+  );
+
   Widget _event(DnsQueryEvent event) {
     final time = event.time.toLocal();
     final timestamp =
@@ -163,19 +245,46 @@ class _DnsEventsViewState extends State<DnsEventsView>
         ? context.colorScheme.error
         : context.colorScheme.primary;
     return FluxoraCard(
+      onTap: () => _details(event),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 6,
         children: [
-          SelectableText(event.name, style: context.textTheme.titleSmall),
+          Row(
+            spacing: 10,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    dnsRecordTypeLabel(event.type),
+                    style: context.textTheme.labelMedium,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  event.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.titleSmall,
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, size: 18),
+            ],
+          ),
           Wrap(
             spacing: 12,
             runSpacing: 4,
             children: [
-              Text(
-                dnsRecordTypeLabel(event.type),
-                style: context.textTheme.labelMedium,
-              ),
               Text(_source(event), style: context.textTheme.labelMedium),
               Text(
                 event.status,
@@ -189,8 +298,10 @@ class _DnsEventsViewState extends State<DnsEventsView>
             ],
           ),
           if (event.addresses.isNotEmpty)
-            SelectableText(
+            Text(
               event.addresses.join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: context.textTheme.bodySmall,
             )
           else
@@ -225,8 +336,8 @@ class _DnsEventsViewState extends State<DnsEventsView>
               children: [
                 Text(
                   tr(
-                    '仅记录经过内核 DNS 服务的请求，保留最近 10 分钟、最多 300 条。仅存于内存；主动查询与应用自带加密 DNS 不计入。',
-                    'Up to 300 requests from the core DNS service, from the last 10 minutes, in memory only. Active lookups and apps’ own encrypted DNS are excluded.',
+                    '开启后持续记录至手动暂停或内核结束。仅保留内核 DNS 最近 10 分钟、最多 300 条；主动查询与应用自带加密 DNS 不计入。',
+                    'Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.',
                   ),
                   style: context.textTheme.bodySmall,
                 ),
@@ -237,21 +348,22 @@ class _DnsEventsViewState extends State<DnsEventsView>
                   children: [
                     FilledButton.tonalIcon(
                       key: const ValueKey('dns-events-record'),
-                      onPressed: _following
-                          ? () => setState(_stop)
-                          : _busy
+                      onPressed: _busy
                           ? null
-                          : () {
-                              setState(() => _following = true);
-                              _refresh();
-                            },
+                          : () => _refresh(
+                              enabled: _enabled == null ? null : !_enabled!,
+                            ),
                       icon: Icon(
-                        _following
+                        _enabled == null
+                            ? Icons.refresh_rounded
+                            : _enabled!
                             ? Icons.pause_rounded
                             : Icons.play_arrow_rounded,
                       ),
                       label: Text(
-                        _following
+                        _enabled == null
+                            ? tr('重试', 'Retry')
+                            : _enabled!
                             ? tr('暂停记录', 'Pause')
                             : tr('开始记录', 'Start recording'),
                       ),
@@ -309,7 +421,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
                   Text(
                     _events.isNotEmpty
                         ? tr('没有符合筛选条件的记录。', 'No matching records.')
-                        : _following
+                        : _enabled == true
                         ? tr('等待 DNS 请求…', 'Waiting for DNS requests…')
                         : tr(
                             '暂无记录。开始记录后，正常访问网站即可查看。',

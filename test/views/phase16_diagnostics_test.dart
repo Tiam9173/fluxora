@@ -35,6 +35,8 @@ class _Queries extends DnsQueryService {
   Future<DnsQueryResult> query(
     String input, {
     DnsRecordType type = DnsRecordType.a,
+    DnsQuerySource source = DnsQuerySource.core,
+    String? server,
     CancelToken? cancelToken,
   }) {
     final completer = Completer<DnsQueryResult>();
@@ -245,7 +247,7 @@ void main() {
       await tester.pumpAndSettle();
       await _reveal(tester, find.byKey(const ValueKey('dns-result-status')));
       expect(find.textContaining('NOERROR · 查询成功'), findsOneWidget);
-      expect(find.textContaining('Fake-IP 映射可在查询记录中查看'), findsOneWidget);
+      expect(find.textContaining('Fake-IP 回答请查看查询记录'), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(core.reads, 0);
     });

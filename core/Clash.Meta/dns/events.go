@@ -12,7 +12,6 @@ import (
 )
 
 const eventCapacity = 300
-const eventLease = 15 * time.Second
 const eventRetention = 10 * time.Minute
 
 // QueryEvent describes a completed request handled by the DNS service, including
@@ -39,41 +38,25 @@ type EventSnapshot struct {
 }
 
 type eventHistory struct {
-	until      atomic.Int64
-	mu         sync.Mutex
-	generation uint64
-	sequence   uint64
-	next       int
-	count      int
-	items      [eventCapacity]QueryEvent
-	expiry     *time.Timer
+	enabled          atomic.Bool
+	mu               sync.Mutex
+	generation       uint64
+	sequence         uint64
+	next             int
+	count            int
+	items            [eventCapacity]QueryEvent
+	expiry           *time.Timer
+	expiryGeneration uint64
 }
 
 var queryHistory eventHistory
 
-// Recording is opt-in and leased: a disconnected/closed UI cannot leave an
-// unbounded collector running. Nothing is persisted or sent outside the core.
+// Recording is an explicit, core-session choice. UI visibility only controls
+// polling; the ring and retention bound memory even when no UI is connected.
 func SetEventRecording(enabled bool) {
 	queryHistory.mu.Lock()
 	defer queryHistory.mu.Unlock()
-	if enabled {
-		if queryHistory.until.Load() <= time.Now().UnixNano() {
-			queryHistory.generation++
-		}
-		queryHistory.until.Store(time.Now().Add(eventLease).UnixNano())
-		if queryHistory.expiry != nil {
-			queryHistory.expiry.Stop()
-		}
-		queryHistory.expiry = time.AfterFunc(eventRetention+eventLease, func() {
-			queryHistory.mu.Lock()
-			defer queryHistory.mu.Unlock()
-			if queryHistory.until.Load()+int64(eventRetention) <= time.Now().UnixNano() {
-				queryHistory.items = [eventCapacity]QueryEvent{}
-				queryHistory.next, queryHistory.count = 0, 0
-			}
-		})
-	} else {
-		queryHistory.until.Store(0)
+	if queryHistory.enabled.Swap(enabled) != enabled {
 		queryHistory.generation++
 	}
 }
@@ -81,9 +64,59 @@ func SetEventRecording(enabled bool) {
 func ClearQueryEvents() {
 	queryHistory.mu.Lock()
 	defer queryHistory.mu.Unlock()
-	queryHistory.generation++
-	queryHistory.items = [eventCapacity]QueryEvent{}
-	queryHistory.next, queryHistory.count = 0, 0
+	queryHistory.clearLocked()
+}
+
+// ResetQueryEvents ends a core session, including Android's in-process core.
+func ResetQueryEvents() {
+	queryHistory.mu.Lock()
+	defer queryHistory.mu.Unlock()
+	queryHistory.enabled.Store(false)
+	queryHistory.clearLocked()
+}
+
+func (h *eventHistory) clearLocked() {
+	h.expiryGeneration++
+	if h.expiry != nil {
+		h.expiry.Stop()
+		h.expiry = nil
+	}
+	h.generation++
+	h.items = [eventCapacity]QueryEvent{}
+	h.next, h.count = 0, 0
+}
+
+// At most one idle timer is retained, and only while there are records to erase.
+func (h *eventHistory) scheduleExpiryLocked(delay time.Duration) {
+	h.expiryGeneration++
+	generation := h.expiryGeneration
+	h.expiry = time.AfterFunc(delay, func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		if generation != h.expiryGeneration {
+			return
+		}
+		h.expiry = nil
+		now := time.Now()
+		var retained [eventCapacity]QueryEvent
+		count := 0
+		var oldest int64
+		for i := h.count; i > 0; i-- {
+			event := h.items[(h.next-i+eventCapacity)%eventCapacity]
+			if event.ID == 0 || event.Time <= now.Add(-eventRetention).UnixMilli() {
+				continue
+			}
+			retained[count] = event
+			count++
+			if oldest == 0 || event.Time < oldest {
+				oldest = event.Time
+			}
+		}
+		h.items, h.count, h.next = retained, count, count%eventCapacity
+		if count > 0 {
+			h.scheduleExpiryLocked(time.Until(time.UnixMilli(oldest).Add(eventRetention)) + time.Millisecond)
+		}
+	})
 }
 
 func QueryEvents() EventSnapshot {
@@ -91,13 +124,13 @@ func QueryEvents() EventSnapshot {
 	defer queryHistory.mu.Unlock()
 	now := time.Now()
 	snapshot := EventSnapshot{
-		Enabled:  queryHistory.until.Load() > now.UnixNano(),
+		Enabled:  queryHistory.enabled.Load(),
 		Capacity: eventCapacity, Events: make([]QueryEvent, 0, queryHistory.count),
 	}
 	for i := 0; i < queryHistory.count; i++ {
 		index := (queryHistory.next - 1 - i + eventCapacity) % eventCapacity
 		event := queryHistory.items[index]
-		if event.Time < now.Add(-eventRetention).UnixMilli() {
+		if event.ID == 0 || event.Time <= now.Add(-eventRetention).UnixMilli() {
 			queryHistory.items[index] = QueryEvent{}
 			continue
 		}
@@ -113,21 +146,15 @@ func QueryEvents() EventSnapshot {
 }
 
 func beginQueryEvent() (time.Time, uint64) {
-	until := queryHistory.until.Load()
-	if until == 0 {
-		return time.Time{}, 0
-	}
-	now := time.Now()
-	if until <= now.UnixNano() {
-		queryHistory.until.CompareAndSwap(until, 0)
+	if !queryHistory.enabled.Load() {
 		return time.Time{}, 0
 	}
 	queryHistory.mu.Lock()
 	defer queryHistory.mu.Unlock()
-	if queryHistory.until.Load() <= now.UnixNano() {
+	if !queryHistory.enabled.Load() {
 		return time.Time{}, 0
 	}
-	return now, queryHistory.generation
+	return time.Now(), queryHistory.generation
 }
 
 func finishQueryEvent(start time.Time, generation uint64, ctx *icontext.DNSContext, question D.Question, reply *D.Msg, err error) {
@@ -167,7 +194,7 @@ func finishQueryEvent(start time.Time, generation uint64, ctx *icontext.DNSConte
 	}
 	queryHistory.mu.Lock()
 	defer queryHistory.mu.Unlock()
-	if generation != queryHistory.generation || queryHistory.until.Load() <= time.Now().UnixNano() {
+	if generation != queryHistory.generation || !queryHistory.enabled.Load() {
 		return
 	}
 	queryHistory.sequence++
@@ -176,5 +203,8 @@ func finishQueryEvent(start time.Time, generation uint64, ctx *icontext.DNSConte
 	queryHistory.next = (queryHistory.next + 1) % eventCapacity
 	if queryHistory.count < eventCapacity {
 		queryHistory.count++
+	}
+	if queryHistory.expiry == nil {
+		queryHistory.scheduleExpiryLocked(eventRetention)
 	}
 }

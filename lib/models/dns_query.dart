@@ -8,12 +8,46 @@ enum DnsRecordType {
   cname('CNAME', 5),
   mx('MX', 15),
   txt('TXT', 16),
-  ns('NS', 2);
+  ns('NS', 2),
+  https('HTTPS', 65),
+  srv('SRV', 33),
+  soa('SOA', 6);
 
   const DnsRecordType(this.label, this.code);
 
   final String label;
   final int code;
+}
+
+enum DnsQuerySource { core, system, custom }
+
+String normalizeDnsQueryServer(String input) {
+  var server = input.trim();
+  if (server.isEmpty ||
+      server.length > 2048 ||
+      RegExp(r'\s').hasMatch(server)) {
+    throw const FormatException('Invalid DNS server');
+  }
+  if (InternetAddress.tryParse(server)?.type == InternetAddressType.IPv6) {
+    server = '[$server]';
+  }
+  // Uri normalizes port 0 away for schemes without a registered default.
+  final authority = server.split('://').last.split('/').first;
+  if (RegExp(r':0+$').hasMatch(authority)) {
+    throw const FormatException('Invalid DNS server port');
+  }
+  final uri = Uri.tryParse(server.contains('://') ? server : 'udp://$server');
+  if (uri == null ||
+      uri.host.isEmpty ||
+      uri.authority.contains('@') ||
+      uri.hasQuery ||
+      uri.hasFragment ||
+      !const ['udp', 'tcp', 'tls', 'https', 'quic'].contains(uri.scheme) ||
+      (uri.scheme != 'https' && uri.path.isNotEmpty) ||
+      (uri.hasPort && (uri.port < 1 || uri.port > 65535))) {
+    throw const FormatException('Invalid DNS server');
+  }
+  return uri.toString();
 }
 
 /// Returns an ASCII DNS question name; a single trailing root dot is retained.
@@ -139,6 +173,8 @@ class DnsQueryResult {
     this.authority = const [],
     this.additional = const [],
     this.truncated = false,
+    this.source = DnsQuerySource.core,
+    this.durationMs,
   });
 
   final String name;
@@ -148,6 +184,8 @@ class DnsQueryResult {
   final List<DnsResourceRecord> authority;
   final List<DnsResourceRecord> additional;
   final bool truncated;
+  final DnsQuerySource source;
+  final double? durationMs;
 
   String get status => switch (rcode) {
     0 => 'NOERROR',
@@ -163,11 +201,18 @@ class DnsQueryResult {
     Object? raw, {
     required String name,
     required DnsRecordType type,
+    DnsQuerySource source = DnsQuerySource.core,
   }) {
     if (raw is! Map || raw['Status'] is! int) {
       throw const FormatException('Missing DNS response status');
     }
     final rcode = raw['Status'] as int;
+    final duration = raw['DurationMs'];
+    if ((raw['Source'] != null && raw['Source'] != source.name) ||
+        (duration != null &&
+            (duration is! num || !duration.isFinite || duration < 0))) {
+      throw const FormatException('Invalid DNS response metadata');
+    }
     if (rcode < 0 || rcode > 4095) {
       throw const FormatException('Invalid DNS response status');
     }
@@ -208,11 +253,17 @@ class DnsQueryResult {
       authority: records('Authority'),
       additional: records('Additional'),
       truncated: raw['TC'] == true,
+      source: source,
+      durationMs: (duration as num?)?.toDouble(),
     );
   }
 
   String get copyText {
     final lines = <String>['$name ${type.label}', 'Status: $status'];
+    lines.add('Source: ${source.name}');
+    if (durationMs != null) {
+      lines.add('Duration: ${durationMs!.toStringAsFixed(1)} ms');
+    }
     for (final section in [
       ('Answer', answers),
       ('Authority', authority),
@@ -229,6 +280,7 @@ class DnsQueryResult {
 
 enum DnsQueryFailure {
   invalidName,
+  invalidServer,
   unsupportedType,
   coreNotReady,
   controllerUnavailable,

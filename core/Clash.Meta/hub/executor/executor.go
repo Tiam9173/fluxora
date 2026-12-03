@@ -557,6 +557,7 @@ func updateIPTables(cfg *config.Config) {
 }
 
 func Shutdown() {
+	dns.ResetQueryEvents()
 	listener.Cleanup()
 	tproxy.CleanupTProxyIPTables()
 	resolver.StoreFakePoolState()

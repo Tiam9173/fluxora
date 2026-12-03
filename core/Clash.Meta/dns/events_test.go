@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	icontext "github.com/metacubex/mihomo/context"
@@ -81,7 +83,7 @@ func TestQueryEventsBoundedConcurrentAndRedacted(t *testing.T) {
 	}
 }
 
-func TestQueryEventsExpiryAndClearRejectInflight(t *testing.T) {
+func TestQueryEventsClearRejectsInflightWithoutStoppingRecording(t *testing.T) {
 	resetEvents(t)
 	SetEventRecording(true)
 	start, generation := beginQueryEvent()
@@ -92,12 +94,55 @@ func TestQueryEventsExpiryAndClearRejectInflight(t *testing.T) {
 	if len(QueryEvents().Events) != 0 {
 		t.Fatal("in-flight result repopulated cleared history")
 	}
-	queryHistory.until.Store(time.Now().Add(-time.Second).UnixNano())
-	if start, _ := beginQueryEvent(); !start.IsZero() {
-		t.Fatal("expired lease records new queries")
+	if !QueryEvents().Enabled {
+		t.Fatal("clear stopped recording")
 	}
-	if QueryEvents().Enabled {
-		t.Fatal("expired lease remains active")
+}
+
+func TestQueryEventsContinueWithoutUIAndExpireOnlyData(t *testing.T) {
+	t.Setenv("GODEBUG", os.Getenv("GODEBUG")+",asynctimerchan=0")
+	synctest.Test(t, func(t *testing.T) {
+		resetEvents(t)
+		SetEventRecording(true)
+		service := &Service{handler: func(_ *icontext.DNSContext, m *D.Msg) (*D.Msg, error) {
+			return new(D.Msg).SetReply(m), nil
+		}}
+		time.Sleep(30 * time.Second)
+		_, _ = service.ServeMsg(context.Background(), new(D.Msg).SetQuestion("background.example.", D.TypeA))
+		if snapshot := QueryEvents(); !snapshot.Enabled || len(snapshot.Events) != 1 {
+			t.Fatalf("recording needs a UI heartbeat: %+v", snapshot)
+		}
+		time.Sleep(eventRetention + time.Second)
+		synctest.Wait()
+		queryHistory.mu.Lock()
+		count := queryHistory.count
+		queryHistory.mu.Unlock()
+		if count != 0 || !QueryEvents().Enabled {
+			t.Fatal("retention must erase expired data without disabling recording")
+		}
+		_, _ = service.ServeMsg(context.Background(), new(D.Msg).SetQuestion("later.example.", D.TypeAAAA))
+		if len(QueryEvents().Events) != 1 {
+			t.Fatal("recording did not continue after retention cleanup")
+		}
+	})
+}
+
+func TestQueryEventsCoreSessionReset(t *testing.T) {
+	resetEvents(t)
+	SetEventRecording(true)
+	start, generation := beginQueryEvent()
+	ctx := icontext.NewDNSContext(context.Background())
+	question := D.Question{Name: "session.example.", Qtype: D.TypeA}
+	finishQueryEvent(start, generation, ctx, question, nil, context.Canceled)
+	ResetQueryEvents()
+	SetEventRecording(true)
+	finishQueryEvent(start, generation, ctx, question, nil, context.Canceled)
+	if len(QueryEvents().Events) != 0 {
+		t.Fatal("old core session repopulated history")
+	}
+	ResetQueryEvents()
+	if QueryEvents().Enabled || queryHistory.expiry != nil {
+		t.Fatal("session reset retained recording or its cleanup timer")
 	}
 }
 

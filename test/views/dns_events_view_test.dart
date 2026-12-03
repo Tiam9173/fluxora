@@ -14,6 +14,8 @@ class _History extends DnsQueryService {
   final calls = <({bool? enabled, bool clear, CancelToken? token})>[];
   Completer<DnsEventSnapshot>? pending;
   DnsQueryFailure? failure;
+  var recording = false;
+  var hasEvents = false;
   @override
   Future<DnsEventSnapshot> history({
     bool? enabled,
@@ -21,15 +23,15 @@ class _History extends DnsQueryService {
     CancelToken? cancelToken,
   }) async {
     calls.add((enabled: enabled, clear: clear, token: cancelToken));
-    if (enabled == false) {
-      return const DnsEventSnapshot(enabled: false, capacity: 300, events: []);
-    }
     if (failure != null) throw DnsQueryException(failure!);
+    if (enabled != null) recording = enabled;
+    if (enabled == true) hasEvents = true;
+    if (clear) hasEvents = false;
     if (pending != null) return pending!.future;
     return DnsEventSnapshot(
-      enabled: enabled ?? false,
+      enabled: recording,
       capacity: 300,
-      events: clear
+      events: !hasEvents
           ? []
           : [
               DnsQueryEvent(
@@ -81,7 +83,7 @@ void main() {
     );
     await tester.tap(find.text('查询记录'));
     await tester.pumpAndSettle();
-    expect(service.calls, isEmpty);
+    expect(service.calls.single.enabled, isNull);
   }
 
   for (final size in [const Size(280, 640), const Size(1100, 800)]) {
@@ -97,7 +99,7 @@ void main() {
           );
           await tester.tap(find.byKey(const ValueKey('dns-events-record')));
           await tester.pumpAndSettle();
-          expect(service.calls.single.enabled, true);
+          expect(service.calls.last.enabled, true);
           await tester.tap(find.text('暂停记录'));
           await tester.pumpAndSettle();
           expect(service.calls.last.enabled, false);
@@ -118,6 +120,16 @@ void main() {
             tester,
             'dns-events-failure-${size.width.toInt()}-${brightness.name}',
           );
+          await tester.tap(find.text('failed.example.test.'));
+          await tester.pumpAndSettle();
+          expect(find.text('解析超时'), findsOneWidget);
+          await capturePhasePage(
+            tester,
+            'dns-event-detail-${size.width.toInt()}-${brightness.name}',
+          );
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.text(appLocalizations.close));
+          await tester.pumpAndSettle();
           await tester.drag(
             find.byType(CustomScrollView),
             const Offset(0, 700),
@@ -132,23 +144,31 @@ void main() {
     }
   }
 
-  testWidgets('leaving history cancels pending snapshot and stops capture', (
+  testWidgets('leaving history cancels snapshot but keeps core recording', (
     tester,
   ) async {
-    final service = _History()..pending = Completer<DnsEventSnapshot>();
+    final service = _History();
     await show(tester, service);
+    service.pending = Completer<DnsEventSnapshot>();
     await tester.tap(find.text('开始记录'));
     await tester.pump();
-    final token = service.calls.single.token!;
+    final token = service.calls.last.token!;
     await tester.tap(find.text('主动查询'));
     await tester.pumpAndSettle();
     expect(token.isCancelled, true);
-    expect(service.calls.last.enabled, false);
+    expect(service.recording, true);
+    expect(service.calls.where((call) => call.enabled == false), isEmpty);
     service.pending!.complete(
       const DnsEventSnapshot(enabled: true, capacity: 300, events: []),
     );
     await tester.pump(const Duration(seconds: 4));
     expect(service.calls, hasLength(2));
+    service.pending = null;
+    await tester.tap(find.text('查询记录'));
+    await tester.pumpAndSettle();
+    expect(service.calls.last.enabled, isNull);
+    expect(find.text('暂停记录'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
   });
 
@@ -157,15 +177,13 @@ void main() {
   ) async {
     final service = _History()..failure = DnsQueryFailure.unsupported;
     await show(tester, service);
-    await tester.tap(find.text('开始记录'));
-    await tester.pumpAndSettle();
     expect(find.textContaining('请更新到配套版本'), findsOneWidget);
-    expect(find.text('开始记录'), findsOneWidget);
+    expect(find.text('重试'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
-    expect(service.calls, hasLength(2));
+    expect(service.calls, hasLength(1));
   });
 
-  testWidgets('background and covered route pause without automatic restart', (
+  testWidgets('background and covered route pause refresh only', (
     tester,
   ) async {
     final service = _History();
@@ -174,12 +192,14 @@ void main() {
     await tester.pumpAndSettle();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pumpAndSettle();
-    expect(service.calls.last.enabled, false);
+    final backgroundCount = service.calls.length;
+    await tester.pump(const Duration(seconds: 30));
+    expect(service.calls.length, backgroundCount);
+    expect(service.recording, true);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump(const Duration(seconds: 4));
-    expect(service.calls, hasLength(2));
-    await tester.tap(find.text('开始记录'));
     await tester.pumpAndSettle();
+    expect(service.calls.last.enabled, isNull);
+    expect(find.text('暂停记录'), findsOneWidget);
     final context = tester.element(find.byType(DnsQueriesView));
     unawaited(
       Navigator.of(context).push(
@@ -189,12 +209,38 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(service.calls.last.enabled, false);
     final count = service.calls.length;
+    await tester.pump(const Duration(seconds: 30));
+    expect(service.calls.length, count);
+    expect(service.recording, true);
     Navigator.of(tester.element(find.text('Covered route'))).pop();
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 4));
-    expect(service.calls, hasLength(count));
+    expect(service.calls.length, greaterThan(count));
+    expect(service.calls.where((call) => call.enabled == true), hasLength(1));
+    expect(service.calls.where((call) => call.enabled == false), isEmpty);
+    expect(find.text('暂停记录'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('read failure never sends pause and restart reads actual state', (
+    tester,
+  ) async {
+    final service = _History();
+    await show(tester, service);
+    await tester.tap(find.text('开始记录'));
+    await tester.pumpAndSettle();
+    service.failure = DnsQueryFailure.timeout;
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(service.recording, true);
+    expect(find.textContaining('状态暂不可用'), findsOneWidget);
+    expect(service.calls.where((call) => call.enabled == false), isEmpty);
+    service.failure = null;
+    service.recording = false; // A new core session starts with recording off.
+    await tester.tap(find.byTooltip(appLocalizations.refresh));
+    await tester.pumpAndSettle();
     expect(find.text('开始记录'), findsOneWidget);
+    expect(service.calls.where((call) => call.enabled == true), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
   });
 }
