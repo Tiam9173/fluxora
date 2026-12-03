@@ -131,7 +131,7 @@ class AddProfileView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListItem(
-                leading: const Icon(Icons.qr_code_sharp),
+                leading: const SectionIcon(Icons.qr_code_scanner_rounded),
                 title: Text(appLocalizations.qrcode),
                 subtitle: Text(appLocalizations.qrcodeDesc),
                 onTap: _toScan,
@@ -148,7 +148,7 @@ class AddProfileView extends StatelessWidget {
                 endIndent: 16,
               ),
               ListItem(
-                leading: const Icon(Icons.content_paste),
+                leading: const SectionIcon(Icons.content_paste_rounded),
                 title: Text(appLocalizations.clipboard),
                 subtitle: Text(appLocalizations.clipboardDesc),
                 onTap: _handleAddProfileFromClipboard,
@@ -165,7 +165,7 @@ class AddProfileView extends StatelessWidget {
                 endIndent: 16,
               ),
               ListItem(
-                leading: const Icon(Icons.upload_file_sharp),
+                leading: const SectionIcon(Icons.upload_file_rounded),
                 title: Text(appLocalizations.file),
                 subtitle: Text(appLocalizations.fileDesc),
                 onTap: _handleAddProfileFormFile,
@@ -182,7 +182,7 @@ class AddProfileView extends StatelessWidget {
                 endIndent: 16,
               ),
               ListItem(
-                leading: const Icon(Icons.cloud_download_sharp),
+                leading: const SectionIcon(Icons.add_link_rounded),
                 title: Text(appLocalizations.url),
                 subtitle: Text(appLocalizations.urlDesc),
                 onTap: _toAdd,
@@ -200,7 +200,7 @@ class AddProfileView extends StatelessWidget {
               ),
               ListItem(
                 key: const ValueKey('add-aggregate-profile'),
-                leading: const Icon(Icons.layers_rounded),
+                leading: const SectionIcon(Icons.layers_rounded),
                 title: Text(appLocalizations.aggregateTitle),
                 subtitle: Text(appLocalizations.aggregateAddDescription),
                 onTap: () {
@@ -217,10 +217,7 @@ class AddProfileView extends StatelessWidget {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               ListItem(
-                leading: const Icon(
-                  Icons.playlist_add_rounded,
-                  color: Colors.blueAccent,
-                ),
+                leading: const SectionIcon(Icons.playlist_add_rounded),
                 title: Text(appLocalizations.createEmptyGroup),
                 subtitle: Text(appLocalizations.createEmptyGroupDesc),
                 onTap: () => _handleCreateEmptyProfile(context),
@@ -241,16 +238,9 @@ class AddProfileView extends StatelessWidget {
       builder: (dialogCtx) => GlassAlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.playlist_add_rounded, color: Colors.blueAccent),
+            const SectionIcon(Icons.playlist_add_rounded),
             const SizedBox(width: 8),
-            // item 4 — unwrapped this dialog title overflowed by 24 px at
-            // 280 dp under the 1.4x text scale.
-            Flexible(
-              child: Text(
-                appLocalizations.createEmptyGroup,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+            Flexible(child: Text(appLocalizations.createEmptyGroup)),
           ],
         ),
         content: SizedBox(

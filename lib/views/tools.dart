@@ -1825,6 +1825,6 @@ class _SettingsIcon extends StatelessWidget {
   final Widget? child;
   @override
   Widget build(BuildContext context) {
-    return CoreConfigIcon.child(child ?? Icon(icon));
+    return SectionIcon.child(child ?? Icon(icon));
   }
 }

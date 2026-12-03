@@ -17,6 +17,7 @@ import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
 import 'package:fluxora/widgets/input.dart';
 import 'package:fluxora/widgets/list.dart';
 import 'package:fluxora/widgets/text.dart';
+import 'package:fluxora/widgets/section_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -292,7 +293,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
         items: [
           if (dav == null)
             ListItem(
-              leading: compact ? null : const Icon(Icons.account_box),
+              leading: compact ? null : const SectionIcon(Icons.cloud_rounded),
               title: Text(appLocalizations.noInfo),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +307,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
             )
           else ...[
             ListItem(
-              leading: compact ? null : const Icon(Icons.account_box),
+              leading: compact ? null : const SectionIcon(Icons.cloud_rounded),
               title: TooltipText(
                 text: Text(
                   dav.user,
@@ -372,6 +373,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
               trailing: compact ? null : accountAction,
             ),
             ListItem.input(
+              leading: const SectionIcon(Icons.description_rounded),
               title: Text(appLocalizations.file),
               subtitle: Text(dav.fileName),
               delegate: InputDelegate(
@@ -384,6 +386,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
               ),
             ),
             ListItem(
+              leading: const SectionIcon(Icons.cloud_upload_rounded),
               onTap: () {
                 _run(() => _backupOnWebDAV(client));
               },
@@ -391,13 +394,14 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
               subtitle: Text(appLocalizations.remoteBackupDesc),
             ),
             ListItem(
-              leading: const Icon(Icons.inventory_2_outlined),
+              leading: const SectionIcon(Icons.inventory_2_rounded),
               onTap: () => _run(
                 () => _handleRecoveryOnWebDAV(context, client, viewOnly: true),
               ),
               title: Text(_backupText('查看备份', 'View backups')),
             ),
             ListItem(
+              leading: const SectionIcon(Icons.restore_rounded),
               onTap: () {
                 _run(() => _handleRecoveryOnWebDAV(context, client));
               },
@@ -411,6 +415,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
         title: appLocalizations.local,
         items: [
           ListItem(
+            leading: const SectionIcon(Icons.save_alt_rounded),
             onTap: () {
               _run(() => _backupOnLocal(context));
             },
@@ -418,12 +423,13 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
             subtitle: Text(appLocalizations.localBackupDesc),
           ),
           ListItem(
-            leading: const Icon(Icons.inventory_2_outlined),
+            leading: const SectionIcon(Icons.inventory_2_rounded),
             onTap: () =>
                 _run(() => _handleRecoveryOnLocal(context, viewOnly: true)),
             title: Text(_backupText('查看备份', 'View backup')),
           ),
           ListItem(
+            leading: const SectionIcon(Icons.restore_rounded),
             onTap: () {
               _run(() => _handleRecoveryOnLocal(context));
             },
