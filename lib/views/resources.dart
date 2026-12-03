@@ -174,7 +174,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
           IconButton(
             onPressed: () => updateExternalProviders(ref, context),
             tooltip: appLocalizations.update,
-            icon: const Icon(Icons.sync),
+            icon: const Icon(Icons.sync_rounded),
           ),
         ],
         body: const ProvidersBody(),
@@ -188,7 +188,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
       titleWidget: hasProviders ? _buildTitle() : null,
       actions: [
         IconButton(
-          icon: const Icon(Icons.replay),
+          icon: const Icon(Icons.replay_rounded),
           onPressed: _handleResetAll,
           tooltip: appLocalizations.reset,
         ),
@@ -202,7 +202,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                 )
-              : const Icon(Icons.sync),
+              : const Icon(Icons.sync_rounded),
           onPressed: isUpdating ? null : _handleSyncAll,
           tooltip: appLocalizations.syncAll,
         ),
@@ -359,7 +359,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                     runAlignment: WrapAlignment.center,
                     children: [
                       CommonChip(
-                        avatar: const Icon(Icons.edit),
+                        avatar: const Icon(Icons.edit_rounded),
                         label: appLocalizations.edit,
                         onPressed: isSyncing ? null : () => _updateUrl(url),
                       ),
@@ -379,7 +379,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                                   ),
                                 )
                               : CommonChip(
-                                  avatar: const Icon(Icons.sync),
+                                  avatar: const Icon(Icons.sync_rounded),
                                   label: appLocalizations.sync,
                                   onPressed: _handleUpdateGeoDataItem,
                                 ),

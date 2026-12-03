@@ -50,7 +50,7 @@ class _NodeExclusionWithInverseItem extends ConsumerWidget {
     final nodeExcludeFilter = ref.watch(nodeExcludeFilterProvider);
 
     return ListItem(
-      leading: const Icon(Icons.filter_alt_outlined),
+      leading: const SectionIcon(Icons.filter_alt_rounded),
       title: Text(appLocalizations.nodeExclusion),
       subtitle: Text(appLocalizations.nodeExclusionDesc),
       onTap: () async {
@@ -154,7 +154,7 @@ class _ConcurrencyLimitItem extends ConsumerWidget {
     );
 
     return ListItem<int>.options(
-      leading: const Icon(Icons.speed),
+      leading: const SectionIcon(Icons.speed_rounded),
       title: Text(appLocalizations.concurrencyLimit),
       subtitle: Text(appLocalizations.concurrencyLimitDesc),
       delegate: OptionsDelegate(
@@ -190,7 +190,7 @@ class _HealthCheckTimeoutItem extends ConsumerWidget {
     final timeout = ref.watch(healthCheckTimeoutProvider);
 
     return ListItem<int>.options(
-      leading: const Icon(Icons.timer_outlined),
+      leading: const SectionIcon(Icons.timer_rounded),
       title: Text(appLocalizations.healthCheckTimeout),
       subtitle: Text(appLocalizations.healthCheckTimeoutDesc),
       delegate: OptionsDelegate(
@@ -221,7 +221,7 @@ class _SyncDelayAnimationItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      leading: const Icon(Icons.sync_outlined),
+      leading: const SectionIcon(Icons.sync_rounded),
       title: Text(appLocalizations.syncDelayAnimation),
       subtitle: Text(appLocalizations.delayAnimationDesc),
       delegate: SwitchDelegate(
@@ -246,50 +246,64 @@ class _DelayAnimationItem extends ConsumerWidget {
     final delayAnimation = ref.watch(
       proxiesStyleSettingProvider.select((state) => state.delayAnimation),
     );
-
-    return ListItem(
-      leading: const Icon(Icons.animation),
-      title: Text(appLocalizations.delayAnimation),
-      subtitle: Text(appLocalizations.delayAnimationDesc),
-      // Opens the live preview instead of a text-only option list: the whole
-      // point of an animation is what it looks like while a test runs.
-      onTap: () => showDelayAnimationPreview(context),
-      trailing: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 130),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: Center(
-                child: DelayAnimation(
-                  type: delayAnimation,
-                  size: 18,
-                  color: context.colorScheme.primary,
-                ),
+    final preview = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 130),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 22,
+            height: 22,
+            child: Center(
+              child: DelayAnimation(
+                type: delayAnimation,
+                size: 18,
+                color: context.colorScheme.primary,
               ),
             ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                delayAnimationName(delayAnimation),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              delayAnimationName(delayAnimation),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                color: context.colorScheme.onSurfaceVariant,
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ],
-        ),
+          ),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 18,
+            color: context.colorScheme.onSurfaceVariant,
+          ),
+        ],
       ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            constraints.maxWidth < 360 ||
+            MediaQuery.textScalerOf(context).scale(14) > 18;
+        return ListItem(
+          leading: const SectionIcon(Icons.animation_rounded),
+          title: Text(appLocalizations.delayAnimation),
+          subtitle: compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(appLocalizations.delayAnimationDesc),
+                    const SizedBox(height: 8),
+                    preview,
+                  ],
+                )
+              : Text(appLocalizations.delayAnimationDesc),
+          onTap: () => showDelayAnimationPreview(context),
+          trailing: compact ? null : preview,
+        );
+      },
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:fluxora/widgets/app_brand_icon.dart';
 import 'package:fluxora/widgets/card.dart';
 import 'package:fluxora/widgets/preview_badge.dart';
 import 'package:fluxora/widgets/list.dart';
+import 'package:fluxora/widgets/section_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -37,6 +38,12 @@ class AboutView extends StatelessWidget {
 
   List<Widget> _buildMoreSection(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final githubTile = _LinkGridTile(
+      title: 'GitHub',
+      icon: Icons.code_rounded,
+      iconColor: colorScheme.onSurface,
+      onTap: () => globalState.openUrl(githubRepoUrl),
+    );
     return [
       ...generateSection(
         title: appLocalizations.checkUpdate,
@@ -45,13 +52,13 @@ class AboutView extends StatelessWidget {
             tiles: [
               _LinkGridTile(
                 title: appLocalizations.checkUpdateStable,
-                icon: Icons.verified_outlined,
+                icon: Icons.verified_rounded,
                 iconColor: colorScheme.primary,
                 onTap: () => _checkUpdate(context),
               ),
               _LinkGridTile(
                 title: appLocalizations.checkUpdatePrerelease,
-                icon: Icons.science_outlined,
+                icon: Icons.science_rounded,
                 iconColor: colorScheme.tertiary,
                 onTap: () => _checkUpdate(context, includePrerelease: true),
               ),
@@ -66,13 +73,13 @@ class AboutView extends StatelessWidget {
             tiles: [
               _LinkGridTile(
                 title: appLocalizations.telegramChannel,
-                icon: Icons.campaign_outlined,
+                icon: Icons.campaign_rounded,
                 iconColor: colorScheme.secondary,
                 onTap: () => globalState.openUrl(telegramChannelUrl),
               ),
               _LinkGridTile(
                 title: appLocalizations.telegramGroup,
-                icon: Icons.forum_outlined,
+                icon: Icons.forum_rounded,
                 iconColor: colorScheme.secondary,
                 onTap: () => globalState.openUrl(telegramGroupUrl),
               ),
@@ -80,47 +87,35 @@ class AboutView extends StatelessWidget {
           ),
         ],
       ),
-      // GitHub 单独一张卡片：和 Telegram 放在同一张里时，即使只占一半宽度，
-      // 看上去仍然是"社区区块的第三行"。独立成块才读得出是另一个入口。
-      // 「GitHub」是品牌名，不做翻译。
-      // GitHub 单独一张卡片，并且**整张卡片**只占一半宽度。
-      //
-      // 之前只把里面的磁贴压到一半，卡片本身仍是满宽——看上去还是一条，
-      // 右边界落在"群组"那一格的位置。用户要的是右边界和"频道"对齐。
-      // GitHub 单独一张卡片，卡片本身和上面「官方社区」同宽，但磁贴只占左边
-      // 那一格，右边留空——这样它的右边界正好落在「Telegram 频道」的右边界上。
-      //
-      // 用两个 Expanded 平分，不靠比例换算：SectionContainer 内部有 16 的内边距，
-      // 按比例算出来的边界会偏。
+      // Align with a community cell; use the full width for enlarged text.
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         child: CommonCard(
           type: CommonCardType.filled,
-          child: Row(
-            children: [
-              Expanded(
-                child: _LinkGridTile(
-                  title: 'GitHub',
-                  icon: Icons.code,
-                  iconColor: colorScheme.onSurface,
-                  onTap: () => globalState.openUrl(githubRepoUrl),
-                ),
-              ),
-              // 中间这道竖线和上面「频道 | 群组」那条是同一条线：GitHub 的
-              // 右边界就落在它上面，右边半格留空。
-              VerticalDivider(
-                width: 1,
-                thickness: 1,
-                indent: 8,
-                endIndent: 8,
-                color: colorScheme.outlineVariant.withValues(
-                  alpha: colorScheme.brightness == Brightness.light
-                      ? 0.6
-                      : 0.45,
-                ),
-              ),
-              const Expanded(child: SizedBox.shrink()),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth / 2 <
+                  MediaQuery.textScalerOf(context).scale(80) + 32) {
+                return githubTile;
+              }
+              return Row(
+                children: [
+                  Expanded(child: githubTile),
+                  VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    indent: 8,
+                    endIndent: 8,
+                    color: colorScheme.outlineVariant.withValues(
+                      alpha: colorScheme.brightness == Brightness.light
+                          ? 0.6
+                          : 0.45,
+                    ),
+                  ),
+                  const Expanded(child: SizedBox.shrink()),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -133,19 +128,19 @@ class AboutView extends StatelessWidget {
             tiles: [
               _LinkGridTile(
                 title: 'FlClash',
-                icon: Icons.launch,
+                icon: Icons.open_in_new_rounded,
                 onTap: () =>
                     globalState.openUrl('https://github.com/chen08209/FlClash'),
               ),
               _LinkGridTile(
                 title: 'Bettbox',
-                icon: Icons.launch,
+                icon: Icons.open_in_new_rounded,
                 onTap: () =>
                     globalState.openUrl('https://github.com/appshubcc/Bettbox'),
               ),
               _LinkGridTile(
                 title: 'Mihomo',
-                icon: Icons.launch,
+                icon: Icons.open_in_new_rounded,
                 onTap: () =>
                     globalState.openUrl('https://github.com/MetaCubeX/mihomo'),
               ),
@@ -280,23 +275,45 @@ class _LinkGridRow extends StatelessWidget {
     final dividerColor = context.colorScheme.outlineVariant.withValues(
       alpha: context.colorScheme.brightness == Brightness.light ? 0.6 : 0.45,
     );
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < tiles.length; i++) ...[
-            if (i > 0)
-              VerticalDivider(
-                width: 1,
-                thickness: 1,
-                indent: 8,
-                endIndent: 8,
-                color: dividerColor,
-              ),
-            Expanded(child: tiles[i]),
-          ],
-        ],
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minCellWidth = MediaQuery.textScalerOf(context).scale(80) + 32;
+        if (constraints.maxWidth / tiles.length < minCellWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: dividerColor,
+                  ),
+                tiles[i],
+              ],
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0)
+                  VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    indent: 8,
+                    endIndent: 8,
+                    color: dividerColor,
+                  ),
+                Expanded(child: tiles[i]),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -318,6 +335,7 @@ class _LinkGridTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
+      borderRadius: FluxoraRadius.lgAll,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
@@ -326,18 +344,20 @@ class _LinkGridTile extends StatelessWidget {
               child: Text(
                 title,
                 style: Theme.of(context).textTheme.bodyMedium,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             if (icon != null) ...[
               const SizedBox(width: 4),
-              Icon(
-                icon,
-                size: 16,
-                color:
-                    iconColor ?? Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              if (iconColor != null)
+                SectionIcon(icon, color: iconColor, size: 28)
+              else
+                Icon(
+                  icon,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
             ],
           ],
         ),

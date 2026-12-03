@@ -1026,7 +1026,7 @@ class _PrueBlackItem extends ConsumerWidget {
       themeSettingProvider.select((state) => state.pureBlack),
     );
     return ListItem.switchItem(
-      leading: Icon(Icons.contrast),
+      leading: const SectionIcon(Icons.contrast_rounded),
       horizontalTitleGap: 12,
       title: Text(
         appLocalizations.pureBlackMode,
@@ -1055,7 +1055,7 @@ class _HarmonyFontItem extends ConsumerWidget {
       themeSettingProvider.select((state) => state.useHarmonyFont),
     );
     return ListItem.switchItem(
-      leading: Icon(Icons.font_download_outlined),
+      leading: const SectionIcon(Icons.font_download_rounded),
       horizontalTitleGap: 12,
       title: Text(
         appLocalizations.harmonyFont,
@@ -1090,7 +1090,7 @@ class _TrayIconInvertItem extends ConsumerWidget {
       themeSettingProvider.select((state) => state.invertTrayIcon),
     );
     return ListItem.switchItem(
-      leading: Icon(Icons.invert_colors),
+      leading: const SectionIcon(Icons.invert_colors_rounded),
       horizontalTitleGap: 12,
       title: Text(
         appLocalizations.trayIconInvert,
@@ -1132,7 +1132,7 @@ class _TextScaleFactorItem extends ConsumerWidget {
         Padding(
           padding: EdgeInsets.only(bottom: 8),
           child: ListItem.switchItem(
-            leading: Icon(Icons.text_fields),
+            leading: const SectionIcon(Icons.text_fields_rounded),
             horizontalTitleGap: 12,
             title: Text(
               appLocalizations.textScale,

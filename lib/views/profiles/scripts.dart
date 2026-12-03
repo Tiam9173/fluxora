@@ -19,6 +19,7 @@ import 'package:fluxora/widgets/scaffold.dart';
 import 'package:fluxora/widgets/scroll.dart';
 import 'package:fluxora/widgets/sheet.dart';
 import 'package:fluxora/widgets/text.dart';
+import 'package:fluxora/widgets/section_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
@@ -556,7 +557,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
         onPressed: () {
           _handleImport();
         },
-        child: Icon(Icons.add),
+        child: const Icon(Icons.add_rounded),
       ),
       actions: [
         if (currentScript != null && _hasCustomOptions(ref, currentScript))
@@ -737,21 +738,21 @@ class _ScriptImportOptionsDialog extends StatelessWidget {
             onTap: () {
               Navigator.of(context).pop(ImportOption.code);
             },
-            leading: const Icon(Icons.code),
+            leading: const SectionIcon(Icons.code_rounded),
             title: Text(appLocalizations.importFromCode),
           ),
           ListItem(
             onTap: () {
               Navigator.of(context).pop(ImportOption.url);
             },
-            leading: const Icon(Icons.link),
+            leading: const SectionIcon(Icons.add_link_rounded),
             title: Text(appLocalizations.importUrl),
           ),
           ListItem(
             onTap: () {
               Navigator.of(context).pop(ImportOption.file);
             },
-            leading: const Icon(Icons.file_open),
+            leading: const SectionIcon(Icons.file_open_rounded),
             title: Text(appLocalizations.importFile),
           ),
         ],
