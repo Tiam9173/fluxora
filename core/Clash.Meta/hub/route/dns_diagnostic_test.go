@@ -85,6 +85,34 @@ func TestDNSDiagnosticServerValidation(t *testing.T) {
 	}
 }
 
+func TestDNSDiagnosticPreservesEDNSText(t *testing.T) {
+	previous := resolver.DefaultResolver
+	t.Cleanup(func() { resolver.DefaultResolver = previous })
+	opt := &D.OPT{Hdr: D.RR_Header{Name: ".", Rrtype: D.TypeOPT}}
+	opt.SetUDPSize(1232)
+	opt.SetDo()
+	opt.Option = []D.EDNS0{
+		&D.EDNS0_PADDING{Padding: make([]byte, 512)},
+		&D.EDNS0_COOKIE{Code: D.EDNS0COOKIE, Cookie: "0123456789abcdef"},
+	}
+	resolver.DefaultResolver = controllerDNSResolver{exchange: func(_ context.Context, request *D.Msg) (*D.Msg, error) {
+		reply := new(D.Msg).SetReply(request)
+		reply.Extra = []D.RR{opt}
+		return reply, nil
+	}}
+	w := httptest.NewRecorder()
+	queryDNS(w, httptest.NewRequest("GET", "/dns/query?name=example.test", nil))
+	var body struct {
+		Additional []struct{ Data string }
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if w.Code != 200 || len(body.Additional) != 1 || body.Additional[0].Data != opt.String() {
+		t.Fatalf("EDNS text was truncated: %s", w.Body.String())
+	}
+}
+
 func TestDNSDiagnosticCancellationAndRedaction(t *testing.T) {
 	previous := resolver.DefaultResolver
 	t.Cleanup(func() { resolver.DefaultResolver = previous })

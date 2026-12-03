@@ -163,7 +163,8 @@ class DnsResourceRecord {
       '${name ?? "—"}\t${ttl ?? "—"}\t${dnsRecordTypeLabel(type)}\t${data ?? "—"}';
 }
 
-/// One user-triggered response from GET /dns/query, never a passive DNS event.
+/// One user-triggered lookup, never a passive DNS event. OS address resolution
+/// has no wire response code or TTL, so those values remain unknown.
 class DnsQueryResult {
   const DnsQueryResult({
     required this.name,
@@ -179,13 +180,15 @@ class DnsQueryResult {
 
   final String name;
   final DnsRecordType type;
-  final int rcode;
+  final int? rcode;
   final List<DnsResourceRecord> answers;
   final List<DnsResourceRecord> authority;
   final List<DnsResourceRecord> additional;
   final bool truncated;
   final DnsQuerySource source;
   final double? durationMs;
+
+  bool get successful => rcode == 0 || (rcode == null && answers.isNotEmpty);
 
   String get status => switch (rcode) {
     0 => 'NOERROR',
@@ -194,6 +197,7 @@ class DnsQueryResult {
     3 => 'NXDOMAIN',
     4 => 'NOTIMP',
     5 => 'REFUSED',
+    null => 'UNKNOWN',
     _ => 'RCODE $rcode',
   };
 
@@ -293,6 +297,7 @@ enum DnsQueryFailure {
   network,
   invalidResponse,
   serverError,
+  systemLookup,
 }
 
 class DnsQueryException implements Exception {
