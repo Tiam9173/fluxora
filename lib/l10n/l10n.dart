@@ -4475,26 +4475,6 @@ class AppLocalizations {
     return Intl.message('Title colour', name: 'titleColor', desc: '', args: []);
   }
 
-  /// `Clear all rules and scripts`
-  String get clearAllRulesAndScripts {
-    return Intl.message(
-      'Clear all rules and scripts',
-      name: 'clearAllRulesAndScripts',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This removes every profile's override rules and all global scripts. It cannot be undone.`
-  String get clearAllRulesAndScriptsTip {
-    return Intl.message(
-      'This removes every profile\'s override rules and all global scripts. It cannot be undone.',
-      name: 'clearAllRulesAndScriptsTip',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `RegExp`
   String get regExp {
     return Intl.message('RegExp', name: 'regExp', desc: '', args: []);
@@ -12573,6 +12553,81 @@ class AppLocalizations {
   /// `Switch card`
   String get switchCard {
     return Intl.message('Switch card', name: 'switchCard', desc: '', args: []);
+  }
+
+  /// `Combine a base profile with nodes from other subscriptions`
+  String get aggregateAddDescription {
+    return Intl.message(
+      'Combine a base profile with nodes from other subscriptions',
+      name: 'aggregateAddDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drag cards to sort`
+  String get profileDragSort {
+    return Intl.message(
+      'Drag cards to sort',
+      name: 'profileDragSort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hold and drag a card. Changes are saved automatically.`
+  String get profileDragSortHint {
+    return Intl.message(
+      'Hold and drag a card. Changes are saved automatically.',
+      name: 'profileDragSortHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Done`
+  String get profileSortDone {
+    return Intl.message('Done', name: 'profileSortDone', desc: '', args: []);
+  }
+
+  /// `Subscription User-Agent`
+  String get profileUserAgent {
+    return Intl.message(
+      'Subscription User-Agent',
+      name: 'profileUserAgent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Default (Fluxora)`
+  String get profileUserAgentHint {
+    return Intl.message(
+      'Default (Fluxora)',
+      name: 'profileUserAgentHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use a single line of printable ASCII characters.`
+  String get profileUserAgentInvalid {
+    return Intl.message(
+      'Use a single line of printable ASCII characters.',
+      name: 'profileUserAgentInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only for this subscription download. The connection may be insecure.`
+  String get profileSkipCertVerifyHint {
+    return Intl.message(
+      'Only for this subscription download. The connection may be insecure.',
+      name: 'profileSkipCertVerifyHint',
+      desc: '',
+      args: [],
+    );
   }
 }
 

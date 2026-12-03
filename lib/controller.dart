@@ -790,27 +790,6 @@ class AppController {
     _ref.read(currentProfileIdProvider.notifier).value = profile.id;
   }
 
-  /// item 3 — remove every profile's override rules and all global scripts.
-  ///
-  /// Deliberately one explicit action with a confirmation in the UI: the data
-  /// spans every profile, so there is no per-item undo. Ports, proxies and
-  /// subscriptions themselves are untouched.
-  Future<void> clearAllRulesAndScripts() async {
-    final config = globalState.config;
-    final cleared = config.copyWith(
-      scriptProps: const ScriptProps(),
-      profiles: config.profiles
-          .map(
-            (profile) => profile.copyWith(overrideData: const OverrideData()),
-          )
-          .toList(),
-    );
-    globalState.config = cleared;
-    await preferences.saveConfig(cleared);
-    setProfiles(cleared.profiles);
-    await updateClashConfig();
-  }
-
   Future<void> deleteProfile(String id) async {
     final dependents = globalState.config.aggregates.where(
       (item) => item.baseProfileId == id || item.memberIds.contains(id),

@@ -537,8 +537,6 @@
   "restartCoreDesc": "Manually restart the core?",
   "restartCoreTip": "Restart the core? Active connections will briefly drop.",
   "titleColor": "Title colour",
-  "clearAllRulesAndScripts": "Clear all rules and scripts",
-  "clearAllRulesAndScriptsTip": "This removes every profile's override rules and all global scripts. It cannot be undone.",
   "regExp": "RegExp",
   "icon": "Icon",
   "iconConfiguration": "Icon Configuration",
@@ -1888,5 +1886,13 @@
   "updateDownloadFailed": "Update download failed",
   "installPermissionRequired": "Allow Fluxora to install apps in system settings, then try again",
   "quickSwitch": "Quick switch",
-  "switchCard": "Switch card"
+  "switchCard": "Switch card",
+  "aggregateAddDescription": "Combine a base profile with nodes from other subscriptions",
+  "profileDragSort": "Drag cards to sort",
+  "profileDragSortHint": "Hold and drag a card. Changes are saved automatically.",
+  "profileSortDone": "Done",
+  "profileUserAgent": "Subscription User-Agent",
+  "profileUserAgentHint": "Default (Fluxora)",
+  "profileUserAgentInvalid": "Use a single line of printable ASCII characters.",
+  "profileSkipCertVerifyHint": "Only for this subscription download. The connection may be insecure."
 }

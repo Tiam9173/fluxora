@@ -20,6 +20,8 @@ class SuperGrid extends StatefulWidget {
   final double? mainAxisExtent;
   final int crossAxisCount;
   final VoidCallback? onUpdate;
+  final bool reorderEnabled;
+  final bool longPressToDrag;
 
   /// item 6 — when set, each item gets a drag handle at its top-right corner and
   /// the card itself no longer starts a drag.
@@ -45,6 +47,8 @@ class SuperGrid extends StatefulWidget {
     this.crossAxisSpacing = 0,
     this.mainAxisExtent,
     this.onUpdate,
+    this.reorderEnabled = true,
+    this.longPressToDrag = false,
     this.dragHandleBuilder,
     this.itemActionsBuilder,
   });
@@ -170,6 +174,7 @@ class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(SuperGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!widget.reorderEnabled) _shakeController.stop();
     // The grid owns an internal copy of the children (it mutates it while
     // dragging). Without this sync a new list from the parent — an added,
     // edited or deleted subscription — was ignored until the whole State was
@@ -542,6 +547,7 @@ class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
     required int index,
     bool isDeletable = true,
   }) {
+    if (!widget.reorderEnabled) return item;
     final target = DragTarget<int>(
       builder: (_, _, _) {
         // With a handle the card stays live: the handle is the only drag
@@ -644,7 +650,7 @@ class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
     required Widget childWhenDragging,
     bool immediate = false,
   }) {
-    if (immediate || system.isDesktop) {
+    if (immediate || (system.isDesktop && !widget.longPressToDrag)) {
       return Draggable(
         childWhenDragging: childWhenDragging,
         data: index,

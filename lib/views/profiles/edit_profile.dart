@@ -12,6 +12,7 @@ import 'package:fluxora/widgets/widgets.dart';
 import 'package:fluxora/views/profiles/config_review.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'profile_export.dart';
 
 class EditProfileView extends StatefulWidget {
   final Profile profile;
@@ -39,7 +40,8 @@ class EditProfileViewState extends State<EditProfileView> {
   late TextEditingController autoUpdateDurationController;
   late bool autoUpdate;
   late TextEditingController ageSecretKeyController;
-  late TextEditingController aggregateAliasController;
+  late TextEditingController userAgentController;
+  late bool skipCertVerify;
   late ProfilePortalSource _portalSource;
   FocusNode? urlFocusNode;
   FocusNode? portalFocusNode;
@@ -69,9 +71,8 @@ class EditProfileViewState extends State<EditProfileView> {
     ageSecretKeyController = TextEditingController(
       text: widget.profile.ageSecretKey,
     );
-    aggregateAliasController = TextEditingController(
-      text: widget.profile.aggregateAlias,
-    );
+    userAgentController = TextEditingController(text: widget.profile.userAgent);
+    skipCertVerify = widget.profile.skipCertVerify;
     if (widget.isNew) {
       urlFocusNode = FocusNode();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -93,7 +94,8 @@ class EditProfileViewState extends State<EditProfileView> {
       });
     }
     appPath.getProfilePath(widget.profile.id).then((path) async {
-      fileInfoNotifier.value = await _getFileInfo(path);
+      final info = await _getFileInfo(path);
+      if (mounted) fileInfoNotifier.value = info;
     });
   }
 
@@ -106,7 +108,8 @@ class EditProfileViewState extends State<EditProfileView> {
     portalLabelController.dispose();
     autoUpdateDurationController.dispose();
     ageSecretKeyController.dispose();
-    aggregateAliasController.dispose();
+    userAgentController.dispose();
+    fileInfoNotifier.dispose();
     urlFocusNode?.dispose();
     portalFocusNode?.dispose();
     super.dispose();
@@ -153,7 +156,10 @@ class EditProfileViewState extends State<EditProfileView> {
       autoUpdateDuration: Duration(
         minutes: int.parse(autoUpdateDurationController.text),
       ),
-      aggregateAlias: aggregateAliasController.text.trim(),
+      skipCertVerify: skipCertVerify,
+      userAgent: userAgentController.text.trim().isEmpty
+          ? null
+          : userAgentController.text.trim(),
     );
     if (widget.isNew) {
       final ref = appController.ref;
@@ -306,7 +312,7 @@ class EditProfileViewState extends State<EditProfileView> {
       },
     );
     final data = await BaseNavigator.push<String>(context, editorPage);
-    if (data == null) {
+    if (data == null || !mounted) {
       return;
     }
     rawText = data;
@@ -321,7 +327,7 @@ class EditProfileViewState extends State<EditProfileView> {
     final platformFile = await globalState.appController.safeRun(
       picker.pickerFile,
     );
-    if (platformFile?.bytes == null) return;
+    if (platformFile?.bytes == null || !mounted) return;
     fileData = platformFile?.bytes;
     fileInfoNotifier.value = fileInfoNotifier.value?.copyWith(
       size: fileData?.length ?? 0,
@@ -489,6 +495,44 @@ class EditProfileViewState extends State<EditProfileView> {
             },
           ),
         ),
+        ListItem(
+          title: TextFormField(
+            key: const ValueKey('profile-user-agent'),
+            controller: userAgentController,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              labelText: appLocalizations.profileUserAgent,
+              hintText: appLocalizations.profileUserAgentHint,
+              suffixIcon: PopupMenuButton<String>(
+                tooltip: appLocalizations.profileUserAgent,
+                icon: const Icon(Icons.expand_more_rounded),
+                onSelected: (value) => userAgentController.text = value,
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: '',
+                    child: Text(appLocalizations.profileUserAgentHint),
+                  ),
+                  const PopupMenuItem(value: 'Clash', child: Text('Clash')),
+                  const PopupMenuItem(value: 'mihomo', child: Text('Mihomo')),
+                  PopupMenuItem(value: browserUa, child: const Text('Chrome')),
+                ],
+              ),
+            ),
+            validator: (value) => Request.isValidUserAgent(value ?? '')
+                ? null
+                : appLocalizations.profileUserAgentInvalid,
+          ),
+        ),
+        ListItem.switchItem(
+          title: Text(appLocalizations.skipCertVerify),
+          subtitle: Text(appLocalizations.profileSkipCertVerifyHint),
+          delegate: SwitchDelegate<bool>(
+            value: skipCertVerify,
+            onChanged: (value) => setState(() => skipCertVerify = value),
+          ),
+        ),
         _buildPortalItem(context),
         ListItem(
           title: TextFormField(
@@ -529,16 +573,6 @@ class EditProfileViewState extends State<EditProfileView> {
           delegate: SwitchDelegate<bool>(
             value: autoUpdate,
             onChanged: _setAutoUpdate,
-          ),
-        ),
-        ListItem(
-          title: TextFormField(
-            textInputAction: TextInputAction.next,
-            controller: aggregateAliasController,
-            decoration: InputDecoration(
-              border: OutlineInputBorder(),
-              labelText: appLocalizations.aggregatePrefix,
-            ),
           ),
         ),
         if (autoUpdate)
@@ -594,6 +628,15 @@ class EditProfileViewState extends State<EditProfileView> {
                                 avatar: const Icon(Icons.upload),
                                 label: appLocalizations.upload,
                                 onPressed: _uploadProfileFile,
+                              ),
+                              CommonChip(
+                                avatar: const Icon(Icons.ios_share_rounded),
+                                label: appLocalizations.export,
+                                onPressed: () => exportProfileFile(
+                                  context,
+                                  profile.copyWith(label: labelController.text),
+                                  draft: fileData,
+                                ),
                               ),
                             ],
                           ),

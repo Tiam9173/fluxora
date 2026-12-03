@@ -203,6 +203,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "请输入有效的 Age 私钥（必须以 AGE-SECRET-KEY- 开头）",
     ),
     "ageSecretKeyOptional": MessageLookupByLibrary.simpleMessage("Age 私钥（可选）"),
+    "aggregateAddDescription": MessageLookupByLibrary.simpleMessage(
+      "以基础订阅为规则，汇集其他订阅的节点",
+    ),
     "aggregateApplyNodeOverrides": MessageLookupByLibrary.simpleMessage(
       "应用成员本地节点编辑",
     ),
@@ -552,12 +555,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "cipherLabel": MessageLookupByLibrary.simpleMessage("加密方式"),
     "circle": MessageLookupByLibrary.simpleMessage("圆环流转"),
     "clear": MessageLookupByLibrary.simpleMessage("清空"),
-    "clearAllRulesAndScripts": MessageLookupByLibrary.simpleMessage(
-      "清除所有规则与脚本",
-    ),
-    "clearAllRulesAndScriptsTip": MessageLookupByLibrary.simpleMessage(
-      "将删除所有订阅的覆写规则与全局脚本，此操作不可撤销。",
-    ),
     "clearCacheDesc": MessageLookupByLibrary.simpleMessage(
       "是否需要清理 FakeIP & DNS 缓存？",
     ),
@@ -1373,6 +1370,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileChainDialogTitle": m51,
     "profileChainProxies": MessageLookupByLibrary.simpleMessage("前置与落地代理"),
     "profileChainSaved": MessageLookupByLibrary.simpleMessage("已保存前置与落地代理设置"),
+    "profileDragSort": MessageLookupByLibrary.simpleMessage("拖动卡片排序"),
+    "profileDragSortHint": MessageLookupByLibrary.simpleMessage(
+      "长按卡片拖动排序，松手后自动保存",
+    ),
     "profileFallbackFailed": MessageLookupByLibrary.simpleMessage("旧配置也无法恢复"),
     "profileHasUpdate": MessageLookupByLibrary.simpleMessage(
       "配置文件已经修改，是否关闭自动更新？",
@@ -1383,11 +1384,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "请输入配置名称",
     ),
     "profileParseErrorDesc": MessageLookupByLibrary.simpleMessage("配置文件解析错误"),
+    "profileSkipCertVerifyHint": MessageLookupByLibrary.simpleMessage(
+      "仅此订阅的下载生效，连接可能不安全",
+    ),
+    "profileSortDone": MessageLookupByLibrary.simpleMessage("完成"),
     "profileUrlInvalidValidationDesc": MessageLookupByLibrary.simpleMessage(
       "请输入有效配置 URL",
     ),
     "profileUrlNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "请输入配置 URL",
+    ),
+    "profileUserAgent": MessageLookupByLibrary.simpleMessage("订阅 User-Agent"),
+    "profileUserAgentHint": MessageLookupByLibrary.simpleMessage("默认（Fluxora）"),
+    "profileUserAgentInvalid": MessageLookupByLibrary.simpleMessage(
+      "请输入单行英文、数字或符号",
     ),
     "profiles": MessageLookupByLibrary.simpleMessage("配置"),
     "profilesSort": MessageLookupByLibrary.simpleMessage("配置排序"),

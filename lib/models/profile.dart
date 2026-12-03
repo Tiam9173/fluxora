@@ -96,6 +96,8 @@ abstract class Profile with _$Profile {
     @Default(true) bool useScriptOverride,
     String? scriptId,
     String? ageSecretKey,
+    @Default(false) bool skipCertVerify,
+    String? userAgent,
     @JsonKey(name: 'group-switches')
     @Default({})
     Map<String, bool> groupSwitches,
@@ -233,7 +235,11 @@ extension ProfileExtension on Profile {
   }
 
   Future<Profile> update({bool validate = true}) async {
-    final response = await request.getFileResponseForUrl(url);
+    final response = await request.getFileResponseForUrl(
+      url,
+      skipCertVerify: skipCertVerify,
+      userAgent: userAgent,
+    );
     final disposition = response.headers['content-disposition']?.firstOrNull;
     final userinfo = response.headers['subscription-userinfo']?.firstOrNull;
     final portalHeader = response.headers['profile-web-page-url']?.firstOrNull

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:ui';
 
 import 'package:fluxora/common/common.dart';
@@ -32,34 +31,18 @@ class ProfilesView extends ConsumerStatefulWidget {
 class _ProfilesViewState extends ConsumerState<ProfilesView> {
   Function? applyConfigDebounce;
 
-  /// item 6 — inline drag-to-reorder for the subscription grid.
   final _profilesGridKey = GlobalKey<SuperGridState>();
+  bool _reordering = false;
 
-  /// Persist the order the user just dragged into place.
-  ///
-  /// `SuperGrid` reorders the same `GridItem` objects, and each carries a
-  /// `ValueKey(profile.id)`, so the new order can be read back off the keys. Done
-  /// in a post-frame callback because the drag that triggered this is still
-  /// finishing when `onUpdate` fires.
   void _handleProfilesReordered() {
+    if (!_reordering) return;
     final ordered = _profilesGridKey.currentState?.children;
     if (ordered == null) return;
-    final byId = {
-      for (final profile in globalState.config.profiles) profile.id: profile,
-    };
-    final next = <Profile>[];
-    for (final item in ordered) {
-      final id = item.key is ValueKey<String>
-          ? (item.key! as ValueKey<String>).value
-          : null;
-      final profile = id == null ? null : byId[id];
-      if (profile != null) next.add(profile);
-    }
-    // Bail out unless every item mapped back: a partial list would silently drop
-    // subscriptions.
-    if (next.length != ordered.length) return;
+    final ids = ordered
+        .map((item) => (item.key! as ValueKey<String>).value)
+        .toList();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      globalState.appController.setProfiles(next);
+      if (mounted) _saveProfileOrder(ids);
     });
   }
 
@@ -95,6 +78,16 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
   }
 
   List<Widget> _buildActions({required bool hasProfiles}) {
+    if (_reordering) {
+      return [
+        TextButton.icon(
+          key: const ValueKey('profile-reorder-done'),
+          onPressed: () => setState(() => _reordering = false),
+          icon: const Icon(Icons.check_rounded),
+          label: Text(appLocalizations.profileSortDone),
+        ),
+      ];
+    }
     return [
       ..._buildProfileControls(hasProfiles: hasProfiles),
       if (hasProfiles)
@@ -103,48 +96,6 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
           icon: const Icon(Icons.sync_rounded),
           tooltip: appLocalizations.syncAll,
         ),
-      CommonPopupBox(
-        targetBuilder: (open) => IconButton(
-          tooltip: appLocalizations.more,
-          icon: const Icon(Icons.more_horiz_rounded),
-          onPressed: () => open(offset: const Offset(0, 20)),
-        ),
-        popup: CommonPopupMenu(
-          items: [
-            PopupMenuItemData(
-              icon: Icons.layers_outlined,
-              label: appLocalizations.aggregateManage,
-              onPressed: () async {
-                await showExtend(
-                  context,
-                  builder: (_, type) => AdaptiveSheetScaffold(
-                    type: type,
-                    body: const AggregateView(),
-                    title: appLocalizations.aggregateTitle,
-                  ),
-                );
-                if (mounted) setState(() {});
-              },
-            ),
-            PopupMenuItemData(
-              icon: Icons.cleaning_services_outlined,
-              label: appLocalizations.clearAllRulesAndScripts,
-              type: PopupMenuItemType.danger,
-              onPressed: () async {
-                final confirmed = await globalState.showMessage(
-                  title: appLocalizations.tip,
-                  message: TextSpan(
-                    text: appLocalizations.clearAllRulesAndScriptsTip,
-                  ),
-                );
-                if (confirmed == true) {
-                  await globalState.appController.clearAllRulesAndScripts();
-                }
-              },
-            ),
-          ],
-        ),
-      ),
     ];
   }
 
@@ -171,6 +122,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
             builder: (_, type) => ReorderableProfilesSheet(
               type: type,
               profiles: globalState.config.profiles,
+              onStartCardReorder: () => setState(() => _reordering = true),
             ),
           ),
         ),
@@ -202,10 +154,18 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
     );
     return CommonScaffold(
       title: appLocalizations.profiles,
-      floatingActionButton: hasProfiles ? _buildFAB() : null,
+      floatingActionButton: hasProfiles && !_reordering ? _buildFAB() : null,
       actions: _buildActions(hasProfiles: hasProfiles),
       body: Column(
         children: [
+          if (_reordering)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                appLocalizations.profileDragSortHint,
+                style: context.textTheme.bodySmall,
+              ),
+            ),
           Expanded(
             child: Consumer(
               builder: (_, ref, _) {
@@ -254,9 +214,8 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
                       crossAxisSpacing: 16,
                       crossAxisCount: columns,
                       onUpdate: _handleProfilesReordered,
-                      // Only the handle drags, so `ProfileItem` keeps its tap (select)
-                      // and long-press (edit the subscription file) untouched.
-                      dragHandleBuilder: (index) => const _ProfileDragHandle(),
+                      reorderEnabled: _reordering,
+                      longPressToDrag: true,
                       children: [
                         for (final profile in profilesSelectorState.profiles)
                           GridItem(
@@ -295,15 +254,6 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
   }
 }
 
-/// item 6 — the drag handle that `SuperGrid` turns into a drag source.
-///
-/// Deliberately small and in the corner: it is the only part of the card that
-/// starts a drag, so it must read as a distinct affordance rather than inviting
-/// a swipe across the card. The hit area is padded a little beyond the glyph so
-/// it stays comfortable to grab on touch.
-///
-/// Top-level on purpose — a widget class nested inside the page's State would
-/// rebuild with it on every frame and loses const identity.
 class AggregateSubscriptionSwitcher extends StatelessWidget {
   const AggregateSubscriptionSwitcher({
     super.key,
@@ -340,22 +290,6 @@ class AggregateSubscriptionSwitcher extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ProfileDragHandle extends StatelessWidget {
-  const _ProfileDragHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(FluxoraSpacing.xs),
-      child: Icon(
-        Icons.drag_indicator,
-        size: 18,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
   }
@@ -740,42 +674,6 @@ class ProfileItem extends StatelessWidget {
   //   }
   // }
 
-  Future<void> _handleExportFile(BuildContext context) async {
-    final res = await globalState.appController.safeRun<bool>(
-      () async {
-        final data = _aggregate == null
-            ? await (await profile.getFile()).readAsBytes()
-            : Uint8List.fromList(
-                utf8.encode(
-                  await encodeYamlTask(
-                    await globalState.patchRawConfig(
-                      patchConfig: globalState.config.patchClashConfig,
-                      profile: profile,
-                      preferCachedProviderNodes: true,
-                    ),
-                  ),
-                ),
-              );
-        final rawName = (profile.label ?? profile.id).trim();
-        final fileName = (rawName.endsWith('.yaml') || rawName.endsWith('.yml'))
-            ? rawName
-            : '$rawName.yaml';
-        final value = await picker.saveFile(
-          fileName,
-          data,
-          allowedExtensions: ['yaml', 'yml'],
-        );
-        if (value == null) return false;
-        return true;
-      },
-      needLoading: true,
-      title: appLocalizations.tip,
-    );
-    if (res == true && context.mounted) {
-      context.showNotifier(appLocalizations.exportSuccess);
-    }
-  }
-
   void _handlePushGenProfilePage(BuildContext context, String id) {
     final overrideProfileView = OverrideProfileView(profileId: id);
     BaseNavigator.push(context, overrideProfileView);
@@ -823,14 +721,6 @@ class ProfileItem extends StatelessWidget {
           onPressed: () {
             _handleOpenPortal(context);
           },
-        )
-      else if (profile.type == ProfileType.url)
-        PopupMenuItemData(
-          icon: Icons.link_rounded,
-          label: appLocalizations.setSubscriptionWebsite,
-          onPressed: () {
-            _handleShowEditExtendPage(context, focusPortal: true);
-          },
         ),
       if (profile.type == ProfileType.url) ...[
         PopupMenuItemData(
@@ -846,13 +736,6 @@ class ProfileItem extends StatelessWidget {
         label: appLocalizations.override,
         onPressed: () {
           _handlePushGenProfilePage(context, profile.id);
-        },
-      ),
-      PopupMenuItemData(
-        icon: Icons.file_copy_outlined,
-        label: appLocalizations.exportFile,
-        onPressed: () {
-          _handleExportFile(context);
         },
       ),
       PopupMenuItemData(
@@ -1055,11 +938,13 @@ class ProfileItem extends StatelessWidget {
 class ReorderableProfilesSheet extends StatefulWidget {
   final List<Profile> profiles;
   final SheetType type;
+  final VoidCallback? onStartCardReorder;
 
   const ReorderableProfilesSheet({
     super.key,
     required this.profiles,
     required this.type,
+    this.onStartCardReorder,
   });
 
   @override
@@ -1104,12 +989,24 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
     return AdaptiveSheetScaffold(
       type: widget.type,
       actions: [
+        if (widget.onStartCardReorder != null)
+          IconButton(
+            key: const ValueKey('profile-card-reorder'),
+            tooltip: appLocalizations.profileDragSort,
+            icon: const Icon(Icons.open_with_rounded),
+            onPressed: () {
+              _saveProfileOrder(profiles.map((p) => p.id).toList());
+              Navigator.of(context).pop();
+              widget.onStartCardReorder!();
+            },
+          ),
         IconButton(
+          tooltip: appLocalizations.save,
           onPressed: () {
+            _saveProfileOrder(profiles.map((p) => p.id).toList());
             Navigator.of(context).pop();
-            globalState.appController.setProfiles(profiles);
           },
-          icon: Icon(Icons.save),
+          icon: const Icon(Icons.check_rounded),
         ),
       ],
       body: Padding(
@@ -1152,4 +1049,18 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
       title: appLocalizations.profilesSort,
     );
   }
+}
+
+// Resolve IDs against the latest list so updates received while sorting keep
+// their metadata, and concurrently added or removed subscriptions stay intact.
+void _saveProfileOrder(List<String> ids) {
+  final remaining = {
+    for (final profile in globalState.config.profiles) profile.id: profile,
+  };
+  final ordered = <Profile>[];
+  for (final id in ids) {
+    final profile = remaining.remove(id);
+    if (profile != null) ordered.add(profile);
+  }
+  globalState.appController.setProfiles([...ordered, ...remaining.values]);
 }

@@ -10,6 +10,7 @@ import 'package:fluxora/widgets/dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
+import 'profile_export.dart';
 
 /// Edits a derived configuration without switching the active subscription.
 class AggregateView extends StatefulWidget {
@@ -1452,6 +1453,16 @@ class _AggregateViewState extends State<AggregateView> {
             label: Text(appLocalizations.aggregatePreviewTitle),
           ),
         ),
+        if (globalState.config.profiles.getProfile(activeAggregate?.profileId)
+            case final profile?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: OutlinedButton.icon(
+              onPressed: () => exportProfileFile(context, profile),
+              icon: const Icon(Icons.ios_share_rounded),
+              label: Text(appLocalizations.export),
+            ),
+          ),
       ],
     );
     return ReorderableListView(

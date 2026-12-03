@@ -78,19 +78,29 @@ class Request {
         },
       );
     }
-    _clashDio = Dio();
-    _clashDio.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () {
-        final client = HttpClient();
-        client.autoUncompress = false;
-        client.findProxy = (Uri uri) {
-          client.userAgent = globalState.ua;
-          return FluxoraHttpOverrides.handleFindProxy(uri);
-        };
-        return client;
-      },
-    );
+    _clashDio = _subscriptionClient();
   }
+
+  Dio _subscriptionClient({bool skipCertVerify = false}) {
+    return Dio()
+      ..httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () {
+          final client = HttpClient();
+          client.autoUncompress = false;
+          if (skipCertVerify) {
+            client.badCertificateCallback = (_, _, _) => true;
+          }
+          client.findProxy = (Uri uri) {
+            client.userAgent = globalState.ua;
+            return FluxoraHttpOverrides.handleFindProxy(uri);
+          };
+          return client;
+        },
+      );
+  }
+
+  static bool isValidUserAgent(String value) =>
+      value.codeUnits.every((unit) => unit >= 0x20 && unit <= 0x7e);
 
   /// Read-only Mihomo DNS API. Management credentials only travel to a local
   /// controller, directly, and redirects cannot forward them to another host.
@@ -290,6 +300,8 @@ class Request {
     ResponseType responseType, {
     CancelToken? cancelToken,
     void Function(int received, int total)? onProgress,
+    Dio? client,
+    String? userAgent,
   }) async {
     String? userInfo;
     String requestUrl = url;
@@ -315,12 +327,18 @@ class Request {
     }
 
     final headers = <String, dynamic>{'Connection': 'close'};
+    if (userAgent != null && userAgent.isNotEmpty) {
+      if (!isValidUserAgent(userAgent)) {
+        throw const FormatException('Invalid User-Agent header');
+      }
+      headers['User-Agent'] = userAgent;
+    }
     if (userInfo != null && userInfo.isNotEmpty) {
       final auth = base64Encode(utf8.encode(userInfo));
       headers['Authorization'] = 'Basic $auth';
     }
 
-    final response = await _clashDio.get<ResponseBody>(
+    final response = await (client ?? _clashDio).get<ResponseBody>(
       requestUrl,
       options: Options(responseType: ResponseType.stream, headers: headers),
       cancelToken: cancelToken,
@@ -360,12 +378,25 @@ class Request {
   Future<Response> getFileResponseForUrl(
     String url, {
     CancelToken? cancelToken,
+    bool skipCertVerify = false,
+    String? userAgent,
   }) async {
-    return _getResponseForUrl(
-      url,
-      ResponseType.bytes,
-      cancelToken: cancelToken,
-    );
+    // Certificate exceptions belong to this download only. Never change the
+    // shared adapter, whose connection pool also serves other subscriptions.
+    final client = skipCertVerify
+        ? _subscriptionClient(skipCertVerify: true)
+        : null;
+    try {
+      return await _getResponseForUrl(
+        url,
+        ResponseType.bytes,
+        cancelToken: cancelToken,
+        client: client,
+        userAgent: userAgent,
+      );
+    } finally {
+      client?.close(force: true);
+    }
   }
 
   /// Metadata is fetched only after the user selects an update. GitHub's
