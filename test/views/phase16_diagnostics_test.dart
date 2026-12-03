@@ -28,6 +28,8 @@ import 'package:fluxora/views/profiles/config_review.dart';
 import '../support/phase_acceptance.dart';
 
 class _Queries extends DnsQueryService {
+  @override
+  DnsQuerySource get preferredSource => DnsQuerySource.core;
   final pending = <Completer<DnsQueryResult>>[];
   final tokens = <CancelToken?>[];
 
@@ -246,7 +248,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _reveal(tester, find.byKey(const ValueKey('dns-result-status')));
-      expect(find.textContaining('NOERROR · 查询成功'), findsOneWidget);
+      expect(find.textContaining('DNS 已响应，但没有此类型的记录'), findsOneWidget);
       expect(find.textContaining('Fake-IP 回答请查看查询记录'), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(core.reads, 0);

@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/dns_query.dart';
 import 'package:fluxora/services/dns_query_service.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
+import 'package:fluxora/widgets/ip_detail_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dns_events.dart';
@@ -36,6 +39,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
   var _generation = 0;
   var _busy = false;
   var _showHistory = false;
+  var _showProtocol = false;
 
   String tr(String zh, String en) =>
       Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
@@ -45,6 +49,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
     super.initState();
     _nameController = TextEditingController(text: widget.initialName ?? '');
     _service = widget.service ?? DnsQueryService();
+    _source = _service.preferredSource;
   }
 
   @override
@@ -55,6 +60,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
       _invalidate();
       _nameController.text = widget.initialName ?? '';
       _service = widget.service ?? DnsQueryService();
+      _source = _service.preferredSource;
     }
   }
 
@@ -65,6 +71,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
     _busy = false;
     _result = null;
     _failure = null;
+    _showProtocol = false;
   }
 
   @override
@@ -86,6 +93,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
       _busy = true;
       _result = null;
       _failure = null;
+      _showProtocol = false;
     });
     try {
       final result = await _service.query(
@@ -147,8 +155,12 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
       'This core does not support this record type.',
     ),
     DnsQueryFailure.coreNotReady => tr(
-      '内核尚未就绪。请启动连接并等待配置加载后重试。',
-      'The core is not ready. Start the connection and wait for its configuration to load.',
+      '当前没有可查询的内核服务。可以直接使用系统查询 IPv4 / IPv6 地址，或启动服务后查询内核结果。',
+      'The core is unavailable. Look up IPv4 / IPv6 addresses with the system resolver, or start the service for core results.',
+    ),
+    DnsQueryFailure.systemLookup => tr(
+      '系统未能解析此地址。可检查网络，尝试另一种地址类型，或启动服务后比较内核与自定义 DNS。',
+      'The system could not resolve this address. Check the network, try another address type, or start the service to compare DNS resolvers.',
     ),
     DnsQueryFailure.controllerUnavailable => tr(
       '当前本地控制器不可用，或尚无已生效的地址与鉴权信息。',
@@ -201,8 +213,8 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
       'Uses the core DNS cache and policies. See History for Fake-IP replies.',
     ),
     DnsQuerySource.system => tr(
-      '使用内核检测到的系统 DNS。系统路由或 VPN 仍可能影响请求。',
-      'Uses system DNS detected by the core. System routing or VPN may still affect requests.',
+      'IPv4 / IPv6 使用系统解析，无需启动服务；其他类型需要内核。结果可能受系统 DNS、Hosts 或 VPN 影响。',
+      'IPv4 / IPv6 use system resolution without starting the service. Other types require the core. System DNS, hosts or VPN may affect results.',
     ),
     DnsQuerySource.custom => tr(
       '仅本次查询使用指定服务器，不更改配置。需要内核服务运行。',
@@ -212,13 +224,16 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
 
   String _statusText(DnsQueryResult result) => switch (result.rcode) {
     0 when result.answers.isEmpty => tr(
-      'NOERROR · 查询成功，未返回此类型的答案。',
-      'NOERROR · The lookup succeeded with no answers of this type.',
+      'DNS 已响应，但没有此类型的记录。可尝试 IPv4、IPv6 或其他记录类型。',
+      'DNS responded with no records of this type. Try IPv4, IPv6 or another record type.',
     ),
-    0 => 'NOERROR · ${tr('答案', 'Answers')} ${result.answers.length}',
+    0 || null when result.answers.isNotEmpty => tr(
+      '找到 ${result.answers.length} 条解析结果',
+      '${result.answers.length} records found',
+    ),
     2 => tr(
-      'SERVFAIL · DNS 服务器未能完成解析。',
-      'SERVFAIL · The DNS server could not resolve the query.',
+      'DNS 服务器解析失败（SERVFAIL）。可换一个服务器对比查询。',
+      'The DNS server failed to resolve the name (SERVFAIL). Compare with another resolver.',
     ),
     3 => tr('NXDOMAIN · 域名不存在。', 'NXDOMAIN · The domain does not exist.'),
     5 => tr(
@@ -227,6 +242,39 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
     ),
     _ => result.status,
   };
+
+  String _typeLabel(int? type) => switch (type) {
+    1 => tr('IPv4 地址', 'IPv4 address'),
+    28 => tr('IPv6 地址', 'IPv6 address'),
+    5 => tr('别名目标', 'Alias target'),
+    15 => tr('邮件服务器', 'Mail server'),
+    16 => tr('文本记录', 'Text record'),
+    2 => tr('域名服务器', 'Name server'),
+    65 => tr('HTTPS 服务', 'HTTPS service'),
+    33 => tr('服务位置', 'Service location'),
+    6 => tr('区域信息', 'Zone information'),
+    41 => tr('EDNS 协议选项', 'EDNS options'),
+    _ => dnsRecordTypeLabel(type),
+  };
+
+  String _ttlLabel(int? ttl) {
+    if (ttl == null) return tr('缓存时间未提供', 'Cache lifetime unavailable');
+    if (ttl == 0) return tr('不缓存', 'Not cached');
+    final value = ttl % 3600 == 0
+        ? '${ttl ~/ 3600} ${tr('小时', 'h')}'
+        : ttl % 60 == 0
+        ? '${ttl ~/ 60} ${tr('分钟', 'min')}'
+        : '$ttl ${tr('秒', 's')}';
+    return tr('缓存 $value', 'Cache $value');
+  }
+
+  void _useSystem() {
+    setState(() {
+      _invalidate();
+      _source = DnsQuerySource.system;
+    });
+    _query();
+  }
 
   Widget _form() => FluxoraCard(
     child: Form(
@@ -304,7 +352,10 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                 ),
                 items: [
                   for (final type in DnsRecordType.values)
-                    DropdownMenuItem(value: type, child: Text(type.label)),
+                    DropdownMenuItem(
+                      value: type,
+                      child: Text('${type.label} · ${_typeLabel(type.code)}'),
+                    ),
                 ],
                 onChanged: (value) {
                   if (value == null) return;
@@ -367,53 +418,135 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
     ),
   );
 
-  Widget _record(DnsResourceRecord record) => Padding(
-    padding: const EdgeInsets.only(bottom: FluxoraSpacing.sm),
-    child: FluxoraCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: FluxoraSpacing.sm,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: SelectableText(
+  Widget _record(DnsResourceRecord record) {
+    final address = (record.type == 1 || record.type == 28)
+        ? InternetAddress.tryParse(record.data ?? '')
+        : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: FluxoraSpacing.sm),
+      child: FluxoraCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: FluxoraSpacing.sm,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _typeLabel(record.type),
+                    style: context.textTheme.labelLarge,
+                  ),
+                ),
+                IconButton(
+                  tooltip: appLocalizations.copy,
+                  onPressed: () => _copy(address?.address ?? record.copyText),
+                  icon: const Icon(Icons.copy_outlined),
+                ),
+              ],
+            ),
+            SelectableText(
+              record.data ?? tr('未提供', 'Not provided'),
+              style: address != null
+                  ? context.textTheme.titleLarge
+                  : context.textTheme.bodyMedium,
+            ),
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                Text(
                   record.name ?? appLocalizations.unknown,
-                  style: context.textTheme.bodyMedium,
+                  style: context.textTheme.bodySmall,
+                ),
+                Text(_ttlLabel(record.ttl), style: context.textTheme.bodySmall),
+              ],
+            ),
+            if (address != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => showIpDetailDialog(context, address.address),
+                  icon: const Icon(Icons.public_rounded),
+                  label: Text(tr('IP 信息', 'IP information')),
                 ),
               ),
-              IconButton(
-                tooltip: appLocalizations.copy,
-                onPressed: () => _copy(record.copyText),
-                icon: const Icon(Icons.copy_outlined),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: FluxoraSpacing.md,
-            runSpacing: FluxoraSpacing.xs,
-            children: [
-              Text(
-                dnsRecordTypeLabel(record.type),
-                style: context.textTheme.labelLarge,
-              ),
-              Text(
-                'TTL ${record.ttl == null ? "—" : "${record.ttl} s"}',
-                style: context.textTheme.bodySmall,
-              ),
-            ],
-          ),
-          SelectableText(
-            record.data ?? tr('未提供', 'Not provided'),
-            style: context.textTheme.bodyMedium?.copyWith(
-              fontFamily: 'JetBrainsMono',
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _protocol(DnsQueryResult result) => FluxoraCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('协议详情', 'Protocol details')),
+          subtitle: Text(
+            tr(
+              '响应码、权威记录与 EDNS 选项',
+              'Response code, authority and EDNS options',
             ),
           ),
+          trailing: Icon(_showProtocol ? Icons.expand_less : Icons.expand_more),
+          onTap: () => setState(() => _showProtocol = !_showProtocol),
+        ),
+        if (_showProtocol) ...[
+          Text(
+            'RCODE: ${result.rcode == null ? tr('系统未提供', 'Not available from OS') : result.status}',
+          ),
+          for (final record in [...result.authority, ...result.additional])
+            _protocolRecord(record),
         ],
-      ),
+      ],
     ),
   );
+
+  Widget _protocolRecord(DnsResourceRecord record) {
+    var data = record.data ?? '—';
+    if (record.type == 41) {
+      // Padding hides packet length; its bytes are not a resolved address.
+      // Keep the original response available through Copy all results.
+      data = data.replaceAllMapped(
+        RegExp(r'^;?\s*PADDING: ([0-9A-Fa-f]+)$', multiLine: true),
+        (match) {
+          final hex = match[1]!;
+          if (hex.length.isOdd) return match[0]!;
+          return 'PADDING: ${tr('填充 ${hex.length ~/ 2} 字节', '${hex.length ~/ 2} padding bytes')}';
+        },
+      );
+    }
+    final shortened = data.length > 2048;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${_typeLabel(record.type)} · ${record.name ?? "—"}',
+            style: context.textTheme.labelLarge,
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 160),
+            child: SingleChildScrollView(
+              child: SelectableText(
+                shortened ? '${data.substring(0, 2048)}…' : data,
+                style: context.textTheme.bodySmall,
+              ),
+            ),
+          ),
+          if (shortened)
+            Text(
+              tr(
+                '预览已截短，可复制完整结果。',
+                'Preview shortened. Copy the full results to inspect.',
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -510,6 +643,29 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                                 style:
                                                     context.textTheme.bodySmall,
                                               ),
+                                            if ((_type == DnsRecordType.a ||
+                                                    _type ==
+                                                        DnsRecordType.aaaa) &&
+                                                _source !=
+                                                    DnsQuerySource.system &&
+                                                [
+                                                  DnsQueryFailure.coreNotReady,
+                                                  DnsQueryFailure
+                                                      .controllerUnavailable,
+                                                  DnsQueryFailure.dnsDisabled,
+                                                ].contains(_failure!.failure))
+                                              TextButton.icon(
+                                                onPressed: _useSystem,
+                                                icon: const Icon(
+                                                  Icons.dns_outlined,
+                                                ),
+                                                label: Text(
+                                                  tr(
+                                                    '用系统查询地址',
+                                                    'Use system address lookup',
+                                                  ),
+                                                ),
+                                              ),
                                             TextButton.icon(
                                               onPressed: _query,
                                               icon: const Icon(Icons.refresh),
@@ -531,7 +687,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                           spacing: FluxoraSpacing.sm,
                                           children: [
                                             _statusHeading(
-                                              result.rcode == 0
+                                              result.successful
                                                   ? tr(
                                                       '查询完成',
                                                       'Lookup complete',
@@ -540,10 +696,10 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                                       'DNS 返回异常',
                                                       'DNS response error',
                                                     ),
-                                              result.rcode == 0
+                                              result.successful
                                                   ? Icons.check_circle_outline
                                                   : Icons.warning_amber_rounded,
-                                              result.rcode == 0
+                                              result.successful
                                                   ? context.colorScheme.primary
                                                   : FluxoraColorSet.of(
                                                       Theme.of(
@@ -607,9 +763,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                           ),
                           if (result != null)
                             for (final section in [
-                              ('Answer', result.answers),
-                              ('Authority', result.authority),
-                              ('Additional', result.additional),
+                              (tr('解析结果', 'Resolved records'), result.answers),
                             ])
                               if (section.$2.isNotEmpty) ...[
                                 SliverPadding(
@@ -639,6 +793,13 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                   ),
                                 ),
                               ],
+                          if (result != null)
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                              sliver: SliverToBoxAdapter(
+                                child: _protocol(result),
+                              ),
+                            ),
                         ],
                       ),
               ),

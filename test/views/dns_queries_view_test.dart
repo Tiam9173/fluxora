@@ -11,6 +11,8 @@ import 'package:fluxora/views/dns_queries.dart';
 import '../support/phase_acceptance.dart';
 
 class _Queries extends DnsQueryService {
+  @override
+  DnsQuerySource get preferredSource => DnsQuerySource.core;
   final calls =
       <
         ({
@@ -60,6 +62,131 @@ void main() {
   setUp(resetPhaseAcceptance);
   final query = find.byKey(const ValueKey('dns-query'));
 
+  for (final (width, brightness) in [
+    (390.0, Brightness.light),
+    (280.0, Brightness.dark),
+    (1100.0, Brightness.light),
+    (1100.0, Brightness.dark),
+  ]) {
+    testWidgets(
+      'large EDNS padding stays behind protocol details and addresses lead $width $brightness',
+      (tester) async {
+        final service = _Queries();
+        await pumpPhasePage(
+          tester,
+          DnsQueriesView(initialName: 'telegram.com', service: service),
+          size: Size(width, 844),
+          brightness: brightness,
+          scale: width == 280 ? 1.3 : 1,
+        );
+        await tester.ensureVisible(query);
+        await tester.pumpAndSettle();
+        await tester.tap(query);
+        await tester.pump();
+        service.calls.single.reply.complete(
+          DnsQueryResult(
+            name: 'telegram.com',
+            type: DnsRecordType.a,
+            rcode: 0,
+            durationMs: 35,
+            answers: const [
+              DnsResourceRecord(
+                name: 'telegram.com.',
+                type: 1,
+                ttl: 3600,
+                data: '140.248.166.62',
+              ),
+            ],
+            additional: [
+              DnsResourceRecord(
+                name: '.',
+                type: 41,
+                ttl: 0,
+                data:
+                    '; EDNS: version 0; flags:; udp: 512\n; PADDING: ${'0' * 16000}',
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('140.248.166.62'),
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.textContaining('PADDING'), findsNothing);
+        expect(find.text('缓存 1 小时'), findsOneWidget);
+        expect(find.text('IP 信息'), findsOneWidget);
+        await tester.pumpAndSettle();
+        await capturePhasePage(
+          tester,
+          'dns-readable-ip-${width.toInt()}-${brightness.name}',
+        );
+        await tester.scrollUntilVisible(
+          find.text('协议详情'),
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('协议详情'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('协议详情'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('PADDING'), findsOneWidget);
+        expect(find.textContaining('填充 8000 字节'), findsOneWidget);
+        expect(find.textContaining('0' * 200), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(find.textContaining('PADDING'));
+        await tester.pumpAndSettle();
+        await capturePhasePage(
+          tester,
+          'dns-protocol-details-${width.toInt()}-${brightness.name}',
+        );
+      },
+    );
+  }
+
+  testWidgets(
+    'core not ready offers a system address query without starting service',
+    (tester) async {
+      final service = _Queries();
+      await pumpPhasePage(
+        tester,
+        DnsQueriesView(initialName: 'example.test', service: service),
+      );
+      await tester.tap(query);
+      await tester.pump();
+      service.calls.single.reply.completeError(
+        const DnsQueryException(DnsQueryFailure.coreNotReady),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('用系统查询地址'),
+        140,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('用系统查询地址'));
+      await tester.pump();
+      expect(service.calls.last.source, DnsQuerySource.system);
+      service.calls.last.reply.complete(
+        const DnsQueryResult(
+          name: 'example.test',
+          type: DnsRecordType.a,
+          rcode: null,
+          source: DnsQuerySource.system,
+          answers: [
+            DnsResourceRecord(name: 'example.test', type: 1, data: '192.0.2.1'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('查询完成'), findsOneWidget);
+      expect(find.textContaining('NOERROR'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await capturePhasePage(tester, 'dns-system-address-result');
+    },
+  );
+
   for (final width in [280.0, 1100.0]) {
     for (final brightness in Brightness.values) {
       testWidgets(
@@ -83,7 +210,7 @@ void main() {
           await tester.ensureVisible(find.byKey(const ValueKey('dns-type')));
           await tester.tap(find.byKey(const ValueKey('dns-type')));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('HTTPS').last);
+          await tester.tap(find.text('HTTPS · HTTPS 服务').last);
           await tester.pumpAndSettle();
           await tester.ensureVisible(query);
           await tester.tap(query);
@@ -165,7 +292,7 @@ void main() {
       expect(service.calls, hasLength(1));
       service.calls.single.reply.complete(answer('example.test'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('NOERROR · 查询成功'), findsOneWidget);
+      expect(find.textContaining('DNS 已响应，但没有此类型的记录'), findsOneWidget);
     },
   );
 

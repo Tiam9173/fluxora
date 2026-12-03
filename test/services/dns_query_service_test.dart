@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,72 @@ void main() {
     data: data,
     statusCode: status,
   );
+
+  test(
+    'system addresses work without a core and do not invent TTL or RCODE',
+    () async {
+      var controllerReads = 0;
+      final service = DnsQueryService(
+        controllerLoader: () async {
+          controllerReads++;
+          return null;
+        },
+        systemLookup: (name, type) async {
+          expect(name, 'example.test');
+          expect(type, InternetAddressType.IPv6);
+          return [
+            InternetAddress('2001:db8::2'),
+            InternetAddress('2001:db8::2'),
+          ];
+        },
+      );
+      final result = await service.query(
+        'example.test',
+        type: DnsRecordType.aaaa,
+        source: DnsQuerySource.system,
+      );
+      expect(controllerReads, 0);
+      expect(result.answers.single.data, '2001:db8::2');
+      expect(result.answers.single.ttl, isNull);
+      expect(result.rcode, isNull);
+      expect(result.durationMs, isNotNull);
+      expect(result.source, DnsQuerySource.system);
+    },
+  );
+
+  test('system lookup cancellation timeout and errors stay bounded', () async {
+    final pending = Completer<List<InternetAddress>>();
+    var calls = 0;
+    final service = DnsQueryService(
+      timeout: const Duration(milliseconds: 40),
+      systemLookup: (_, _) {
+        calls++;
+        return pending.future;
+      },
+    );
+    final token = CancelToken();
+    final query = service.query(
+      'example.test',
+      source: DnsQuerySource.system,
+      cancelToken: token,
+    );
+    token.cancel();
+    await expectLater(query, failsWith(DnsQueryFailure.cancelled));
+    await expectLater(
+      service.query('example.test', source: DnsQuerySource.system),
+      failsWith(DnsQueryFailure.timeout),
+    );
+    pending.complete([InternetAddress('192.0.2.1')]);
+    expect(calls, 2);
+    final failed = DnsQueryService(
+      systemLookup: (_, _) async =>
+          throw const SocketException('private resolver information'),
+    );
+    await expectLater(
+      failed.query('example.test', source: DnsQuerySource.system),
+      failsWith(DnsQueryFailure.systemLookup),
+    );
+  });
   test(
     'custom and system source metadata survive the controller boundary',
     () async {
@@ -55,7 +122,11 @@ void main() {
       expect(result.source, DnsQuerySource.custom);
       expect(result.durationMs, 12.5);
       expect(result.copyText, contains('12.5 ms'));
-      await service.query('example.test', source: DnsQuerySource.system);
+      await service.query(
+        'example.test',
+        source: DnsQuerySource.system,
+        type: DnsRecordType.txt,
+      );
       await expectLater(
         service.query(
           'example.test',

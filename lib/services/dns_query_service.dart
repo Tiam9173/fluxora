@@ -33,6 +33,8 @@ class DnsControllerAccess {
 }
 
 typedef DnsControllerLoader = Future<DnsControllerAccess?> Function();
+typedef DnsSystemLookup =
+    Future<List<InternetAddress>> Function(String, InternetAddressType);
 typedef DnsHistoryRequest =
     Future<Response<dynamic>> Function({
       required Uri controller,
@@ -61,15 +63,23 @@ class DnsQueryService {
     DnsControllerLoader? controllerLoader,
     DnsQueryRequest? queryRequest,
     DnsHistoryRequest? historyRequest,
+    DnsSystemLookup? systemLookup,
     this.timeout = const Duration(seconds: 12),
   }) : _controllerLoader = controllerLoader ?? _loadController,
        _queryRequest = queryRequest ?? request.queryDns,
-       _historyRequest = historyRequest ?? request.dnsHistory;
+       _historyRequest = historyRequest ?? request.dnsHistory,
+       _systemLookup =
+           systemLookup ??
+           ((name, type) => InternetAddress.lookup(name, type: type));
 
   final DnsControllerLoader _controllerLoader;
   final DnsQueryRequest _queryRequest;
   final DnsHistoryRequest _historyRequest;
+  final DnsSystemLookup _systemLookup;
   final Duration timeout;
+
+  DnsQuerySource get preferredSource =>
+      _isReady() ? DnsQuerySource.core : DnsQuerySource.system;
 
   // A late start response must finish before a pause or a new page's
   // start reaches the controller. Cancelling the UI wait does not reorder
@@ -125,6 +135,10 @@ class DnsQueryService {
     } on FormatException {
       throw const DnsQueryException(DnsQueryFailure.invalidName);
     }
+    if (source == DnsQuerySource.system &&
+        (type == DnsRecordType.a || type == DnsRecordType.aaaa)) {
+      return _querySystemAddress(name, type, cancelToken);
+    }
     String? queryServer;
     if (source == DnsQuerySource.custom) {
       try {
@@ -151,6 +165,60 @@ class DnsQueryService {
       }
       return parseResponse(response, name: name, type: type, source: source);
     });
+  }
+
+  Future<DnsQueryResult> _querySystemAddress(
+    String name,
+    DnsRecordType type,
+    CancelToken? cancelToken,
+  ) async {
+    if (cancelToken?.isCancelled == true) {
+      throw const DnsQueryException(DnsQueryFailure.cancelled);
+    }
+    final watch = Stopwatch()..start();
+    try {
+      final addressType = type == DnsRecordType.a
+          ? InternetAddressType.IPv4
+          : InternetAddressType.IPv6;
+      // The OS owns this lookup and offers no cancellation API. Stop waiting on
+      // cancellation and ignore its late result; do not issue follow-up queries.
+      final addresses = await Future.any([
+        _systemLookup(name, addressType),
+        if (cancelToken != null)
+          cancelToken.whenCancel.then<List<InternetAddress>>((_) {
+            throw const DnsQueryException(DnsQueryFailure.cancelled);
+          }),
+      ]).timeout(timeout);
+      if (cancelToken?.isCancelled == true) {
+        throw const DnsQueryException(DnsQueryFailure.cancelled);
+      }
+      final unique = addresses
+          .where((address) => address.type == addressType)
+          .map((address) => address.address)
+          .toSet();
+      if (unique.isEmpty) {
+        throw const DnsQueryException(DnsQueryFailure.systemLookup);
+      }
+      return DnsQueryResult(
+        name: name,
+        type: type,
+        rcode: null,
+        source: DnsQuerySource.system,
+        durationMs: watch.elapsedMicroseconds / 1000,
+        answers: List.unmodifiable(
+          unique.map(
+            (address) =>
+                DnsResourceRecord(name: name, type: type.code, data: address),
+          ),
+        ),
+      );
+    } on DnsQueryException {
+      rethrow;
+    } on TimeoutException {
+      throw const DnsQueryException(DnsQueryFailure.timeout);
+    } catch (_) {
+      throw const DnsQueryException(DnsQueryFailure.systemLookup);
+    }
   }
 
   Future<DnsEventSnapshot> history({

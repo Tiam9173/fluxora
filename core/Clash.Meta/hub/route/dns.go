@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"math"
 	"strings"
 	"time"
 
@@ -111,7 +110,8 @@ func queryDNS(w http.ResponseWriter, r *http.Request) {
 			"name": header.Name,
 			"type": header.Rrtype,
 			"TTL":  header.Ttl,
-			"data": lo.Substring(rr.String(), len(header.String()), math.MaxUint),
+			// OPT uses a pseudo-section rather than the regular RR header.
+			"data": strings.TrimPrefix(rr.String(), header.String()),
 		}
 	}
 
