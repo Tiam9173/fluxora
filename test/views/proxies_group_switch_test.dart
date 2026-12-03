@@ -85,7 +85,7 @@ void main() {
     return scrollable.position.pixels / scrollable.position.viewportDimension;
   }
 
-  /// What the strip paints the label with — the selected tab is `primary`, the
+  /// What the strip paints the label with — selected is `onSecondaryContainer`, the
   /// rest `onSurfaceVariant`.
   Color? labelColour(WidgetTester tester, String label) {
     final element = tester.element(
@@ -124,7 +124,7 @@ void main() {
     final scheme = Theme.of(tester.element(find.byType(TabBar))).colorScheme;
     expect(
       labelColour(tester, groupName),
-      scheme.primary,
+      scheme.onSecondaryContainer,
       reason: 'the strip marks the group as selected',
     );
   }

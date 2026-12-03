@@ -369,6 +369,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       },
     };
     return CommonScaffold(
+      actionsInCapsule: true,
       floatingActionButton: hasGroups && !applying ? _buildFAB() : null,
       actions: _buildActions(hasGroups: hasGroups && !applying),
       title: appLocalizations.proxies,
