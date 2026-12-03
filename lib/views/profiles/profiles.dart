@@ -154,6 +154,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
     );
     return CommonScaffold(
       title: appLocalizations.profiles,
+      actionsInCapsule: !_reordering,
       floatingActionButton: hasProfiles && !_reordering ? _buildFAB() : null,
       actions: _buildActions(hasProfiles: hasProfiles),
       body: Column(

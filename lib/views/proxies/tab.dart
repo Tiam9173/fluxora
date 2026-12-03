@@ -122,9 +122,10 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
                     spacing: 8,
                     children: [
                       for (final groupName in groupNames)
-                        SettingTextCard(
-                          groupName,
-                          onPressed: () {
+                        CategoryFilterChip(
+                          label: groupName,
+                          tooltip: groupName,
+                          onSelected: (_) {
                             final index = groupNames.indexWhere(
                               (item) => item == groupName,
                             );
@@ -136,7 +137,7 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
                             );
                             Navigator.of(context).pop();
                           },
-                          isSelected: groupName == currentGroupName,
+                          selected: groupName == currentGroupName,
                         ),
                     ],
                   ),
@@ -388,23 +389,36 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
                       dividerColor: Colors.transparent,
                       isScrollable: true,
                       tabAlignment: TabAlignment.start,
-                      overlayColor: globalState.isAndroidTV
-                          ? null
-                          : const WidgetStatePropertyAll(Colors.transparent),
-                      indicator: globalState.isAndroidTV
-                          ? BoxDecoration(
-                              color: context.colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(
-                                FluxoraRadius.sm,
-                              ),
-                            )
-                          : null,
-                      indicatorColor: globalState.isAndroidTV
-                          ? Colors.transparent
-                          : context.colorScheme.primary,
-                      labelColor: globalState.isAndroidTV
-                          ? context.colorScheme.onPrimaryContainer
-                          : context.colorScheme.primary,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 16),
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicatorPadding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 8,
+                      ),
+                      indicator: ShapeDecoration(
+                        color: context.colorScheme.secondaryContainer,
+                        shape: StadiumBorder(
+                          side: BorderSide(
+                            color: context.colorScheme.outlineVariant,
+                          ),
+                        ),
+                      ),
+                      splashBorderRadius: BorderRadius.circular(28),
+                      overlayColor: WidgetStateProperty.resolveWith((states) {
+                        if (states.contains(WidgetState.focused)) {
+                          return context.colorScheme.primary.withValues(
+                            alpha: .16,
+                          );
+                        }
+                        if (states.contains(WidgetState.pressed) ||
+                            states.contains(WidgetState.hovered)) {
+                          return context.colorScheme.primary.withValues(
+                            alpha: .08,
+                          );
+                        }
+                        return Colors.transparent;
+                      }),
+                      labelColor: context.colorScheme.onSecondaryContainer,
                       unselectedLabelColor:
                           context.colorScheme.onSurfaceVariant,
                       tabs: [

@@ -342,6 +342,12 @@ void main() {
               ),
               theme: fluxoraMaterialTheme(
                 ThemeData(
+                  platform: switch (System.platformOverride) {
+                    'android' => TargetPlatform.android,
+                    'macos' => TargetPlatform.macOS,
+                    'linux' => TargetPlatform.linux,
+                    _ => TargetPlatform.windows,
+                  },
                   fontFamily: 'HarmonyOS_Sans',
                   colorScheme: ref.watch(genColorSchemeProvider(brightness)),
                 ),
@@ -428,6 +434,92 @@ void main() {
       expect(find.byType(expected), findsOneWidget);
     }
     return container;
+  }
+
+  for (final platform in ['windows', 'macos', 'linux', 'android']) {
+    for (final brightness in Brightness.values) {
+      final mobile = platform == 'android';
+      final size = Size(
+        mobile
+            ? (brightness == Brightness.dark ? 320 : 390)
+            : (brightness == Brightness.dark ? 800 : 1100),
+        844,
+      );
+      for (final page in [
+        PageLabel.dashboard,
+        PageLabel.proxies,
+        PageLabel.profiles,
+      ]) {
+        testWidgets('capsule page $platform $brightness $page', (tester) async {
+          final container = await show(
+            tester,
+            page: page,
+            size: size,
+            platform: platform,
+            brightness: brightness,
+            reduce: true,
+            textScale: mobile ? 1.3 : 1.1,
+            systemProxy: true,
+            dashboardWidgets: [
+              DashboardWidget.startButton,
+              DashboardWidget.outboundModeV2,
+            ],
+            groups: [
+              Group(
+                type: GroupType.Selector,
+                name: '节点选择',
+                all: const [
+                  Proxy(name: '东京 · 高速线路 01', type: 'VLESS'),
+                  Proxy(name: '新加坡 · 长名称节点用于验证窄屏显示 02', type: 'Trojan'),
+                ],
+              ),
+            ],
+          );
+          if (page == PageLabel.dashboard) {
+            container.read(runTimeProvider.notifier).value = 156000;
+            container.read(connectionCheckProvider.notifier).state =
+                ConnectionCheck.reachable;
+            await tester.pump();
+            expect(find.text(appLocalizations.healthHealthy), findsOneWidget);
+          } else if (page == PageLabel.proxies) {
+            expect(
+              find.text(appLocalizations.hideTimeoutProxies),
+              findsNothing,
+            );
+            expect(find.text(appLocalizations.showHiddenItems), findsNothing);
+            await tester.tap(find.byTooltip(appLocalizations.more));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(appLocalizations.hideTimeoutProxies));
+            await tester.pumpAndSettle();
+            expect(
+              container.read(proxiesStyleSettingProvider).hideTimeoutProxies,
+              isTrue,
+            );
+            await tester.tap(find.byTooltip(appLocalizations.more));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(appLocalizations.hideTimeoutProxies));
+            await tester.pumpAndSettle();
+            expect(
+              container.read(proxiesStyleSettingProvider).hideTimeoutProxies,
+              isFalse,
+            );
+          }
+          if (page != PageLabel.dashboard) {
+            expect(
+              find.byKey(const ValueKey('toolbar-action-capsule')),
+              findsOneWidget,
+            );
+          }
+          expect(tester.takeException(), isNull);
+          await capture(
+            tester,
+            'capsule-$platform-${brightness.name}-${page.name}',
+          );
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
+        });
+      }
+    }
   }
 
   for (final size in [const Size(390, 844), const Size(1200, 820)]) {

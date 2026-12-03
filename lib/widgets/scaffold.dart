@@ -33,6 +33,9 @@ class CommonScaffold extends StatefulWidget {
   final Widget? titleWidget;
   final Widget? leading;
   final List<Widget>? actions;
+
+  /// Groups compact toolbar actions without changing their individual behavior.
+  final bool actionsInCapsule;
   final bool? centerTitle;
   final Widget? floatingActionButton;
   final AppBarEditState? editState;
@@ -48,6 +51,7 @@ class CommonScaffold extends StatefulWidget {
     this.title,
     this.titleWidget,
     this.actions,
+    this.actionsInCapsule = false,
     this.centerTitle,
     this.editState,
     this.searchState,
@@ -240,7 +244,7 @@ class CommonScaffoldState extends State<CommonScaffold> {
         ),
       ]);
     }
-    return genActions([
+    final toolbarActions = <Widget>[
       if (hasSearch)
         IconButton(
           onPressed: () {
@@ -256,7 +260,19 @@ class CommonScaffoldState extends State<CommonScaffold> {
           tooltip: appLocalizations.search,
         ),
       ...actions,
-    ], space: MediaQuery.sizeOf(context).width < 360 ? 0 : null);
+    ];
+    if (widget.actionsInCapsule && !_isEdit && toolbarActions.length > 1) {
+      return [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(top: 4, bottom: 4, end: 8),
+          child: _ToolbarCapsule(children: toolbarActions),
+        ),
+      ];
+    }
+    return genActions(
+      toolbarActions,
+      space: MediaQuery.sizeOf(context).width < 360 ? 0 : null,
+    );
   }
 
   Widget _buildAppBarWrap(Widget child) {
@@ -427,6 +443,44 @@ class CommonScaffoldState extends State<CommonScaffold> {
                   );
                 },
               ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolbarCapsule extends StatelessWidget {
+  const _ToolbarCapsule({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final material = FluxoraMaterial.of(context);
+    final style = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+      visualDensity: VisualDensity.standard,
+      padding: const WidgetStatePropertyAll(EdgeInsets.all(12)),
+      shape: const WidgetStatePropertyAll(StadiumBorder()),
+      side: WidgetStateProperty.resolveWith((states) {
+        return states.contains(WidgetState.focused)
+            ? BorderSide(color: colors.primary, width: 2)
+            : BorderSide.none;
+      }),
+      animationDuration: FluxoraMotion.ofContext(context).fast,
+    );
+    return Material(
+      key: const ValueKey('toolbar-action-capsule'),
+      color: material.fill(colors),
+      shape: StadiumBorder(side: BorderSide(color: material.border(colors))),
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style: (IconButtonTheme.of(context).style ?? const ButtonStyle())
+              .merge(style),
+        ),
+        child: FocusTraversalGroup(
+          child: Row(mainAxisSize: MainAxisSize.min, children: children),
         ),
       ),
     );
