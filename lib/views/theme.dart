@@ -295,37 +295,37 @@ class _EffectsItemState extends ConsumerState<_EffectsItem> {
               },
             ),
           ],
-          if (props.surfaceStyle == FluxoraSurfaceStyle.liquid)
-            Theme(
-              data: Theme.of(context).copyWith(
-                extensions: [
-                  ...Theme.of(context).extensions.values.where(
-                    (extension) => extension is! FluxoraMaterial,
-                  ),
-                  FluxoraMaterial.of(context).copyWith(
-                    motionStyle: props.motionStyle,
-                    motionIntensity: _motionDraft ?? props.motionIntensity,
-                  ),
-                ],
-              ),
-              child: AuroraBottomNavBar(
-                key: const ValueKey('motion-preview'),
-                navigationItems: [
-                  for (final entry in const [
-                    (PageLabel.dashboard, Icons.space_dashboard_outlined),
-                    (PageLabel.proxies, Icons.hub_outlined),
-                    (PageLabel.tools, Icons.tune_rounded),
-                  ])
-                    NavigationItem(
-                      icon: Icon(entry.$2),
-                      label: entry.$1,
-                      builder: (_) => const SizedBox.shrink(),
-                    ),
-                ],
-                selectedIndex: _previewTab,
-                onTabChange: (index) => setState(() => _previewTab = index),
-              ),
+          Theme(
+            data: Theme.of(context).copyWith(
+              extensions: [
+                ...Theme.of(context).extensions.values.where(
+                  (extension) => extension is! FluxoraMaterial,
+                ),
+                FluxoraMaterial.of(context).copyWith(
+                  style: props.surfaceStyle,
+                  motionStyle: props.motionStyle,
+                  motionIntensity: _motionDraft ?? props.motionIntensity,
+                ),
+              ],
             ),
+            child: AuroraBottomNavBar(
+              key: const ValueKey('motion-preview'),
+              navigationItems: [
+                for (final entry in const [
+                  (PageLabel.dashboard, Icons.space_dashboard_outlined),
+                  (PageLabel.proxies, Icons.hub_outlined),
+                  (PageLabel.tools, Icons.tune_rounded),
+                ])
+                  NavigationItem(
+                    icon: Icon(entry.$2),
+                    label: entry.$1,
+                    builder: (_) => const SizedBox.shrink(),
+                  ),
+              ],
+              selectedIndex: _previewTab,
+              onTabChange: (index) => setState(() => _previewTab = index),
+            ),
+          ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: Text(chinese ? '开屏动画' : 'Launch animation'),
@@ -544,6 +544,8 @@ class _ThemePreview extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Wrap(
+          alignment: WrapAlignment.center,
+          runAlignment: WrapAlignment.center,
           spacing: 20,
           runSpacing: 16,
           crossAxisAlignment: WrapCrossAlignment.center,

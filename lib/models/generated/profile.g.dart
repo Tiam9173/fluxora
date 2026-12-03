@@ -58,6 +58,8 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
   useScriptOverride: json['useScriptOverride'] as bool? ?? true,
   scriptId: json['scriptId'] as String?,
   ageSecretKey: json['ageSecretKey'] as String?,
+  skipCertVerify: json['skipCertVerify'] as bool? ?? false,
+  userAgent: json['userAgent'] as String?,
   groupSwitches:
       (json['group-switches'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(k, e as bool),
@@ -85,6 +87,8 @@ Map<String, dynamic> _$ProfileToJson(_Profile instance) => <String, dynamic>{
   'useScriptOverride': instance.useScriptOverride,
   'scriptId': instance.scriptId,
   'ageSecretKey': instance.ageSecretKey,
+  'skipCertVerify': instance.skipCertVerify,
+  'userAgent': instance.userAgent,
   'group-switches': instance.groupSwitches,
   'joinAggregate': instance.joinAggregate,
   'aggregateAlias': instance.aggregateAlias,

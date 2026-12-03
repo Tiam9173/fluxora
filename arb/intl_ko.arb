@@ -533,8 +533,6 @@
   "restartCoreDesc": "코어를 수동으로 재시작하시겠습니까?",
   "restartCoreTip": "코어를 재시작할까요? 사용 중인 연결이 잠시 끊깁니다.",
   "titleColor": "제목 색상",
-  "clearAllRulesAndScripts": "모든 규칙과 스크립트 지우기",
-  "clearAllRulesAndScriptsTip": "모든 프로필의 재정의 규칙과 전역 스크립트를 삭제합니다. 되돌릴 수 없습니다.",
   "regExp": "정규식",
   "icon": "이미지",
   "iconConfiguration": "이미지 설정",

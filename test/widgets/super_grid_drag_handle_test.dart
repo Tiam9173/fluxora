@@ -13,6 +13,58 @@ import 'package:fluxora/widgets/widgets.dart';
 /// arrive?) rather than the `AbsorbPointer` itself, so a refactor that keeps the
 /// behaviour still passes.
 void main() {
+  testWidgets(
+    'disabled reordering preserves card gestures and stops the loop',
+    (tester) async {
+      var taps = 0;
+      var holds = 0;
+      var reordering = false;
+      late StateSetter update;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return Scaffold(
+                body: SuperGrid(
+                  reorderEnabled: reordering,
+                  longPressToDrag: true,
+                  children: [
+                    GridItem(
+                      key: const ValueKey('card'),
+                      isDeletable: false,
+                      child: GestureDetector(
+                        onTap: () => taps++,
+                        onLongPress: () => holds++,
+                        child: const SizedBox(
+                          height: 120,
+                          child: Text('interactive card'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('interactive card'));
+      await tester.longPress(find.text('interactive card'));
+      expect((taps, holds), (1, 1));
+      update(() => reordering = true);
+      await tester.pump();
+      await tester.tap(find.text('interactive card'), warnIfMissed: false);
+      expect((taps, holds), (1, 1));
+      update(() => reordering = false);
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.longPress(find.text('interactive card'));
+      expect(holds, 2);
+    },
+  );
+
   /// Pumps a one-item grid, optionally with a handle, and reports how many times
   /// the card's own tap fired.
   ///

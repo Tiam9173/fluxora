@@ -237,6 +237,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageSecretKeyOptional": MessageLookupByLibrary.simpleMessage(
       "Age Secret Key (Optional)",
     ),
+    "aggregateAddDescription": MessageLookupByLibrary.simpleMessage(
+      "Combine a base profile with nodes from other subscriptions",
+    ),
     "aggregateApplyNodeOverrides": MessageLookupByLibrary.simpleMessage(
       "Apply member node edits",
     ),
@@ -748,12 +751,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "cipherLabel": MessageLookupByLibrary.simpleMessage("Cipher"),
     "circle": MessageLookupByLibrary.simpleMessage("Circle"),
     "clear": MessageLookupByLibrary.simpleMessage("Clear"),
-    "clearAllRulesAndScripts": MessageLookupByLibrary.simpleMessage(
-      "Clear all rules and scripts",
-    ),
-    "clearAllRulesAndScriptsTip": MessageLookupByLibrary.simpleMessage(
-      "This removes every profile\'s override rules and all global scripts. It cannot be undone.",
-    ),
     "clearCacheDesc": MessageLookupByLibrary.simpleMessage(
       "Clear FakeIP and DNS cache?",
     ),
@@ -1887,6 +1884,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileChainSaved": MessageLookupByLibrary.simpleMessage(
       "Pre-proxy and landing proxy settings saved",
     ),
+    "profileDragSort": MessageLookupByLibrary.simpleMessage(
+      "Drag cards to sort",
+    ),
+    "profileDragSortHint": MessageLookupByLibrary.simpleMessage(
+      "Hold and drag a card. Changes are saved automatically.",
+    ),
     "profileFallbackFailed": MessageLookupByLibrary.simpleMessage(
       "The previous config could not be restored either",
     ),
@@ -1903,11 +1906,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileParseErrorDesc": MessageLookupByLibrary.simpleMessage(
       "Profile parse error",
     ),
+    "profileSkipCertVerifyHint": MessageLookupByLibrary.simpleMessage(
+      "Only for this subscription download. The connection may be insecure.",
+    ),
+    "profileSortDone": MessageLookupByLibrary.simpleMessage("Done"),
     "profileUrlInvalidValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Please enter a valid URL",
     ),
     "profileUrlNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Please enter a profile URL",
+    ),
+    "profileUserAgent": MessageLookupByLibrary.simpleMessage(
+      "Subscription User-Agent",
+    ),
+    "profileUserAgentHint": MessageLookupByLibrary.simpleMessage(
+      "Default (Fluxora)",
+    ),
+    "profileUserAgentInvalid": MessageLookupByLibrary.simpleMessage(
+      "Use a single line of printable ASCII characters.",
     ),
     "profiles": MessageLookupByLibrary.simpleMessage("Profiles"),
     "profilesSort": MessageLookupByLibrary.simpleMessage("Profile Sorting"),

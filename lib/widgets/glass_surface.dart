@@ -192,8 +192,9 @@ class GlassCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final material = FluxoraMaterial.of(context);
-    if (!material.enabled) return child;
     final scheme = Theme.of(context).colorScheme;
+    // Keep the desktop Navigator mounted when switching to the classic style.
+    // An empty decoration costs no background paint and preserves page state.
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: material.blurEnabled && scheme.surface != Colors.black
@@ -217,7 +218,7 @@ class GlassCanvas extends StatelessWidget {
                 ],
               )
             : null,
-        color: scheme.surface,
+        color: material.enabled ? scheme.surface : null,
       ),
       child: CustomPaint(
         painter: material.blurEnabled && scheme.surface != Colors.black

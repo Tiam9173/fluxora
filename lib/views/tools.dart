@@ -214,7 +214,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
               ? Intl.message(item.description!)
               : null,
           category: appLocalizations.more,
-          leading: item.icon,
+          leading: _SettingsIcon.child(item.icon),
           onTap: (context, _) => _pushPage(
             context,
             Intl.message(item.label.name),
@@ -231,7 +231,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
             : 'DNS query',
         subtitle: 'DNS · A · AAAA · CNAME · TXT · MX · NS',
         category: settingsCategory,
-        leading: const Icon(Icons.manage_search_outlined),
+        leading: const _SettingsIcon(Icons.manage_search_outlined),
         onTap: (context, _) => _pushPage(
           context,
           Localizations.localeOf(context).languageCode == 'zh'
@@ -244,7 +244,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         title: appLocalizations.language,
         subtitle: appLocalizations.language,
         category: settingsCategory,
-        leading: const Icon(Icons.language_outlined),
+        leading: const _SettingsIcon(Icons.language_outlined),
         onTap: (context, _) =>
             _pushPage(context, appLocalizations.language, const _LocaleItem()),
       ),
@@ -252,7 +252,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         title: appLocalizations.theme,
         subtitle: appLocalizations.themeDesc,
         category: settingsCategory,
-        leading: const Icon(Icons.palette_outlined),
+        leading: const _SettingsIcon(Icons.palette_outlined),
         onTap: (context, _) =>
             _pushPage(context, appLocalizations.theme, const ThemeView()),
       ),
@@ -260,7 +260,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         title: appLocalizations.backupAndRecovery,
         subtitle: appLocalizations.backupAndRecoveryDesc,
         category: settingsCategory,
-        leading: const Icon(Icons.cloud_sync_outlined),
+        leading: const _SettingsIcon(Icons.cloud_sync_outlined),
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.backupAndRecovery,
@@ -271,14 +271,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         title: 'WARP',
         subtitle: 'Cloudflare WARP',
         category: settingsCategory,
-        leading: const Icon(Icons.cloud_outlined),
+        leading: const _SettingsIcon(Icons.cloud_outlined),
         onTap: (context, _) => _pushPage(context, 'WARP', const WarpView()),
       ),
       _SearchItem(
         title: appLocalizations.chainProxy,
         subtitle: appLocalizations.chainProxyDesc,
         category: settingsCategory,
-        leading: const Icon(Icons.alt_route),
+        leading: const _SettingsIcon(Icons.alt_route),
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.chainProxy,
@@ -290,7 +290,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           title: appLocalizations.hotkeyManagement,
           subtitle: appLocalizations.hotkeyManagementDesc,
           category: settingsCategory,
-          leading: const Icon(Icons.keyboard_outlined),
+          leading: const _SettingsIcon(Icons.keyboard_outlined),
           onTap: (context, _) => _pushPage(
             context,
             appLocalizations.hotkeyManagement,
@@ -302,7 +302,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           title: appLocalizations.loopback,
           subtitle: appLocalizations.loopbackDesc,
           category: settingsCategory,
-          leading: const Icon(Icons.lock_outline_rounded),
+          leading: const _SettingsIcon(Icons.lock_outline_rounded),
           onTap: (context, _) {
             windows?.runas(
               '"${join(dirname(Platform.resolvedExecutable), "FluxoraLoopbackManager.exe")}"',
@@ -316,7 +316,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           title: appLocalizations.accessControl,
           subtitle: appLocalizations.accessControlDesc,
           category: settingsCategory,
-          leading: const Icon(Icons.view_list),
+          leading: const _SettingsIcon(Icons.view_list),
           onTap: (context, _) => _pushPage(
             context,
             appLocalizations.appAccessControl,
@@ -338,7 +338,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         title: appLocalizations.otherSettings,
         subtitle: appLocalizations.otherSettingsDesc,
         category: settingsCategory,
-        leading: const Icon(Icons.settings_suggest_outlined),
+        leading: const _SettingsIcon(Icons.settings_suggest_outlined),
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.otherSettings,
@@ -349,7 +349,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         title: appLocalizations.application,
         subtitle: appLocalizations.applicationDesc,
         category: settingsCategory,
-        leading: const Icon(Icons.settings_outlined),
+        leading: const _SettingsIcon(Icons.settings_outlined),
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.application,
@@ -359,7 +359,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _SearchItem(
         title: appLocalizations.disclaimer,
         category: otherCategory,
-        leading: const Icon(Icons.gavel),
+        leading: const _SettingsIcon(Icons.gavel),
         onTap: (context, _) async {
           final accepted = await globalState.appController.showDisclaimer();
           if (!accepted) {
@@ -370,14 +370,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _SearchItem(
         title: appLocalizations.about,
         category: otherCategory,
-        leading: const Icon(Icons.info_outline_rounded),
+        leading: const _SettingsIcon(Icons.info_outline_rounded),
         onTap: (context, _) =>
             _pushPage(context, appLocalizations.about, const AboutView()),
       ),
       _SearchItem(
         title: appLocalizations.developerMode,
         category: otherCategory,
-        leading: const Icon(Icons.developer_board_outlined),
+        leading: const _SettingsIcon(Icons.developer_board_outlined),
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.developerMode,
@@ -1825,20 +1825,6 @@ class _SettingsIcon extends StatelessWidget {
   final Widget? child;
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ExcludeSemantics(
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: scheme.primary.withValues(alpha: .10),
-          borderRadius: FluxoraRadius.smAll,
-        ),
-        child: IconTheme(
-          data: IconThemeData(size: 20, color: scheme.primary),
-          child: child ?? Icon(icon),
-        ),
-      ),
-    );
+    return CoreConfigIcon.child(child ?? Icon(icon));
   }
 }

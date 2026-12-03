@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 
 /// Decorative icons share the row's label and never add a second touch target.
 class CoreConfigIcon extends StatelessWidget {
-  const CoreConfigIcon(this.icon, {super.key, this.alternate = false});
+  const CoreConfigIcon(this.icon, {super.key, this.alternate = false})
+    : child = null;
+  const CoreConfigIcon.child(this.child, {super.key, this.alternate = false})
+    : icon = null;
 
   static const general = CoreConfigIcon(Icons.tune_rounded);
   static const network = CoreConfigIcon(Icons.hub_outlined);
@@ -17,7 +20,8 @@ class CoreConfigIcon extends StatelessWidget {
     alternate: true,
   );
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? child;
   final bool alternate;
 
   @override
@@ -43,7 +47,10 @@ class CoreConfigIcon extends StatelessWidget {
           ),
           border: Border.all(color: accent.withValues(alpha: .16), width: .7),
         ),
-        child: Icon(icon, size: 21, color: accent),
+        child: IconTheme(
+          data: IconThemeData(size: 21, color: accent),
+          child: child ?? Icon(icon),
+        ),
       ),
     );
   }

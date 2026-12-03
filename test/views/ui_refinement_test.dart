@@ -53,6 +53,7 @@ import 'package:fluxora/views/dashboard/widgets/traffic_usage.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
 import 'package:fluxora/views/tools.dart';
 import 'package:fluxora/views/profiles/profiles.dart';
+import 'package:fluxora/views/profiles/add_profile.dart';
 import 'package:fluxora/views/profiles/aggregate_view.dart';
 import 'package:fluxora/views/profiles/profile_chain_dialog.dart';
 import 'package:fluxora/views/profiles/profile_nodes_view.dart';
@@ -427,6 +428,157 @@ void main() {
       expect(find.byType(expected), findsOneWidget);
     }
     return container;
+  }
+
+  for (final size in [const Size(390, 844), const Size(1200, 820)]) {
+    testWidgets(
+      'profile card ordering is explicit and preserves concurrent changes $size',
+      (tester) async {
+        final container = await show(
+          tester,
+          page: PageLabel.profiles,
+          size: size,
+          reduce: true,
+        );
+        final first = container.read(profilesProvider).first;
+        final second = first.copyWith(id: 'second', label: '备用订阅');
+        container.read(profilesProvider.notifier).value = [first, second];
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.drag_indicator), findsNothing);
+        expect(
+          tester.widget<SuperGrid>(find.byType(SuperGrid)).reorderEnabled,
+          isFalse,
+        );
+        await tester.tap(find.byKey(const ValueKey('profile-sort')));
+        await tester.pumpAndSettle();
+        // A subscription update and an import may finish while this sheet is open.
+        container.read(profilesProvider.notifier).value = [
+          first.copyWith(label: '更新后的订阅'),
+          second,
+          first.copyWith(id: 'third', label: '新导入订阅'),
+        ];
+        await tester.tap(find.byKey(const ValueKey('profile-card-reorder')));
+        await tester.pumpAndSettle();
+        expect(find.byType(ReorderableProfilesSheet), findsNothing);
+        expect(container.read(profilesProvider).first.label, '更新后的订阅');
+        expect(container.read(profilesProvider).length, 3);
+        final cards = find.byType(ProfileItem);
+        final start = tester.getCenter(cards.at(0));
+        final destination = tester.getCenter(cards.at(1));
+        final gesture = await tester.startGesture(start);
+        await tester.pump(const Duration(milliseconds: 650));
+        await gesture.moveTo(destination);
+        await tester.pump(const Duration(milliseconds: 600));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(container.read(profilesProvider).map((p) => p.id), [
+          'second',
+          first.id,
+          'third',
+        ]);
+        expect(find.byType(EditorPage), findsNothing);
+        await capture(tester, 'profiles-drag-sort-${size.width.toInt()}');
+        await tester.tap(find.byKey(const ValueKey('profile-reorder-done')));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<SuperGrid>(find.byType(SuperGrid)).reorderEnabled,
+          isFalse,
+        );
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      },
+    );
+
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'navigation preview works for every material $size $brightness',
+        (tester) async {
+          final container = await show(
+            tester,
+            page: PageLabel.tools,
+            size: size,
+            brightness: brightness,
+          );
+          await capture(
+            tester,
+            'more-rounded-icons-${size.width.toInt()}-${brightness.name}',
+          );
+          await tester.tap(find.text(appLocalizations.theme).first);
+          await tester.pumpAndSettle();
+          await capture(
+            tester,
+            'theme-header-${size.width.toInt()}-${brightness.name}',
+          );
+          final preview = find.byKey(const ValueKey('motion-preview'));
+          for (final style in FluxoraSurfaceStyle.values) {
+            container
+                .read(themeSettingProvider.notifier)
+                .updateState(
+                  (s) => s.copyWith(
+                    surfaceStyle: style,
+                    motionStyle: FluxoraMotionStyle.fluid,
+                  ),
+                );
+            await tester.pumpAndSettle();
+            await tester.ensureVisible(preview);
+            await tester.pumpAndSettle();
+            final nav = tester.widget<AuroraBottomNavBar>(preview);
+            expect(FluxoraMaterial.of(tester.element(preview)).style, style);
+            final lens = find.descendant(
+              of: preview,
+              matching: find.byKey(const ValueKey('aurora-dock-lens')),
+            );
+            final before = tester.getCenter(lens);
+            if (size.width == 390 && brightness == Brightness.dark) {
+              await capture(tester, 'navigation-${style.name}/start');
+            }
+            final index = nav.selectedIndex == 0 ? 2 : 0;
+            final icon = index == 0
+                ? Icons.space_dashboard_outlined
+                : Icons.tune_rounded;
+            await tester.tap(
+              find.descendant(of: preview, matching: find.byIcon(icon)).last,
+            );
+            await tester.pump();
+            for (var frame = 0; frame < 6; frame++) {
+              await tester.pump(const Duration(milliseconds: 40));
+              if (size.width == 390 && brightness == Brightness.dark) {
+                await capture(tester, 'navigation-${style.name}/$frame');
+              }
+            }
+            final during = tester.getCenter(lens);
+            await tester.pumpAndSettle();
+            if (size.width == 390 && brightness == Brightness.dark) {
+              await capture(tester, 'navigation-${style.name}/end');
+            }
+            expect(
+              tester.widget<AuroraBottomNavBar>(preview).selectedIndex,
+              index,
+            );
+            expect((during.dx - before.dx).abs(), greaterThan(1));
+            expect(tester.takeException(), isNull);
+            await capture(
+              tester,
+              'theme-motion-${style.name}-${size.width.toInt()}-${brightness.name}',
+            );
+            container
+                .read(themeSettingProvider.notifier)
+                .updateState(
+                  (s) => s.copyWith(motionStyle: FluxoraMotionStyle.off),
+                );
+            await tester.pumpAndSettle();
+            expect(
+              FluxoraMotion.ofContext(tester.element(preview)).reduceMotion,
+              isTrue,
+            );
+          }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
+        },
+      );
+    }
   }
 
   for (final size in [const Size(390, 844), const Size(1200, 820)]) {
@@ -3108,9 +3260,9 @@ void main() {
           lessThanOrEqualTo(1),
         );
         await capture(tester, 'liquid-cards-profiles-$suffix');
-        await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+        await tester.tap(find.byIcon(Icons.more_vert).first);
         await tester.pumpAndSettle();
-        expect(find.text(appLocalizations.aggregateManage), findsOneWidget);
+        expect(find.text(appLocalizations.edit), findsOneWidget);
         expect(tester.takeException(), isNull);
         await capture(tester, 'liquid-cards-profile-menu-$suffix');
         Navigator.of(tester.element(find.byType(CommonPopupMenu).first)).pop();
@@ -3150,7 +3302,7 @@ void main() {
               .read(themeSettingProvider.notifier)
               .updateState((state) => state.copyWith(surfaceStyle: style));
           await tester.pumpAndSettle();
-          await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+          await tester.tap(find.byIcon(Icons.more_vert).first);
           await tester.pumpAndSettle();
           final menu = find.byType(CommonPopupMenu);
           expect(menu, findsOneWidget);
@@ -3162,10 +3314,10 @@ void main() {
             find.descendant(of: menu, matching: find.byType(BackdropFilter)),
             style == FluxoraSurfaceStyle.hybrid ? findsOneWidget : findsNothing,
           );
-          final clear = find.text(appLocalizations.clearAllRulesAndScripts);
+          expect(find.text(appLocalizations.exportFile), findsNothing);
           expect(
-            tester.widget<Text>(clear).style!.color,
-            Theme.of(tester.element(menu)).colorScheme.error,
+            find.text(appLocalizations.setSubscriptionWebsite),
+            findsNothing,
           );
           expect(tester.getRect(menu).right, lessThanOrEqualTo(size.width));
           expect(tester.takeException(), isNull);
@@ -3176,23 +3328,28 @@ void main() {
           Navigator.of(tester.element(menu)).pop();
           await tester.pumpAndSettle();
         }
-        await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+        await tester.tap(find.text(appLocalizations.addProfile));
         await tester.pumpAndSettle();
-        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(find.byType(AddProfileView), findsOneWidget);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('add-aggregate-profile')).first,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('add-aggregate-profile')).first,
+        );
         await tester.pump();
+        for (var i = 0; i < 50; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump();
+          if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(AddProfileView), findsNothing);
         expect(find.byType(AggregateView), findsOneWidget);
         Navigator.of(tester.element(find.byType(AggregateView))).pop();
         await tester.pumpAndSettle();
-
-        final original = container.read(profilesProvider);
-        await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(appLocalizations.clearAllRulesAndScripts));
-        await tester.pumpAndSettle();
-        expect(find.byType(CommonDialog), findsOneWidget);
-        await tester.tap(find.text(appLocalizations.cancel));
-        await tester.pumpAndSettle();
-        expect(container.read(profilesProvider), original);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
@@ -4065,9 +4222,9 @@ void main() {
       expect(find.text('日常网络'), findsWidgets);
       expect(tester.takeException(), isNull);
       await capture(tester, 'profiles-populated-${brightness.name}');
-      await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+      await tester.tap(find.byIcon(Icons.more_vert).first);
       await tester.pumpAndSettle();
-      expect(find.text(appLocalizations.aggregateManage), findsOneWidget);
+      expect(find.text(appLocalizations.edit), findsOneWidget);
       await capture(tester, 'profile-actions-${brightness.name}');
       Navigator.of(tester.element(find.byType(CommonPopupMenu).first)).pop();
       await tester.pumpAndSettle();
