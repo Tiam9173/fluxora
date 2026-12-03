@@ -24,6 +24,10 @@ Future<void> initializePhaseAcceptance() async {
   SharedPreferences.setMockInitialValues({});
   await AppLocalizations.load(const Locale('zh', 'CN'));
   await (FontLoader(
+        'HarmonyOS_Sans',
+      )..addFont(rootBundle.load('assets/fonts/HarmonyOS_Sans_SC_Regular.ttf')))
+      .load();
+  await (FontLoader(
     'MaterialIcons',
   )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
 }
@@ -59,6 +63,8 @@ Future<void> pumpPhasePage(
   double scale = 1,
   EdgeInsets viewInsets = EdgeInsets.zero,
   EdgeInsets safePadding = EdgeInsets.zero,
+  TargetPlatform? platform,
+  bool reduceMotion = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -83,7 +89,7 @@ Future<void> pumpPhasePage(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(scale),
-            disableAnimations: true,
+            disableAnimations: reduceMotion,
             viewInsets: viewInsets,
             padding: safePadding,
           ),
@@ -94,6 +100,7 @@ Future<void> pumpPhasePage(
         ),
         theme: fluxoraMaterialTheme(
           ThemeData(
+            platform: platform,
             fontFamily: 'HarmonyOS_Sans',
             colorScheme: fluxoraSchemeFromSeed(
               brightness: brightness,
@@ -111,7 +118,7 @@ Future<void> pumpPhasePage(
             return MediaQuery(
               data: MediaQuery.of(context).copyWith(
                 textScaler: TextScaler.linear(scale),
-                disableAnimations: true,
+                disableAnimations: reduceMotion,
               ),
               child: Scaffold(body: page),
             );

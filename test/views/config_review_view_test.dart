@@ -69,7 +69,7 @@ void main() {
   ) async {
     await pumpPhasePage(tester, ConfigReviewContent(data: data(invalid: true)));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ERROR'), findsWidgets);
+    expect(find.textContaining('错误'), findsWidgets);
     await tester.tap(find.text('差异'));
     await tester.pumpAndSettle();
     expect(find.text('配置无法解析，不能计算可靠差异。'), findsOneWidget);

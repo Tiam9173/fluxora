@@ -318,7 +318,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                   for (final dark in [false, true])
                     Semantics(
                       selected: _dark == dark,
-                      child: ChoiceChip(
+                      child: CategoryFilterChip(
                         key: ValueKey('icon-mode-$dark'),
                         selected: _dark == dark,
                         avatar: Image.asset(
@@ -327,11 +327,9 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                               (24 * MediaQuery.devicePixelRatioOf(context))
                                   .ceil(),
                         ),
-                        label: Text(
-                          dark
-                              ? tr('深色图标', 'Dark icon')
-                              : tr('浅色图标', 'Light icon'),
-                        ),
+                        label: dark
+                            ? tr('深色图标', 'Dark icon')
+                            : tr('浅色图标', 'Light icon'),
                         onSelected: _busy
                             ? null
                             : (_) => setState(() => _dark = dark),
@@ -585,21 +583,26 @@ class _NotificationIconsItemState extends ConsumerState<NotificationIconsItem> {
             runSpacing: 8,
             children: [
               for (final item in BrandIcons.notificationStyles.entries)
-                ChoiceChip(
+                CategoryFilterChip(
                   key: ValueKey('notification-icon-${item.key}'),
                   selected: (_pendingStyle ?? style) == item.key,
-                  showCheckmark: false,
-                  backgroundColor: scheme.surfaceContainerHigh,
-                  selectedColor: scheme.primaryContainer,
+                  showCheckmark: !_busy,
                   avatar: SizedBox.square(
                     dimension: 24,
                     child: AnimatedSwitcher(
                       duration: FluxoraMotion.ofContext(context).fast,
                       child: _busy && _pendingStyle == item.key
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                          ? FluxoraMotion.ofContext(context).reduceMotion
+                                ? const Icon(
+                                    Icons.hourglass_top_rounded,
+                                    size: 18,
+                                  )
+                                : const SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
                           : SvgPicture.asset(
                               'assets/images/notification_${item.key}.svg',
                               width: 24,
@@ -611,7 +614,7 @@ class _NotificationIconsItemState extends ConsumerState<NotificationIconsItem> {
                             ),
                     ),
                   ),
-                  label: Text(chinese ? item.value.$1 : item.value.$2),
+                  label: chinese ? item.value.$1 : item.value.$2,
                   onSelected: _busy ? null : (_) => _select(item.key),
                 ),
             ],

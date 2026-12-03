@@ -5,6 +5,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/dns_query.dart';
 import 'package:fluxora/services/dns_query_service.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
+import 'package:fluxora/widgets/chip.dart';
 import 'package:fluxora/widgets/ip_detail_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -288,9 +289,9 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
             runSpacing: 4,
             children: [
               for (final source in DnsQuerySource.values)
-                ChoiceChip(
+                CategoryFilterChip(
                   key: ValueKey('dns-source-${source.name}'),
-                  label: Text(_sourceLabel(source)),
+                  label: _sourceLabel(source),
                   selected: _source == source,
                   onSelected: (_) => setState(() {
                     _invalidate();
@@ -342,28 +343,33 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
           ),
           LayoutBuilder(
             builder: (context, constraints) {
-              final type = DropdownButtonFormField<DnsRecordType>(
+              final type = Column(
                 key: const ValueKey('dns-type'),
-                initialValue: _type,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: tr('记录类型', 'Record type'),
-                  border: const OutlineInputBorder(),
-                ),
-                items: [
-                  for (final type in DnsRecordType.values)
-                    DropdownMenuItem(
-                      value: type,
-                      child: Text('${type.label} · ${_typeLabel(type.code)}'),
-                    ),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('记录类型', 'Record type'),
+                    style: context.textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final type in DnsRecordType.values)
+                        CategoryFilterChip(
+                          key: ValueKey('dns-type-${type.name}'),
+                          label: type.label,
+                          tooltip: '${type.label} · ${_typeLabel(type.code)}',
+                          selected: _type == type,
+                          onSelected: (_) => setState(() {
+                            _invalidate();
+                            _type = type;
+                          }),
+                        ),
+                    ],
+                  ),
                 ],
-                onChanged: (value) {
-                  if (value == null) return;
-                  setState(() {
-                    _invalidate();
-                    _type = value;
-                  });
-                },
               );
               final actions = Wrap(
                 spacing: FluxoraSpacing.sm,
@@ -374,6 +380,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                     onPressed: _busy ? null : _query,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 48),
+                      shape: const StadiumBorder(),
                     ),
                     icon: const Icon(Icons.search),
                     label: Text(tr('查询', 'Query')),
@@ -384,6 +391,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                       onPressed: _cancel,
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 48),
+                        shape: const StadiumBorder(),
                       ),
                       child: Text(appLocalizations.cancel),
                     ),
@@ -398,10 +406,11 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                 );
               }
               return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(child: type),
                   const SizedBox(width: FluxoraSpacing.md),
-                  Flexible(child: actions),
+                  actions,
                 ],
               );
             },
@@ -687,7 +696,13 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                           spacing: FluxoraSpacing.sm,
                                           children: [
                                             _statusHeading(
-                                              result.successful
+                                              result.successful &&
+                                                      result.answers.isEmpty
+                                                  ? tr(
+                                                      '无此类记录',
+                                                      'No records of this type',
+                                                    )
+                                                  : result.successful
                                                   ? tr(
                                                       '查询完成',
                                                       'Lookup complete',
@@ -696,10 +711,18 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                                       'DNS 返回异常',
                                                       'DNS response error',
                                                     ),
-                                              result.successful
+                                              result.successful &&
+                                                      result.answers.isEmpty
+                                                  ? Icons.info_outline_rounded
+                                                  : result.successful
                                                   ? Icons.check_circle_outline
                                                   : Icons.warning_amber_rounded,
-                                              result.successful
+                                              result.successful &&
+                                                      result.answers.isEmpty
+                                                  ? context
+                                                        .colorScheme
+                                                        .onSurfaceVariant
+                                                  : result.successful
                                                   ? context.colorScheme.primary
                                                   : FluxoraColorSet.of(
                                                       Theme.of(
@@ -810,17 +833,6 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
     );
   }
 
-  Widget _statusHeading(String text, IconData icon, Color color) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: FluxoraSpacing.sm,
-    children: [
-      Icon(icon, color: color, size: 20),
-      Expanded(
-        child: Text(
-          text,
-          style: context.textTheme.titleSmall?.copyWith(color: color),
-        ),
-      ),
-    ],
-  );
+  Widget _statusHeading(String text, IconData icon, Color color) =>
+      StatusCapsule(label: text, icon: icon, color: color, maxLines: 2);
 }

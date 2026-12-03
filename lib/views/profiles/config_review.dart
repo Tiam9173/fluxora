@@ -334,8 +334,8 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                             ),
                             (2, tr('差异', 'Changes')),
                           ])
-                            ChoiceChip(
-                              label: Text(label),
+                            CategoryFilterChip(
+                              label: label,
                               selected: _tab == index,
                               onSelected: (_) => setState(() {
                                 _tab = index;
@@ -466,6 +466,13 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
     };
   }
 
+  String _severityLabel(ConfigIssueSeverity severity) => switch (severity) {
+    ConfigIssueSeverity.error => tr('错误', 'Error'),
+    ConfigIssueSeverity.warning => tr('警告', 'Warning'),
+    ConfigIssueSeverity.unknown => tr('未知', 'Unknown'),
+    ConfigIssueSeverity.info => tr('提示', 'Info'),
+  };
+
   Widget _reportSummary(ConfigPreflightResult report) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: FluxoraSpacing.sm,
@@ -482,22 +489,11 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
             if (severity == ConfigIssueSeverity.error
                 ? report.errorCount > 0
                 : report.issues.any((issue) => issue.severity == severity))
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: FluxoraSpacing.xs,
-                children: [
-                  Icon(
-                    _severityStyle(severity).$1,
-                    color: _severityStyle(severity).$2,
-                    size: 18,
-                  ),
-                  Text(
-                    '${severity.name.toUpperCase()} ${severity == ConfigIssueSeverity.error ? report.errorCount : report.issues.where((issue) => issue.severity == severity).length}${report.truncated && severity != ConfigIssueSeverity.error ? '+' : ''}',
-                    style: context.textTheme.labelMedium?.copyWith(
-                      color: _severityStyle(severity).$2,
-                    ),
-                  ),
-                ],
+              StatusCapsule(
+                label:
+                    '${_severityLabel(severity)} ${severity == ConfigIssueSeverity.error ? report.errorCount : report.issues.where((issue) => issue.severity == severity).length}${report.truncated && severity != ConfigIssueSeverity.error ? '+' : ''}',
+                icon: _severityStyle(severity).$1,
+                color: _severityStyle(severity).$2,
               ),
         ],
       ),
@@ -522,19 +518,10 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: FluxoraSpacing.xs,
           children: [
-            Row(
-              spacing: FluxoraSpacing.xs,
-              children: [
-                Icon(icon, color: color, size: 18),
-                Flexible(
-                  child: Text(
-                    issue.severity.name.toUpperCase(),
-                    style: context.textTheme.labelMedium?.copyWith(
-                      color: color,
-                    ),
-                  ),
-                ),
-              ],
+            StatusCapsule(
+              label: _severityLabel(issue.severity),
+              icon: icon,
+              color: color,
             ),
             Text('${issue.path}$position', style: context.textTheme.labelLarge),
           ],

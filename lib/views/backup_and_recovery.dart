@@ -14,6 +14,8 @@ import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/dialog.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
+import 'package:fluxora/widgets/fluxora/fluxora_status.dart';
+import 'package:fluxora/widgets/chip.dart';
 import 'package:fluxora/widgets/input.dart';
 import 'package:fluxora/widgets/list.dart';
 import 'package:fluxora/widgets/text.dart';
@@ -540,8 +542,12 @@ class _BackupSummaryState extends State<_BackupSummary> {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(
-        inspection.integrityVerified
+      StatusCapsule(
+        status: inspection.integrityVerified
+            ? FluxoraStatusKind.connected
+            : FluxoraStatusKind.unknown,
+        maxLines: 2,
+        label: inspection.integrityVerified
             ? _backupText('文件完整性校验通过', 'File integrity verified')
             : _backupText(
                 '旧格式：没有完整性清单',
