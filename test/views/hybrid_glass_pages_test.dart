@@ -190,22 +190,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  void expectOnlyPreviewBlur() {
-    final previewFilters = find
-        .descendant(
-          of: find.byKey(const ValueKey('glass-preview')),
-          matching: find.byType(BackdropFilter),
-        )
-        .evaluate()
-        .toSet();
-    expect(previewFilters.length, lessThanOrEqualTo(1));
+  void expectOnlyPreviewBlur(WidgetTester tester) {
+    final previewFilters = <Element>{};
+    // Both previews use the production material; keep their optical work local
+    // to a single short surface, including when the navigation preview is offscreen.
+    for (final (key, maxHeight) in [
+      ('glass-preview', 130.0),
+      ('motion-preview', 120.0),
+    ]) {
+      final filters = find
+          .descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(BackdropFilter),
+          )
+          .evaluate()
+          .toList();
+      expect(filters.length, lessThanOrEqualTo(1), reason: key);
+      for (final filter in filters) {
+        final size = tester.getSize(find.byWidget(filter.widget));
+        expect(size.height, lessThanOrEqualTo(maxHeight), reason: key);
+        expect(
+          size.width,
+          lessThanOrEqualTo(
+            tester.view.physicalSize.width / tester.view.devicePixelRatio,
+          ),
+          reason: key,
+        );
+      }
+      previewFilters.addAll(filters);
+    }
     expect(
       find
           .byType(BackdropFilter)
           .evaluate()
           .where((e) => !previewFilters.contains(e)),
       isEmpty,
-      reason: 'Only the bounded material preview may filter the backdrop',
+      reason: 'Only the bounded material and navigation previews may blur',
     );
   }
 
@@ -227,7 +247,7 @@ void main() {
               size: size,
             );
             expect(tester.takeException(), isNull);
-            expectOnlyPreviewBlur();
+            expectOnlyPreviewBlur(tester);
             if (const bool.fromEnvironment('GLASS_CAPTURE') &&
                 size.width == 1200) {
               await _capture(
@@ -340,7 +360,7 @@ void main() {
       tester.view.physicalSize = const Size(640, 700);
       await tester.pump(const Duration(milliseconds: 250));
       expect(tester.takeException(), isNull);
-      expectOnlyPreviewBlur();
+      expectOnlyPreviewBlur(tester);
       if (const bool.fromEnvironment('GLASS_CAPTURE')) {
         tester.view.physicalSize = const Size(1200, 800);
         await tester.pump(const Duration(milliseconds: 250));
