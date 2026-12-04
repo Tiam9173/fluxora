@@ -301,8 +301,8 @@ _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
   notificationShowNode: json['notificationShowNode'] as bool? ?? false,
   excludeChina: json['excludeChina'] as bool? ?? false,
   loopbackProtection: json['loopbackProtection'] as bool? ?? false,
-  portFallback: json['portFallback'] as bool? ?? true,
-  controllerPortFallback: json['controllerPortFallback'] as bool? ?? true,
+  portFallback: json['portFallback'] as bool? ?? false,
+  controllerPortFallback: json['controllerPortFallback'] as bool? ?? false,
   portFallbackNotice: json['portFallbackNotice'] as bool? ?? false,
   trayEnhancement: json['trayEnhancement'] as bool? ?? false,
   trayLeftClickBehavior:

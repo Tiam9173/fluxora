@@ -1084,15 +1084,49 @@ class AppController {
   /// is not evidence that the port is occupied.
   Future<void> _resolveMixedPortFallback() async {
     // Respect the user's switch; when off, behave exactly as before.
-    if (!_ref.read(vpnSettingProvider).portFallback) return;
-    final configured = _ref.read(patchClashConfigProvider).mixedPort;
+    final config = _ref.read(patchClashConfigProvider);
     final current = _ref.read(mixedPortFallbackProvider);
+    if (!_ref.read(vpnSettingProvider).portFallback) {
+      // Do not carry a previous session's fallback into this config apply.
+      if (current != null) {
+        _ref.read(mixedPortFallbackProvider.notifier).set(null);
+      }
+      return;
+    }
+    final configured = config.mixedPort;
 
     // Re-probe when the user has since changed the configured port, so a stale
     // fallback from an earlier port is not kept.
     if (current != null && current == configured) return;
 
-    if (await isPortAvailable(configured)) {
+    // Mihomo's default LAN binding is wildcard; when LAN access is off it is
+    // local-only. Include IPv6 wildcard when the core has IPv6 enabled and test
+    // both transports because mixed-port accepts TCP and UDP.
+    final probeAddresses = config.allowLan
+        ? [InternetAddress.anyIPv4, if (config.ipv6) InternetAddress.anyIPv6]
+        : [InternetAddress.loopbackIPv4];
+    // The Core has not bound its other listeners yet, so a socket probe alone
+    // cannot see collisions with its own configured ports. Keep those out of
+    // the session fallback search, including the loopback controller (9090 by
+    // default).
+    final controllerEndpoint =
+        config.externalController == ExternalControllerStatus.open
+        ? config.externalController.value
+        : ExternalControllerStatus.open.value;
+    final controllerSeparator = controllerEndpoint.lastIndexOf(':');
+    final controllerPort = controllerSeparator < 0
+        ? null
+        : int.tryParse(controllerEndpoint.substring(controllerSeparator + 1));
+    final reservedPorts = <int>{
+      config.port,
+      config.socksPort,
+      config.redirPort,
+      config.tproxyPort,
+      ?controllerPort,
+    }..removeWhere((port) => port <= 0);
+
+    if (!reservedPorts.contains(configured) &&
+        await isMixedPortAvailable(configured, addresses: probeAddresses)) {
       if (current != null) {
         _ref.read(mixedPortFallbackProvider.notifier).set(null);
       }
@@ -1101,7 +1135,9 @@ class AppController {
 
     final next = await findNextAvailablePort(
       configured,
-      isAvailable: (port) => isPortAvailable(port),
+      reserved: reservedPorts,
+      isAvailable: (port) =>
+          isMixedPortAvailable(port, addresses: probeAddresses),
     );
     if (next == null) return;
     commonPrint.log(
@@ -1139,10 +1175,14 @@ class AppController {
   /// 这里存成会话字段，由 `patchRawConfig` 读 [effectiveExternalController]。
   Future<void> _resolveExternalControllerFallback() async {
     // 控制器端口有独立的开关，和混合端口避让互不影响。
-    if (!_ref.read(vpnSettingProvider).controllerPortFallback) return;
+    if (!_ref.read(vpnSettingProvider).controllerPortFallback) {
+      _externalControllerFallback = null;
+      return;
+    }
 
     // 控制器关闭且没有强制回环时，内核根本不监听，避让没有意义。
-    final status = _ref.read(patchClashConfigProvider).externalController;
+    final config = _ref.read(patchClashConfigProvider);
+    final status = config.externalController;
     if (status == ExternalControllerStatus.close &&
         !await _forceLoopbackController()) {
       _externalControllerFallback = null;
@@ -1163,14 +1203,24 @@ class AppController {
     final port = int.tryParse(configured.substring(separator + 1));
     if (port == null) return;
 
-    if (await isPortAvailable(port)) {
+    final reservedPorts = <int>{
+      config.mixedPort,
+      config.port,
+      config.socksPort,
+      config.redirPort,
+      config.tproxyPort,
+    }..removeWhere((candidate) => candidate <= 0);
+    if (!reservedPorts.contains(port) &&
+        await isPortAvailable(port, address: InternetAddress.loopbackIPv4)) {
       _externalControllerFallback = null;
       return;
     }
 
     final next = await findNextAvailablePort(
       port,
-      isAvailable: (candidate) => isPortAvailable(candidate),
+      reserved: reservedPorts,
+      isAvailable: (candidate) =>
+          isPortAvailable(candidate, address: InternetAddress.loopbackIPv4),
     );
     if (next == null) return;
 
