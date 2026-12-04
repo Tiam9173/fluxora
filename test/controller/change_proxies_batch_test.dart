@@ -268,13 +268,13 @@ void main() {
 
   // ── chain layer: what "nothing to select" means ──────────────────────────
   //
-  // In `direct` mode there is no selector at all, so `_autoSelectChainGroup`
-  // builds an empty batch map. That is a genuine "nothing to drive", not a
-  // failure — the config itself is the whole change.
-  testWidgets('chain enable in direct mode — empty batch is success, not '
-      'failure', (tester) async {
+  // Without a live Core, enabling a chain only saves the configuration.
+  // Selector read-back belongs to the live-Core path and must not be faked.
+  testWidgets('offline chain enable in direct mode saves without selector calls',
+      (tester) async {
     final controller = await pump(tester);
     globalState.appController = controller;
+    fake.liveProcess = false;
 
     // `ChainProxyManager.init()` uses real timers, which never fire under the
     // fake async zone `testWidgets` installs — hence `runAsync`.
@@ -309,7 +309,7 @@ void main() {
       expect(
         enabled,
         isTrue,
-        reason: 'direct mode has no selector; nothing to drive is not a failure',
+        reason: 'offline enable persists the chain for the next Core start',
       );
       expect(
         fake.changeProxyCalls,
@@ -327,8 +327,12 @@ void main() {
 /// silently returning null.
 class _FakeClashCore implements ClashHandlerInterface {
   bool acceptAll = true;
+  bool liveProcess = true;
   final Set<String> reject = <String>{};
   final List<String> changeProxyCalls = <String>[];
+
+  @override
+  bool get hasLiveProcess => liveProcess;
 
   @override
   FutureOr<String> changeProxy(ChangeProxyParams changeProxyParams) {

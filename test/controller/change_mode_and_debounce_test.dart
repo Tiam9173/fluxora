@@ -386,6 +386,9 @@ class _FakeClashCore implements ClashHandlerInterface {
   Future<void> Function(ChangeProxyParams)? beforeChange;
 
   @override
+  bool get hasLiveProcess => true;
+
+  @override
   Future<String> changeProxy(ChangeProxyParams changeProxyParams) async {
     final name = changeProxyParams.groupName;
     changeProxyCalls.add(name);

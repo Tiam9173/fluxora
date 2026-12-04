@@ -49,12 +49,36 @@ func TestStartListenerRejectsUnconfiguredAndOccupiedPort(t *testing.T) {
 	if handleStartListener() || isRunning {
 		t.Fatal("unconfigured core reported running")
 	}
-	blocker, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	// Avoid selecting a TCP ephemeral port that the OS excludes for UDP.
+	// Mixed listeners need both protocols, and Windows runners can reject UDP
+	// binds in the dynamic TCP range even after the TCP blocker is closed.
+	const firstTestPort, testPortCount = 20000, 10000
+	startOffset := int(time.Now().UnixNano() % testPortCount)
+	var blocker net.Listener
+	port := 0
+	for offset := 0; offset < testPortCount; offset++ {
+		candidate := firstTestPort + (startOffset+offset)%testPortCount
+		address := net.JoinHostPort("127.0.0.1", strconv.Itoa(candidate))
+		tcp, listenErr := net.Listen("tcp4", address)
+		if listenErr != nil {
+			continue
+		}
+		udp, packetErr := net.ListenPacket("udp4", address)
+		if packetErr != nil {
+			_ = tcp.Close()
+			continue
+		}
+		if closeErr := udp.Close(); closeErr != nil {
+			_ = tcp.Close()
+			t.Fatal(closeErr)
+		}
+		blocker, port = tcp, candidate
+		break
+	}
+	if blocker == nil {
+		t.Fatal("could not reserve a local TCP and UDP test port")
 	}
 	defer blocker.Close()
-	port := blocker.Addr().(*net.TCPAddr).Port
 	currentConfig = &config.Config{General: &config.General{
 		Inbound: config.Inbound{
 			MixedPort: port, BindAddress: "127.0.0.1",
