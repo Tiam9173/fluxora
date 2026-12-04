@@ -68,7 +68,11 @@ void main() {
     );
   }
 
-  Future<void> pumpHome(WidgetTester tester, {required bool reduce}) async {
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    required bool reduce,
+    FluxoraMotionStyle motionStyle = FluxoraMotionStyle.system,
+  }) async {
     tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
         FakeAccessibilityFeatures(disableAnimations: reduce);
     addTearDown(
@@ -92,7 +96,12 @@ void main() {
           ),
           isMobileViewProvider.overrideWith((ref) => true),
         ],
-        child: MaterialApp(home: seedGlobals(const HomePage())),
+        child: MaterialApp(
+          theme: ThemeData(
+            extensions: [FluxoraMaterial(motionStyle: motionStyle)],
+          ),
+          home: seedGlobals(const HomePage()),
+        ),
       ),
     );
   }
@@ -112,7 +121,26 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  testWidgets('default tab clicks land in one frame with swipe motion available', (
+  testWidgets('the off preference disables page transition animation', (
+    tester,
+  ) async {
+    await pumpHome(tester, reduce: false, motionStyle: FluxoraMotionStyle.off);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HomePage)),
+    );
+    container.read(currentPageLabelProvider.notifier).value =
+        PageLabel.profiles;
+    await tester.pump();
+
+    final host = tester.widget<KeptPageView>(find.byType(KeptPageView));
+    expect(host.animateIndexChanges, isFalse);
+    expect(find.text('page-profiles'), findsOneWidget);
+    expect(find.text('page-dashboard'), findsNothing);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('default tab changes animate when reduced motion is off', (
     tester,
   ) async {
     await pumpHome(tester, reduce: false);
@@ -126,7 +154,12 @@ void main() {
     final host = tester.widget<KeptPageView>(find.byType(KeptPageView));
     expect(host.duration, FluxoraMotion.base);
     expect(host.horizontal, isTrue);
-    expect(host.animateIndexChanges, isFalse);
+    expect(host.animateIndexChanges, isTrue);
+    expect(find.text('page-dashboard'), findsOneWidget);
+    expect(find.text('page-profiles'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('page-profiles')).dx, greaterThan(0));
+
+    await tester.pumpAndSettle();
     expect(find.text('page-dashboard'), findsNothing);
     expect(tester.getTopLeft(find.text('page-profiles')).dx, 0);
   });

@@ -441,7 +441,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       outCurve: motion.exit,
       enterOffset: Offset.zero,
       horizontal: true,
-      animateIndexChanges: motion.expressive,
+      animateIndexChanges: !motion.reduceMotion,
       depth: material.motionStyle == FluxoraMotionStyle.depth,
       intensity: material.motionAmount,
       pageCount: widget.navigationItems.length,

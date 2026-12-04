@@ -311,6 +311,53 @@ void main() {
   });
 
   group('behaviour', () {
+    for (final style in FluxoraSurfaceStyle.values) {
+      testWidgets('navigation drag switches tabs with ${style.name} material', (
+        tester,
+      ) async {
+        final taps = <int>[];
+        await pumpNavBar(
+          tester,
+          material: FluxoraMaterial(style: style),
+          onTabChange: taps.add,
+        );
+
+        await tester.dragFrom(
+          tester.getCenter(find.byIcon(Icons.dashboard)),
+          const Offset(240, 0),
+        );
+        await tester.pumpAndSettle();
+
+        expect(taps, [1]);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('motion intensity changes capsule travel in classic material', (
+      tester,
+    ) async {
+      final lens = find.byKey(const ValueKey('aurora-dock-lens'));
+
+      Future<double> centerAfterMotionAt(double intensity) async {
+        final material = FluxoraMaterial(
+          style: FluxoraSurfaceStyle.classic,
+          motionIntensity: intensity,
+        );
+        await pumpNavBar(tester, material: material);
+        await tester.pumpAndSettle();
+        await pumpNavBar(tester, material: material, selectedIndex: 1);
+        await tester.pump(const Duration(milliseconds: 80));
+        final center = tester.getCenter(lens).dx;
+        await tester.pumpAndSettle();
+        return center;
+      }
+
+      final gentle = await centerAfterMotionAt(0);
+      final lively = await centerAfterMotionAt(1);
+
+      expect(gentle, isNot(closeTo(lively, 1)));
+    });
+
     testWidgets('light selection foreground follows the moving capsule', (
       tester,
     ) async {
