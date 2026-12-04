@@ -172,11 +172,22 @@ class AboutView extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            appName,
-                            style: Theme.of(context).textTheme.headlineSmall,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Text(
+                                appName,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineSmall,
+                              ),
+                              if (globalState.isPre) ...[
+                                const SizedBox(width: 8),
+                                const PreviewBadge(compact: true),
+                              ],
+                            ],
                           ),
-                          if (globalState.isPre) const PreviewBadge(),
                           Text(
                             globalState.packageInfo.buildNumber.isNotEmpty
                                 ? '${globalState.packageInfo.version}+${globalState.packageInfo.buildNumber}'

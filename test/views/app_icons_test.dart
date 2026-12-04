@@ -407,6 +407,13 @@ void main() {
   testWidgets('About follows the selected app artwork immediately', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final previousPreviewState = globalState.isPre;
+    globalState.isPre = true;
+    addTearDown(() => globalState.isPre = previousPreviewState);
     globalState.packageInfo = PackageInfo(
       appName: 'Fluxora',
       packageName: 'io.fluxora.app',
@@ -421,6 +428,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final brandName = find.text('Fluxora');
+    final previewBadge = find.text('PRE');
+    expect(brandName, findsOneWidget);
+    expect(previewBadge, findsOneWidget);
+    final brandBounds = tester.getRect(brandName);
+    final badgeBounds = tester.getRect(previewBadge);
+    expect(badgeBounds.left, greaterThan(brandBounds.right));
+    expect(badgeBounds.top, lessThan(brandBounds.center.dy));
+    expect(badgeBounds.bottom, greaterThan(brandBounds.center.dy));
     for (final dark in [true, false]) {
       container
           .read(themeSettingProvider.notifier)
