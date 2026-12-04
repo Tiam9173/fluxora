@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +18,27 @@ import (
 	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/component/proxydialer"
 )
+
+func TestWarpProbeRequestFailureIsStageSpecificAndSafe(t *testing.T) {
+	tests := []struct {
+		name string
+		ctx  context.Context
+		err  error
+		want string
+	}{
+		{name: "deadline", ctx: context.Background(), err: context.DeadlineExceeded, want: "WARP trace timed out"},
+		{name: "canceled", ctx: context.Background(), err: context.Canceled, want: "WARP trace canceled"},
+		{name: "network", ctx: context.Background(), err: errors.New("sensitive endpoint detail"), want: "WARP trace request failed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := warpProbeRequestFailure(tt.ctx, "WARP trace", tt.err).Error()
+			if got != tt.want || strings.Contains(got, "sensitive endpoint") {
+				t.Fatalf("unsafe or inaccurate error: %q", got)
+			}
+		})
+	}
+}
 
 func TestWarpProbeHTTPBoundaries(t *testing.T) {
 	client, closeClient, err := warpProbeClient(proxydialer.New(outbound.NewDirect(), false))

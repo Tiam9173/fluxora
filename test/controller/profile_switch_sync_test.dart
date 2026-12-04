@@ -47,6 +47,8 @@ class _Core extends Fake implements ClashHandlerInterface {
   int providerReads = 0;
   int configReads = 0;
   final providerRequests = <Map>[];
+  Completer<String>? pendingTotalTraffic;
+  Completer<void>? trafficReadStarted;
   bool providerCacheAvailable = true;
   Completer<void>? pendingProviderRead;
   Completer<void>? pendingConfigRead;
@@ -182,6 +184,16 @@ class _Core extends Fake implements ClashHandlerInterface {
   @override
   Future<String> getMode() async => 'rule';
   @override
+  Future<String> getTraffic() async {
+    trafficReadStarted?.complete();
+    return '{"up":1234,"down":5678}';
+  }
+
+  @override
+  Future<String> getTotalTraffic() async =>
+      await pendingTotalTraffic?.future ?? '{"up":0,"down":0}';
+
+  @override
   Future<Map> getProxies() async {
     proxyReads++;
     if (emptyReads > 0) {
@@ -209,6 +221,7 @@ class _Core extends Fake implements ClashHandlerInterface {
 
 class _Controller extends AppController {
   _Controller(super.context, super.ref);
+  bool runTrafficUpdatesForTest = false;
   Future<void>? lastChange;
   Future<void>? lastApply;
   Future<void>? lastAggregateSave;
@@ -236,7 +249,10 @@ class _Controller extends AppController {
   @override
   void addCheckIpNumDebounce() {}
   @override
-  Future<void> updateTraffic() async {}
+  Future<void> updateTraffic() async {
+    if (runTrafficUpdatesForTest) await super.updateTraffic();
+  }
+
   @override
   void scheduleIdleGc({Duration delay = const Duration(seconds: 2)}) {}
 }
@@ -428,6 +444,35 @@ rules: ['MATCH,Select']
     globalState.stopUpdateTasks();
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('records startup speed before waiting for total traffic', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    System.platformOverride = 'android';
+    core.pendingTotalTraffic = Completer<String>();
+    core.trafficReadStarted = Completer<void>();
+    controller.runTrafficUpdatesForTest = true;
+
+    final update = controller.updateTraffic();
+    try {
+      await tester.runAsync(() async {
+        await core.trafficReadStarted!.future.timeout(
+          const Duration(milliseconds: 250),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      });
+      expect(ref.read(trafficsProvider).list, hasLength(1));
+      expect(ref.read(trafficsProvider).list.single.up.value, 1234);
+      expect(ref.read(trafficsProvider).list.single.down.value, 5678);
+    } finally {
+      if (core.pendingTotalTraffic case final pending?
+          when !pending.isCompleted) {
+        pending.complete('{"up":0,"down":0}');
+      }
+      await tester.runAsync(() => update);
+    }
   });
 
   testWidgets(

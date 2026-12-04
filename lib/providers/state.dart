@@ -417,10 +417,7 @@ NavigationState navigationState(Ref ref) {
   final navigationItems = ref.watch(currentNavigationItemsStateProvider).value;
   final viewMode = ref.watch(viewModeProvider);
   final locale = ref.watch(appSettingProvider).locale;
-  final index = navigationItems.lastIndexWhere(
-    (element) => element.label == pageLabel,
-  );
-  final currentIndex = index == -1 ? 0 : index;
+  final currentIndex = navigationIndexForPage(pageLabel, navigationItems);
   return NavigationState(
     pageLabel: pageLabel,
     navigationItems: navigationItems,

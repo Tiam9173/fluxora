@@ -229,7 +229,7 @@ void main() {
 
       final service = ChainProbeService(
         customDelayTester: (node, url) async {
-          if (node == 'Bad-Exit') return -1;
+          if (node == ChainProxyConfig.exitProbeName('Bad-Exit')) return -1;
           return 40;
         },
       );
@@ -261,7 +261,7 @@ void main() {
 
       final service = ChainProbeService(
         customDelayTester: (node, url) async {
-          if (node == 'Hop2') return null; // Exit timeout to internet test URL
+          if (node == ChainProxyConfig.exitProbeName('Hop2')) return null;
           return 50;
         },
       );
@@ -435,7 +435,7 @@ void main() {
       final service = ChainProbeService(
         customDelayTester: (node, url) async {
           if (node == 'HK') return 25;
-          if (node == 'US') return 145;
+          if (node == ChainProxyConfig.exitProbeName('US')) return 145;
           return null;
         },
       );

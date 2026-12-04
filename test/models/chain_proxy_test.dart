@@ -32,7 +32,8 @@ void main() {
     });
 
     test('正确解析 URI 格式并提取标签', () {
-      const input = 'socks5://admin:token123@142.250.190.1:9050#US-Residential-01';
+      const input =
+          'socks5://admin:token123@142.250.190.1:9050#US-Residential-01';
       final list = LandingProxyParser.parseText(input);
 
       expect(list.length, 1);
@@ -180,8 +181,18 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
 
       final rawConfig = <String, dynamic>{
         'proxies': [
-          {'name': '🇭🇰 香港 01', 'type': 'ss', 'server': '1.1.1.1', 'port': 8388},
-          {'name': '🇯🇵 日本 02', 'type': 'ss', 'server': '2.2.2.2', 'port': 8388},
+          {
+            'name': '🇭🇰 香港 01',
+            'type': 'ss',
+            'server': '1.1.1.1',
+            'port': 8388,
+          },
+          {
+            'name': '🇯🇵 日本 02',
+            'type': 'ss',
+            'server': '2.2.2.2',
+            'port': 8388,
+          },
         ],
         'proxy-groups': [
           {
@@ -195,8 +206,9 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
       config.applyToClashConfig(rawConfig);
 
       final proxies = rawConfig['proxies'] as List;
-      final secondHop =
-          proxies.firstWhere((p) => p['name'] == '🔗第2跳·🇯🇵 日本 02');
+      final secondHop = proxies.firstWhere(
+        (p) => p['name'] == '🔗第2跳·🇯🇵 日本 02',
+      );
       expect(secondHop['dialer-proxy'], '🇭🇰 香港 01');
 
       // 出口始终接在最后一跳之后，节点本身没有被替换。
@@ -221,10 +233,19 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
 
       final rawConfig = <String, dynamic>{
         'proxies': [
-          {'name': '🇭🇰 香港 01', 'type': 'ss', 'server': '1.1.1.1', 'port': 8388},
+          {
+            'name': '🇭🇰 香港 01',
+            'type': 'ss',
+            'server': '1.1.1.1',
+            'port': 8388,
+          },
         ],
         'proxy-groups': [
-          {'name': '🔰 节点选择', 'type': 'select', 'proxies': ['🇭🇰 香港 01']},
+          {
+            'name': '🔰 节点选择',
+            'type': 'select',
+            'proxies': ['🇭🇰 香港 01'],
+          },
         ],
       };
 
@@ -256,7 +277,12 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
 
       final rawConfig = <String, dynamic>{
         'proxies': [
-          {'name': '🇭🇰 香港 01', 'type': 'ss', 'server': '1.1.1.1', 'port': 8388},
+          {
+            'name': '🇭🇰 香港 01',
+            'type': 'ss',
+            'server': '1.1.1.1',
+            'port': 8388,
+          },
         ],
         'proxy-groups': [
           {
@@ -287,8 +313,10 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
       expect(hopGroup['proxies'], isNot(contains('美国住宅01')));
 
       // 验证专属策略组创建
-      final dedicatedGroup =
-          groups.firstWhere((g) => g['name'] == '🔗 链式代理', orElse: () => null);
+      final dedicatedGroup = groups.firstWhere(
+        (g) => g['name'] == '🔗 链式代理',
+        orElse: () => null,
+      );
       expect(dedicatedGroup, isNotNull);
       expect(dedicatedGroup['proxies'], contains('美国住宅01'));
 
@@ -316,7 +344,12 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
 
       final rawConfig = <String, dynamic>{
         'proxies': [
-          {'name': '🇭🇰 香港 01', 'type': 'ss', 'server': '1.1.1.1', 'port': 8388},
+          {
+            'name': '🇭🇰 香港 01',
+            'type': 'ss',
+            'server': '1.1.1.1',
+            'port': 8388,
+          },
         ],
         'proxy-groups': [
           {
@@ -352,7 +385,12 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
 
       final rawConfig = <String, dynamic>{
         'proxies': [
-          {'name': '🇭🇰 香港 01', 'type': 'ss', 'server': '1.1.1.1', 'port': 8388},
+          {
+            'name': '🇭🇰 香港 01',
+            'type': 'ss',
+            'server': '1.1.1.1',
+            'port': 8388,
+          },
         ],
         'proxy-groups': [
           {
@@ -387,7 +425,12 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
 
       final rawConfig = <String, dynamic>{
         'proxies': [
-          {'name': '🇭🇰 香港 01', 'type': 'ss', 'server': '1.1.1.1', 'port': 8388},
+          {
+            'name': '🇭🇰 香港 01',
+            'type': 'ss',
+            'server': '1.1.1.1',
+            'port': 8388,
+          },
         ],
       };
 
@@ -397,7 +440,7 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
       expect(rawConfig.containsKey('proxy-groups'), isFalse);
     });
 
-    test('防自循环保护：当跳板指向自身时安全降级', () {
+    test('防自循环保护：当跳板指向自身时拒绝生成，且不污染配置', () {
       final config = ChainProxyConfig(
         enable: true,
         defaultDialerProxy: '美国住宅01', // 默认跳板指向自身
@@ -411,20 +454,14 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
         ],
       );
 
-      final rawConfig = <String, dynamic>{
-        'proxies': [],
-        'proxy-groups': [],
-      };
+      final rawConfig = <String, dynamic>{'proxies': [], 'proxy-groups': []};
 
-      config.applyToClashConfig(rawConfig);
-
-      final proxies = rawConfig['proxies'] as List;
-      final injected = proxies.firstWhere((p) => p['name'] == '美国住宅01');
-      // 避免死循环，应不带自身 dialer-proxy
-      expect(injected['dialer-proxy'] != '美国住宅01', isTrue);
+      final before = jsonEncode(rawConfig);
+      expect(() => config.applyToClashConfig(rawConfig), throwsFormatException);
+      expect(jsonEncode(rawConfig), before);
     });
 
-    test('✈️ 链式跳板自动过滤信息类非真实节点，并注入网络加速配置', () {
+    test('✈️ 链式跳板自动过滤信息类非真实节点且不覆盖全局参数', () {
       final config = ChainProxyConfig(
         enable: true,
         landingProxies: [
@@ -440,10 +477,30 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
       final rawConfig = <String, dynamic>{
         'proxies': [
           {'name': '剩余流量：250GB', 'type': 'ss', 'server': '0.0.0.0', 'port': 80},
-          {'name': '到期时间：2026-12-31', 'type': 'ss', 'server': '0.0.0.0', 'port': 80},
-          {'name': '官网：https://example.com', 'type': 'ss', 'server': '0.0.0.0', 'port': 80},
-          {'name': '🇺🇸 美国 01', 'type': 'ss', 'server': '1.1.1.1', 'port': 8388},
-          {'name': '🇯🇵 日本 01', 'type': 'ss', 'server': '1.1.1.2', 'port': 8388},
+          {
+            'name': '到期时间：2026-12-31',
+            'type': 'ss',
+            'server': '0.0.0.0',
+            'port': 80,
+          },
+          {
+            'name': '官网：https://example.com',
+            'type': 'ss',
+            'server': '0.0.0.0',
+            'port': 80,
+          },
+          {
+            'name': '🇺🇸 美国 01',
+            'type': 'ss',
+            'server': '1.1.1.1',
+            'port': 8388,
+          },
+          {
+            'name': '🇯🇵 日本 01',
+            'type': 'ss',
+            'server': '1.1.1.2',
+            'port': 8388,
+          },
         ],
         'proxy-groups': [
           {
@@ -456,11 +513,10 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
 
       config.applyToClashConfig(rawConfig);
 
-      // 验证网络加速性能参数已注入
-      expect(rawConfig['tcp-concurrent'], isTrue);
-      expect(rawConfig['unified-delay'], isTrue);
-      expect(rawConfig['keep-alive-idle'], 600);
-      expect(rawConfig['keep-alive-interval'], 15);
+      expect(rawConfig.containsKey('tcp-concurrent'), isFalse);
+      expect(rawConfig.containsKey('unified-delay'), isFalse);
+      expect(rawConfig.containsKey('keep-alive-idle'), isFalse);
+      expect(rawConfig.containsKey('keep-alive-interval'), isFalse);
 
       // 验证 ✈️ 链式跳板 策略组已过滤死节点并首推真实节点
       final groups = rawConfig['proxy-groups'] as List;

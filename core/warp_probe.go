@@ -33,6 +33,19 @@ type warpProbeResult struct {
 	Error        string `json:"error,omitempty"`
 }
 
+func warpProbeRequestFailure(ctx context.Context, stage string, err error) error {
+	switch {
+	case errors.Is(err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled):
+		return fmt.Errorf("%s canceled", stage)
+	case errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return fmt.Errorf("%s timed out", stage)
+	default:
+		// The underlying transport error can contain endpoint details; return
+		// only the failed phase so diagnostics stay useful and credential-free.
+		return fmt.Errorf("%s request failed", stage)
+	}
+}
+
 func warpProbeClient(dialer C.Dialer) (*http.Client, func(), error) {
 	tlsConfig, err := ca.GetTLSConfig(ca.Option{})
 	if err != nil {
@@ -91,7 +104,7 @@ func probeWarp(ctx context.Context, params warpProbeParams) (warpProbeResult, er
 	start := time.Now()
 	status, trace, _, err := readWarpProbe(ctx, client, "https://www.cloudflare.com/cdn-cgi/trace")
 	if err != nil {
-		return warpProbeResult{}, errors.New("WARP tunnel timed out or could not connect")
+		return warpProbeResult{}, warpProbeRequestFailure(ctx, "WARP trace", err)
 	}
 	if status != http.StatusOK {
 		return warpProbeResult{}, fmt.Errorf("WARP trace HTTP %d", status)
@@ -103,7 +116,7 @@ func probeWarp(ctx context.Context, params warpProbeParams) (warpProbeResult, er
 	status, _, location, err := readWarpProbe(ctx, client, "https://www.google.com/generate_204")
 	switch {
 	case err != nil:
-		result.GoogleStatus = "Google 连接超时或受阻"
+		result.GoogleStatus = warpProbeRequestFailure(ctx, "Google connectivity check", err).Error()
 	case status == http.StatusNoContent:
 		result.GoogleOK = true
 		result.GoogleStatus = "连接正常"

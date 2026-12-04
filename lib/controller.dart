@@ -392,6 +392,7 @@ class AppController {
     if (_ref.read(currentProfileProvider) == null) {
       throw StateError(appLocalizations.checkOrAddProfile);
     }
+    final startupTimer = Stopwatch()..start();
     if (!await _setupCoreConfig(
       requireRequestedTun: true,
       preferCachedProviderNodes: true,
@@ -399,11 +400,18 @@ class AppController {
     )) {
       throw StateError(appLocalizations.checkError);
     }
+    final configReadyMs = startupTimer.elapsedMilliseconds;
     if (cancellation.isCompleted) return;
     await globalState.handleStart(
       tasks: [updateRunTime, updateTraffic],
       includeVpnService: true,
       cancellation: cancellation,
+    );
+    final totalStartupMs = startupTimer.elapsedMilliseconds;
+    commonPrint.log(
+      '[Startup] config=${configReadyMs}ms '
+      'activation=${totalStartupMs - configReadyMs}ms '
+      'total=${totalStartupMs}ms',
     );
     if (cancellation.isCompleted) return;
     if (_ref.read(runTimeProvider) == null) {
@@ -738,17 +746,7 @@ class AppController {
       return;
     }
 
-    // Each core read stands alone: a single failing call must not take the
-    // notification and the dashboard down with it. Before this guard one
-    // throwing call (the first one, `getTotalTraffic`) aborted the whole tick —
-    // no traffic data, and the speed notification never got its update.
-    try {
-      _ref.read(totalTrafficProvider.notifier).value = await clashCore
-          .getTotalTraffic();
-    } catch (e) {
-      commonPrint.log('updateTraffic: getTotalTraffic failed: $e');
-    }
-
+    // 先更新即时速度图表，累计值读取在部分平台上会比速率读取慢。
     // null 表示这一轮没读到，不是"这一轮没有流量"。
     Traffic? traffic;
     try {
@@ -757,15 +755,21 @@ class AppController {
       commonPrint.log('[traffic] getTraffic failed: ${e.runtimeType}: $e');
     }
 
-    // 读失败就整轮跳过，不要拿一个默认的 Traffic()（全 0）去覆盖通知栏：
-    // 用户看到的是"速度在真实值和 0 之间跳"，比不更新更糟。
-    if (traffic == null) return;
-
-    if (shouldUpdateDashboard) {
-      _ref.read(trafficsProvider.notifier).addTraffic(traffic);
+    if (traffic != null) {
+      if (shouldUpdateDashboard) {
+        _ref.read(trafficsProvider.notifier).addTraffic(traffic);
+      }
     }
 
-    if (enableTraySpeed) {
+    // 累计值独立读取；它变慢或失败时，当前速度已先显示，不会让图表空等。
+    try {
+      _ref.read(totalTrafficProvider.notifier).value = await clashCore
+          .getTotalTraffic();
+    } catch (e) {
+      commonPrint.log('updateTraffic: getTotalTraffic failed: $e');
+    }
+
+    if (traffic != null && enableTraySpeed) {
       await tray.updateSpeed(traffic);
     }
   }
@@ -1296,16 +1300,16 @@ class AppController {
     }
   }
 
-  Future<void> setupClashConfig() {
+  Future<void> setupClashConfig({bool strict = false}) {
     return _coreLifecycleLock.synchronized(() async {
-      await safeRun(() async {
+      Future<void> apply() async {
         _invalidateCoreReads();
         _isUpdatingGroups = false;
         final configured = await _setupCoreConfig();
         if (configured) {
           final providers = await clashCore.getExternalProviders();
           _ref.read(providersProvider.notifier).value = providers;
-          await _updateGroups(preloadedProviders: providers);
+          await _updateGroups(preloadedProviders: providers, strict: strict);
 
           final currentGroupName = getCurrentGroupName();
           final groups = _ref.read(groupsProvider);
@@ -1316,8 +1320,16 @@ class AppController {
           }
 
           scheduleIdleGc();
+        } else if (strict) {
+          throw StateError('Core configuration was not applied');
         }
-      }, needLoading: false);
+      }
+
+      if (strict) {
+        await apply();
+      } else {
+        await safeRun(apply, needLoading: false);
+      }
     });
   }
 
@@ -1720,6 +1732,7 @@ class AppController {
 
   Future<void> _updateGroups({
     List<ExternalProvider>? preloadedProviders,
+    bool strict = false,
   }) async {
     if (_isUpdatingGroups) {
       commonPrint.log('updateGroups already in progress, skipping');
@@ -1734,6 +1747,7 @@ class AppController {
       final newGroups = await _retryGetProxiesGroups(preloadedProviders);
 
       if (newGroups.isEmpty) {
+        if (strict) throw StateError('Core proxy groups are unavailable');
         _handleUpdateGroupsError(
           generation,
           'getProxiesGroups returned empty after inner retries',
@@ -1842,6 +1856,7 @@ class AppController {
       _updateGroupsRetryTimer = null;
       return;
     } catch (e) {
+      if (strict) rethrow;
       _handleUpdateGroupsError(generation, e);
     } finally {
       _isUpdatingGroups = false;

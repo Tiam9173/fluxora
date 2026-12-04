@@ -484,6 +484,7 @@ Future<void> _service(List<String> flags) async {
     if (globalState.config.appSetting.smartDelayLaunch) {
       unawaited(preferences.markPendingAutoDelayTest());
     }
+    final quickStartTimer = Stopwatch()..start();
     final codeForgeInit = globalState.config.scriptProps.scripts.isNotEmpty
         ? _initCodeForge()
         : Future<void>.value();
@@ -515,6 +516,7 @@ Future<void> _service(List<String> flags) async {
           globalState.getCoreState(),
           cancellation: quickStartCancellation,
         );
+        final configReadyMs = quickStartTimer.elapsedMilliseconds;
         checkStartupCancellation(quickStartCancellation);
         commonPrint.log(res);
         if (res.isNotEmpty) {
@@ -526,6 +528,7 @@ Future<void> _service(List<String> flags) async {
         if (!await clashLibHandler.startListener()) {
           throw StateError(appLocalizations.checkError);
         }
+        final listenerReadyMs = quickStartTimer.elapsedMilliseconds;
         checkStartupCancellation(quickStartCancellation);
         if (!await Service().waitForVpnStart(
           options: clashLibHandler.getAndroidVpnOptions(),
@@ -533,6 +536,13 @@ Future<void> _service(List<String> flags) async {
         )) {
           throw StateError(appLocalizations.networkErrorRetryLater);
         }
+        final totalStartupMs = quickStartTimer.elapsedMilliseconds;
+        commonPrint.log(
+          '[Startup] path=headless config=${configReadyMs}ms '
+          'listener=${listenerReadyMs - configReadyMs}ms '
+          'vpn=${totalStartupMs - listenerReadyMs}ms '
+          'total=${totalStartupMs}ms',
+        );
         Future.delayed(const Duration(seconds: 2), checkSmartAutoStop);
 
         if (globalState.config.appSetting.openLogs) {

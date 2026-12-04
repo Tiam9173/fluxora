@@ -53,6 +53,7 @@ void main() {
   });
   tearDown(() async {
     clashCore.clashInterface = original;
+    WarpManager.coreConfigReloadOverride = null;
     WarpManager.configFilePathOverride = null;
     await deleteTempDirWithRetry(tmp);
   });
@@ -99,6 +100,44 @@ void main() {
       expect(core.calls, isEmpty);
     },
   );
+  for (final finishBeforeRollback in [false, true]) {
+    test('rollback discards candidate diagnostics completed '
+        '${finishBeforeRollback ? 'before' : 'after'} restoration', () async {
+      final before = warpManager.config.mtu;
+      final reloadStarted = Completer<void>();
+      final rejectReload = Completer<void>();
+      WarpManager.coreConfigReloadOverride = () async {
+        if (warpManager.config.mtu == 1400) {
+          reloadStarted.complete();
+          await rejectReload.future;
+          throw StateError('runtime rejected');
+        }
+      };
+      final update = expectLater(warpManager.setMtu(1400), throwsStateError);
+      await reloadStarted.future;
+      final diagnostic = warpManager.checkWarpStatus();
+      await Future<void>.delayed(Duration.zero);
+      expect(core.calls, hasLength(1));
+
+      void completeDiagnostic() => core.response.complete(
+        jsonEncode({'trace': 'warp=on\nip=203.0.113.1', 'latencyMs': 42}),
+      );
+      if (finishBeforeRollback) {
+        completeDiagnostic();
+        await diagnostic;
+        expect(warpManager.latestReport, isNotNull);
+      }
+      rejectReload.complete();
+      await update;
+      expect(warpManager.config.mtu, before);
+      if (!finishBeforeRollback) {
+        completeDiagnostic();
+        await diagnostic;
+      }
+      expect(warpManager.latestReport, isNull);
+      expect(warpManager.isTesting, isFalse);
+    });
+  }
   test(
     'scanner requires WARP trace and probes UDP ports sequentially',
     () async {

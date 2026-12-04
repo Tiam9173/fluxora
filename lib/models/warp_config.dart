@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:fluxora/services/runtime_config_patch.dart';
 import 'package:fluxora/common/curve25519.dart';
 
 import 'chain_proxy.dart';
@@ -416,59 +417,6 @@ class WarpConfig {
   }
 
   /// Builds the Mihomo (Clash.Meta) WireGuard proxy map with dialer-proxy
-  /// Removes everything this config injected into a raw clash config.
-  ///
-  /// Names are the only handle we have: the injected nodes are plain maps in a
-  /// list that also holds the user's own proxies, so removal has to be by name.
-  void _removeWarpArtifacts(Map<String, dynamic> rawConfig) {
-    final names = <String>{
-      proxyName,
-      '✈️ WARP跳板',
-      dedicatedGroupName.trim().isNotEmpty
-          ? dedicatedGroupName.trim()
-          : defaultDedicatedGroupName,
-    };
-
-    final rawProxies = rawConfig['proxies'];
-    if (rawProxies is List) {
-      rawProxies.removeWhere((p) => p is Map && names.contains(p['name']));
-      // Anything still pointing at a removed node would break the same way.
-      for (final p in rawProxies) {
-        if (p is Map && names.contains(p['dialer-proxy'])) {
-          p.remove('dialer-proxy');
-        }
-      }
-    }
-    // Include-all snapshots may contain proxies routed through WARP.
-    final providers = rawConfig['proxy-providers'];
-    if (providers is Map) {
-      for (final provider in providers.values.whereType<Map>()) {
-        for (final proxy
-            in ((provider['payload'] as List?) ?? const []).whereType<Map>()) {
-          if (names.contains(proxy['dialer-proxy'])) {
-            proxy.remove('dialer-proxy');
-          }
-        }
-      }
-    }
-
-    final rawGroups = rawConfig['proxy-groups'];
-    if (rawGroups is List) {
-      names.addAll([
-        for (final group in rawGroups.whereType<Map>())
-          if (group['x-fluxora-warp-default'] == proxyName &&
-              group['name'] is String)
-            group['name'] as String,
-      ]);
-      rawGroups.removeWhere((g) => g is Map && names.contains(g['name']));
-      for (final g in rawGroups) {
-        if (g is Map && g['proxies'] is List) {
-          (g['proxies'] as List).removeWhere(names.contains);
-        }
-      }
-    }
-  }
-
   Map<String, dynamic> toMihomoProxyMap([String effectiveDialer = '']) {
     final map = <String, dynamic>{
       'name': proxyName,
@@ -581,13 +529,26 @@ class WarpConfig {
   void applyToClashConfig(
     Map<String, dynamic> rawConfig, {
     int protectedRuleCount = 0,
+  }) => runtimeConfigPatch.apply(
+    rawConfig,
+    owner: 'warp',
+    inject: enable && privateKey.trim().isNotEmpty
+        ? (config) => _applyToClashConfig(
+            config,
+            protectedRuleCount: protectedRuleCount,
+          )
+        : null,
+  );
+
+  void _applyToClashConfig(
+    Map<String, dynamic> rawConfig, {
+    int protectedRuleCount = 0,
   }) {
     if (!enable || privateKey.trim().isEmpty) {
       // Off means off. A config that still carries the WG outbound - or worse,
       // a dialer-proxy pointing at the hop group - makes mihomo refuse the
       // outbound with "proxyName[...] not found" while the UI claims WARP is
       // disabled. Remove every artefact instead of leaving them behind.
-      _removeWarpArtifacts(rawConfig);
       return;
     }
 
@@ -618,16 +579,23 @@ class WarpConfig {
       }
     }
 
-    // Performance settings for UDP over TCP/Proxy
-    rawConfig['tcp-concurrent'] = true;
-    rawConfig['unified-delay'] = true;
-
     // 2. Ensure proxy-groups
     final rawGroups = rawConfig['proxy-groups'];
     final List<dynamic> groupList = (rawGroups is List)
         ? List<dynamic>.from(rawGroups)
         : <dynamic>[];
     rawConfig['proxy-groups'] = groupList;
+
+    final existingProxyCollision = proxiesList.any(
+      (proxy) => proxy is Map && proxy['name'] == proxyName,
+    );
+    final generatedGroupNames = {dedicatedGroupName, warpHopGroupName};
+    final groupCollision = groupList.any(
+      (group) => group is Map && generatedGroupNames.contains(group['name']),
+    );
+    if (existingProxyCollision || groupCollision) {
+      throw FormatException('WARP 生成名称与现有配置冲突');
+    }
 
     // Preserve original membership and ordering before adding a manual exit.
     final frozenGroups = [
@@ -644,6 +612,7 @@ class WarpConfig {
         if (item is Map && item['name'] != null) {
           final name = item['name'].toString();
           if (name != proxyName &&
+              !ChainProxyConfig.isShadowNodeName(name) &&
               item['type'] != null &&
               (item['dialer-proxy'] == null || item['dialer-proxy'] == '')) {
             item['dialer-proxy'] = proxyName;
@@ -697,6 +666,19 @@ class WarpConfig {
           (group) => group is Map && group['name'] == configuredHop,
         );
 
+    if (routingMode == WarpRoutingMode.warpOverProxy &&
+        configuredHop.isNotEmpty &&
+        configuredHop.toUpperCase() != 'DIRECT' &&
+        !isHopSpecificProxy &&
+        !isHopGroup) {
+      throw FormatException('WARP 前置节点 [$configuredHop] 不存在或形成循环');
+    }
+    if (routingMode == WarpRoutingMode.warpOverProxy &&
+        configuredHop.isEmpty &&
+        airportProxyNames.isEmpty) {
+      throw const FormatException('WARP 前置节点列表为空');
+    }
+
     final String effectiveHop =
         ((isHopSpecificProxy && canDialHop) || isHopDirect || isHopGroup)
         ? configuredHop
@@ -736,7 +718,10 @@ class WarpConfig {
           ? List<String>.from(validHopNodes)
           : (airportProxyNames.isNotEmpty
                 ? List<String>.from(airportProxyNames)
-                : ['DIRECT']);
+                : <String>[]);
+      if (hopProxies.isEmpty) {
+        throw const FormatException('WARP 前置节点列表为空，不能自动回退到直连');
+      }
 
       final dedicatedHopMap = <String, dynamic>{
         'name': dedicatedWarpHopGroup,

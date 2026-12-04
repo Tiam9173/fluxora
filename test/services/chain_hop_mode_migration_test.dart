@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -24,10 +25,14 @@ void main() {
 
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('fluxora_p1_hopmode_');
-    ChainProxyManager.configFilePathOverride =
-        p.join(tmp.path, 'chain_proxies.json');
-    ChainProxyManager.fallbackPoolFilePathOverride =
-        p.join(tmp.path, 'chain_fallback_pool.json');
+    ChainProxyManager.configFilePathOverride = p.join(
+      tmp.path,
+      'chain_proxies.json',
+    );
+    ChainProxyManager.fallbackPoolFilePathOverride = p.join(
+      tmp.path,
+      'chain_fallback_pool.json',
+    );
     ChainProxyManager.coreRunningOverride = true;
     ChainProxyManager.autoHealthCheckInterval = const Duration(seconds: 60);
   });
@@ -67,21 +72,23 @@ void main() {
 
   // ── A. field migration ────────────────────────────────────────────────────
   group('P1 — two-hop → three-hop migrates the exit', () {
-    test('the exit moves from hop2Node into hop3Node; the relay slot is freed',
-        () async {
-      final manager = await arrange(twoHop(exit: 'US-01'));
+    test(
+      'the exit moves from hop2Node into hop3Node; the relay slot is freed',
+      () async {
+        final manager = await arrange(twoHop(exit: 'US-01'));
 
-      await manager.setHopMode(ChainHopMode.threeHop);
+        await manager.setHopMode(ChainHopMode.threeHop);
 
-      expect(manager.config.hopMode, ChainHopMode.threeHop);
-      expect(manager.config.hop3Node, 'US-01', reason: 'exit migrated');
-      expect(manager.config.hop2Node, '', reason: 'relay slot freed');
-      expect(
-        manager.config.effectiveExitNode,
-        'US-01',
-        reason: 'the effective exit must not change across the switch',
-      );
-    });
+        expect(manager.config.hopMode, ChainHopMode.threeHop);
+        expect(manager.config.hop3Node, 'US-01', reason: 'exit migrated');
+        expect(manager.config.hop2Node, '', reason: 'relay slot freed');
+        expect(
+          manager.config.effectiveExitNode,
+          'US-01',
+          reason: 'the effective exit must not change across the switch',
+        );
+      },
+    );
 
     test('a round trip preserves the exit', () async {
       final manager = await arrange(twoHop(exit: 'US-01'));
@@ -222,18 +229,20 @@ void main() {
       expect(manager.config.effectiveHop1, isEmpty);
     });
 
-    test('the former relay stored in hop2Node is overwritten by the exit',
-        () async {
-      // Documents the one lossy part of the migration: two-hop has no relay
-      // slot, so a stored relay cannot be carried across a round trip.
-      final manager = await arrange(threeHop(relay: 'SG-01', exit: 'US-01'));
+    test(
+      'the former relay stored in hop2Node is overwritten by the exit',
+      () async {
+        // Documents the one lossy part of the migration: two-hop has no relay
+        // slot, so a stored relay cannot be carried across a round trip.
+        final manager = await arrange(threeHop(relay: 'SG-01', exit: 'US-01'));
 
-      await manager.setHopMode(ChainHopMode.twoHop);
+        await manager.setHopMode(ChainHopMode.twoHop);
 
-      expect(manager.config.hopMode, ChainHopMode.twoHop);
-      expect(manager.config.hop2Node, 'US-01');
-      expect(manager.config.hop3Node, isEmpty);
-    });
+        expect(manager.config.hopMode, ChainHopMode.twoHop);
+        expect(manager.config.hop2Node, 'US-01');
+        expect(manager.config.hop3Node, isEmpty);
+      },
+    );
   });
 
   // ── B. generated Mihomo config ────────────────────────────────────────────
@@ -284,34 +293,36 @@ void main() {
     List<Map<String, dynamic>> proxiesOf(Map<String, dynamic> raw) =>
         (raw['proxies'] as List).cast<Map<String, dynamic>>();
 
-    test('after two-hop → three-hop the migrated exit is chained behind the relay',
-        () async {
-      final manager = await arrange(twoHop(exit: 'US-01'));
+    test(
+      'after two-hop → three-hop the migrated exit is chained behind the relay',
+      () async {
+        final manager = await arrange(twoHop(exit: 'US-01'));
 
-      await manager.setHopMode(ChainHopMode.threeHop);
-      // The relay slot is empty after migration; the user picks a relay.
-      await manager.setHop2Node('SG-01');
+        await manager.setHopMode(ChainHopMode.threeHop);
+        // The relay slot is empty after migration; the user picks a relay.
+        await manager.setHop2Node('SG-01');
 
-      final raw = sampleConfig();
-      manager.config.applyToClashConfig(raw);
-      final proxies = proxiesOf(raw);
+        final raw = sampleConfig();
+        manager.config.applyToClashConfig(raw);
+        final proxies = proxiesOf(raw);
 
-      final transit = proxies.firstWhere(
-        (p) => p['name'] == ChainProxyConfig.transitShadowName('SG-01'),
-      );
-      expect(transit['dialer-proxy'], 'HK-01');
+        final transit = proxies.firstWhere(
+          (p) => p['name'] == ChainProxyConfig.transitShadowName('SG-01'),
+        );
+        expect(transit['dialer-proxy'], 'HK-01');
 
-      final exit = proxies.firstWhere(
-        (p) => p['name'] == ChainProxyConfig.exitShadowName('US-01'),
-      );
-      expect(exit['type'], 'vmess');
-      expect(exit['server'], '3.3.3.3');
-      expect(
-        exit['dialer-proxy'],
-        ChainProxyConfig.transitShadowName('SG-01'),
-        reason: 'the migrated exit must be chained behind the relay',
-      );
-    });
+        final exit = proxies.firstWhere(
+          (p) => p['name'] == ChainProxyConfig.exitShadowName('US-01'),
+        );
+        expect(exit['type'], 'vmess');
+        expect(exit['server'], '3.3.3.3');
+        expect(
+          exit['dialer-proxy'],
+          ChainProxyConfig.transitShadowName('SG-01'),
+          reason: 'the migrated exit must be chained behind the relay',
+        );
+      },
+    );
 
     test('a migrated exit that no longer exists is never injected', () async {
       final manager = await arrange(twoHop(exit: 'GONE-99'));
@@ -321,24 +332,12 @@ void main() {
       expect(manager.config.hop3Node, 'GONE-99', reason: 'migrated as-is');
 
       final raw = sampleConfig();
-      manager.config.applyToClashConfig(raw);
-      final proxies = proxiesOf(raw);
-
-      // Fail safe: the stale node is not in the config, so no shadow node is
-      // generated at all — a broken chain referencing a missing node would be
-      // worse than no chain.
+      final before = jsonEncode(raw);
       expect(
-        proxies.any(
-          (p) => p['name'] == ChainProxyConfig.exitShadowName('GONE-99'),
-        ),
-        isFalse,
+        () => manager.config.applyToClashConfig(raw),
+        throwsFormatException,
       );
-      expect(
-        proxies.any(
-          (p) => p['name'] == ChainProxyConfig.transitShadowName('SG-01'),
-        ),
-        isFalse,
-      );
+      expect(jsonEncode(raw), before);
     });
   });
 
@@ -353,23 +352,26 @@ void main() {
   );
 
   group('RC.10-A.4.5 — a stale two-hop exit falls back to a landing proxy', () {
-    test('the migration keeps the legacy exit name but stops using it',
-        () async {
-      // The legacy exit is kept in `hop2Node` — the migration rule must not
-      // destroy it — but once the config declares landing proxies and the name
-      // is not one of them, it can no longer be the effective exit.
-      final manager = await arrange(
-        threeHop(relay: 'SG-01', exit: 'US-01').copyWith(
-          landingProxies: [landing('us8 -1')],
-        ),
-      );
+    test(
+      'the migration keeps the legacy exit name but stops using it',
+      () async {
+        // The legacy exit is kept in `hop2Node` — the migration rule must not
+        // destroy it — but once the config declares landing proxies and the name
+        // is not one of them, it can no longer be the effective exit.
+        final manager = await arrange(
+          threeHop(
+            relay: 'SG-01',
+            exit: 'US-01',
+          ).copyWith(landingProxies: [landing('us8 -1')]),
+        );
 
-      await manager.setHopMode(ChainHopMode.twoHop);
+        await manager.setHopMode(ChainHopMode.twoHop);
 
-      expect(manager.config.hopMode, ChainHopMode.twoHop);
-      expect(manager.config.hop2Node, 'US-01');
-      expect(manager.config.effectiveExitNode, 'us8 -1');
-    });
+        expect(manager.config.hopMode, ChainHopMode.twoHop);
+        expect(manager.config.hop2Node, 'US-01');
+        expect(manager.config.effectiveExitNode, 'us8 -1');
+      },
+    );
 
     test('an active landing proxy becomes the fallback candidate', () async {
       final manager = await arrange(
@@ -401,21 +403,23 @@ void main() {
       expect(manager.config.effectiveExitNode, 'us9');
     });
 
-    test('no usable candidate yields no exit rather than a fabricated one',
-        () async {
-      final manager = await arrange(
-        ChainProxyConfig(
-          enable: true,
-          hopMode: ChainHopMode.twoHop,
-          hop1Node: 'HK-01',
-          defaultDialerProxy: 'HK-01',
-          hop2Node: 'residential_exit_us',
-          landingProxies: [landing('us8 -1', enable: false)],
-        ),
-      );
+    test(
+      'no usable candidate yields no exit rather than a fabricated one',
+      () async {
+        final manager = await arrange(
+          ChainProxyConfig(
+            enable: true,
+            hopMode: ChainHopMode.twoHop,
+            hop1Node: 'HK-01',
+            defaultDialerProxy: 'HK-01',
+            hop2Node: 'residential_exit_us',
+            landingProxies: [landing('us8 -1', enable: false)],
+          ),
+        );
 
-      expect(manager.config.effectiveExitNode, isEmpty);
-    });
+        expect(manager.config.effectiveExitNode, isEmpty);
+      },
+    );
 
     test('the RC.10-A.3 entry-field invariant is not regressed', () async {
       final manager = await arrange(threeHop(relay: 'SG-01', exit: 'US-01'));

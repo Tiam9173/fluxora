@@ -5,6 +5,47 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ChainProbeService 链式代理逐跳诊断与定界测试', () {
+    test(
+      'zero delay is healthy and non-timeout errors are not mislabeled',
+      () async {
+        final zeroDelay =
+            await ChainProbeService(
+              customDelayTester: (proxyName, testUrl) async => 0,
+            ).probeChain(
+              config: const ChainProxyConfig(
+                enable: true,
+                hopMode: ChainHopMode.twoHop,
+                hop1Node: 'Entry',
+                hop2Node: 'Exit',
+              ),
+              checkExitPublicIp: false,
+            );
+        expect(zeroDelay.hops.first.status, HopProbeStatus.healthy);
+        expect(zeroDelay.failureHop, isNull);
+
+        final requestFailure =
+            await ChainProbeService(
+              customDelayTester: (proxyName, testUrl) async {
+                if (proxyName == 'Entry') {
+                  throw const FormatException('bad config');
+                }
+                return 20;
+              },
+            ).probeChain(
+              config: const ChainProxyConfig(
+                enable: true,
+                hopMode: ChainHopMode.twoHop,
+                hop1Node: 'Entry',
+                hop2Node: 'Exit',
+              ),
+              checkExitPublicIp: false,
+            );
+        expect(requestFailure.hops.first.status, HopProbeStatus.failed);
+        expect(requestFailure.errorCode, ChainProbeErrorCodes.hop1Failed);
+        expect(requestFailure.hops.first.errorCode, isNot('timeout'));
+      },
+    );
+
     test('1. 两跳全链路畅通 (Healthy) 且正确测得出口真实 IP', () async {
       final config = ChainProxyConfig(
         enable: true,
@@ -15,8 +56,12 @@ void main() {
 
       final service = ChainProbeService(
         customDelayTester: (proxyName, testUrl) async {
-          if (proxyName == 'HK-Transit') return 35;
-          if (proxyName == 'JP-Landing') return 80;
+          if (proxyName == 'HK-Transit') {
+            return 35;
+          }
+          if (proxyName == ChainProxyConfig.exitProbeName('JP-Landing')) {
+            return 80;
+          }
           return null;
         },
         customExitIpDetector: () async {
@@ -75,9 +120,15 @@ void main() {
 
       final service = ChainProbeService(
         customDelayTester: (proxyName, testUrl) async {
-          if (proxyName == 'Entry-US') return 120;
-          if (proxyName == 'Relay-SG') return 190;
-          if (proxyName == 'Exit-JP') return 240;
+          if (proxyName == 'Entry-US') {
+            return 120;
+          }
+          if (proxyName == ChainProxyConfig.transitShadowName('Relay-SG')) {
+            return 190;
+          }
+          if (proxyName == ChainProxyConfig.exitProbeName('Exit-JP')) {
+            return 240;
+          }
           return null;
         },
         customExitIpDetector: () async {
@@ -112,7 +163,9 @@ void main() {
       final service = ChainProbeService(
         customDelayTester: (proxyName, testUrl) async {
           // 第一跳返回 0 或 -1 表示握手失败
-          if (proxyName == 'Dead-Hop1') return -1;
+          if (proxyName == 'Dead-Hop1') {
+            return -1;
+          }
           return null;
         },
       );
@@ -121,9 +174,9 @@ void main() {
 
       expect(report.isOverallHealthy, isFalse);
       expect(report.hops[0].status, HopProbeStatus.failed);
-      expect(report.hops[1].status, HopProbeStatus.failed);
+      expect(report.hops[1].status, HopProbeStatus.unavailable);
       expect(report.rootCauseAnalysis, contains('第一跳 [Dead-Hop1] 连通失败'));
-      expect(report.finalExit!.status, HopProbeStatus.failed);
+      expect(report.finalExit!.status, HopProbeStatus.unavailable);
       expect(report.finalExit!.observedPublicIp, isNull);
     });
 
@@ -137,8 +190,12 @@ void main() {
 
       final service = ChainProbeService(
         customDelayTester: (proxyName, testUrl) async {
-          if (proxyName == 'OK-Hop1') return 50;
-          if (proxyName == 'Timeout-Hop2') return null; // null 表示超时无响应
+          if (proxyName == 'OK-Hop1') {
+            return 50;
+          }
+          if (proxyName == ChainProxyConfig.exitProbeName('Timeout-Hop2')) {
+            return null; // null 表示超时无响应
+          }
           return null;
         },
       );

@@ -428,11 +428,6 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                           return;
                         }
                         HapticFeedback.lightImpact();
-                        // `updateConfig` writes the config *before* reloading the
-                        // core, so a reload failure leaves `enable: true` on disk
-                        // and the switch showing ON while nothing was applied.
-                        // Roll the config back so the UI matches reality, and say
-                        // so instead of claiming success.
                         bool selected;
                         try {
                           selected = await chainProxyManager.setEnable(true);
@@ -440,11 +435,11 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                           commonPrint.log(
                             'ChainProxyView: enable failed: $error',
                           );
-                          try {
-                            await chainProxyManager.setEnable(false);
-                          } catch (_) {}
                           if (context.mounted) {
-                            context.showSnackBar(appLocalizations.chainFailed);
+                            context.showSnackBar(
+                              chainProxyManager.configError ??
+                                  appLocalizations.chainFailed,
+                            );
                           }
                           return;
                         }
@@ -454,7 +449,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                         // on a multi-second probe before confirming. The
                         // manager has no re-entrancy guard of its own, so skip
                         // when a probe is already running.
-                        if (!chainProxyManager.isProbingChain) {
+                        if (selected && !chainProxyManager.isProbingChain) {
                           chainProxyManager.probeCurrentChain().then(
                             (_) {},
                             onError: (Object error) {
