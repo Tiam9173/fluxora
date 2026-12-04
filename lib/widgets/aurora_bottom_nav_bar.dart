@@ -68,7 +68,11 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
     } else {
       _position.animateWith(
         SpringSimulation(
-          const SpringDescription(mass: 1, stiffness: 380, damping: 32),
+          SpringDescription(
+            mass: 1,
+            stiffness: 340 + 100 * motion.intensity,
+            damping: 34 - 5 * motion.intensity,
+          ),
           _position.value,
           target,
           (velocity ?? _position.velocity).clamp(-8, 8),
@@ -133,7 +137,7 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
       final count = navigationItems.length;
       final width = constraints.maxWidth;
       final itemWidth = width / count;
-      final canDrag = material.liquid && count > 1 && itemWidth > 0;
+      final canDrag = count > 1 && itemWidth > 0;
       final rtl = Directionality.of(context) == TextDirection.rtl;
 
       void drag(Offset position) {
