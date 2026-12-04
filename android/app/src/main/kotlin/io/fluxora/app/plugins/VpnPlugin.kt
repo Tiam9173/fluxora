@@ -12,6 +12,7 @@ import android.net.NetworkRequest
 import android.os.Build
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.core.content.getSystemService
 import io.fluxora.app.FluxoraApplication
@@ -77,11 +78,13 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     @Volatile
     private var quickResponseEnabled = false
     private var quickResponseJob: Job? = null
+    @Volatile
+    private var tunnelStartedAtElapsedRealtime = 0L
+    private val physicalNetworkTypeTracker = PhysicalNetworkTypeTracker()
     private val notificationRefreshMutex = Mutex()
     private val tunnelLifecycleMutex = Mutex()
     private var stopTask: Deferred<Unit>? = null
     private val notificationGeneration = AtomicLong()
-    private var lastNetworkType: Int? = null
     private var lastDns = ""
 
     val networks: MutableSet<Network> = Collections.newSetFromMap(ConcurrentHashMap())
@@ -232,7 +235,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
             
             "setQuickResponse" -> {
-                quickResponseEnabled = call.argument<Boolean>("enabled") ?: false
+                setQuickResponse(call.argument<Boolean>("enabled") ?: false)
                 result.success(true)
             }
 
@@ -338,6 +341,10 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     fun setQuickResponse(enabled: Boolean) {
         quickResponseEnabled = enabled
+        if (!enabled) {
+            quickResponseJob?.cancel()
+            quickResponseJob = null
+        }
     }
 
     private fun getActivePhysicalNetworks(): Set<Network> {
@@ -458,6 +465,9 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         GlobalState.runLock.withLock {
             if (GlobalState.isCurrentlyStopping()) return false
             if (getStatus() || startRequested || startInProgress || isBinding.get()) return true
+            quickResponseJob?.cancel()
+            quickResponseJob = null
+            tunnelStartedAtElapsedRealtime = 0L
             startRequested = true
             if (options.enable != this.options?.enable) fluxoraService = null
             this.options = options
@@ -550,6 +560,16 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             invokeDart("networkChanged")
         }
 
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) ||
+                !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            ) {
+                return
+            }
+            networks.add(network)
+            handleNetworkChange()
+        }
+
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
             val dnsList = linkProperties.dnsServers.map { it.asSocketAddressText(53) }
             networkDnsMap[network] = dnsList
@@ -576,9 +596,12 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (!networkCallbackRegistered.compareAndSet(false, true)) return
         runCatching {
             networks.clear()
+            physicalNetworkTypeTracker.reset()
+            physicalNetworkTypeTracker.update(readPhysicalNetworkCandidates())
             connectivity?.registerNetworkCallback(request, callback)
         }.onFailure {
             networkCallbackRegistered.set(false)
+            physicalNetworkTypeTracker.reset()
             android.util.Log.e("VpnPlugin", "Failed to register network callback: ${it.message}")
         }
     }
@@ -593,34 +616,17 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             networks.clear()
             networkDnsMap.clear()
             networkPrivateDnsMap.clear()
+            physicalNetworkTypeTracker.reset()
             onUpdateNetwork()
         }
     }
     
     private fun handleNetworkChange() {
-        val currentNetworkType = getCurrentNetworkType()
-        if (lastNetworkType == null) {
-            lastNetworkType = currentNetworkType
-            return
-        }
+        val change = physicalNetworkTypeTracker.update(readPhysicalNetworkCandidates()) ?: return
 
-        if (currentNetworkType != lastNetworkType) {
-            lastNetworkType = currentNetworkType
-
-            ServicePlugin.notifyNetworkChanged()
-            invokeDart("networkChanged")
-
-            if (!quickResponseEnabled) return
-
-            quickResponseJob?.cancel()
-            quickResponseJob = scope.launch {
-                delay(150)
-                if (GlobalState.currentRunState == RunState.START) {
-                    android.util.Log.d("VpnPlugin", "Quick Response: Network changed, notifying Dart")
-                    ServicePlugin.notifyQuickResponse()
-                }
-            }
-        }
+        ServicePlugin.notifyNetworkChanged()
+        invokeDart("networkChanged")
+        scheduleQuickResponse(change.to)
     }
 
     private fun invokeDart(method: String, arguments: Any? = null) {
@@ -637,14 +643,66 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
     
-    private fun getCurrentNetworkType(): Int {
-        val activeNetwork = connectivity?.activeNetwork ?: return -1
-        val caps = connectivity?.getNetworkCapabilities(activeNetwork) ?: return -1
-        return when {
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> 1
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> 2
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> 3
-            else -> 0
+    private fun readPhysicalNetworkCandidates(): List<PhysicalNetworkCandidate> {
+        val cm = connectivity ?: return emptyList()
+        return cm.allNetworks.mapNotNull { network ->
+            val capabilities = cm.getNetworkCapabilities(network) ?: return@mapNotNull null
+            val type = when {
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ->
+                    PhysicalNetworkType.ETHERNET
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ->
+                    PhysicalNetworkType.WIFI
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
+                    PhysicalNetworkType.CELLULAR
+                else -> PhysicalNetworkType.OTHER
+            }
+            PhysicalNetworkCandidate(
+                type = type,
+                hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                isVpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN),
+            )
+        }
+    }
+
+    private fun getCurrentPhysicalNetworkType(): PhysicalNetworkType =
+        selectPhysicalNetworkType(readPhysicalNetworkCandidates())
+
+    private fun scheduleQuickResponse(expectedType: PhysicalNetworkType) {
+        quickResponseJob?.cancel()
+        if (!quickResponseEnabled) return
+
+        quickResponseJob = scope.launch {
+            delay(QUICK_RESPONSE_STABILIZATION_MS)
+            val startedAt = tunnelStartedAtElapsedRealtime
+            val runningFor = if (startedAt > 0L) {
+                SystemClock.elapsedRealtime() - startedAt
+            } else {
+                -1L
+            }
+            val observedType = getCurrentPhysicalNetworkType()
+            val serviceRunning = getStatus()
+            if (!shouldDispatchQuickResponse(
+                    enabled = quickResponseEnabled,
+                    serviceRunning = serviceRunning,
+                    runningForMillis = runningFor,
+                    observedType = observedType,
+                    expectedType = expectedType,
+                )
+            ) {
+                android.util.Log.d(
+                    "VpnPlugin",
+                    "Quick Response skipped: enabled=$quickResponseEnabled running=$serviceRunning " +
+                        "network=$observedType expected=$expectedType runningFor=${runningFor}ms",
+                )
+                return@launch
+            }
+
+            android.util.Log.d(
+                "VpnPlugin",
+                "Quick Response: physical network changed and stabilized at $expectedType",
+            )
+            ServicePlugin.notifyQuickResponse()
         }
     }
 
@@ -787,6 +845,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
             startRequested = false
             startInProgress = false
+            tunnelStartedAtElapsedRealtime = SystemClock.elapsedRealtime()
             GlobalState.updateRunState(RunState.START)
             ServicePlugin.notifyRunStateChanged(RunState.START)
             scope.launch { startForeground() }
@@ -849,6 +908,9 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     fun handleStop(force: Boolean = false): Deferred<Unit> = GlobalState.runLock.withLock {
         stopTask?.takeIf { !it.isCompleted }?.let { return@withLock it }
+        quickResponseJob?.cancel()
+        quickResponseJob = null
+        tunnelStartedAtElapsedRealtime = 0L
         options = null
         startRequested = false
         startInProgress = false
@@ -919,6 +981,9 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         tunnelLifecycleMutex.withLock {
             GlobalState.runLock.withLock {
                 if (GlobalState.currentRunState == RunState.STOP) return@async
+                quickResponseJob?.cancel()
+                quickResponseJob = null
+                tunnelStartedAtElapsedRealtime = 0L
                 GlobalState.updateRunState(RunState.STOP)
                 GlobalState.isSmartStopped = true
             }

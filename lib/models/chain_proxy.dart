@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'package:fluxora/services/runtime_config_patch.dart';
 
 typedef ChainPolicyAliases =
     Map<String, ({String source, Map<String, String> members})>;
@@ -966,6 +967,9 @@ class ChainProxyConfig {
       '🔗第${index + 1}跳·$nodeName';
   static String exitShadowName(String nodeName) => '🔗出口·$nodeName';
 
+  static String exitProbeName(String nodeName) =>
+      exitShadowName(_chainExitLabel(nodeName));
+
   /// 出口变体用的短标签。
   ///
   /// 订阅节点名常带 `|` 和空格（如 `🇺🇸美国05 |公益|1倍`）。出口变体沿用完整
@@ -1075,43 +1079,26 @@ class ChainProxyConfig {
     Map<String, Map<String, dynamic>> extraProxyConfigs = const {},
     Map<String, String> selectedMap = const {},
     ChainPolicyAliases? policyAliases,
+  }) => runtimeConfigPatch.apply(
+    rawConfig,
+    owner: 'chain',
+    inject: enable
+        ? (config) => _applyToClashConfig(
+            config,
+            extraProxyConfigs: extraProxyConfigs,
+            selectedMap: selectedMap,
+            policyAliases: policyAliases,
+          )
+        : null,
+  );
+
+  void _applyToClashConfig(
+    Map<String, dynamic> rawConfig, {
+    Map<String, Map<String, dynamic>> extraProxyConfigs = const {},
+    Map<String, String> selectedMap = const {},
+    ChainPolicyAliases? policyAliases,
   }) {
     final rawProxies = rawConfig['proxies'];
-    final rawGroups = rawConfig['proxy-groups'];
-
-    // 1. Clean teardown when disabled. Everything below only runs while the
-    //    feature is on: a disabled feature must not change global routing.
-    if (!enable) {
-      if (rawProxies is List) {
-        rawProxies.removeWhere(
-          (p) =>
-              p is Map &&
-              (p['name']?.toString().startsWith('🔗中转·') == true ||
-                  p['name']?.toString().startsWith('🔗出口·') == true),
-        );
-      }
-      if (rawGroups is List) {
-        rawGroups.removeWhere(
-          (g) =>
-              g is Map &&
-              (g['name'] == dedicatedGroupName ||
-                  g['name'] == '✈️ 链式跳板' ||
-                  isShadowNodeName(g['name']?.toString() ?? '')),
-        );
-        for (final g in rawGroups) {
-          if (g is Map && g['proxies'] is List) {
-            (g['proxies'] as List).removeWhere(
-              (p) =>
-                  p == dedicatedGroupName ||
-                  p == '✈️ 链式跳板' ||
-                  (p is String &&
-                      (p.startsWith('🔗中转·') || p.startsWith('🔗出口·'))),
-            );
-          }
-        }
-      }
-      return;
-    }
 
     // 2. WebRTC Leak Prevention: high-priority STUN/TURN blocking rules.
     //    Gated by `enable` above — before that fix these rules were injected
@@ -1143,8 +1130,8 @@ class ChainProxyConfig {
           ? Map<String, dynamic>.from(rawDns)
           : <String, dynamic>{};
 
-      dns['enable'] = true;
-      dns['enhanced-mode'] = 'fake-ip';
+      dns['enable'] = dns['enable'] ?? true;
+      dns['enhanced-mode'] = dns['enhanced-mode'] ?? 'fake-ip';
       dns['ipv6'] = dns['ipv6'] ?? false;
 
       const safeResolvers = <String>[
@@ -1152,22 +1139,8 @@ class ChainProxyConfig {
         'https://dns.google/dns-query',
       ];
 
-      bool leaks(String server) {
-        final s = server.trim().toLowerCase();
-        return s.isEmpty ||
-            s.contains('dhcp://') ||
-            s.contains('system') ||
-            s.startsWith('192.168.') ||
-            s.startsWith('10.') ||
-            s.startsWith('172.16.') ||
-            s.startsWith('127.') ||
-            s == 'localhost';
-      }
-
       final nameservers = dns['nameserver'];
-      if (nameservers is! List ||
-          nameservers.isEmpty ||
-          nameservers.any((e) => leaks(e.toString()))) {
+      if (nameservers is! List || nameservers.isEmpty) {
         dns['nameserver'] = List<String>.from(safeResolvers);
       }
       dns['fallback'] = dns['fallback'] ?? List<String>.from(safeResolvers);
@@ -1194,33 +1167,11 @@ class ChainProxyConfig {
         : <dynamic>[];
     rawConfig['proxies'] = proxiesList;
 
-    // Clean up any stale shadow nodes before re-injecting
-    proxiesList.removeWhere(
-      (p) =>
-          p is Map &&
-          (p['name']?.toString().startsWith('🔗中转·') == true ||
-              p['name']?.toString().startsWith('🔗出口·') == true),
-    );
-
+    final rawGroups = rawConfig['proxy-groups'];
     List<dynamic> groupList = (rawGroups is List)
         ? List<dynamic>.from(rawGroups)
         : <dynamic>[];
     rawConfig['proxy-groups'] = groupList;
-    groupList.removeWhere(
-      (g) => g is Map && isShadowNodeName(g['name']?.toString() ?? ''),
-    );
-    final providers = rawConfig['proxy-providers'];
-    if (providers is Map) {
-      rawConfig['proxy-providers'] = Map<dynamic, dynamic>.from(providers)
-        ..removeWhere((name, _) => isShadowNodeName(name.toString()));
-    }
-
-    // Performance, throughput & latency acceleration for multi-hop chain proxies
-    rawConfig['tcp-concurrent'] = true;
-    rawConfig['unified-delay'] = true;
-    rawConfig['keep-alive-idle'] = 600;
-    rawConfig['keep-alive-interval'] = 15;
-
     final List<String> airportProxyNames = [];
     final Map<String, Map<String, dynamic>> proxyConfigMap = {};
     for (final item in proxiesList) {
@@ -1236,9 +1187,19 @@ class ChainProxyConfig {
       airportProxyNames.add(entry.key);
       proxyConfigMap[entry.key] = Map<String, dynamic>.from(entry.value);
     }
-
     for (final landing in activeLandings) {
       proxyConfigMap[landing.name] = landing.toMihomoProxyMap('DIRECT');
+    }
+
+    bool hasSource(String name) =>
+        proxyConfigMap.containsKey(name) ||
+        groupList.any((g) => g is Map && g['name'] == name);
+    if (hasTwoHopNodes && !hasSource(hop2Node.trim())) {
+      throw FormatException('链式出口节点 [${hop2Node.trim()}] 不存在');
+    }
+    if (hasThreeHopNodes &&
+        (!hasSource(hop2Node.trim()) || !hasSource(hop3Node.trim()))) {
+      throw const FormatException('链式中转或出口节点不存在');
     }
 
     const String dedicatedHopGroupName = '✈️ 链式跳板';
@@ -1274,6 +1235,10 @@ class ChainProxyConfig {
               isShadowNodeName(name),
         );
 
+    if (hop1.isNotEmpty && !(isHopSpecificProxy || isHopDirect || isHopGroup)) {
+      throw FormatException('链式入口节点 [$hop1] 不存在');
+    }
+
     final String fallbackHop = (isHopSpecificProxy || isHopDirect || isHopGroup)
         ? hop1
         : dedicatedHopGroupName;
@@ -1283,6 +1248,50 @@ class ChainProxyConfig {
     // 不会改变最终出口 —— 落地住宅节点保持原样。
     var chainTerminal = fallbackHop;
     final frontChain = effectiveFrontHops;
+    if (frontChain.toSet().length != frontChain.length) {
+      throw const FormatException('链式前置跳不能重复使用同一节点');
+    }
+    final generatedProxyNames = <String>{
+      if (hasTwoHopNodes) exitShadowName(_chainExitLabel(hop2Node.trim())),
+      if (hasThreeHopNodes) ...{
+        transitShadowName(hop2Node.trim()),
+        exitShadowName(_chainExitLabel(hop2Node.trim())),
+        exitShadowName(_chainExitLabel(hop3Node.trim())),
+      },
+      for (var i = 1; i < frontChain.length; i++) ...{
+        frontHopShadowName(i, frontChain[i]),
+        exitShadowName(_chainExitLabel(frontChain[i])),
+      },
+    };
+    generatedProxyNames.addAll(activeLandings.map((landing) => landing.name));
+    final sourceProxyNames = proxiesList
+        .whereType<Map>()
+        .map((proxy) => proxy['name']?.toString())
+        .whereType<String>()
+        .toSet();
+    final collision = generatedProxyNames.intersection(sourceProxyNames);
+    if (collision.isNotEmpty) {
+      throw FormatException('链式生成节点名称与现有节点冲突：${collision.first}');
+    }
+    final generatedGroupNames = <String>{
+      if (createDedicatedGroup) dedicatedGroupName,
+      if (fallbackHop == dedicatedHopGroupName) dedicatedHopGroupName,
+    };
+    final groupNameSet = groupList
+        .whereType<Map>()
+        .map((group) => group['name']?.toString())
+        .whereType<String>()
+        .toSet();
+    final groupCollision = generatedGroupNames.intersection(groupNameSet);
+    if (groupCollision.isNotEmpty) {
+      throw FormatException('链式生成策略组名称与现有组冲突：${groupCollision.first}');
+    }
+    final groupProxyCollision = generatedGroupNames.intersection(
+      sourceProxyNames,
+    );
+    if (groupProxyCollision.isNotEmpty) {
+      throw FormatException('链式策略组名称与现有节点冲突：${groupProxyCollision.first}');
+    }
     final sourceHopDependencies = proxyDependencyClosure(
       frontChain,
       groupList,
@@ -1388,7 +1397,10 @@ class ChainProxyConfig {
           ? List<dynamic>.from(cleanAirportProxyNames)
           : (airportProxyNames.isNotEmpty
                 ? List<dynamic>.from(airportProxyNames)
-                : <dynamic>['DIRECT']);
+                : <dynamic>[]);
+      if (hopProxies.isEmpty) {
+        throw const FormatException('链式入口节点列表为空，不能自动回退到直连');
+      }
 
       final hopGroupMap = <String, dynamic>{
         'name': dedicatedHopGroupName,
@@ -1411,11 +1423,17 @@ class ChainProxyConfig {
         hop1: fallbackHop,
         hop2: hop2Node.trim(),
         hop3: hop3Node.trim(),
+        availableProxyNames: [
+          ...proxyConfigMap.keys,
+          ...groupList.whereType<Map>().map(
+            (group) => group['name'].toString(),
+          ),
+        ],
         dedicatedGroupName: dedicatedGroupName,
       );
 
       if (!validation.isValid) {
-        return;
+        throw FormatException(validation.message);
       }
 
       if (fallbackHop == dedicatedHopGroupName) {
@@ -1427,17 +1445,33 @@ class ChainProxyConfig {
       final h2Config = proxyConfigMap[h2Name];
       final h3Config = proxyConfigMap[h3Name];
 
-      if (h2Config != null && h3Config != null) {
-        // Shadow Transit Node (Hop 2)
-        final shadowTransitName = transitShadowName(h2Name);
-        final shadowTransit = Map<String, dynamic>.from(h2Config);
-        shadowTransit['name'] = shadowTransitName;
-        if (chainTerminal != 'DIRECT') {
-          shadowTransit['dialer-proxy'] = chainTerminal;
-        } else {
-          shadowTransit.remove('dialer-proxy');
+      if (h2Config != null ||
+          groupList.any((g) => g is Map && g['name'] == h2Name)) {
+        final shadowTransitName = h2Config != null
+            ? transitShadowName(h2Name)
+            : chainProxyWithDialer(
+                rawConfig,
+                name: h2Name,
+                dialer: chainTerminal,
+                outputName: transitShadowName(h2Name),
+                extraProxies: extraProxyConfigs,
+                selectedMap: selectedMap,
+                policyAliases: policyAliases,
+              );
+        proxiesList = rawConfig['proxies'] as List;
+        groupList = rawConfig['proxy-groups'] as List;
+        final transitMap = h2Config == null
+            ? null
+            : Map<String, dynamic>.from(h2Config);
+        if (transitMap != null) {
+          transitMap['name'] = shadowTransitName;
+          if (chainTerminal != 'DIRECT') {
+            transitMap['dialer-proxy'] = chainTerminal;
+          } else {
+            transitMap.remove('dialer-proxy');
+          }
+          proxiesList.add(transitMap);
         }
-        proxiesList.add(shadowTransit);
 
         // 中转自己也能当出口：只经入口拨号，不再往下接落地。
         // 这样"中转"和"住宅 IP"就是同一层概念——都是链式出口，只是跳数不同。
@@ -1446,36 +1480,66 @@ class ChainProxyConfig {
             !proxiesList.any(
               (p) => p is Map && p['name'] == transitAsExitName,
             )) {
-          final transitExit = Map<String, dynamic>.from(h2Config);
-          transitExit['name'] = transitAsExitName;
-          if (chainTerminal != 'DIRECT') {
-            transitExit['dialer-proxy'] = chainTerminal;
+          if (transitMap != null) {
+            final transitExit = Map<String, dynamic>.from(transitMap)
+              ..['name'] = transitAsExitName;
+            proxiesList.add(transitExit);
+            injectedProxyNames.add(transitAsExitName);
           } else {
-            transitExit.remove('dialer-proxy');
+            final transitExit = chainProxyWithDialer(
+              rawConfig,
+              name: h2Name,
+              dialer: chainTerminal,
+              outputName: transitAsExitName,
+              extraProxies: extraProxyConfigs,
+              selectedMap: selectedMap,
+              policyAliases: policyAliases,
+            );
+            proxiesList = rawConfig['proxies'] as List;
+            groupList = rawConfig['proxy-groups'] as List;
+            injectedProxyNames.add(transitExit);
           }
-          proxiesList.add(transitExit);
-          injectedProxyNames.add(transitAsExitName);
         }
 
         // Shadow Exit Node (Hop 3)
-        final shadowExitName = exitShadowName(h3Name);
-        final shadowExit = Map<String, dynamic>.from(h3Config);
-        shadowExit['name'] = shadowExitName;
-        shadowExit['dialer-proxy'] = shadowTransitName;
-        proxiesList.add(shadowExit);
-
-        injectedProxyNames.add(shadowExitName);
+        final shadowExitName = exitProbeName(h3Name);
+        if (h3Config != null) {
+          final shadowExit = Map<String, dynamic>.from(h3Config)
+            ..['name'] = shadowExitName
+            ..['dialer-proxy'] = shadowTransitName;
+          proxiesList.add(shadowExit);
+          injectedProxyNames.add(shadowExitName);
+        } else {
+          final shadowExit = chainProxyWithDialer(
+            rawConfig,
+            name: h3Name,
+            dialer: shadowTransitName,
+            outputName: shadowExitName,
+            extraProxies: extraProxyConfigs,
+            selectedMap: selectedMap,
+            policyAliases: policyAliases,
+          );
+          proxiesList = rawConfig['proxies'] as List;
+          groupList = rawConfig['proxy-groups'] as List;
+          injectedProxyNames.add(shadowExit);
+        }
       }
     } else if (hopMode == ChainHopMode.twoHop && hasTwoHopNodes) {
       final validation = ChainTopologyValidator.validate(
         mode: ChainHopMode.twoHop,
         hop1: fallbackHop,
         hop2: hop2Node.trim(),
+        availableProxyNames: [
+          ...proxyConfigMap.keys,
+          ...groupList.whereType<Map>().map(
+            (group) => group['name'].toString(),
+          ),
+        ],
         dedicatedGroupName: dedicatedGroupName,
       );
 
       if (!validation.isValid) {
-        return;
+        throw FormatException(validation.message);
       }
 
       if (fallbackHop == dedicatedHopGroupName) {
@@ -1493,7 +1557,7 @@ class ChainProxyConfig {
       } else {
         final h2Config = proxyConfigMap[h2Name];
         if (h2Config != null) {
-          final shadowExitName = exitShadowName(h2Name);
+          final shadowExitName = exitProbeName(h2Name);
           final shadowExit = Map<String, dynamic>.from(h2Config);
           shadowExit['name'] = shadowExitName;
           if (chainTerminal != 'DIRECT') {
@@ -1503,6 +1567,19 @@ class ChainProxyConfig {
           }
           proxiesList.add(shadowExit);
           injectedProxyNames.add(shadowExitName);
+        } else {
+          final shadowExit = chainProxyWithDialer(
+            rawConfig,
+            name: h2Name,
+            dialer: chainTerminal,
+            outputName: exitShadowName(_chainExitLabel(h2Name)),
+            extraProxies: extraProxyConfigs,
+            selectedMap: selectedMap,
+            policyAliases: policyAliases,
+          );
+          proxiesList = rawConfig['proxies'] as List;
+          groupList = rawConfig['proxy-groups'] as List;
+          injectedProxyNames.add(shadowExit);
         }
       }
     }
@@ -1519,7 +1596,9 @@ class ChainProxyConfig {
           effectiveHop != dedicatedHopGroupName &&
           !airportProxyNames.contains(effectiveHop) &&
           !groupList.any((g) => g is Map && g['name'] == effectiveHop)) {
-        effectiveHop = chainTerminal;
+        throw FormatException(
+          '落地节点 [${landing.name}] 的前置节点 [$effectiveHop] 不存在',
+        );
       }
 
       if (effectiveHop == dedicatedHopGroupName) {
@@ -1665,33 +1744,22 @@ class ChainProxyConfig {
       final List<dynamic> psnList = (psn is List)
           ? List<dynamic>.from(psn)
           : (psn is String ? [psn] : <dynamic>[]);
-      for (final s in [
-        '223.5.5.5',
-        '119.29.29.29',
-        '114.114.114.114',
-        'system://',
-      ]) {
-        if (!psnList.contains(s)) {
-          psnList.add(s);
-        }
+      if (activeLandings.isNotEmpty && psnList.isEmpty) {
+        psnList.addAll([
+          'https://1.1.1.1/dns-query',
+          'https://dns.google/dns-query',
+        ]);
       }
-      dns['proxy-server-nameserver'] = psnList;
+      if (psnList.isNotEmpty) dns['proxy-server-nameserver'] = psnList;
 
       final defNs = dns['default-nameserver'];
       final List<dynamic> defNsList = (defNs is List)
           ? List<dynamic>.from(defNs)
           : (defNs is String ? [defNs] : <dynamic>[]);
-      for (final s in [
-        '223.5.5.5',
-        '119.29.29.29',
-        '114.114.114.114',
-        'system://',
-      ]) {
-        if (!defNsList.contains(s)) {
-          defNsList.add(s);
-        }
+      if (activeLandings.isNotEmpty && defNsList.isEmpty) {
+        defNsList.addAll(['1.1.1.1', '8.8.8.8']);
       }
-      dns['default-nameserver'] = defNsList;
+      if (defNsList.isNotEmpty) dns['default-nameserver'] = defNsList;
 
       final fif = dns['fake-ip-filter'];
       final List<dynamic> fifList = (fif is List)

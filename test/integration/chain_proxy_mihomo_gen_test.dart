@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/models/chain_proxy.dart';
 import 'package:fluxora/models/warp_config.dart';
@@ -115,6 +117,49 @@ void main() {
       expect(groupProxies, contains('🔗出口·SG-01'));
       expect(groupProxies, contains('DIRECT'));
     });
+
+    test(
+      'two-hop exit with a spaced subscription name uses the generated node',
+      () {
+        final Map<String, dynamic> config = {
+          'proxies': [
+            {
+              'name': 'Entry',
+              'type': 'socks5',
+              'server': '127.0.0.1',
+              'port': 1,
+            },
+            {
+              'name': '🇺🇸美国05 |公益|1倍',
+              'type': 'socks5',
+              'server': '127.0.0.1',
+              'port': 2,
+            },
+          ],
+          'proxy-groups': <dynamic>[
+            {
+              'name': 'GLOBAL',
+              'type': 'select',
+              'proxies': ['Entry'],
+            },
+          ],
+          'rules': <dynamic>['MATCH,GLOBAL'],
+        };
+        const ChainProxyConfig(
+          enable: true,
+          hopMode: ChainHopMode.twoHop,
+          hop1Node: 'Entry',
+          hop2Node: '🇺🇸美国05 |公益|1倍',
+        ).applyToClashConfig(config);
+
+        final proxies = (config['proxies'] as List).whereType<Map>();
+        expect(
+          proxies.any((proxy) => proxy['name'] == '🔗出口·🇺🇸美国05 公益1倍'),
+          isTrue,
+          reason: proxies.map((proxy) => proxy['name']).toList().toString(),
+        );
+      },
+    );
 
     test('TC-GEN-02: 三跳模式双影子节点级联编排与策略组隔离', () {
       const config = ChainProxyConfig(
@@ -307,7 +352,12 @@ void main() {
         hop2Node: 'HK-01',
       );
 
-      cyclicConfig.applyToClashConfig(sampleConfig);
+      final before = jsonEncode(sampleConfig);
+      expect(
+        () => cyclicConfig.applyToClashConfig(sampleConfig),
+        throwsFormatException,
+      );
+      expect(jsonEncode(sampleConfig), before);
 
       final proxies = (sampleConfig['proxies'] as List)
           .cast<Map<String, dynamic>>();

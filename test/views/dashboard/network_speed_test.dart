@@ -234,7 +234,6 @@ void main() {
       container
           .read(trafficsProvider.notifier)
           .addTraffic(Traffic(down: 32768, up: 4096));
-      dashboardRefreshManager.tick1s.value++;
       await tester.pumpAndSettle();
       expect(find.text('32.0 KB/s'), findsOneWidget);
       expect(find.text('4.0 KB/s'), findsOneWidget);

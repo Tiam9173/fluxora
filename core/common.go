@@ -311,6 +311,10 @@ func updateConfig(params *UpdateParams) error {
 }
 
 func setupConfig(params *SetupParams) error {
+	setupStarted := time.Now()
+	defer func() {
+		log.Infoln("[APP] setupConfig duration: %dms", time.Since(setupStarted).Milliseconds())
+	}()
 	runLock.Lock()
 	defer runLock.Unlock()
 
@@ -349,6 +353,16 @@ func setupConfig(params *SetupParams) error {
 			patchSelectGroup(params.SelectedMap)
 			return nil
 		}
+	}
+
+	// Starting the VPN again with an unchanged generated config does not need
+	// to parse and apply the same Mihomo config again. Keep its runtime objects
+	// and restore the app's selected groups.
+	if currentConfig != nil && currentRawConfig != nil &&
+		reflect.DeepEqual(currentRawConfig, rawCfg) {
+		patchSelectGroup(params.SelectedMap)
+		log.Infoln("[APP] Reusing unchanged configuration and provider state")
+		return nil
 	}
 
 	// Full parsing normalizes IPv6 fields in place. Keep the input for later comparisons.

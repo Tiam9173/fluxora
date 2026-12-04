@@ -22,8 +22,11 @@ class WarpManager extends ChangeNotifier {
   Future<bool>? _registration;
   Future<WarpConfig>? _probeIdentity;
   Future<void> _endpointQueue = Future.value();
+  Future<void> _configQueue = Future.value();
+  int _configVersion = 0;
   int _enableRequest = 0;
   String? registrationError;
+  String? configError;
 
   WarpManager._internal();
 
@@ -45,6 +48,9 @@ class WarpManager extends ChangeNotifier {
   /// shared [AtomicConfigStorage]; there is no test-only save implementation.
   @visibleForTesting
   static String? configFilePathOverride;
+
+  @visibleForTesting
+  static Future<void> Function()? coreConfigReloadOverride;
 
   Future<String> _getConfigFilePath() async {
     final override = configFilePathOverride;
@@ -99,6 +105,7 @@ class WarpManager extends ChangeNotifier {
       await AtomicConfigStorage(filePath).save(config);
     } catch (e) {
       commonPrint.log('WarpManager: Failed to save config: $e');
+      configError = 'WARP 配置保存失败，更改未生效';
       // Best-effort user notice — it must NEVER mask the real failure.
       // `globalState.showNotifier` goes through `GlobalKey.currentContext`,
       // which itself throws when no widget binding is initialized (unit tests,
@@ -114,26 +121,55 @@ class WarpManager extends ChangeNotifier {
   Future<void> updateConfig(
     WarpConfig Function(WarpConfig current) updater, {
     bool reloadCore = true,
+  }) {
+    final result = _configQueue.then(
+      (_) => _applyConfig(updater, reloadCore: reloadCore),
+    );
+    _configQueue = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<void> _reloadRuntimeConfig() async {
+    if (coreConfigReloadOverride case final reload?) {
+      await reload();
+    } else {
+      await globalState.appController.setupClashConfig(strict: true);
+    }
+  }
+
+  Future<void> _applyConfig(
+    WarpConfig Function(WarpConfig current) updater, {
+    required bool reloadCore,
   }) async {
-    final updated = updater(_config);
-    // P2.8-B: persist BEFORE committing to memory (and before notifying the
-    // UI). The old order notified listeners *then* swallowed the write
-    // failure, so the UI showed a new value the disk never received
-    // ("false success"). Saving first means a failure leaves `_config` and the
-    // UI untouched, so there is nothing to roll back.
+    final previous = _config;
+    final updated = updater(previous);
+    configError = null;
     await _saveConfig(updated.toJson());
+    // Runtime generation reads the candidate, but UI success waits for apply.
     _config = updated;
-    notifyListeners();
-    if (reloadCore && clashCore.hasLiveProcess) {
+    _configVersion++;
+    _latestReport = null;
+    configError = null;
+    final applyRuntime = reloadCore && clashCore.hasLiveProcess;
+    try {
+      if (applyRuntime) await _reloadRuntimeConfig();
+    } catch (error, stack) {
+      _config = previous;
+      _configVersion++;
+      _latestReport = null;
       try {
-        await globalState.appController.setupClashConfig();
-        await globalState.appController.updateGroups();
-      } catch (e) {
-        commonPrint.log('WarpManager: Core reload: $e');
-        rethrow;
+        await _saveConfig(previous.toJson());
+        if (applyRuntime) await _reloadRuntimeConfig();
+        configError = 'WARP 配置应用失败，已恢复之前的配置';
+      } catch (_) {
+        configError = 'WARP 配置恢复未完成，请停止服务后重试';
+        notifyListeners();
+        throw StateError(configError!);
       }
       notifyListeners();
+      Error.throwWithStackTrace(error, stack);
     }
+    notifyListeners();
   }
 
   Future<bool> setEnable(bool enable) async {
@@ -432,7 +468,7 @@ class WarpManager extends ChangeNotifier {
   Future<WarpStatusReport> probeEndpoint(String server, int port) {
     // One WireGuard identity must not roam between simultaneous probe sockets.
     final result = _endpointQueue.then((_) => _probeEndpoint(server, port));
-    _endpointQueue = result.then<void>((_) {});
+    _endpointQueue = result.then<void>((_) {}, onError: (Object _) {});
     return result;
   }
 
@@ -488,25 +524,27 @@ class WarpManager extends ChangeNotifier {
   }
 
   Future<WarpStatusReport> _checkWarpStatus() async {
+    final version = _configVersion;
+    final config = _config;
     _isTesting = true;
     notifyListeners();
     try {
-      if (!_config.enable || !clashCore.hasLiveProcess) {
+      if (!config.enable || !clashCore.hasLiveProcess) {
         throw StateError('请先启动服务并启用 WARP');
       }
       // Probe the named WARP outbound, regardless of the current group selection.
-      final data = await clashCore.probeWarp(name: _config.proxyName);
+      final data = await clashCore.probeWarp(name: config.proxyName);
       final report = WarpStatusReport.fromTrace(
         traceText: data['trace'] as String,
         latencyMs: (data['latencyMs'] as num).toInt(),
         googleOk: data['googleOk'] == true,
         googleDetail: data['googleStatus'] as String? ?? '未测试',
       );
-      _latestReport = report;
+      if (version == _configVersion) _latestReport = report;
       return report;
     } catch (error) {
       final report = WarpStatusReport.failure('WARP 检测失败: $error');
-      _latestReport = report;
+      if (version == _configVersion) _latestReport = report;
       return report;
     } finally {
       _isTesting = false;

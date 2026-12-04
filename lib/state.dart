@@ -842,6 +842,9 @@ class GlobalState {
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
   }) async {
+    final setupTimer = preferCachedProviderNodes
+        ? (Stopwatch()..start())
+        : null;
     final sourceProfileId = config.currentProfileId;
     final aliases = <String, ({String source, Map<String, String> members})>{};
     final clashConfig = await patchRawConfig(
@@ -858,6 +861,11 @@ class GlobalState {
       await _writeRunningConfig(
         clashConfig,
         path: await appPath.getProfilePath(id),
+      );
+    }
+    if (setupTimer != null) {
+      commonPrint.log(
+        '[Startup] prepareConfig=${setupTimer.elapsedMilliseconds}ms',
       );
     }
     lastGeneratedConfigProfileId = sourceProfileId;

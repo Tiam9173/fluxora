@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -35,12 +36,18 @@ void main() {
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('fluxora_cpm_setenable_');
-    ChainProxyManager.configFilePathOverride =
-        join(tmp.path, 'chain_proxies.json');
-    ChainProxyManager.fallbackPoolFilePathOverride =
-        join(tmp.path, 'chain_fallback_pool.json');
-    ChainProxyManager.reliabilityStatsFilePathOverride =
-        join(tmp.path, 'chain_reliability_stats.json');
+    ChainProxyManager.configFilePathOverride = join(
+      tmp.path,
+      'chain_proxies.json',
+    );
+    ChainProxyManager.fallbackPoolFilePathOverride = join(
+      tmp.path,
+      'chain_fallback_pool.json',
+    );
+    ChainProxyManager.reliabilityStatsFilePathOverride = join(
+      tmp.path,
+      'chain_reliability_stats.json',
+    );
     ChainProxyManager.coreConfigReloadOverride = () async {};
     ChainProxyManager.coreRunningOverride = true;
     ChainProxyManager.capabilityProbeSourceOverride = const [];
@@ -72,41 +79,50 @@ void main() {
     // No app is booted in this test, so `globalState.appController` is null and
     // `_autoSelectChainGroup` cannot even attempt a selection. That is exactly
     // the "enabled but not routing" case the caller must not call a success.
-    expect(globalState.hasAppController, isFalse,
-        reason: 'precondition: this test runs without a booted app');
+    expect(
+      globalState.hasAppController,
+      isFalse,
+      reason: 'precondition: this test runs without a booted app',
+    );
 
     final ok = await manager.setEnable(true);
 
-    expect(ok, isFalse,
-        reason: 'was void + unconditional "enabled" snackbar before the fix');
+    expect(
+      ok,
+      isFalse,
+      reason: 'was void + unconditional "enabled" snackbar before the fix',
+    );
     // The config *did* land — enable and "actually routing" are separate
     // states, and only the second one failed.
-    expect(manager.config.enable, isTrue);
-    expect(persistedConfig()['enable'], isTrue);
-  });
-
-  test('a reload failure throws out of setEnable instead of being swallowed',
-      () async {
-    ChainProxyManager.coreConfigReloadOverride = () async {
-      throw StateError('core reload failed');
-    };
-
-    await expectLater(manager.setEnable(true), throwsA(isA<StateError>()));
-
-    // `updateConfig` writes and persists before reloading, so the failed
-    // enable is already on disk. This is why the caller must roll back — a
-    // swallowed throw would leave the switch ON over a config that never
-    // applied, surviving a restart.
-    expect(persistedConfig()['enable'], isTrue,
-        reason: 'documents the window the view has to close by rolling back');
-
-    // The rollback the view performs must be able to succeed.
-    ChainProxyManager.coreConfigReloadOverride = () async {};
-    expect(await manager.setEnable(false), isTrue);
+    expect(manager.config.enable, isFalse);
     expect(persistedConfig()['enable'], isFalse);
   });
 
+  test(
+    'a reload failure throws out of setEnable instead of being swallowed',
+    () async {
+      ChainProxyManager.coreConfigReloadOverride = () async {
+        throw StateError('core reload failed');
+      };
+
+      await expectLater(manager.setEnable(true), throwsA(isA<StateError>()));
+
+      // `updateConfig` writes and persists before reloading, so the failed
+      // enable is already on disk. This is why the caller must roll back — a
+      // swallowed throw would leave the switch ON over a config that never
+      // applied, surviving a restart.
+      expect(manager.config.enable, isFalse);
+      expect(persistedConfig()['enable'], isFalse);
+
+      // The rollback the view performs must be able to succeed.
+      ChainProxyManager.coreConfigReloadOverride = () async {};
+      expect(await manager.setEnable(false), isTrue);
+      expect(persistedConfig()['enable'], isFalse);
+    },
+  );
+
   test('setEnable(true) does not touch the runtime when it is off', () async {
+    ChainProxyManager.coreRunningOverride = false;
     var reloads = 0;
     ChainProxyManager.coreConfigReloadOverride = () async {
       reloads++;
@@ -114,8 +130,60 @@ void main() {
 
     await manager.setEnable(false);
 
-    expect(reloads, 1,
-        reason: 'disable still applies to the core — it is not a local flag');
+    expect(reloads, 0);
     expect(manager.config.enable, isFalse);
+  });
+
+  test('save failure leaves memory and listeners unchanged', () async {
+    final before = manager.config;
+    var notifications = 0;
+    manager.addListener(() => notifications++);
+    final blocked = Directory(join(tmp.path, 'blocked'))..createSync();
+    ChainProxyManager.configFilePathOverride = blocked.path;
+    await expectLater(
+      manager.setHop1Node('Entry'),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(manager.config, same(before));
+    expect(notifications, 0);
+  });
+
+  test(
+    'queued edits read the last committed config and survive reload',
+    () async {
+      final started = Completer<void>();
+      final release = Completer<void>();
+      var reloads = 0;
+      ChainProxyManager.coreConfigReloadOverride = () async {
+        if (++reloads == 1) {
+          started.complete();
+          await release.future;
+        }
+      };
+      final first = manager.setHop1Node('Entry');
+      await started.future;
+      final second = manager.setHop2Node('Exit');
+      release.complete();
+      await Future.wait([first, second]);
+      expect(manager.config.hop1Node, 'Entry');
+      expect(manager.config.hop2Node, 'Exit');
+      expect(persistedConfig()['hop1Node'], 'Entry');
+      expect(persistedConfig()['hop2Node'], 'Exit');
+    },
+  );
+
+  test('a failed edit restores disk and reloads the previous config', () async {
+    await manager.setHop1Node('Before');
+    final applied = <String>[];
+    ChainProxyManager.coreConfigReloadOverride = () async {
+      applied.add(manager.config.hop1Node);
+      if (manager.config.hop1Node == 'Rejected') throw StateError('rejected');
+    };
+    await expectLater(manager.setHop1Node('Rejected'), throwsStateError);
+    expect(applied, ['Rejected', 'Before']);
+    expect(manager.config.hop1Node, 'Before');
+    expect(persistedConfig()['hop1Node'], 'Before');
+    await manager.setHop2Node('Next');
+    expect(manager.config.hop2Node, 'Next');
   });
 }

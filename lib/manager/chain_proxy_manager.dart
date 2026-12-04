@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:fluxora/models/chain_retry.dart';
-import 'package:fluxora/models/chain_recovery.dart';
 import 'package:fluxora/models/chain_support_package.dart';
 import 'package:fluxora/models/chain_telemetry.dart';
 import 'package:fluxora/services/services.dart';
@@ -44,22 +43,15 @@ class ChainProxyManager extends ChangeNotifier {
   chainProbeOverride;
 
   /// Test-only seam overriding the runtime config reload performed by
-  /// [_reloadRuntimeConfig] (the failover executor's apply / rollback path).
-  /// Production never sets it; it lets tests drive the reload's success or
-  /// failure without a live Mihomo core.
+  /// [_reloadRuntimeConfig] for config transaction tests. Production never sets
+  /// it; tests drive reload success or failure without a live Mihomo core.
   @visibleForTesting
   static Future<void> Function()? coreConfigReloadOverride;
 
-  /// P1.5-A: the auto-failover skip diagnosis currently in effect
-  /// (`null` = auto failover is not being skipped).
-  ///
-  /// The 1-minute health-check loop evaluates the gate on **every** tick, so the
-  /// diagnosis is re-logged only when it **changes** — see
-  /// [_reportAutoFailoverSkip]. Read-only: tests assert the state here, while
-  /// `debugPrint` counting proves how often it was actually emitted.
-
   static ChainProxyManager? _instance;
   ChainProxyConfig _config = const ChainProxyConfig();
+  Future<void> _configQueue = Future.value();
+  String? configError;
   bool _initialized = false;
   final Map<String, int?> _delays = {};
   final Map<String, ProxyHealthReport> _healthReports = {};
@@ -252,14 +244,12 @@ class ChainProxyManager extends ChangeNotifier {
     // back into now-invalid state. This only adds a guard — the existing
     // teardown order/semantics are unchanged.
     _disposed = true;
-    // F-B2: invalidate the in-flight probe session *before* cancelling, so a
-    // probe that ignores the CancelToken and completes after teardown can
-    // neither publish `_lastProbeReport` nor hand its report to the failover
-    // decision. The token is deliberately NOT nulled: the write-back guard
+    // Invalidate the in-flight probe before cancelling, so work that ignores
+    // the CancelToken cannot publish stale report or reliability state. The
+    // token is deliberately NOT nulled: the write-back guard
     // (`_probeCancelToken?.isCancelled == true`) relies on it staying cancelled.
     _probeGeneration++;
     _probeCancelToken?.cancel();
-    _failoverCancelToken?.cancel();
     _reliabilityPersistTimer?.cancel();
     _reliabilityPersistTimer = null;
     // RC.11-C1: a pending freshness transition must not fire after teardown.
@@ -412,10 +402,6 @@ class ChainProxyManager extends ChangeNotifier {
     // RC.11-C1: the restored pool may already hold gated latency observations,
     // so arm the first freshness transition from startup.
     _scheduleFreshnessTick();
-
-    // P0: a persisted `autoFailover: true` must actually resume the loop after a
-    // restart. Before this, nothing in production ever started the loop, so the
-    // automatic failover path was unreachable even though the flag was stored.
   }
 
   Future<void> _saveConfig(ChainProxyConfig config) async {
@@ -452,8 +438,7 @@ class ChainProxyManager extends ChangeNotifier {
         return; // app not booted -> nothing to reload (not a failure)
       }
 
-      await appController.setupClashConfig();
-      await appController.updateGroups();
+      await appController.setupClashConfig(strict: true);
       // The core config was just (re)loaded — rebuild the capability view.
       // `refreshCapabilityProfiles` is itself best-effort (it catches and logs
       // internally), so it never turns into a reload failure.
@@ -469,24 +454,70 @@ class ChainProxyManager extends ChangeNotifier {
   Future<void> updateConfig(
     ChainProxyConfig Function(ChainProxyConfig current) updater, {
     bool reloadCore = true,
+  }) => _serializeConfig(() async {
+    await _applyConfig(updater, reloadCore: reloadCore);
+  });
+
+  Future<T> _serializeConfig<T>(Future<T> Function() operation) {
+    final result = _configQueue.then((_) => operation());
+    _configQueue = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<bool> _applyConfig(
+    ChainProxyConfig Function(ChainProxyConfig) updater, {
+    bool reloadCore = true,
+    bool selectChain = false,
   }) async {
-    _config = updater(_config);
-    notifyListeners();
-    await _saveConfig(_config);
-    if (reloadCore) {
-      // P2.4-C: a reload failure must reach the caller instead of being
-      // swallowed — otherwise a config that never actually applied would be
-      // treated as applied (a "false success"). `_reloadRuntimeConfig` is a
-      // no-op when the app has not booted, and rethrows real failures.
-      await _reloadRuntimeConfig();
+    final previous = _config;
+    final updated = updater(previous);
+    await _saveConfig(updated);
+    _config =
+        updated; // Runtime generation reads this candidate; publish only after apply.
+    // The candidate config is not committed until the runtime reload succeeds.
+    // Cancelling the previous probe must not publish that candidate early.
+    cancelCurrentProbe(publishState: false);
+    _lastProbeReport = null;
+    configError = null;
+    final applyRuntime =
+        reloadCore && (coreRunningOverride ?? clashCore.hasLiveProcess);
+    try {
+      if (applyRuntime) {
+        await _reloadRuntimeConfig();
+        if (selectChain && !await _autoSelectChainGroup()) {
+          await _restoreConfig(previous, reloadCore: true);
+          configError = '链式代理未被选中，已恢复之前的配置';
+          notifyListeners();
+          return false;
+        }
+      }
+    } catch (error, stack) {
+      try {
+        await _restoreConfig(previous, reloadCore: applyRuntime);
+        configError = '链式配置应用失败，已恢复之前的配置';
+      } catch (_) {
+        configError = '链式配置恢复未完成，请停止服务后重试';
+        notifyListeners();
+        throw StateError(configError!);
+      }
       notifyListeners();
+      Error.throwWithStackTrace(error, stack);
     }
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> _restoreConfig(
+    ChainProxyConfig previous, {
+    required bool reloadCore,
+  }) async {
+    _config = previous;
+    await _saveConfig(previous);
+    if (reloadCore) await _reloadRuntimeConfig();
   }
 
   Future<void> restoreBackupConfig(ChainProxyConfig config) async {
-    await _saveConfig(config);
-    _config = config;
-    notifyListeners();
+    await updateConfig((_) => config, reloadCore: false);
   }
 
   /// Enables or disables the chain proxy.
@@ -498,13 +529,9 @@ class ChainProxyManager extends ChangeNotifier {
   ///
   /// A reload failure still throws (from [updateConfig]); the caller decides
   /// whether to roll back.
-  Future<bool> setEnable(bool enable) async {
-    await updateConfig((c) => c.copyWith(enable: enable));
-    if (enable) {
-      return _autoSelectChainGroup();
-    }
-    return true;
-  }
+  Future<bool> setEnable(bool enable) => _serializeConfig(
+    () => _applyConfig((c) => c.copyWith(enable: enable), selectChain: enable),
+  );
 
   /// Drives the live selector onto the chain's target proxy.
   ///
@@ -526,7 +553,7 @@ class ChainProxyManager extends ChangeNotifier {
           ? dedicatedGroupName
           : (activeLanding ?? '');
 
-      if (targetProxy.isEmpty) return true;
+      if (targetProxy.isEmpty) return false;
 
       final batchMap = <String, String>{};
 
@@ -579,7 +606,7 @@ class ChainProxyManager extends ChangeNotifier {
       }
 
       // Nothing to drive (no selector in this mode / no matching selector).
-      if (batchMap.isEmpty) return true;
+      if (batchMap.isEmpty) return false;
 
       await appController.changeProxiesBatch(batchMap);
 
@@ -988,14 +1015,13 @@ class ChainProxyManager extends ChangeNotifier {
   ChainProbeReport? _lastProbeReport;
   bool _isProbingChain = false;
   CancelToken? _probeCancelToken;
-  CancelToken? _failoverCancelToken;
 
   /// RC.10-C.1 — id of the probe session that currently owns the shared probe
   /// state ([_isProbingChain] / [_probeCancelToken] / [_lastProbeReport]).
   ///
   /// [probeCurrentChain] takes the next id synchronously, so a superseded probe
   /// can never publish a stale report, reset the busy flag under its successor,
-  /// or drive automatic failover on behalf of the newer probe.
+  /// or publish stale state on behalf of the newer probe.
   int _probeGeneration = 0;
 
   /// In-memory fallback pool.
@@ -1160,11 +1186,9 @@ class ChainProxyManager extends ChangeNotifier {
   /// result if the view has been rebuilt since — otherwise a stale probe (born
   /// from the previous config, carrying the previous `udp` declaration) would
   /// overwrite the new baseline by node name and feed a wrong declaration into
-  /// the failover compatibility gate.
+  /// node selection and hop validation.
   int _capabilityViewGeneration = 0;
 
-  // Phase 5.x state fields (mutable, set by recovery/failover logic)
-  ChainRecoveryPlan? pendingRecoveryPlan;
   ChainSupportPackage? lastGeneratedPackage;
 
   /// Absolute path of the real ZIP written by [createSupportPackage]. `null`
@@ -1333,10 +1357,8 @@ class ChainProxyManager extends ChangeNotifier {
     _scheduleFreshnessTick();
   }
 
-  // ─── Phase 5.x Failover Lifecycle ────────────────────────────────────────
-
   // ─── Phase 5.x Probe Lifecycle ─────────────────────────────────────────────
-  void cancelCurrentProbe() {
+  void cancelCurrentProbe({bool publishState = true}) {
     _probeCancelToken?.cancel();
     _probeCancelToken = null;
     // RC.10-C.2: invalidate the cancelled session's generation right away.
@@ -1349,7 +1371,7 @@ class ChainProxyManager extends ChangeNotifier {
     // makes the publish guard fail first, regardless of what the probe does.
     _probeGeneration++;
     _isProbingChain = false;
-    notifyListeners();
+    if (publishState) notifyListeners();
   }
 
   /// 把单跳结果并入当前报告并推给 UI。
@@ -1419,8 +1441,8 @@ class ChainProxyManager extends ChangeNotifier {
               },
             );
       // RC.10-C.1 — only the owning probe may publish. A superseded probe's
-      // report is stale evidence: it must not overwrite the newer report, write
-      // back to the candidate pool, or be handed to the failover decision.
+      // report is stale evidence: it must not overwrite the newer report or
+      // write into reliability history for the current chain.
       if (generation == _probeGeneration) {
         _lastProbeReport = report;
         _writeBackProbeResultsToCandidates(report);
@@ -1453,21 +1475,6 @@ class ChainProxyManager extends ChangeNotifier {
   /// chain config, and a real Markdown file is written to disk.
   Future<File?> exportChainDiagnosticReport() {
     return chainDiagnosticExportService.exportReport(this);
-  }
-
-  // ─── Phase 5.x Recovery Plan ──────────────────────────────────────────────
-
-  Future<void> rejectRecoveryPlan() async {
-    pendingRecoveryPlan = null;
-    notifyListeners();
-  }
-
-  Future<void> approveRecoveryPlan() async {
-    if (pendingRecoveryPlan?.action == ChainRecoveryAction.pauseChainProxy) {
-      await setHopMode(ChainHopMode.twoHop);
-    }
-    pendingRecoveryPlan = null;
-    notifyListeners();
   }
 
   // ─── Phase 5.x Support Package ────────────────────────────────────────────
@@ -1542,19 +1549,16 @@ class ChainProxyManager extends ChangeNotifier {
       return groups.expand((g) => g.all.map((p) => p.name)).toList();
     } catch (_) {
       // The group view is not readable (e.g. a torn-down ProviderScope).
-      // `null` degrades to "do not filter" rather than aborting the caller —
-      // a synchronous throw here would otherwise unwind `triggerAutoFailover`
-      // before it has even started, leaving a misleading "not failing over"
-      // state.
+      // `null` degrades to "do not filter" rather than aborting the caller; a
+      // torn-down group view must not prevent hop validation from returning.
       return null;
     }
   }
 
   /// Read-only view of the node names currently available for chain hops.
   ///
-  /// Exposes the same source the failover path already trusts
-  /// ([_availableProxyNames]): the names of every proxy in the live group view,
-  /// which is also what the node picker offers. B3's hop-configuration UI needs
+  /// Exposes the names read by [_availableProxyNames]: every proxy in the live
+  /// group view, which is also what the node picker offers. B3's hop UI needs
   /// it to run [ChainTopologyValidator.validate] against the real node set
   /// before a hop is written.
   ///
@@ -1647,12 +1651,8 @@ class ChainProxyManager extends ChangeNotifier {
         _capabilityProfiles[nodeName] = capability;
       }
 
-      // P1.2-G7 (H2): the capability view means "the current config is the
-      // truth". Entries for nodes that no longer exist must not linger: they are
-      // never consumed today (a ghost is not read by any consumer), but they are
-      // unbounded retention, and they make `availableProxyProfiles` — which is
-      // handed to failover — carry names the config no longer has. Pruning here
-      // is therefore behaviour-neutral by construction.
+      // The capability view mirrors the current config. Removing disappeared
+      // nodes keeps picker metadata current and prevents unbounded retention.
       _capabilityProfiles.removeWhere(
         (name, _) => !currentNames.contains(name),
       );
@@ -1756,8 +1756,7 @@ class ChainProxyManager extends ChangeNotifier {
     notifyListeners();
     await _persistFallbackPool();
     _scheduleReliabilityPersist();
-    // RC.11-C1: this is the other pool write path (`:1117` is the failover
-    // callback), so a freshness transition may have changed with it.
+    // RC.11-C1: a pool update may change when saved latency evidence expires.
     _scheduleFreshnessTick();
   }
 
@@ -1765,9 +1764,8 @@ class ChainProxyManager extends ChangeNotifier {
   ///
   /// A delay test that succeeded is evidence the node answers, which is the same
   /// thing the chain probe records when a hop reports healthy - not a guess. It
-  /// is only applied to nodes already in the fallback pool: adding the node
-  /// would change what failover may pick, and measuring a node is not a reason
-  /// to promote it to a candidate.
+  /// is only applied to nodes already in the saved diagnostics metadata.
+  /// Measuring a node does not add it or change the active route.
   ///
   /// Returns true when a candidate was found and updated.
   Future<bool> recordNodeObservation(
@@ -1822,10 +1820,9 @@ class ChainProxyManager extends ChangeNotifier {
   /// **P1.3-C1 — 写入边界（重要，勿误解为「候选状态的统一回写」）**：
   ///  * 本函数累积 `statsByContext`（reliability 样本，按当前 network
   ///    fingerprint 分桶），并在探测到有效延迟时发布 `nodeLatency`；
-  ///  * **不写** `candidate.health` / `candidate.latencyMs` /
-  ///    `candidate.lastChecked` —— 这三个字段原本由 failover 路径写入
-  ///    （`ChainFailoverService._updateCandidateStats`），该路径已在 `7916804c`
-  ///    删除，因此当前**没有任何生产路径**更新它们；
+  ///  * `candidate.health` / `candidate.latencyMs` /
+  ///    `candidate.lastChecked` are legacy fields and are not updated by the
+  ///    current production probe path;
   ///  * **覆盖范围**：`report.hops` 只包含**当前生效链路**的跳（最多 3 跳），
   ///    因此一次回写最多命中 ≤3 个候选；pool 内其余候选**不会**因健康检查而更新。
   ///
@@ -1869,9 +1866,8 @@ class ChainProxyManager extends ChangeNotifier {
         // context instead of merging every network into one bucket.
         final context = networkFingerprintProvider.getCurrentFingerprint();
 
-        // Same classification and decay semantics the failover writer used
-        // before it was deleted in `7916804c`, so one node has one history
-        // regardless of which path observed it.
+        // Record this observation consistently, independent of which current
+        // probe path observed the node.
         final bool? isSuccess = switch (matchedHop.healthStatus) {
           ChainHealthStatus.healthy || ChainHealthStatus.degraded => true,
           ChainHealthStatus.failed || ChainHealthStatus.unavailable => false,
@@ -1894,9 +1890,8 @@ class ChainProxyManager extends ChangeNotifier {
         );
         newMap[context] = newStats;
 
-        // The manual chain probe used to record reliability only, and the
-        // failover writer was the sole producer of `nodeLatency` — so a probed
-        // node still rendered as 「暂无延迟」 in the picker and the card. Its own
+        // Publish the probe's measured hop latency so the picker and card show
+        // an observation for this node. Its own
         // hop latency is exactly the number those views want, so publish it
         // here, tagged with the network context it was measured on.
         final int? hopLatency = matchedHop.latencyMs;

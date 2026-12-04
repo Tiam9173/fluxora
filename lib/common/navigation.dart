@@ -5,6 +5,19 @@ import 'package:fluxora/views/views.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+int navigationIndexForPage(PageLabel pageLabel, List<NavigationItem> items) {
+  final pageIndex = items.lastIndexWhere((item) => item.label == pageLabel);
+  if (pageIndex >= 0) return pageIndex;
+
+  // Mobile destinations reachable through the More page still belong to the
+  // Tools tab. Highlighting Dashboard here makes the dock disagree with the
+  // page the user is viewing.
+  final moreIndex = items.lastIndexWhere(
+    (item) => item.label == PageLabel.tools,
+  );
+  return moreIndex >= 0 ? moreIndex : 0;
+}
+
 class Navigation {
   static Navigation? _instance;
 

@@ -8,11 +8,13 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
+	"github.com/metacubex/mihomo/tunnel"
 )
 
 func TestDNSOnlyReloadKeepsRuleProvider(t *testing.T) {
@@ -51,6 +53,10 @@ func TestDNSOnlyReloadKeepsRuleProvider(t *testing.T) {
 ipv6: %t
 etag-support: false
 profile: {store-selected: false}
+proxies:
+  - {name: node-a, type: ss, server: 127.0.0.1, port: 443, cipher: aes-128-gcm, password: fixture}
+proxy-groups:
+  - {name: SELECT, type: select, proxies: [node-a, DIRECT]}
 dns:
   enable: true
   enhanced-mode: redir-host
@@ -77,6 +83,23 @@ rules: ['RULE-SET,fixture,DIRECT']
 	originalResolver := resolver.DefaultResolver
 	if atomic.LoadInt32(&downloads) != 1 {
 		t.Fatal("initial setup did not download the fixture")
+	}
+	fixturePath := filepath.Join(home, "fixture.yaml")
+	staleTime := time.Now().Add(-48 * time.Hour)
+	if err := os.Chtimes(fixturePath, staleTime, staleTime); err != nil {
+		t.Fatal(err)
+	}
+	params := defaultSetupParams()
+	params.SelectedMap["SELECT"] = "DIRECT"
+	if err := setupConfig(params); err != nil {
+		t.Fatal(err)
+	}
+	if currentConfig.RuleProviders["fixture"] != provider {
+		t.Fatal("reapplying an unchanged config rebuilt the rule provider")
+	}
+	selector, ok := tunnel.Proxies()["SELECT"].Adapter().(interface{ Now() string })
+	if !ok || selector.Now() != "DIRECT" {
+		t.Fatal("reapplying an unchanged config did not restore selected groups")
 	}
 	if err := os.Remove(filepath.Join(home, "fixture.yaml")); err != nil {
 		t.Fatal(err)

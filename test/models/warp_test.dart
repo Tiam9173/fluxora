@@ -155,8 +155,16 @@ void main() {
           ),
           isEmpty,
         );
-        expect(groups['Providers']['proxies'], isEmpty);
-        expect(payload.single.containsKey('dialer-proxy'), isFalse);
+        final restoredGroups = {
+          for (final g in raw['proxy-groups'] as List) g['name']: g,
+        };
+        expect(restoredGroups['Providers']['use'], ['Subscription']);
+        expect(
+          (raw['proxies'] as List)
+              .singleWhere((p) => p['name'] == 'Node')
+              .containsKey('dialer-proxy'),
+          isFalse,
+        );
       },
     );
   }
@@ -215,8 +223,15 @@ void main() {
       file.writeAsStringSync(jsonEncode(raw));
     }
     config.copyWith(enable: false).applyToClashConfig(raw);
-    expect(groups['Subscription']['proxies'], isEmpty);
-    expect(providers[source]['payload'].single['name'], 'Provider node');
+    final restoredGroups = {
+      for (final g in raw['proxy-groups'] as List) g['name']: g,
+    };
+    expect(restoredGroups['Subscription']['use'], ['Subscription']);
+    final restoredProviders = raw['proxy-providers'] as Map;
+    expect(
+      restoredProviders['Subscription']['payload'].single['name'],
+      'Provider node',
+    );
   });
   test('WARP skips implicit hop dependencies and freezes include-all hops', () {
     final config = WarpConfig(enable: true, privateKey: 'fixture');

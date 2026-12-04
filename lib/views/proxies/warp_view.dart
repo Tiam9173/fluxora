@@ -62,7 +62,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
       if (dialog != null && dialog.mounted) Navigator.of(dialog).pop();
       if (mounted) context.showSnackBar(message);
     } catch (_) {
-      if (mounted) context.showSnackBar(appLocalizations.warpStr76);
+      if (mounted) {
+        context.showSnackBar(
+          warpManager.configError ?? appLocalizations.chainFailed,
+        );
+      }
     }
   }
 
@@ -192,7 +196,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
         !await warpManager.registerCloudflareAccount()) {
       if (mounted) {
         context.showSnackBar(
-          warpManager.registrationError ?? appLocalizations.warpStr76,
+          warpManager.registrationError ?? appLocalizations.chainFailed,
         );
       }
       return;
@@ -217,7 +221,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
           );
         }
       } catch (_) {
-        if (mounted) context.showSnackBar(appLocalizations.warpStr76);
+        if (mounted) {
+          context.showSnackBar(
+            warpManager.configError ?? appLocalizations.chainFailed,
+          );
+        }
       }
     }
 
@@ -642,7 +650,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                   ok
                       ? appLocalizations.warpStr55
                       : warpManager.registrationError ??
-                            appLocalizations.warpStr76,
+                            appLocalizations.chainFailed,
                 );
               }
             },
@@ -1162,11 +1170,14 @@ class _WarpViewState extends ConsumerState<WarpView> {
                                   ? appLocalizations.warpStr52
                                   : appLocalizations.warpStr50)
                             : warpManager.registrationError ??
-                                  appLocalizations.warpStr76,
+                                  appLocalizations.chainFailed,
                       );
                     } catch (_) {
                       if (mounted) {
-                        context.showSnackBar(appLocalizations.warpStr76);
+                        context.showSnackBar(
+                          warpManager.configError ??
+                              appLocalizations.chainFailed,
+                        );
                       }
                     }
                   },
@@ -1206,7 +1217,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                       } else {
                         context.showSnackBar(
                           warpManager.registrationError ??
-                              appLocalizations.warpStr76,
+                              appLocalizations.chainFailed,
                         );
                       }
                     }

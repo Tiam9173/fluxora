@@ -467,10 +467,8 @@ class ChainProbeService implements IChainProbeService {
   }) async {
     if (cancelToken?.isCancelled == true) return null;
     final tester = customDelayTesterOverride ?? _customDelayTester;
-    if (tester != null) {
-      return tester(proxyName, testUrl);
-    }
     try {
+      if (tester != null) return await tester(proxyName, testUrl);
       final effectiveTimeout = timeout ?? const Duration(seconds: 4);
       final delayFuture = clashCore.getDelay(testUrl, proxyName);
       final res = await delayFuture.timeout(effectiveTimeout);
@@ -478,7 +476,7 @@ class ChainProbeService implements IChainProbeService {
     } on TimeoutException {
       return null;
     } catch (_) {
-      return null;
+      return -1;
     }
   }
 
@@ -598,9 +596,7 @@ class ChainProbeService implements IChainProbeService {
           ipStatusReason: i == 0
               ? '第一跳作为前置代理，后续流量直接经由加密隧道发往中转/落地节点，出口流量未在此处解密观测'
               : '中转跳的流量全程在隧道内，无法单独观测其出口 IP',
-          diagnosticTip: i == 0
-              ? '正在检测入口节点连通性...'
-              : '等待前置跳检测完成...',
+          diagnosticTip: i == 0 ? '正在检测入口节点连通性...' : '等待前置跳检测完成...',
           testedAt: now,
         ),
       HopProbeState(
@@ -649,7 +645,7 @@ class ChainProbeService implements IChainProbeService {
     }
 
     final bool hop1Timeout = hop1Delay == null;
-    final bool hop1Healthy = hop1Delay != null && hop1Delay > 0;
+    final bool hop1Healthy = hop1Delay != null && hop1Delay >= 0;
     final hop1Status = hop1Healthy
         ? HopProbeStatus.healthy
         : (hop1Timeout ? HopProbeStatus.timeout : HopProbeStatus.failed);
@@ -685,8 +681,8 @@ class ChainProbeService implements IChainProbeService {
 
       for (int i = 1; i < hops.length; i++) {
         hops[i] = hops[i].copyWith(
-          status: HopProbeStatus.failed,
-          healthStatus: ChainHealthStatus.failed,
+          status: HopProbeStatus.unavailable,
+          healthStatus: ChainHealthStatus.unavailable,
           errorMessage: '上游第一跳中断导致此跳无法连接',
           errorCode: ChainProbeErrorCodes.upstreamFailed,
           diagnosticTip: '需先修复入口第一跳网络连通性',
@@ -700,8 +696,8 @@ class ChainProbeService implements IChainProbeService {
         role: HopRole.finalExit,
         nodeName: mode == ChainHopMode.threeHop ? hop3 : hop2,
         nodeAddress: mode == ChainHopMode.threeHop ? hop3 : hop2,
-        status: HopProbeStatus.failed,
-        healthStatus: ChainHealthStatus.failed,
+        status: HopProbeStatus.unavailable,
+        healthStatus: ChainHealthStatus.unavailable,
         errorMessage: failureReason,
         errorCode: hop1Timeout
             ? ChainProbeErrorCodes.hop1Timeout
@@ -754,13 +750,16 @@ class ChainProbeService implements IChainProbeService {
           timestamp: DateTime.now(),
         );
       }
+      final intermediateProbeName = legacyThreeHop
+          ? ChainProxyConfig.transitShadowName(frontChain[i])
+          : ChainProxyConfig.frontHopShadowName(i, frontChain[i]);
       final hopDelay = await _testDelay(
-        frontChain[i],
+        intermediateProbeName,
         effectiveTestUrl,
         timeout: timeout,
         cancelToken: cancelToken,
       );
-      final bool ok = hopDelay != null && hopDelay > 0;
+      final bool ok = hopDelay != null && hopDelay >= 0;
       hops[i] = hops[i].copyWith(
         status: ok
             ? HopProbeStatus.healthy
@@ -795,8 +794,8 @@ class ChainProbeService implements IChainProbeService {
 
         for (var downstream = i + 1; downstream < hops.length; downstream++) {
           hops[downstream] = hops[downstream].copyWith(
-            status: HopProbeStatus.failed,
-            healthStatus: ChainHealthStatus.failed,
+            status: HopProbeStatus.unavailable,
+            healthStatus: ChainHealthStatus.unavailable,
             errorMessage: '上游第$failedHop跳中断导致此跳无法连接',
             errorCode: ChainProbeErrorCodes.upstreamFailed,
             diagnosticTip: '需先修复第$failedHop跳中转网络连通性',
@@ -810,8 +809,8 @@ class ChainProbeService implements IChainProbeService {
           role: HopRole.finalExit,
           nodeName: exitNode,
           nodeAddress: exitNode,
-          status: HopProbeStatus.failed,
-          healthStatus: ChainHealthStatus.failed,
+          status: HopProbeStatus.unavailable,
+          healthStatus: ChainHealthStatus.unavailable,
           errorMessage: failureReason,
           errorCode: ChainProbeErrorCodes.upstreamFailed,
           diagnosticTip: '上游中转跳故障，无法建立端到端连接',
@@ -898,8 +897,14 @@ class ChainProbeService implements IChainProbeService {
       return unconfiguredReport;
     }
 
+    final landingExit = config.landingProxies.any(
+      (proxy) => proxy.enable && proxy.name == exitNode,
+    );
+    final exitProbeName = landingExit
+        ? exitNode
+        : ChainProxyConfig.exitProbeName(exitNode);
     final hop2Delay = await _testDelay(
-      exitNode,
+      exitProbeName,
       effectiveTestUrl,
       timeout: timeout,
       cancelToken: cancelToken,
@@ -910,7 +915,7 @@ class ChainProbeService implements IChainProbeService {
     }
 
     final bool hop2Timeout = hop2Delay == null;
-    final bool hop2Healthy = hop2Delay != null && hop2Delay > 0;
+    final bool hop2Healthy = hop2Delay != null && hop2Delay >= 0;
     final hop2Status = hop2Healthy
         ? HopProbeStatus.healthy
         : (hop2Timeout ? HopProbeStatus.timeout : HopProbeStatus.failed);
@@ -1036,7 +1041,7 @@ class ChainProbeService implements IChainProbeService {
       }
 
       hop3Delay = await _testDelay(
-        hop3,
+        ChainProxyConfig.exitProbeName(hop3),
         effectiveTestUrl,
         timeout: timeout,
         cancelToken: cancelToken,
@@ -1050,7 +1055,7 @@ class ChainProbeService implements IChainProbeService {
       }
 
       final bool hop3Timeout = hop3Delay == null;
-      final bool hop3Healthy = hop3Delay != null && hop3Delay > 0;
+      final bool hop3Healthy = hop3Delay != null && hop3Delay >= 0;
       hop3Status = hop3Healthy
           ? HopProbeStatus.healthy
           : (hop3Timeout ? HopProbeStatus.timeout : HopProbeStatus.failed);
