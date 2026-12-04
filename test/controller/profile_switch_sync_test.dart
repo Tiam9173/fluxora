@@ -1595,6 +1595,51 @@ async function main(c) {
     );
   }
 
+  testWidgets('mixed-port fallback stays off by default', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          navigatorKey: globalState.navigatorKey,
+          home: Consumer(
+            builder: (context, r, _) {
+              ref = r;
+              controller = _Controller(context, ref);
+              globalState.appController = controller;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    final fallbackState = ref.listenManual(
+      mixedPortFallbackProvider,
+      (_, _) {},
+    );
+    addTearDown(fallbackState.close);
+
+    await tester.runAsync(() async {
+      final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      try {
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .updateState((config) => config.copyWith(mixedPort: listener.port));
+        globalState.startTime = DateTime.now().subtract(
+          const Duration(seconds: 1),
+        );
+
+        await controller.applyProfile(silence: true);
+
+        expect(core.appliedPort, listener.port);
+        expect(ref.read(mixedPortFallbackProvider), isNull);
+      } finally {
+        await listener.close();
+      }
+    });
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   for (final platform in ['android', 'windows', 'linux', 'macos']) {
     testWidgets('DNS override respects node resolver settings on $platform', (
       tester,

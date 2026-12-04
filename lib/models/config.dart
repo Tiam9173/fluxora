@@ -333,14 +333,16 @@ abstract class VpnProps with _$VpnProps {
 
     /// item 6 — when the configured mixed proxy port is taken at cold start,
     /// start on the next free port for this session instead of failing.
-    /// On by default: the alternative is a core that simply will not start.
-    @Default(true) bool portFallback,
+    /// Disabled by default; when enabled, the alternative is a core that may
+    /// not start if another process already owns this port.
+    @Default(false) bool portFallback,
 
     /// 控制器端口（默认 9090）被占用时，本次会话换一个端口。
     ///
     /// 和 [portFallback] 分开：混合端口是给"上网"用的，控制器端口只服务于
     /// App 自己和通知栏卡片，有人希望前者自动避让、后者保持固定便于调试。
-    @Default(true) bool controllerPortFallback,
+    /// 默认关闭，避免未明确开启时改变本机控制器地址。
+    @Default(false) bool controllerPortFallback,
 
     /// 端口被占用、本次会话改用其他端口时，是否弹一条提示。
     ///

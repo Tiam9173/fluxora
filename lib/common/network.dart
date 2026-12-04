@@ -79,12 +79,10 @@ Future<int?> findNextAvailablePort(
 /// different question than "can *we* take it". The socket is released immediately
 /// either way.
 ///
-/// Two caveats the caller owns:
-/// * This probes the given [address] only. A core that binds `0.0.0.0` or a v6
-///   address is not detected by an IPv4 loopback probe, so a `true` here is not
-///   proof the port is free for every bind scope.
-/// * A port released moments ago can still be in `TIME_WAIT` and fail to bind
-///   even though nothing is serving on it.
+/// The caller must use the same bind scope as the service being configured. A
+/// successful bind only proves that [address] can be bound at this instant; it
+/// cannot reserve the port for the Core or eliminate a race with another process.
+/// An existing connection in `TIME_WAIT` may also affect the OS bind result.
 Future<bool> isPortAvailable(int port, {InternetAddress? address}) async {
   final target = address ?? InternetAddress.loopbackIPv4;
   try {
@@ -96,3 +94,30 @@ Future<bool> isPortAvailable(int port, {InternetAddress? address}) async {
   }
 }
 
+/// Whether a Mihomo mixed listener can bind both TCP and UDP on every address
+/// in [addresses]. Mixed ports accept both transports, so a TCP-only probe can
+/// incorrectly choose a port already held by a UDP listener.
+Future<bool> isMixedPortAvailable(
+  int port, {
+  required Iterable<InternetAddress> addresses,
+}) async {
+  for (final address in addresses) {
+    ServerSocket? tcpSocket;
+    RawDatagramSocket? udpSocket;
+    try {
+      tcpSocket = await ServerSocket.bind(address, port);
+      udpSocket = await RawDatagramSocket.bind(
+        address,
+        port,
+        reuseAddress: false,
+        reusePort: false,
+      );
+    } on SocketException {
+      return false;
+    } finally {
+      await tcpSocket?.close();
+      udpSocket?.close();
+    }
+  }
+  return true;
+}

@@ -1047,11 +1047,13 @@ mixin _$VpnProps {
 /// Off by default, matching upstream.
  bool get loopbackProtection;/// item 6 — when the configured mixed proxy port is taken at cold start,
 /// start on the next free port for this session instead of failing.
-/// On by default: the alternative is a core that simply will not start.
+/// Disabled by default; when enabled, the alternative is a core that may
+/// not start if another process already owns this port.
  bool get portFallback;/// 控制器端口（默认 9090）被占用时，本次会话换一个端口。
 ///
 /// 和 [portFallback] 分开：混合端口是给"上网"用的，控制器端口只服务于
 /// App 自己和通知栏卡片，有人希望前者自动避让、后者保持固定便于调试。
+/// 默认关闭，避免未明确开启时改变本机控制器地址。
  bool get controllerPortFallback;/// 端口被占用、本次会话改用其他端口时，是否弹一条提示。
 ///
 /// 默认关：避让本身是为了"别让内核起不来"，属于静默修好的行为；每次冷启动
@@ -1290,7 +1292,7 @@ return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPri
 @JsonSerializable()
 
 class _VpnProps implements VpnProps {
-  const _VpnProps({this.enable = true, this.systemProxy = false, this.allowBypass = false, this.bypassPrivateRoute = true, this.dozeSuspend = true, this.smartAutoStop = false, this.smartAutoStopNetworks = '', this.storeFix = false, this.networkFix = false, this.disableQuic = false, this.highPriorityNotification = false, this.networkSpeedNotification = true, this.notificationShowProfile = true, this.notificationShowNode = false, this.excludeChina = false, this.loopbackProtection = false, this.portFallback = true, this.controllerPortFallback = true, this.portFallbackNotice = false, this.trayEnhancement = false, this.trayLeftClickBehavior = TrayClickBehavior.showPanel, this.trayRightClickBehavior = TrayClickBehavior.showMenu, this.enableTraySpeed = false, this.alwaysShowTitleBar = true, this.quickResponse = true, this.accessControl = defaultAccessControl});
+  const _VpnProps({this.enable = true, this.systemProxy = false, this.allowBypass = false, this.bypassPrivateRoute = true, this.dozeSuspend = true, this.smartAutoStop = false, this.smartAutoStopNetworks = '', this.storeFix = false, this.networkFix = false, this.disableQuic = false, this.highPriorityNotification = false, this.networkSpeedNotification = true, this.notificationShowProfile = true, this.notificationShowNode = false, this.excludeChina = false, this.loopbackProtection = false, this.portFallback = false, this.controllerPortFallback = false, this.portFallbackNotice = false, this.trayEnhancement = false, this.trayLeftClickBehavior = TrayClickBehavior.showPanel, this.trayRightClickBehavior = TrayClickBehavior.showMenu, this.enableTraySpeed = false, this.alwaysShowTitleBar = true, this.quickResponse = true, this.accessControl = defaultAccessControl});
   factory _VpnProps.fromJson(Map<String, dynamic> json) => _$VpnPropsFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -1314,12 +1316,14 @@ class _VpnProps implements VpnProps {
 @override@JsonKey() final  bool loopbackProtection;
 /// item 6 — when the configured mixed proxy port is taken at cold start,
 /// start on the next free port for this session instead of failing.
-/// On by default: the alternative is a core that simply will not start.
+/// Disabled by default; when enabled, the alternative is a core that may
+/// not start if another process already owns this port.
 @override@JsonKey() final  bool portFallback;
 /// 控制器端口（默认 9090）被占用时，本次会话换一个端口。
 ///
 /// 和 [portFallback] 分开：混合端口是给"上网"用的，控制器端口只服务于
 /// App 自己和通知栏卡片，有人希望前者自动避让、后者保持固定便于调试。
+/// 默认关闭，避免未明确开启时改变本机控制器地址。
 @override@JsonKey() final  bool controllerPortFallback;
 /// 端口被占用、本次会话改用其他端口时，是否弹一条提示。
 ///
