@@ -245,7 +245,7 @@ class _LogsViewState extends ConsumerState<LogsView> {
                             top: 8,
                           ),
                           itemExtentBuilder: (index, _) {
-                            return LogItem.height + 1;
+                            return LogItem.heightFor(context) + 1;
                           },
                           itemBuilder: (context, index) {
                             final log = logs[index];
@@ -282,9 +282,20 @@ class LogItem extends StatelessWidget {
   final int count;
   final bool reversed;
 
-  static double get height {
+  static double heightFor(BuildContext context) {
     final measure = globalState.measure;
-    return measure.bodyLargeHeight * 2 + measure.labelMediumHeight + 64;
+    final textScaler = MediaQuery.textScalerOf(context);
+
+    double scaledHeight(double height, TextStyle? style) {
+      final fontSize = style?.fontSize;
+      if (fontSize == null || fontSize <= 0) return height;
+      return height * textScaler.scale(fontSize) / fontSize;
+    }
+
+    return scaledHeight(measure.bodyLargeHeight, context.textTheme.bodyLarge) *
+            2 +
+        scaledHeight(measure.labelMediumHeight, context.textTheme.labelMedium) +
+        64;
   }
 
   const LogItem({
