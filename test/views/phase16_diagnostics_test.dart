@@ -186,8 +186,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('仅预览，尚未应用'), findsOneWidget);
         expect(find.text('覆写候选（部分）'), findsOneWidget);
-        expect(find.textContaining('UNKNOWN'), findsWidgets);
-        expect(find.textContaining('ERROR'), findsWidgets);
+        // The acceptance harness pins zh-CN; assert the localized issue
+        // labels instead of their English source strings.
+        expect(find.textContaining('未知'), findsWidgets);
+        expect(find.textContaining('错误'), findsWidgets);
         expect(tester.takeException(), isNull);
         await capturePhasePage(
           tester,

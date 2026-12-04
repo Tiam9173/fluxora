@@ -230,12 +230,11 @@ void main() {
       // The level chip is still there — the fix must not have squeezed it out.
       expect(find.byType(CommonChip), findsOneWidget);
 
-      // Vertical contract unchanged: `logs.dart:211` pins `itemExtent` to
-      // `LogItem.height + 1`, so a row that grew would be clipped rather than
-      // overflow. Shrinking the timestamp must not have moved that.
+      // The fixed-extent list and rendered row must use the same accessible
+      // text-scaled height so larger system text is not clipped.
       expect(
         tester.getSize(find.byType(LogItem)).height,
-        LogItem.height + 1,
+        LogItem.heightFor(tester.element(find.byType(LogItem))) + 1,
         reason: 'the row must still fill exactly one list extent',
       );
     });
