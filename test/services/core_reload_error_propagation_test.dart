@@ -91,6 +91,10 @@ void main() {
   // succeeded but a later step (updateGroups) failed" — the manager must not
   // treat a partially-applied reload as success.
   test('C. a later-step reload failure also propagates', () async {
+    await manager.updateConfig(
+      (c) => c.copyWith(enable: true),
+      reloadCore: false,
+    );
     var reloads = 0;
     ChainProxyManager.coreConfigReloadOverride = () async {
       if (++reloads == 1) throw StateError('updateGroups failed');
@@ -126,44 +130,51 @@ void main() {
 
   // ── E. no false success notification on failure ──────────────────────────
   test('E. a failed reload does not emit the success notification', () async {
-    // Success publishes once after the candidate runtime has been applied.
-    var successNotifications = 0;
-    final successfulStates = <bool>[];
+    final successfulStates = <({bool applying, bool enabled, String? error})>[];
     void counter() {
-      successNotifications++;
-      successfulStates.add(manager.config.enable);
+      successfulStates.add((
+        applying: manager.isApplying,
+        enabled: manager.config.enable,
+        error: manager.configError,
+      ));
     }
 
     ChainProxyManager.coreConfigReloadOverride = () async {};
     manager.addListener(counter);
     await manager.updateConfig((c) => c.copyWith(enable: true));
     manager.removeListener(counter);
-    expect(successNotifications, 1);
-    expect(successfulStates, [true]);
+    expect(successfulStates.first.applying, isTrue);
+    expect(successfulStates.where((state) => !state.applying), [
+      (applying: false, enabled: true, error: null),
+    ]);
 
     // A failed candidate is never published; observers only see the restored
     // config when the failure is reported.
-    var failureNotifications = 0;
-    final failedStates = <String>[];
+    final failedStates = <({bool applying, String hop, String? error})>[];
     void counter2() {
-      failureNotifications++;
-      failedStates.add(manager.config.hop1Node);
+      failedStates.add((
+        applying: manager.isApplying,
+        hop: manager.config.hop1Node,
+        error: manager.configError,
+      ));
     }
 
-    ChainProxyManager.coreConfigReloadOverride = () async =>
-        throw StateError('boom');
+    var reloads = 0;
+    ChainProxyManager.coreConfigReloadOverride = () async {
+      if (++reloads == 1) throw StateError('boom');
+    };
     manager.addListener(counter2);
     await expectLater(
       manager.updateConfig((c) => c.copyWith(hop1Node: 'E-1')),
       throwsA(isA<StateError>()),
     );
     manager.removeListener(counter2);
-    expect(
-      failureNotifications,
-      1,
-      reason: 'the post-reload success notification must not fire',
-    );
-    expect(failedStates, ['']);
+    expect(reloads, 2);
+    expect(failedStates.first.applying, isTrue);
+    expect(failedStates.every((state) => state.hop.isEmpty), isTrue);
+    final finished = failedStates.where((state) => !state.applying).toList();
+    expect(finished, hasLength(1));
+    expect(finished.single.error, isNotNull);
   });
 
   // ── Config rollback failure must not be swallowed ───────────────────────

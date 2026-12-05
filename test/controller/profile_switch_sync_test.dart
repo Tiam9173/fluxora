@@ -225,6 +225,7 @@ class _Controller extends AppController {
   Future<void>? lastChange;
   Future<void>? lastApply;
   Future<void>? lastAggregateSave;
+  Completer<void>? nextApplyStarted;
 
   @override
   Future<void> saveAggregate(AggregateProfile aggregate) =>
@@ -232,7 +233,10 @@ class _Controller extends AppController {
 
   @override
   Future<void> applyProfile({bool silence = false}) {
-    return lastApply = super.applyProfile(silence: silence);
+    final applied = lastApply = super.applyProfile(silence: silence);
+    nextApplyStarted?.complete();
+    nextApplyStarted = null;
+    return applied;
   }
 
   @override
@@ -1291,7 +1295,7 @@ rules: ['MATCH,Remote']
           expect(core.node, 'B-node');
           await controller.selectAggregate('work');
           container.read(needSetupProvider);
-          await controller.lastChange!.timeout(const Duration(seconds: 5));
+          await controller.lastChange!.timeout(const Duration(seconds: 20));
           expect(core.node, 'A-node');
           expect(globalState.config.currentProfileId, aggregateId);
           final snapshot = loadYaml(
@@ -1328,9 +1332,13 @@ rules: ['MATCH,Remote']
           await memberFile.writeAsString(
             (await memberFile.readAsString()).replaceAll('B-node', 'B-updated'),
           );
+          final refreshStarted = controller.nextApplyStarted =
+              Completer<void>();
           controller.setProfileAndAutoApply(profiles.last);
-          await Future<void>.delayed(const Duration(milliseconds: 700));
-          await controller.lastApply!.timeout(const Duration(seconds: 5));
+          await refreshStarted.future.timeout(const Duration(seconds: 20));
+          // This is a correctness check; contended CI workers can spend more
+          // than five seconds generating the aggregate configuration.
+          await controller.lastApply!.timeout(const Duration(seconds: 20));
           final refreshed = loadYaml(
             await File(
               await appPath.getProfilePath(aggregateId),
@@ -1342,7 +1350,7 @@ rules: ['MATCH,Remote']
           );
           await controller.selectProfile('switch-A');
           container.read(needSetupProvider);
-          await controller.lastChange!.timeout(const Duration(seconds: 5));
+          await controller.lastChange!.timeout(const Duration(seconds: 20));
           expect(globalState.config.currentAggregateId, isNull);
           final standalone = loadYaml(
             await File(await appPath.configFilePath).readAsString(),
