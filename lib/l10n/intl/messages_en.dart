@@ -2825,10 +2825,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "No reachable nodes. Check the network, or turn the proxy off and retry.",
     ),
     "warpStr71": MessageLookupByLibrary.simpleMessage(
-      "Traffic goes through WARP first, then to the provider node - useful when a node is blocked",
+      "Connect to the proxy through WARP; the proxy remains the final exit",
     ),
     "warpStr72": MessageLookupByLibrary.simpleMessage(
-      "Traffic goes through the provider node, then out via WARP - avoids region leaks and unlocks AI",
+      "Connect to WARP through a proxy that supports UDP forwarding",
     ),
     "warpStr73": MessageLookupByLibrary.simpleMessage("Activate and bind"),
     "warpStr74": MessageLookupByLibrary.simpleMessage("Tap to enable WARP"),

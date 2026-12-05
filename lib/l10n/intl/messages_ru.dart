@@ -2951,10 +2951,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Доступных узлов не найдено. Проверьте сеть или отключите прокси и повторите попытку.",
     ),
     "warpStr71": MessageLookupByLibrary.simpleMessage(
-      "Трафик сначала идёт через WARP, затем к узлу провайдера — помогает, когда узел заблокирован",
+      "Подключение к прокси через WARP; выходным узлом остаётся прокси",
     ),
     "warpStr72": MessageLookupByLibrary.simpleMessage(
-      "Трафик идёт через узел провайдера, затем выходит через WARP — предотвращает утечку региона и разблокирует ИИ",
+      "Подключение к WARP через прокси с поддержкой пересылки UDP",
     ),
     "warpStr73": MessageLookupByLibrary.simpleMessage(
       "Активировать и привязать",

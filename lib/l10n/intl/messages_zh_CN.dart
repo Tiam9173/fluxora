@@ -2023,10 +2023,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "没有探测到可用节点。请检查网络，或关闭代理后重试。",
     ),
     "warpStr71": MessageLookupByLibrary.simpleMessage(
-      "流量先经过 WARP 再连接代理节点，用于节点被阻断时救砖",
+      "先经 WARP 连接代理，最终出口仍是代理节点",
     ),
     "warpStr72": MessageLookupByLibrary.simpleMessage(
-      "流量经代理节点后再连 WARP 出口，用于防送中与解锁 AI",
+      "先经支持 UDP 转发的代理，再通过 WARP 访问目标",
     ),
     "warpStr73": MessageLookupByLibrary.simpleMessage("激活绑定"),
     "warpStr74": MessageLookupByLibrary.simpleMessage("点击开启 WARP 功能"),

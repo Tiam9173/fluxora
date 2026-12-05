@@ -9720,22 +9720,22 @@ class AppLocalizations {
     );
   }
 
-  /// `Traffic goes through WARP first, then to the provider node - useful when a node is blocked`
+  /// `Connect to the proxy through WARP; the proxy remains the final exit`
   String get warpStr71 {
     return Intl.message(
-      'Traffic goes through WARP first, then to the provider node - useful when a node is blocked',
+      'Connect to the proxy through WARP; the proxy remains the final exit',
       name: 'warpStr71',
-      desc: '流量先经过 WARP 再连接代理节点，用于节点被阻断时救砖',
+      desc: '先经 WARP 连接代理，最终出口仍是代理节点',
       args: [],
     );
   }
 
-  /// `Traffic goes through the provider node, then out via WARP - avoids region leaks and unlocks AI`
+  /// `Connect to WARP through a proxy that supports UDP forwarding`
   String get warpStr72 {
     return Intl.message(
-      'Traffic goes through the provider node, then out via WARP - avoids region leaks and unlocks AI',
+      'Connect to WARP through a proxy that supports UDP forwarding',
       name: 'warpStr72',
-      desc: '流量经代理节点后再连 WARP 出口，用于防送中与解锁 AI',
+      desc: '先经支持 UDP 转发的代理，再通过 WARP 访问目标',
       args: [],
     );
   }
