@@ -142,8 +142,16 @@ class _DnsEventsViewState extends State<DnsEventsView>
           _busy = false;
           _token = null;
         });
-        if (_visible && _following && _enabled == true) {
-          _timer = Timer(const Duration(seconds: 2), _refresh);
+        final retryable = switch (_failure) {
+          DnsQueryFailure.timeout ||
+          DnsQueryFailure.network ||
+          DnsQueryFailure.coreNotReady => true,
+          _ => false,
+        };
+        if (_visible && _following && (_enabled == true || retryable)) {
+          // A failed snapshot does not mean recording stopped. Retry reads at
+          // a slower cadence without issuing another start/stop command.
+          _timer = Timer(Duration(seconds: retryable ? 5 : 2), _refresh);
         }
       }
     }

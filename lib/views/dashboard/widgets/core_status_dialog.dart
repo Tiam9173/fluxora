@@ -20,35 +20,62 @@ class CoreStatusDialog extends StatefulWidget {
   State<CoreStatusDialog> createState() => _CoreStatusDialogState();
 }
 
-class _CoreStatusDialogState extends State<CoreStatusDialog> {
+class _CoreStatusDialogState extends State<CoreStatusDialog>
+    with WidgetsBindingObserver {
   CoreStatus? _status;
   Timer? _timer;
+  bool _reading = false;
+  bool _foreground = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _fetchStatus();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      _fetchStatus();
-    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _timer?.cancel();
+    if (_foreground) _fetchStatus();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   Future<void> _fetchStatus() async {
+    if (!mounted || !_foreground || _reading) return;
+    _timer?.cancel();
+    _reading = true;
     try {
+      // Inspecting statistics must never start a stopped core. Schedule the
+      // next read only after this one settles, including slow IPC and errors.
+      if (!clashCore.hasLiveProcess) {
+        if (_status != null) setState(() => _status = null);
+        return;
+      }
       final status = await clashCore.getCoreStatus();
-      if (!mounted) return;
+      if (!mounted || !_foreground) return;
       if (status != null) {
         setState(() {
           _status = status;
         });
       }
-    } catch (_) {}
+    } catch (_) {
+      // Keep the last snapshot during a transient IPC failure.
+    } finally {
+      _reading = false;
+      if (mounted && _foreground) {
+        _timer = Timer(const Duration(seconds: 1), _fetchStatus);
+      }
+    }
   }
 
   String _formatBytes(int bytes) {

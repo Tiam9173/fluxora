@@ -144,42 +144,7 @@ class ChainSupportPackageService implements IChainSupportPackageService {
   }
 
   static Map<String, dynamic>? sanitizeEnhanced(Map<String, dynamic>? data) {
-    if (data == null) return null;
-    final sanitized = <String, dynamic>{};
-    final sensitiveKeys = [
-      'password',
-      'passwd',
-      'secret',
-      'token',
-      'uuid',
-      'subscription',
-      'url',
-      'credential',
-      'auth',
-      'header',
-      'privatekey',
-      'secretkey',
-      'accesstoken',
-      'refreshtoken',
-      'cookie',
-      'authorization',
-      'proxypassword',
-    ];
-
-    data.forEach((key, value) {
-      final lowerKey = key.toLowerCase();
-      bool isSensitive = sensitiveKeys.any((s) => lowerKey.contains(s));
-      if (isSensitive) {
-        sanitized[key] = '[REDACTED]';
-      } else {
-        if (value is String && value.length > 256) {
-          sanitized[key] = '${value.substring(0, 256)}...[TRUNCATED]';
-        } else {
-          sanitized[key] = value;
-        }
-      }
-    });
-    return sanitized;
+    return ChainDiagnosticExportService.sanitizeDiagnosticData(data);
   }
 }
 

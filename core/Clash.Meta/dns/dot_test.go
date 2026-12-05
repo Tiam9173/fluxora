@@ -2,6 +2,7 @@ package dns
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"testing"
@@ -9,6 +10,35 @@ import (
 
 	D "github.com/miekg/dns"
 )
+
+func TestDoTCancelReleasesInFlightSocket(t *testing.T) {
+	conn, peer := net.Pipe()
+	defer conn.Close()
+	defer peer.Close()
+	client := &dnsOverTLS{}
+	client.connections.PushBack(conn)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := client.ExchangeContext(ctx, new(D.Msg).SetQuestion("cancel.test.", D.TypeA))
+		done <- err
+	}()
+	_ = peer.SetDeadline(time.Now().Add(time.Second))
+	if _, err := (&D.Conn{Conn: peer}).ReadMsg(); err != nil {
+		t.Fatal(err)
+	}
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("query error = %v, want canceled", err)
+	}
+	// The query has reached the peer. Cancellation must release the actual I/O,
+	// not just return to the caller while a five-second DNS read is still alive.
+	_ = peer.SetReadDeadline(time.Now().Add(250 * time.Millisecond))
+	if _, err := peer.Read(make([]byte, 1)); err != io.EOF {
+		t.Fatalf("canceled query retained its socket: %v", err)
+	}
+}
 
 func TestDoTResetDuringExchange(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)

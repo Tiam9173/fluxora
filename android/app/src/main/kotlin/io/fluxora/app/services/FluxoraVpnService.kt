@@ -214,9 +214,9 @@ class FluxoraVpnService : VpnService(), BaseServiceInterface {
 
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean =
             runCatching {
-                super.onTransact(code, data, reply, flags).also { success ->
-                    if (!success) GlobalState.getCurrentTilePlugin()?.handleStop()
-                }
+                // An unsupported Binder transaction is not a disconnect request.
+                // Only explicit stop/revoke lifecycle events may stop the VPN.
+                super.onTransact(code, data, reply, flags)
             }.getOrElse { Log.e(TAG, "onTransact failed: ${it.message}"); false }
     }
 
