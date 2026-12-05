@@ -244,6 +244,18 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
     chainProxyManager.init();
   }
 
+  Future<void> _applyChange(Future<void> Function() change) async {
+    try {
+      await change();
+    } catch (error) {
+      if (mounted) {
+        context.showSnackBar(
+          chainProxyManager.configError ?? error.formatError,
+        );
+      }
+    }
+  }
+
   void _showQuickImportDialog() {
     showDialog(
       context: context,
@@ -272,9 +284,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
           final ok = existing == null
               ? await chainProxyManager.addLandingProxies([proxy]) > 0
               : await chainProxyManager.updateLandingProxy(proxy);
-          if (!ok && mounted) {
-            context.showSnackBar(appLocalizations.duplicateNodeSkipped);
-          }
+          if (!ok) throw FormatException(appLocalizations.duplicateNodeSkipped);
         },
       ),
     );
@@ -391,6 +401,18 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
           vertical: FluxoraSpacing.md,
         ),
         children: [
+          if (manager.isApplying) const LinearProgressIndicator(),
+          if (manager.configError case final error?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: FluxoraSpacing.md),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  error,
+                  style: TextStyle(color: context.colorScheme.error),
+                ),
+              ),
+            ),
           // 0. Dynamic Topology Visualization Card
           _buildTopologyCard(context, config, landingProxies),
           const SizedBox(height: FluxoraSpacing.md),
@@ -417,72 +439,81 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                   subtitle: Text(appLocalizations.enableChainProxyDesc),
                   trailing: Switch(
                     value: config.enable,
-                    onChanged: (val) async {
-                      if (val) {
-                        final hasActive = landingProxies.any((p) => p.enable);
-                        if (!hasActive) {
-                          HapticFeedback.heavyImpact();
-                          context.showSnackBar(
-                            appLocalizations.chainNeedLanding,
-                          );
-                          return;
-                        }
-                        HapticFeedback.lightImpact();
-                        bool selected;
-                        try {
-                          selected = await chainProxyManager.setEnable(true);
-                        } catch (error) {
-                          commonPrint.log(
-                            'ChainProxyView: enable failed: $error',
-                          );
-                          if (context.mounted) {
-                            context.showSnackBar(
-                              chainProxyManager.configError ??
-                                  appLocalizations.chainFailed,
-                            );
-                          }
-                          return;
-                        }
-                        // RC.10-A — probe once right after the chain turns on.
-                        // Fire-and-forget on purpose: a failed probe must not
-                        // roll the enable state back, and the UI must not block
-                        // on a multi-second probe before confirming. The
-                        // manager has no re-entrancy guard of its own, so skip
-                        // when a probe is already running.
-                        if (selected && !chainProxyManager.isProbingChain) {
-                          chainProxyManager.probeCurrentChain().then(
-                            (_) {},
-                            onError: (Object error) {
-                              commonPrint.log(
-                                'ChainProxyView: probe after enable failed: $error',
+                    onChanged: manager.isApplying || !manager.isInitialized
+                        ? null
+                        : (val) async {
+                            if (val) {
+                              final hasActive = landingProxies.any(
+                                (p) => p.enable,
                               );
-                            },
-                          );
-                        }
-                        if (context.mounted) {
-                          // "Enabled" and "actually routing" are different
-                          // states: the config + core applied, but the live
-                          // selector did not move. Do not merge the two.
-                          context.showSnackBar(
-                            selected
-                                ? appLocalizations.chainEnabled
-                                : appLocalizations.chainFailed,
-                          );
-                        }
-                      } else {
-                        HapticFeedback.lightImpact();
-                        try {
-                          await chainProxyManager.setEnable(false);
-                        } catch (error) {
-                          commonPrint.log(
-                            'ChainProxyView: disable failed: $error',
-                          );
-                          if (context.mounted) {
-                            context.showSnackBar(appLocalizations.chainFailed);
-                          }
-                        }
-                      }
-                    },
+                              if (!hasActive) {
+                                HapticFeedback.heavyImpact();
+                                context.showSnackBar(
+                                  appLocalizations.chainNeedLanding,
+                                );
+                                return;
+                              }
+                              HapticFeedback.lightImpact();
+                              bool selected;
+                              try {
+                                selected = await chainProxyManager.setEnable(
+                                  true,
+                                );
+                              } catch (error) {
+                                commonPrint.log(
+                                  'ChainProxyView: enable failed: $error',
+                                );
+                                if (context.mounted) {
+                                  context.showSnackBar(
+                                    chainProxyManager.configError ??
+                                        appLocalizations.chainFailed,
+                                  );
+                                }
+                                return;
+                              }
+                              // RC.10-A — probe once right after the chain turns on.
+                              // Fire-and-forget on purpose: a failed probe must not
+                              // roll the enable state back, and the UI must not block
+                              // on a multi-second probe before confirming. The
+                              // manager has no re-entrancy guard of its own, so skip
+                              // when a probe is already running.
+                              if (selected &&
+                                  !chainProxyManager.isProbingChain) {
+                                chainProxyManager.probeCurrentChain().then(
+                                  (_) {},
+                                  onError: (Object error) {
+                                    commonPrint.log(
+                                      'ChainProxyView: probe after enable failed: $error',
+                                    );
+                                  },
+                                );
+                              }
+                              if (context.mounted) {
+                                // "Enabled" and "actually routing" are different
+                                // states: the config + core applied, but the live
+                                // selector did not move. Do not merge the two.
+                                context.showSnackBar(
+                                  selected
+                                      ? appLocalizations.chainEnabled
+                                      : appLocalizations.chainFailed,
+                                );
+                              }
+                            } else {
+                              HapticFeedback.lightImpact();
+                              try {
+                                await chainProxyManager.setEnable(false);
+                              } catch (error) {
+                                commonPrint.log(
+                                  'ChainProxyView: disable failed: $error',
+                                );
+                                if (context.mounted) {
+                                  context.showSnackBar(
+                                    appLocalizations.chainFailed,
+                                  );
+                                }
+                              }
+                            }
+                          },
                   ),
                 ),
               ],
@@ -532,8 +563,11 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                           IconButton(
                             icon: const Icon(Icons.remove_circle_outline),
                             tooltip: appLocalizations.chainDeleteHop,
-                            onPressed: () =>
-                                chainProxyManager.removeFrontHopAt(i),
+                            onPressed: manager.isApplying
+                                ? null
+                                : () => _applyChange(
+                                    () => chainProxyManager.removeFrontHopAt(i),
+                                  ),
                           ),
                         const Icon(Icons.chevron_right),
                       ],
@@ -544,9 +578,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                         title: i == 0
                             ? appLocalizations.defaultDialerProxy
                             : appLocalizations.chainRelayIndex('$i'),
-                        // 中转跳也允许"跟随主选择"：以前只放给第 1 跳，
-                        // 用户想整条链路都跟着主选择走时没有入口。
-                        allowFollowMain: true,
+                        allowFollowMain: i == 0 && hopsForUi.length == 1,
                         selectedName: hopsForUi[i],
                         excludeNames: {
                           ...hopsForUi.where((h) => h != hopsForUi[i]),
@@ -802,10 +834,12 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                   proxy: proxy,
                   defaultHop: config.defaultDialerProxy,
                   onEdit: () => _showEditProxyDialog(proxy),
-                  onDelete: () =>
-                      chainProxyManager.deleteLandingProxy(proxy.id),
-                  onToggle: (val) =>
-                      chainProxyManager.toggleLandingProxy(proxy.id, val),
+                  onDelete: () => _applyChange(
+                    () => chainProxyManager.deleteLandingProxy(proxy.id),
+                  ),
+                  onToggle: (val) => _applyChange(
+                    () => chainProxyManager.toggleLandingProxy(proxy.id, val),
+                  ),
                   onTest: () {
                     final testUrl = globalState.config.appSetting.testUrl;
                     chainProxyManager.testProxyDelay(proxy, testUrl);
@@ -1141,6 +1175,9 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
     ChainProxyConfig config,
     List<LandingProxy> landingProxies,
   ) {
+    final topologyHops = config.effectiveFrontHops.isEmpty
+        ? const <String>['']
+        : config.effectiveFrontHops;
     final isReady = config.enable && landingProxies.any((p) => p.enable);
     final statusColors = FluxoraColorSet.of(Theme.of(context).brightness);
     final neutral = context.colorScheme.onSurfaceVariant;
@@ -1156,36 +1193,19 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
     // P3: per-node state comes from the REAL probe report — never from "the
     // chain is enabled". When the chain is off nothing is probed, so every
     // segment is forced to `notProbed` instead of showing a stale green.
-    final ChainProbeReport? probeReport = ref.watch(chainProbeReportProvider);
+    final lastReport = ref.watch(chainProbeReportProvider);
+    final ChainProbeReport? probeReport =
+        config.enable &&
+            lastReport != null &&
+            !lastReport.isCancelled &&
+            DateTime.now().difference(lastReport.timestamp) <=
+                LatencyFreshness.degradedMaxAge
+        ? lastReport
+        : null;
 
     TopologySegmentState probedState(String name, int hopIndex) {
       if (!config.enable) return TopologySegmentState.notProbed;
       if (name.trim().isEmpty) return TopologySegmentState.notProbed;
-      // 优先按**位置**取，而不是按名字匹配。
-      //
-      // hops 的顺序和 frontHops 一致（入口 → 各中转 → 落地），按位置取永远对得上；
-      // 按名字匹配只要配置里的字符串和探测结果里的差一个空格，就会匹配不上，
-      // 进而落到"无证据"分支，出现明明探到了却显示未知/红色的情况。
-      final hops = probeReport?.hops ?? const <HopProbeState>[];
-      final i = hopIndex - 1;
-      if (i >= 0 && i < hops.length) {
-        final hop = hops[i];
-        if (hop.status == HopProbeStatus.failed ||
-            hop.status == HopProbeStatus.timeout ||
-            hop.status == HopProbeStatus.unavailable) {
-          return TopologySegmentState.failed;
-        }
-        if (hop.status == HopProbeStatus.checking) {
-          return TopologySegmentState.checking;
-        }
-        if (hop.healthStatus == ChainHealthStatus.healthy ||
-            hop.healthStatus == ChainHealthStatus.degraded) {
-          return TopologySegmentState.healthy;
-        }
-        if (hop.status == HopProbeStatus.unconfigured) {
-          return TopologySegmentState.notProbed;
-        }
-      }
       return resolveTopologySegmentState(
         nodeName: name,
         hopIndex: hopIndex,
@@ -1205,7 +1225,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
     // 拓扑图上落地就跟着中转一起变绿，和明细里"落地握手失败"对不上。
     final TopologySegmentState exitState = probedState(
       exitName,
-      config.effectiveFrontHops.length + 1,
+      topologyHops.length + 1,
     );
     // item 2 — the two edge nodes used to be pinned to `notProbed`, so the
     // client→hop and landing→target segments never reacted to a probe at all.
@@ -1219,7 +1239,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
     /// all instead of collapsing them into one node.
     TopologySegmentState hopStateAt(int index) {
       if (index <= 0) return entryState;
-      final hops = config.effectiveFrontHops;
+      final hops = topologyHops;
       if (index >= hops.length) return exitState;
       return probedState(hops[index], index + 1);
     }
@@ -1233,15 +1253,22 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
     probedSegments = [
       // 每一跳都单独列出，中转跳不再隐形。第一跳沿用原标签，后续按顺序叫
       // 中转节点 1、2、3，与上方设置里的命名保持一致。
-      for (var i = 0; i < config.effectiveFrontHops.length; i++)
+      for (var i = 0; i < topologyHops.length; i++)
         (
           label: i == 0
               ? appLocalizations.topologyHop
               : appLocalizations.chainRelayIndex('$i'),
-          name: config.effectiveFrontHops[i],
+          name: topologyHops[i].isEmpty
+              ? appLocalizations.followMainSelector
+              : topologyHops[i],
           state: i == 0
               ? entryState
-              : probedState(config.effectiveFrontHops[i], i + 1),
+              : probedState(
+                  topologyHops[i].isEmpty
+                      ? appLocalizations.followMainSelector
+                      : topologyHops[i],
+                  i + 1,
+                ),
         ),
       (
         label: appLocalizations.topologyLanding,
@@ -1417,11 +1444,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                       subtitle: appLocalizations.chainDeviceSide,
                       state: clientState,
                     ),
-                    for (
-                      var i = 0;
-                      i < config.effectiveFrontHops.length;
-                      i++
-                    ) ...[
+                    for (var i = 0; i < topologyHops.length; i++) ...[
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: FluxoraSpacing.xs,
@@ -1443,7 +1466,9 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                         title: i == 0
                             ? appLocalizations.topologyHop
                             : appLocalizations.chainRelayIndex('$i'),
-                        subtitle: config.effectiveFrontHops[i],
+                        subtitle: topologyHops[i].isEmpty
+                            ? appLocalizations.followMainSelector
+                            : topologyHops[i],
                         state: hopStateAt(i),
                       ),
                     ],
@@ -1454,7 +1479,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                       child: FluxoraFlowIndicator(
                         animate: false,
                         state: topologySegmentFlow(
-                          hopStateAt(config.effectiveFrontHops.length - 1),
+                          hopStateAt(topologyHops.length - 1),
                           exitState,
                         ),
                         width: 36,
@@ -1715,12 +1740,18 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
     required String title,
     required String description,
     required bool value,
-    required ValueChanged<bool> onChanged,
+    required Future<void> Function(bool) onChanged,
   }) {
     return ListItem(
       leading: Icon(icon, color: iconColor),
       title: Text(title),
-      trailing: Switch(value: value, onChanged: onChanged),
+      trailing: Switch(
+        value: value,
+        onChanged:
+            chainProxyManager.isApplying || !chainProxyManager.isInitialized
+            ? null
+            : (value) => _applyChange(() => onChanged(value)),
+      ),
       onTap: () => showDialog(
         context: context,
         builder: (ctx) => GlassAlertDialog(
@@ -2311,7 +2342,7 @@ class _LandingProxyCard extends ConsumerWidget {
 }
 
 class _QuickImportDialog extends StatefulWidget {
-  final Function(List<LandingProxy>) onImport;
+  final Future<void> Function(List<LandingProxy>) onImport;
 
   const _QuickImportDialog({required this.onImport});
 
@@ -2322,6 +2353,7 @@ class _QuickImportDialog extends StatefulWidget {
 class _QuickImportDialogState extends State<_QuickImportDialog> {
   final TextEditingController _controller = TextEditingController();
   List<LandingProxy> _parsed = [];
+  bool _saving = false;
 
   @override
   void initState() {
@@ -2421,11 +2453,20 @@ class _QuickImportDialogState extends State<_QuickImportDialog> {
           child: Text(appLocalizations.cancel),
         ),
         FilledButton(
-          onPressed: _parsed.isEmpty
+          onPressed: _parsed.isEmpty || _saving
               ? null
-              : () {
-                  widget.onImport(_parsed);
-                  Navigator.of(context).pop();
+              : () async {
+                  setState(() => _saving = true);
+                  try {
+                    await widget.onImport(_parsed);
+                    if (context.mounted) Navigator.of(context).pop();
+                  } catch (error) {
+                    if (context.mounted) {
+                      context.showSnackBar(error.formatError);
+                    }
+                  } finally {
+                    if (mounted) setState(() => _saving = false);
+                  }
                 },
           child: Text(appLocalizations.confirm),
         ),
@@ -2436,7 +2477,7 @@ class _QuickImportDialogState extends State<_QuickImportDialog> {
 
 class _EditLandingProxyDialog extends StatefulWidget {
   final LandingProxy? proxy;
-  final Function(LandingProxy) onSave;
+  final Future<void> Function(LandingProxy) onSave;
 
   const _EditLandingProxyDialog({this.proxy, required this.onSave});
 
@@ -2455,6 +2496,7 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
   ChainProxyProtocol _protocol = ChainProxyProtocol.socks5;
   bool _udp = true;
   bool _showPassword = false;
+  bool _saving = false;
   bool _isTesting = false;
   DirectCheckResult? _testResult;
 
@@ -2727,34 +2769,46 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
           child: Text(appLocalizations.cancel),
         ),
         FilledButton(
-          onPressed: () {
-            final server = _serverController.text.trim();
-            final port = int.tryParse(_portController.text.trim()) ?? 1080;
-            if (server.isEmpty) {
-              context.showSnackBar(appLocalizations.chainEnterServerHint);
-              return;
-            }
+          onPressed: _saving
+              ? null
+              : () async {
+                  final server = _serverController.text.trim();
+                  final port =
+                      int.tryParse(_portController.text.trim()) ?? 1080;
+                  if (server.isEmpty) {
+                    context.showSnackBar(appLocalizations.chainEnterServerHint);
+                    return;
+                  }
 
-            final name = _nameController.text.trim().isNotEmpty
-                ? _nameController.text.trim()
-                : appLocalizations.chainResidentialIp(server, '$port');
+                  final name = _nameController.text.trim().isNotEmpty
+                      ? _nameController.text.trim()
+                      : appLocalizations.chainResidentialIp(server, '$port');
 
-            final updated = LandingProxy(
-              id: widget.proxy?.id ?? utils.uuidV4,
-              name: name,
-              protocol: _protocol,
-              server: server,
-              port: port,
-              username: _userController.text.trim(),
-              password: _passController.text.trim(),
-              dialerProxy: _dialerController.text.trim(),
-              udp: _udp,
-              enable: widget.proxy?.enable ?? true,
-            );
+                  final updated = LandingProxy(
+                    id: widget.proxy?.id ?? utils.uuidV4,
+                    name: name,
+                    protocol: _protocol,
+                    server: server,
+                    port: port,
+                    username: _userController.text.trim(),
+                    password: _passController.text.trim(),
+                    dialerProxy: _dialerController.text.trim(),
+                    udp: _udp,
+                    enable: widget.proxy?.enable ?? true,
+                  );
 
-            widget.onSave(updated);
-            Navigator.of(context).pop();
-          },
+                  setState(() => _saving = true);
+                  try {
+                    await widget.onSave(updated);
+                    if (context.mounted) Navigator.of(context).pop();
+                  } catch (error) {
+                    if (context.mounted) {
+                      context.showSnackBar(error.formatError);
+                    }
+                  } finally {
+                    if (mounted) setState(() => _saving = false);
+                  }
+                },
           child: Text(appLocalizations.confirm),
         ),
       ],

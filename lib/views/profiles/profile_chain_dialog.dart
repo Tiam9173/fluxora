@@ -34,6 +34,7 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
   Iterable<String> get _candidateProxies =>
       _candidateGroups.expand((group) => group.all).map((proxy) => proxy.name);
   bool _isLoading = true;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -205,302 +206,327 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
           ),
         ],
       ),
-      content: SizedBox(
-        width: 520,
-        child: _isLoading
-            ? const SizedBox(
-                height: 200,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            : SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Topology Diagram Card (v2rayN Style)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest.withValues(
-                          alpha: 0.5,
+      content: AbsorbPointer(
+        absorbing: _isSaving,
+        child: SizedBox(
+          width: 520,
+          child: _isLoading
+              ? const SizedBox(
+                  height: 200,
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Topology Diagram Card (v2rayN Style)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
                         ),
-                        borderRadius: BorderRadius.circular(FluxoraRadius.md),
-                        border: Border.all(
-                          color: colorScheme.outlineVariant.withValues(
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHighest.withValues(
                             alpha: 0.5,
                           ),
+                          borderRadius: BorderRadius.circular(FluxoraRadius.md),
+                          border: Border.all(
+                            color: colorScheme.outlineVariant.withValues(
+                              alpha: 0.5,
+                            ),
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.hub_rounded,
-                                size: 16,
-                                color: colorScheme.primary,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                appLocalizations.chainTopologyPreview,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: FluxoraFontSize.compact,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.hub_rounded,
+                                  size: 16,
                                   color: colorScheme.primary,
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          // 横向滚动而不是压缩：窄屏时四个节点会被挤成
-                          // 一列小方块，字都截断。宁可滑动，也不缩水。
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // RC.8: each node is `Flexible` so the row shrinks
-                                // with the dialog instead of overflowing. The bare
-                                // Row overflowed by 112 px at 360 px width.
-                                SizedBox(
-                                  width: 96,
-                                  child: _buildHopNode(
-                                    appLocalizations.chainNodeDeviceApp,
-                                    appLocalizations.chainNodeLocal,
-                                    Colors.grey,
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 14,
-                                  color: Colors.grey,
-                                ),
-                                SizedBox(
-                                  width: 96,
-                                  child: _buildHopNode(
-                                    appLocalizations.chainNodePreProxy,
-                                    _config.preProxy?.isNotEmpty == true
-                                        ? _proxyLabel(_config.preProxy!)
-                                        : appLocalizations.chainPreProxyNone,
-                                    _config.preProxy?.isNotEmpty == true
-                                        ? Colors.blue
-                                        : Colors.grey,
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 14,
-                                  color: Colors.grey,
-                                ),
-                                SizedBox(
-                                  width: 96,
-                                  child: _buildHopNode(
-                                    appLocalizations.chainNodeSubscription,
-                                    appLocalizations.chainNodeGroupNodes,
-                                    Colors.teal,
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 14,
-                                  color: Colors.grey,
-                                ),
-                                SizedBox(
-                                  width: 96,
-                                  child: _buildHopNode(
-                                    appLocalizations.roleExit,
-                                    _config.landingProxy?.isNotEmpty == true
-                                        ? _proxyLabel(_config.landingProxy!)
-                                        : appLocalizations
-                                              .chainLandingProxyNone,
-                                    _config.landingProxy?.isNotEmpty == true
-                                        ? Colors.deepPurple
-                                        : Colors.grey,
+                                const SizedBox(width: 6),
+                                Text(
+                                  appLocalizations.chainTopologyPreview,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: FluxoraFontSize.compact,
+                                    color: colorScheme.primary,
                                   ),
                                 ),
                               ],
                             ),
+                            const SizedBox(height: 10),
+                            // 横向滚动而不是压缩：窄屏时四个节点会被挤成
+                            // 一列小方块，字都截断。宁可滑动，也不缩水。
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // RC.8: each node is `Flexible` so the row shrinks
+                                  // with the dialog instead of overflowing. The bare
+                                  // Row overflowed by 112 px at 360 px width.
+                                  SizedBox(
+                                    width: 96,
+                                    child: _buildHopNode(
+                                      appLocalizations.chainNodeDeviceApp,
+                                      appLocalizations.chainNodeLocal,
+                                      Colors.grey,
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 14,
+                                    color: Colors.grey,
+                                  ),
+                                  SizedBox(
+                                    width: 96,
+                                    child: _buildHopNode(
+                                      appLocalizations.chainNodePreProxy,
+                                      _config.preProxy?.isNotEmpty == true
+                                          ? _proxyLabel(_config.preProxy!)
+                                          : appLocalizations.chainPreProxyNone,
+                                      _config.preProxy?.isNotEmpty == true
+                                          ? Colors.blue
+                                          : Colors.grey,
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 14,
+                                    color: Colors.grey,
+                                  ),
+                                  SizedBox(
+                                    width: 96,
+                                    child: _buildHopNode(
+                                      appLocalizations.chainNodeSubscription,
+                                      appLocalizations.chainNodeGroupNodes,
+                                      Colors.teal,
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 14,
+                                    color: Colors.grey,
+                                  ),
+                                  SizedBox(
+                                    width: 96,
+                                    child: _buildHopNode(
+                                      appLocalizations.roleExit,
+                                      _config.landingProxy?.isNotEmpty == true
+                                          ? _proxyLabel(_config.landingProxy!)
+                                          : appLocalizations
+                                                .chainLandingProxyNone,
+                                      _config.landingProxy?.isNotEmpty == true
+                                          ? Colors.deepPurple
+                                          : Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Enable Switch
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(appLocalizations.enableProfileChain),
+                        subtitle: Text(appLocalizations.enableProfileChainDesc),
+                        value: _config.enable,
+                        onChanged: (val) {
+                          setState(
+                            () => _config = _config.copyWith(enable: val),
+                          );
+                        },
+                      ),
+                      const Divider(height: 24),
+
+                      // 1. Pre-Proxy (前置代理)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              appLocalizations.preProxySectionTitle,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: FluxoraFontSize.section,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.info_outline, size: 16),
+                            onPressed: () => _showSectionHelp(
+                              appLocalizations.preProxySectionTitle,
+                              appLocalizations.preProxySectionDesc,
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Enable Switch
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(appLocalizations.enableProfileChain),
-                      subtitle: Text(appLocalizations.enableProfileChainDesc),
-                      value: _config.enable,
-                      onChanged: (val) {
-                        setState(() => _config = _config.copyWith(enable: val));
-                      },
-                    ),
-                    const Divider(height: 24),
-
-                    // 1. Pre-Proxy (前置代理)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            appLocalizations.preProxySectionTitle,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: FluxoraFontSize.section,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
+                      const SizedBox(height: 8),
+                      ListItem(
+                        leading: const Icon(Icons.hub_outlined),
+                        title: Text(
+                          _config.preProxy?.isNotEmpty == true
+                              ? _proxyLabel(_config.preProxy!)
+                              : appLocalizations.preProxyOptionNone,
+                          style: const TextStyle(fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.info_outline, size: 16),
-                          onPressed: () => _showSectionHelp(
-                            appLocalizations.preProxySectionTitle,
-                            appLocalizations.preProxySectionDesc,
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _showProxyPicker(
+                          title: appLocalizations.preProxySectionTitle,
+                          isEntry: true,
+                          current: _config.preProxy,
+                          onSelect: (val) => setState(() {
+                            if (val == null) {
+                              _config = _config.copyWith(clearPreProxy: true);
+                              _customPreCtrl.clear();
+                            } else {
+                              _config = _config.copyWith(preProxy: val);
+                              _customPreCtrl.text = val;
+                            }
+                          }),
+                        ),
+                      ),
+                      if (_config.preProxy?.isNotEmpty == true &&
+                          !_isKnownProxy(_config.preProxy)) ...[
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _customPreCtrl,
+                          decoration: InputDecoration(
+                            labelText: appLocalizations.customPreProxyName,
+                            border: const OutlineInputBorder(),
                           ),
+                          onChanged: (v) {
+                            _config = _config.copyWith(preProxy: v.trim());
+                          },
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 8),
-                    ListItem(
-                      leading: const Icon(Icons.hub_outlined),
-                      title: Text(
-                        _config.preProxy?.isNotEmpty == true
-                            ? _proxyLabel(_config.preProxy!)
-                            : appLocalizations.preProxyOptionNone,
-                        style: const TextStyle(fontSize: 13),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showProxyPicker(
-                        title: appLocalizations.preProxySectionTitle,
-                        isEntry: true,
-                        current: _config.preProxy,
-                        onSelect: (val) => setState(() {
-                          if (val == null) {
-                            _config = _config.copyWith(clearPreProxy: true);
-                            _customPreCtrl.clear();
-                          } else {
-                            _config = _config.copyWith(preProxy: val);
-                            _customPreCtrl.text = val;
-                          }
-                        }),
-                      ),
-                    ),
-                    if (_config.preProxy?.isNotEmpty == true &&
-                        !_isKnownProxy(_config.preProxy)) ...[
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _customPreCtrl,
-                        decoration: InputDecoration(
-                          labelText: appLocalizations.customPreProxyName,
-                          border: const OutlineInputBorder(),
-                        ),
-                        onChanged: (v) {
-                          _config = _config.copyWith(preProxy: v.trim());
-                        },
-                      ),
-                    ],
 
-                    const SizedBox(height: 20),
+                      const SizedBox(height: 20),
 
-                    // 2. Landing Proxy (落地代理)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            appLocalizations.landingProxySectionTitle,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: FluxoraFontSize.section,
-                              color: colorScheme.onSurface,
+                      // 2. Landing Proxy (落地代理)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              appLocalizations.landingProxySectionTitle,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: FluxoraFontSize.section,
+                                color: colorScheme.onSurface,
+                              ),
                             ),
                           ),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.info_outline, size: 16),
-                          onPressed: () => _showSectionHelp(
-                            appLocalizations.landingProxySectionTitle,
-                            appLocalizations.landingProxySectionDesc,
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.info_outline, size: 16),
+                            onPressed: () => _showSectionHelp(
+                              appLocalizations.landingProxySectionTitle,
+                              appLocalizations.landingProxySectionDesc,
+                            ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ListItem(
+                        leading: const Icon(Icons.flight_land_outlined),
+                        title: Text(
+                          _config.landingProxy?.isNotEmpty == true
+                              ? _proxyLabel(_config.landingProxy!)
+                              : appLocalizations.landingProxyOptionNone,
+                          style: const TextStyle(fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _showProxyPicker(
+                          title: appLocalizations.landingProxySectionTitle,
+                          isEntry: false,
+                          current: _config.landingProxy,
+                          onSelect: (val) => setState(() {
+                            if (val == null) {
+                              _config = _config.copyWith(
+                                clearLandingProxy: true,
+                              );
+                              _customLandingCtrl.clear();
+                            } else {
+                              _config = _config.copyWith(landingProxy: val);
+                              _customLandingCtrl.text = val;
+                            }
+                          }),
+                        ),
+                      ),
+                      if (_config.landingProxy?.isNotEmpty == true &&
+                          !_isKnownProxy(_config.landingProxy)) ...[
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _customLandingCtrl,
+                          decoration: InputDecoration(
+                            labelText: appLocalizations.customLandingProxyName,
+                            border: const OutlineInputBorder(),
+                          ),
+                          onChanged: (v) {
+                            _config = _config.copyWith(landingProxy: v.trim());
+                          },
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 8),
-                    ListItem(
-                      leading: const Icon(Icons.flight_land_outlined),
-                      title: Text(
-                        _config.landingProxy?.isNotEmpty == true
-                            ? _proxyLabel(_config.landingProxy!)
-                            : appLocalizations.landingProxyOptionNone,
-                        style: const TextStyle(fontSize: 13),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showProxyPicker(
-                        title: appLocalizations.landingProxySectionTitle,
-                        isEntry: false,
-                        current: _config.landingProxy,
-                        onSelect: (val) => setState(() {
-                          if (val == null) {
-                            _config = _config.copyWith(clearLandingProxy: true);
-                            _customLandingCtrl.clear();
-                          } else {
-                            _config = _config.copyWith(landingProxy: val);
-                            _customLandingCtrl.text = val;
-                          }
-                        }),
-                      ),
-                    ),
-                    if (_config.landingProxy?.isNotEmpty == true &&
-                        !_isKnownProxy(_config.landingProxy)) ...[
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _customLandingCtrl,
-                        decoration: InputDecoration(
-                          labelText: appLocalizations.customLandingProxyName,
-                          border: const OutlineInputBorder(),
-                        ),
-                        onChanged: (v) {
-                          _config = _config.copyWith(landingProxy: v.trim());
-                        },
-                      ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
+        ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
           child: Text(appLocalizations.cancel),
         ),
         FilledButton(
-          onPressed: () async {
-            final pre = _customPreCtrl.text.trim();
-            final landing = _customLandingCtrl.text.trim();
-            final toSave = _config.copyWith(
-              preProxy: pre.isNotEmpty ? pre : null,
-              landingProxy: landing.isNotEmpty ? landing : null,
-              clearPreProxy: pre.isEmpty,
-              clearLandingProxy: landing.isEmpty,
-            );
+          onPressed: _isSaving
+              ? null
+              : () async {
+                  final pre = _customPreCtrl.text.trim();
+                  final landing = _customLandingCtrl.text.trim();
+                  final toSave = _config.copyWith(
+                    preProxy: pre.isNotEmpty ? pre : null,
+                    landingProxy: landing.isNotEmpty ? landing : null,
+                    clearPreProxy: pre.isEmpty,
+                    clearLandingProxy: landing.isEmpty,
+                  );
 
-            await profileChainManager.updateChain(
-              widget.profile.id,
-              (_) => toSave,
-            );
-            if (context.mounted) {
-              Navigator.of(context).pop();
-              context.showNotifier(appLocalizations.profileChainSaved);
-            }
-          },
-          child: Text(appLocalizations.saveAndApply),
+                  setState(() => _isSaving = true);
+                  try {
+                    await profileChainManager.updateChain(
+                      widget.profile.id,
+                      (_) => toSave,
+                    );
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                      context.showNotifier(appLocalizations.profileChainSaved);
+                    }
+                  } catch (error) {
+                    if (context.mounted) {
+                      context.showSnackBar(
+                        profileChainManager.configError ?? error.formatError,
+                      );
+                    }
+                  } finally {
+                    if (mounted) setState(() => _isSaving = false);
+                  }
+                },
+          child: _isSaving
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(appLocalizations.saveAndApply),
         ),
       ],
     );

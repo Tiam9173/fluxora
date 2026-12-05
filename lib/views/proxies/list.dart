@@ -564,11 +564,6 @@ class _GroupHeader extends ConsumerWidget {
 
   List<Widget> _buildActions(BuildContext context, WidgetRef ref) => [
     IconButton(
-      icon: const Icon(Icons.photo_library_outlined),
-      onPressed: () => _chooseGroupIcon(context, ref),
-      tooltip: _groupIconTooltip(context),
-    ),
-    IconButton(
       icon: const Icon(Icons.adjust),
       onPressed: onScrollToSelected,
       tooltip: appLocalizations.locate,

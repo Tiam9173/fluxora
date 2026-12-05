@@ -6,6 +6,9 @@ import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/manager/warp_manager.dart';
 import 'package:fluxora/models/warp_config.dart';
+import 'package:fluxora/manager/profile_chain_manager.dart';
+import 'package:fluxora/models/models.dart';
+import 'package:fluxora/state.dart';
 import 'package:fluxora/services/atomic_config_storage.dart';
 
 import '../support/temp_dir_cleanup.dart';
@@ -28,7 +31,10 @@ void main() {
     original = clashCore.clashInterface;
     clashCore.clashInterface = _RunningCore();
     WarpManager.coreConfigReloadOverride = () async {};
-    await manager.updateConfig((_) => const WarpConfig(), reloadCore: false);
+    await manager.updateConfig(
+      (_) => const WarpConfig(enable: true),
+      reloadCore: false,
+    );
   });
 
   tearDown(() async {
@@ -74,7 +80,8 @@ void main() {
       await entered.future;
       final second = manager.setPort(500);
       await Future<void>.delayed(Duration.zero);
-      expect(notifications, 0);
+      expect(notifications, 1);
+      expect(manager.isApplying, isTrue);
       release.complete();
       await Future.wait([first, second]);
       expect(manager.config.mtu, 1400);
@@ -87,4 +94,50 @@ void main() {
       manager.removeListener(listener);
     }
   });
+  test('disabled WARP edits persist without a runtime reload', () async {
+    await manager.updateConfig(
+      (c) => c.copyWith(enable: false),
+      reloadCore: false,
+    );
+    var reloads = 0;
+    WarpManager.coreConfigReloadOverride = () async {
+      reloads++;
+    };
+    await manager.setDefaultDialer('Entry');
+    expect(manager.config.defaultDialerProxy, 'Entry');
+    expect(
+      (await AtomicConfigStorage(path).load())!['defaultDialerProxy'],
+      'Entry',
+    );
+    expect(reloads, 0);
+  });
+  test(
+    'profile WARP hop applies identity changes while global WARP is disabled',
+    () async {
+      final oldConfig = globalState.config;
+      addTearDown(() {
+        globalState.config = oldConfig;
+      });
+      globalState.config = const Config(
+        themeProps: ThemeProps(),
+        currentProfileId: 'warp-hop',
+      );
+      await profileChainManager.updateChain(
+        'warp-hop',
+        (c) => c.copyWith(preProxy: ProfileChainConfig.warpEntry),
+        reloadCore: false,
+        save: false,
+      );
+      await manager.updateConfig(
+        (c) => c.copyWith(enable: false),
+        reloadCore: false,
+      );
+      var reloads = 0;
+      WarpManager.coreConfigReloadOverride = () async {
+        reloads++;
+      };
+      await manager.setMtu(1360);
+      expect(reloads, 1);
+    },
+  );
 }

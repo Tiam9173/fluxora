@@ -9,7 +9,7 @@ final chainProxyConfigProvider = ChangeNotifierProvider<ChainProxyManager>((
   ref,
 ) {
   return chainProxyManager;
-});
+}, disposeNotifier: false);
 
 final chainProxyDelaysProvider = Provider<Map<String, int?>>((ref) {
   final manager = ref.watch(chainProxyConfigProvider);

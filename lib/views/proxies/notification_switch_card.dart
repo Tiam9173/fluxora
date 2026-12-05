@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/clash/clash.dart';
@@ -74,7 +76,7 @@ class SwitchCard extends ConsumerStatefulWidget {
   /// What a node tap does. Defaults to switching the live proxy, which is what
   /// the notification card is for; the chain passes its own handler so the same
   /// browsing UI can pick a hop instead.
-  final void Function(String nodeName, String groupName)? onSelect;
+  final FutureOr<void> Function(String nodeName, String groupName)? onSelect;
 
   /// Nodes that must not be offered. The chain uses this to keep one node from
   /// appearing twice in the same path, which would create a self-reference.
@@ -108,6 +110,40 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
   String? _selectionError;
 
   bool get _selecting => _pendingNode != null;
+
+  Future<void> _selectNode(
+    String name,
+    String group, {
+    bool running = false,
+  }) async {
+    if (_selecting) return;
+    setState(() {
+      _pendingNode = name;
+      _selectionError = null;
+    });
+    try {
+      if (widget.onSelect case final select?) {
+        await select(name, group);
+      } else {
+        await globalState.appController.changeProxy(
+          groupName: group,
+          proxyName: name,
+        );
+      }
+      if (!mounted) return;
+      if (widget.onSelect == null &&
+          running &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      } else {
+        widget.onFinished?.call();
+      }
+    } catch (error) {
+      if (mounted) setState(() => _selectionError = error.formatError);
+    } finally {
+      if (mounted) setState(() => _pendingNode = null);
+    }
+  }
 
   Future<void> _testTargets(List<Proxy> targets, String url) async {
     setState(() => _testing = true);
@@ -370,16 +406,9 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
         children: [
           for (final option in widget.specialOptions)
             InkWell(
-              onTap: !option.enabled
+              onTap: !option.enabled || _selecting
                   ? null
-                  : () {
-                      final handler = widget.onSelect;
-                      if (handler != null) {
-                        handler(option.value, '');
-                      }
-                      setState(() {});
-                      widget.onFinished?.call();
-                    },
+                  : () => _selectNode(option.value, ''),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 48),
                 padding: const EdgeInsets.symmetric(
@@ -629,6 +658,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                 ),
               ),
             ),
+          if (_selecting) const LinearProgressIndicator(),
           if (_selectionError != null)
             Padding(
               padding: const EdgeInsets.all(8),
@@ -654,8 +684,9 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
               trailing: sourceIsActive
                   ? _DelayChip(name: currentGroup.name, url: delayUrl)
                   : null,
-              onTap: () =>
-                  widget.onSelect!(currentGroup.name, currentGroup.name),
+              onTap: _selecting
+                  ? null
+                  : () => _selectNode(currentGroup.name, currentGroup.name),
               onLongPress:
                   sourceIsActive &&
                       clashCore.hasLiveProcess &&
@@ -669,21 +700,6 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                       ),
                     ], delayUrl)
                   : null,
-            ),
-          if (canPickCurrentGroup &&
-              currentGroup != null &&
-              widget.onSelect != null)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.account_tree_outlined, size: 18),
-              title: Text(
-                Localizations.localeOf(context).languageCode == 'zh'
-                    ? '使用策略组 ${currentGroup.name}'
-                    : 'Use group ${currentGroup.name}',
-              ),
-              trailing: _DelayChip(name: currentGroup.name, url: delayUrl),
-              onTap: () =>
-                  widget.onSelect!(currentGroup.name, currentGroup.name),
             ),
           // Level 3 — nodes.
           Flexible(
@@ -734,49 +750,11 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                                   ? null
                                   : BorderRadius.circular(12),
                               onTap: selectable && !_selecting
-                                  ? () async {
-                                      setState(() {
-                                        _pendingNode = proxy.name;
-                                        _selectionError = null;
-                                      });
-                                      try {
-                                        final handler = widget.onSelect;
-                                        if (handler != null) {
-                                          handler(
-                                            proxy.name,
-                                            currentGroup.name,
-                                          );
-                                        } else {
-                                          await globalState.appController
-                                              .changeProxy(
-                                                groupName: currentGroup.name,
-                                                proxyName: proxy.name,
-                                              );
-                                        }
-                                        if (mounted) {
-                                          if (running &&
-                                              ModalRoute.of(
-                                                    this.context,
-                                                  )?.isCurrent ==
-                                                  true) {
-                                            Navigator.of(this.context).pop();
-                                          } else {
-                                            widget.onFinished?.call();
-                                          }
-                                        }
-                                      } catch (error) {
-                                        if (mounted) {
-                                          setState(
-                                            () => _selectionError =
-                                                error.formatError,
-                                          );
-                                        }
-                                      } finally {
-                                        if (mounted) {
-                                          setState(() => _pendingNode = null);
-                                        }
-                                      }
-                                    }
+                                  ? () => _selectNode(
+                                      proxy.name,
+                                      currentGroup.name,
+                                      running: running,
+                                    )
                                   : null,
                               child: Ink(
                                 decoration: widget.onSelect == null

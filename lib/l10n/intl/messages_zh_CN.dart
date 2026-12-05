@@ -583,7 +583,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "开启将失去部分应用能力，获得全量的 Clash 支持",
     ),
     "concurrencyLimit": MessageLookupByLibrary.simpleMessage("并发限制"),
-    "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage("延迟测试的最大并发数量"),
+    "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
+      "每批同时测速的节点数量，最多 50 个。低性能设备建议 8–16。",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("确定"),
     "confirmClearInvalid": MessageLookupByLibrary.simpleMessage(
       "确定清理所有检测为不可用的住宅 IP 吗？",
@@ -655,7 +657,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "connectionSameZone": MessageLookupByLibrary.simpleMessage("当前偏移相同"),
     "connectionSource": MessageLookupByLibrary.simpleMessage("数据来源"),
     "connectionStale": MessageLookupByLibrary.simpleMessage("上次检测 · 已过期"),
-    "connectionStartHint": MessageLookupByLibrary.simpleMessage("点击电源键启动服务"),
+    "connectionStartHint": MessageLookupByLibrary.simpleMessage("连接后查看网络状态"),
     "connectionStatus": MessageLookupByLibrary.simpleMessage("连接状态"),
     "connectionTakeover": MessageLookupByLibrary.simpleMessage("系统网络接管"),
     "connectionUntested": MessageLookupByLibrary.simpleMessage("未检测"),
@@ -1253,7 +1255,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeDuplicatesFound": m43,
     "nodeDuplicatesNone": MessageLookupByLibrary.simpleMessage("没有重复服务器"),
     "nodeExclusion": MessageLookupByLibrary.simpleMessage("节点排除"),
-    "nodeExclusionDesc": MessageLookupByLibrary.simpleMessage("排除所有匹配到的节点"),
+    "nodeExclusionDesc": MessageLookupByLibrary.simpleMessage(
+      "按节点名称匹配，如 HK|香港。加 (?i) 可忽略大小写，留空恢复全部节点；不删除订阅内容。",
+    ),
     "nodeExclusionPlaceholder": MessageLookupByLibrary.simpleMessage(
       "HK|香港|🇭🇰",
     ),

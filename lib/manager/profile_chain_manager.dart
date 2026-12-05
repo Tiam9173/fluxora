@@ -1,4 +1,6 @@
+import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/models/chain_proxy.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/services/atomic_config_storage.dart';
@@ -67,6 +69,9 @@ class ProfileChainManager extends ChangeNotifier {
   static ProfileChainManager? _instance;
   Map<String, ProfileChainConfig> _chains = {};
   bool _initialized = false;
+  Future<void>? _initialization;
+  Future<void> _configQueue = Future<void>.value();
+  String? configError;
 
   ProfileChainManager._internal();
 
@@ -87,11 +92,17 @@ class ProfileChainManager extends ChangeNotifier {
   Future<void> restoreBackupConfig(
     Map<String, ProfileChainConfig> chains, {
     required bool merge,
-  }) async {
+  }) => _serializeConfig(() async {
     final next = merge ? {..._chains, ...chains} : chains;
     await _saveConfig(next);
     _chains = next;
     notifyListeners();
+  });
+
+  Future<void> _serializeConfig(Future<void> Function() operation) {
+    final result = _configQueue.then((_) => operation());
+    _configQueue = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
   }
 
   /// P2.8-B: test-only seam so persistence tests never touch the real
@@ -101,6 +112,12 @@ class ProfileChainManager extends ChangeNotifier {
   /// shared [AtomicConfigStorage]; there is no test-only save implementation.
   @visibleForTesting
   static String? configFilePathOverride;
+
+  @visibleForTesting
+  static bool? coreRunningOverride;
+
+  @visibleForTesting
+  static Future<void> Function()? coreConfigReloadOverride;
 
   Future<String> _getConfigFilePath() async {
     final override = configFilePathOverride;
@@ -136,8 +153,9 @@ class ProfileChainManager extends ChangeNotifier {
     }
   }
 
-  Future<void> init() async {
-    if (_initialized) return;
+  Future<void> init() => _initialization ??= _initialize();
+
+  Future<void> _initialize() async {
     try {
       final filePath = await _getConfigFilePath();
       // P2.8-B: read through the shared `AtomicConfigStorage`, so a crash
@@ -167,31 +185,70 @@ class ProfileChainManager extends ChangeNotifier {
     ProfileChainConfig Function(ProfileChainConfig current) updater, {
     bool reloadCore = true,
     bool save = true,
+  }) {
+    // In-memory configuration generation is synchronous; persisted edits read
+    // the latest state inside the queue so overlapping saves cannot lose a hop.
+    if (!save && !reloadCore) {
+      return _updateChain(profileId, updater, reloadCore: false, save: false);
+    }
+    return _serializeConfig(
+      () =>
+          _updateChain(profileId, updater, reloadCore: reloadCore, save: save),
+    );
+  }
+
+  Future<void> _reloadRuntimeConfig() async {
+    if (coreConfigReloadOverride case final reload?) {
+      await reload();
+    } else {
+      await globalState.appController.setupClashConfig(strict: true);
+    }
+  }
+
+  Future<void> _updateChain(
+    String profileId,
+    ProfileChainConfig Function(ProfileChainConfig current) updater, {
+    required bool reloadCore,
+    required bool save,
   }) async {
+    configError = null;
+    final previous = _chains;
     final current = getChain(profileId);
     final updated = updater(current);
-    // P2.8-B: persist BEFORE committing to memory. The old order mutated
-    // `_chains` first and swallowed the write failure, so a failed save left
-    // memory/UI showing a change the disk never received ("false success").
-    // Saving first means a failure leaves the in-memory state untouched, so
-    // there is nothing to roll back.
     final next = {..._chains, profileId: updated};
     if (save) {
-      await _saveConfig(next);
-    }
-    _chains = next;
-    notifyListeners();
-
-    if (reloadCore) {
       try {
-        final currentProfileId = globalState.config.currentProfileId;
-        if (currentProfileId == profileId) {
-          globalState.appController.applyProfileDebounce(silence: true);
-        }
-      } catch (e) {
-        commonPrint.log('ProfileChainManager: Error applying core config: $e');
+        await _saveConfig(next);
+      } catch (_) {
+        configError = '链路配置保存失败，更改未生效';
+        rethrow;
       }
     }
+    // Config generation reads the candidate. Publish success after reload.
+    _chains = next;
+    final applyRuntime =
+        reloadCore &&
+        globalState.config.currentProfileId == profileId &&
+        !chainProxyManager.config.enable &&
+        (current.hasActiveChains || updated.hasActiveChains) &&
+        (coreRunningOverride ?? clashCore.hasLiveProcess);
+    try {
+      if (applyRuntime) await _reloadRuntimeConfig();
+    } catch (error, stack) {
+      _chains = previous;
+      try {
+        if (save) await _saveConfig(previous);
+        await _reloadRuntimeConfig();
+        configError = '链路配置应用失败，已恢复之前的配置';
+      } catch (_) {
+        configError = '链路配置恢复未完成，请停止服务后重试';
+        notifyListeners();
+        throw StateError(configError!);
+      }
+      notifyListeners();
+      Error.throwWithStackTrace(error, stack);
+    }
+    notifyListeners();
   }
 
   /// Injects pre-proxy and landing-proxy chain topology into the Clash configuration map at runtime.
@@ -207,12 +264,29 @@ class ProfileChainManager extends ChangeNotifier {
     if (!chain.hasActiveChains) return;
 
     final rawProxies = rawConfig['proxies'];
-    if (rawProxies is! List || rawProxies.isEmpty) return;
+    if (rawProxies is! List || rawProxies.isEmpty) {
+      throw const FormatException('订阅没有可用节点，无法应用链路配置');
+    }
 
     final List<dynamic> proxiesList = List<dynamic>.from(rawProxies);
     rawConfig['proxies'] = proxiesList;
     var preProxy = chain.preProxy?.trim();
     var landingProxy = chain.landingProxy?.trim();
+    final available = <String>{
+      for (final proxy in proxiesList.whereType<Map>())
+        if (proxy['name'] is String) proxy['name'] as String,
+      for (final group
+          in ((rawConfig['proxy-groups'] as List?) ?? const [])
+              .whereType<Map>())
+        if (group['name'] is String) group['name'] as String,
+      ProfileChainConfig.warpEntry,
+      ProfileChainConfig.warpExit,
+    };
+    for (final (label, node) in [('前置', preProxy), ('落地', landingProxy)]) {
+      if (node != null && node.isNotEmpty && !available.contains(node)) {
+        throw FormatException('$label节点已不在当前订阅中：$node，请重新选择');
+      }
+    }
     for (final slot in [
       ProfileChainConfig.warpEntry,
       ProfileChainConfig.warpExit,
@@ -235,13 +309,6 @@ class ProfileChainManager extends ChangeNotifier {
     // 1. Apply Pre-Proxy (前置代理)
     // All original proxies in this subscription dial through preProxy
     if (chain.hasPreProxy && preProxy != null && preProxy.isNotEmpty) {
-      // The saved name is a snapshot of a subscription the user may have
-      // replaced since. Writing a `dialer-proxy` that names a node this
-      // profile does not contain makes mihomo fail every connection through
-      // it — the symptom is a wall of
-      // `proxyName[🇺🇸 美国05 |公益|1倍] not found` and a WARP that only times
-      // out. Skip the hop instead of poisoning the whole config; the chain is
-      // re-picked from the UI when the user notices.
       final preProxyExists =
           proxiesList.any(
             (p) => p is Map && p['name']?.toString() == preProxy,
@@ -273,10 +340,7 @@ class ProfileChainManager extends ChangeNotifier {
           }
         }
       } else {
-        commonPrint.log(
-          'ProfileChainManager: preProxy "$preProxy" is not in this profile, '
-          'skipping the hop instead of emitting a dangling dialer-proxy',
-        );
+        throw FormatException('前置节点不可用：$preProxy，请重新选择');
       }
     }
 

@@ -58,9 +58,9 @@ void main() {
   };
 
   Map<String, dynamic> byName(Map<String, dynamic> raw, String name) =>
-      (raw['proxies'] as List)
-          .cast<Map<String, dynamic>>()
-          .firstWhere((p) => p['name'] == name);
+      (raw['proxies'] as List).cast<Map<String, dynamic>>().firstWhere(
+        (p) => p['name'] == name,
+      );
 
   List<String> proxyNames(Map<String, dynamic> raw) => (raw['proxies'] as List)
       .cast<Map<String, dynamic>>()
@@ -68,13 +68,18 @@ void main() {
       .toList();
 
   void enableBoth(String profileId) {
-    manager.updateChain(profileId, (c) {
-      return c.copyWith(
-        enable: true,
-        preProxy: 'EntryNode',
-        landingProxy: 'LandingNode',
-      );
-    }, reloadCore: false, save: false);
+    manager.updateChain(
+      profileId,
+      (c) {
+        return c.copyWith(
+          enable: true,
+          preProxy: 'EntryNode',
+          landingProxy: 'LandingNode',
+        );
+      },
+      reloadCore: false,
+      save: false,
+    );
   }
 
   test('SNAPSHOT: pre-proxy rewrites the global chain shadow wiring', () {
@@ -92,7 +97,8 @@ void main() {
     expect(
       byName(raw, '🔗中转·AirportA')['dialer-proxy'],
       'EntryNode',
-      reason: 'global shadow transit wiring is overwritten by the pre-proxy pass',
+      reason:
+          'global shadow transit wiring is overwritten by the pre-proxy pass',
     );
     expect(
       byName(raw, '🔗出口·AirportA')['dialer-proxy'],
@@ -122,12 +128,16 @@ void main() {
       expect(
         names,
         contains(expected),
-        reason: 'the landing pass clones every non-landing proxy, shadows included',
+        reason:
+            'the landing pass clones every non-landing proxy, shadows included',
       );
     }
 
     // The clones are wired back to their source node.
-    expect(byName(raw, '🔗出口·AirportA ➜ LandingNode')['dialer-proxy'], '🔗出口·AirportA');
+    expect(
+      byName(raw, '🔗出口·AirportA ➜ LandingNode')['dialer-proxy'],
+      '🔗出口·AirportA',
+    );
 
     // 5 originals + 4 clones.
     expect(names.length, 9);
@@ -164,13 +174,18 @@ void main() {
     // Guards the degenerate case where both pickers name the same node, so a
     // later change to the passes cannot silently start producing a self-loop.
     final raw = rawConfigAfterGlobalPass();
-    manager.updateChain('rc8-combo-d', (c) {
-      return c.copyWith(
-        enable: true,
-        preProxy: 'LandingNode',
-        landingProxy: 'LandingNode',
-      );
-    }, reloadCore: false, save: false);
+    manager.updateChain(
+      'rc8-combo-d',
+      (c) {
+        return c.copyWith(
+          enable: true,
+          preProxy: 'LandingNode',
+          landingProxy: 'LandingNode',
+        );
+      },
+      reloadCore: false,
+      save: false,
+    );
     manager.applyToClashConfig(raw, 'rc8-combo-d');
 
     final names = proxyNames(raw);
@@ -180,21 +195,29 @@ void main() {
     expect(names.contains('LandingNode ➜ LandingNode'), isFalse);
   });
 
-  test('a pre-proxy naming a node this profile no longer has is skipped', () {
+  test('a missing pre-proxy is rejected without bypassing the selected hop', () {
     // Real report: the saved pre-proxy was a node from a previous subscription
     // ("🇺🇸 美国05 |公益|1倍"). Writing it as `dialer-proxy` made mihomo fail
     // every connection with `proxyName[...] not found`, which surfaced as a
     // WARP that only ever timed out.
     final raw = rawConfigAfterGlobalPass();
-    manager.updateChain('rc8-stale', (c) {
-      return c.copyWith(
-        enable: true,
-        preProxy: 'GoneNode',
-        landingProxy: null,
-      );
-    }, reloadCore: false, save: false);
+    manager.updateChain(
+      'rc8-stale',
+      (c) {
+        return c.copyWith(
+          enable: true,
+          preProxy: 'GoneNode',
+          landingProxy: null,
+        );
+      },
+      reloadCore: false,
+      save: false,
+    );
 
-    manager.applyToClashConfig(raw, 'rc8-stale');
+    expect(
+      () => manager.applyToClashConfig(raw, 'rc8-stale'),
+      throwsFormatException,
+    );
 
     for (final proxy in (raw['proxies'] as List).cast<Map<String, dynamic>>()) {
       expect(

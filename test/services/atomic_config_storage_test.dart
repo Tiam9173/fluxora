@@ -81,14 +81,14 @@ void main() {
     test('5. Concurrent save protection (isolated files)', () async {
       final futures = <Future>[];
       for (int i = 0; i < 50; i++) {
-        futures.add(storage.save({'id': i}));
+        futures.add(AtomicConfigStorage(filePath).save({'id': i}));
       }
       await Future.wait(futures);
 
       // Verify the file contains one of the valid ids and is not corrupted
       final loaded = await storage.load();
       expect(loaded, isNotNull);
-      expect(loaded!['id'], isA<int>());
+      expect(loaded!['id'], 49);
     });
 
     test('6. Empty file recovery', () async {

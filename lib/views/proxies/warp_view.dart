@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/manager/warp_manager.dart';
@@ -79,7 +81,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
   void _showHopPickerSheet({
     required WarpConfig config,
     required String currentHop,
-    required Function(String) onSelect,
+    required FutureOr<void> Function(String) onSelect,
   }) {
     showChainHopPicker(
       context: context,
@@ -752,6 +754,15 @@ class _WarpViewState extends ConsumerState<WarpView> {
         vertical: FluxoraSpacing.md,
       ),
       children: [
+        if (manager.isApplying) const LinearProgressIndicator(),
+        if (manager.configError case final error?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: FluxoraSpacing.md),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(error, style: TextStyle(color: colorScheme.error)),
+            ),
+          ),
         // 1. Usage Guide Card (Collapsible)
         if (_isGuideExpanded) _buildGuideCard(colorScheme),
 
@@ -1159,7 +1170,10 @@ class _WarpViewState extends ConsumerState<WarpView> {
               ),
             ),
             value: config.enable,
-            onChanged: isRegistering
+            onChanged:
+                isRegistering ||
+                    warpManager.isApplying ||
+                    !warpManager.isInitialized
                 ? null
                 : (val) async {
                     try {
@@ -1261,12 +1275,14 @@ class _WarpViewState extends ConsumerState<WarpView> {
               ),
             ),
             value: config.handshakeCompatibility,
-            onChanged: (value) => _applyChange(
-              () => warpManager.updateConfig(
-                (c) => c.copyWith(handshakeCompatibility: value),
-              ),
-              appLocalizations.warpStr12,
-            ),
+            onChanged: warpManager.isApplying || !warpManager.isInitialized
+                ? null
+                : (value) => _applyChange(
+                    () => warpManager.updateConfig(
+                      (c) => c.copyWith(handshakeCompatibility: value),
+                    ),
+                    appLocalizations.warpStr12,
+                  ),
           ),
           const Divider(height: 1),
 
@@ -1534,14 +1550,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
           _showHopPickerSheet(
             config: config,
             currentHop: config.defaultDialerProxy,
-            onSelect: (selected) {
-              _applyChange(
-                () => warpManager.setDefaultDialer(selected),
-                selected.isEmpty
-                    ? appLocalizations.warpStr54
-                    : appLocalizations.warpDialerSet(selected),
-              );
-            },
+            onSelect: (selected) => warpManager.setDefaultDialer(selected),
           );
         },
       ),

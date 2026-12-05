@@ -134,7 +134,7 @@ void main() {
     expect(manager.config.enable, isFalse);
   });
 
-  test('save failure leaves memory and listeners unchanged', () async {
+  test('save failure preserves config and ends the busy state', () async {
     final before = manager.config;
     var notifications = 0;
     manager.addListener(() => notifications++);
@@ -145,12 +145,17 @@ void main() {
       throwsA(isA<FileSystemException>()),
     );
     expect(manager.config, same(before));
-    expect(notifications, 0);
+    expect(notifications, 2);
+    expect(manager.isApplying, isFalse);
   });
 
   test(
     'queued edits read the last committed config and survive reload',
     () async {
+      await manager.updateConfig(
+        (c) => c.copyWith(enable: true),
+        reloadCore: false,
+      );
       final started = Completer<void>();
       final release = Completer<void>();
       var reloads = 0;
@@ -173,6 +178,10 @@ void main() {
   );
 
   test('a failed edit restores disk and reloads the previous config', () async {
+    await manager.updateConfig(
+      (c) => c.copyWith(enable: true),
+      reloadCore: false,
+    );
     await manager.setHop1Node('Before');
     final applied = <String>[];
     ChainProxyManager.coreConfigReloadOverride = () async {
@@ -186,4 +195,44 @@ void main() {
     await manager.setHop2Node('Next');
     expect(manager.config.hop2Node, 'Next');
   });
+  test(
+    'disabled chain settings persist without reloading a running core',
+    () async {
+      var reloads = 0;
+      ChainProxyManager.coreConfigReloadOverride = () async {
+        reloads++;
+      };
+      await manager.setFrontHopAt(0, 'Entry');
+      expect(manager.config.effectiveFrontHops, ['Entry']);
+      expect(persistedConfig()['frontHops'], ['Entry']);
+      expect(reloads, 0);
+    },
+  );
+
+  test(
+    'concurrent relay edits preserve request order and reject hidden deletion',
+    () async {
+      await manager.setFrontHops(['Entry']);
+      await Future.wait([
+        manager.addFrontHop('Relay A'),
+        manager.addFrontHop('Relay B'),
+      ]);
+      expect(manager.config.effectiveFrontHops, [
+        'Entry',
+        'Relay A',
+        'Relay B',
+      ]);
+      await Future.wait([
+        manager.setFrontHopAt(1, 'Replaced'),
+        manager.removeFrontHopAt(2),
+      ]);
+      expect(manager.config.effectiveFrontHops, ['Entry', 'Replaced']);
+      await expectLater(manager.setFrontHopAt(1, ''), throwsFormatException);
+      await expectLater(
+        manager.setFrontHopAt(1, 'Entry'),
+        throwsFormatException,
+      );
+      expect(persistedConfig()['frontHops'], ['Entry', 'Replaced']);
+    },
+  );
 }

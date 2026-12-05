@@ -1,3 +1,5 @@
+import 'package:fluxora/clash/clash.dart';
+import 'package:fluxora/common/provider_script.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
@@ -32,7 +34,7 @@ class _NodeExclusionWithInverseItem extends ConsumerWidget {
   String? _validateRegex(String? value) {
     if (value == null || value.trim().isEmpty) return null;
     try {
-      RegExp(value.trim());
+      proxyNameFilters(value.trim());
       return null;
     } catch (e) {
       final detail = e is FormatException && e.message.isNotEmpty
@@ -79,6 +81,8 @@ class _NodeExclusionDialog extends ConsumerStatefulWidget {
 class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog> {
   late TextEditingController _controller;
   final _formKey = GlobalKey<FormState>();
+  bool _applying = false;
+  String? _error;
 
   @override
   void initState() {
@@ -92,14 +96,35 @@ class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog> {
     super.dispose();
   }
 
-  void _handleSubmit() {
-    if (_formKey.currentState?.validate() == false) return;
-
+  Future<void> _handleSubmit() async {
+    if (_applying || _formKey.currentState?.validate() == false) return;
+    final previous = ref.read(nodeExcludeFilterProvider);
     final filter = _controller.text.trim();
-    // 通过 provider notifier 更新，触发父 Widget 响应式重建
-    ref.read(nodeExcludeFilterProvider.notifier).value = filter;
-    globalState.appController.applyProfileDebounce();
-    Navigator.of(context, rootNavigator: true).pop();
+    setState(() {
+      _applying = true;
+      _error = null;
+    });
+    final notifier = ref.read(nodeExcludeFilterProvider.notifier);
+    notifier.value = filter;
+    try {
+      if (clashCore.hasLiveProcess) {
+        await globalState.appController.setupClashConfig(strict: true);
+      }
+      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+    } catch (error) {
+      notifier.value = previous;
+      var message = error.formatError;
+      try {
+        if (clashCore.hasLiveProcess) {
+          await globalState.appController.setupClashConfig(strict: true);
+        }
+      } catch (restoreError) {
+        message = '$message\n${restoreError.formatError}';
+      }
+      if (mounted) setState(() => _error = message);
+    } finally {
+      if (mounted) setState(() => _applying = false);
+    }
   }
 
   @override
@@ -108,7 +133,7 @@ class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog> {
       title: appLocalizations.nodeExclusion,
       actions: [
         TextButton(
-          onPressed: _handleSubmit,
+          onPressed: _applying ? null : _handleSubmit,
           child: Text(appLocalizations.submit),
         ),
       ],
@@ -118,12 +143,17 @@ class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (_applying) const LinearProgressIndicator(),
             TextFormField(
               controller: _controller,
+              enabled: !_applying,
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
                 labelText: appLocalizations.nodeExclusion,
                 hintText: appLocalizations.nodeExclusionPlaceholder,
+                helperText: appLocalizations.nodeExclusionDesc,
+                helperMaxLines: 4,
+                errorText: _error,
               ),
               validator: widget.validator,
               onFieldSubmitted: (_) => _handleSubmit(),
@@ -138,14 +168,7 @@ class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog> {
 class _ConcurrencyLimitItem extends ConsumerWidget {
   const _ConcurrencyLimitItem();
 
-  static const _options = [8, 16, 32, 64, 250];
-
-  String _getDisplayText(int value, BuildContext context) {
-    if (value == 250) {
-      return 'MAX';
-    }
-    return '$value';
-  }
+  static const _options = [8, 16, 32, maxConcurrentDelayTests];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -160,8 +183,8 @@ class _ConcurrencyLimitItem extends ConsumerWidget {
       delegate: OptionsDelegate(
         title: appLocalizations.concurrencyLimit,
         options: _options,
-        value: concurrencyLimit,
-        textBuilder: (value) => _getDisplayText(value, context),
+        value: concurrencyLimit.clamp(1, maxConcurrentDelayTests),
+        textBuilder: (value) => '$value',
         onChanged: (value) {
           if (value != null) {
             ref

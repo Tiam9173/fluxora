@@ -6,6 +6,8 @@ import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/curve25519.dart';
 import 'package:fluxora/models/warp_config.dart';
+import 'package:fluxora/manager/chain_proxy_manager.dart';
+import 'package:fluxora/manager/profile_chain_manager.dart';
 import 'package:fluxora/services/atomic_config_storage.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter/foundation.dart';
@@ -15,6 +17,9 @@ class WarpManager extends ChangeNotifier {
   static WarpManager? _instance;
   WarpConfig _config = const WarpConfig();
   bool _initialized = false;
+  Future<void>? _initialization;
+  bool _isApplying = false;
+  bool get isApplying => _isApplying;
   WarpStatusReport? _latestReport;
   bool _isTesting = false;
   bool _isRegistering = false;
@@ -59,8 +64,9 @@ class WarpManager extends ChangeNotifier {
     return p.join(homeDir, 'warp_config.json');
   }
 
-  Future<void> init() async {
-    if (_initialized) return;
+  Future<void> init() => _initialization ??= _initialize();
+
+  Future<void> _initialize() async {
     try {
       final filePath = await _getConfigFilePath();
       // P2.8-B: read through the shared `AtomicConfigStorage`, so a crash
@@ -122,9 +128,16 @@ class WarpManager extends ChangeNotifier {
     WarpConfig Function(WarpConfig current) updater, {
     bool reloadCore = true,
   }) {
-    final result = _configQueue.then(
-      (_) => _applyConfig(updater, reloadCore: reloadCore),
-    );
+    final result = _configQueue.then((_) async {
+      _isApplying = true;
+      notifyListeners();
+      try {
+        await _applyConfig(updater, reloadCore: reloadCore);
+      } finally {
+        _isApplying = false;
+        notifyListeners();
+      }
+    });
     _configQueue = result.then<void>((_) {}, onError: (Object _) {});
     return result;
   }
@@ -150,7 +163,21 @@ class WarpManager extends ChangeNotifier {
     _configVersion++;
     _latestReport = null;
     configError = null;
-    final applyRuntime = reloadCore && clashCore.hasLiveProcess;
+    final profileChain = profileChainManager.getChain(
+      globalState.config.currentProfileId ?? '',
+    );
+    final profileUsesWarp =
+        !chainProxyManager.config.enable &&
+        profileChain.hasActiveChains &&
+        [profileChain.preProxy, profileChain.landingProxy].any(
+          (node) =>
+              node == ProfileChainConfig.warpEntry ||
+              node == ProfileChainConfig.warpExit,
+        );
+    final applyRuntime =
+        reloadCore &&
+        (previous.enable || updated.enable || profileUsesWarp) &&
+        clashCore.hasLiveProcess;
     try {
       if (applyRuntime) await _reloadRuntimeConfig();
     } catch (error, stack) {
