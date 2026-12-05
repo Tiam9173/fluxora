@@ -253,11 +253,11 @@ void main() {
     test('semantic aliases point at the documented rung', () {
       expect(FluxoraRadius.card, FluxoraRadius.xl);
       expect(FluxoraRadius.button, FluxoraRadius.full);
-      expect(FluxoraRadius.chip, FluxoraRadius.lg);
-      expect(FluxoraRadius.dialog, FluxoraRadius.xl);
-      expect(FluxoraRadius.inputCompact, FluxoraRadius.sm);
+      expect(FluxoraRadius.chip, FluxoraRadius.full);
+      expect(FluxoraRadius.dialog, FluxoraRadius.sheet);
+      expect(FluxoraRadius.inputCompact, FluxoraRadius.md);
       expect(FluxoraRadius.icon, FluxoraRadius.sm);
-      expect(FluxoraRadius.badge, FluxoraRadius.xs);
+      expect(FluxoraRadius.badge, FluxoraRadius.sm);
       expect(FluxoraRadius.avatar, FluxoraRadius.full);
     });
 
