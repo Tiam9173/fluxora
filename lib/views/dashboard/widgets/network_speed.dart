@@ -68,7 +68,12 @@ class NetworkSpeed extends ConsumerWidget {
               final dense = compact || box.maxHeight < 100;
               final rateHeight = textScaler.scale(dense ? 16 : 20);
               final ratesHeight = rateHeight * (horizontal ? 1 : 2);
-              final showChart = box.maxHeight >= ratesHeight + 32;
+              // Short cards retain a readable chart after the shared heading.
+              final ratePadding = !compact && box.maxHeight < ratesHeight + 32
+                  ? 2.0
+                  : 4.0;
+              final showChart =
+                  box.maxHeight >= ratesHeight + ratePadding * 2 + 24;
               Widget rate(FluxoraSpeedGaugeMode mode) => FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -88,14 +93,17 @@ class NetworkSpeed extends ConsumerWidget {
                   Flexible(
                     flex: 0,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
+                      padding: EdgeInsets.symmetric(
                         horizontal: 12,
-                        vertical: 4,
+                        vertical: ratePadding,
                       ),
                       child: SizedBox(
                         height: ratesHeight.clamp(
                           0,
-                          (box.maxHeight - 8).clamp(0, double.infinity),
+                          (box.maxHeight - ratePadding * 2).clamp(
+                            0,
+                            double.infinity,
+                          ),
                         ),
                         child: horizontal
                             ? Row(
