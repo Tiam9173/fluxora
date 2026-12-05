@@ -59,9 +59,24 @@ Future<T?> showSheet<T>({
     true => showModalBottomSheet<T>(
       context: context,
       isScrollControlled: props.isScrollControlled,
+      constraints: BoxConstraints(
+        maxWidth: props.maxWidth ?? 640,
+        maxHeight: props.maxHeight ?? double.infinity,
+      ),
+      barrierColor: props.barrierColor,
       backgroundColor: material.liquid ? Colors.transparent : null,
-      builder: (_) {
-        final child = SafeArea(child: builder(context, SheetType.bottomSheet));
+      builder: (sheetContext) {
+        final child = SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: props.isScrollControlled
+                  ? MediaQuery.viewInsetsOf(sheetContext).bottom
+                  : 0,
+            ),
+            child: builder(sheetContext, SheetType.bottomSheet),
+          ),
+        );
         return material.liquid
             ? GlassSurface(
                 radius: FluxoraRadius.sheet,
@@ -160,7 +175,7 @@ class AdaptiveSheetScaffold extends StatelessWidget {
       backgroundColor: backgroundColor,
       title: EmojiText(title),
       actions: genActions([
-        if (actions.isEmpty && sideSheet) CloseButton(),
+        if (actions.isEmpty && (sideSheet || bottomSheet)) const CloseButton(),
         ...actions,
       ]),
     );

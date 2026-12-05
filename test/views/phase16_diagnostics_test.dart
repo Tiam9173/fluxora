@@ -149,7 +149,7 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  PhaseAcceptanceBinding();
   late ClashHandlerInterface originalCore;
   late _Connections core;
   setUpAll(() async {

@@ -10,6 +10,7 @@ import 'package:fluxora/views/proxies/card.dart';
 import 'package:fluxora/views/proxies/common.dart';
 import 'package:fluxora/views/proxies/list.dart';
 import 'package:fluxora/views/proxies/proxies.dart';
+import 'package:fluxora/widgets/text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,7 +61,7 @@ class _PrimaryController extends RecordingAppController {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  PhaseAcceptanceBinding();
   setUpAll(initializePhaseAcceptance);
   setUp(() {
     resetPhaseAcceptance();
@@ -126,6 +127,10 @@ void main() {
       final title = find.byTooltip(_longProfile);
       expect(title, findsOneWidget);
       expect(title.hitTestable(), findsOneWidget);
+      final titleText = tester.widget<EmojiText>(
+        find.descendant(of: title, matching: find.byType(EmojiText)),
+      );
+      expect(titleText.maxLines, width < 400 ? 1 : 2);
       expect(find.text(appLocalizations.selected), findsNothing);
       expect(find.text(appLocalizations.noUsageData), findsOneWidget);
       final portal = find.byTooltip(appLocalizations.openSubscriptionWebsite);

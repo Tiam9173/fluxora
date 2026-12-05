@@ -1,5 +1,6 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/widgets/text.dart';
+import 'package:fluxora/widgets/section_icon.dart';
 import 'package:flutter/material.dart';
 
 /// A unified empty / unavailable / error placeholder.
@@ -61,11 +62,10 @@ class FluxoraEmptyState extends StatelessWidget {
     final titleText = title;
     final descriptionText = description;
 
-    final iconSize = compact ? 20.0 : 24.0;
     final chipSize = compact ? 36.0 : 48.0;
 
-    return Semantics(
-      label: [titleText, descriptionText].whereType<String>().join('. '),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 440),
       child: Padding(
         padding: EdgeInsets.all(
           compact ? FluxoraSpacing.md : FluxoraSpacing.pagePadding,
@@ -76,18 +76,10 @@ class FluxoraEmptyState extends StatelessWidget {
           children: [
             if (illustration != null || icon != null) ...[
               illustration ??
-                  Container(
-                    width: chipSize,
-                    height: chipSize,
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainer,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      icon,
-                      size: iconSize,
-                      color: iconColor ?? colorScheme.onSurfaceVariant,
-                    ),
+                  SectionIcon(
+                    icon,
+                    size: chipSize,
+                    color: iconColor ?? colorScheme.primary,
                   ),
               SizedBox(height: compact ? FluxoraSpacing.md : FluxoraSpacing.lg),
             ],

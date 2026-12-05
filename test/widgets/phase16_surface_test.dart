@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/theme.dart';
+import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/card.dart';
+import 'package:fluxora/widgets/text.dart';
 
 Widget host(
   Widget child, {
@@ -94,6 +96,38 @@ void main() {
         expect(contrast, greaterThanOrEqualTo(4.5));
       },
     );
+
+    testWidgets('shared card heading keeps a clear icon and type hierarchy '
+        '$brightness', (tester) async {
+      await tester.pumpWidget(
+        host(
+          Builder(
+            builder: (context) {
+              globalState.theme = CommonTheme.of(context, 1);
+              globalState.measure = Measure.of(context, 1);
+              return const InfoHeader(
+                info: Info(label: '实时流量', iconData: Icons.speed_rounded),
+                padding: EdgeInsets.zero,
+              );
+            },
+          ),
+          brightness: brightness,
+        ),
+      );
+
+      final scheme = Theme.of(
+        tester.element(find.byType(InfoHeader)),
+      ).colorScheme;
+      final icon = tester.widget<Icon>(find.byIcon(Icons.speed_rounded));
+      final heading = tester.widget<EmojiText>(
+        find.ancestor(of: find.text('实时流量'), matching: find.byType(EmojiText)),
+      );
+      final iconTheme = IconTheme.of(tester.element(find.byWidget(icon)));
+      expect(iconTheme.color, scheme.primary);
+      expect(heading.style?.color, scheme.onSurface);
+      expect(heading.style?.fontWeight, FontWeight.w600);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets(

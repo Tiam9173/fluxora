@@ -19,6 +19,12 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'recording_app_controller.dart';
 import 'render_capture.dart';
 
+/// Capture application shadows rather than the test binding's hard outlines.
+class PhaseAcceptanceBinding extends AutomatedTestWidgetsFlutterBinding {
+  @override
+  bool get disableShadows => false;
+}
+
 Future<void> initializePhaseAcceptance() async {
   PathProviderPlatform.instance = _PhasePaths();
   SharedPreferences.setMockInitialValues({});
@@ -65,6 +71,8 @@ Future<void> pumpPhasePage(
   EdgeInsets safePadding = EdgeInsets.zero,
   TargetPlatform? platform,
   bool reduceMotion = true,
+  bool highContrast = false,
+  FluxoraSurfaceStyle surfaceStyle = FluxoraSurfaceStyle.hybrid,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -90,6 +98,7 @@ Future<void> pumpPhasePage(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(scale),
             disableAnimations: reduceMotion,
+            highContrast: highContrast,
             viewInsets: viewInsets,
             padding: safePadding,
           ),
@@ -108,7 +117,7 @@ Future<void> pumpPhasePage(
               variant: DynamicSchemeVariant.tonalSpot,
             ),
           ),
-          FluxoraSurfaceStyle.hybrid,
+          surfaceStyle,
         ),
         home: Consumer(
           builder: (context, ref, _) {
