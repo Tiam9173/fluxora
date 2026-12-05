@@ -32,6 +32,8 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../support/render_capture.dart';
+import '../support/background_fixture.dart';
+import 'package:fluxora/services/background_image_store.dart';
 
 class _RecoveryCore extends Fake implements ClashHandlerInterface {
   @override
@@ -228,6 +230,41 @@ void main() {
     icons: [
       CollectionIcon(name: '东京', url: 'https://icons.example/$filename.svg'),
     ],
+  );
+
+  testWidgets(
+    'full backup restores the background across directories; profiles-only keeps local appearance',
+    (tester) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        final store = BackgroundImageStore();
+        final name = await store.importBytes(
+          await backgroundFixturePng(width: 40, height: 60),
+        );
+        final original = await (await store.file(name)).readAsBytes();
+        globalState.config = globalState.config.copyWith(
+          themeProps: ThemeProps(
+            backgroundImage: name,
+            backgroundBlur: .7,
+            backgroundShade: .4,
+            backgroundCardOpacity: .6,
+          ),
+        );
+        final backup = await controller.backupData();
+        expect(inspectBackup(backup).complete, isTrue);
+        useHome(target);
+        globalState.config = const Config(themeProps: ThemeProps());
+        await controller.recoveryData(backup, RecoveryOption.onlyProfiles);
+        expect(globalState.config.themeProps.backgroundImage, isNull);
+        expect(await (await store.file(name)).exists(), isFalse);
+        await controller.recoveryData(backup, RecoveryOption.all);
+        expect(await (await store.file(name)).readAsBytes(), original);
+        final restored = (await preferences.getConfig())!.themeProps;
+        expect(restored.backgroundImage, name);
+        expect(restored.backgroundBlur, .7);
+        expect(restored.backgroundCardOpacity, .6);
+      });
+    },
   );
 
   for (final platforms in [('android', 'windows'), ('windows', 'android')]) {

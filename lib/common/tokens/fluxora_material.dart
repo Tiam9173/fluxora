@@ -14,7 +14,21 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
     this.glassIntensity = .55,
     this.glassClarity = .5,
     this.motionIntensity = .5,
+    this.backgroundImage = '',
+    this.backgroundBlur = .25,
+    this.backgroundShade = .35,
+    this.backgroundCardOpacity = .82,
   });
+
+  final String backgroundImage;
+  final double backgroundBlur, backgroundShade, backgroundCardOpacity;
+  bool get hasCustomBackground => backgroundImage.isNotEmpty;
+  double get imageBlur =>
+      backgroundBlur.isFinite ? backgroundBlur.clamp(0, 1) : .25;
+  double get imageShade =>
+      backgroundShade.isFinite ? backgroundShade.clamp(0, 1) : .35;
+  double get cardOpacity =>
+      backgroundCardOpacity.isFinite ? backgroundCardOpacity.clamp(.4, 1) : .82;
 
   final FluxoraSurfaceStyle style;
   final FluxoraMotionStyle motionStyle;
@@ -75,9 +89,11 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
         Theme.of(context).extension<FluxoraMaterial>() ??
         const FluxoraMaterial();
     final media = MediaQuery.maybeOf(context);
-    if (material.enabled &&
-        (media?.highContrast == true || media?.accessibleNavigation == true)) {
-      return material.copyWith(style: FluxoraSurfaceStyle.reduced);
+    if (media?.highContrast == true || media?.accessibleNavigation == true) {
+      return material.copyWith(
+        style: FluxoraSurfaceStyle.reduced,
+        backgroundImage: '',
+      );
     }
     return material;
   }
@@ -87,7 +103,12 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
               ? scheme.surfaceContainerLow
               : scheme.surfaceContainer)
           .withValues(
-            alpha: !blurEnabled
+            alpha:
+                hasCustomBackground &&
+                    !floating &&
+                    style != FluxoraSurfaceStyle.reduced
+                ? cardOpacity
+                : !blurEnabled
                 ? 1
                 : floating
                 ? .98 - .04 * strength
@@ -251,12 +272,20 @@ class FluxoraMaterial extends ThemeExtension<FluxoraMaterial> {
     double? glassIntensity,
     double? glassClarity,
     double? motionIntensity,
+    String? backgroundImage,
+    double? backgroundBlur,
+    double? backgroundShade,
+    double? backgroundCardOpacity,
   }) => FluxoraMaterial(
     style: style ?? this.style,
     motionStyle: motionStyle ?? this.motionStyle,
     glassIntensity: glassIntensity ?? this.glassIntensity,
     glassClarity: glassClarity ?? this.glassClarity,
     motionIntensity: motionIntensity ?? this.motionIntensity,
+    backgroundImage: backgroundImage ?? this.backgroundImage,
+    backgroundBlur: backgroundBlur ?? this.backgroundBlur,
+    backgroundShade: backgroundShade ?? this.backgroundShade,
+    backgroundCardOpacity: backgroundCardOpacity ?? this.backgroundCardOpacity,
   );
 
   @override

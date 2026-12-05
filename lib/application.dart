@@ -334,6 +334,10 @@ class ApplicationState extends ConsumerState<Application>
                   props.motionIntensity,
                   props.useHarmonyFont,
                   props.launchAnimation,
+                  props.backgroundImage,
+                  props.backgroundBlur,
+                  props.backgroundShade,
+                  props.backgroundCardOpacity,
                 ),
               ),
             );
@@ -593,6 +597,10 @@ class ApplicationState extends ConsumerState<Application>
                 glassIntensity: themeProps.glassIntensity,
                 glassClarity: themeProps.glassClarity,
                 motionIntensity: themeProps.motionIntensity,
+                backgroundImage: themeProps.backgroundImage ?? '',
+                backgroundBlur: themeProps.backgroundBlur,
+                backgroundShade: themeProps.backgroundShade,
+                backgroundCardOpacity: themeProps.backgroundCardOpacity,
               ),
               darkTheme: fluxoraMaterialTheme(
                 ThemeData(
@@ -751,6 +759,10 @@ class ApplicationState extends ConsumerState<Application>
                 glassIntensity: themeProps.glassIntensity,
                 glassClarity: themeProps.glassClarity,
                 motionIntensity: themeProps.motionIntensity,
+                backgroundImage: themeProps.backgroundImage ?? '',
+                backgroundBlur: themeProps.backgroundBlur,
+                backgroundShade: themeProps.backgroundShade,
+                backgroundCardOpacity: themeProps.backgroundCardOpacity,
               ),
               home: FluxoraLaunchReveal(
                 enabled: themeProps.launchAnimation,

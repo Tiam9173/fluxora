@@ -517,6 +517,7 @@ class _BackupSummaryState extends State<_BackupSummary> {
 
   String _problem(BackupProblem problem) => switch (problem.code) {
     'missing-profile' => _backupText('缺少订阅正文。', problem.message),
+    'missing-background' => _backupText('缺少自定义页面背景图片。', problem.message),
     'missing-decryption-key' => _backupText('加密订阅缺少解密密钥。', problem.message),
     'invalid-profile' => _backupText('订阅配置未通过预检。', problem.message),
     'missing-script' => _backupText('缺少脚本正文，无法完整恢复。', problem.message),

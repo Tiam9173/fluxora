@@ -9,6 +9,7 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/common.dart';
 import 'package:fluxora/models/selector.dart';
 import 'package:fluxora/views/app_icons.dart';
+import 'package:fluxora/views/background_settings.dart';
 import 'package:fluxora/widgets/app_brand_icon.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_launch_reveal.dart';
 import 'package:fluxora/widgets/liquid_backdrop.dart';
@@ -119,6 +120,11 @@ class ThemeView extends ConsumerWidget {
                     const SizedBox(height: 16),
                     palette,
                   ],
+                  const SizedBox(height: 16),
+                  _ThemePanel(
+                    title: chinese ? '页面背景' : 'Page background',
+                    children: const [BackgroundSettings()],
+                  ),
                   const SizedBox(height: 16),
                   _ThemePanel(
                     title: chinese ? '品牌标识' : 'Brand identity',

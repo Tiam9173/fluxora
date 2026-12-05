@@ -49,6 +49,34 @@ Archive backup({
 void main() {
   final invalid = throwsA(isA<BackupValidationException>());
   test(
+    'missing backgrounds are explicit and only owned background paths can restore',
+    () {
+      final inspection = inspectBackup(
+        ZipEncoder().encode(
+          backup(
+            config: {
+              'themeProps': {'backgroundImage': 'background-123.png'},
+            },
+          ),
+        ),
+      );
+      expect(
+        inspection.problems.map((p) => p.code),
+        contains('missing-background'),
+      );
+      expect(inspection.canRestore(onlyProfiles: true), isTrue);
+      expect(inspection.canRestore(onlyProfiles: false), isFalse);
+      expect(
+        () => inspectBackup(
+          ZipEncoder().encode(
+            backup(files: {'backgrounds/elsewhere.txt': 'unexpected'}),
+          ),
+        ),
+        invalid,
+      );
+    },
+  );
+  test(
     'versioned backup roundtrip verifies bytes; legacy is explicitly unverified',
     () {
       final archive = backup(

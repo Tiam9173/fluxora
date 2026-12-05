@@ -105,6 +105,9 @@ bool _allowedPath(String name) =>
     name == backupManifestName ||
     name == 'config.json' ||
     name == 'database.sqlite' ||
+    (name.startsWith('backgrounds/') &&
+        ThemeProps.readBackgroundImage(name.substring('backgrounds/'.length)) !=
+            null) ||
     name.startsWith('profiles/') ||
     name.startsWith('scripts/');
 
@@ -138,6 +141,7 @@ void sealBackupArchive(
         'chain-settings',
         'icon-collections',
         'node-overrides',
+        'page-background',
       ],
       'excluded': [
         'warp-account',
@@ -257,6 +261,13 @@ BackupInspection inspectBackup(List<int> bytes) {
     final problems = <BackupProblem>[];
     void problem(String code, String message, {bool profiles = false}) =>
         problems.add(BackupProblem(code, message, profilesOnly: profiles));
+    final theme = raw['themeProps'];
+    if (theme is Map && theme['backgroundImage'] != null) {
+      final name = ThemeProps.readBackgroundImage(theme['backgroundImage']);
+      if (name == null || archive.findFile('backgrounds/$name') == null) {
+        problem('missing-background', 'The custom page background is missing.');
+      }
+    }
     final profileIds = <String>{};
     final profiles = raw['profiles'];
     if (profiles != null && profiles is! List) {

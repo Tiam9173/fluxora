@@ -344,10 +344,19 @@ class CommonScaffoldState extends State<CommonScaffold> {
                       // (native `Card`, dialogs) is still an open decision.
                       surfaceTintColor: Colors.transparent,
                       // The scaffold already paints one continuous glass canvas.
-                      elevation: FluxoraMaterial.of(context).enabled ? 0 : null,
+                      elevation:
+                          FluxoraMaterial.of(context).enabled ||
+                              FluxoraMaterial.of(context).hasCustomBackground
+                          ? 0
+                          : null,
                       scrolledUnderElevation:
-                          FluxoraMaterial.of(context).enabled ? 0 : null,
-                      backgroundColor: FluxoraMaterial.of(context).enabled
+                          FluxoraMaterial.of(context).enabled ||
+                              FluxoraMaterial.of(context).hasCustomBackground
+                          ? 0
+                          : null,
+                      backgroundColor:
+                          FluxoraMaterial.of(context).enabled ||
+                              FluxoraMaterial.of(context).hasCustomBackground
                           ? Colors.transparent
                           : null,
                       leading: _buildLeading(),
@@ -430,7 +439,10 @@ class CommonScaffoldState extends State<CommonScaffold> {
           resizeToAvoidBottomInset: true,
           backgroundColor:
               widget.backgroundColor ??
-              (FluxoraMaterial.of(context).enabled ? Colors.transparent : null),
+              (FluxoraMaterial.of(context).enabled ||
+                      FluxoraMaterial.of(context).hasCustomBackground
+                  ? Colors.transparent
+                  : null),
           floatingActionButton:
               widget.floatingActionButton ??
               ValueListenableBuilder<Widget?>(
