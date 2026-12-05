@@ -1321,6 +1321,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "openSettings": MessageLookupByLibrary.simpleMessage("打開設定"),
     "openSubscriptionWebsite": MessageLookupByLibrary.simpleMessage("開啟訂閱網站"),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("歸屬 / ASN"),
+    "optionalDashboardDescription": MessageLookupByLibrary.simpleMessage(
+      "首次開啟網頁面板時下載，下載後可離線使用。",
+    ),
+    "optionalMrsDescription": MessageLookupByLibrary.simpleMessage(
+      "可選離線規則套件。預先下載後，使用套件內規則無需再次連線。",
+    ),
+    "optionalResourceFailed": MessageLookupByLibrary.simpleMessage(
+      "下載失敗，請檢查網路後重試。",
+    ),
+    "optionalResourceReady": MessageLookupByLibrary.simpleMessage(
+      "已下載 · 可離線使用",
+    ),
     "options": MessageLookupByLibrary.simpleMessage("選項"),
     "other": MessageLookupByLibrary.simpleMessage("其他"),
     "otherContributors": MessageLookupByLibrary.simpleMessage("其他貢獻者(隨機排序)"),

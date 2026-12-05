@@ -1308,6 +1308,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "openSettings": MessageLookupByLibrary.simpleMessage("打开设置"),
     "openSubscriptionWebsite": MessageLookupByLibrary.simpleMessage("打开订阅网站"),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("归属 / ASN"),
+    "optionalDashboardDescription": MessageLookupByLibrary.simpleMessage(
+      "首次打开网页面板时下载，下载后可离线使用。",
+    ),
+    "optionalMrsDescription": MessageLookupByLibrary.simpleMessage(
+      "可选离线规则包。提前下载后，使用包内规则无需再次联网。",
+    ),
+    "optionalResourceFailed": MessageLookupByLibrary.simpleMessage(
+      "下载失败，请检查网络后重试。",
+    ),
+    "optionalResourceReady": MessageLookupByLibrary.simpleMessage(
+      "已下载 · 可离线使用",
+    ),
     "options": MessageLookupByLibrary.simpleMessage("选项"),
     "other": MessageLookupByLibrary.simpleMessage("其他"),
     "otherContributors": MessageLookupByLibrary.simpleMessage("其他贡献者(随机排序)"),

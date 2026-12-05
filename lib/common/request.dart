@@ -463,18 +463,49 @@ class Request {
     final directory = Directory(
       p.join((await appPath.tempDir.future).path, 'fluxora-updates'),
     );
-    await directory.create(recursive: true);
-    final target = File(p.join(directory.path, name));
+    return downloadVerifiedFile(
+      uri: uri,
+      target: File(p.join(directory.path, name)),
+      expectedSize: expectedSize,
+      expectedDigest: expectedDigest,
+      cancelToken: cancelToken,
+      onProgress: onProgress,
+    );
+  }
+
+  /// Download into a sibling staging file; a failed transfer never replaces a
+  /// working resource. Callers supply a trusted, pinned digest and byte count.
+  Future<File> downloadVerifiedFile({
+    required Uri uri,
+    required File target,
+    required int expectedSize,
+    required String expectedDigest,
+    CancelToken? cancelToken,
+    void Function(int received, int total)? onProgress,
+    Dio? client,
+  }) async {
+    if (uri.scheme != 'https' ||
+        uri.userInfo.isNotEmpty ||
+        expectedSize <= 0 ||
+        expectedSize > 512 * 1024 * 1024 ||
+        !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(expectedDigest)) {
+      throw const FormatException('Invalid verified download');
+    }
+    await target.parent.create(recursive: true);
     final staging = File(
       '${target.path}.${DateTime.now().microsecondsSinceEpoch}.part',
     );
     IOSink? output;
     var received = 0;
     try {
-      final response = await _dio.get<ResponseBody>(
+      final response = await (client ?? _dio).get<ResponseBody>(
         uri.toString(),
         cancelToken: cancelToken,
-        options: Options(responseType: ResponseType.stream),
+        options: Options(
+          responseType: ResponseType.stream,
+          receiveTimeout: const Duration(seconds: 30),
+          sendTimeout: const Duration(seconds: 30),
+        ),
       );
       final body = response.data;
       if (body == null) throw const FormatException('Empty update package');
@@ -492,6 +523,7 @@ class Request {
       await output.flush();
       await output.close();
       output = null;
+      if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
       if (received != expectedSize) {
         throw const FormatException('Update package download was incomplete');
       }
@@ -500,6 +532,7 @@ class Request {
           expectedDigest.toLowerCase()) {
         throw const FormatException('Update package checksum did not match');
       }
+      if (cancelToken?.isCancelled == true) throw cancelToken!.cancelError!;
       return await staging.rename(target.path);
     } catch (_) {
       try {
@@ -509,6 +542,46 @@ class Request {
         // Preserve the original download, checksum, or cancellation error.
       }
       rethrow;
+    }
+  }
+
+  /// Resources required to start Core cannot be fetched through that same
+  /// not-yet-running proxy. Once ready, use the user's normal proxy path.
+  Future<File> downloadOptionalResource({
+    required Uri uri,
+    required File target,
+    required int expectedSize,
+    required String expectedDigest,
+    CancelToken? cancelToken,
+    void Function(int received, int total)? onProgress,
+  }) async {
+    final client = Dio(BaseOptions(connectTimeout: const Duration(seconds: 15)))
+      ..httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () {
+          final http = HttpClient();
+          http.findProxy = (url) {
+            final ready =
+                globalState.hasAppController &&
+                globalState.isStart &&
+                globalState.appState.isInit &&
+                !globalState.appState.loading;
+            return ready ? FluxoraHttpOverrides.handleFindProxy(url) : 'DIRECT';
+          };
+          return http;
+        },
+      );
+    try {
+      return await downloadVerifiedFile(
+        uri: uri,
+        target: target,
+        expectedSize: expectedSize,
+        expectedDigest: expectedDigest,
+        cancelToken: cancelToken,
+        onProgress: onProgress,
+        client: client,
+      );
+    } finally {
+      client.close(force: true);
     }
   }
 

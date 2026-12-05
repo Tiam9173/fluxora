@@ -621,6 +621,25 @@ jobs:
           fi
           echo "Signature verified successfully."
 
+      - name: Measure release packages and payloads
+        shell: bash
+        run: |
+          python tool/measure_release_size.py \
+            --platform '${{ matrix.platform }}-${{ matrix.arch }}' \
+            --label '${{ github.sha }}${{ matrix.compatible == true && '-compatible' || '' }}' \
+            --artifact 'dist/*' \
+            --bundle 'build/windows/*/runner/Release' \
+            --bundle 'build/linux/*/release/bundle' \
+            --bundle 'build/macos/Build/Products/Release/*.app' \
+            --output build/release-size/inventory.json
+
+      - name: Upload release size inventory
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-size-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}
+          path: build/release-size/inventory.json
+          if-no-files-found: error
+
       - name: Upload Artifacts (Non-Linux)
         if: matrix.platform != 'linux'
         uses: actions/upload-artifact@v7

@@ -88,7 +88,6 @@ class ClashCore {
       mmdbFileName,
       geoSiteFileName,
       asnFileName,
-      bundleMRSFileName,
     ];
     try {
       for (final geoFileName in geoFileNameList) {

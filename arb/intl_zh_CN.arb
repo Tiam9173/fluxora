@@ -1498,5 +1498,9 @@
   "proxyCheckAuthRejected": "认证：被服务端拒绝",
   "proxyCheckAuthUnknown": "认证：尚未验证",
   "proxyCheckExit": "出口 IP",
-  "proxyCheckResidentialUnknown": "住宅属性：IP 数据源未提供可靠判定"
+  "proxyCheckResidentialUnknown": "住宅属性：IP 数据源未提供可靠判定",
+  "optionalMrsDescription": "可选离线规则包。提前下载后，使用包内规则无需再次联网。",
+  "optionalDashboardDescription": "首次打开网页面板时下载，下载后可离线使用。",
+  "optionalResourceReady": "已下载 · 可离线使用",
+  "optionalResourceFailed": "下载失败，请检查网络后重试。"
 }

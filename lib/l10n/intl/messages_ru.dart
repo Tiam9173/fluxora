@@ -1775,6 +1775,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "Открыть сайт подписки",
     ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("Организация / ASN"),
+    "optionalDashboardDescription": MessageLookupByLibrary.simpleMessage(
+      "Загружается при первом открытии веб-панели. Сохранённая копия доступна без подключения к сети.",
+    ),
+    "optionalMrsDescription": MessageLookupByLibrary.simpleMessage(
+      "Необязательный набор правил. Загрузите заранее, чтобы использовать правила из набора без подключения к сети.",
+    ),
+    "optionalResourceFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось загрузить. Проверьте подключение и повторите попытку.",
+    ),
+    "optionalResourceReady": MessageLookupByLibrary.simpleMessage(
+      "Загружено · доступно офлайн",
+    ),
     "options": MessageLookupByLibrary.simpleMessage("Опции"),
     "other": MessageLookupByLibrary.simpleMessage("Другое"),
     "otherContributors": MessageLookupByLibrary.simpleMessage(

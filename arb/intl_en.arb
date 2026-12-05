@@ -1945,5 +1945,9 @@
   "proxyCheckAuthRejected": "Authentication: rejected",
   "proxyCheckAuthUnknown": "Authentication: not verified",
   "proxyCheckExit": "Exit IP",
-  "proxyCheckResidentialUnknown": "Residential classification: not verified by the IP data source"
+  "proxyCheckResidentialUnknown": "Residential classification: not verified by the IP data source",
+  "optionalMrsDescription": "Optional offline rules. Download in advance to use bundle-backed rules without a network connection.",
+  "optionalDashboardDescription": "Downloaded the first time you open the web dashboard. A saved copy remains available offline.",
+  "optionalResourceReady": "Downloaded · available offline",
+  "optionalResourceFailed": "Download failed. Check your connection and retry."
 }

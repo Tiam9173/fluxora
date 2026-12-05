@@ -1425,5 +1425,9 @@
   "preparingInstall": "インストーラーを準備中",
   "updateDownloadFailed": "更新のダウンロードに失敗しました",
   "installPermissionRequired": "システム設定で Fluxora のアプリインストールを許可してから、もう一度お試しください",
-  "quickSwitch": "クイック切替"
+  "quickSwitch": "クイック切替",
+  "optionalMrsDescription": "任意のオフラインルール。事前にダウンロードすると、接続なしでバンドル内のルールを使用できます。",
+  "optionalDashboardDescription": "Webパネルを初めて開くときにダウンロードします。保存後はオフラインで利用できます。",
+  "optionalResourceReady": "ダウンロード済み · オフライン利用可能",
+  "optionalResourceFailed": "ダウンロードに失敗しました。接続を確認して再試行してください。"
 }

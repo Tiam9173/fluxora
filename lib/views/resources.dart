@@ -7,13 +7,15 @@ import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/views/proxies/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import 'package:fluxora/widgets/optional_resource.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' hide context;
 
-final geoUpdatingKeysProvider =
-    StateProvider.autoDispose<Set<String>>((ref) => {});
+final geoUpdatingKeysProvider = StateProvider.autoDispose<Set<String>>(
+  (ref) => {},
+);
 
 @immutable
 class GeoItem {
@@ -40,7 +42,6 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     GeoItem(label: 'GeoSite', fileName: geoSiteFileName, key: 'geosite'),
     GeoItem(label: 'MMDB', fileName: mmdbFileName, key: 'mmdb'),
     GeoItem(label: 'ASN', fileName: asnFileName, key: 'asn'),
-    GeoItem(label: 'MRS', fileName: bundleMRSFileName, key: 'mrs'),
   ];
 
   /// item 6 (Bettbox 1.19.4) — which half of the page is showing.
@@ -55,33 +56,31 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     final updatingKeysNotifier = ref.read(geoUpdatingKeysProvider.notifier);
     if (updatingKeysNotifier.state.isNotEmpty) return;
 
-    final syncItems =
-        geoItems.where((geoItem) => geoItem.key != 'mrs').toList();
+    final syncItems = geoItems
+        .where((geoItem) => geoItem.key != 'mrs')
+        .toList();
     updatingKeysNotifier.state = syncItems.map((e) => e.key).toSet();
 
     final errors = <String>[];
     try {
       await Future.wait(
-        syncItems.map(
-          (geoItem) async {
-            try {
-              final message = await clashCore.updateGeoData(
-                UpdateGeoDataParams(
-                  geoName: geoItem.fileName,
-                  geoType: geoItem.label,
-                ),
-              );
-              if (message.isNotEmpty) {
-                errors.add('${geoItem.label}: $message');
-              }
-            } catch (e) {
-              errors.add('${geoItem.label}: $e');
-            } finally {
-              updatingKeysNotifier
-                  .update((s) => Set.of(s)..remove(geoItem.key));
+        syncItems.map((geoItem) async {
+          try {
+            final message = await clashCore.updateGeoData(
+              UpdateGeoDataParams(
+                geoName: geoItem.fileName,
+                geoType: geoItem.label,
+              ),
+            );
+            if (message.isNotEmpty) {
+              errors.add('${geoItem.label}: $message');
             }
-          },
-        ),
+          } catch (e) {
+            errors.add('${geoItem.label}: $e');
+          } finally {
+            updatingKeysNotifier.update((s) => Set.of(s)..remove(geoItem.key));
+          }
+        }),
       );
       if (errors.isNotEmpty) {
         globalState.showMessage(
@@ -209,13 +208,28 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
       ],
       body: ListView(
         padding: EdgeInsets.only(
-          bottom: (globalState.isAndroidTV ? 48.0 : 16.0) +
+          bottom:
+              (globalState.isAndroidTV ? 48.0 : 16.0) +
               MediaQuery.of(context).padding.bottom,
           top: 8,
         ),
         children: [
           ...generateSection(
-            items: geoItems.map((geoItem) => GeoDataListItem(geoItem: geoItem)),
+            items: [
+              ...geoItems.map((geoItem) => GeoDataListItem(geoItem: geoItem)),
+              const ListItem(
+                title: Text('MRS'),
+                subtitle: OptionalResourceControls(
+                  resource: OptionalResource.mrs,
+                ),
+              ),
+              ListItem(
+                title: Text(appLocalizations.onlinePanel),
+                subtitle: const OptionalResourceControls(
+                  resource: OptionalResource.dashboard,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -299,14 +313,14 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(
-      geoUpdatingKeysProvider.select((s) => s.contains(geoItem.key)),
-      (prev, next) {
-        if (prev == true && next == false && mounted) {
-          setState(() {});
-        }
-      },
-    );
+    ref.listen(geoUpdatingKeysProvider.select((s) => s.contains(geoItem.key)), (
+      prev,
+      next,
+    ) {
+      if (prev == true && next == false && mounted) {
+        setState(() {});
+      }
+    });
 
     final url = ref.watch(
       patchClashConfigProvider.select(
@@ -316,12 +330,11 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
     final isSyncing = ref.watch(
       geoUpdatingKeysProvider.select((s) => s.contains(geoItem.key)),
     );
-    final isBundleMRS = geoItem.key == 'mrs';
 
     return ListItem(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       title: Text(geoItem.label),
-      subtitle: (url == null && !isBundleMRS)
+      subtitle: (url == null)
           ? const SizedBox()
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,22 +349,15 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                       child: snapshot.data == null
                           ? SizedBox(width: height, height: height)
                           : Text(
-                              isBundleMRS
-                                  ? '${TrafficValue(value: snapshot.data!.size).show}  ·  Bundled'
-                                  : snapshot.data!.desc,
+                              snapshot.data!.desc,
                               style: context.textTheme.bodyMedium,
                             ),
                     );
                   },
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  isBundleMRS
-                      ? 'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/BundleMRS.7z'
-                      : url!,
-                  style: context.textTheme.bodyMedium?.toLight,
-                ),
-                if (!isBundleMRS) ...[
+                Text(url!, style: context.textTheme.bodyMedium?.toLight),
+                ...[
                   const SizedBox(height: 12),
                   Wrap(
                     runSpacing: 6,

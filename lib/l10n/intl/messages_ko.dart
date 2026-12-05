@@ -1378,6 +1378,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "구독 웹사이트 열기",
     ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("소속 / ASN"),
+    "optionalDashboardDescription": MessageLookupByLibrary.simpleMessage(
+      "웹 대시보드를 처음 열 때 다운로드합니다. 저장된 파일은 오프라인에서도 사용할 수 있습니다.",
+    ),
+    "optionalMrsDescription": MessageLookupByLibrary.simpleMessage(
+      "선택적 오프라인 규칙입니다. 미리 다운로드하면 인터넷 연결 없이 번들 규칙을 사용할 수 있습니다.",
+    ),
+    "optionalResourceFailed": MessageLookupByLibrary.simpleMessage(
+      "다운로드하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+    ),
+    "optionalResourceReady": MessageLookupByLibrary.simpleMessage(
+      "다운로드됨 · 오프라인 사용 가능",
+    ),
     "options": MessageLookupByLibrary.simpleMessage("옵션"),
     "other": MessageLookupByLibrary.simpleMessage("기타"),
     "otherContributors": MessageLookupByLibrary.simpleMessage(

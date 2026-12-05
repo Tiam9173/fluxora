@@ -1707,6 +1707,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "باز کردن وب‌سایت اشتراک",
     ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("سازمان / ASN"),
+    "optionalDashboardDescription": MessageLookupByLibrary.simpleMessage(
+      "هنگام اولین باز کردن پنل وب دانلود می‌شود. نسخه ذخیره‌شده به‌صورت آفلاین در دسترس است.",
+    ),
+    "optionalMrsDescription": MessageLookupByLibrary.simpleMessage(
+      "بسته اختیاری قوانین آفلاین. با دانلود قبلی می‌توانید بدون اتصال به شبکه از قوانین بسته استفاده کنید.",
+    ),
+    "optionalResourceFailed": MessageLookupByLibrary.simpleMessage(
+      "دانلود ناموفق بود. اتصال را بررسی و دوباره تلاش کنید.",
+    ),
+    "optionalResourceReady": MessageLookupByLibrary.simpleMessage(
+      "دانلود شده · قابل استفاده آفلاین",
+    ),
     "options": MessageLookupByLibrary.simpleMessage("گزینه‌ها"),
     "other": MessageLookupByLibrary.simpleMessage("سایر"),
     "otherContributors": MessageLookupByLibrary.simpleMessage(

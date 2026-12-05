@@ -121,7 +121,7 @@ void main() {
   );
 
   test(
-    'external UI extraction runs after the first frame and before core init',
+    'optional resources never download or extract during application startup',
     () {
       final application = File('lib/application.dart').readAsStringSync();
       final main = File('lib/main.dart').readAsStringSync();
@@ -136,7 +136,6 @@ void main() {
         initStart,
       );
       final initBody = application.substring(initStart, initEnd);
-      final uiInit = initBody.indexOf('await uiManager.initializeUI()');
       final controllerInit = initBody.indexOf(
         'await globalState.appController.init()',
       );
@@ -148,8 +147,9 @@ void main() {
         application.substring(postFrameStart, initStart),
         contains('unawaited(_initApp())'),
       );
-      expect(uiInit, greaterThanOrEqualTo(0));
-      expect(controllerInit, greaterThan(uiInit));
+      expect(initBody, isNot(contains('optionalResources.ensure(')));
+      expect(initBody, isNot(contains('uiManager.initializeUI()')));
+      expect(controllerInit, greaterThanOrEqualTo(0));
       expect(main, isNot(contains('uiManager.initializeUI()')));
     },
   );

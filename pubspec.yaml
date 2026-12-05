@@ -106,7 +106,10 @@ flutter:
   shaders:
     - shaders/liquid_glass.frag
   assets:
-    - assets/data/
+    - assets/data/geoip.metadb
+    - assets/data/GeoSite.dat
+    - assets/data/ASN.mmdb
+    - assets/data/qure_icon_set.json
     - assets/fonts/
     - assets/images/brand/
     - assets/images/fluxora_mark.svg

@@ -1828,6 +1828,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "Open subscription website",
     ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("Organization / ASN"),
+    "optionalDashboardDescription": MessageLookupByLibrary.simpleMessage(
+      "Downloaded the first time you open the web dashboard. A saved copy remains available offline.",
+    ),
+    "optionalMrsDescription": MessageLookupByLibrary.simpleMessage(
+      "Optional offline rules. Download in advance to use bundle-backed rules without a network connection.",
+    ),
+    "optionalResourceFailed": MessageLookupByLibrary.simpleMessage(
+      "Download failed. Check your connection and retry.",
+    ),
+    "optionalResourceReady": MessageLookupByLibrary.simpleMessage(
+      "Downloaded · available offline",
+    ),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
     "other": MessageLookupByLibrary.simpleMessage("Other"),
     "otherContributors": MessageLookupByLibrary.simpleMessage(

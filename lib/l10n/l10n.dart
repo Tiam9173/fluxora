@@ -13129,6 +13129,46 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Optional offline rules. Download in advance to use bundle-backed rules without a network connection.`
+  String get optionalMrsDescription {
+    return Intl.message(
+      'Optional offline rules. Download in advance to use bundle-backed rules without a network connection.',
+      name: 'optionalMrsDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloaded the first time you open the web dashboard. A saved copy remains available offline.`
+  String get optionalDashboardDescription {
+    return Intl.message(
+      'Downloaded the first time you open the web dashboard. A saved copy remains available offline.',
+      name: 'optionalDashboardDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloaded · available offline`
+  String get optionalResourceReady {
+    return Intl.message(
+      'Downloaded · available offline',
+      name: 'optionalResourceReady',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download failed. Check your connection and retry.`
+  String get optionalResourceFailed {
+    return Intl.message(
+      'Download failed. Check your connection and retry.',
+      name: 'optionalResourceFailed',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

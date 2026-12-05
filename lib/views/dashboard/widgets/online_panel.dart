@@ -6,7 +6,7 @@ import 'package:fluxora/views/config/general.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:fluxora/widgets/optional_resource.dart';
 
 class OnlinePanel extends ConsumerWidget {
   const OnlinePanel({super.key});
@@ -25,7 +25,6 @@ class OnlinePanel extends ConsumerWidget {
             // Get external controller status and secret
             final clashConfig = ref.read(patchClashConfigProvider);
             final externalController = clashConfig.externalController;
-            final secret = clashConfig.secret;
 
             if (externalController != ExternalControllerStatus.open) {
               showExtend(
@@ -39,22 +38,7 @@ class OnlinePanel extends ConsumerWidget {
               return;
             }
 
-            // Pass secret only if external controller is enabled
-            if (secret != null && secret.isNotEmpty) {
-              // Build URL with secret in fragment
-              final uri = Uri.parse(
-                'http://127.0.0.1:9090/ui/#/setup?hostname=127.0.0.1&port=9090&secret=$secret',
-              );
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            } else {
-              // External controller enabled but no secret
-              final uri = Uri.parse('http://127.0.0.1:9090/ui/');
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            }
+            await openWebDashboard(context);
           },
           child: Container(
             padding: baseInfoEdgeInsets.copyWith(top: 0),
