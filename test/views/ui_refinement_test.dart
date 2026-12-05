@@ -227,6 +227,9 @@ void main() {
     await preferences.sharedPreferencesCompleter.future;
     await appPath.getProfilePath('visual-fixture');
     await NodeOverrideStore.instance.ensureLoaded();
+    // Own the singleton's IO queues in the real setup zone. Creating it inside
+    // a widget test leaves queued futures attached to a disposed fake clock.
+    await warpManager.init();
     await AppLocalizations.load(const Locale('zh', 'CN'));
     await (FontLoader(
       'MaterialIcons',
