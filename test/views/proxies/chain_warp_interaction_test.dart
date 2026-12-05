@@ -20,6 +20,7 @@ import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/manager/profile_chain_manager.dart';
 import 'package:fluxora/manager/warp_manager.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/chain_proxy_view.dart';
@@ -78,12 +79,25 @@ void main() {
     clashCore.clashInterface = _StoppedCore();
     await chainProxyManager.init();
     await warpManager.init();
+  });
+
+  setUp(() async {
+    // The managers are process singletons; each scene needs its own saved state.
+    await chainProxyManager.updateConfig(
+      (_) => const ChainProxyConfig(),
+      reloadCore: false,
+    );
+    await warpManager.updateConfig(
+      (_) => const WarpConfig(),
+      reloadCore: false,
+    );
     container = ProviderContainer();
   });
 
+  tearDown(() => container.dispose());
+
   tearDownAll(() async {
     PathProviderPlatform.instance = originalPaths;
-    container.dispose();
     clashCore.clashInterface = originalCore;
     ChainProxyManager.configFilePathOverride = null;
     ChainProxyManager.fallbackPoolFilePathOverride = null;
@@ -258,7 +272,7 @@ void main() {
       ),
       matching: find.byType(Switch),
     );
-    await tester.tap(toggle);
+    await tester.runAsync(() => tester.tap(toggle));
     for (
       var i = 0;
       i < 100 && chainProxyManager.config.createDedicatedGroup == before;
