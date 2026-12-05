@@ -78,7 +78,7 @@ ConnectionPresentation connectionPresentation(
     return (
       kind: FluxoraStatusKind.disconnected,
       label: appLocalizations.connectionDisconnected,
-      value: appLocalizations.connectionStartHint,
+      value: '',
     );
   }
   if (wantsProxy && applied == false) {

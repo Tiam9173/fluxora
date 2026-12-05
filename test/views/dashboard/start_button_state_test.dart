@@ -528,7 +528,7 @@ void main() {
       expect(find.byKey(const ValueKey('connection-status')), findsOneWidget);
     });
 
-    testWidgets('the primary connection panel has room for status and route', (
+    testWidgets('the idle connection panel compacts around status and route', (
       tester,
     ) async {
       await pumpHero(tester);
@@ -536,9 +536,31 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         tester.getSize(find.byType(StartButton)).height,
-        inInclusiveRange(getWidgetHeight(2), getWidgetHeight(2) + 40),
+        inInclusiveRange(160, getWidgetHeight(2) - 8),
       );
       await tester.pumpAndSettle();
+      expect(find.text('连接后查看网络状态'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('connection-node-picker')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('connection-power')))
+            .shortestSide,
+        greaterThanOrEqualTo(48),
+      );
+      final footer = tester
+          .getBottomRight(find.byKey(const ValueKey('connection-details')))
+          .dy;
+      final bottom = tester
+          .getBottomRight(find.byKey(const ValueKey('connection-card')))
+          .dy;
+      expect(
+        bottom - footer,
+        lessThanOrEqualTo(8),
+        reason: 'removed hint must not leave blank space below the footer',
+      );
       await capture(tester, 'start-default');
     });
   });

@@ -628,9 +628,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExporting": MessageLookupByLibrary.simpleMessage("Экспорт…"),
     "chainFailed": MessageLookupByLibrary.simpleMessage("Ошибка"),
     "chainFailuresLabel": MessageLookupByLibrary.simpleMessage("Сбои"),
-    "chainFingerprintGuide": MessageLookupByLibrary.simpleMessage(
-      "🎯 Гид по зарубежным аккаунтам и изоляции отпечатков",
-    ),
     "chainFollowMain": MessageLookupByLibrary.simpleMessage(
       "Следовать основному выбору",
     ),
@@ -737,9 +734,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainSearchNode": MessageLookupByLibrary.simpleMessage("Поиск узлов"),
     "chainShareLabel": MessageLookupByLibrary.simpleMessage("Поделиться"),
     "chainSpeedTest": MessageLookupByLibrary.simpleMessage("Тест"),
-    "chainStunBlocked": MessageLookupByLibrary.simpleMessage(
-      "STUN/TURN заблокированы (утечек нет)",
-    ),
     "chainSupportTitle": MessageLookupByLibrary.simpleMessage(
       "Поддержка цепочки",
     ),
@@ -751,16 +745,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTopology": MessageLookupByLibrary.simpleMessage("Живая топология"),
     "chainTopologyPreview": MessageLookupByLibrary.simpleMessage(
       "Предпросмотр топологии цепной маршрутизации",
-    ),
-    "chainTz": MessageLookupByLibrary.simpleMessage("Часовой пояс устройства:"),
-    "chainTzAdvice": MessageLookupByLibrary.simpleMessage(
-      "Советы по часовому поясу и рискам для ToDetect / Whoer / IPpure",
-    ),
-    "chainTzWhy": MessageLookupByLibrary.simpleMessage(
-      "⚠️ Почему ToDetect подсвечивает часовой пояс IP и что делать:",
-    ),
-    "chainWebrtcProtect": MessageLookupByLibrary.simpleMessage(
-      "Защита от утечки WebRTC:",
     ),
     "checkError": MessageLookupByLibrary.simpleMessage("Ошибка проверки"),
     "checkFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
@@ -2112,22 +2096,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Сбросить локальный кэш значков? Это безопасно: приложение автоматически загрузит их заново по удалённым ссылкам.",
     ),
     "resetTip": MessageLookupByLibrary.simpleMessage("Сбросить настройки?"),
-    "residentialIpCheck": MessageLookupByLibrary.simpleMessage(
-      "Проверка резидентного IP",
-    ),
-    "residentialIpCheckDesc": MessageLookupByLibrary.simpleMessage(
-      "Проверяет логин/пароль прокси и реальный выходной IP.",
-    ),
-    "residentialIpCheckDirect": MessageLookupByLibrary.simpleMessage(
-      "Напрямую",
-    ),
-    "residentialIpCheckStart": MessageLookupByLibrary.simpleMessage(
-      "Начать проверку",
-    ),
-    "residentialIpCheckViaChain": MessageLookupByLibrary.simpleMessage(
-      "Через цепочку",
-    ),
-    "residentialIpChecking": MessageLookupByLibrary.simpleMessage("Проверка…"),
     "resources": MessageLookupByLibrary.simpleMessage("Ресурсы"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "Управление внешними ресурсами",

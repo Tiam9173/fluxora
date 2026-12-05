@@ -2,8 +2,11 @@
 // ignore_for_file: depend_on_referenced_packages
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'dart:io';
+import 'package:dio/dio.dart';
+import 'package:fluxora/services/residential_ip_check_service.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +25,7 @@ import 'package:fluxora/manager/warp_manager.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/providers/providers.dart';
+import 'package:fluxora/providers/chain_proxy.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/chain_proxy_view.dart';
 import 'package:fluxora/views/proxies/warp_view.dart';
@@ -33,6 +37,23 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import '../../support/recording_app_controller.dart';
 import '../../support/render_capture.dart';
 import 'package:fluxora/views/proxies/notification_switch_card.dart';
+
+class _PendingResidentialCheck extends ResidentialIpCheckService {
+  final result = Completer<ResidentialIpCheckResult>();
+  LandingProxy? tested;
+  CancelToken? cancellation;
+  @override
+  Future<ResidentialIpCheckResult> check(
+    LandingProxy proxy, {
+    String? expectedIp,
+    int? mixedPort,
+    CancelToken? cancelToken,
+  }) {
+    tested = proxy;
+    cancellation = cancelToken;
+    return result.future;
+  }
+}
 
 class _StoppedCore extends Fake implements ClashHandlerInterface {
   @override
@@ -114,6 +135,7 @@ void main() {
     Size size = const Size(1000, 1600),
     Brightness brightness = Brightness.dark,
     String platform = 'windows',
+    double textScale = 1,
   }) async {
     System.platformOverride = platform;
     addTearDown(() => System.platformOverride = null);
@@ -164,7 +186,12 @@ void main() {
           ),
           builder: (context, child) => RepaintBoundary(
             key: const ValueKey('chain-warp-capture'),
-            child: child!,
+            child: MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
           ),
           home: Consumer(
             builder: (context, ref, _) {
@@ -384,6 +411,311 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final platform in ['android', 'windows']) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        '$platform ${brightness.name} unified availability editor and floating label',
+        (tester) async {
+          final checker = _PendingResidentialCheck();
+          container.dispose();
+          container = ProviderContainer(
+            overrides: [
+              residentialIpCheckServiceProvider.overrideWithValue(checker),
+            ],
+          );
+          await tester.runAsync(
+            () => chainProxyManager.updateConfig(
+              (c) => c.copyWith(
+                landingProxies: const [
+                  LandingProxy(
+                    id: 'edit',
+                    name: 'Residential Example',
+                    server: '127.0.0.1',
+                    port: 1080,
+                    username: 'saved-user',
+                    password: 'old',
+                    tls: true,
+                    sni: 'proxy.example',
+                    enable: false,
+                  ),
+                ],
+              ),
+              reloadCore: false,
+            ),
+          );
+          await open(
+            tester,
+            const ChainProxyView(),
+            platform: platform,
+            brightness: brightness,
+            size: platform == 'android'
+                ? const Size(360, 740)
+                : const Size(1100, 850),
+          );
+          final edit = find.byWidgetPredicate(
+            (w) => w is IconButton && w.tooltip == appLocalizations.chainEdit,
+          );
+          await tester.scrollUntilVisible(
+            edit,
+            400,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const ValueKey('chain-proxy-list')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(edit);
+          await tester.pumpAndSettle();
+          final password = find.widgetWithText(
+            TextField,
+            appLocalizations.password,
+          );
+          await tester.ensureVisible(password);
+          await tester.enterText(password, ' new password ');
+          await tester.tap(find.byKey(const ValueKey('landing-proxy-check')));
+          await tester.pump();
+          expect(checker.tested!.password, ' new password ');
+          expect(
+            checker.tested!.enable,
+            isFalse,
+            reason: 'unsaved and disabled entries can be checked',
+          );
+          expect(checker.tested!.tls, isTrue);
+          expect(checker.tested!.sni, 'proxy.example');
+          checker.result.complete(
+            const ResidentialIpCheckResult(
+              verdict: ResidentialIpVerdict.usable,
+              message: '代理可用，已通过 HTTPS 获取出口 IP',
+              authentication: ProxyAuthentication.verified,
+              tunnelEstablished: true,
+              exitIp: '198.51.100.42',
+              country: 'Test Country',
+              latencyMs: 85,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final result = find.byKey(
+            const ValueKey('landing-proxy-check-result'),
+          );
+          await tester.ensureVisible(result);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('198.51.100.42'), findsOneWidget);
+          expect(
+            find.textContaining(appLocalizations.proxyCheckAuthVerified),
+            findsOneWidget,
+          );
+          expect(
+            chainProxyManager.config.landingProxies.single.password,
+            'old',
+          );
+          if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
+            await captureFlutterFrame(
+              tester,
+              find.byKey(const ValueKey('chain-warp-capture')),
+              'build/connection-card/chain-warp/$platform-${brightness.name}-availability.png',
+            );
+          }
+          final scroll = find.byKey(
+            const ValueKey('landing-proxy-editor-scroll'),
+          );
+          final scrollState = tester.state<ScrollableState>(
+            find
+                .descendant(of: scroll, matching: find.byType(Scrollable))
+                .first,
+          );
+          scrollState.position.jumpTo(0);
+          await tester.pumpAndSettle();
+          final label = tester.getRect(find.text(appLocalizations.nodeName));
+          expect(
+            label.top,
+            greaterThanOrEqualTo(tester.getTopLeft(scroll).dy),
+            reason:
+                'floating label must remain inside the viewport after a result expands the form',
+          );
+          if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
+            await captureFlutterFrame(
+              tester,
+              find.byKey(const ValueKey('chain-warp-capture')),
+              'build/connection-card/chain-warp/$platform-${brightness.name}-editor-top.png',
+            );
+          }
+          // Input changes invalidate the old result immediately.
+          await tester.ensureVisible(password);
+          await tester.enterText(password, 'changed');
+          await tester.pumpAndSettle();
+          expect(result, findsNothing);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpAndSettle();
+        },
+      );
+    }
+  }
+
+  testWidgets('closing the availability editor cancels pending network work', (
+    tester,
+  ) async {
+    final checker = _PendingResidentialCheck();
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [residentialIpCheckServiceProvider.overrideWithValue(checker)],
+    );
+    await open(tester, const ChainProxyView());
+    final add = find.byTooltip(appLocalizations.addLandingProxy);
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, appLocalizations.serverAddress),
+      '127.0.0.1',
+    );
+    await tester.tap(find.byKey(const ValueKey('landing-proxy-check')));
+    await tester.pump();
+    await tester.tap(
+      find.widgetWithText(TextButton, appLocalizations.cancel).last,
+    );
+    await tester.pumpAndSettle();
+    expect(checker.cancellation!.isCancelled, isTrue);
+    checker.result.complete(
+      const ResidentialIpCheckResult(
+        verdict: ResidentialIpVerdict.cancelled,
+        message: 'Cancelled',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'small screen large text authentication failure remains readable',
+    (tester) async {
+      final checker = _PendingResidentialCheck();
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          residentialIpCheckServiceProvider.overrideWithValue(checker),
+        ],
+      );
+      await open(
+        tester,
+        const ChainProxyView(),
+        platform: 'android',
+        size: const Size(320, 640),
+        textScale: 1.3,
+      );
+      final add = find.byWidgetPredicate(
+        (w) => w is IconButton && w.tooltip == appLocalizations.addLandingProxy,
+      );
+      await tester.scrollUntilVisible(
+        add,
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('chain-proxy-list')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, appLocalizations.serverAddress),
+        '127.0.0.1',
+      );
+      await tester.tap(find.byKey(const ValueKey('landing-proxy-check')));
+      await tester.pump();
+      checker.result.complete(
+        const ResidentialIpCheckResult(
+          verdict: ResidentialIpVerdict.authFailed,
+          authentication: ProxyAuthentication.rejected,
+          message: '代理拒绝了认证，请核对账号密码及供应商访问权限',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('landing-proxy-check-result')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(appLocalizations.proxyCheckAuthRejected),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('chain-warp-capture')),
+          'build/connection-card/chain-warp/android-small-auth-rejected.png',
+        );
+      }
+    },
+  );
+
+  testWidgets('chain delay updates stay local with a large node list', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => chainProxyManager.updateConfig(
+        (c) => c.copyWith(
+          landingProxies: List.generate(
+            400,
+            (i) => LandingProxy(
+              id: 'perf-$i',
+              name: 'Residential $i',
+              server: '127.0.0.1',
+              port: 1080,
+            ),
+          ),
+        ),
+        reloadCore: false,
+      ),
+    );
+    await open(tester, const ChainProxyView(), size: const Size(1100, 850));
+    var pageBuilds = 0;
+    var cardBuilds = 0;
+    debugOnRebuildDirtyWidget = (element, builtOnce) {
+      if (element.widget is ChainProxyView) pageBuilds++;
+      if (element.widget.runtimeType.toString() == '_LandingProxyCard') {
+        cardBuilds++;
+      }
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    final watch = Stopwatch()..start();
+    for (var i = 0; i < 30; i++) {
+      chainProxyManager.setDelayForProxy('perf-399', 100 + i);
+      await tester.pump();
+    }
+    watch.stop();
+    final metrics = {
+      'updates': 30,
+      'nodes': 400,
+      'pageBuilds': pageBuilds,
+      'cardBuilds': cardBuilds,
+      'elapsedUs': watch.elapsedMicroseconds,
+    };
+    // This measures widget-test work, not GPU frame timing on a device.
+    const capture = String.fromEnvironment('CHAIN_PERF_OUTPUT');
+    if (capture.isNotEmpty) {
+      await tester.runAsync(() async {
+        final file = File(capture);
+        await file.parent.create(recursive: true);
+        await file.writeAsString(jsonEncode(metrics));
+      });
+    }
+    if (!const bool.fromEnvironment('CHAIN_PERF_BASELINE')) {
+      expect(pageBuilds, 0);
+      expect(
+        cardBuilds,
+        0,
+        reason: 'offscreen delays should not rebuild visible cards',
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   for (final platform in ['android', 'windows', 'macos', 'linux', 'ios']) {
     for (final brightness in Brightness.values) {

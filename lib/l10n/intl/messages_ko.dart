@@ -501,9 +501,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExporting": MessageLookupByLibrary.simpleMessage("내보내는 중…"),
     "chainFailed": MessageLookupByLibrary.simpleMessage("실패"),
     "chainFailuresLabel": MessageLookupByLibrary.simpleMessage("실패"),
-    "chainFingerprintGuide": MessageLookupByLibrary.simpleMessage(
-      "🎯 해외 계정 운영과 핑거프린트 분리 가이드",
-    ),
     "chainFollowMain": MessageLookupByLibrary.simpleMessage("메인 선택 따르기"),
     "chainGeneratedOn": MessageLookupByLibrary.simpleMessage("생성일"),
     "chainHealthLabel": MessageLookupByLibrary.simpleMessage("상태"),
@@ -580,9 +577,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainSearchNode": MessageLookupByLibrary.simpleMessage("노드 검색"),
     "chainShareLabel": MessageLookupByLibrary.simpleMessage("공유"),
     "chainSpeedTest": MessageLookupByLibrary.simpleMessage("속도 테스트"),
-    "chainStunBlocked": MessageLookupByLibrary.simpleMessage(
-      "STUN/TURN 차단됨 (유출 없음)",
-    ),
     "chainSupportTitle": MessageLookupByLibrary.simpleMessage("체인 지원"),
     "chainTargetNet": MessageLookupByLibrary.simpleMessage("대상 네트워크"),
     "chainTimeout": MessageLookupByLibrary.simpleMessage("시간 초과"),
@@ -591,14 +585,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTopologyPreview": MessageLookupByLibrary.simpleMessage(
       "체인 라우팅 토폴로지 미리보기",
     ),
-    "chainTz": MessageLookupByLibrary.simpleMessage("기기 시간대:"),
-    "chainTzAdvice": MessageLookupByLibrary.simpleMessage(
-      "ToDetect / Whoer / IPpure용 시간대 및 위험 관리 팁",
-    ),
-    "chainTzWhy": MessageLookupByLibrary.simpleMessage(
-      "⚠️ ToDetect가 \'IP 시간대\'를 빨갛게 표시하는 이유와 대응:",
-    ),
-    "chainWebrtcProtect": MessageLookupByLibrary.simpleMessage("WebRTC 유출 방지:"),
     "checkError": MessageLookupByLibrary.simpleMessage("확인 실패"),
     "checkFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
     "checkOrAddProfile": MessageLookupByLibrary.simpleMessage(
@@ -1633,14 +1619,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "로컬 아이콘 캐시를 초기화하시겠습니까? 앱이 원격 링크에서 자동으로 다시 가져오므로 안전한 작업입니다.",
     ),
     "resetTip": MessageLookupByLibrary.simpleMessage("정말 초기화하시겠습니까?"),
-    "residentialIpCheck": MessageLookupByLibrary.simpleMessage("주거용 IP 점검"),
-    "residentialIpCheckDesc": MessageLookupByLibrary.simpleMessage(
-      "랜딩 프록시의 계정 정보와 실제 출구 IP를 확인합니다.",
-    ),
-    "residentialIpCheckDirect": MessageLookupByLibrary.simpleMessage("직접"),
-    "residentialIpCheckStart": MessageLookupByLibrary.simpleMessage("점검 시작"),
-    "residentialIpCheckViaChain": MessageLookupByLibrary.simpleMessage("경유"),
-    "residentialIpChecking": MessageLookupByLibrary.simpleMessage("확인 중…"),
     "resources": MessageLookupByLibrary.simpleMessage("리소스"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage("외부 리소스 정보"),
     "respectRules": MessageLookupByLibrary.simpleMessage("규칙 준수"),

@@ -608,9 +608,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExporting": MessageLookupByLibrary.simpleMessage("در حال خروجی…"),
     "chainFailed": MessageLookupByLibrary.simpleMessage("ناموفق"),
     "chainFailuresLabel": MessageLookupByLibrary.simpleMessage("شکست‌ها"),
-    "chainFingerprintGuide": MessageLookupByLibrary.simpleMessage(
-      "🎯 راهنمای حساب‌های خارجی و جداسازی اثر انگشت",
-    ),
     "chainFollowMain": MessageLookupByLibrary.simpleMessage(
       "پیروی از انتخاب اصلی",
     ),
@@ -711,9 +708,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainSearchNode": MessageLookupByLibrary.simpleMessage("جستجوی گره"),
     "chainShareLabel": MessageLookupByLibrary.simpleMessage("اشتراک‌گذاری"),
     "chainSpeedTest": MessageLookupByLibrary.simpleMessage("تست"),
-    "chainStunBlocked": MessageLookupByLibrary.simpleMessage(
-      "STUN/TURN مسدود شده (بدون نشت)",
-    ),
     "chainSupportTitle": MessageLookupByLibrary.simpleMessage(
       "پشتیبانی زنجیره",
     ),
@@ -725,16 +719,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTopology": MessageLookupByLibrary.simpleMessage("توپولوژی زنده"),
     "chainTopologyPreview": MessageLookupByLibrary.simpleMessage(
       "پیش‌نمایش توپولوژی مسیریابی زنجیره‌ای",
-    ),
-    "chainTz": MessageLookupByLibrary.simpleMessage("منطقه زمانی دستگاه:"),
-    "chainTzAdvice": MessageLookupByLibrary.simpleMessage(
-      "نکات منطقه زمانی و کنترل ریسک برای ToDetect / Whoer / IPpure",
-    ),
-    "chainTzWhy": MessageLookupByLibrary.simpleMessage(
-      "⚠️ چرا ToDetect منطقه زمانی IP را قرمز می‌کند و چه باید کرد:",
-    ),
-    "chainWebrtcProtect": MessageLookupByLibrary.simpleMessage(
-      "محافظت در برابر نشت WebRTC:",
     ),
     "checkError": MessageLookupByLibrary.simpleMessage("بررسی ناموفق بود"),
     "checkFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
@@ -2043,22 +2027,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resetTip": MessageLookupByLibrary.simpleMessage(
       "آیا از بازنشانی اطمینان دارید؟",
-    ),
-    "residentialIpCheck": MessageLookupByLibrary.simpleMessage(
-      "بررسی IP مسکونی",
-    ),
-    "residentialIpCheckDesc": MessageLookupByLibrary.simpleMessage(
-      "اطلاعات ورود پروکسی و IP خروجی واقعی را بررسی می‌کند.",
-    ),
-    "residentialIpCheckDirect": MessageLookupByLibrary.simpleMessage("مستقیم"),
-    "residentialIpCheckStart": MessageLookupByLibrary.simpleMessage(
-      "شروع بررسی",
-    ),
-    "residentialIpCheckViaChain": MessageLookupByLibrary.simpleMessage(
-      "از طریق زنجیره",
-    ),
-    "residentialIpChecking": MessageLookupByLibrary.simpleMessage(
-      "در حال بررسی…",
     ),
     "resources": MessageLookupByLibrary.simpleMessage("منابع"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(

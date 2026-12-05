@@ -10315,16 +10315,6 @@ class AppLocalizations {
     );
   }
 
-  /// `WebRTC leak protection:`
-  String get chainWebrtcProtect {
-    return Intl.message(
-      'WebRTC leak protection:',
-      name: 'chainWebrtcProtect',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Connectivity to common services`
   String get chainMainTargets {
     return Intl.message(
@@ -10400,16 +10390,6 @@ class AppLocalizations {
     return Intl.message(
       'No nodes match the filter',
       name: 'chainNoMatch',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Device time zone:`
-  String get chainTz {
-    return Intl.message(
-      'Device time zone:',
-      name: 'chainTz',
       desc: '',
       args: [],
     );
@@ -10555,16 +10535,6 @@ class AppLocalizations {
     );
   }
 
-  /// `⚠️ Why ToDetect flags the IP time zone in red, and what to do:`
-  String get chainTzWhy {
-    return Intl.message(
-      '⚠️ Why ToDetect flags the IP time zone in red, and what to do:',
-      name: 'chainTzWhy',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `What are the dialer and the landing node?`
   String get chainHelpTitle {
     return Intl.message(
@@ -10605,16 +10575,6 @@ class AppLocalizations {
     );
   }
 
-  /// `STUN/TURN blocked (zero leaks)`
-  String get chainStunBlocked {
-    return Intl.message(
-      'STUN/TURN blocked (zero leaks)',
-      name: 'chainStunBlocked',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Add and enable at least one landing proxy first`
   String get chainNeedLanding {
     return Intl.message(
@@ -10640,26 +10600,6 @@ class AppLocalizations {
     return Intl.message(
       'Some hops have no result; unprobed nodes stay neutral',
       name: 'chainPartialProbe',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Time zone and risk-control tips for ToDetect / Whoer / IPpure`
-  String get chainTzAdvice {
-    return Intl.message(
-      'Time zone and risk-control tips for ToDetect / Whoer / IPpure',
-      name: 'chainTzAdvice',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `🎯 Guide to cross-border accounts and fingerprint isolation`
-  String get chainFingerprintGuide {
-    return Intl.message(
-      '🎯 Guide to cross-border accounts and fingerprint isolation',
-      name: 'chainFingerprintGuide',
       desc: '',
       args: [],
     );
@@ -11270,46 +11210,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Residential IP check`
-  String get residentialIpCheck {
-    return Intl.message(
-      'Residential IP check',
-      name: 'residentialIpCheck',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Verifies the landing proxy credentials and the real exit IP.`
-  String get residentialIpCheckDesc {
-    return Intl.message(
-      'Verifies the landing proxy credentials and the real exit IP.',
-      name: 'residentialIpCheckDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Checking…`
-  String get residentialIpChecking {
-    return Intl.message(
-      'Checking…',
-      name: 'residentialIpChecking',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Run check`
-  String get residentialIpCheckStart {
-    return Intl.message(
-      'Run check',
-      name: 'residentialIpCheckStart',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Diagnostics`
   String get chainDiagnostics {
     return Intl.message(
@@ -11335,26 +11235,6 @@ class AppLocalizations {
     return Intl.message(
       'The last probe failed; open for what it actually tested.',
       name: 'chainDiagnosticsFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Direct`
-  String get residentialIpCheckDirect {
-    return Intl.message(
-      'Direct',
-      name: 'residentialIpCheckDirect',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Via chain`
-  String get residentialIpCheckViaChain {
-    return Intl.message(
-      'Via chain',
-      name: 'residentialIpCheckViaChain',
       desc: '',
       args: [],
     );
@@ -12660,16 +12540,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Connect to view your network status`
-  String get connectionStartHint {
-    return Intl.message(
-      'Connect to view your network status',
-      name: 'connectionStartHint',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Network not verified yet`
   String get connectionAwaitingCheck {
     return Intl.message(
@@ -13140,6 +13010,121 @@ class AppLocalizations {
     return Intl.message(
       'Connection duration',
       name: 'connectionDuration',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a valid server and port (1–65535).`
+  String get proxyCheckInvalidAddress {
+    return Intl.message(
+      'Enter a valid server and port (1–65535).',
+      name: 'proxyCheckInvalidAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start the service before testing through the current connection.`
+  String get proxyCheckStartService {
+    return Intl.message(
+      'Start the service before testing through the current connection.',
+      name: 'proxyCheckStartService',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct connection`
+  String get proxyCheckDirect {
+    return Intl.message(
+      'Direct connection',
+      name: 'proxyCheckDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current connection`
+  String get proxyCheckCurrentRoute {
+    return Intl.message(
+      'Current connection',
+      name: 'proxyCheckCurrentRoute',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tests these credentials and the HTTPS exit directly, without using the entry hop.`
+  String get proxyCheckDirectHint {
+    return Intl.message(
+      'Tests these credentials and the HTTPS exit directly, without using the entry hop.',
+      name: 'proxyCheckDirectHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reaches this proxy through the running rules, then verifies its credentials and HTTPS exit. This does not test each configured hop.`
+  String get proxyCheckCurrentRouteHint {
+    return Intl.message(
+      'Reaches this proxy through the running rules, then verifies its credentials and HTTPS exit. This does not test each configured hop.',
+      name: 'proxyCheckCurrentRouteHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Authentication: credentials accepted`
+  String get proxyCheckAuthVerified {
+    return Intl.message(
+      'Authentication: credentials accepted',
+      name: 'proxyCheckAuthVerified',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Authentication: not required; password was not verified`
+  String get proxyCheckAuthNotRequired {
+    return Intl.message(
+      'Authentication: not required; password was not verified',
+      name: 'proxyCheckAuthNotRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Authentication: rejected`
+  String get proxyCheckAuthRejected {
+    return Intl.message(
+      'Authentication: rejected',
+      name: 'proxyCheckAuthRejected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Authentication: not verified`
+  String get proxyCheckAuthUnknown {
+    return Intl.message(
+      'Authentication: not verified',
+      name: 'proxyCheckAuthUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit IP`
+  String get proxyCheckExit {
+    return Intl.message('Exit IP', name: 'proxyCheckExit', desc: '', args: []);
+  }
+
+  /// `Residential classification: not verified by the IP data source`
+  String get proxyCheckResidentialUnknown {
+    return Intl.message(
+      'Residential classification: not verified by the IP data source',
+      name: 'proxyCheckResidentialUnknown',
       desc: '',
       args: [],
     );

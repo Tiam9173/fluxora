@@ -1,3 +1,4 @@
+import 'package:fluxora/services/residential_ip_check_service.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/chain_support_package.dart';
@@ -17,8 +18,9 @@ final chainProxyDelaysProvider = Provider<Map<String, int?>>((ref) {
 });
 
 final chainProxyDelayProvider = Provider.family<int?, String>((ref, proxyId) {
-  final delays = ref.watch(chainProxyDelaysProvider);
-  return delays[proxyId];
+  return ref.watch(
+    chainProxyConfigProvider.select((m) => m.getDelayForProxy(proxyId)),
+  );
 });
 
 final chainProbeReportProvider = Provider<ChainProbeReport?>((ref) {
@@ -42,4 +44,19 @@ final chainDiagnosticExporterProvider = Provider<ChainProxyManager>((ref) {
 
 final chainSupportPackageProvider = Provider<ChainSupportPackage?>((ref) {
   return ref.watch(chainProxyConfigProvider).lastGeneratedPackage;
+});
+
+final chainProxyHealthProvider = Provider.family<ProxyHealthReport?, String>((
+  ref,
+  id,
+) {
+  return ref.watch(
+    chainProxyConfigProvider.select((m) => m.getHealthReport(id)),
+  );
+});
+
+final residentialIpCheckServiceProvider = Provider<ResidentialIpCheckService>((
+  ref,
+) {
+  return const ResidentialIpCheckService();
 });

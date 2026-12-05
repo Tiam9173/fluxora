@@ -3,397 +3,554 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:fluxora/models/chain_proxy.dart';
 
-/// 住宅 IP 的体检结论。
+/// Availability and IP attribution are separate from credential acceptance.
 enum ResidentialIpVerdict {
-  /// 账号密码通过，出口 IP 与预期一致，且不像机房。
   usable,
-
-  /// 能连上，但出口被标记为机房/代理。
   hosted,
-
-  /// 能连上，但出口 IP 和预期不一致。
   mismatch,
-
-  /// 账号密码被拒（S5 authentication failed 一类）。
   authFailed,
-
-  /// 连不上：域名解析失败、端口不通、超时。
   unreachable,
+  timedOut,
+  targetFailed,
+  protocolError,
+  unsupported,
+  cancelled,
+  invalidInput,
+  invalidResponse,
+  certificateError,
 }
+
+enum ProxyAuthentication { notChecked, verified, notRequired, rejected }
 
 class ResidentialIpCheckResult {
   final ResidentialIpVerdict verdict;
   final String message;
-
-  /// 实测出口 IP，连不上时为 null。
+  final ProxyAuthentication authentication;
+  final bool tunnelEstablished;
   final String? exitIp;
   final String? country;
   final String? isp;
-
-  /// 是否被 IP 库标成机房/代理。
-  final bool looksHosted;
+  final bool? looksHosted;
   final int? latencyMs;
 
   const ResidentialIpCheckResult({
     required this.verdict,
     required this.message,
+    this.authentication = ProxyAuthentication.notChecked,
+    this.tunnelEstablished = false,
     this.exitIp,
     this.country,
     this.isp,
-    this.looksHosted = false,
+    this.looksHosted,
     this.latencyMs,
   });
 
-  bool get isUsable => verdict == ResidentialIpVerdict.usable;
+  bool get isUsable => const {
+    ResidentialIpVerdict.usable,
+    ResidentialIpVerdict.hosted,
+    ResidentialIpVerdict.mismatch,
+  }.contains(verdict);
 }
 
-/// 体检一个住宅代理：先验账号密码，再看真实出口。
-///
-/// 只读：不写配置、不改链路，失败也不会影响正在运行的连接。
+/// Tests the supplied credentials, including unsaved edits, without loading a
+/// Core configuration or changing the selected proxy. No implicit route retry.
 class ResidentialIpCheckService {
   const ResidentialIpCheckService({
-    this.timeout = const Duration(seconds: 10),
-    this.echoHost = 'ip-api.com',
-    this.echoPath = '/json?fields=status,country,countryCode,isp,query,hosting,proxy',
+    this.timeout = const Duration(seconds: 12),
+    this.echoUrl = 'https://get.geojs.io/v1/ip/geo.json',
+    this.securityContext,
   });
 
   final Duration timeout;
-  final String echoHost;
-  final String echoPath;
+  final String echoUrl;
+  final SecurityContext? securityContext;
 
   Future<ResidentialIpCheckResult> check(
     LandingProxy proxy, {
     String? expectedIp,
+    int? mixedPort,
+    CancelToken? cancelToken,
   }) async {
-    if (proxy.protocol != ChainProxyProtocol.socks5) {
-      // 只实现了 SOCKS5 的握手；其它协议交给现有的延迟测试，别在这里假装
-      // 验过账号密码。
-      return const ResidentialIpCheckResult(
-        verdict: ResidentialIpVerdict.unreachable,
-        message: '仅支持 SOCKS5 账号密码校验',
-      );
-    }
-
+    final session = _ProbeSession(securityContext);
     final watch = Stopwatch()..start();
-    Socket? socket;
+    var auth = ProxyAuthentication.notChecked;
+    var tunnel = false;
     try {
-      socket = await Socket.connect(
-        proxy.server,
-        proxy.port,
-        timeout: timeout,
-      );
-      socket.setOption(SocketOption.tcpNoDelay, true);
+      final uri = Uri.tryParse(echoUrl);
+      if (uri == null ||
+          uri.scheme != 'https' ||
+          uri.host.isEmpty ||
+          uri.port < 1 ||
+          uri.port > 65535 ||
+          uri.userInfo.isNotEmpty ||
+          proxy.server.trim().isEmpty ||
+          proxy.server.contains(RegExp(r'[\s/\r\n]')) ||
+          proxy.port < 1 ||
+          proxy.port > 65535 ||
+          (mixedPort != null && (mixedPort < 1 || mixedPort > 65535))) {
+        throw const _ProbeFailure(ResidentialIpVerdict.invalidInput);
+      }
+      if (proxy.protocol != ChainProxyProtocol.socks5 &&
+          proxy.protocol != ChainProxyProtocol.http) {
+        throw const _ProbeFailure(ResidentialIpVerdict.unsupported);
+      }
+      final user = utf8.encode(proxy.username);
+      final pass = utf8.encode(proxy.password);
+      if (proxy.protocol == ChainProxyProtocol.socks5 &&
+          (user.isNotEmpty || pass.isNotEmpty) &&
+          (user.isEmpty ||
+              pass.isEmpty ||
+              user.length > 255 ||
+              pass.length > 255)) {
+        throw const _ProbeFailure(ResidentialIpVerdict.invalidInput);
+      }
+      if (proxy.protocol == ChainProxyProtocol.http &&
+          proxy.username.contains(':')) {
+        throw const _ProbeFailure(ResidentialIpVerdict.invalidInput);
+      }
+      if (cancelToken?.isCancelled ?? false) {
+        throw const _ProbeFailure(ResidentialIpVerdict.cancelled);
+      }
 
-      String? failure;
-      try {
-        failure = await _handshake(
-          socket,
-          username: proxy.username,
-          password: proxy.password,
-          targetHost: echoHost,
-          targetPort: 80,
+      Future<ResidentialIpCheckResult> run() async {
+        Future<_SocketInput> connectProxy() async {
+          var socket = await session.connect(
+            mixedPort == null ? proxy.server : '127.0.0.1',
+            mixedPort ?? proxy.port,
+          );
+          var input = _SocketInput(socket);
+          session.inputs.add(input);
+          if (mixedPort != null) {
+            // The running rules reach the selected residential server; the
+            // residential handshake itself is still performed below.
+            await _socksTunnel(input, proxy.server, proxy.port, '', '', (_) {});
+          }
+          if (proxy.tls) {
+            input.pause();
+            socket = await session.secure(
+              socket,
+              proxy.sni?.isNotEmpty == true ? proxy.sni! : proxy.server,
+            );
+            input = _SocketInput(socket);
+            session.inputs.add(input);
+          }
+          return input;
+        }
+
+        var input = await connectProxy();
+        if (proxy.protocol == ChainProxyProtocol.socks5) {
+          await _socksTunnel(
+            input,
+            uri.host,
+            uri.port,
+            proxy.username,
+            proxy.password,
+            (value) => auth = value,
+          );
+        } else {
+          var reply = await _httpTunnel(input, uri.host, uri.port);
+          if (reply.status == HttpStatus.proxyAuthenticationRequired) {
+            if (proxy.username.isEmpty && proxy.password.isEmpty) {
+              auth = ProxyAuthentication.rejected;
+              throw const _ProbeFailure(ResidentialIpVerdict.authFailed);
+            }
+            if (!RegExp(
+              r'^proxy-authenticate:.*\bbasic\b',
+              multiLine: true,
+              caseSensitive: false,
+            ).hasMatch(reply.headers)) {
+              throw const _ProbeFailure(ResidentialIpVerdict.unsupported);
+            }
+            input.socket.destroy();
+            input = await connectProxy();
+            reply = await _httpTunnel(
+              input,
+              uri.host,
+              uri.port,
+              credential: base64Encode(
+                utf8.encode('${proxy.username}:${proxy.password}'),
+              ),
+            );
+            if (reply.status == HttpStatus.proxyAuthenticationRequired) {
+              auth = ProxyAuthentication.rejected;
+              throw const _ProbeFailure(ResidentialIpVerdict.authFailed);
+            }
+            if (reply.status >= 200 && reply.status < 300) {
+              auth = ProxyAuthentication.verified;
+            }
+          } else if (reply.status >= 200 && reply.status < 300) {
+            auth = ProxyAuthentication.notRequired;
+          }
+          if (reply.status < 200 || reply.status >= 300) {
+            throw const _ProbeFailure(ResidentialIpVerdict.targetFailed);
+          }
+        }
+        tunnel = true;
+        input.pause();
+        // TLS also gives HttpClient a fresh stream after the proxy handshake.
+        // The original socket is never listened to twice.
+        final secure = await session.secure(input.socket, uri.host);
+        final client = HttpClient(context: securityContext);
+        session.client = client;
+        client.findProxy = (_) => 'DIRECT'; // factory owns the tunneled socket
+        var handedOff = false;
+        client.connectionFactory = (url, _, _) async {
+          if (handedOff) {
+            throw const _ProbeFailure(ResidentialIpVerdict.invalidResponse);
+          }
+          handedOff = true;
+          return ConnectionTask.fromSocket(
+            Future.value(secure),
+            secure.destroy,
+          );
+        };
+        final request = await client.getUrl(uri);
+        request.followRedirects = false;
+        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        final response = await request.close();
+        if (response.statusCode != HttpStatus.ok) {
+          throw const _ProbeFailure(ResidentialIpVerdict.invalidResponse);
+        }
+        final bytes = BytesBuilder(copy: false);
+        await for (final chunk in response) {
+          if (bytes.length + chunk.length > 64 * 1024) {
+            throw const _ProbeFailure(ResidentialIpVerdict.invalidResponse);
+          }
+          bytes.add(chunk);
+        }
+        final json = jsonDecode(utf8.decode(bytes.takeBytes()));
+        if (json is! Map) {
+          throw const _ProbeFailure(ResidentialIpVerdict.invalidResponse);
+        }
+        final ip = json['ip'] ?? json['query'];
+        if (ip is! String || InternetAddress.tryParse(ip) == null) {
+          throw const _ProbeFailure(ResidentialIpVerdict.invalidResponse);
+        }
+        final hosting = json['hosting'];
+        final isProxy = json['proxy'];
+        final hosted = hosting is bool || isProxy is bool
+            ? hosting == true || isProxy == true
+            : null;
+        final verdict = decideVerdict(
+          exitIp: ip,
+          expectedIp: expectedIp,
+          looksHosted: hosted,
         );
-      } on SocketException {
-        // TCP 连上了，但对端在认证阶段就把连接关掉。住宅代理最常见的两种
-        // 原因都在这里：账号密码不对，或者它只放行白名单里的源 IP。
-        // 报成"连不上"会把用户引到网络排查上去，其实是认证没过。
         return ResidentialIpCheckResult(
-          verdict: ResidentialIpVerdict.authFailed,
-          message: '账号或密码被拒（对端在认证阶段断开；也可能该代理只放行白名单 IP）',
+          verdict: verdict,
+          message: describeVerdict(verdict),
+          authentication: auth,
+          tunnelEstablished: tunnel,
+          exitIp: ip,
+          country: json['country'] is String ? json['country'] as String : null,
+          isp: (json['organization_name'] ?? json['isp']) is String
+              ? (json['organization_name'] ?? json['isp']) as String
+              : null,
+          looksHosted: hosted,
           latencyMs: watch.elapsedMilliseconds,
         );
       }
-      if (failure != null) {
-        return ResidentialIpCheckResult(
-          verdict: ResidentialIpVerdict.authFailed,
-          message: failure,
-          latencyMs: watch.elapsedMilliseconds,
-        );
-      }
 
-      final body = await _httpGet(socket, echoHost, echoPath);
-      final json = jsonDecode(body) as Map<String, dynamic>;
-      final exitIp = json['query'] as String?;
-      final hosted =
-          (json['hosting'] as bool? ?? false) ||
-          (json['proxy'] as bool? ?? false);
-
-      final verdict = decideVerdict(
-        exitIp: exitIp,
-        expectedIp: expectedIp,
-        looksHosted: hosted,
-      );
+      return await Future.any([
+        run(),
+        if (cancelToken != null)
+          cancelToken.whenCancel.then<ResidentialIpCheckResult>(
+            (_) => throw const _ProbeFailure(ResidentialIpVerdict.cancelled),
+          ),
+      ]).timeout(timeout);
+    } catch (error) {
+      final verdict = switch (error) {
+        _ProbeFailure() => error.verdict,
+        TimeoutException() => ResidentialIpVerdict.timedOut,
+        HandshakeException() ||
+        TlsException() => ResidentialIpVerdict.certificateError,
+        FormatException() ||
+        HttpException() => ResidentialIpVerdict.invalidResponse,
+        _ => ResidentialIpVerdict.unreachable,
+      };
       return ResidentialIpCheckResult(
         verdict: verdict,
         message: describeVerdict(verdict),
-        exitIp: exitIp,
-        country: json['country'] as String?,
-        isp: json['isp'] as String?,
-        looksHosted: hosted,
-        latencyMs: watch.elapsedMilliseconds,
-      );
-    } on SocketException catch (e) {
-      return ResidentialIpCheckResult(
-        verdict: ResidentialIpVerdict.unreachable,
-        message: '连不上 ${proxy.server}:${proxy.port}（${e.osError?.message ?? e.message}）',
-        latencyMs: watch.elapsedMilliseconds,
-      );
-    } on TimeoutException {
-      return ResidentialIpCheckResult(
-        verdict: ResidentialIpVerdict.unreachable,
-        message: '连接超时',
-        latencyMs: watch.elapsedMilliseconds,
-      );
-    } catch (e) {
-      return ResidentialIpCheckResult(
-        verdict: ResidentialIpVerdict.unreachable,
-        message: '检测失败：$e',
+        authentication: auth,
+        tunnelEstablished: tunnel,
         latencyMs: watch.elapsedMilliseconds,
       );
     } finally {
-      try {
-        socket?.destroy();
-      } catch (_) {}
+      session.close();
     }
   }
 
-  /// 经链路检测：请求走内核的 mixed 端口，由当前选中的出站（链式代理组）
-  /// 转发出去，看到的是**真实出口**。
-  ///
-  /// 和 [check] 的区别很重要：住宅代理通常按源 IP 做白名单，从手机直连必然
-  /// 被对端掐断；只有走前置跳板出去才是它认识的那个来源。直连失败不代表
-  /// 代理不能用，只有这一条能回答"到底能不能用"。
-  ///
-  /// [mixedPort] 必须是**本次会话实际生效**的端口（避让之后的那个），不能读
-  /// 配置里的原始值——混合端口被占用时会换端口，读配置就会连到没人监听的
-  /// 地方去。
-  Future<ResidentialIpCheckResult> checkThroughMixedPort({
-    required int mixedPort,
-    String? expectedIp,
-  }) async {
-    final watch = Stopwatch()..start();
-    final client = HttpClient();
-    client.connectionTimeout = timeout;
-    // mixed 端口同时支持 HTTP 代理和 SOCKS5，这里用 HTTP CONNECT。
-    client.findProxy = (uri) => 'PROXY 127.0.0.1:$mixedPort';
-    try {
-      final request = await client
-          .getUrl(Uri.parse('http://$echoHost$echoPath'))
-          .timeout(timeout);
-      final response = await request.close().timeout(timeout);
-      final body = await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(timeout);
-      final json = jsonDecode(body) as Map<String, dynamic>;
-      final exitIp = json['query'] as String?;
-      final hosted =
-          (json['hosting'] as bool? ?? false) ||
-          (json['proxy'] as bool? ?? false);
-      final verdict = decideVerdict(
-        exitIp: exitIp,
-        expectedIp: expectedIp,
-        looksHosted: hosted,
-      );
-      return ResidentialIpCheckResult(
-        verdict: verdict,
-        message: describeVerdict(verdict),
-        exitIp: exitIp,
-        country: json['country'] as String?,
-        isp: json['isp'] as String?,
-        looksHosted: hosted,
-        latencyMs: watch.elapsedMilliseconds,
-      );
-    } on TimeoutException {
-      return ResidentialIpCheckResult(
-        verdict: ResidentialIpVerdict.unreachable,
-        message: '经链路检测超时（mixed 端口 $mixedPort）',
-        latencyMs: watch.elapsedMilliseconds,
-      );
-    } on SocketException catch (e) {
-      return ResidentialIpCheckResult(
-        verdict: ResidentialIpVerdict.unreachable,
-        message: '连不上内核 mixed 端口 $mixedPort（${e.osError?.message ?? e.message}）',
-        latencyMs: watch.elapsedMilliseconds,
-      );
-    } catch (e) {
-      return ResidentialIpCheckResult(
-        verdict: ResidentialIpVerdict.unreachable,
-        message: '经链路检测失败：$e',
-        latencyMs: watch.elapsedMilliseconds,
-      );
-    } finally {
-      client.close(force: true);
-    }
-  }
-
-  /// 结论判定抽成纯函数，方便测试。
   static ResidentialIpVerdict decideVerdict({
     required String? exitIp,
     String? expectedIp,
-    bool looksHosted = false,
+    bool? looksHosted,
   }) {
-    if (exitIp == null || exitIp.isEmpty) {
-      return ResidentialIpVerdict.unreachable;
-    }
+    final address = exitIp == null ? null : InternetAddress.tryParse(exitIp);
+    if (address == null) return ResidentialIpVerdict.unreachable;
     final expected = expectedIp?.trim();
-    if (expected != null && expected.isNotEmpty && expected != exitIp) {
+    if (expected != null &&
+        expected.isNotEmpty &&
+        InternetAddress.tryParse(expected)?.address != address.address) {
       return ResidentialIpVerdict.mismatch;
     }
-    if (looksHosted) return ResidentialIpVerdict.hosted;
-    return ResidentialIpVerdict.usable;
+    return looksHosted == true
+        ? ResidentialIpVerdict.hosted
+        : ResidentialIpVerdict.usable;
   }
 
-  static String describeVerdict(ResidentialIpVerdict verdict) {
-    return switch (verdict) {
-      ResidentialIpVerdict.usable => '住宅 IP 可用',
-      ResidentialIpVerdict.hosted => '能连通，但出口被标记为机房/代理',
-      ResidentialIpVerdict.mismatch => '出口 IP 与预期不一致',
-      ResidentialIpVerdict.authFailed => '账号或密码错误',
-      ResidentialIpVerdict.unreachable => '无法连接',
-    };
-  }
+  static String describeVerdict(ResidentialIpVerdict verdict) =>
+      switch (verdict) {
+        ResidentialIpVerdict.usable => '代理可用，已通过 HTTPS 获取出口 IP',
+        ResidentialIpVerdict.hosted => '代理可用，IP 数据源将出口标记为机房或代理',
+        ResidentialIpVerdict.mismatch => '代理可用，出口 IP 与预期不一致',
+        ResidentialIpVerdict.authFailed => '代理拒绝了认证，请核对账号密码及供应商访问权限',
+        ResidentialIpVerdict.unreachable => '连接失败或被对端关闭，未能完成检测',
+        ResidentialIpVerdict.timedOut => '检测超时，可检查网络或稍后重试',
+        ResidentialIpVerdict.targetFailed => '代理无法连接检测目标',
+        ResidentialIpVerdict.protocolError => '代理协议响应无效，请核对协议和端口',
+        ResidentialIpVerdict.unsupported =>
+          '此检测支持 SOCKS5 和 HTTP Basic；其他协议请用内核节点测试',
+        ResidentialIpVerdict.cancelled => '检测已取消',
+        ResidentialIpVerdict.invalidInput =>
+          '地址、端口或认证格式无效；SOCKS5 账号密码须各为 1–255 个 UTF-8 字节',
+        ResidentialIpVerdict.invalidResponse => '出口查询服务返回无效响应，可稍后重试',
+        ResidentialIpVerdict.certificateError => 'TLS 握手或证书验证失败',
+      };
+}
 
-  /// 完成 SOCKS5 协商并连到目标。成功返回 null，失败返回给人看的原因。
-  Future<String?> _handshake(
-    Socket socket, {
-    required String username,
-    required String password,
-    required String targetHost,
-    required int targetPort,
-  }) async {
-    final input = StreamQueue(socket);
-    try {
-      // 只提供「用户名/密码」一种认证方式。
-      socket.add(Uint8List.fromList([0x05, 0x01, 0x02]));
-      final methodReply = await input.read(2);
-      if (methodReply[0] != 0x05) return '对方不是 SOCKS5 服务';
-      final method = methodReply[1];
-      if (method == 0xFF) return '服务端不接受用户名密码认证';
-      if (method != 0x02) {
-        // 服务端选了「无需认证」：账号密码其实没被验证过，但连接可用。
-        // 这里不算失败，继续往下连目标即可。
-        if (method != 0x00) return '不支持的认证方式（$method）';
-      } else {
-        final user = utf8.encode(username);
-        final pass = utf8.encode(password);
-        socket.add(Uint8List.fromList([
-          0x01,
-          user.length,
-          ...user,
-          pass.length,
-          ...pass,
-        ]));
-        final authReply = await input.read(2);
-        if (authReply[1] != 0x00) {
-          // 这正是用户在别处看到的 "S5 authentication failed"。
-          return '账号或密码被拒绝（S5 authentication failed）';
-        }
-      }
+class _ProbeFailure implements Exception {
+  const _ProbeFailure(this.verdict);
+  final ResidentialIpVerdict verdict;
+}
 
-      // CONNECT 到回显服务。
-      final hostBytes = utf8.encode(targetHost);
-      socket.add(Uint8List.fromList([
-        0x05,
-        0x01,
-        0x00,
-        0x03,
-        hostBytes.length,
-        ...hostBytes,
-        (targetPort >> 8) & 0xFF,
-        targetPort & 0xFF,
-      ]));
-      final reply = await input.read(4);
-      if (reply[1] != 0x00) return 'SOCKS5 连接目标被拒（错误码 ${reply[1]}）';
-      // 吃掉 BND.ADDR + BND.PORT
-      switch (reply[3]) {
-        case 0x01:
-          await input.read(4 + 2);
-        case 0x03:
-          final len = await input.read(1);
-          await input.read(len[0] + 2);
-        case 0x04:
-          await input.read(16 + 2);
-      }
-      return null;
-    } on TimeoutException {
-      return '握手超时';
-    } finally {
-      input.dispose();
+/// Owns every stage so timeout/cancel also closes late DNS/TLS connections.
+class _ProbeSession {
+  _ProbeSession(this.context);
+  final SecurityContext? context;
+  final sockets = <Socket>[];
+  final inputs = <_SocketInput>[];
+  final connecting = <ConnectionTask<Socket>>[];
+  HttpClient? client;
+  bool closed = false;
+
+  Socket own(Socket socket) {
+    if (closed) {
+      socket.destroy();
+      throw const _ProbeFailure(ResidentialIpVerdict.cancelled);
     }
+    sockets.add(socket);
+    return socket;
   }
 
-  Future<String> _httpGet(Socket socket, String host, String path) async {
-    socket.write('GET $path HTTP/1.1\r\nHost: $host\r\n'
-        'User-Agent: Fluxora\r\nConnection: close\r\n\r\n');
-    final buffer = <int>[];
-    await for (final chunk in socket.timeout(timeout)) {
-      buffer.addAll(chunk);
-      if (buffer.length > 64 * 1024) break;
+  Future<Socket> connect(String host, int port) async {
+    if (closed) throw const _ProbeFailure(ResidentialIpVerdict.cancelled);
+    final task = await Socket.startConnect(host, port);
+    if (closed) {
+      task.cancel();
+      throw const _ProbeFailure(ResidentialIpVerdict.cancelled);
     }
-    final text = utf8.decode(buffer, allowMalformed: true);
-    final split = text.indexOf('\r\n\r\n');
-    if (split < 0) throw const FormatException('回显服务没有返回 HTTP 响应');
-    return text.substring(split + 4);
+    connecting.add(task);
+    return task.socket.then(own);
+  }
+
+  Future<Socket> secure(Socket socket, String host) {
+    if (closed) throw const _ProbeFailure(ResidentialIpVerdict.cancelled);
+    return SecureSocket.secure(
+      socket,
+      host: host,
+      context: context,
+      supportedProtocols: ['http/1.1'],
+    ).then(own);
+  }
+
+  void close() {
+    closed = true;
+    client?.close(force: true);
+    for (final task in connecting) {
+      task.cancel();
+    }
+    for (final socket in sockets.reversed) {
+      socket.destroy();
+    }
+    for (final input in inputs) {
+      input.close();
+    }
   }
 }
 
-/// 把字节流按需读够 N 个字节——SOCKS5 的应答是定长的，普通 stream 不保证
-/// 一次给全。
-class StreamQueue {
-  StreamQueue(this._socket) {
-    _sub = _socket.listen(
+class _SocketInput {
+  _SocketInput(this.socket) {
+    subscription = socket.listen(
       (data) {
-        _buffer.addAll(data);
-        _pump();
+        buffer.addAll(data);
+        if (buffer.length > 64 * 1024) {
+          error = const _ProbeFailure(ResidentialIpVerdict.protocolError);
+          socket.destroy();
+        }
+        wake();
       },
-      onError: (Object e, StackTrace s) => _completeError(e),
-      onDone: () => _completeError(
-        const SocketException('连接被对端关闭'),
-      ),
-      cancelOnError: true,
+      onDone: () {
+        done = true;
+        wake();
+      },
+      onError: (Object e) {
+        error = e;
+        wake();
+      },
     );
   }
+  final Socket socket;
+  late final StreamSubscription<Uint8List> subscription;
+  final buffer = <int>[];
+  Completer<void>? pending;
+  Object? error;
+  bool done = false;
 
-  final Socket _socket;
-  late final StreamSubscription<List<int>> _sub;
-  final List<int> _buffer = [];
-  Completer<Uint8List>? _pending;
-  int _needed = 0;
-
-  void _pump() {
-    final pending = _pending;
-    if (pending == null) return;
-    if (_buffer.length < _needed) return;
-    final out = Uint8List.fromList(_buffer.sublist(0, _needed));
-    _buffer.removeRange(0, _needed);
-    _pending = null;
-    pending.complete(out);
+  void wake() {
+    pending?.complete();
+    pending = null;
   }
 
-  void _completeError(Object error) {
-    final pending = _pending;
-    _pending = null;
-    if (pending != null && !pending.isCompleted) {
-      pending.completeError(error);
+  Future<void> more() {
+    if (error != null) return Future.error(error!);
+    if (done) {
+      return Future.error(const SocketException('Proxy closed connection'));
+    }
+    pending = Completer<void>();
+    return pending!.future;
+  }
+
+  Future<List<int>> read(int count) async {
+    while (buffer.length < count) {
+      await more();
+    }
+    final result = buffer.sublist(0, count);
+    buffer.removeRange(0, count);
+    return result;
+  }
+
+  Future<String> headers() async {
+    while (true) {
+      for (var i = 0; i + 3 < buffer.length; i++) {
+        if (buffer[i] == 13 &&
+            buffer[i + 1] == 10 &&
+            buffer[i + 2] == 13 &&
+            buffer[i + 3] == 10) {
+          if (i + 4 > 16 * 1024) {
+            throw const _ProbeFailure(ResidentialIpVerdict.protocolError);
+          }
+          return ascii.decode(await read(i + 4));
+        }
+      }
+      if (buffer.length > 16 * 1024) {
+        throw const _ProbeFailure(ResidentialIpVerdict.protocolError);
+      }
+      await more();
     }
   }
 
-  Future<Uint8List> read(int count) {
-    if (_buffer.length >= count) {
-      final out = Uint8List.fromList(_buffer.sublist(0, count));
-      _buffer.removeRange(0, count);
-      return Future.value(out);
+  void pause() {
+    if (buffer.isNotEmpty) {
+      throw const _ProbeFailure(ResidentialIpVerdict.protocolError);
     }
-    _needed = count;
-    final completer = Completer<Uint8List>();
-    _pending = completer;
-    return completer.future;
+    subscription.pause();
   }
 
-  void dispose() {
-    _sub.cancel();
+  void close() {
+    done = true;
+    wake();
+    unawaited(subscription.cancel());
   }
+}
+
+Future<void> _socksTunnel(
+  _SocketInput input,
+  String host,
+  int port,
+  String username,
+  String password,
+  void Function(ProxyAuthentication) onAuth,
+) async {
+  final hasAuth = username.isNotEmpty || password.isNotEmpty;
+  input.socket.add(hasAuth ? [5, 2, 2, 0] : [5, 1, 0]);
+  final method = await input.read(2);
+  if (method[0] != 5) {
+    throw const _ProbeFailure(ResidentialIpVerdict.protocolError);
+  }
+  if (method[1] == 255) {
+    throw const _ProbeFailure(ResidentialIpVerdict.unsupported);
+  }
+  if (method[1] == 2 && hasAuth) {
+    final user = utf8.encode(username), pass = utf8.encode(password);
+    input.socket.add([1, user.length, ...user, pass.length, ...pass]);
+    final reply = await input.read(2);
+    if (reply[0] != 1) {
+      throw const _ProbeFailure(ResidentialIpVerdict.protocolError);
+    }
+    if (reply[1] != 0) {
+      onAuth(ProxyAuthentication.rejected);
+      throw const _ProbeFailure(ResidentialIpVerdict.authFailed);
+    }
+    onAuth(ProxyAuthentication.verified);
+  } else if (method[1] == 0) {
+    onAuth(ProxyAuthentication.notRequired);
+  } else {
+    throw const _ProbeFailure(ResidentialIpVerdict.protocolError);
+  }
+  final ip = InternetAddress.tryParse(host);
+  final address = ip == null ? utf8.encode(host) : ip.rawAddress;
+  if (ip == null && address.length > 255) {
+    throw const _ProbeFailure(ResidentialIpVerdict.invalidInput);
+  }
+  input.socket.add([
+    5,
+    1,
+    0,
+    if (ip == null) ...[
+      3,
+      address.length,
+    ] else if (ip.type == InternetAddressType.IPv4)
+      1
+    else
+      4,
+    ...address,
+    port >> 8,
+    port & 255,
+  ]);
+  final reply = await input.read(4);
+  if (reply[0] != 5 || reply[2] != 0) {
+    throw const _ProbeFailure(ResidentialIpVerdict.protocolError);
+  }
+  if (reply[1] != 0) {
+    throw const _ProbeFailure(ResidentialIpVerdict.targetFailed);
+  }
+  final count = switch (reply[3]) {
+    1 => 4,
+    4 => 16,
+    3 => (await input.read(1)).first,
+    _ => throw const _ProbeFailure(ResidentialIpVerdict.protocolError),
+  };
+  await input.read(count + 2);
+}
+
+Future<({int status, String headers})> _httpTunnel(
+  _SocketInput input,
+  String host,
+  int port, {
+  String? credential,
+}) async {
+  final authority = '${host.contains(':') ? '[$host]' : host}:$port';
+  input.socket.write(
+    'CONNECT $authority HTTP/1.1\r\nHost: $authority\r\n'
+    '${credential == null ? '' : 'Proxy-Authorization: Basic $credential\r\n'}\r\n',
+  );
+  final headers = await input.headers();
+  final match = RegExp(r'^HTTP/1\.[01] ([0-9]{3})(?: |\r)').firstMatch(headers);
+  if (match == null) {
+    throw const _ProbeFailure(ResidentialIpVerdict.protocolError);
+  }
+  return (status: int.parse(match[1]!), headers: headers);
 }

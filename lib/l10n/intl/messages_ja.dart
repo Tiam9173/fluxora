@@ -504,9 +504,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExporting": MessageLookupByLibrary.simpleMessage("書き出し中…"),
     "chainFailed": MessageLookupByLibrary.simpleMessage("失敗"),
     "chainFailuresLabel": MessageLookupByLibrary.simpleMessage("失敗"),
-    "chainFingerprintGuide": MessageLookupByLibrary.simpleMessage(
-      "🎯 越境アカウント運用とフィンガープリント分離のガイド",
-    ),
     "chainFollowMain": MessageLookupByLibrary.simpleMessage("メイン選択に追従"),
     "chainGeneratedOn": MessageLookupByLibrary.simpleMessage("生成日時"),
     "chainHealthLabel": MessageLookupByLibrary.simpleMessage("状態"),
@@ -583,9 +580,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainSearchNode": MessageLookupByLibrary.simpleMessage("ノードを検索"),
     "chainShareLabel": MessageLookupByLibrary.simpleMessage("共有"),
     "chainSpeedTest": MessageLookupByLibrary.simpleMessage("速度テスト"),
-    "chainStunBlocked": MessageLookupByLibrary.simpleMessage(
-      "STUN/TURN を遮断済み（漏洩ゼロ）",
-    ),
     "chainSupportTitle": MessageLookupByLibrary.simpleMessage("チェーンサポート"),
     "chainTargetNet": MessageLookupByLibrary.simpleMessage("対象ネットワーク"),
     "chainTimeout": MessageLookupByLibrary.simpleMessage("タイムアウト"),
@@ -594,14 +588,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTopologyPreview": MessageLookupByLibrary.simpleMessage(
       "チェーンルーティングトポロジのプレビュー",
     ),
-    "chainTz": MessageLookupByLibrary.simpleMessage("端末のタイムゾーン："),
-    "chainTzAdvice": MessageLookupByLibrary.simpleMessage(
-      "ToDetect / Whoer / IPpure 向けのタイムゾーンとリスク管理のヒント",
-    ),
-    "chainTzWhy": MessageLookupByLibrary.simpleMessage(
-      "⚠️ ToDetect が「IP のタイムゾーン」を赤く表示する理由と対処：",
-    ),
-    "chainWebrtcProtect": MessageLookupByLibrary.simpleMessage("WebRTC リーク防止："),
     "checkError": MessageLookupByLibrary.simpleMessage("確認失敗"),
     "checkFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
     "checkOrAddProfile": MessageLookupByLibrary.simpleMessage(
@@ -1638,14 +1624,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "ローカルのアイコンキャッシュをリセットしますか？アプリがリモートリンクから自動的に再取得するため、この操作は安全です。",
     ),
     "resetTip": MessageLookupByLibrary.simpleMessage("本当にリセットしますか？"),
-    "residentialIpCheck": MessageLookupByLibrary.simpleMessage("住宅 IP チェック"),
-    "residentialIpCheckDesc": MessageLookupByLibrary.simpleMessage(
-      "ランディングプロキシの認証情報と実際の出口 IP を確認します。",
-    ),
-    "residentialIpCheckDirect": MessageLookupByLibrary.simpleMessage("直接"),
-    "residentialIpCheckStart": MessageLookupByLibrary.simpleMessage("チェック開始"),
-    "residentialIpCheckViaChain": MessageLookupByLibrary.simpleMessage("経路"),
-    "residentialIpChecking": MessageLookupByLibrary.simpleMessage("確認中…"),
     "resources": MessageLookupByLibrary.simpleMessage("リソース"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage("外部リソース情報"),
     "respectRules": MessageLookupByLibrary.simpleMessage("ルールに従う"),
