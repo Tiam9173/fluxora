@@ -144,10 +144,7 @@ class _MemoryInfoState extends State<MemoryInfo> {
               child: Row(
                 mainAxisSize: MainAxisSize.max,
                 children: [
-                  Icon(
-                    Icons.memory,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                  const SectionIcon(Icons.memory_rounded, size: 24),
                   const SizedBox(width: 8),
                   Flexible(
                     flex: 1,
