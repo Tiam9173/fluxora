@@ -2267,10 +2267,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "利用可能なノードが見つかりません。ネットワークを確認するか、プロキシを切って再試行してください。",
     ),
     "warpStr71": MessageLookupByLibrary.simpleMessage(
-      "通信はまず WARP を通ってからプロバイダノードへ。ノードが遮断されたときの復旧用",
+      "WARP 経由でプロキシに接続します。最終出口はプロキシのままです",
     ),
     "warpStr72": MessageLookupByLibrary.simpleMessage(
-      "通信はプロバイダノードを経て WARP から出ます。地域露見の回避と AI 解除用",
+      "UDP 転送に対応するプロキシ経由で WARP に接続します",
     ),
     "warpStr73": MessageLookupByLibrary.simpleMessage("有効化して紐付け"),
     "warpStr74": MessageLookupByLibrary.simpleMessage("タップして WARP を有効化"),

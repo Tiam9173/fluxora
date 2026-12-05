@@ -31,8 +31,8 @@ enum WarpMode {
 
 enum WarpRoutingMode {
   direct('直连 WARP', '当前网络直接连接 WARP，无需代理跳板'),
-  warpOverProxy('通过代理路由 WARP', '通过代理路由 WARP (推荐: 机场套 WARP 出口，防送中、解锁流媒体与 AI)'),
-  proxyOverWarp('通过 WARP 路由代理', '通过 WARP 路由代理 (WARP 作为前置跳板连通被封锁的节点)');
+  warpOverProxy('通过代理路由 WARP', '先经支持 UDP 转发的代理，再通过 WARP 访问目标'),
+  proxyOverWarp('通过 WARP 路由代理', '先经 WARP 连接代理，最终出口仍是代理节点');
 
   final String label;
   final String description;

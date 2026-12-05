@@ -829,10 +829,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
             ),
             const SizedBox(height: FluxoraSpacing.sm),
             const Text(
-              '• 通过代理路由 WARP (推荐)：流量经机场节点中转后再接入 Cloudflare WireGuard 网络，隐藏机场落地机房 IP，获得干净 Anycast 出口，彻底规避 Google Captcha 人机验证并解锁 ChatGPT、Claude 及流媒体。\n'
-              '• 通过 WARP 路由代理：流量先通过 WARP 隧道穿透，再连向机场代理节点。当机场节点服务器 IP 在国内被封锁阻断时，WARP 作为前置穿透通道拯救被封节点！\n'
-              '• 优选 IP 支持：国内网络若直连官方 IP 缓慢，可在「优选 IP」输入低延迟 Cloudflare IP，实现流畅加速。\n'
-              '• 真实诊断核验：顶部卡片直连 Cloudflare cdn-cgi/trace 深度检测，实时显示 warp=on/plus 状态、出口 IP 与 Google 防送中评定。',
+              '• 直连 WARP：当前网络直接连接 WARP，需要能够访问其 WireGuard UDP 端点。\n'
+              '• 通过代理路由 WARP：先连接所选代理，再接入 WARP；前置代理需要支持 UDP 转发。经此路径访问时使用 WARP 出口，网站验证和地区限制仍由目标网站决定。\n'
+              '• 通过 WARP 路由代理：先连接 WARP，再连接代理节点；最终出口仍是代理节点。此模式作用于未设置前置的普通节点，保留已有链路；能否连接取决于当前网络和节点。\n'
+              '• 优选端点：选择可用的 WireGuard 端点并检测连接；低延迟不等于 WARP 握手或目标网站访问成功。\n'
+              '• 连接检测：通过当前 WARP 出站请求 Cloudflare Trace 和 Google 测试地址，显示本次检测的 WARP 状态、出口 IP 和访问结果；不代表所有应用都已通过 WARP 联网。',
               style: TextStyle(fontSize: FluxoraFontSize.compact, height: 1.5),
             ),
           ],

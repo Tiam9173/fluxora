@@ -2266,10 +2266,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "사용 가능한 노드를 찾지 못했습니다. 네트워크를 확인하거나 프록시를 끄고 다시 시도하세요.",
     ),
     "warpStr71": MessageLookupByLibrary.simpleMessage(
-      "트래픽이 먼저 WARP를 거친 뒤 프로바이더 노드로 갑니다. 노드가 차단됐을 때 복구용",
+      "WARP를 통해 프록시에 연결하며, 최종 출구는 프록시 노드입니다",
     ),
     "warpStr72": MessageLookupByLibrary.simpleMessage(
-      "트래픽이 프로바이더 노드를 거쳐 WARP로 나갑니다. 지역 노출 방지와 AI 차단 해제용",
+      "UDP 전달을 지원하는 프록시를 통해 WARP에 연결합니다",
     ),
     "warpStr73": MessageLookupByLibrary.simpleMessage("활성화하고 연결"),
     "warpStr74": MessageLookupByLibrary.simpleMessage("탭하여 WARP 켜기"),

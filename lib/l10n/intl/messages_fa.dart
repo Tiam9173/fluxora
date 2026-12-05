@@ -2839,10 +2839,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "گره قابل‌دسترسی پیدا نشد. شبکه را بررسی کنید یا پروکسی را خاموش کرده و دوباره تلاش کنید.",
     ),
     "warpStr71": MessageLookupByLibrary.simpleMessage(
-      "ترافیک ابتدا از WARP و سپس به گره ارائه‌دهنده می‌رود — مناسب وقتی گره مسدود است",
+      "اتصال به پراکسی از طریق WARP؛ خروجی نهایی همچنان پراکسی است",
     ),
     "warpStr72": MessageLookupByLibrary.simpleMessage(
-      "ترافیک از گره ارائه‌دهنده و سپس از WARP خارج می‌شود — مانع افشای منطقه و بازکننده هوش مصنوعی",
+      "اتصال به WARP از طریق پراکسی با پشتیبانی از انتقال UDP",
     ),
     "warpStr73": MessageLookupByLibrary.simpleMessage("فعال‌سازی و اتصال"),
     "warpStr74": MessageLookupByLibrary.simpleMessage(
