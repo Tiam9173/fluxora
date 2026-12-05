@@ -377,7 +377,7 @@ void main() {
       final scheme = schemeOf(tester);
       expect(
         tester.widget<Icon>(find.byIcon(Icons.dashboard)).color,
-        material.onSelection(scheme),
+        scheme.primary,
       );
       expect(
         tester.widget<Icon>(find.byIcon(Icons.folder)).color,
@@ -386,7 +386,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<Icon>(find.byIcon(Icons.folder)).color,
-        material.onSelection(scheme),
+        scheme.primary,
       );
       expect(
         tester.widget<Icon>(find.byIcon(Icons.dashboard)).color,

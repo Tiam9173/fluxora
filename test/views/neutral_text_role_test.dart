@@ -20,8 +20,8 @@ import 'package:fluxora/widgets/fluxora/fluxora_status.dart';
 ///
 /// 为什么这里用静态扫描而不是挂载整页：
 ///
-/// * `CoreStatusDialog.initState` 直接 `await clashCore.getCoreStatus()`
-///   （`core_status_dialog.dart:46`）—— 真实平台调用，挂载即触发内核。
+/// * 内核状态弹窗的异步生命周期由 `core_status_lifecycle_test.dart`
+///   使用 Fake Core 单独验证；这里覆盖页面中的颜色角色。
 /// * `chain_proxy_view` / `profile_nodes_view` 依赖真实 chain / profile 状态，
 ///   第 28、30 轮已证 shell harness 在这类页面上会造出假象。
 ///
@@ -87,11 +87,14 @@ void main() {
         'lib/views/profiles/profile_nodes_view.dart',
       ).readAsLinesSync();
       final index = lines.indexWhere(
-        (l) => l.contains('colorScheme.outline') && !l.contains('outlineVariant'),
+        (l) =>
+            l.contains('colorScheme.outline') && !l.contains('outlineVariant'),
       );
       expect(index, greaterThan(0), reason: 'the exception should still exist');
 
-      final above = lines.sublist(index - 4 < 0 ? 0 : index - 4, index).join('\n');
+      final above = lines
+          .sublist(index - 4 < 0 ? 0 : index - 4, index)
+          .join('\n');
       expect(above, contains('Icon('));
       expect(above, contains('size: 64'));
       expect(lines[index], contains('.withValues(alpha: 0.5)'));
@@ -112,14 +115,17 @@ void main() {
         reason: 'these pages still draw borders',
       );
 
-      final variantUses = audited.keys
-          .map((p) => 'outlineVariant'.allMatches(File(p).readAsStringSync()).length)
-          .fold<int>(0, (a, b) => a + b);
-      expect(
-        variantUses,
-        greaterThanOrEqualTo(6),
-        reason: 'the six divider/border uses of `outlineVariant` are untouched',
-      );
+      // Preserve the border role on every page without tying it to a count of
+      // panels; removing a redundant panel must not require a replacement line.
+      for (final path in audited.keys) {
+        expect(
+          File(path).readAsStringSync(),
+          matches(
+            RegExp(r'(?:BorderSide|Border\.all)\([\s\S]{0,240}outlineVariant'),
+          ),
+          reason: '$path must retain the neutral border role',
+        );
+      }
     });
   });
 
@@ -128,9 +134,8 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           themeSettingProvider.overrideWith(
-            () => _MockThemeSetting(
-              ThemeProps(colorSource: ColorSource.fluxora),
-            ),
+            () =>
+                _MockThemeSetting(ThemeProps(colorSource: ColorSource.fluxora)),
           ),
         ],
       );
@@ -238,9 +243,7 @@ ColorScheme schemeForDark() {
   final container = ProviderContainer(
     overrides: [
       themeSettingProvider.overrideWith(
-        () => _MockThemeSetting(
-          ThemeProps(colorSource: ColorSource.fluxora),
-        ),
+        () => _MockThemeSetting(ThemeProps(colorSource: ColorSource.fluxora)),
       ),
     ],
   );
