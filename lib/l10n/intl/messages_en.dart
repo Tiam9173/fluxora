@@ -609,9 +609,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExporting": MessageLookupByLibrary.simpleMessage("Exporting..."),
     "chainFailed": MessageLookupByLibrary.simpleMessage("Failed"),
     "chainFailuresLabel": MessageLookupByLibrary.simpleMessage("Failures"),
-    "chainFingerprintGuide": MessageLookupByLibrary.simpleMessage(
-      "🎯 Guide to cross-border accounts and fingerprint isolation",
-    ),
     "chainFollowMain": MessageLookupByLibrary.simpleMessage(
       "Follow main selector",
     ),
@@ -712,9 +709,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainSearchNode": MessageLookupByLibrary.simpleMessage("Search nodes"),
     "chainShareLabel": MessageLookupByLibrary.simpleMessage("Share"),
     "chainSpeedTest": MessageLookupByLibrary.simpleMessage("Test"),
-    "chainStunBlocked": MessageLookupByLibrary.simpleMessage(
-      "STUN/TURN blocked (zero leaks)",
-    ),
     "chainSupportTitle": MessageLookupByLibrary.simpleMessage("Chain Support"),
     "chainTargetNet": MessageLookupByLibrary.simpleMessage("Target network"),
     "chainTimeout": MessageLookupByLibrary.simpleMessage("Timeout"),
@@ -724,16 +718,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTopology": MessageLookupByLibrary.simpleMessage("Live topology"),
     "chainTopologyPreview": MessageLookupByLibrary.simpleMessage(
       "Chain routing topology preview",
-    ),
-    "chainTz": MessageLookupByLibrary.simpleMessage("Device time zone:"),
-    "chainTzAdvice": MessageLookupByLibrary.simpleMessage(
-      "Time zone and risk-control tips for ToDetect / Whoer / IPpure",
-    ),
-    "chainTzWhy": MessageLookupByLibrary.simpleMessage(
-      "⚠️ Why ToDetect flags the IP time zone in red, and what to do:",
-    ),
-    "chainWebrtcProtect": MessageLookupByLibrary.simpleMessage(
-      "WebRTC leak protection:",
     ),
     "checkError": MessageLookupByLibrary.simpleMessage("Check Failed"),
     "checkFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
@@ -912,9 +896,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "connectionSource": MessageLookupByLibrary.simpleMessage("Source"),
     "connectionStale": MessageLookupByLibrary.simpleMessage(
       "Previous check · stale",
-    ),
-    "connectionStartHint": MessageLookupByLibrary.simpleMessage(
-      "Connect to view your network status",
     ),
     "connectionStatus": MessageLookupByLibrary.simpleMessage(
       "Connection status",
@@ -2066,6 +2047,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxiesCount": MessageLookupByLibrary.simpleMessage("Proxies"),
     "proxiesSetting": MessageLookupByLibrary.simpleMessage("Proxy Settings"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("Proxy Chains"),
+    "proxyCheckAuthNotRequired": MessageLookupByLibrary.simpleMessage(
+      "Authentication: not required; password was not verified",
+    ),
+    "proxyCheckAuthRejected": MessageLookupByLibrary.simpleMessage(
+      "Authentication: rejected",
+    ),
+    "proxyCheckAuthUnknown": MessageLookupByLibrary.simpleMessage(
+      "Authentication: not verified",
+    ),
+    "proxyCheckAuthVerified": MessageLookupByLibrary.simpleMessage(
+      "Authentication: credentials accepted",
+    ),
+    "proxyCheckCurrentRoute": MessageLookupByLibrary.simpleMessage(
+      "Current connection",
+    ),
+    "proxyCheckCurrentRouteHint": MessageLookupByLibrary.simpleMessage(
+      "Reaches this proxy through the running rules, then verifies its credentials and HTTPS exit. This does not test each configured hop.",
+    ),
+    "proxyCheckDirect": MessageLookupByLibrary.simpleMessage(
+      "Direct connection",
+    ),
+    "proxyCheckDirectHint": MessageLookupByLibrary.simpleMessage(
+      "Tests these credentials and the HTTPS exit directly, without using the entry hop.",
+    ),
+    "proxyCheckExit": MessageLookupByLibrary.simpleMessage("Exit IP"),
+    "proxyCheckInvalidAddress": MessageLookupByLibrary.simpleMessage(
+      "Enter a valid server and port (1–65535).",
+    ),
+    "proxyCheckResidentialUnknown": MessageLookupByLibrary.simpleMessage(
+      "Residential classification: not verified by the IP data source",
+    ),
+    "proxyCheckStartService": MessageLookupByLibrary.simpleMessage(
+      "Start the service before testing through the current connection.",
+    ),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("Proxy Group"),
     "proxyGroupsCount": MessageLookupByLibrary.simpleMessage("Proxy Groups"),
     "proxyNameserver": MessageLookupByLibrary.simpleMessage("Proxy Nameserver"),
@@ -2169,20 +2184,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "resetTip": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to reset?",
     ),
-    "residentialIpCheck": MessageLookupByLibrary.simpleMessage(
-      "Residential IP check",
-    ),
-    "residentialIpCheckDesc": MessageLookupByLibrary.simpleMessage(
-      "Verifies the landing proxy credentials and the real exit IP.",
-    ),
-    "residentialIpCheckDirect": MessageLookupByLibrary.simpleMessage("Direct"),
-    "residentialIpCheckStart": MessageLookupByLibrary.simpleMessage(
-      "Run check",
-    ),
-    "residentialIpCheckViaChain": MessageLookupByLibrary.simpleMessage(
-      "Via chain",
-    ),
-    "residentialIpChecking": MessageLookupByLibrary.simpleMessage("Checking…"),
     "resources": MessageLookupByLibrary.simpleMessage("Resources"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "External resource info",

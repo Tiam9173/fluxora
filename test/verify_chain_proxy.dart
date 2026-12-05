@@ -1,3 +1,4 @@
+import 'package:fluxora/services/residential_ip_check_service.dart';
 // ignore_for_file: avoid_print, avoid_relative_lib_imports
 import 'dart:convert';
 import 'package:fluxora/models/chain_proxy.dart';
@@ -284,17 +285,16 @@ http://user2:pass2@198.51.100.2:8080#HTTP-Node
     assertTrue(restored.minDelay == 150, '恢复 minDelay 正确');
   }
 
-  // 10. 测试 DirectSocketVerifier 的异常捕获与诊断封装
-  print('\n[测试 10] DirectSocketVerifier 异常捕获与超时机制');
+  // 10. 测试 ResidentialIpCheckService 的异常捕获与诊断封装
+  print('\n[测试 10] ResidentialIpCheckService 异常捕获与超时机制');
   {
-    final res = await DirectSocketVerifier.verify(
-      server: '127.0.0.1',
-      port: 59999,
-      protocol: ChainProxyProtocol.socks5,
-      timeout: const Duration(milliseconds: 300),
+    final res = await const ResidentialIpCheckService(
+      timeout: Duration(milliseconds: 300),
+    ).check(
+      const LandingProxy(id: 'test', name: 'test', server: '127.0.0.1', port: 59999),
     );
 
-    assertTrue(res.isSuccess == false, '离线或未监听端口判定为失败');
+    assertTrue(res.isUsable == false, '离线或未监听端口判定为失败');
     assertTrue(res.message.isNotEmpty, '生成明确错误提示');
   }
 

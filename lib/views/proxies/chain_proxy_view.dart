@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
@@ -229,12 +230,6 @@ class ChainProxyView extends ConsumerStatefulWidget {
 }
 
 class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
-  bool _isGuideExpanded = false;
-
-  /// 住宅 IP 体检的结果与进行状态。只读检测，不改任何配置。
-  ResidentialIpCheckResult? _ipCheckResult;
-  bool _ipChecking = false;
-
   /// 「诊断信息」展开状态：探针报失败时，用户最需要看的就是它。
   bool _isDiagnosticsExpanded = false;
 
@@ -368,8 +363,21 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
 
   @override
   Widget build(BuildContext context) {
-    final manager = ref.watch(chainProxyConfigProvider);
-    final config = manager.config;
+    final manager = ref.read(chainProxyConfigProvider);
+    final config = ref.watch(chainProxyConfigProvider.select((m) => m.config));
+    ref.watch(
+      chainProxyConfigProvider.select(
+        (m) => (
+          m.isApplying,
+          m.isInitialized,
+          m.configError,
+          m.healthRevision,
+          m.isBatchHealthChecking,
+          m.batchCheckCompleted,
+          m.batchCheckTotal,
+        ),
+      ),
+    );
     // 前置跳板链（至少一跳）。出口不在此列，它由落地节点决定。
     final frontHops = config.effectiveFrontHops;
     // 列表为空就是"跟随主选择"，但这一行必须仍然显示，否则用户点不进去。
@@ -394,462 +402,447 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
     // `Colors.redAccent`, which measure only 2.6–3.0:1 on the light page.
     final statusColors = FluxoraColorSet.of(Theme.of(context).brightness);
 
+    final header = <Widget>[
+      if (manager.isApplying) const LinearProgressIndicator(),
+      if (manager.configError case final error?)
+        Padding(
+          padding: const EdgeInsets.only(bottom: FluxoraSpacing.md),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              error,
+              style: TextStyle(color: context.colorScheme.error),
+            ),
+          ),
+        ),
+      // 0. Dynamic Topology Visualization Card
+      _buildTopologyCard(context, config, landingProxies),
+      const SizedBox(height: FluxoraSpacing.md),
+
+      // 0b. 诊断信息：探针失败时能直接看到"它到底测了什么"。
+      // 面向开发排障，普通用户不需要；开「开发者模式」才显示。
+      if (ref.watch(appSettingProvider.select((s) => s.developerMode)) &&
+          manager.lastProbeReport != null) ...[
+        _buildProbeDiagnostics(context, config, manager.lastProbeReport!),
+        const SizedBox(height: FluxoraSpacing.md),
+      ],
+
+      // 1. Master enable card
+      CommonCard(
+        type: CommonCardType.filled,
+        child: Column(
+          children: [
+            ListItem(
+              leading: const Icon(Icons.alt_route_rounded, size: 28),
+              title: Text(
+                appLocalizations.enableChainProxy,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(appLocalizations.enableChainProxyDesc),
+              trailing: Switch(
+                value: config.enable,
+                onChanged: manager.isApplying || !manager.isInitialized
+                    ? null
+                    : (val) async {
+                        if (val) {
+                          final hasActive = landingProxies.any((p) => p.enable);
+                          if (!hasActive) {
+                            HapticFeedback.heavyImpact();
+                            context.showSnackBar(
+                              appLocalizations.chainNeedLanding,
+                            );
+                            return;
+                          }
+                          HapticFeedback.lightImpact();
+                          bool selected;
+                          try {
+                            selected = await chainProxyManager.setEnable(true);
+                          } catch (error) {
+                            commonPrint.log(
+                              'ChainProxyView: enable failed: $error',
+                            );
+                            if (context.mounted) {
+                              context.showSnackBar(
+                                chainProxyManager.configError ??
+                                    appLocalizations.chainFailed,
+                              );
+                            }
+                            return;
+                          }
+                          // RC.10-A — probe once right after the chain turns on.
+                          // Fire-and-forget on purpose: a failed probe must not
+                          // roll the enable state back, and the UI must not block
+                          // on a multi-second probe before confirming. The
+                          // manager has no re-entrancy guard of its own, so skip
+                          // when a probe is already running.
+                          if (selected && !chainProxyManager.isProbingChain) {
+                            chainProxyManager.probeCurrentChain().then(
+                              (_) {},
+                              onError: (Object error) {
+                                commonPrint.log(
+                                  'ChainProxyView: probe after enable failed: $error',
+                                );
+                              },
+                            );
+                          }
+                          if (context.mounted) {
+                            // "Enabled" and "actually routing" are different
+                            // states: the config + core applied, but the live
+                            // selector did not move. Do not merge the two.
+                            context.showSnackBar(
+                              selected
+                                  ? appLocalizations.chainEnabled
+                                  : appLocalizations.chainFailed,
+                            );
+                          }
+                        } else {
+                          HapticFeedback.lightImpact();
+                          try {
+                            await chainProxyManager.setEnable(false);
+                          } catch (error) {
+                            commonPrint.log(
+                              'ChainProxyView: disable failed: $error',
+                            );
+                            if (context.mounted) {
+                              context.showSnackBar(
+                                appLocalizations.chainFailed,
+                              );
+                            }
+                          }
+                        }
+                      },
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: FluxoraSpacing.md),
+
+      // 2. Default Hop & Integration settings
+      CommonCard(
+        type: CommonCardType.filled,
+        child: Column(
+          children: [
+            // 前置跳板可以有多跳，每跳单独选节点。出口不在这里：它由
+            // 落地节点决定，所以增删中间跳不会改变最终出口。
+            // 第 0 行无条件渲染：`frontHops` 为空正是"跟随主选择"的表示，
+            // 按长度循环会让整行消失，用户就再也点不进去改。
+            for (var i = 0; i < hopsForUi.length; i++)
+              ListItem(
+                leading: Icon(
+                  i == 0 ? Icons.hub_outlined : Icons.swap_horiz_rounded,
+                ),
+                // 第 1 跳保留原名，后续按顺序叫中转节点 1、2、3…
+                title: Text(
+                  i == 0
+                      ? appLocalizations.defaultDialerProxy
+                      : appLocalizations.chainRelayIndex('$i'),
+                ),
+                subtitle: Text(
+                  hopsForUi[i].isEmpty
+                      ? appLocalizations.followMainSelector
+                      : hopsForUi[i],
+                  style: TextStyle(
+                    color: context.colorScheme.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 只剩一跳时不允许删除：空链路等于把代理页的选择直接
+                    // 接给落地节点，那是一个不同的配置，不该由误触产生。
+                    if (frontHops.length > 1)
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline),
+                        tooltip: appLocalizations.chainDeleteHop,
+                        onPressed: manager.isApplying
+                            ? null
+                            : () => _applyChange(
+                                () => chainProxyManager.removeFrontHopAt(i),
+                              ),
+                      ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+                onTap: () {
+                  showChainHopPicker(
+                    context: context,
+                    title: i == 0
+                        ? appLocalizations.defaultDialerProxy
+                        : appLocalizations.chainRelayIndex('$i'),
+                    allowFollowMain: i == 0 && hopsForUi.length == 1,
+                    selectedName: hopsForUi[i],
+                    excludeNames: {
+                      ...hopsForUi.where((h) => h != hopsForUi[i]),
+                      config.dedicatedGroupName,
+                      '✈️ 链式跳板',
+                    },
+                    onSelect: (hop) => chainProxyManager.setFrontHopAt(i, hop),
+                  );
+                },
+              ),
+            ListItem(
+              leading: const Icon(Icons.add_circle_outline),
+              title: Text(appLocalizations.chainAddRelay),
+              subtitle: Text(appLocalizations.chainAddRelayDesc),
+              onTap: () {
+                showChainHopPicker(
+                  context: context,
+                  title: appLocalizations.chainAddRelay,
+                  allowFollowMain: false,
+                  excludeNames: {
+                    ...frontHops,
+                    config.dedicatedGroupName,
+                    '✈️ 链式跳板',
+                  },
+                  onSelect: (hop) => chainProxyManager.addFrontHop(hop),
+                );
+              },
+            ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            _settingRow(
+              icon: Icons.layers_outlined,
+              title: appLocalizations.dedicatedGroup,
+              description: appLocalizations.dedicatedGroupDesc,
+              value: config.createDedicatedGroup,
+              onChanged: (val) =>
+                  chainProxyManager.setCreateDedicatedGroup(val),
+            ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            _settingRow(
+              icon: Icons.input_outlined,
+              title: appLocalizations.autoInjectGroups,
+              description: appLocalizations.autoInjectGroupsDesc,
+              value: config.autoInjectGroups,
+              onChanged: (val) => chainProxyManager.setAutoInjectGroups(val),
+            ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            _settingRow(
+              icon: Icons.security,
+              iconColor: Colors.blueAccent,
+              title: appLocalizations.preventWebRtcLeak,
+              description: appLocalizations.preventWebRtcLeakDesc,
+              value: config.preventWebRtcLeak,
+              onChanged: (val) => chainProxyManager.setPreventWebRtcLeak(val),
+            ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            _settingRow(
+              icon: Icons.dns_outlined,
+              iconColor: Colors.blueAccent,
+              title: appLocalizations.preventDnsLeak,
+              description: appLocalizations.preventDnsLeakDesc,
+              value: config.preventDnsLeak,
+              onChanged: (val) => chainProxyManager.setPreventDnsLeak(val),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: FluxoraSpacing.md),
+
+      // 3. Section Header for Landing Proxies with Actions
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // P1: Expanded so a long localized title ellipsises instead of
+          // pushing the trailing action buttons off-screen on a narrow phone.
+          Expanded(
+            child: Text(
+              '${appLocalizations.landingProxies} (${landingProxies.length})',
+              style: context.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: FluxoraSpacing.sm),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (landingProxies.isNotEmpty) ...[
+                IconButton(
+                  icon: manager.isBatchHealthChecking
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.health_and_safety,
+                          color: Colors.green,
+                        ),
+                  tooltip: appLocalizations.healthCheckAll,
+                  onPressed: manager.isBatchHealthChecking
+                      ? null
+                      : _checkAllHealth,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.cleaning_services_outlined),
+                  tooltip: appLocalizations.clearInvalidProxies,
+                  onPressed: _clearInvalidProxies,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.bolt, color: Colors.amber),
+                  tooltip: appLocalizations.testAll,
+                  onPressed: _testAll,
+                ),
+              ],
+              IconButton(
+                icon: const Icon(Icons.content_paste_go),
+                tooltip: appLocalizations.quickImport,
+                onPressed: _showQuickImportDialog,
+              ),
+              IconButton(
+                icon: const Icon(Icons.add_circle_outline),
+                tooltip: appLocalizations.addLandingProxy,
+                onPressed: () => _showEditProxyDialog(),
+              ),
+            ],
+          ),
+        ],
+      ),
+
+      // Batch Checking Progress Banner
+      if (manager.isBatchHealthChecking) ...[
+        const SizedBox(height: FluxoraSpacing.xs),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: manager.batchCheckTotal > 0
+                ? manager.batchCheckCompleted / manager.batchCheckTotal
+                : null,
+          ),
+        ),
+        const SizedBox(height: FluxoraSpacing.xs),
+        Text(
+          appLocalizations.batchCheckingProgress(
+            manager.batchCheckCompleted,
+            manager.batchCheckTotal,
+          ),
+          style: TextStyle(fontSize: 12, color: context.colorScheme.primary),
+        ),
+      ],
+
+      // Filter Segmented Chips (All / Healthy / Error)
+      if (landingProxies.isNotEmpty) ...[
+        const SizedBox(height: FluxoraSpacing.sm),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              FilterChip(
+                label: Text(
+                  '${appLocalizations.filterAll} (${landingProxies.length})',
+                ),
+                selected: _selectedFilter == 0,
+                onSelected: (_) => setState(() => _selectedFilter = 0),
+              ),
+              const SizedBox(width: FluxoraSpacing.sm),
+              FilterChip(
+                avatar: Icon(
+                  Icons.check_circle,
+                  size: 14,
+                  color: statusColors.success,
+                ),
+                label: Text(
+                  '${appLocalizations.filterHealthy} ($healthyCount)',
+                ),
+                selected: _selectedFilter == 1,
+                onSelected: (_) => setState(() => _selectedFilter = 1),
+              ),
+              const SizedBox(width: FluxoraSpacing.sm),
+              FilterChip(
+                avatar: Icon(
+                  Icons.error_outline,
+                  size: 14,
+                  color: statusColors.error,
+                ),
+                label: Text('${appLocalizations.filterError} ($errorCount)'),
+                selected: _selectedFilter == 2,
+                onSelected: (_) => setState(() => _selectedFilter = 2),
+              ),
+            ],
+          ),
+        ),
+      ],
+      const SizedBox(height: FluxoraSpacing.sm),
+
+      // 4. Landing Proxies List or Empty State
+      if (landingProxies.isEmpty)
+        CommonCard(
+          type: CommonCardType.filled,
+          child: FluxoraEmptyState(
+            icon: Icons.alt_route_rounded,
+            title: appLocalizations.chainNoResidential,
+            description: appLocalizations.emptyLandingTip,
+            action: Wrap(
+              spacing: FluxoraSpacing.md,
+              runSpacing: FluxoraSpacing.sm,
+              alignment: WrapAlignment.center,
+              children: [
+                FilledButton.icon(
+                  icon: const Icon(Icons.content_paste_go, size: 18),
+                  label: Text(appLocalizations.quickImport),
+                  onPressed: _showQuickImportDialog,
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(appLocalizations.addLandingProxy),
+                  onPressed: () => _showEditProxyDialog(),
+                ),
+              ],
+            ),
+          ),
+        )
+      else if (filteredProxies.isEmpty)
+        CommonCard(
+          type: CommonCardType.filled,
+          child: FluxoraEmptyState(
+            compact: true,
+            icon: Icons.filter_list_off_outlined,
+            title: appLocalizations.chainNoMatch,
+            action: TextButton.icon(
+              icon: const Icon(Icons.refresh, size: 16),
+              label: Text(appLocalizations.chainResetFilter),
+              onPressed: () => setState(() => _selectedFilter = 0),
+            ),
+          ),
+        ),
+    ];
     return Scaffold(
-      body: ListView(
+      body: ListView.builder(
+        key: const ValueKey('chain-proxy-list'),
         padding: const EdgeInsets.symmetric(
           horizontal: FluxoraSpacing.lg,
           vertical: FluxoraSpacing.md,
         ),
-        children: [
-          if (manager.isApplying) const LinearProgressIndicator(),
-          if (manager.configError case final error?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: FluxoraSpacing.md),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  error,
-                  style: TextStyle(color: context.colorScheme.error),
-                ),
+        itemCount: header.length + filteredProxies.length,
+        itemBuilder: (context, index) {
+          if (index < header.length) return header[index];
+          final proxy = filteredProxies[index - header.length];
+          return Padding(
+            key: ValueKey(proxy.id),
+            padding: const EdgeInsets.only(bottom: FluxoraSpacing.sm),
+            child: _LandingProxyCard(
+              proxy: proxy,
+              defaultHop: config.defaultDialerProxy,
+              onEdit: () => _showEditProxyDialog(proxy),
+              onDelete: () => _applyChange(
+                () => chainProxyManager.deleteLandingProxy(proxy.id),
               ),
+              onToggle: (val) => _applyChange(
+                () => chainProxyManager.toggleLandingProxy(proxy.id, val),
+              ),
+              onTest: () => chainProxyManager.testProxyDelay(
+                proxy,
+                globalState.config.appSetting.testUrl,
+              ),
+              onCheckHealth: () => chainProxyManager.checkProxyHealth(proxy),
+              onShowReport: () => _showHealthReportDialog(proxy),
             ),
-          // 0. Dynamic Topology Visualization Card
-          _buildTopologyCard(context, config, landingProxies),
-          const SizedBox(height: FluxoraSpacing.md),
-
-          // 0b. 诊断信息：探针失败时能直接看到"它到底测了什么"。
-          // 面向开发排障，普通用户不需要；开「开发者模式」才显示。
-          if (ref.watch(appSettingProvider.select((s) => s.developerMode)) &&
-              manager.lastProbeReport != null) ...[
-            _buildProbeDiagnostics(context, config, manager.lastProbeReport!),
-            const SizedBox(height: FluxoraSpacing.md),
-          ],
-
-          // 1. Master enable card
-          CommonCard(
-            type: CommonCardType.filled,
-            child: Column(
-              children: [
-                ListItem(
-                  leading: const Icon(Icons.alt_route_rounded, size: 28),
-                  title: Text(
-                    appLocalizations.enableChainProxy,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(appLocalizations.enableChainProxyDesc),
-                  trailing: Switch(
-                    value: config.enable,
-                    onChanged: manager.isApplying || !manager.isInitialized
-                        ? null
-                        : (val) async {
-                            if (val) {
-                              final hasActive = landingProxies.any(
-                                (p) => p.enable,
-                              );
-                              if (!hasActive) {
-                                HapticFeedback.heavyImpact();
-                                context.showSnackBar(
-                                  appLocalizations.chainNeedLanding,
-                                );
-                                return;
-                              }
-                              HapticFeedback.lightImpact();
-                              bool selected;
-                              try {
-                                selected = await chainProxyManager.setEnable(
-                                  true,
-                                );
-                              } catch (error) {
-                                commonPrint.log(
-                                  'ChainProxyView: enable failed: $error',
-                                );
-                                if (context.mounted) {
-                                  context.showSnackBar(
-                                    chainProxyManager.configError ??
-                                        appLocalizations.chainFailed,
-                                  );
-                                }
-                                return;
-                              }
-                              // RC.10-A — probe once right after the chain turns on.
-                              // Fire-and-forget on purpose: a failed probe must not
-                              // roll the enable state back, and the UI must not block
-                              // on a multi-second probe before confirming. The
-                              // manager has no re-entrancy guard of its own, so skip
-                              // when a probe is already running.
-                              if (selected &&
-                                  !chainProxyManager.isProbingChain) {
-                                chainProxyManager.probeCurrentChain().then(
-                                  (_) {},
-                                  onError: (Object error) {
-                                    commonPrint.log(
-                                      'ChainProxyView: probe after enable failed: $error',
-                                    );
-                                  },
-                                );
-                              }
-                              if (context.mounted) {
-                                // "Enabled" and "actually routing" are different
-                                // states: the config + core applied, but the live
-                                // selector did not move. Do not merge the two.
-                                context.showSnackBar(
-                                  selected
-                                      ? appLocalizations.chainEnabled
-                                      : appLocalizations.chainFailed,
-                                );
-                              }
-                            } else {
-                              HapticFeedback.lightImpact();
-                              try {
-                                await chainProxyManager.setEnable(false);
-                              } catch (error) {
-                                commonPrint.log(
-                                  'ChainProxyView: disable failed: $error',
-                                );
-                                if (context.mounted) {
-                                  context.showSnackBar(
-                                    appLocalizations.chainFailed,
-                                  );
-                                }
-                              }
-                            }
-                          },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: FluxoraSpacing.md),
-
-          // 1c. 住宅 IP 体检
-          _buildResidentialIpCheckCard(context, config),
-          const SizedBox(height: FluxoraSpacing.md),
-
-          // 2. Default Hop & Integration settings
-          CommonCard(
-            type: CommonCardType.filled,
-            child: Column(
-              children: [
-                // 前置跳板可以有多跳，每跳单独选节点。出口不在这里：它由
-                // 落地节点决定，所以增删中间跳不会改变最终出口。
-                // 第 0 行无条件渲染：`frontHops` 为空正是"跟随主选择"的表示，
-                // 按长度循环会让整行消失，用户就再也点不进去改。
-                for (var i = 0; i < hopsForUi.length; i++)
-                  ListItem(
-                    leading: Icon(
-                      i == 0 ? Icons.hub_outlined : Icons.swap_horiz_rounded,
-                    ),
-                    // 第 1 跳保留原名，后续按顺序叫中转节点 1、2、3…
-                    title: Text(
-                      i == 0
-                          ? appLocalizations.defaultDialerProxy
-                          : appLocalizations.chainRelayIndex('$i'),
-                    ),
-                    subtitle: Text(
-                      hopsForUi[i].isEmpty
-                          ? appLocalizations.followMainSelector
-                          : hopsForUi[i],
-                      style: TextStyle(
-                        color: context.colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // 只剩一跳时不允许删除：空链路等于把代理页的选择直接
-                        // 接给落地节点，那是一个不同的配置，不该由误触产生。
-                        if (frontHops.length > 1)
-                          IconButton(
-                            icon: const Icon(Icons.remove_circle_outline),
-                            tooltip: appLocalizations.chainDeleteHop,
-                            onPressed: manager.isApplying
-                                ? null
-                                : () => _applyChange(
-                                    () => chainProxyManager.removeFrontHopAt(i),
-                                  ),
-                          ),
-                        const Icon(Icons.chevron_right),
-                      ],
-                    ),
-                    onTap: () {
-                      showChainHopPicker(
-                        context: context,
-                        title: i == 0
-                            ? appLocalizations.defaultDialerProxy
-                            : appLocalizations.chainRelayIndex('$i'),
-                        allowFollowMain: i == 0 && hopsForUi.length == 1,
-                        selectedName: hopsForUi[i],
-                        excludeNames: {
-                          ...hopsForUi.where((h) => h != hopsForUi[i]),
-                          config.dedicatedGroupName,
-                          '✈️ 链式跳板',
-                        },
-                        onSelect: (hop) =>
-                            chainProxyManager.setFrontHopAt(i, hop),
-                      );
-                    },
-                  ),
-                ListItem(
-                  leading: const Icon(Icons.add_circle_outline),
-                  title: Text(appLocalizations.chainAddRelay),
-                  subtitle: Text(appLocalizations.chainAddRelayDesc),
-                  onTap: () {
-                    showChainHopPicker(
-                      context: context,
-                      title: appLocalizations.chainAddRelay,
-                      allowFollowMain: false,
-                      excludeNames: {
-                        ...frontHops,
-                        config.dedicatedGroupName,
-                        '✈️ 链式跳板',
-                      },
-                      onSelect: (hop) => chainProxyManager.addFrontHop(hop),
-                    );
-                  },
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                _settingRow(
-                  icon: Icons.layers_outlined,
-                  title: appLocalizations.dedicatedGroup,
-                  description: appLocalizations.dedicatedGroupDesc,
-                  value: config.createDedicatedGroup,
-                  onChanged: (val) =>
-                      chainProxyManager.setCreateDedicatedGroup(val),
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                _settingRow(
-                  icon: Icons.input_outlined,
-                  title: appLocalizations.autoInjectGroups,
-                  description: appLocalizations.autoInjectGroupsDesc,
-                  value: config.autoInjectGroups,
-                  onChanged: (val) =>
-                      chainProxyManager.setAutoInjectGroups(val),
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                _settingRow(
-                  icon: Icons.security,
-                  iconColor: Colors.blueAccent,
-                  title: appLocalizations.preventWebRtcLeak,
-                  description: appLocalizations.preventWebRtcLeakDesc,
-                  value: config.preventWebRtcLeak,
-                  onChanged: (val) =>
-                      chainProxyManager.setPreventWebRtcLeak(val),
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                _settingRow(
-                  icon: Icons.dns_outlined,
-                  iconColor: Colors.blueAccent,
-                  title: appLocalizations.preventDnsLeak,
-                  description: appLocalizations.preventDnsLeakDesc,
-                  value: config.preventDnsLeak,
-                  onChanged: (val) => chainProxyManager.setPreventDnsLeak(val),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: FluxoraSpacing.md),
-          _buildFingerprintGuideCard(context),
-          const SizedBox(height: FluxoraSpacing.lg),
-
-          // 3. Section Header for Landing Proxies with Actions
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // P1: Expanded so a long localized title ellipsises instead of
-              // pushing the trailing action buttons off-screen on a narrow phone.
-              Expanded(
-                child: Text(
-                  '${appLocalizations.landingProxies} (${landingProxies.length})',
-                  style: context.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: FluxoraSpacing.sm),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (landingProxies.isNotEmpty) ...[
-                    IconButton(
-                      icon: manager.isBatchHealthChecking
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(
-                              Icons.health_and_safety,
-                              color: Colors.green,
-                            ),
-                      tooltip: appLocalizations.healthCheckAll,
-                      onPressed: manager.isBatchHealthChecking
-                          ? null
-                          : _checkAllHealth,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.cleaning_services_outlined),
-                      tooltip: appLocalizations.clearInvalidProxies,
-                      onPressed: _clearInvalidProxies,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.bolt, color: Colors.amber),
-                      tooltip: appLocalizations.testAll,
-                      onPressed: _testAll,
-                    ),
-                  ],
-                  IconButton(
-                    icon: const Icon(Icons.content_paste_go),
-                    tooltip: appLocalizations.quickImport,
-                    onPressed: _showQuickImportDialog,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.add_circle_outline),
-                    tooltip: appLocalizations.addLandingProxy,
-                    onPressed: () => _showEditProxyDialog(),
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          // Batch Checking Progress Banner
-          if (manager.isBatchHealthChecking) ...[
-            const SizedBox(height: FluxoraSpacing.xs),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: manager.batchCheckTotal > 0
-                    ? manager.batchCheckCompleted / manager.batchCheckTotal
-                    : null,
-              ),
-            ),
-            const SizedBox(height: FluxoraSpacing.xs),
-            Text(
-              appLocalizations.batchCheckingProgress(
-                manager.batchCheckCompleted,
-                manager.batchCheckTotal,
-              ),
-              style: TextStyle(
-                fontSize: 12,
-                color: context.colorScheme.primary,
-              ),
-            ),
-          ],
-
-          // Filter Segmented Chips (All / Healthy / Error)
-          if (landingProxies.isNotEmpty) ...[
-            const SizedBox(height: FluxoraSpacing.sm),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  FilterChip(
-                    label: Text(
-                      '${appLocalizations.filterAll} (${landingProxies.length})',
-                    ),
-                    selected: _selectedFilter == 0,
-                    onSelected: (_) => setState(() => _selectedFilter = 0),
-                  ),
-                  const SizedBox(width: FluxoraSpacing.sm),
-                  FilterChip(
-                    avatar: Icon(
-                      Icons.check_circle,
-                      size: 14,
-                      color: statusColors.success,
-                    ),
-                    label: Text(
-                      '${appLocalizations.filterHealthy} ($healthyCount)',
-                    ),
-                    selected: _selectedFilter == 1,
-                    onSelected: (_) => setState(() => _selectedFilter = 1),
-                  ),
-                  const SizedBox(width: FluxoraSpacing.sm),
-                  FilterChip(
-                    avatar: Icon(
-                      Icons.error_outline,
-                      size: 14,
-                      color: statusColors.error,
-                    ),
-                    label: Text(
-                      '${appLocalizations.filterError} ($errorCount)',
-                    ),
-                    selected: _selectedFilter == 2,
-                    onSelected: (_) => setState(() => _selectedFilter = 2),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: FluxoraSpacing.sm),
-
-          // 4. Landing Proxies List or Empty State
-          if (landingProxies.isEmpty)
-            CommonCard(
-              type: CommonCardType.filled,
-              child: FluxoraEmptyState(
-                icon: Icons.alt_route_rounded,
-                title: appLocalizations.chainNoResidential,
-                description: appLocalizations.emptyLandingTip,
-                action: Wrap(
-                  spacing: FluxoraSpacing.md,
-                  runSpacing: FluxoraSpacing.sm,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    FilledButton.icon(
-                      icon: const Icon(Icons.content_paste_go, size: 18),
-                      label: Text(appLocalizations.quickImport),
-                      onPressed: _showQuickImportDialog,
-                    ),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(appLocalizations.addLandingProxy),
-                      onPressed: () => _showEditProxyDialog(),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else if (filteredProxies.isEmpty)
-            CommonCard(
-              type: CommonCardType.filled,
-              child: FluxoraEmptyState(
-                compact: true,
-                icon: Icons.filter_list_off_outlined,
-                title: appLocalizations.chainNoMatch,
-                action: TextButton.icon(
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: Text(appLocalizations.chainResetFilter),
-                  onPressed: () => setState(() => _selectedFilter = 0),
-                ),
-              ),
-            )
-          else
-            for (final proxy in filteredProxies)
-              Padding(
-                padding: const EdgeInsets.only(bottom: FluxoraSpacing.sm),
-                child: _LandingProxyCard(
-                  proxy: proxy,
-                  defaultHop: config.defaultDialerProxy,
-                  onEdit: () => _showEditProxyDialog(proxy),
-                  onDelete: () => _applyChange(
-                    () => chainProxyManager.deleteLandingProxy(proxy.id),
-                  ),
-                  onToggle: (val) => _applyChange(
-                    () => chainProxyManager.toggleLandingProxy(proxy.id, val),
-                  ),
-                  onTest: () {
-                    final testUrl = globalState.config.appSetting.testUrl;
-                    chainProxyManager.testProxyDelay(proxy, testUrl);
-                  },
-                  onCheckHealth: () =>
-                      chainProxyManager.checkProxyHealth(proxy),
-                  onShowReport: () => _showHealthReportDialog(proxy),
-                ),
-              ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -953,143 +946,6 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
         ],
       ),
     );
-  }
-
-  /// 住宅 IP 体检：验账号密码 + 看真实出口。
-  ///
-  /// 和链路探针分开：探针测的是"这条链路的延迟与健康"，而这里回答的是
-  /// "我买的这个住宅 IP 到底能不能用、出口是不是它"。
-  Widget _buildResidentialIpCheckCard(
-    BuildContext context,
-    ChainProxyConfig config,
-  ) {
-    final result = _ipCheckResult;
-    final landing = config.landingProxies.where((p) => p.enable).firstOrNull;
-    final scheme = context.colorScheme;
-
-    return CommonCard(
-      type: CommonCardType.filled,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ListItem(
-            leading: const Icon(Icons.fingerprint),
-            title: Text(appLocalizations.residentialIpCheck),
-            subtitle: Text(appLocalizations.residentialIpCheckDesc),
-            trailing: const SizedBox.shrink(),
-          ),
-          if (landing == null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Text(
-                appLocalizations.chainNeedLanding,
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            )
-          else ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: FluxoraSpacing.lg,
-              ),
-              child: Text(
-                '${landing.name} · ${landing.server}:${landing.port}',
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            if (result != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: Row(
-                  children: [
-                    Icon(
-                      result.isUsable
-                          ? Icons.check_circle
-                          : Icons.error_outline,
-                      size: 18,
-                      color: result.isUsable ? scheme.primary : scheme.error,
-                    ),
-                    const SizedBox(width: FluxoraSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        [
-                          result.message,
-                          if (result.exitIp != null) result.exitIp!,
-                          if (result.country != null) result.country!,
-                          if (result.latencyMs != null) '${result.latencyMs}ms',
-                        ].join(' · '),
-                        style: context.textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _ipChecking
-                          ? null
-                          : () => _runResidentialIpCheck(landing),
-                      child: Text(appLocalizations.residentialIpCheckDirect),
-                    ),
-                  ),
-                  const SizedBox(width: FluxoraSpacing.sm),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _ipChecking
-                          ? null
-                          : () =>
-                                _runResidentialIpCheck(landing, viaChain: true),
-                      icon: _ipChecking
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.alt_route, size: 18),
-                      label: Text(
-                        _ipChecking
-                            ? appLocalizations.residentialIpChecking
-                            : appLocalizations.residentialIpCheckViaChain,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Future<void> _runResidentialIpCheck(
-    LandingProxy landing, {
-    bool viaChain = false,
-  }) async {
-    setState(() {
-      _ipChecking = true;
-      _ipCheckResult = null;
-    });
-    const service = ResidentialIpCheckService();
-    // 经链路必须用**本次会话实际生效**的 mixed 端口：端口被占用时会避让，
-    // 读配置里的原始值会连到一个没人监听的端口。
-    final result = viaChain
-        ? await service.checkThroughMixedPort(
-            mixedPort: globalState.appController.effectiveMixedPort,
-          )
-        : await service.check(landing);
-    if (!mounted) return;
-    setState(() {
-      _ipChecking = false;
-      _ipCheckResult = result;
-    });
   }
 
   /// item 3-B — one hop's own probe outcome.
@@ -1781,150 +1637,6 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
       state: state,
     );
   }
-
-  Widget _buildFingerprintGuideCard(BuildContext context) {
-    final now = DateTime.now();
-    final offsetHours = now.timeZoneOffset.inHours;
-    final offsetMinutes = (now.timeZoneOffset.inMinutes % 60).abs();
-    final offsetStr =
-        'UTC${offsetHours >= 0 ? '+$offsetHours' : '$offsetHours'}'
-        '${offsetMinutes > 0 ? ':${offsetMinutes.toString().padLeft(2, '0')}' : ''}';
-    final tzName = now.timeZoneName.isNotEmpty ? ' (${now.timeZoneName})' : '';
-    final statusColors = FluxoraColorSet.of(Theme.of(context).brightness);
-    // The timezone row reports a fact, not a state, so it reads as ordinary body
-    // text rather than borrowing a status colour.
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-
-    return CommonCard(
-      type: CommonCardType.filled,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: _isGuideExpanded,
-          onExpansionChanged: (expanded) {
-            setState(() {
-              _isGuideExpanded = expanded;
-            });
-          },
-          tilePadding: const EdgeInsets.symmetric(
-            horizontal: FluxoraSpacing.lg,
-            vertical: FluxoraSpacing.xs,
-          ),
-          leading: const Icon(Icons.fingerprint, color: Colors.teal, size: 28),
-          title: Text(
-            appLocalizations.chainFingerprintGuide,
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-          ),
-          subtitle: Text(
-            appLocalizations.chainTzAdvice,
-            style: TextStyle(
-              fontSize: 12,
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(FluxoraSpacing.md),
-                    decoration: BoxDecoration(
-                      color: context.colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(FluxoraRadius.sm),
-                      border: Border.all(
-                        color: context.colorScheme.outlineVariant.withValues(
-                          alpha: 0.5,
-                        ),
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.schedule, size: 16, color: onSurface),
-                            const SizedBox(width: FluxoraSpacing.sm),
-                            Text(
-                              appLocalizations.chainTz,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                '$offsetStr$tzName',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: onSurface,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.shield_outlined,
-                              size: 16,
-                              color: statusColors.success,
-                            ),
-                            const SizedBox(width: FluxoraSpacing.sm),
-                            Text(
-                              appLocalizations.chainWebrtcProtect,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                appLocalizations.chainStunBlocked,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: statusColors.success,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: FluxoraSpacing.md),
-                  Text(
-                    appLocalizations.chainTzWhy,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: statusColors.warning,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '1. 产生原因：网页端（如 ToDetect/Pixelscan）通过前端 JavaScript 读取操作系统的实际时区并与住宅 IP 地理时区对比。若住宅 IP 在美国加州 (America/Los_Angeles, UTC-8)，而手机设置为北京时间 (UTC+8)，网页端将标红提示“时区不一致”。\n'
-                    '2. 手机端养号建议：前往手机「设置 -> 日期与时间」，关闭“自动设置”，将时区修改为落地 IP 对应时区（如「美国/洛杉矶」），系统语言设为 en-US。\n'
-                    '3. 电脑端养号最佳实践：强烈建议在电脑端搭配专业指纹浏览器（如 AdsPower、比特、Hubstudio），指纹浏览器将基于住宅代理 IP 自动伪装匹配系统时区、Canvas 指纹与语言，实现 100% 满分纯净养号防关联！\n'
-                    '4. 适用场景：亚马逊/eBay 店铺运营、TikTok 本土小店、Facebook/Instagram 矩阵、ChatGPT/Claude/Gemini 账号防风控封禁。',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.5,
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _LandingProxyCard extends ConsumerWidget {
@@ -1951,7 +1663,7 @@ class _LandingProxyCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final delay = ref.watch(chainProxyDelayProvider(proxy.id));
-    final report = chainProxyManager.getHealthReport(proxy.id);
+    final report = ref.watch(chainProxyHealthProvider(proxy.id));
     final effectiveHop =
         (proxy.dialerProxy != null && proxy.dialerProxy!.isNotEmpty)
         ? proxy.dialerProxy!
@@ -2475,18 +2187,19 @@ class _QuickImportDialogState extends State<_QuickImportDialog> {
   }
 }
 
-class _EditLandingProxyDialog extends StatefulWidget {
+class _EditLandingProxyDialog extends ConsumerStatefulWidget {
   final LandingProxy? proxy;
   final Future<void> Function(LandingProxy) onSave;
 
   const _EditLandingProxyDialog({this.proxy, required this.onSave});
 
   @override
-  State<_EditLandingProxyDialog> createState() =>
+  ConsumerState<_EditLandingProxyDialog> createState() =>
       _EditLandingProxyDialogState();
 }
 
-class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
+class _EditLandingProxyDialogState
+    extends ConsumerState<_EditLandingProxyDialog> {
   late TextEditingController _nameController;
   late TextEditingController _serverController;
   late TextEditingController _portController;
@@ -2498,7 +2211,9 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
   bool _showPassword = false;
   bool _saving = false;
   bool _isTesting = false;
-  DirectCheckResult? _testResult;
+  ResidentialIpCheckResult? _testResult;
+  CancelToken? _checkCancellation;
+  bool _viaConnection = false;
 
   @override
   void initState() {
@@ -2514,39 +2229,94 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
     _dialerController = TextEditingController(text: p?.dialerProxy ?? '');
     _protocol = p?.protocol ?? ChainProxyProtocol.socks5;
     _udp = p?.udp ?? true;
+    for (final controller in [
+      _serverController,
+      _portController,
+      _userController,
+      _passController,
+    ]) {
+      controller.addListener(_invalidateCheck);
+    }
   }
 
-  void _testCurrentProxy() async {
+  void _invalidateCheck() {
+    _checkCancellation?.cancel();
+    _checkCancellation = null;
+    if (mounted) {
+      setState(() {
+        _isTesting = false;
+        _testResult = null;
+      });
+    }
+  }
+
+  LandingProxy? _readProxy() {
     final server = _serverController.text.trim();
-    final port =
-        int.tryParse(_portController.text.trim()) ?? _protocol.defaultPort;
-    if (server.isEmpty) {
-      context.showSnackBar(appLocalizations.chainEnterServer);
+    final port = int.tryParse(_portController.text.trim());
+    if (server.isEmpty || port == null || port < 1 || port > 65535) {
+      context.showSnackBar(appLocalizations.proxyCheckInvalidAddress);
+      return null;
+    }
+    return (widget.proxy ??
+            LandingProxy(
+              id: utils.uuidV4,
+              name: '',
+              server: server,
+              port: port,
+            ))
+        .copyWith(
+          name: _nameController.text.trim().isNotEmpty
+              ? _nameController.text.trim()
+              : appLocalizations.chainResidentialIp(server, '$port'),
+          protocol: _protocol,
+          server: server,
+          port: port,
+          username: _userController.text,
+          password: _passController.text,
+          dialerProxy: _dialerController.text.trim(),
+          udp: _udp,
+        );
+  }
+
+  Future<void> _testCurrentProxy() async {
+    final proxy = _readProxy();
+    if (proxy == null || _isTesting) return;
+    if (_viaConnection && !globalState.isStart) {
+      context.showSnackBar(appLocalizations.proxyCheckStartService);
       return;
     }
-
+    FocusScope.of(context).unfocus();
+    final cancellation = CancelToken();
+    _checkCancellation = cancellation;
     setState(() {
       _isTesting = true;
       _testResult = null;
     });
-
-    final res = await chainProxyManager.directCheckProxy(
-      server: server,
-      port: port,
-      protocol: _protocol,
-      username: _userController.text.trim(),
-      password: _passController.text.trim(),
-    );
-
-    if (!mounted) return;
-    setState(() {
-      _isTesting = false;
-      _testResult = res;
-    });
+    try {
+      final result = await ref
+          .read(residentialIpCheckServiceProvider)
+          .check(
+            proxy,
+            mixedPort: _viaConnection
+                ? globalState.appController.effectiveMixedPort
+                : null,
+            cancelToken: cancellation,
+          );
+      if (!mounted || _checkCancellation != cancellation) return;
+      setState(() => _testResult = result);
+    } finally {
+      if (mounted && _checkCancellation == cancellation) {
+        setState(() {
+          _isTesting = false;
+          _checkCancellation = null;
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
+    _checkCancellation?.cancel();
     _nameController.dispose();
     _serverController.dispose();
     _portController.dispose();
@@ -2568,10 +2338,14 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
       content: SizedBox(
         width: MediaQuery.of(context).size.width.clamp(0.0, 480.0),
         child: SingleChildScrollView(
+          key: const ValueKey('landing-proxy-editor-scroll'),
+          // Outlined floating labels extend above the field's layout bounds.
+          padding: const EdgeInsets.only(top: 12, bottom: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
+                key: const ValueKey('landing-proxy-name'),
                 controller: _nameController,
                 decoration: InputDecoration(
                   labelText: appLocalizations.nodeName,
@@ -2593,6 +2367,7 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
                 onChanged: (val) {
                   if (val != null) {
                     setState(() {
+                      _invalidateCheck();
                       _protocol = val;
                       if (_portController.text.isEmpty ||
                           _portController.text == '1080' ||
@@ -2673,6 +2448,31 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
                 value: _udp,
                 onChanged: (val) => setState(() => _udp = val),
               ),
+              const SizedBox(height: FluxoraSpacing.md),
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    label: Text(appLocalizations.proxyCheckDirect),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text(appLocalizations.proxyCheckCurrentRoute),
+                  ),
+                ],
+                selected: {_viaConnection},
+                onSelectionChanged: (value) {
+                  _invalidateCheck();
+                  setState(() => _viaConnection = value.single);
+                },
+              ),
+              const SizedBox(height: FluxoraSpacing.sm),
+              Text(
+                _viaConnection
+                    ? appLocalizations.proxyCheckCurrentRouteHint
+                    : appLocalizations.proxyCheckDirectHint,
+                style: context.textTheme.bodySmall,
+              ),
               if (_isTesting) ...[
                 const SizedBox(height: FluxoraSpacing.md),
                 Row(
@@ -2683,15 +2483,22 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                     const SizedBox(width: FluxoraSpacing.sm),
-                    Text(
-                      appLocalizations.testing,
-                      style: const TextStyle(fontSize: 12),
+                    Expanded(
+                      child: Text(
+                        appLocalizations.testing,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _invalidateCheck,
+                      child: Text(appLocalizations.cancel),
                     ),
                   ],
                 ),
               ] else if (_testResult != null) ...[
                 const SizedBox(height: FluxoraSpacing.md),
                 Container(
+                  key: const ValueKey('landing-proxy-check-result'),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 8,
@@ -2702,18 +2509,20 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
                     // just under AA. Lowering the alpha moves the fill back
                     // towards the surface instead of towards the text colour.
                     color:
-                        (_testResult!.isSuccess
+                        (_testResult!.isUsable
                                 ? statusColors.success
-                                : (_testResult!.isAuthError
+                                : ((_testResult!.authentication ==
+                                          ProxyAuthentication.rejected)
                                       ? statusColors.error
                                       : statusColors.warning))
                             .withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(FluxoraRadius.sm),
                     border: Border.all(
                       color:
-                          (_testResult!.isSuccess
+                          (_testResult!.isUsable
                                   ? statusColors.success
-                                  : (_testResult!.isAuthError
+                                  : ((_testResult!.authentication ==
+                                            ProxyAuthentication.rejected)
                                         ? statusColors.error
                                         : statusColors.warning))
                               .withValues(alpha: 0.3),
@@ -2722,29 +2531,50 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
                   child: Row(
                     children: [
                       Icon(
-                        _testResult!.isSuccess
+                        _testResult!.isUsable
                             ? Icons.check_circle
-                            : (_testResult!.isAuthError
+                            : ((_testResult!.authentication ==
+                                      ProxyAuthentication.rejected)
                                   ? Icons.lock_clock
                                   : Icons.error_outline),
                         size: 16,
-                        color: _testResult!.isSuccess
+                        color: _testResult!.isUsable
                             ? statusColors.success
-                            : (_testResult!.isAuthError
+                            : ((_testResult!.authentication ==
+                                      ProxyAuthentication.rejected)
                                   ? statusColors.error
                                   : statusColors.warning),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          _testResult!.isSuccess
-                              ? '${_testResult!.message} (${_testResult!.delay}ms)'
-                              : _testResult!.message,
+                          [
+                            _testResult!.message,
+                            switch (_testResult!.authentication) {
+                              ProxyAuthentication.verified =>
+                                appLocalizations.proxyCheckAuthVerified,
+                              ProxyAuthentication.notRequired =>
+                                appLocalizations.proxyCheckAuthNotRequired,
+                              ProxyAuthentication.rejected =>
+                                appLocalizations.proxyCheckAuthRejected,
+                              ProxyAuthentication.notChecked =>
+                                appLocalizations.proxyCheckAuthUnknown,
+                            },
+                            if (_testResult!.exitIp case final ip?)
+                              '${appLocalizations.proxyCheckExit}: $ip',
+                            ?_testResult!.country,
+                            if (_testResult!.latencyMs case final ms?)
+                              '${ms}ms',
+                            if (_testResult!.exitIp != null &&
+                                _testResult!.looksHosted == null)
+                              appLocalizations.proxyCheckResidentialUnknown,
+                          ].join('\n'),
                           style: TextStyle(
                             fontSize: 12,
-                            color: _testResult!.isSuccess
+                            color: _testResult!.isUsable
                                 ? statusColors.success
-                                : (_testResult!.isAuthError
+                                : ((_testResult!.authentication ==
+                                          ProxyAuthentication.rejected)
                                       ? statusColors.error
                                       : statusColors.warning),
                           ),
@@ -2762,7 +2592,8 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
         TextButton.icon(
           icon: const Icon(Icons.network_check, size: 16),
           label: Text(appLocalizations.testCurrentProxy),
-          onPressed: _isTesting ? null : _testCurrentProxy,
+          key: const ValueKey('landing-proxy-check'),
+          onPressed: _isTesting || _saving ? null : _testCurrentProxy,
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -2772,30 +2603,9 @@ class _EditLandingProxyDialogState extends State<_EditLandingProxyDialog> {
           onPressed: _saving
               ? null
               : () async {
-                  final server = _serverController.text.trim();
-                  final port =
-                      int.tryParse(_portController.text.trim()) ?? 1080;
-                  if (server.isEmpty) {
-                    context.showSnackBar(appLocalizations.chainEnterServerHint);
-                    return;
-                  }
-
-                  final name = _nameController.text.trim().isNotEmpty
-                      ? _nameController.text.trim()
-                      : appLocalizations.chainResidentialIp(server, '$port');
-
-                  final updated = LandingProxy(
-                    id: widget.proxy?.id ?? utils.uuidV4,
-                    name: name,
-                    protocol: _protocol,
-                    server: server,
-                    port: port,
-                    username: _userController.text.trim(),
-                    password: _passController.text.trim(),
-                    dialerProxy: _dialerController.text.trim(),
-                    udp: _udp,
-                    enable: widget.proxy?.enable ?? true,
-                  );
+                  final updated = _readProxy();
+                  if (updated == null) return;
+                  _invalidateCheck();
 
                   setState(() => _saving = true);
                   try {
@@ -3034,7 +2844,7 @@ class _ProxyHealthReportDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final chainConfig = ref.watch(chainProxyConfigProvider).config;
-    final report = chainProxyManager.getHealthReport(proxy.id);
+    final report = ref.watch(chainProxyHealthProvider(proxy.id));
     final statusColors = FluxoraColorSet.of(Theme.of(context).brightness);
 
     return GlassAlertDialog(

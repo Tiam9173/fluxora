@@ -1,3 +1,4 @@
+import 'package:fluxora/services/residential_ip_check_service.dart';
 import 'package:fluxora/models/protocol_capability.dart';
 import 'package:fluxora/models/chain_fallback_pool.dart';
 import 'dart:io';
@@ -62,6 +63,10 @@ class ChainProxyManager extends ChangeNotifier {
   int _batchCheckCompleted = 0;
   int _batchCheckTotal = 0;
   int _stateVersion = 0;
+  int _healthRevision = 0;
+  int get healthRevision => _healthRevision;
+  Future<void>? _delayBatch;
+  final _delayRequests = <(ChainProxyConfig, String, String), Future<void>>{};
 
   ChainProxyManager._internal();
 
@@ -125,6 +130,7 @@ class ChainProxyManager extends ChangeNotifier {
   }
 
   void setDelayForProxy(String proxyId, int? delay) {
+    if (_delays[proxyId] == delay && _delays.containsKey(proxyId)) return;
     _delays[proxyId] = delay;
     notifyListeners();
   }
@@ -523,6 +529,12 @@ class ChainProxyManager extends ChangeNotifier {
       notifyListeners();
       Error.throwWithStackTrace(error, stack);
     }
+    if (!identical(previous, updated)) {
+      // Changing the route invalidates measurements of the previous path.
+      _delays.clear();
+      _healthReports.clear();
+      _healthRevision++;
+    }
     notifyListeners();
     return true;
   }
@@ -760,52 +772,91 @@ class ChainProxyManager extends ChangeNotifier {
     });
   }
 
-  Future<void> testProxyDelay(LandingProxy proxy, String testUrl) async {
+  Future<void> testProxyDelay(LandingProxy proxy, String testUrl) {
+    final key = (_config, proxy.id, testUrl);
+    return _delayRequests[key] ??= _testProxyDelay(proxy, testUrl, _config)
+        .whenComplete(() {
+          _delayRequests.remove(key);
+        });
+  }
+
+  Future<void> _testProxyDelay(
+    LandingProxy proxy,
+    String testUrl,
+    ChainProxyConfig config,
+  ) async {
     setDelayForProxy(proxy.id, 0); // 0 means testing in Fluxora
     try {
-      final res = await clashCore.getDelay(testUrl, proxy.name);
-      setDelayForProxy(proxy.id, res.value);
+      final res = await clashCore
+          .getDelay(testUrl, proxy.name)
+          .timeout(const Duration(seconds: 15));
+      if (identical(config, _config)) setDelayForProxy(proxy.id, res.value);
     } catch (_) {
-      setDelayForProxy(proxy.id, -1);
+      if (identical(config, _config)) setDelayForProxy(proxy.id, -1);
     }
   }
 
-  Future<void> testAllDelays(String testUrl) async {
+  Future<void> testAllDelays(String testUrl) {
+    return _delayBatch ??= _testAllDelays(
+      testUrl,
+    ).whenComplete(() => _delayBatch = null);
+  }
+
+  Future<void> _testAllDelays(String testUrl) async {
+    final config = _config;
     final targets = _config.landingProxies.where((p) => p.enable).toList();
-    for (final p in targets) {
-      setDelayForProxy(p.id, 0);
+    for (final proxy in targets) {
+      _delays[proxy.id] = 0;
+    }
+    notifyListeners();
+    var next = 0;
+    Future<void> worker() async {
+      while (next < targets.length &&
+          !_disposed &&
+          identical(config, _config)) {
+        final proxy = targets[next++];
+        await testProxyDelay(proxy, testUrl);
+      }
     }
 
+    final limit = globalState.config.proxiesStyle.concurrencyLimit.clamp(1, 8);
     await Future.wait(
-      targets.map((proxy) async {
-        try {
-          final res = await clashCore.getDelay(testUrl, proxy.name);
-          setDelayForProxy(proxy.id, res.value);
-        } catch (_) {
-          setDelayForProxy(proxy.id, -1);
-        }
-      }),
+      List.generate(min(limit, targets.length), (_) => worker()),
     );
   }
 
-  Future<ProxyHealthReport> checkProxyHealth(LandingProxy proxy) async {
+  final _healthChecks =
+      <(ChainProxyConfig, String), Future<ProxyHealthReport>>{};
+
+  Future<ProxyHealthReport> checkProxyHealth(LandingProxy proxy) {
+    final key = (_config, proxy.id);
+    return _healthChecks[key] ??= _checkProxyHealth(proxy, _config)
+        .whenComplete(() {
+          _healthChecks.remove(key);
+        });
+  }
+
+  Future<ProxyHealthReport> _checkProxyHealth(
+    LandingProxy proxy,
+    ChainProxyConfig config,
+  ) async {
     _healthReports[proxy.id] = ProxyHealthReport(
       proxyId: proxy.id,
       proxyName: proxy.name,
       status: HealthStatus.testing,
       testedAt: DateTime.now(),
     );
+    _healthRevision++;
     notifyListeners();
 
     try {
-      final isCoreRunning = await clashCore.isInit;
+      final isCoreRunning = coreRunningOverride ?? clashCore.hasLiveProcess;
       if (isCoreRunning) {
         final targetFutures = TargetService.values.map((target) async {
           try {
-            final delayRes = await clashCore.getDelay(
-              target.testUrl,
-              proxy.name,
-            );
+            final delayRes = await clashCore
+                .getDelay(target.testUrl, proxy.name)
+                .timeout(const Duration(seconds: 15));
             final val = delayRes.value;
             if (val != null && val > 0) {
               return TargetHealthResult(
@@ -846,9 +897,8 @@ class ChainProxyManager extends ChangeNotifier {
 
         if (successCount >= 5) {
           status = HealthStatus.healthy;
-          diagnosticTips =
-              '全项服务连接顺畅，支持 OpenAI/ChatGPT、TikTok 与跨境电商访问，原生住宅 IP 状态优异。';
-          setDelayForProxy(proxy.id, minDelay);
+          diagnosticTips = '检测目标可连接；服务账号可用性与住宅属性仍需分别确认。';
+          if (identical(config, _config)) setDelayForProxy(proxy.id, minDelay);
         } else if (successCount > 0) {
           status = HealthStatus.warning;
           final failedNames = results
@@ -856,30 +906,11 @@ class ChainProxyManager extends ChangeNotifier {
               .map((r) => r.service.label)
               .join('、');
           diagnosticTips = '部分目标平台访问受限（$failedNames），基础连通正常，请根据需要选择性使用。';
-          setDelayForProxy(proxy.id, minDelay);
+          if (identical(config, _config)) setDelayForProxy(proxy.id, minDelay);
         } else {
-          final direct = await DirectSocketVerifier.verify(
-            server: proxy.server,
-            port: proxy.port,
-            protocol: proxy.protocol,
-            username: proxy.username,
-            password: proxy.password,
-          );
-
           status = HealthStatus.error;
-          if (direct.isAuthError) {
-            diagnosticTips = '住宅 IP 账号或密码错误（鉴权失败），请核对供应商密码或白名单设置。';
-          } else {
-            final hopName =
-                (proxy.dialerProxy != null && proxy.dialerProxy!.isNotEmpty)
-                ? proxy.dialerProxy!
-                : (_config.defaultDialerProxy.isNotEmpty
-                      ? _config.defaultDialerProxy
-                      : '全局主选择');
-            diagnosticTips =
-                '所有目标服务均超时不可达。请确认前置跳板 [$hopName] 是否畅通，或住宅 IP 是否已过期下线。';
-          }
-          setDelayForProxy(proxy.id, -1);
+          diagnosticTips = '所有目标服务均不可达。请检查所选前置节点及落地代理；可在编辑窗口测试账号和出口。';
+          if (identical(config, _config)) setDelayForProxy(proxy.id, -1);
         }
 
         final report = ProxyHealthReport(
@@ -892,50 +923,38 @@ class ChainProxyManager extends ChangeNotifier {
           minDelay: minDelay,
           avgDelay: avgDelay,
         );
-        _healthReports[proxy.id] = report;
-        notifyListeners();
+        if (identical(config, _config)) {
+          _healthReports[proxy.id] = report;
+          _healthRevision++;
+          notifyListeners();
+        }
         return report;
       } else {
-        final direct = await DirectSocketVerifier.verify(
-          server: proxy.server,
-          port: proxy.port,
-          protocol: proxy.protocol,
-          username: proxy.username,
-          password: proxy.password,
-        );
-
-        final status = direct.isSuccess
-            ? HealthStatus.healthy
+        final direct = await const ResidentialIpCheckService().check(proxy);
+        final status = direct.verdict == ResidentialIpVerdict.unsupported
+            ? HealthStatus.untested
+            : direct.isUsable || direct.tunnelEstablished
+            ? HealthStatus.warning
             : HealthStatus.error;
-        final diagnosticTips = direct.isSuccess
-            ? '直接握手成功（响应时间 ${direct.delay}ms）。建议启动 Fluxora 核心通过跳板节点进行多目标业务体检。'
-            : (direct.isAuthError
-                  ? '住宅 IP 账号或密码错误（鉴权失败），请核对凭据。'
-                  : '${direct.message}。提示：在国内网络直接测试海外住宅IP可能受阻，建议启动 Fluxora 核心通过跳板节点体检。');
-
-        final results = [
-          TargetHealthResult(
-            service: TargetService.cloudflare,
-            delay: direct.delay,
-            isSuccess: direct.isSuccess,
-            error: direct.isSuccess ? null : direct.message,
-          ),
-        ];
-
-        setDelayForProxy(proxy.id, direct.isSuccess ? direct.delay : -1);
+        final diagnosticTips = '${direct.message}。直连检测不代表前置链路可用，启动服务后可测试指定节点。';
+        if (identical(config, _config)) {
+          setDelayForProxy(proxy.id, direct.isUsable ? direct.latencyMs : -1);
+        }
 
         final report = ProxyHealthReport(
           proxyId: proxy.id,
           proxyName: proxy.name,
           status: status,
-          targets: results,
           diagnosticTips: diagnosticTips,
           testedAt: DateTime.now(),
-          minDelay: direct.delay,
-          avgDelay: direct.delay,
+          minDelay: direct.isUsable ? direct.latencyMs : null,
+          avgDelay: direct.isUsable ? direct.latencyMs : null,
         );
-        _healthReports[proxy.id] = report;
-        notifyListeners();
+        if (identical(config, _config)) {
+          _healthReports[proxy.id] = report;
+          _healthRevision++;
+          notifyListeners();
+        }
         return report;
       }
     } catch (e) {
@@ -946,17 +965,22 @@ class ChainProxyManager extends ChangeNotifier {
         diagnosticTips: '体检执行异常: $e',
         testedAt: DateTime.now(),
       );
-      _healthReports[proxy.id] = report;
-      setDelayForProxy(proxy.id, -1);
-      notifyListeners();
+      if (identical(config, _config)) {
+        _healthReports[proxy.id] = report;
+        _healthRevision++;
+        setDelayForProxy(proxy.id, -1);
+        notifyListeners();
+      }
       return report;
     }
   }
 
   Future<void> checkAllProxiesHealth() async {
+    final config = _config;
     final targets = _config.landingProxies.where((p) => p.enable).toList();
     if (targets.isEmpty) return;
 
+    if (_isBatchHealthChecking) return;
     _isBatchHealthChecking = true;
     _batchCheckTotal = targets.length;
     _batchCheckCompleted = 0;
@@ -964,6 +988,7 @@ class ChainProxyManager extends ChangeNotifier {
 
     try {
       for (int i = 0; i < targets.length; i += 3) {
+        if (_disposed || !identical(config, _config)) break;
         final chunk = targets.sublist(i, min(i + 3, targets.length));
         await Future.wait(chunk.map((p) => checkProxyHealth(p)));
         _batchCheckCompleted = min(i + chunk.length, targets.length);
@@ -996,22 +1021,6 @@ class ChainProxyManager extends ChangeNotifier {
     });
 
     return invalidIds.length;
-  }
-
-  Future<DirectCheckResult> directCheckProxy({
-    required String server,
-    required int port,
-    ChainProxyProtocol protocol = ChainProxyProtocol.socks5,
-    String username = '',
-    String password = '',
-  }) {
-    return DirectSocketVerifier.verify(
-      server: server,
-      port: port,
-      protocol: protocol,
-      username: username,
-      password: password,
-    );
   }
 
   /// Injects chain proxies and groups into the Clash config map at runtime.
