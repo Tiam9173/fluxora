@@ -483,7 +483,12 @@ void main() {
             container.read(connectionCheckProvider.notifier).state =
                 ConnectionCheck.reachable;
             await tester.pump();
-            expect(find.text(appLocalizations.healthHealthy), findsOneWidget);
+            expect(
+              tester
+                  .widget<Text>(find.byKey(const ValueKey('connection-status')))
+                  .data,
+              appLocalizations.connectionConnected,
+            );
           } else if (page == PageLabel.proxies) {
             expect(
               find.text(appLocalizations.hideTimeoutProxies),
@@ -2466,7 +2471,13 @@ void main() {
             const Delay(url: defaultTestUrl, name: '东京 · 高速线路 01', value: 137),
           );
       await tester.pumpAndSettle();
-      expect(find.text('137 ms'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SwitchCard),
+          matching: find.text('137 ms'),
+        ),
+        findsOneWidget,
+      );
       expect(
         tester.widget<CommonDialog>(find.byType(CommonDialog)),
         same(picker),
@@ -2480,20 +2491,9 @@ void main() {
         isNull,
       );
       final page = find.byType(StartButton, skipOffstage: false);
-      final heroTick = find
-          .descendant(
-            of: page,
-            matching: find.byWidgetPredicate(
-              (widget) => widget is ValueListenableBuilder<int>,
-              skipOffstage: false,
-            ),
-            skipOffstage: false,
-          )
-          .first;
-      expect(
-        tester.widget<ValueListenableBuilder<int>>(heroTick).valueListenable,
-        same(dashboardRefreshManager.paused),
-      );
+      expect(page, findsOneWidget);
+      expect(find.byType(StartButton), findsNothing);
+      expect(TickerMode.valuesOf(tester.element(page)).enabled, isFalse);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
@@ -3962,7 +3962,7 @@ void main() {
         }
         expect(
           tester
-              .getSize(find.byTooltip(appLocalizations.powerSwitch))
+              .getSize(find.byKey(const ValueKey('connection-power')))
               .shortestSide,
           greaterThanOrEqualTo(48),
         );
