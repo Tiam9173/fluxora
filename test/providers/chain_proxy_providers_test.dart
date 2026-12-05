@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/models/chain_telemetry.dart';
 import 'package:fluxora/providers/chain_proxy.dart';
+import 'package:fluxora/providers/warp.dart';
+import 'package:fluxora/manager/warp_manager.dart';
 import 'package:fluxora/services/chain_telemetry_service.dart';
 
 /// P2.5-D — provider cleanup / wiring.
@@ -12,12 +14,6 @@ import 'package:fluxora/services/chain_telemetry_service.dart';
 /// gone (their absence is enforced by compilation: this file references only
 /// the retained set).
 void main() {
-  // `chainProxyConfigProvider` is a `ChangeNotifierProvider` that returns the
-  // **process-wide** `chainProxyManager` singleton, and riverpod disposes the
-  // notifier when the container is disposed. So exactly ONE container may be
-  // disposed per process, and it must outlive every test in this file —
-  // otherwise the first test's teardown kills the singleton for the next one
-  // ("A ChainProxyManager was used after being disposed").
   late ProviderContainer container;
 
   setUpAll(() {
@@ -59,5 +55,20 @@ void main() {
   test('B. delay providers read through the real manager', () {
     expect(container.read(chainProxyDelaysProvider), isEmpty);
     expect(container.read(chainProxyDelayProvider('any-node')), isNull);
+  });
+  test('temporary provider scopes do not dispose process-owned managers', () {
+    final temporary = ProviderContainer();
+    expect(temporary.read(chainProxyConfigProvider), same(chainProxyManager));
+    expect(temporary.read(warpProvider), same(warpManager));
+    temporary.dispose();
+    var updates = 0;
+    void listener() => updates++;
+    chainProxyManager.addListener(listener);
+    warpManager.addListener(listener);
+    chainProxyManager.setDelayForProxy('after scope', 42);
+    warpManager.notifyListeners();
+    expect(updates, 2);
+    chainProxyManager.removeListener(listener);
+    warpManager.removeListener(listener);
   });
 }

@@ -55,8 +55,8 @@ void main() {
     // An empty source makes `refreshCapabilityProfiles` return before it reads
     // the active profile through the core.
     ChainProxyManager.capabilityProbeSourceOverride = const [];
-    ChainCapabilityProbeService.delayProbeOverride =
-        (url, name) async => Delay(name: name, url: url, value: 100);
+    ChainCapabilityProbeService.delayProbeOverride = (url, name) async =>
+        Delay(name: name, url: url, value: 100);
 
     ChainProxyManager.resetInstanceForTest();
     manager = ChainProxyManager();
@@ -142,75 +142,79 @@ void main() {
   });
 
   // ── T5 ────────────────────────────────────────────────────────────────────
-  test('T5 — the fallback pool is restored, unknown nodes are not invented',
-      () async {
-    final pool = ChainFallbackPool(
-      entryCandidates: [
-        const ChainFallbackCandidate(
-          nodeName: 'entry-1',
-          role: FallbackCandidateRole.entry,
-        ),
-      ],
-      exitCandidates: [
-        const ChainFallbackCandidate(
-          nodeName: 'exit-1',
-          role: FallbackCandidateRole.exit,
-        ),
-      ],
-    );
-    await AtomicConfigStorage(poolPath).save(pool.toJson());
+  test(
+    'T5 — the fallback pool is restored, unknown nodes are not invented',
+    () async {
+      final pool = ChainFallbackPool(
+        entryCandidates: [
+          const ChainFallbackCandidate(
+            nodeName: 'entry-1',
+            role: FallbackCandidateRole.entry,
+          ),
+        ],
+        exitCandidates: [
+          const ChainFallbackCandidate(
+            nodeName: 'exit-1',
+            role: FallbackCandidateRole.exit,
+          ),
+        ],
+      );
+      await AtomicConfigStorage(poolPath).save(pool.toJson());
 
-    await manager.init();
+      await manager.init();
 
-    expect(
-      manager.fallbackPool.entryCandidates.map((c) => c.nodeName),
-      ['entry-1'],
-    );
-    expect(
-      manager.fallbackPool.exitCandidates.map((c) => c.nodeName),
-      ['exit-1'],
-    );
-    expect(manager.fallbackPool.totalCandidateCount, 2);
-    expect(
-      manager.fallbackPool.relayCandidates,
-      isEmpty,
-      reason: 'nothing may materialise a role that was never stored',
-    );
-  });
+      expect(manager.fallbackPool.entryCandidates.map((c) => c.nodeName), [
+        'entry-1',
+      ]);
+      expect(manager.fallbackPool.exitCandidates.map((c) => c.nodeName), [
+        'exit-1',
+      ]);
+      expect(manager.fallbackPool.totalCandidateCount, 2);
+      expect(
+        manager.fallbackPool.relayCandidates,
+        isEmpty,
+        reason: 'nothing may materialise a role that was never stored',
+      );
+    },
+  );
 
   // ── T6 ────────────────────────────────────────────────────────────────────
-  test('T6 — a stored hop2Node outside the landing list is kept, not rewritten',
-      () async {
-    // RC.10-A.4.5: init() surfaces a stale exit reference but must not delete
-    // it — a name missing from the landing list cannot be proven dead.
-    await AtomicConfigStorage(configPath).save(
-      const ChainProxyConfig(
-        enable: true,
-        hop1Node: 'hop-a',
-        hop2Node: 'ghost-node',
-      ).toJson(),
-    );
+  test(
+    'T6 — a stored hop2Node outside the landing list is kept, not rewritten',
+    () async {
+      // RC.10-A.4.5: init() surfaces a stale exit reference but must not delete
+      // it — a name missing from the landing list cannot be proven dead.
+      await AtomicConfigStorage(configPath).save(
+        const ChainProxyConfig(
+          enable: true,
+          hop1Node: 'hop-a',
+          hop2Node: 'ghost-node',
+        ).toJson(),
+      );
 
-    await manager.init();
+      await manager.init();
 
-    expect(
-      manager.config.hop2Node,
-      'ghost-node',
-      reason: 'the user\'s stored value must survive init()',
-    );
-  });
+      expect(
+        manager.config.hop2Node,
+        'ghost-node',
+        reason: 'the user\'s stored value must survive init()',
+      );
+    },
+  );
 
   // ── T9 ────────────────────────────────────────────────────────────────────
-  test('T9 — no freshness transition is armed without gated observations',
-      () async {
-    await manager.init();
+  test(
+    'T9 — no freshness transition is armed without gated observations',
+    () async {
+      await manager.init();
 
-    expect(
-      manager.nextFreshnessTransitionDelay(),
-      isNull,
-      reason: 'an empty pool has no gated latency to expire',
-    );
-  });
+      expect(
+        manager.nextFreshnessTransitionDelay(),
+        isNull,
+        reason: 'an empty pool has no gated latency to expire',
+      );
+    },
+  );
 
   // ── T10 ───────────────────────────────────────────────────────────────────
   test('T10 — repeated init and repeated reset are resource-safe', () async {
@@ -227,6 +231,88 @@ void main() {
     expect(again.isInitialized, isTrue);
     expect(again.config.enable, isFalse);
   });
+
+  test(
+    'legacy three-hop startup preserves the generated connection path',
+    () async {
+      const legacy = ChainProxyConfig(
+        enable: true,
+        hopMode: ChainHopMode.threeHop,
+        hop1Node: 'Entry',
+        hop2Node: 'Relay',
+        hop3Node: 'Exit',
+      );
+      List<String> pathOf(ChainProxyConfig config) {
+        final raw = <String, dynamic>{
+          'proxies': [
+            for (final name in ['Entry', 'Relay', 'Exit'])
+              {
+                'name': name,
+                'type': 'socks5',
+                'server': '$name.example',
+                'port': 1080,
+              },
+          ],
+          'proxy-groups': [
+            {
+              'name': 'Main',
+              'type': 'select',
+              'proxies': ['Entry', 'Relay', 'Exit'],
+            },
+          ],
+        };
+        config.applyToClashConfig(raw);
+        final nodes = {
+          for (final node in raw['proxies'] as List) node['name']: node,
+        };
+        var node = nodes.values.firstWhere(
+          (node) =>
+              node['server'] == 'Exit.example' && node['dialer-proxy'] != null,
+        );
+        final path = <String>[];
+        while (node != null) {
+          expect(path.length, lessThan(4), reason: 'no cycle or extra hop');
+          path.add(node['server'] as String);
+          node = nodes[node['dialer-proxy']];
+        }
+        return path.reversed.toList();
+      }
+
+      final original = pathOf(legacy);
+      expect(original, ['Entry.example', 'Relay.example', 'Exit.example']);
+      await AtomicConfigStorage(configPath).save(legacy.toJson());
+      final first = manager.init();
+      expect(identical(first, manager.init()), isTrue);
+      await first;
+      expect(manager.config.effectiveFrontHops, ['Entry', 'Relay']);
+      expect(manager.config.hop2Node, 'Exit');
+      expect(pathOf(manager.config), original);
+      final saved = ChainProxyConfig.fromJson(
+        (await AtomicConfigStorage(configPath).load())!,
+      );
+      expect(pathOf(saved), original);
+    },
+  );
+
+  test(
+    'incomplete legacy hops are preserved instead of silently shortened',
+    () async {
+      const legacy = ChainProxyConfig(
+        hopMode: ChainHopMode.threeHop,
+        hop2Node: 'Relay',
+        hop3Node: 'Exit',
+      );
+      await AtomicConfigStorage(configPath).save(legacy.toJson());
+      await manager.init();
+      expect(manager.config.hopMode, ChainHopMode.threeHop);
+      expect(manager.config.hop2Node, 'Relay');
+      expect(manager.configError, contains('不完整'));
+      expect(
+        (await AtomicConfigStorage(configPath).load())!['hop2Node'],
+        'Relay',
+      );
+    },
+  );
 
   // ── T11 ───────────────────────────────────────────────────────────────────
   // Must stay last: it disposes whatever the process-wide variable holds.

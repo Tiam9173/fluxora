@@ -792,7 +792,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Concurrency Limit",
     ),
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
-      "Maximum concurrent delay tests",
+      "Parallel requests per batch (up to 50). Use 8–16 on slower devices.",
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("Confirm"),
     "confirmClearInvalid": MessageLookupByLibrary.simpleMessage(
@@ -914,7 +914,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Previous check · stale",
     ),
     "connectionStartHint": MessageLookupByLibrary.simpleMessage(
-      "Start the proxy service",
+      "Connect to view your network status",
     ),
     "connectionStatus": MessageLookupByLibrary.simpleMessage(
       "Connection status",
@@ -1758,7 +1758,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "nodeExclusion": MessageLookupByLibrary.simpleMessage("Node Exclusion"),
     "nodeExclusionDesc": MessageLookupByLibrary.simpleMessage(
-      "Exclude all matched nodes",
+      "Match node names, e.g. HK|Hong Kong. Use (?i) for case-insensitive matching; leave blank to show all. Subscription data is preserved.",
     ),
     "nodeExclusionPlaceholder": MessageLookupByLibrary.simpleMessage(
       "HK|Hong Kong|🇭🇰",

@@ -3090,10 +3090,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Exclude all matched nodes`
+  /// `Match node names, e.g. HK|Hong Kong. Use (?i) for case-insensitive matching; leave blank to show all. Subscription data is preserved.`
   String get nodeExclusionDesc {
     return Intl.message(
-      'Exclude all matched nodes',
+      'Match node names, e.g. HK|Hong Kong. Use (?i) for case-insensitive matching; leave blank to show all. Subscription data is preserved.',
       name: 'nodeExclusionDesc',
       desc: '',
       args: [],
@@ -3170,10 +3170,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Maximum concurrent delay tests`
+  /// `Parallel requests per batch (up to 50). Use 8–16 on slower devices.`
   String get concurrencyLimitDesc {
     return Intl.message(
-      'Maximum concurrent delay tests',
+      'Parallel requests per batch (up to 50). Use 8–16 on slower devices.',
       name: 'concurrencyLimitDesc',
       desc: '',
       args: [],
@@ -12660,10 +12660,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Start the proxy service`
+  /// `Connect to view your network status`
   String get connectionStartHint {
     return Intl.message(
-      'Start the proxy service',
+      'Connect to view your network status',
       name: 'connectionStartHint',
       desc: '',
       args: [],

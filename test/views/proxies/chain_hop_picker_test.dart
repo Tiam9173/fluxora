@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -45,6 +47,7 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     bool picking = true,
+    FutureOr<void> Function(String)? onSelect,
     Brightness brightness = Brightness.dark,
     String? sourceProfileId,
     List<Group>? candidateGroups,
@@ -143,7 +146,10 @@ void main() {
                           excludeNames: {'Excluded node'},
                           sourceProfileId: sourceProfileId,
                           candidateGroups: candidateGroups,
-                          onSelect: (value) => selected = value,
+                          onSelect: (value) async {
+                            await onSelect?.call(value);
+                            selected = value;
+                          },
                         );
                       } else {
                         globalState.showCommonDialog(
@@ -473,4 +479,41 @@ void main() {
       expect(selected, isNull);
     },
   );
+  for (final pick in ['Tokyo node', 'follow', 'group']) {
+    testWidgets('$pick waits for save, shows failure, and retries', (
+      tester,
+    ) async {
+      final saved = Completer<void>();
+      var attempts = 0;
+      await open(
+        tester,
+        allowPolicyGroups: true,
+        onSelect: (_) {
+          attempts++;
+          return attempts == 1 ? saved.future : Future.value();
+        },
+      );
+      final choice = switch (pick) {
+        'follow' => find.text(appLocalizations.cardFollowMain),
+        'group' => find.text('使用策略组 自动测速组'),
+        _ => find.text(pick),
+      };
+      expect(choice, findsOneWidget);
+      await tester.tap(choice);
+      await tester.pump();
+      expect(find.byType(SwitchCard), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.tap(choice);
+      expect(attempts, 1);
+      saved.completeError(StateError('save rejected'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('save rejected'), findsOneWidget);
+      expect(selected, isNull);
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      expect(attempts, 2);
+      expect(find.byType(SwitchCard), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

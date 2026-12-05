@@ -53,6 +53,9 @@ class ChainProxyManager extends ChangeNotifier {
   Future<void> _configQueue = Future.value();
   String? configError;
   bool _initialized = false;
+  Future<void>? _initialization;
+  bool _isApplying = false;
+  bool get isApplying => _isApplying;
   final Map<String, int?> _delays = {};
   final Map<String, ProxyHealthReport> _healthReports = {};
   bool _isBatchHealthChecking = false;
@@ -262,10 +265,9 @@ class ChainProxyManager extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> init() async {
-    if (_initialized) return;
-    _initialized = true;
+  Future<void> init() => _initialization ??= _initialize();
 
+  Future<void> _initialize() async {
     // Phase 5.x integration: register listeners unconditionally once per instance.
     chainTelemetryService.addListener(_telemetryListener);
     // RC.11-A (F-AR4): a transport change must invalidate the ranking cache.
@@ -275,6 +277,8 @@ class ChainProxyManager extends ChangeNotifier {
     // ranking until some unrelated notification arrived. `notifyListeners()`
     // bumps `stateVersion`, which is part of the ranking `stateFingerprint`.
     networkFingerprintProvider.onChanged = (_) {
+      cancelCurrentProbe(publishState: false);
+      _lastProbeReport = null;
       notifyListeners();
       // RC.11-C1: a transport change re-scopes every observation, so a pending
       // freshness transition (computed against the OLD fingerprint) is now
@@ -301,32 +305,29 @@ class ChainProxyManager extends ChangeNotifier {
       notifyListeners();
     }
 
-    // RC.10-A.4.2 — normalise a legacy three-hop configuration once the
-    // persisted config has been decoded. RC.10-A removed the hop-count
-    // selector, so a stored `threeHop` would otherwise keep the topology card
-    // rendering a relay node the UI can no longer manage.
-    //
-    // Reuses `setHopMode`, which migrates the exit from `hop3Node` back into
-    // `hop2Node` and clears `hop3Node`. A former relay stored in `hop2Node` is
-    // therefore overwritten: two-hop has no relay slot to carry it across, and
-    // that is the existing, documented migration rule.
-    //
-    // Only an actual `threeHop` config is touched — an already-two-hop config
-    // takes neither the reload nor the write path (`setHopMode` also has its
-    // own idempotence guard).
-    //
-    // `setHopMode` reaches `_reloadRuntimeConfig`, which rethrows a real core
-    // reload failure. `init()` is awaited on the service path, so an unguarded
-    // failure there would abort startup; the migration is therefore contained:
-    // the config is already persisted at this point, and the next start simply
-    // retries from the migrated state.
+    // The current UI stores relays in frontHops. Preserve every legacy hop
+    // when migrating; switching only the mode would silently drop the relay.
     if (_config.hopMode == ChainHopMode.threeHop) {
-      try {
-        await setHopMode(ChainHopMode.twoHop);
-      } catch (e) {
-        commonPrint.log(
-          'ChainProxyManager: three-hop normalisation failed: $e',
-        );
+      final fronts = _config.effectiveFrontHops;
+      final relay = _config.hop2Node.trim();
+      final exit = _config.hop3Node.trim();
+      if (fronts.isEmpty || relay.isEmpty || exit.isEmpty) {
+        configError = '旧版三跳配置不完整，已保留原配置，请检查入口、中转与出口';
+      } else {
+        try {
+          await updateConfig(
+            (c) => _withFrontHops(c, [...c.effectiveFrontHops, relay]).copyWith(
+              hopMode: ChainHopMode.twoHop,
+              hop2Node: exit,
+              hop3Node: '',
+            ),
+          );
+        } catch (error) {
+          configError ??= '旧版链路转换失败，已保留原配置';
+          commonPrint.log(
+            'ChainProxyManager: legacy hop migration failed: $error',
+          );
+        }
       }
     }
 
@@ -402,6 +403,8 @@ class ChainProxyManager extends ChangeNotifier {
     // RC.11-C1: the restored pool may already hold gated latency observations,
     // so arm the first freshness transition from startup.
     _scheduleFreshnessTick();
+    _initialized = true;
+    notifyListeners();
   }
 
   Future<void> _saveConfig(ChainProxyConfig config) async {
@@ -442,7 +445,7 @@ class ChainProxyManager extends ChangeNotifier {
       // The core config was just (re)loaded — rebuild the capability view.
       // `refreshCapabilityProfiles` is itself best-effort (it catches and logs
       // internally), so it never turns into a reload failure.
-      await refreshCapabilityProfiles();
+      unawaited(refreshCapabilityProfiles());
     } catch (e, stackTrace) {
       commonPrint.log(
         'ChainProxyManager: core config reload failed: $e\n$stackTrace',
@@ -459,7 +462,16 @@ class ChainProxyManager extends ChangeNotifier {
   });
 
   Future<T> _serializeConfig<T>(Future<T> Function() operation) {
-    final result = _configQueue.then((_) => operation());
+    final result = _configQueue.then((_) async {
+      _isApplying = true;
+      notifyListeners();
+      try {
+        return await operation();
+      } finally {
+        _isApplying = false;
+        notifyListeners();
+      }
+    });
     _configQueue = result.then<void>((_) {}, onError: (Object _) {});
     return result;
   }
@@ -471,7 +483,13 @@ class ChainProxyManager extends ChangeNotifier {
   }) async {
     final previous = _config;
     final updated = updater(previous);
-    await _saveConfig(updated);
+    configError = null;
+    try {
+      await _saveConfig(updated);
+    } catch (_) {
+      configError = '链式配置保存失败，更改未生效';
+      rethrow;
+    }
     _config =
         updated; // Runtime generation reads this candidate; publish only after apply.
     // The candidate config is not committed until the runtime reload succeeds.
@@ -480,7 +498,9 @@ class ChainProxyManager extends ChangeNotifier {
     _lastProbeReport = null;
     configError = null;
     final applyRuntime =
-        reloadCore && (coreRunningOverride ?? clashCore.hasLiveProcess);
+        reloadCore &&
+        (previous.enable || updated.enable) &&
+        (coreRunningOverride ?? clashCore.hasLiveProcess);
     try {
       if (applyRuntime) {
         await _reloadRuntimeConfig();
@@ -1273,46 +1293,51 @@ class ChainProxyManager extends ChangeNotifier {
   /// The chain is stored as a list so adding or removing a hop cannot leave the
   /// old single-hop fields disagreeing with it; `hop1Node` is kept in sync
   /// because the probe and the topology labels still read it.
-  Future<void> setFrontHops(List<String> hops) async {
+  ChainProxyConfig _withFrontHops(ChainProxyConfig config, List<String> hops) {
     final cleaned = hops
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
         .toList();
-    await updateConfig(
-      (c) => c.copyWith(
-        frontHops: cleaned,
-        hop1Node: cleaned.isNotEmpty ? cleaned.first : '',
-        defaultDialerProxy: cleaned.isNotEmpty ? cleaned.first : '',
-      ),
+    if (cleaned.toSet().length != cleaned.length) {
+      throw const FormatException('同一条链路不能重复使用同一个节点');
+    }
+    return config.copyWith(
+      frontHops: cleaned,
+      hop1Node: cleaned.isNotEmpty ? cleaned.first : '',
+      defaultDialerProxy: cleaned.isNotEmpty ? cleaned.first : '',
     );
   }
 
-  Future<void> addFrontHop(String name) async {
-    final current = List<String>.from(_config.effectiveFrontHops);
-    current.add(name);
-    await setFrontHops(current);
-  }
+  Future<void> setFrontHops(List<String> hops) =>
+      updateConfig((c) => _withFrontHops(c, hops));
 
-  Future<void> removeFrontHopAt(int index) async {
-    final current = List<String>.from(_config.effectiveFrontHops);
-    if (index < 0 || index >= current.length) return;
-    current.removeAt(index);
-    await setFrontHops(current);
-  }
+  Future<void> addFrontHop(String name) => updateConfig((c) {
+    if (name.trim().isEmpty) throw const FormatException('请选择中转节点');
+    return _withFrontHops(c, [...c.effectiveFrontHops, name]);
+  });
 
-  Future<void> setFrontHopAt(int index, String name) async {
-    final current = List<String>.from(_config.effectiveFrontHops);
-    if (index < 0) return;
-    if (current.isEmpty && index == 0) {
-      // 空列表表示"跟随主选择"，也就是还没有这一跳。用户在这里选了一个具体
-      // 节点，得先把这一跳建出来，否则写入会被下面的越界判断吞掉。
-      current.add(name);
-    } else {
-      if (index >= current.length) return;
-      current[index] = name;
+  Future<void> removeFrontHopAt(int index) => updateConfig((c) {
+    final hops = List<String>.from(c.effectiveFrontHops);
+    RangeError.checkValidIndex(index, hops);
+    hops.removeAt(index);
+    return _withFrontHops(c, hops);
+  });
+
+  Future<void> setFrontHopAt(int index, String name) => updateConfig((c) {
+    final hops = List<String>.from(c.effectiveFrontHops);
+    // Following the main selector represents the whole single entry. It must
+    // not silently remove a relay or change a multi-hop path.
+    if (name.trim().isEmpty && (index != 0 || hops.length > 1)) {
+      throw const FormatException('多跳链路需要为每一跳选择明确的节点');
     }
-    await setFrontHops(current);
-  }
+    if (hops.isEmpty && index == 0) {
+      hops.add(name);
+    } else {
+      RangeError.checkValidIndex(index, hops);
+      hops[index] = name;
+    }
+    return _withFrontHops(c, hops);
+  });
 
   Future<void> setHop2Node(String name) async {
     await updateConfig((c) => c.copyWith(hop2Node: name));
@@ -1624,7 +1649,7 @@ class ChainProxyManager extends ChangeNotifier {
     if (_disposed) return;
     // P1.2-K3 (S1): a new capability view version begins here. Probes started
     // against the previous view must not write back into this one.
-    _capabilityViewGeneration++;
+    final generation = ++_capabilityViewGeneration;
     try {
       final targets = <dynamic>[];
 
@@ -1640,6 +1665,7 @@ class ChainProxyManager extends ChangeNotifier {
         targets.addAll(proxies);
       }
 
+      if (_disposed || generation != _capabilityViewGeneration) return;
       final currentNames = <String>{};
       for (final proxy in targets) {
         if (proxy is! Map) continue;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/models.dart';
@@ -13,7 +15,7 @@ Future<void> showChainHopPicker({
   required BuildContext context,
   required String title,
   required Set<String> excludeNames,
-  required void Function(String name) onSelect,
+  required FutureOr<void> Function(String name) onSelect,
   bool allowFollowMain = true,
   bool allowPolicyGroups = true,
   String? sourceProfileId,
@@ -51,9 +53,9 @@ Future<void> showChainHopPicker({
               icon: Icons.auto_awesome,
             ),
         ],
-        onSelect: (name, _) {
-          onSelect(name);
-          Navigator.of(ctx).pop();
+        onSelect: (name, _) => onSelect(name),
+        onFinished: () {
+          if (ctx.mounted) Navigator.of(ctx).pop();
         },
       ),
     ),

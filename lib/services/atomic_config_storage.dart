@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:path/path.dart' as p;
 
 /// Atomic Config Storage for chain_proxies.json
 ///
@@ -17,9 +18,26 @@ class AtomicConfigStorage {
   AtomicConfigStorage(this.filePath);
 
   final String filePath;
-  int _tmpCounter = 0;
+  static int _tmpCounter = 0;
+  static final _writes = <String, Future<void>>{};
 
-  Future<void> save(Map<String, dynamic> data) async {
+  Future<void> save(Map<String, dynamic> data) {
+    final absolute = p.normalize(p.absolute(filePath));
+    final key = Platform.isWindows ? absolute.toLowerCase() : absolute;
+    // Windows cannot replace a target while another writer is backing it up.
+    // Serialize across storage instances instead of discarding failed writes.
+    final write = (_writes[key] ?? Future<void>.value()).then(
+      (_) => _save(data),
+    );
+    final settled = write.then<void>((_) {}, onError: (Object _) {});
+    _writes[key] = settled;
+    settled.then((_) {
+      if (identical(_writes[key], settled)) _writes.remove(key);
+    });
+    return write;
+  }
+
+  Future<void> _save(Map<String, dynamic> data) async {
     final targetFile = File(filePath);
     final backupFile = File('$filePath.bak');
     // Unique suffix per call to avoid concurrent-write collisions.
@@ -50,39 +68,10 @@ class AtomicConfigStorage {
         }
       }
 
-      // Step 4: Atomic rename.
-      try {
-        await tmpFile.rename(targetFile.path);
-      } catch (_) {
-        // On Windows, rename fails if the target already exists (no POSIX
-        // atomic replace), and `File.copy` also fails with `ALREADY_EXISTS` in
-        // that case. Fallback: copy then delete.
-        //
-        // P2.4-A: distinguish the two failure kinds instead of swallowing all:
-        //  * the target is already a valid *file* (a concurrent save won the
-        //    race) → nothing to do, this save's data is not needed;
-        //  * the target is not a file at all (e.g. a directory, or an
-        //    unwritable path) → the data did NOT land, so report the failure
-        //    rather than letting `save()` claim success.
-        if (await tmpFile.exists()) {
-          try {
-            await tmpFile.copy(targetFile.path);
-          } catch (_) {
-            // Decide synchronously and by the ONE deterministic failure shape:
-            // a target that is a *directory* (or otherwise not a file path) can
-            // never be written, so the failure must propagate. Every other
-            // outcome — including a target that is momentarily absent while a
-            // concurrent save replaces it — means another writer owns the
-            // path, which is not an error.
-            if (FileSystemEntity.isDirectorySync(targetFile.path)) {
-              rethrow;
-            }
-          }
-          try {
-            await tmpFile.delete();
-          } catch (_) {}
-        }
-      }
+      // The temporary file is a sibling: rename replaces an existing file on
+      // supported platforms. A failed replacement must not report success or
+      // truncate the previous configuration through a non-atomic copy.
+      await tmpFile.rename(targetFile.path);
     } catch (e) {
       // Clean up orphaned tmp on failure.
       if (await tmpFile.exists()) {
