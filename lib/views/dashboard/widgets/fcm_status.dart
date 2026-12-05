@@ -117,10 +117,7 @@ class _FcmStatusState extends State<FcmStatus> {
                 child: Row(
                   mainAxisSize: MainAxisSize.max,
                   children: [
-                    Icon(
-                      Icons.cloud_outlined,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    const SectionIcon(Icons.notifications_outlined, size: 24),
                     const SizedBox(width: 8),
                     Flexible(
                       flex: 1,
