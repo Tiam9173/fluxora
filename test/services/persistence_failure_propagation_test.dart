@@ -31,6 +31,7 @@ void main() {
     ChainProxyManager.fallbackPoolFilePathOverride = poolPath;
     ChainProxyManager.reliabilityStatsFilePathOverride = statsPath;
     ChainProxyManager.coreConfigReloadOverride = null;
+    ChainProxyManager.coreRunningOverride = false;
   });
 
   tearDown(() async {
@@ -39,6 +40,7 @@ void main() {
     ChainProxyManager.fallbackPoolFilePathOverride = null;
     ChainProxyManager.reliabilityStatsFilePathOverride = null;
     ChainProxyManager.coreConfigReloadOverride = null;
+    ChainProxyManager.coreRunningOverride = null;
     await deleteTempDirWithRetry(tmp);
   });
 
@@ -73,19 +75,24 @@ void main() {
   });
 
   // ── B. config write failure → operation fails ────────────────────────────
-  test('B. a failed config write makes updateConfig FAIL (no false success)',
-      () async {
-    await block(configPath);
+  test(
+    'B. a failed config write makes updateConfig FAIL (no false success)',
+    () async {
+      await block(configPath);
 
-    await expectLater(
-      manager.updateConfig((c) => c.copyWith(enable: true), reloadCore: false),
-      throwsA(anything),
-      reason: 'a failed persist must never complete normally',
-    );
+      await expectLater(
+        manager.updateConfig(
+          (c) => c.copyWith(enable: true),
+          reloadCore: false,
+        ),
+        throwsA(anything),
+        reason: 'a failed persist must never complete normally',
+      );
 
-    // …and nothing was fabricated on disk.
-    expect(FileSystemEntity.isDirectorySync(configPath), isTrue);
-  });
+      // …and nothing was fabricated on disk.
+      expect(FileSystemEntity.isDirectorySync(configPath), isTrue);
+    },
+  );
 
   // ── C. fallback pool write failure → operation fails ─────────────────────
   test('C. a failed pool write makes updateFallbackPool FAIL', () async {
@@ -99,34 +106,49 @@ void main() {
   });
 
   // ── D. a reload failure still propagates after a successful save ─────────
-  test('D. a reload failure still propagates (P2.4-C behaviour kept)', () async {
-    ChainProxyManager.coreConfigReloadOverride = () async =>
-        throw StateError('reload boom');
+  test(
+    'D. a reload failure still propagates (P2.4-C behaviour kept)',
+    () async {
+      final previous = manager.config;
+      var reloads = 0;
+      ChainProxyManager.coreRunningOverride = true;
+      ChainProxyManager.coreConfigReloadOverride = () async {
+        if (++reloads == 1) throw StateError('reload boom');
+      };
 
-    await expectLater(
-      manager.updateConfig((c) => c.copyWith(enable: true)),
-      throwsA(isA<StateError>()),
-    );
-  });
+      await expectLater(
+        manager.updateConfig((c) => c.copyWith(hop1Node: 'D-new-entry')),
+        throwsA(isA<StateError>()),
+      );
+      expect(
+        reloads,
+        2,
+        reason: 'the failed reload must restore the old runtime',
+      );
+      expect(manager.config, previous);
+      final persisted = jsonDecode(await File(configPath).readAsString());
+      expect(persisted['hop1Node'], previous.hop1Node);
+    },
+  );
 
   // ── E. flush reports failure instead of ignoring the bool ────────────────
-  test('E. flushReliabilityStats reports a failed write without throwing',
-      () async {
-    // Mark the stats store dirty through the real production entry.
-    await manager.updateFallbackPool((_) => poolWithOneExit);
-    await block(statsPath);
+  test(
+    'E. flushReliabilityStats reports a failed write without throwing',
+    () async {
+      // Mark the stats store dirty through the real production entry.
+      await manager.updateFallbackPool((_) => poolWithOneExit);
+      await block(statsPath);
 
-    final ok = await manager.flushReliabilityStats();
-    expect(
-      ok,
-      isFalse,
-      reason: 'the save() bool must not be ignored',
-    );
-  });
+      final ok = await manager.flushReliabilityStats();
+      expect(ok, isFalse, reason: 'the save() bool must not be ignored');
+    },
+  );
 
   // ── F. flush with nothing pending still reports success ──────────────────
-  test('F. flushReliabilityStats returns true when nothing is pending',
-      () async {
-    expect(await manager.flushReliabilityStats(), isTrue);
-  });
+  test(
+    'F. flushReliabilityStats returns true when nothing is pending',
+    () async {
+      expect(await manager.flushReliabilityStats(), isTrue);
+    },
+  );
 }

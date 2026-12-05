@@ -69,12 +69,18 @@ void main() {
     // reach the developer profile. These overrides stay because they make the
     // *intent* explicit at the call site — but they are no longer the only
     // thing standing between this suite and the real data directory.
-    ChainProxyManager.configFilePathOverride =
-        p.join(windowsSandboxDir.path, 'chain_proxies.json');
-    ChainProxyManager.fallbackPoolFilePathOverride =
-        p.join(windowsSandboxDir.path, 'chain_fallback_pool.json');
-    ChainProxyManager.reliabilityStatsFilePathOverride =
-        p.join(windowsSandboxDir.path, 'chain_reliability_stats.json');
+    ChainProxyManager.configFilePathOverride = p.join(
+      windowsSandboxDir.path,
+      'chain_proxies.json',
+    );
+    ChainProxyManager.fallbackPoolFilePathOverride = p.join(
+      windowsSandboxDir.path,
+      'chain_fallback_pool.json',
+    );
+    ChainProxyManager.reliabilityStatsFilePathOverride = p.join(
+      windowsSandboxDir.path,
+      'chain_reliability_stats.json',
+    );
     PathProviderPlatform.instance = FakeWindowsPathProviderPlatform(
       windowsSandboxDir,
     );
@@ -228,7 +234,6 @@ void main() {
         }
       },
     );
-
 
     // ══════════════════════════════════════════════════════════════════════════
     // 3. Windows Atomic Config Persistence
@@ -616,7 +621,10 @@ void main() {
       '17. WebRTC Protection Rules: High-priority STUN/TURN rules inserted cleanly',
       () {
         final rawConfig = <String, dynamic>{
-          'proxies': <dynamic>[],
+          'proxies': <dynamic>[
+            {'name': 'node1', 'type': 'ss', 'server': 'entry.example'},
+            {'name': 'node2', 'type': 'ss', 'server': 'exit.example'},
+          ],
           'proxy-groups': <dynamic>[],
           'rules': <dynamic>['MATCH,DIRECT'],
         };
@@ -762,6 +770,5 @@ void main() {
     // ══════════════════════════════════════════════════════════════════════════
     // 10. Flap Dampening & Network Failure Simulation
     // ══════════════════════════════════════════════════════════════════════════
-
   });
 }
