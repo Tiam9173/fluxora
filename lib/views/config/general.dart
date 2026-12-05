@@ -9,7 +9,7 @@ import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:fluxora/widgets/optional_resource.dart';
 
 class LogLevelItem extends ConsumerWidget {
   const LogLevelItem({super.key});
@@ -911,17 +911,7 @@ class ExternalControllerItem extends ConsumerWidget {
                       IconButton(
                         icon: const Icon(Icons.open_in_new),
                         tooltip: appLocalizations.onlinePanel,
-                        onPressed: () async {
-                          final uri = Uri.parse(
-                            'http://127.0.0.1:9090/ui/#/setup?hostname=127.0.0.1&port=9090&secret=$secret',
-                          );
-                          if (await canLaunchUrl(uri)) {
-                            await launchUrl(
-                              uri,
-                              mode: LaunchMode.externalApplication,
-                            );
-                          }
-                        },
+                        onPressed: () => openWebDashboard(context),
                       ),
                       IconButton(
                         icon: const Icon(Icons.copy),

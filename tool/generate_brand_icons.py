@@ -117,7 +117,11 @@ def sources():
             layer = Image.new('RGBA', (432,432))
             layer.paste(square.resize((288,288), Image.Resampling.LANCZOS), (72,72))
             (RES / 'drawable-xxxhdpi').mkdir(parents=True, exist_ok=True)
-            layer.save(RES / f'drawable-xxxhdpi/brand_{variant}_foreground.png')
+            # Lossless alpha WebP is supported since Android 4.3; minSdk is 26.
+            foreground = RES / f'drawable-xxxhdpi/brand_{variant}_foreground.webp'
+            layer.save(foreground, lossless=True, quality=100, method=6, exact=True)
+            # Android resource names omit extensions: keep only one encoding.
+            foreground.with_suffix('.png').unlink(missing_ok=True)
             bg = Image.new('RGB', (432,432), square.getpixel((cell//2, int(pair.height*.88)))[:3])
             bg.save(RES / f'drawable-xxxhdpi/brand_{variant}_background.png')
             adaptive = f'''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -188,7 +192,8 @@ def sources():
 
 def save_runtime_icon(artwork, variant):
     image = artwork.resize(RUNTIME_ICON_SIZE, Image.Resampling.LANCZOS)
-    image.save(ASSETS / f'brand/brand_{variant}.webp', lossless=True, method=6, exact=True)
+    # In lossless mode quality controls encoder effort, not image fidelity.
+    image.save(ASSETS / f'brand/brand_{variant}.webp', lossless=True, quality=100, method=6, exact=True)
 
 
 def runtime():
@@ -295,7 +300,7 @@ def check():
                 expected_runtime = image.resize(RUNTIME_ICON_SIZE, Image.Resampling.LANCZOS)
                 assert runtime_icon.size == RUNTIME_ICON_SIZE, variant
                 assert runtime_icon.convert('RGBA').tobytes() == expected_runtime.convert('RGBA').tobytes(), variant
-            fg = Image.open(RES / f'drawable-xxxhdpi/brand_{variant}_foreground.png')
+            fg = Image.open(RES / f'drawable-xxxhdpi/brand_{variant}_foreground.webp')
             assert fg.size == (432,432)
             assert fg.getchannel('A').getbbox()[0] >= 72, 'Adaptive foreground must keep its 18dp inset'
             ET.parse(RES / f'mipmap-anydpi-v26/brand_{variant}.xml')

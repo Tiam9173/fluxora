@@ -1425,5 +1425,9 @@
   "preparingInstall": "설치 파일 준비 중",
   "updateDownloadFailed": "업데이트 다운로드 실패",
   "installPermissionRequired": "시스템 설정에서 Fluxora의 앱 설치를 허용한 뒤 다시 시도하세요",
-  "quickSwitch": "빠른 전환"
+  "quickSwitch": "빠른 전환",
+  "optionalMrsDescription": "선택적 오프라인 규칙입니다. 미리 다운로드하면 인터넷 연결 없이 번들 규칙을 사용할 수 있습니다.",
+  "optionalDashboardDescription": "웹 대시보드를 처음 열 때 다운로드합니다. 저장된 파일은 오프라인에서도 사용할 수 있습니다.",
+  "optionalResourceReady": "다운로드됨 · 오프라인 사용 가능",
+  "optionalResourceFailed": "다운로드하지 못했습니다. 연결을 확인하고 다시 시도하세요."
 }

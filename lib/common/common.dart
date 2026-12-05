@@ -53,7 +53,7 @@ export 'task.dart';
 export 'text.dart';
 export 'tokens/tokens.dart';
 export 'tray.dart';
-export 'ui_manager.dart';
+export 'optional_resources.dart';
 export 'utils.dart';
 export 'window.dart';
 export 'media_unlock_checker.dart';

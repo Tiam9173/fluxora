@@ -1381,6 +1381,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "サブスクリプションサイトを開く",
     ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("組織 / ASN"),
+    "optionalDashboardDescription": MessageLookupByLibrary.simpleMessage(
+      "Webパネルを初めて開くときにダウンロードします。保存後はオフラインで利用できます。",
+    ),
+    "optionalMrsDescription": MessageLookupByLibrary.simpleMessage(
+      "任意のオフラインルール。事前にダウンロードすると、接続なしでバンドル内のルールを使用できます。",
+    ),
+    "optionalResourceFailed": MessageLookupByLibrary.simpleMessage(
+      "ダウンロードに失敗しました。接続を確認して再試行してください。",
+    ),
+    "optionalResourceReady": MessageLookupByLibrary.simpleMessage(
+      "ダウンロード済み · オフライン利用可能",
+    ),
     "options": MessageLookupByLibrary.simpleMessage("オプション"),
     "other": MessageLookupByLibrary.simpleMessage("その他"),
     "otherContributors": MessageLookupByLibrary.simpleMessage("その他の貢献者（ランダム順）"),

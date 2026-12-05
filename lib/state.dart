@@ -1028,7 +1028,7 @@ class GlobalState {
     // controls proxy listeners and must not expose the management API.
     unawaited(_persistCoreEndpoint(controller.endpoint, controller.secret));
     unawaited(_persistSwitchCardPreferences());
-    rawConfig['external-ui'] = await appPath.uiPath;
+    rawConfig['external-ui'] = await optionalResources.prepareDashboardPath();
     rawConfig['external-ui-url'] =
         'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip';
     rawConfig.remove('external-ui-name');
@@ -1535,6 +1535,10 @@ class GlobalState {
         : AggregateConfigDiff.between(lastAggregateConfigSummary!, summary);
     lastAggregateConfigSummary = summary;
 
+    await awaitStartupRead(
+      optionalResources.prepareForConfig(rawConfig),
+      cancellation,
+    );
     return rawConfig;
   }
 

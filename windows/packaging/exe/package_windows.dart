@@ -7,6 +7,8 @@ import 'package:liquid_engine/liquid_engine.dart';
 import 'package:path/path.dart' as path;
 import 'package:yaml/yaml.dart';
 
+import 'portable_zip.dart';
+
 void main(List<String> arguments) async {
   final parser = ArgParser()
     ..addOption('arch', allowed: ['amd64', 'arm64'], mandatory: true)
@@ -185,36 +187,8 @@ void main(List<String> arguments) async {
   }
 
   try {
-    final zipFile = File(targetZipPath);
-    if (zipFile.existsSync()) {
-      zipFile.deleteSync();
-    }
-
-    final tarResult = await Process.run('tar', [
-      '-a',
-      '-c',
-      '-f',
-      path.absolute(targetZipPath),
-      '--options',
-      'zip:compression-level=9',
-      '*',
-    ], workingDirectory: sourceDir);
-
-    if (tarResult.exitCode == 0 && File(targetZipPath).existsSync()) {
-      print('Successfully generated portable ZIP using tar: $targetZipPath');
-    } else {
-      print('tar command failed, falling back to PowerShell Compress-Archive...');
-      final psCommand =
-          "Compress-Archive -Path '${path.join(sourceDir, '*')}' -DestinationPath '${path.absolute(targetZipPath)}' -Force";
-      final psResult = await Process.run('powershell', ['-NoProfile', '-Command', psCommand]);
-      if (psResult.exitCode == 0 && File(targetZipPath).existsSync()) {
-        print('Successfully generated portable ZIP using PowerShell: $targetZipPath');
-      } else {
-        print('Error generating portable ZIP: ${psResult.stderr}');
-      }
-    }
-  } catch (e) {
-    print('Error creating portable ZIP: $e');
+    await createPortableZip(Directory(sourceDir), File(targetZipPath));
+    print('Successfully generated portable ZIP: $targetZipPath');
   } finally {
     if (File(portableMarkerPath).existsSync()) {
       try {
