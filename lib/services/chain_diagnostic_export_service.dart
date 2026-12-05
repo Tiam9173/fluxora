@@ -1,4 +1,5 @@
 import 'package:fluxora/models/chain_telemetry.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'dart:io';
 import 'package:fluxora/models/chain_diagnostic_report.dart';
 import 'package:fluxora/models/chain_analytics.dart';
@@ -62,7 +63,9 @@ class ChainDiagnosticExportService implements IChainDiagnosticExportService {
 
     final filename =
         'Fluxora-Chain-Diagnostic-${_formatDate(report.generatedAt)}.md';
-    final tempDir = Directory.systemTemp;
+    final tempDir = await Directory.systemTemp.createTemp(
+      'fluxora_diagnostic_',
+    );
     final file = File('${tempDir.path}/$filename');
 
     await file.writeAsString(md);
@@ -126,34 +129,7 @@ class ChainDiagnosticExportService implements IChainDiagnosticExportService {
     Map<String, dynamic>? data,
   ) {
     if (data == null) return null;
-    final sanitized = <String, dynamic>{};
-    final sensitiveKeys = [
-      'password',
-      'passwd',
-      'secret',
-      'token',
-      'uuid',
-      'subscription',
-      'url',
-      'credential',
-      'auth',
-      'header',
-    ];
-
-    data.forEach((key, value) {
-      final lowerKey = key.toLowerCase();
-      bool isSensitive = sensitiveKeys.any((s) => lowerKey.contains(s));
-      if (isSensitive) {
-        sanitized[key] = '[REDACTED]';
-      } else {
-        if (value is String && value.length > 256) {
-          sanitized[key] = '${value.substring(0, 256)}...[TRUNCATED]';
-        } else {
-          sanitized[key] = value;
-        }
-      }
-    });
-    return sanitized;
+    return redactDiagnosticValue(data) as Map<String, dynamic>;
   }
 }
 

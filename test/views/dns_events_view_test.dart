@@ -99,6 +99,35 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('transient history failure recovers without changing recording', (
+    tester,
+  ) async {
+    final service = _History()..recording = true;
+    await show(tester, service);
+    service.failure = DnsQueryFailure.timeout;
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('读取超时'), findsOneWidget);
+    final failedCalls = service.calls.length;
+    service.failure = null;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(service.calls.length, greaterThan(failedCalls));
+    expect(find.text('暂停记录'), findsOneWidget);
+    expect(service.calls.every((call) => call.enabled == null), isTrue);
+    expect(service.recording, isTrue);
+
+    service.failure = DnsQueryFailure.network;
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('主动查询'));
+    await tester.pumpAndSettle();
+    final hiddenCalls = service.calls.length;
+    await tester.pump(const Duration(seconds: 20));
+    expect(service.calls.length, hiddenCalls);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('freezing the view keeps recording and refresh resumes once', (
     tester,
   ) async {

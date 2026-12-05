@@ -75,37 +75,58 @@ func (r *Resolver) LookupIPPrimaryIPv4(ctx context.Context, host string) (ips []
 	return ip, nil
 }
 
-func (r *Resolver) LookupIP(ctx context.Context, host string) (ips []netip.Addr, err error) {
-	ch := make(chan []netip.Addr, 1)
-	go func() {
-		defer close(ch)
-		ip, err := r.lookupIP(ctx, host, D.TypeAAAA)
-		if err != nil {
-			return
+func (r *Resolver) LookupIP(ctx context.Context, host string) ([]netip.Addr, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	type answer struct {
+		kind uint16
+		ips  []netip.Addr
+	}
+	answers := make(chan answer, 2)
+	for _, kind := range []uint16{D.TypeA, D.TypeAAAA} {
+		go func(kind uint16) {
+			ips, _ := r.lookupIP(ctx, host, kind)
+			answers <- answer{kind: kind, ips: ips}
+		}(kind)
+	}
+	var ipv4, ipv6 []netip.Addr
+	var waitOther *time.Timer
+	var wait <-chan time.Time
+	defer func() {
+		if waitOther != nil {
+			waitOther.Stop()
 		}
-
-		ch <- ip
 	}()
-
-	ips, err = r.lookupIP(ctx, host, D.TypeA)
-	var waitIPv6 *time.Timer
-	if r != nil && r.ipv6Timeout > 0 {
-		waitIPv6 = time.NewTimer(r.ipv6Timeout)
-	} else {
-		waitIPv6 = time.NewTimer(100 * time.Millisecond)
-	}
-	defer waitIPv6.Stop()
-	select {
-	case ipv6s, open := <-ch:
-		if !open && err != nil {
-			return nil, resolver.ErrIPNotFound
+	for remaining := 2; remaining > 0; {
+		select {
+		case result := <-answers:
+			remaining--
+			if result.kind == D.TypeA {
+				ipv4 = result.ips
+			} else {
+				ipv6 = result.ips
+			}
+			// Bound the wait after either family succeeds. Waiting for A first
+			// strands a usable IPv6 connection for the full upstream DNS timeout.
+			if len(result.ips) > 0 && remaining > 0 && waitOther == nil {
+				budget := 100 * time.Millisecond
+				if r != nil && r.ipv6Timeout > 0 {
+					budget = r.ipv6Timeout
+				}
+				waitOther = time.NewTimer(budget)
+				wait = waitOther.C
+			}
+		case <-wait:
+			return append(ipv4, ipv6...), nil
+		case <-ctx.Done():
+			return nil, ctx.Err()
 		}
-		ips = append(ips, ipv6s...)
-	case <-waitIPv6.C:
-		// wait ipv6 result
 	}
-
-	return ips, nil
+	if len(ipv4)+len(ipv6) == 0 {
+		return nil, resolver.ErrIPNotFound
+	}
+	return append(ipv4, ipv6...), nil
 }
 
 // LookupIPv4 request with TypeA
