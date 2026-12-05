@@ -794,13 +794,27 @@ VM2? layoutChange(Ref ref) {
   return VM2(a: viewWidth, b: textScale);
 }
 
+/// A route identity for diagnostic results, never a routing decision.
+final connectionRouteKeyProvider = Provider<Object>((ref) {
+  final profile = ref.watch(currentProfileProvider);
+  final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+  final running = ref.watch(runTimeProvider.select((s) => s != null));
+  final selected = ref.watch(selectedMapProvider);
+  final groups = ref.watch(
+    groupsProvider.select(
+      (groups) =>
+          groups.map((g) => '${g.name}\u0000${g.realNow}').join('\u0001'),
+    ),
+  );
+  return (profile?.id, mode, running, selected.toString(), groups);
+});
+
 @riverpod
 VM2<int, bool> checkIp(Ref ref) {
   final checkIpNum = ref.watch(checkIpNumProvider);
   final containsDetection = ref.watch(
     dashboardStateProvider.select(
-      (state) =>
-          state.dashboardWidgets.contains(DashboardWidget.networkDetection),
+      (state) => state.dashboardWidgets.contains(DashboardWidget.startButton),
     ),
   );
   return VM2(a: checkIpNum, b: containsDetection);

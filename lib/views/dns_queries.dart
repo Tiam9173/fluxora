@@ -19,10 +19,18 @@ String dnsQueriesTitle(BuildContext context) =>
 
 /// Body for an AdaptiveSheetScaffold. Prefilling never sends a DNS question.
 class DnsQueriesView extends StatefulWidget {
-  const DnsQueriesView({super.key, this.initialName, this.service});
+  const DnsQueriesView({
+    super.key,
+    this.initialName,
+    this.service,
+    this.onResult,
+    this.onFailure,
+  });
 
   final String? initialName;
   final DnsQueryService? service;
+  final ValueChanged<DnsQueryResult>? onResult;
+  final VoidCallback? onFailure;
 
   @override
   State<DnsQueriesView> createState() => _DnsQueriesViewState();
@@ -109,11 +117,14 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
       );
       if (!mounted || generation != _generation) return;
       setState(() => _result = result);
+      widget.onResult?.call(result);
     } on DnsQueryException catch (error) {
       if (!mounted || generation != _generation) return;
       setState(() => _failure = error);
+      widget.onFailure?.call();
     } catch (_) {
       if (!mounted || generation != _generation) return;
+      widget.onFailure?.call();
       setState(
         () => _failure = const DnsQueryException(DnsQueryFailure.network),
       );

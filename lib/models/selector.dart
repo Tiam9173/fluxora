@@ -55,7 +55,14 @@ abstract class NetworkDetectionState with _$NetworkDetectionState {
   const factory NetworkDetectionState({
     required bool isLoading,
     required IpInfo? ipInfo,
-    String? errorMessage, // 错误消息，用于显示"请尝试手动刷新"
+    String? errorMessage,
+    IpInfo? ipv4,
+    IpInfo? ipv6,
+    DateTime? checkedAt,
+    @Default(false) bool isStale,
+    @Default(false) bool isDirect,
+    @Default(false) bool isDomestic,
+    @Default(false) bool isIpMasked,
   }) = _NetworkDetectionState;
 }
 

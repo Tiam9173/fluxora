@@ -4542,11 +4542,11 @@ void main() {
         }
 
         await frames(2);
-        await tester.tap(find.byTooltip(appLocalizations.powerSwitch));
+        await tester.tap(find.byKey(const ValueKey('connection-power')));
         await tester.pump();
         expect(find.text(appLocalizations.startVpn), findsOneWidget);
-        expect(find.byKey(const ValueKey('cancel-connection')), findsOneWidget);
-        expect(find.text(appLocalizations.healthHealthy), findsNothing);
+        expect(find.byKey(const ValueKey('connection-power')), findsOneWidget);
+        expect(find.text(appLocalizations.connectionConnected), findsNothing);
         await frames(6);
         container.read(runTimeProvider.notifier).value = 156000;
         controller.operation!.complete();
@@ -4564,8 +4564,8 @@ void main() {
         container.read(connectionCheckProvider.notifier).state =
             ConnectionCheck.reachable;
         await frames(2);
-        expect(find.text(appLocalizations.healthHealthy), findsOneWidget);
-        await tester.tap(find.byTooltip(appLocalizations.powerSwitch));
+        expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('connection-power')));
         await tester.pump();
         expect(find.text(appLocalizations.stopVpn), findsOneWidget);
         await frames(6);
@@ -4573,8 +4573,11 @@ void main() {
         controller.operation!.complete();
         await tester.pump();
         await frames(7);
-        expect(find.text(appLocalizations.serviceReady), findsOneWidget);
-        await tester.tap(find.byTooltip(appLocalizations.powerSwitch));
+        expect(
+          find.text(appLocalizations.connectionDisconnected),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('connection-power')));
         await tester.pump();
         controller.operation!.completeError(
           StateError('Controlled connection failure'),
@@ -4599,11 +4602,11 @@ void main() {
             reason: 'sidebar content must retain a readable snackbar width',
           );
         }
-        await tester.tap(find.byTooltip(appLocalizations.powerSwitch));
+        await tester.tap(find.byKey(const ValueKey('connection-power')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         final starting = controller.operation!;
-        await tester.tap(find.byKey(const ValueKey('cancel-connection')));
+        await tester.tap(find.byKey(const ValueKey('connection-power')));
         await tester.pump();
         expect(container.read(connectionTargetProvider), isFalse);
         starting.complete();
@@ -4611,7 +4614,10 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         expect(container.read(connectionTargetProvider), isNull);
-        expect(find.text(appLocalizations.serviceReady), findsOneWidget);
+        expect(
+          find.text(appLocalizations.connectionDisconnected),
+          findsOneWidget,
+        );
         final navigation = size.width < 600
             ? find.byType(AuroraBottomNavBar)
             : find.byType(AuroraNavigationRail);
@@ -4644,7 +4650,7 @@ void main() {
         await show(
           tester,
           brightness: brightness,
-          dashboardWidgets: [DashboardWidget.networkDetection],
+          dashboardWidgets: [DashboardWidget.startButton],
         );
         var frame = 0;
         for (final result in [
@@ -4669,7 +4675,10 @@ void main() {
           detectionState.state.value = result;
           await tester.pump();
           expect(
-            find.text(result.ipInfo?.ip ?? result.errorMessage!),
+            find.descendant(
+              of: find.byKey(const ValueKey('connection-ip')),
+              matching: find.text(result.ipInfo?.ip ?? '—'),
+            ),
             findsOneWidget,
           );
           expect(find.byType(FadeThroughBox), findsNothing);
@@ -4681,7 +4690,10 @@ void main() {
             );
           }
           expect(
-            find.text(result.ipInfo?.ip ?? result.errorMessage!),
+            find.descendant(
+              of: find.byKey(const ValueKey('connection-ip')),
+              matching: find.text(result.ipInfo?.ip ?? '—'),
+            ),
             findsOneWidget,
           );
           switch (result.ipInfo?.ip) {
@@ -4690,7 +4702,7 @@ void main() {
             case '192.0.2.42':
               expect(find.text('🇸🇬'), findsOneWidget);
             default:
-              expect(find.byIcon(Icons.network_check), findsOneWidget);
+              expect(find.text('🇯🇵'), findsNothing);
           }
         }
         expect(tester.takeException(), isNull);

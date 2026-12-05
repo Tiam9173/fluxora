@@ -49,13 +49,12 @@ void main() {
   // it there would reintroduce the same "below the fold" problem for those
   // users, so the fallback must prepend.
   test('every other default widget is still present', () {
-    expect(defaultDashboardWidgets.length, 10);
-    expect(defaultAndroidDashboardWidgets.length, 8);
+    expect(defaultDashboardWidgets.length, 9);
+    expect(defaultAndroidDashboardWidgets.length, 7);
     // Spot-check that reordering did not drop or duplicate anything.
     for (final w in const [
       DashboardWidget.networkSpeed,
       DashboardWidget.trafficUsage,
-      DashboardWidget.networkDetection,
       DashboardWidget.intranetIp,
       DashboardWidget.memoryInfo,
       DashboardWidget.connectionsCount,
@@ -72,6 +71,24 @@ void main() {
       );
     }
   });
+
+  test(
+    'retired detection card is removed without losing other saved widgets',
+    () {
+      final saved = AppSettingProps.fromJson({
+        'dashboardWidgets': ['networkDetection', 'intranetIp', 'networkSpeed'],
+        'mobileDashboardWidgets': ['startButton', 'networkDetection'],
+        'desktopDashboardWidgets': ['networkDetection', 'trafficUsage'],
+      });
+      expect(saved.dashboardWidgets, [
+        DashboardWidget.intranetIp,
+        DashboardWidget.networkSpeed,
+      ]);
+      expect(saved.mobileDashboardWidgets, [DashboardWidget.startButton]);
+      expect(saved.desktopDashboardWidgets, [DashboardWidget.trafficUsage]);
+      expect(DashboardWidget.networkDetection.platforms, isEmpty);
+    },
+  );
 
   test('widget layouts persist only valid dashboard choices', () {
     final settings = AppSettingProps.fromJson({

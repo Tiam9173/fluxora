@@ -77,6 +77,7 @@ dependencies:
   restart_app: ^1.8.3
   code_forge:
     path: plugins/code_forge
+  timezone: 0.10.1
 dependency_overrides:
   flutter_rust_bridge: 2.12.0
   # Fix compile failure: https://github.com/leanflutter/hotkey_manager/pull/66

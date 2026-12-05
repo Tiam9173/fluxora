@@ -8,23 +8,78 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'ip_reputation_result.dart';
 
-class NetworkDetection extends ConsumerStatefulWidget {
-  const NetworkDetection({super.key});
+class ConnectionIpLabel extends StatelessWidget {
+  const ConnectionIpLabel({super.key, this.onTap});
+  final VoidCallback? onTap;
 
   @override
-  ConsumerState<NetworkDetection> createState() => _NetworkDetectionState();
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<NetworkDetectionState>(
+        valueListenable: detectionState.state,
+        builder: (context, state, _) {
+          final info = state.isStale ? null : state.ipInfo;
+          final country = info?.flagCountryCode;
+          final text = info?.ip ?? '—';
+          return Tooltip(
+            message: info == null
+                ? appLocalizations.connectionAwaitingCheck
+                : text,
+            child: TextButton(
+              key: const ValueKey('connection-ip'),
+              onPressed: onTap,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (country != null) ...[
+                    Text(
+                      utils.countryCodeToEmoji(country),
+                      semanticsLabel: info?.country ?? country,
+                      style: TextStyle(
+                        fontFamily: FontFamily.twEmoji.value,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  Flexible(
+                    child: Text(
+                      text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelMedium?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
 }
 
-class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
-  void _showIpClickBehaviorSettings() {
+class NetworkDetectionActions extends ConsumerStatefulWidget {
+  const NetworkDetectionActions({super.key});
+  @override
+  ConsumerState<NetworkDetectionActions> createState() =>
+      _NetworkDetectionActionsState();
+}
+
+class _NetworkDetectionActionsState
+    extends ConsumerState<NetworkDetectionActions> {
+  void _showSettings() {
     final isZh = Localizations.localeOf(context).languageCode == 'zh';
-    globalState.showCommonDialog<IpClickBehavior>(
+    globalState.showCommonDialog(
       child: CommonDialog(
-        title: appLocalizations.ipClickBehavior,
+        title: appLocalizations.networkDetection,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -59,7 +114,7 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
               subtitle: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Text(
-                  ref.watch(
+                  ref.read(
                     appSettingProvider.select(
                       (state) => state.networkDetectionUrl,
                     ),
@@ -79,157 +134,12 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
     );
   }
 
-  void _showMoreIpInfoDialog() {
-    final info = detectionState.rawIpInfo;
-    if (info == null) return;
-    globalState.showCommonDialog(child: NetworkIpInfoDialog(info: info));
-  }
-
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: getWidgetHeight(1),
-      child: ValueListenableBuilder<NetworkDetectionState>(
-        valueListenable: detectionState.state,
-        builder: (_, state, _) {
-          final ipInfo = state.ipInfo;
-          final countryCode = ipInfo?.flagCountryCode;
-          final countryName = ipInfo?.country?.trim();
-          final regionLabel = countryName?.isNotEmpty == true
-              ? countryName!
-              : countryCode;
-          final isLoading = state.isLoading;
-          return CommonCard(
-            onPressed: ipInfo != null
-                ? _showMoreIpInfoDialog
-                : () {
-                    if (isLoading == false) {
-                      detectionState.manualRefresh();
-                    }
-                  },
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  height: globalState.measure.titleMediumHeight + 16,
-                  padding: baseInfoEdgeInsets.copyWith(bottom: 0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.max,
-                    children: [
-                      if (countryCode == null)
-                        Icon(
-                          Icons.network_check,
-                          size: 18,
-                          color: context.colorScheme.onSurfaceVariant,
-                        )
-                      else
-                        SizedBox.square(
-                          dimension: 18,
-                          child: Tooltip(
-                            message: regionLabel!,
-                            excludeFromSemantics: true,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                utils.countryCodeToEmoji(countryCode),
-                                semanticsLabel: regionLabel,
-                                style: TextStyle(
-                                  fontFamily: FontFamily.twEmoji.value,
-                                  fontSize: 14,
-                                  height: 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        flex: 1,
-                        child: TooltipText(
-                          text: Text(
-                            appLocalizations.networkDetection,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(
-                                  color: context.colorScheme.onSurfaceVariant,
-                                ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 2),
-                      AspectRatio(
-                        aspectRatio: 1,
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          onPressed: _showIpClickBehaviorSettings,
-                          icon: Icon(
-                            size: 16.ap,
-                            Icons.settings_outlined,
-                            color: context.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: baseInfoEdgeInsets.copyWith(top: 0),
-                  child: SizedBox(
-                    height: globalState.measure.bodyMediumHeight + 2,
-                    child: ipInfo != null
-                        ? TooltipText(
-                            key: ValueKey(ipInfo.ip),
-                            text: Text(
-                              ipInfo.ip,
-                              style: context.textTheme.bodyMedium?.toLight
-                                  .adjustSize(1),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          )
-                        : isLoading == false
-                        ? Text(
-                            key: ValueKey(state.errorMessage),
-                            state.errorMessage ?? 'timeout',
-                            style: context.textTheme.bodyMedium
-                                ?.copyWith(color: context.colorScheme.error)
-                                .adjustSize(1),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          )
-                        : Container(
-                            padding: const EdgeInsets.all(2),
-                            child: Center(
-                              child: OverflowBox(
-                                maxWidth: 30,
-                                maxHeight: 16,
-                                child:
-                                    FluxoraMotion.ofContext(
-                                      context,
-                                    ).reduceMotion
-                                    ? Icon(
-                                        Icons.hourglass_top_rounded,
-                                        size: 16,
-                                        color: context.colorScheme.primary,
-                                      )
-                                    : SpinKitThreeBounce(
-                                        color: context.colorScheme.primary,
-                                        size: 16,
-                                      ),
-                              ),
-                            ),
-                          ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IconButton(
+    tooltip: appLocalizations.networkDetection,
+    onPressed: _showSettings,
+    icon: const Icon(Icons.tune_rounded),
+  );
 }
 
 class NetworkIpInfoDialog extends ConsumerWidget {
@@ -237,7 +147,13 @@ class NetworkIpInfoDialog extends ConsumerWidget {
   final IpInfo info;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => ValueListenableBuilder(
+    valueListenable: detectionState.state,
+    builder: (context, _, _) => _buildInfo(context, ref),
+  );
+
+  Widget _buildInfo(BuildContext context, WidgetRef ref) {
+    final visibleIp = detectionState.isIpMasked ? '*** *** *** ***' : info.ip;
     final fields = ref.watch(
       appSettingProvider.select((settings) => settings.networkInfoFields),
     );
@@ -332,7 +248,7 @@ class NetworkIpInfoDialog extends ConsumerWidget {
                   ],
                 ),
                 SelectableText(
-                  info.ip,
+                  visibleIp,
                   style: context.textTheme.bodyLarge?.toJetBrainsMono,
                 ),
               ],
@@ -381,7 +297,8 @@ class NetworkIpInfoDialog extends ConsumerWidget {
                 },
               ),
             ),
-          if (info.ip.isNotEmpty) _IpRiskSection(ip: info.ip),
+          if (info.ip.isNotEmpty && !detectionState.isIpMasked)
+            _IpRiskSection(ip: info.ip),
         ],
       ),
     );
@@ -693,6 +610,9 @@ class _IpRiskSectionState extends ConsumerState<_IpRiskSection> {
   void didUpdateWidget(covariant _IpRiskSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.ip == widget.ip) return;
+    _cancelToken?.cancel();
+    _cancelToken = null;
+    _loading = false;
     _report = null;
     if (ref.read(appSettingProvider).ipReputationEnabled) _query();
   }

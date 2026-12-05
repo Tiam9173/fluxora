@@ -101,9 +101,19 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         }
       });
     });
+    ref.listenManual(connectionRouteKeyProvider, (previous, next) {
+      if (previous == null || previous == next) return;
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if ((lifecycle == null || lifecycle == AppLifecycleState.resumed) &&
+          ref.read(checkIpProvider).b) {
+        detectionState.startCheck(clearPrevious: true);
+      } else {
+        detectionState.invalidate();
+      }
+    });
     ref.listenManual(checkIpProvider, (prev, next) {
       if (next.b && (prev?.a != next.a)) {
-        detectionState.startCheck();
+        detectionState.startCheck(clearPrevious: true);
       }
     });
     ref.listenManual(checkMediaUnlockProvider, (prev, next) {
@@ -255,6 +265,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         (state == AppLifecycleState.inactive && !system.isDesktop);
 
     if (isBackgroundState) {
+      detectionState.invalidate();
       _missedUpdateCheckTimer?.cancel();
       globalState.appController.savePreferences();
       await globalState.handleBackground();
@@ -272,7 +283,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       final hasDetection = ref
           .read(dashboardStateProvider)
           .dashboardWidgets
-          .contains(DashboardWidget.networkDetection);
+          .contains(DashboardWidget.startButton);
       if (hasDetection) {
         detectionState.tryStartCheck();
       }
@@ -287,7 +298,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         globalState.appState.systemUiOverlayStyle,
       );
     }
-    if (state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.inactive && system.isDesktop) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         detectionState.tryStartCheck();
       });

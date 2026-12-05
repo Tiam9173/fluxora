@@ -150,9 +150,16 @@ void main() {
     'core not ready offers a system address query without starting service',
     (tester) async {
       final service = _Queries();
+      final results = <DnsQueryResult>[];
+      var failures = 0;
       await pumpPhasePage(
         tester,
-        DnsQueriesView(initialName: 'example.test', service: service),
+        DnsQueriesView(
+          initialName: 'example.test',
+          service: service,
+          onResult: results.add,
+          onFailure: () => failures++,
+        ),
       );
       await tester.tap(query);
       await tester.pump();
@@ -160,6 +167,8 @@ void main() {
         const DnsQueryException(DnsQueryFailure.coreNotReady),
       );
       await tester.pumpAndSettle();
+      expect(failures, 1);
+      expect(results, isEmpty);
       await tester.scrollUntilVisible(
         find.text('用系统查询地址'),
         140,
@@ -181,6 +190,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('查询完成'), findsOneWidget);
+      expect(results.single.source, DnsQuerySource.system);
       expect(find.textContaining('NOERROR'), findsNothing);
       expect(tester.takeException(), isNull);
       await capturePhasePage(tester, 'dns-system-address-result');
@@ -300,9 +310,14 @@ void main() {
     'cancel, retry and stale result cannot overwrite the new response',
     (tester) async {
       final service = _Queries();
+      final results = <DnsQueryResult>[];
       await pumpPhasePage(
         tester,
-        DnsQueriesView(initialName: 'example.test', service: service),
+        DnsQueriesView(
+          initialName: 'example.test',
+          service: service,
+          onResult: results.add,
+        ),
       );
       await tester.tap(query);
       await tester.pump();
@@ -318,6 +333,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('NXDOMAIN'), findsOneWidget);
       expect(find.textContaining('stale.example'), findsNothing);
+      expect(results, hasLength(1));
+      expect(results.single.rcode, 3);
       expect(tester.takeException(), isNull);
     },
   );

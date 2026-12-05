@@ -312,7 +312,7 @@ void main() {
     expect(retries, 1);
   });
 
-  testWidgets('network card keeps the flag at the start of the header', (
+  testWidgets('connection IP keeps the flag beside its address', (
     tester,
   ) async {
     final previous = detectionState.state.value;
@@ -325,15 +325,12 @@ void main() {
       tester,
       child: CommonDialog(
         title: appLocalizations.networkDetection,
-        child: const SizedBox(width: 166, child: NetworkDetection()),
+        child: const SizedBox(width: 166, child: ConnectionIpLabel()),
       ),
     );
-    final card = find.byType(NetworkDetection);
+    final card = find.byType(ConnectionIpLabel);
     final flag = find.descendant(of: card, matching: find.text('🇩🇪'));
-    final title = find.descendant(
-      of: card,
-      matching: find.text(appLocalizations.networkDetection),
-    );
+    final title = find.descendant(of: card, matching: find.text(_info.ip));
     expect(flag, findsOneWidget);
     expect(tester.getCenter(flag).dx, lessThan(tester.getCenter(title).dx));
     expect(tester.getCenter(flag).dy, closeTo(tester.getCenter(title).dy, 3));
@@ -345,11 +342,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(flag, findsNothing);
-    expect(
-      find.descendant(of: card, matching: find.byIcon(Icons.network_check)),
-      findsOneWidget,
-    );
-    expect(find.text(appLocalizations.timeoutLabel), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('—')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await capture(tester, 'network-card-failure');
   });

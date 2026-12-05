@@ -142,7 +142,7 @@ void main() {
           children: [
             const StartButton(),
             const SizedBox(height: 16),
-            const NetworkDetection(),
+            const ConnectionIpLabel(),
           ],
         ),
       ),

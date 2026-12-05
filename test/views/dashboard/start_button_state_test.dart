@@ -1,41 +1,43 @@
 import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:fluxora/enum/enum.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/controller.dart';
+import 'package:fluxora/clash/core.dart';
+import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
-import 'package:fluxora/widgets/fluxora/fluxora.dart';
-import 'package:fluxora/widgets/chip.dart';
+import 'package:fluxora/views/dashboard/widgets/connection_details.dart';
+import 'package:fluxora/widgets/widgets.dart' show CommonCard;
+import 'package:fluxora/views/dns_queries.dart';
+import 'package:fluxora/manager/chain_proxy_manager.dart';
+import 'package:fluxora/manager/warp_manager.dart';
+import 'package:fluxora/models/warp_config.dart';
+import 'package:fluxora/providers/chain_proxy.dart';
+import 'package:fluxora/providers/warp.dart';
+import '../../support/phase_acceptance.dart' show PhaseAcceptanceBinding;
 import '../../support/render_capture.dart';
 
-/// The connection control's operation contract.
-///
-/// `StartButton` is the only place a user starts or stops the connection, so its
-/// three operational states have to be legible without a live core:
-///
-/// | state | contract |
-/// | --- | --- |
-/// | idle | the card is tappable |
-/// | in flight | the card is **not** tappable — a second tap cannot start a second `updateStatus` |
-/// | failed | the failure reaches the user (snackbar), not just the log |
-///
-/// `updateStatus` is driven through a real `AppController` subclass so the test
-/// controls exactly when the future completes. The four providers are pinned the
-/// way `hero_entrance_test.dart` pins them; nothing here fakes a connection.
+/// Exercises the production card with controlled lifecycle futures and sandbox data.
+/// Only the dedicated power button can start or stop; body, node and detail taps
+/// must not change service state.
 class _ControllableController extends AppController {
   _ControllableController(BuildContext context, this.bindingRef)
     : super(context, bindingRef);
   final WidgetRef bindingRef;
 
   int updateStatusCalls = 0;
+  bool? lastRequestedStart;
   int restartCoreCalls = 0;
   int refreshConnectionCheckCalls = 0;
   bool? lastConnectionCheckWasImmediate;
@@ -59,6 +61,7 @@ class _ControllableController extends AppController {
   @override
   Future<void> updateStatus(bool isStart) {
     updateStatusCalls++;
+    lastRequestedStart = isStart;
     if (failure != null) return Future<void>.error(failure!);
     final completer = Completer<void>();
     pending = completer;
@@ -73,8 +76,29 @@ class _ControllableController extends AppController {
   }
 }
 
+class _DetailsChain extends ChangeNotifier implements ChainProxyManager {
+  @override
+  ChainProxyConfig get config => const ChainProxyConfig();
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _DetailsWarp extends ChangeNotifier implements WarpManager {
+  @override
+  WarpConfig get config => const WarpConfig();
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _DetailsCore extends Fake implements ClashHandlerInterface {
+  @override
+  bool get hasLiveProcess => true;
+  @override
+  Future<String> getConnections() async => '{"connections":[]}';
+}
+
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  PhaseAcceptanceBinding();
 
   setUpAll(() async {
     await AppLocalizations.load(const Locale('zh', 'CN'));
@@ -82,14 +106,26 @@ void main() {
           rootBundle.load('assets/fonts/HarmonyOS_Sans_SC_Regular.ttf'),
         ))
         .load();
+    for (final (family, asset) in [
+      ('Twemoji', 'Twemoji.Mozilla.ttf'),
+      ('JetBrainsMono', 'JetBrainsMono-Regular.ttf'),
+    ]) {
+      await (FontLoader(
+        family,
+      )..addFont(rootBundle.load('assets/fonts/$asset'))).load();
+    }
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
 
   setUp(() {
-    globalState.config = globalState.config.copyWith(
-      networkProps: const NetworkProps(systemProxy: true),
+    final previousCore = clashCore.clashInterface;
+    clashCore.clashInterface = _DetailsCore();
+    addTearDown(() => clashCore.clashInterface = previousCore);
+    globalState.config = const Config(
+      themeProps: ThemeProps(),
+      networkProps: NetworkProps(systemProxy: true),
     );
     globalState.appState = AppState(
       viewSize: const Size(400, 800),
@@ -103,7 +139,10 @@ void main() {
     );
   });
 
-  tearDown(() => System.platformOverride = null);
+  tearDown(() {
+    System.platformOverride = null;
+    dashboardRefreshManager.stop();
+  });
 
   /// Pumps the real hero and returns the controller it talks to.
   Future<_ControllableController> pumpHero(
@@ -112,59 +151,119 @@ void main() {
     double textScale = 1.0,
     Size size = const Size(400, 800),
     bool systemProxy = true,
+    bool isInit = true,
+    bool hasProfile = true,
+    bool? proxyApplied = true,
+    bool reduceMotion = false,
+    bool highContrast = false,
+    Locale locale = const Locale('zh', 'CN'),
+    TargetPlatform platform = TargetPlatform.windows,
+    FluxoraSurfaceStyle material = FluxoraSurfaceStyle.hybrid,
+    double? cardWidth,
+    Profile? profile,
+    ValueNotifier<bool>? activity,
   }) async {
     globalState.config = globalState.config.copyWith(
       networkProps: NetworkProps(systemProxy: systemProxy),
+      profiles: profile == null ? [] : [profile],
+      currentProfileId: profile?.id,
     );
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    globalState.appState = globalState.appState.copyWith(
+      viewSize: size,
+      brightness: brightness,
+    );
     _ControllableController? controller;
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          chainProxyConfigProvider.overrideWith((ref) => _DetailsChain()),
+          warpProvider.overrideWith((ref) => _DetailsWarp()),
           startButtonSelectorStateProvider.overrideWith(
-            (ref) =>
-                const StartButtonSelectorState(isInit: true, hasProfile: true),
-          ),
-          isRestartingCoreProvider.overrideWith((ref) => false),
-          systemProxyAppliedProvider.overrideWith((ref) => true),
-        ],
-        child: MaterialApp(
-          theme: ThemeData(
-            useMaterial3: true,
-            fontFamily: 'HarmonyOS_Sans',
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF29D6C7),
-              brightness: brightness,
+            (ref) => StartButtonSelectorState(
+              isInit: isInit,
+              hasProfile: hasProfile,
             ),
           ),
-          home: Consumer(
-            builder: (ctx, ref, _) {
-              globalState.theme = CommonTheme.of(ctx, textScale);
-              globalState.measure = Measure.of(ctx, textScale);
-              controller ??= _ControllableController(ctx, ref);
-              globalState.appController = controller!;
-              return MediaQuery(
-                data: MediaQuery.of(
-                  ctx,
-                ).copyWith(textScaler: TextScaler.linear(textScale)),
-                child: Scaffold(
-                  body: Center(
-                    child: RepaintBoundary(
-                      key: const ValueKey('start-capture'),
-                      child: SizedBox(
-                        width: size.width < 600 ? 320 : 520,
-                        child: StartButton(),
+          isRestartingCoreProvider.overrideWith((ref) => false),
+          systemProxyAppliedProvider.overrideWith((ref) => proxyApplied),
+        ],
+        child: RepaintBoundary(
+          key: const ValueKey('connection-scene'),
+          child: MaterialApp(
+            navigatorKey: globalState.navigatorKey,
+            debugShowCheckedModeBanner: false,
+            locale: locale,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.delegate.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(textScale),
+                disableAnimations: reduceMotion,
+                highContrast: highContrast,
+              ),
+              child: child!,
+            ),
+            theme: fluxoraMaterialTheme(
+              ThemeData(
+                platform: platform,
+                fontFamily: 'HarmonyOS_Sans',
+                fontFamilyFallback: const ['JetBrainsMono'],
+                colorScheme: fluxoraSchemeFromSeed(
+                  seed: FluxoraColors.brandSeed,
+                  brightness: brightness,
+                  variant: DynamicSchemeVariant.tonalSpot,
+                ),
+              ),
+              material,
+            ),
+            home: Consumer(
+              builder: (ctx, ref, _) {
+                globalState.theme = CommonTheme.of(ctx, textScale);
+                globalState.measure = Measure.of(ctx, textScale);
+                controller ??= _ControllableController(ctx, ref);
+                globalState.appController = controller!;
+                return MediaQuery(
+                  data: MediaQuery.of(ctx).copyWith(
+                    textScaler: TextScaler.linear(textScale),
+                    disableAnimations: reduceMotion,
+                    highContrast: highContrast,
+                  ),
+                  child: Scaffold(
+                    body: Center(
+                      child: RepaintBoundary(
+                        key: const ValueKey('start-capture'),
+                        child: SizedBox(
+                          width:
+                              cardWidth ??
+                              (size.width < 600 ? size.width - 32 : 520),
+                          child: activity == null
+                              ? const StartButton()
+                              : ValueListenableBuilder<bool>(
+                                  valueListenable: activity,
+                                  builder: (_, enabled, child) => TickerMode(
+                                    enabled: enabled,
+                                    child: child!,
+                                  ),
+                                  child: const StartButton(),
+                                ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -179,18 +278,23 @@ void main() {
     ) async {
       final controller = await pumpHero(tester);
 
-      await tester.tap(find.byType(FluxoraCard));
+      await tester.tap(find.byKey(const ValueKey('connection-power')));
       await tester.pump();
       expect(controller.updateStatusCalls, 1);
 
       // Still in flight: the card must have dropped its tap target.
       expect(
-        tester.widget<FluxoraCard>(find.byType(FluxoraCard)).onTap,
+        tester
+            .widget<InkResponse>(find.byKey(const ValueKey('connection-power')))
+            .onTap,
         isNull,
         reason: 'a busy control must not look — or behave — pressable',
       );
 
-      await tester.tap(find.byType(FluxoraCard), warnIfMissed: false);
+      await tester.tap(
+        find.byKey(const ValueKey('connection-power')),
+        warnIfMissed: false,
+      );
       await tester.pump();
       expect(
         controller.updateStatusCalls,
@@ -202,7 +306,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<FluxoraCard>(find.byType(FluxoraCard)).onTap,
+        tester
+            .widget<InkResponse>(find.byKey(const ValueKey('connection-power')))
+            .onTap,
         isNotNull,
         reason: 'the control comes back once the operation finishes',
       );
@@ -213,7 +319,7 @@ void main() {
     'pending start and stop never claim success before runtime evidence',
     (tester) async {
       final controller = await pumpHero(tester);
-      await tester.tap(find.byType(FluxoraCard));
+      await tester.tap(find.byKey(const ValueKey('connection-power')));
       await tester.pump();
       expect(find.text(appLocalizations.startVpn), findsOneWidget);
       expect(find.text(appLocalizations.serviceRunning), findsNothing);
@@ -223,16 +329,19 @@ void main() {
       expect(find.text(appLocalizations.serviceRunning), findsNothing);
       controller.bindingRef.read(runTimeProvider.notifier).value = 156000;
       await tester.pumpAndSettle();
-      expect(find.text(appLocalizations.serviceRunning), findsOneWidget);
-      expect(find.text(appLocalizations.healthHealthy), findsNothing);
-      await tester.tap(find.byType(FluxoraCard));
+      expect(find.text(appLocalizations.serviceRunning), findsWidgets);
+      expect(find.text(appLocalizations.connectionConnected), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('connection-power')));
       await tester.pump();
       expect(find.text(appLocalizations.stopVpn), findsOneWidget);
       expect(find.text(appLocalizations.serviceReady), findsNothing);
       controller.bindingRef.read(runTimeProvider.notifier).value = null;
       controller.pending!.complete();
       await tester.pumpAndSettle();
-      expect(find.text(appLocalizations.serviceReady), findsOneWidget);
+      expect(
+        find.text(appLocalizations.connectionDisconnected),
+        findsOneWidget,
+      );
     },
   );
 
@@ -285,7 +394,7 @@ void main() {
     expect(find.text(appLocalizations.checking), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
     expect(probes, 2);
-    expect(find.text(appLocalizations.healthHealthy), findsOneWidget);
+    expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
     expect(controller.restartCoreCalls, 0);
   });
 
@@ -363,7 +472,7 @@ void main() {
 
     expect(controller.desktopLocalProxyOnly, isTrue);
     expect(find.text(appLocalizations.localProxyOnly), findsOneWidget);
-    expect(find.text(appLocalizations.healthHealthy), findsNothing);
+    expect(find.text(appLocalizations.connectionConnected), findsNothing);
     await capture(tester, 'local-proxy-only');
 
     controller.refreshConnectionCheck(immediate: true);
@@ -376,7 +485,7 @@ void main() {
       final controller = await pumpHero(tester);
       controller.failure = Exception('core refused to start');
 
-      await tester.tap(find.byType(FluxoraCard));
+      await tester.tap(find.byKey(const ValueKey('connection-power')));
       await tester.pumpAndSettle();
 
       expect(
@@ -391,7 +500,7 @@ void main() {
     testWidgets('a successful toggle shows no error', (tester) async {
       final controller = await pumpHero(tester);
 
-      await tester.tap(find.byType(FluxoraCard));
+      await tester.tap(find.byKey(const ValueKey('connection-power')));
       await tester.pump();
       controller.pending!.complete();
       await tester.pumpAndSettle();
@@ -407,16 +516,16 @@ void main() {
       await pumpHero(tester, size: const Size(320, 640), textScale: 2.0);
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(FluxoraCard), findsOneWidget);
+      expect(find.byKey(const ValueKey('connection-power')), findsOneWidget);
       // The status row and the read-out are still present, not clipped away.
-      expect(find.byType(StatusCapsule), findsOneWidget);
+      expect(find.byKey(const ValueKey('connection-status')), findsOneWidget);
     });
 
     testWidgets('light theme keeps the same structure', (tester) async {
       await pumpHero(tester, brightness: Brightness.light);
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(StatusCapsule), findsOneWidget);
+      expect(find.byKey(const ValueKey('connection-status')), findsOneWidget);
     });
 
     testWidgets('the primary connection panel has room for status and route', (
@@ -427,7 +536,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         tester.getSize(find.byType(StartButton)).height,
-        getWidgetHeight(2),
+        inInclusiveRange(getWidgetHeight(2), getWidgetHeight(2) + 40),
       );
       await tester.pumpAndSettle();
       await capture(tester, 'start-default');
@@ -476,7 +585,7 @@ void main() {
         controller.bindingRef.read(connectionCheckProvider.notifier).state =
             ConnectionCheck.reachable;
         await tester.pumpAndSettle();
-        expect(find.text(appLocalizations.healthHealthy), findsOneWidget);
+        expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
         expect(find.text(appLocalizations.checkError), findsNothing);
         expect(controller.bindingRef.read(runTimeProvider), 156000);
         if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
@@ -486,6 +595,660 @@ void main() {
             'build/feedback_fixes/screenshots/start-recovered-${brightness.name}-${size.width.toInt()}.png',
           );
         }
+      });
+    }
+  }
+  testWidgets('body and details do not toggle the service or invent a node', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(appLocalizations.connectionNoSelection), findsOneWidget);
+    expect(find.text('—'), findsWidgets);
+    expect(find.textContaining('IPv6'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('connection-status')));
+    expect(controller.updateStatusCalls, 0);
+    await tester.tap(find.byKey(const ValueKey('connection-details')));
+    await tester.pumpAndSettle();
+    expect(find.text(appLocalizations.connectionExitScope), findsOneWidget);
+    expect(controller.updateStatusCalls, 0);
+    await tester.tap(find.byTooltip(appLocalizations.back));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('connection-power')), findsOneWidget);
+  });
+
+  testWidgets(
+    'ready core cannot report success before requested TUN is ready',
+    (tester) async {
+      final controller = await pumpHero(tester, reduceMotion: true);
+      final ref = controller.bindingRef;
+      ref.read(runTimeProvider.notifier).value = 1;
+      ref.read(connectionCheckProvider.notifier).state =
+          ConnectionCheck.reachable;
+      ref
+          .read(patchClashConfigProvider.notifier)
+          .updateState((s) => s.copyWith(tun: s.tun.copyWith(enable: true)));
+      await tester.pump();
+      expect(find.text(appLocalizations.connectionConnected), findsNothing);
+      expect(find.text(appLocalizations.startVpn), findsOneWidget);
+      ref.read(realTunEnableProvider.notifier).value = true;
+      await tester.pump();
+      expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'system proxy pending and failure do not borrow a healthy probe',
+    (tester) async {
+      System.platformOverride = 'windows';
+      final controller = await pumpHero(
+        tester,
+        proxyApplied: null,
+        reduceMotion: true,
+      );
+      final ref = controller.bindingRef;
+      ref.read(runTimeProvider.notifier).value = 1;
+      ref.read(connectionCheckProvider.notifier).state =
+          ConnectionCheck.reachable;
+      await tester.pump();
+      expect(find.text(appLocalizations.connectionConnected), findsNothing);
+      ref.read(systemProxyAppliedProvider.notifier).state = false;
+      await tester.pump();
+      expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
+      expect(controller.updateStatusCalls, 0);
+    },
+  );
+
+  testWidgets('start can be cancelled through the existing intent controller', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester, reduceMotion: true);
+    controller.bindingRef.read(connectionTargetProvider.notifier).state = true;
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('connection-power')));
+    await tester.pump();
+    expect(controller.updateStatusCalls, 1);
+    expect(controller.lastRequestedStart, isFalse);
+    controller.bindingRef.read(connectionTargetProvider.notifier).state = false;
+    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey('connection-power')),
+      warnIfMissed: false,
+    );
+    expect(controller.updateStatusCalls, 1);
+    controller.pending!.complete();
+    controller.bindingRef.read(connectionTargetProvider.notifier).state = null;
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('operation failure remains visible and a new attempt clears it', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester);
+    controller.failure = StateError('fixture could not stop');
+    controller.bindingRef.read(runTimeProvider.notifier).value = 100;
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('connection-power')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(appLocalizations.connectionOperationFailed),
+      findsOneWidget,
+    );
+    expect(controller.bindingRef.read(runTimeProvider), 100);
+    await capture(tester, 'operation-failed');
+    controller.failure = null;
+    await tester.tap(find.byKey(const ValueKey('connection-power')));
+    await tester.pump();
+    expect(find.text(appLocalizations.connectionOperationFailed), findsNothing);
+    expect(find.text(appLocalizations.stopVpn), findsOneWidget);
+    controller.pending!.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+    'current group and resolved node update without claiming connectivity',
+    (tester) async {
+      const longNode =
+          'Tokyo / 日本 / a very long user-selected node with multiple labels';
+      const profile = Profile(
+        id: 'fixture',
+        autoUpdateDuration: defaultUpdateDuration,
+        label: 'My profile',
+        currentGroupName: 'Main',
+        selectedMap: {'Main': 'Auto'},
+      );
+      final controller = await pumpHero(tester, profile: profile);
+      final ref = controller.bindingRef;
+      ref.read(groupsProvider.notifier).value = [
+        const Group(
+          type: GroupType.Selector,
+          name: 'Main',
+          now: 'Auto',
+          all: [Proxy(name: 'Auto', type: 'URLTest')],
+        ),
+        const Group(
+          type: GroupType.URLTest,
+          name: 'Auto',
+          now: longNode,
+          all: [Proxy(name: longNode, type: 'VLESS')],
+        ),
+      ];
+      final url = ref.read(getRealTestUrlProvider());
+      ref
+          .read(delayDataSourceProvider.notifier)
+          .setDelay(Delay(name: longNode, value: 48, url: url));
+      await tester.pumpAndSettle();
+      expect(find.text('Auto'), findsOneWidget);
+      expect(find.text('48 ms'), findsOneWidget);
+      expect(find.text(appLocalizations.connectionConnected), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('connection-advanced')),
+      );
+      await tester.tap(find.byKey(const ValueKey('connection-advanced')));
+      await tester.pumpAndSettle();
+      expect(find.text(longNode), findsOneWidget);
+      expect(find.text('VLESS'), findsOneWidget);
+      expect(controller.updateStatusCalls, 0);
+      ref
+          .read(delayDataSourceProvider.notifier)
+          .setDelay(Delay(name: longNode, value: -1, url: url));
+      await tester.pumpAndSettle();
+      expect(find.text(appLocalizations.timeoutLabel), findsOneWidget);
+      await tester.tap(find.byTooltip(appLocalizations.back));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(appLocalizations.connectionDisconnected),
+        findsOneWidget,
+      );
+    },
+  );
+
+  for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+    testWidgets('keyboard ${key.keyLabel} activates the focused power button', (
+      tester,
+    ) async {
+      final controller = await pumpHero(tester, reduceMotion: true);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+      expect(controller.updateStatusCalls, 1);
+      controller.pending!.complete();
+      await tester.pumpAndSettle();
+    });
+  }
+
+  for (final style in FluxoraSurfaceStyle.values) {
+    testWidgets('reduced motion leaves no scheduled busy animation $style', (
+      tester,
+    ) async {
+      final controller = await pumpHero(
+        tester,
+        reduceMotion: true,
+        material: style,
+      );
+      controller.bindingRef.read(connectionTargetProvider.notifier).state =
+          true;
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(
+        tester
+            .widget<CircularProgressIndicator>(
+              find.byType(CircularProgressIndicator),
+            )
+            .value,
+        isNotNull,
+      );
+      expect(tester.takeException(), isNull);
+      await capture(tester, 'reduced-motion-${style.name}');
+    });
+  }
+
+  testWidgets(
+    'details follow an in-flight failure and respect the displayed IP',
+    (tester) async {
+      final previous = detectionState.state.value;
+      addTearDown(() => detectionState.state.value = previous);
+      detectionState.state.value = const NetworkDetectionState(
+        isLoading: false,
+        ipInfo: IpInfo(ip: '*** *** *** ***', countryCode: 'US'),
+        errorMessage: null,
+      );
+      final controller = await pumpHero(tester, reduceMotion: true);
+      await tester.tap(find.byKey(const ValueKey('connection-power')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+      expect(find.text('*** *** *** ***'), findsOneWidget);
+      controller.pending!.completeError(StateError('fixture startup rejected'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(appLocalizations.connectionOperationFailed),
+        findsOneWidget,
+      );
+      expect(find.textContaining('fixture startup rejected'), findsWidgets);
+      const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
+      if (path.isNotEmpty) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('connection-scene')),
+          '$path/details-operation-failed.png',
+        );
+      }
+      expect(controller.updateStatusCalls, 1);
+      await tester.tap(find.byTooltip(appLocalizations.back));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(appLocalizations.connectionOperationFailed),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('runtime and dashboard ticks do not rebuild the resting card', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester, reduceMotion: true);
+    final ref = controller.bindingRef;
+    ref.read(runTimeProvider.notifier).value = 1000;
+    ref.read(connectionCheckProvider.notifier).state =
+        ConnectionCheck.reachable;
+    await tester.pumpAndSettle();
+    final card = tester.widget(find.byKey(const ValueKey('connection-card')));
+    for (var second = 2; second <= 21; second++) {
+      ref.read(runTimeProvider.notifier).value = second * 1000;
+      dashboardRefreshManager.tick1s.value++;
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        tester.widget(find.byKey(const ValueKey('connection-card'))),
+        same(card),
+      );
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    }
+    debugPrint(
+      'Connection card: 20 runtime/tick updates, 0 resting card rebuilds.',
+    );
+  });
+
+  testWidgets('details preserve IP tools and mask an open information dialog', (
+    tester,
+  ) async {
+    await pumpHero(tester, size: const Size(1100, 900), reduceMotion: true);
+    final previous = detectionState.state.value;
+    final wasMasked = detectionState.isIpMasked;
+    if (wasMasked) detectionState.toggleIpPrivacy();
+    addTearDown(() {
+      if (detectionState.isIpMasked != wasMasked) {
+        detectionState.toggleIpPrivacy();
+      }
+      detectionState.state.value = previous;
+    });
+    detectionState.state.value = const NetworkDetectionState(
+      isLoading: false,
+      ipInfo: IpInfo(ip: '192.0.2.42', countryCode: 'JP', country: '日本'),
+    );
+    await tester.tap(find.byKey(const ValueKey('connection-details')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(appLocalizations.networkDetection));
+    await tester.pumpAndSettle();
+    expect(find.text(appLocalizations.switchToDomesticIp), findsOneWidget);
+    await tester.tap(find.text(appLocalizations.networkDetectionUrl));
+    await tester.pumpAndSettle();
+    expect(find.text(defaultNetworkDetectionUrl), findsWidgets);
+    globalState.navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    final more = find.byKey(const ValueKey('details-ip-info'));
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('192.0.2.42'), findsWidgets);
+    await tester.tap(find.text(appLocalizations.ipInfoFieldsTitle));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ip-info-field-country')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ip-info-field-country')));
+    await tester.pump();
+    globalState.navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    detectionState.toggleIpPrivacy();
+    await tester.pumpAndSettle();
+    expect(find.text('192.0.2.42'), findsNothing);
+    expect(find.text('*** *** *** ***'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'busy animation pauses with its page and ends after cancellation',
+    (tester) async {
+      final activity = ValueNotifier(true);
+      addTearDown(activity.dispose);
+      final controller = await pumpHero(tester, activity: activity);
+      controller.bindingRef.read(connectionTargetProvider.notifier).state =
+          true;
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      activity.value = false;
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      activity.value = true;
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      controller.bindingRef.read(connectionTargetProvider.notifier).state =
+          null;
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    },
+  );
+
+  testWidgets('hover and keyboard focus retain a visible power target', (
+    tester,
+  ) async {
+    await pumpHero(tester);
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(
+      tester.getCenter(find.byKey(const ValueKey('connection-power'))),
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, 'power-hover');
+    await mouse.moveTo(Offset.zero);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await capture(tester, 'power-focus');
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel(appLocalizations.start), findsWidgets);
+    semantics.dispose();
+    await mouse.removePointer();
+  });
+
+  for (final platform in [
+    TargetPlatform.android,
+    TargetPlatform.windows,
+    TargetPlatform.macOS,
+    TargetPlatform.linux,
+    TargetPlatform.iOS,
+  ]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('connection card renders $platform $brightness', (
+        tester,
+      ) async {
+        System.platformOverride = switch (platform) {
+          TargetPlatform.android => 'android',
+          TargetPlatform.macOS => 'macos',
+          TargetPlatform.linux => 'linux',
+          TargetPlatform.iOS => 'ios',
+          _ => 'windows',
+        };
+        final mobile =
+            platform == TargetPlatform.android ||
+            platform == TargetPlatform.iOS;
+        const profile = Profile(
+          id: 'visual',
+          autoUpdateDuration: defaultUpdateDuration,
+          label: 'Preview fixture',
+          currentGroupName: 'Main',
+          selectedMap: {'Main': 'Tokyo · Line 01'},
+        );
+        final controller = await pumpHero(
+          tester,
+          platform: platform,
+          brightness: brightness,
+          size: mobile ? const Size(390, 844) : const Size(1100, 760),
+          profile: profile,
+        );
+        final ref = controller.bindingRef;
+        ref.read(groupsProvider.notifier).value = [
+          const Group(
+            type: GroupType.Selector,
+            name: 'Main',
+            now: 'Tokyo · Line 01',
+            all: [Proxy(name: 'Tokyo · Line 01', type: 'VLESS')],
+          ),
+        ];
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          tester
+              .getSize(find.byKey(const ValueKey('connection-power')))
+              .shortestSide,
+          greaterThanOrEqualTo(48),
+        );
+        await capture(tester, '${platform.name}-${brightness.name}-idle');
+        ref.read(runTimeProvider.notifier).value = 156000;
+        ref.read(connectionCheckProvider.notifier).state =
+            ConnectionCheck.reachable;
+        ref
+            .read(delayDataSourceProvider.notifier)
+            .setDelay(
+              Delay(
+                name: 'Tokyo · Line 01',
+                value: 48,
+                url: ref.read(getRealTestUrlProvider()),
+              ),
+            );
+        await tester.pumpAndSettle();
+        final priorIp = detectionState.state.value;
+        addTearDown(() => detectionState.state.value = priorIp);
+        final ipv6 = IpInfo(
+          ip: '2001:db8::42',
+          countryCode: 'JP',
+          country: '日本',
+          city: '东京',
+          timezone: 'Asia/Tokyo',
+          source: 'fixture.geo.example',
+          observedAt: DateTime.now(),
+        );
+        final ipv4 = IpInfo(ip: '192.0.2.42', countryCode: 'JP', country: '日本');
+        detectionState.state.value = NetworkDetectionState(
+          isLoading: false,
+          ipInfo: ipv6,
+          ipv4: ipv4,
+          ipv6: ipv6,
+          checkedAt: DateTime.now(),
+        );
+        ref
+            .read(trafficsProvider.notifier)
+            .addTraffic(Traffic(down: 1908408, up: 215040));
+        await tester.pumpAndSettle();
+        await capture(tester, '${platform.name}-${brightness.name}-connected');
+        await tester.tap(find.byKey(const ValueKey('connection-details')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
+        if (path.isNotEmpty) {
+          await captureFlutterFrame(
+            tester,
+            find.byKey(const ValueKey('connection-scene')),
+            '$path/${platform.name}-${brightness.name}-details.png',
+          );
+          if (mobile) {
+            await tester.drag(
+              find.byKey(const ValueKey('connection-details-scroll')),
+              const Offset(0, -550),
+            );
+            await tester.pumpAndSettle();
+            await captureFlutterFrame(
+              tester,
+              find.byKey(const ValueKey('connection-scene')),
+              '$path/${platform.name}-${brightness.name}-details-lower.png',
+            );
+          }
+        }
+        if (platform == TargetPlatform.android ||
+            platform == TargetPlatform.windows) {
+          final advanced = find.byKey(const ValueKey('connection-advanced'));
+          await tester.ensureVisible(advanced);
+          await tester.pumpAndSettle();
+          final panel = find
+              .ancestor(of: advanced, matching: find.byType(CommonCard))
+              .first;
+          var height = tester.getSize(panel).height;
+          await tester.tap(advanced);
+          await tester.pump();
+          for (var frame = 0; frame < 8; frame++) {
+            await tester.pump(const Duration(milliseconds: 40));
+            final next = tester.getSize(panel).height;
+            expect(next, greaterThanOrEqualTo(height));
+            height = next;
+            if (path.isNotEmpty) {
+              await captureFlutterFrame(
+                tester,
+                find.byKey(const ValueKey('connection-scene')),
+                '$path/motion-${platform.name}-${brightness.name}/$frame.png',
+              );
+            }
+          }
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
+
+  for (final width in [280.0, 360.0, 700.0, 1280.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'details remain usable at $width with large text $brightness',
+        (tester) async {
+          final controller = await pumpHero(
+            tester,
+            brightness: brightness,
+            textScale: 2,
+            size: Size(width, 900),
+            reduceMotion: true,
+          );
+          final previous = detectionState.state.value;
+          addTearDown(() => detectionState.state.value = previous);
+          detectionState.state.value = NetworkDetectionState(
+            isLoading: false,
+            ipInfo: const IpInfo(
+              ip: '2001:db8:ffff:1234:abcd:abcd:abcd:abcd',
+              countryCode: 'JP',
+            ),
+            isStale: true,
+            errorMessage: appLocalizations.ipCheckTimeout,
+          );
+          await tester.tap(find.byKey(const ValueKey('connection-details')));
+          await tester.pumpAndSettle();
+          expect(find.byType(ConnectionDetails), findsOneWidget);
+          expect(
+            MediaQuery.textScalerOf(
+              tester.element(find.byType(ConnectionDetails)),
+            ).scale(14),
+            28,
+          );
+          expect(find.text(appLocalizations.connectionStale), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
+          if (path.isNotEmpty && width == 360) {
+            await captureFlutterFrame(
+              tester,
+              find.byKey(const ValueKey('connection-scene')),
+              '$path/details-stale-large-text-${brightness.name}.png',
+            );
+          }
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('connection-advanced')),
+          );
+          await tester.tap(find.byKey(const ValueKey('connection-advanced')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(controller.updateStatusCalls, 0);
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
+  testWidgets(
+    'details traffic expires while the static sections do not rebuild',
+    (tester) async {
+      final controller = await pumpHero(
+        tester,
+        size: const Size(1280, 900),
+        reduceMotion: true,
+      );
+      final ref = controller.bindingRef;
+      ref.read(runTimeProvider.notifier).value = 1000;
+      final sample = Traffic(down: 1024, up: 2048);
+      ref.read(trafficsProvider.notifier).addTraffic(sample);
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+      expect(find.text('1.00 KB/s'), findsOneWidget);
+      final oldCards = tester
+          .widgetList<CommonCard>(find.byType(CommonCard))
+          .toList();
+      sample.id = DateTime.now()
+          .subtract(const Duration(seconds: 10))
+          .millisecondsSinceEpoch;
+      dashboardRefreshManager.tick1s.value++;
+      await tester.pump();
+      expect(find.text('1.00 KB/s'), findsNothing);
+      final download = tester.widget<Text>(
+        find.byKey(const ValueKey('details-download')),
+      );
+      expect(download.data, '—');
+      final newCards = tester
+          .widgetList<CommonCard>(find.byType(CommonCard))
+          .toList();
+      expect(
+        newCards.where((c) => oldCards.any((old) => identical(old, c))).length,
+        greaterThanOrEqualTo(4),
+      );
+      await tester.ensureVisible(
+        find.text(appLocalizations.connectionDnsLookup),
+      );
+      await tester.tap(find.text(appLocalizations.connectionDnsLookup));
+      await tester.pumpAndSettle();
+      expect(find.byType(DnsQueriesView), findsOneWidget);
+      expect(controller.updateStatusCalls, 0);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final width in [280.0, 320.0, 359.0]) {
+    for (final locale in [const Locale('en'), const Locale('zh', 'CN')]) {
+      testWidgets('narrow container and large text $width $locale', (
+        tester,
+      ) async {
+        final controller = await pumpHero(
+          tester,
+          size: const Size(1200, 900),
+          cardWidth: width,
+          textScale: 2,
+          locale: locale,
+          highContrast: true,
+          reduceMotion: true,
+          profile: const Profile(
+            id: 'long',
+            autoUpdateDuration: defaultUpdateDuration,
+            label: 'Do not show as node',
+            currentGroupName: 'Main',
+            selectedMap: {
+              'Main':
+                  'Long node name / 日本东京 / a label that must never overlap the power button',
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          tester
+              .getSize(find.byKey(const ValueKey('connection-power')))
+              .shortestSide,
+          greaterThanOrEqualTo(48),
+        );
+        controller.bindingRef.read(connectionTargetProvider.notifier).state =
+            true;
+        await tester.pumpAndSettle();
+        await capture(tester, 'narrow-${width.toInt()}-${locale.languageCode}');
+        expect(tester.takeException(), isNull);
+        expect(find.text(appLocalizations.connectionConnected), findsNothing);
       });
     }
   }
