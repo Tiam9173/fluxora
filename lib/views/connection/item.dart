@@ -448,9 +448,9 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
       title: title,
       value: Material(
         color: context.colorScheme.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+        borderRadius: FluxoraRadius.compactCardAll,
         child: InkWell(
-          borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+          borderRadius: FluxoraRadius.compactCardAll,
           onTap: () => showIpDetailDialog(context, ip),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),

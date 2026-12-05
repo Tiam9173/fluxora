@@ -1441,7 +1441,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                   // instead of tinting it (≈1.03:1 — invisible). See the status
                   // note in `fluxora_colors.dart`.
                   color: context.colorScheme.error.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+                  borderRadius: FluxoraRadius.compactCardAll,
                   border: Border.all(
                     color: context.colorScheme.error.withValues(alpha: 0.4),
                   ),
@@ -1490,7 +1490,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                     decoration: BoxDecoration(
                       color: context.colorScheme.surfaceContainerHighest
                           .withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+                      borderRadius: FluxoraRadius.compactCardAll,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2516,7 +2516,7 @@ class _EditLandingProxyDialogState
                                       ? statusColors.error
                                       : statusColors.warning))
                             .withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+                    borderRadius: FluxoraRadius.compactCardAll,
                     border: Border.all(
                       color:
                           (_testResult!.isUsable
@@ -2758,7 +2758,7 @@ class _TopologyNodeState extends State<_TopologyNode>
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+        borderRadius: FluxoraRadius.compactCardAll,
         border: Border.all(color: borderColor),
       ),
       child: Column(
@@ -2882,7 +2882,7 @@ class _ProxyHealthReportDialog extends ConsumerWidget {
                   color: context.colorScheme.surfaceContainerHighest.withValues(
                     alpha: 0.5,
                   ),
-                  borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+                  borderRadius: FluxoraRadius.compactCardAll,
                 ),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -2986,7 +2986,7 @@ class _ProxyHealthReportDialog extends ConsumerWidget {
                                       ? statusColors.warning
                                       : statusColors.info))
                             .withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+                    borderRadius: FluxoraRadius.compactCardAll,
                     border: Border.all(
                       color:
                           (report.status == HealthStatus.error
@@ -3084,7 +3084,7 @@ class _ProxyHealthReportDialog extends ConsumerWidget {
         padding: const EdgeInsets.all(FluxoraSpacing.md),
         decoration: BoxDecoration(
           color: context.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+          borderRadius: FluxoraRadius.compactCardAll,
         ),
         child: Row(
           children: [
@@ -3140,7 +3140,7 @@ class _ProxyHealthReportDialog extends ConsumerWidget {
       padding: const EdgeInsets.all(FluxoraSpacing.md),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+        borderRadius: FluxoraRadius.compactCardAll,
       ),
       child: Row(
         children: [
@@ -3186,7 +3186,7 @@ class _ProxyHealthReportDialog extends ConsumerWidget {
         color: context.colorScheme.surfaceContainerHighest.withValues(
           alpha: 0.4,
         ),
-        borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+        borderRadius: FluxoraRadius.compactCardAll,
       ),
       child: Row(
         children: [

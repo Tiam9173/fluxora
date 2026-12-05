@@ -210,9 +210,6 @@ class CommonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Align the default with the design-system card radius (D4.6: card = lg = 16)
-    // instead of the legacy 20, so CommonCard and FluxoraCard share one corner
-    // language. Call sites that pass an explicit radius keep their own value.
     final material = FluxoraMaterial.of(context);
     final actualRadius = radius ?? FluxoraRadius.card;
     var childWidget = child;

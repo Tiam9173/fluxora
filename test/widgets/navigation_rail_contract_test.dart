@@ -252,8 +252,8 @@ void main() {
       );
       expect(
         (pill.shape! as RoundedRectangleBorder).borderRadius,
-        FluxoraRadius.mdAll,
-        reason: 'the rail pill uses the card radius token',
+        FluxoraRadius.navigationItemAll,
+        reason: 'the rail selection keeps its capsule shape in every material',
       );
     });
 

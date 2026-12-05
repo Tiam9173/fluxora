@@ -120,7 +120,7 @@ ThemeData fluxoraMaterialTheme(
     elevation: const WidgetStatePropertyAll(FluxoraElevation.menu),
     padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
     shape: WidgetStatePropertyAll(
-      RoundedRectangleBorder(borderRadius: FluxoraRadius.lgAll, side: side),
+      RoundedRectangleBorder(borderRadius: FluxoraRadius.menuAll, side: side),
     ),
   );
   return base.copyWith(
@@ -156,7 +156,7 @@ ThemeData fluxoraMaterialTheme(
       surfaceTintColor: Colors.transparent,
       menuPadding: const EdgeInsets.all(6),
       shape: RoundedRectangleBorder(
-        borderRadius: FluxoraRadius.lgAll,
+        borderRadius: FluxoraRadius.menuAll,
         side: side,
       ),
     ),
@@ -169,7 +169,7 @@ ThemeData fluxoraMaterialTheme(
       style: (base.menuButtonTheme.style ?? const ButtonStyle()).copyWith(
         minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
         shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: FluxoraRadius.mdAll),
+          RoundedRectangleBorder(borderRadius: FluxoraRadius.listItemAll),
         ),
         side: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.focused)
@@ -180,7 +180,9 @@ ThemeData fluxoraMaterialTheme(
     ),
     inputDecorationTheme: field,
     listTileTheme: base.listTileTheme.copyWith(
-      shape: const RoundedRectangleBorder(borderRadius: FluxoraRadius.mdAll),
+      shape: const RoundedRectangleBorder(
+        borderRadius: FluxoraRadius.listItemAll,
+      ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: (base.segmentedButtonTheme.style ?? const ButtonStyle()).copyWith(
@@ -238,14 +240,14 @@ ThemeData fluxoraMaterialTheme(
     ),
     snackBarTheme: base.snackBarTheme.copyWith(
       shape: RoundedRectangleBorder(
-        borderRadius: FluxoraRadius.mdAll,
+        borderRadius: FluxoraRadius.compactCardAll,
         side: BorderSide(color: scheme.onInverseSurface.withValues(alpha: .14)),
       ),
     ),
     tooltipTheme: base.tooltipTheme.copyWith(
       decoration: BoxDecoration(
         color: scheme.inverseSurface,
-        borderRadius: FluxoraRadius.smAll,
+        borderRadius: FluxoraRadius.tooltipAll,
         border: Border.all(
           color: scheme.onInverseSurface.withValues(alpha: .14),
         ),

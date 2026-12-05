@@ -168,7 +168,7 @@ class _AuroraTvItem extends StatelessWidget {
       label: destination.label,
       child: InkWell(
         focusNode: focusNode,
-        borderRadius: BorderRadius.circular(FluxoraRadius.md),
+        borderRadius: FluxoraRadius.navigationItemAll,
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(
@@ -180,7 +180,7 @@ class _AuroraTvItem extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: selected ? tint : (focused ? focusWash : Colors.transparent),
-            borderRadius: BorderRadius.circular(FluxoraRadius.md),
+            borderRadius: FluxoraRadius.navigationItemAll,
             // Always 3 px: transparent when idle, so focus never moves the row.
             border: Border.all(
               color: focused ? scheme.primary : Colors.transparent,

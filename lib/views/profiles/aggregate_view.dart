@@ -8,6 +8,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:fluxora/widgets/card.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'profile_export.dart';
@@ -656,22 +657,11 @@ class _AggregateViewState extends State<AggregateView> {
     final selected = _settings.effectiveAggregateMode == mode;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(FluxoraRadius.sm),
-        onTap: () => _setMode(mode),
-        child: Container(
-          decoration: BoxDecoration(
-            color: selected
-                ? context.colorScheme.primaryContainer.withValues(alpha: 0.45)
-                : context.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(FluxoraRadius.sm),
-            border: Border.all(
-              color: selected
-                  ? context.colorScheme.primary
-                  : context.colorScheme.outlineVariant.withValues(alpha: 0.5),
-              width: selected ? 1.2 : 0.5,
-            ),
-          ),
+      child: CommonCard(
+        radius: FluxoraRadius.compactCard,
+        isSelected: selected,
+        onPressed: () => _setMode(mode),
+        child: Padding(
           padding: const EdgeInsets.all(FluxoraSpacing.md),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
