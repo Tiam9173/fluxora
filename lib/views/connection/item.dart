@@ -66,6 +66,9 @@ class TrackerInfoItem extends ConsumerWidget {
     ].join(' · ');
   }
 
+  String _compactTraffic(int bytes) =>
+      bytes < 1024 ? '${bytes}B' : TrafficValue(value: bytes).shortShow;
+
   @override
   Widget build(BuildContext context, ref) {
     final value = ref.watch(
@@ -118,12 +121,41 @@ class TrackerInfoItem extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Text(
-          _getSourceText(trackerInfo),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.textTheme.bodySmall?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
+        Tooltip(
+          message: _getSourceText(trackerInfo),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                flex: 2,
+                child: Text(
+                  [
+                    if (metadata.network.isNotEmpty)
+                      metadata.network.toUpperCase(),
+                    if (trackerInfo.progressText.isNotEmpty)
+                      trackerInfo.progressText,
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              Flexible(
+                flex: 3,
+                child: Text(
+                  '↑ ${_compactTraffic(trackerInfo.upload)}  ↓ ${_compactTraffic(trackerInfo.download)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurface,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],

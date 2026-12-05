@@ -52,7 +52,7 @@ final SpringSimulation _kThumbSpringAnimationSimulation = SpringSimulation(
 
 const Duration _kSpringAnimationDuration = Duration(milliseconds: 412);
 
-const Duration _kOpacityAnimationDuration = Duration(milliseconds: 470);
+const Duration _kOpacityAnimationDuration = Duration(milliseconds: 140);
 
 const Duration _kHighlightAnimationDuration = Duration(milliseconds: 200);
 
@@ -65,6 +65,7 @@ class CommonTabBar<T extends Object> extends StatefulWidget {
     this.groupValue,
     required this.thumbColor,
     this.thumbRadius = _kThumbRadius,
+    this.cornerRadius = _kCornerRadius,
     this.padding = _kHorizontalItemPadding,
     this.backgroundColor,
     this.proportionalWidth = false,
@@ -80,6 +81,7 @@ class CommonTabBar<T extends Object> extends StatefulWidget {
   final Color? backgroundColor;
   final Color thumbColor;
   final Radius thumbRadius;
+  final Radius cornerRadius;
   final bool proportionalWidth;
   final EdgeInsetsGeometry padding;
 
@@ -487,7 +489,7 @@ class _CommonTabBarState<T extends Object> extends State<CommonTabBar<T>>
             // colour alone. It is always present (transparent when unfocused) so
             // gaining focus never shifts the layout.
             decoration: BoxDecoration(
-              borderRadius: const BorderRadius.all(_kCornerRadius),
+              borderRadius: BorderRadius.all(widget.thumbRadius),
               border: Border.all(
                 color: isFocused
                     ? Theme.of(context).colorScheme.primary
@@ -497,16 +499,14 @@ class _CommonTabBarState<T extends Object> extends State<CommonTabBar<T>>
             ),
             child: Semantics(
               button: true,
-              onTap: () {
-                if (!enabled) {
-                  return;
-                }
-                widget.onValueChanged(entry.key);
-              },
+              enabled: enabled,
+              onTap: enabled ? () => widget.onValueChanged(entry.key) : null,
               inMutuallyExclusiveGroup: true,
               selected: widget.groupValue == entry.key,
               child: MouseRegion(
-                cursor: kIsWeb ? SystemMouseCursors.click : MouseCursor.defer,
+                cursor: enabled
+                    ? SystemMouseCursors.click
+                    : SystemMouseCursors.basic,
                 child: _Segment<T>(
                   key: ValueKey<T>(entry.key),
                   highlighted: isHighlighted,
@@ -544,7 +544,7 @@ class _CommonTabBarState<T extends Object> extends State<CommonTabBar<T>>
         clipBehavior: Clip.antiAlias,
         padding: widget.padding.resolve(Directionality.of(context)),
         decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(_kCornerRadius),
+          borderRadius: BorderRadius.all(widget.cornerRadius),
           color: widget.backgroundColor,
         ),
         child: AnimatedBuilder(

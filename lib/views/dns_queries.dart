@@ -7,6 +7,7 @@ import 'package:fluxora/services/dns_query_service.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
 import 'package:fluxora/widgets/chip.dart';
 import 'package:fluxora/widgets/ip_detail_dialog.dart';
+import 'package:fluxora/widgets/tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dns_events.dart';
@@ -284,21 +285,62 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: FluxoraSpacing.md,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final source in DnsQuerySource.values)
-                CategoryFilterChip(
-                  key: ValueKey('dns-source-${source.name}'),
-                  label: _sourceLabel(source),
-                  selected: _source == source,
-                  onSelected: (_) => setState(() {
-                    _invalidate();
-                    _source = source;
-                  }),
-                ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              void select(DnsQuerySource? source) {
+                if (source == null || source == _source) return;
+                setState(() {
+                  _invalidate();
+                  _source = source;
+                });
+              }
+
+              // Let enlarged labels wrap rather than squeezing their targets.
+              if (constraints.maxWidth < 320 &&
+                  MediaQuery.textScalerOf(context).scale(13) > 19) {
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final source in DnsQuerySource.values)
+                      CategoryFilterChip(
+                        key: ValueKey('dns-source-${source.name}'),
+                        label: _sourceLabel(source),
+                        selected: _source == source,
+                        onSelected: (_) => select(source),
+                      ),
+                  ],
+                );
+              }
+              final scheme = context.colorScheme;
+              return CommonTabBar<DnsQuerySource>(
+                groupValue: _source,
+                onValueChanged: select,
+                cornerRadius: const Radius.circular(FluxoraRadius.full),
+                thumbRadius: const Radius.circular(FluxoraRadius.full),
+                padding: const EdgeInsets.all(4),
+                backgroundColor: scheme.surfaceContainerHighest,
+                thumbColor: scheme.secondaryContainer,
+                children: {
+                  for (final source in DnsQuerySource.values)
+                    source: SizedBox(
+                      key: ValueKey('dns-source-${source.name}'),
+                      height: 44,
+                      child: Center(
+                        child: Text(
+                          _sourceLabel(source),
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: source == _source
+                                ? scheme.onSecondaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                },
+              );
+            },
           ),
           if (_source == DnsQuerySource.custom)
             TextFormField(

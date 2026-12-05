@@ -147,6 +147,7 @@ class _AuroraRailItemState extends State<_AuroraRailItem> {
     final selected = widget.selected;
     final accent = scheme.primary;
     final material = FluxoraMaterial.of(context);
+    final motion = FluxoraMotion.ofContext(context);
 
     final tint = material.enabled
         ? material.selectionFill(scheme)
@@ -171,10 +172,8 @@ class _AuroraRailItemState extends State<_AuroraRailItem> {
 
     final icon = ExcludeSemantics(
       child: AnimatedScale(
-        scale: selected && !FluxoraMotion.ofContext(context).reduceMotion
-            ? 1 + .1 * FluxoraMotion.ofContext(context).intensity
-            : 1,
-        duration: FluxoraMotion.ofContext(context).fast,
+        scale: selected && !motion.reduceMotion ? 1 + .1 * motion.intensity : 1,
+        duration: motion.fast,
         child: IconTheme.merge(
           data: IconThemeData(size: 22, color: iconColor),
           child: widget.destination.icon,
@@ -212,7 +211,10 @@ class _AuroraRailItemState extends State<_AuroraRailItem> {
         : icon;
 
     Widget pill() => Material(
-      animationDuration: FluxoraMotion.ofContext(context).base,
+      // Keep the rail's selection wash in sync with the user's motion choice.
+      // Material animates its color internally; the duration must therefore
+      // follow the same reduced-motion resolver as the icon and dock.
+      animationDuration: motion.base,
       color: background,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(

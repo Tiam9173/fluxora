@@ -518,27 +518,29 @@ class ProfileItem extends StatelessWidget {
         ? appLocalizations.localFile
         : profile.subscriptionInfo?.expireDesc;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Tooltip(
-          message: profile.label ?? profile.id,
-          child: EmojiText(
-            profile.label ?? profile.id,
-            style: context.textTheme.titleMedium,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Tooltip(
+            message: profile.label ?? profile.id,
+            child: EmojiText(
+              profile.label ?? profile.id,
+              style: context.textTheme.titleMedium,
+              maxLines: constraints.maxWidth < 280 ? 1 : 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
-        if (subtitleText != null && subtitleText.isNotEmpty) ...[
-          Text(
-            subtitleText,
-            style: context.textTheme.labelMedium?.toLight,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          if (subtitleText != null && subtitleText.isNotEmpty) ...[
+            Text(
+              subtitleText,
+              style: context.textTheme.labelMedium?.toLight,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 

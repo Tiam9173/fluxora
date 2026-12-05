@@ -735,6 +735,8 @@ void main() {
     (const Size(640, 320), 1.3, 'android'),
     (const Size(780, 600), 1.4, 'windows'),
     (const Size(1100, 800), 1.0, 'windows'),
+    (const Size(1100, 800), 1.0, 'macos'),
+    (const Size(700, 640), 1.4, 'linux'),
   ]) {
     for (final brightness in Brightness.values) {
       for (final page in [
@@ -3835,7 +3837,14 @@ void main() {
       final card = tester.getRect(find.byType(IntranetIP));
       final title = tester.getRect(find.text(appLocalizations.intranetIP));
       final value = tester.getRect(find.text('192.168.1.42'));
-      expect(title.left, closeTo(card.left + 42, 1));
+      final icon = tester.getRect(
+        find.descendant(
+          of: find.byType(IntranetIP),
+          matching: find.byType(SectionIcon),
+        ),
+      );
+      expect(title.left, closeTo(icon.right + 8, 1));
+      expect(icon.left, closeTo(card.left + 16, 1));
       expect(value.left, closeTo(card.left + 16, 1));
       expect(tester.takeException(), isNull);
       await capture(tester, 'intranet-ip-aligned-${size.width.toInt()}');

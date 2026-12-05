@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'text.dart';
 import 'glass_surface.dart';
+import 'section_icon.dart';
 
 class Info {
   final String label;
@@ -27,6 +28,7 @@ class InfoHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: padding ?? baseInfoEdgeInsets,
       child: Row(
@@ -39,11 +41,7 @@ class InfoHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.max,
               children: [
                 if (info.iconData != null) ...[
-                  Icon(
-                    info.iconData,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                  SectionIcon(info.iconData, size: 24),
                   const SizedBox(width: 8),
                 ],
                 Flexible(
@@ -54,7 +52,8 @@ class InfoHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: context.colorScheme.onSurfaceVariant,
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -155,8 +154,10 @@ class CommonCard extends StatelessWidget {
     final hoverColor = isSelected
         ? colorScheme.primary.opacity80
         : colorScheme.primary.opacity60;
+    if (states.contains(WidgetState.focused)) {
+      return BorderSide(color: colorScheme.primary, width: 2);
+    }
     if (states.contains(WidgetState.hovered) ||
-        states.contains(WidgetState.focused) ||
         states.contains(WidgetState.pressed)) {
       return BorderSide(color: hoverColor);
     }

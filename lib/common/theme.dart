@@ -79,6 +79,41 @@ ThemeData fluxoraMaterialTheme(
   }
   final scheme = base.colorScheme;
   final side = BorderSide(color: material.border(scheme));
+  final field = base.inputDecorationTheme.copyWith(
+    filled: true,
+    fillColor: scheme.surfaceContainerLow,
+    border: const OutlineInputBorder(borderRadius: FluxoraRadius.fieldAll),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: FluxoraRadius.fieldAll,
+      borderSide: BorderSide(color: fluxoraFieldBorder(scheme)),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: FluxoraRadius.fieldAll,
+      borderSide: BorderSide(color: scheme.primary, width: 2),
+    ),
+    disabledBorder: OutlineInputBorder(
+      borderRadius: FluxoraRadius.fieldAll,
+      borderSide: BorderSide(color: scheme.outlineVariant),
+    ),
+    errorBorder: OutlineInputBorder(
+      borderRadius: FluxoraRadius.fieldAll,
+      borderSide: BorderSide(color: scheme.error),
+    ),
+    focusedErrorBorder: OutlineInputBorder(
+      borderRadius: FluxoraRadius.fieldAll,
+      borderSide: BorderSide(color: scheme.error, width: 2),
+    ),
+  );
+  final menu = MenuStyle(
+    backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+    surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+    shadowColor: WidgetStatePropertyAll(scheme.shadow.withValues(alpha: .16)),
+    elevation: const WidgetStatePropertyAll(FluxoraElevation.menu),
+    padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: FluxoraRadius.lgAll, side: side),
+    ),
+  );
   return base.copyWith(
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
@@ -110,9 +145,57 @@ ThemeData fluxoraMaterialTheme(
     popupMenuTheme: base.popupMenuTheme.copyWith(
       color: scheme.surfaceContainerHigh,
       surfaceTintColor: Colors.transparent,
+      menuPadding: const EdgeInsets.all(6),
       shape: RoundedRectangleBorder(
-        borderRadius: FluxoraRadius.mdAll,
+        borderRadius: FluxoraRadius.lgAll,
         side: side,
+      ),
+    ),
+    menuTheme: MenuThemeData(style: menu),
+    dropdownMenuTheme: base.dropdownMenuTheme.copyWith(
+      menuStyle: menu,
+      inputDecorationTheme: field,
+    ),
+    menuButtonTheme: MenuButtonThemeData(
+      style: (base.menuButtonTheme.style ?? const ButtonStyle()).copyWith(
+        minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
+        shape: const WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: FluxoraRadius.mdAll),
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(color: scheme.primary, width: 2)
+              : BorderSide.none,
+        ),
+      ),
+    ),
+    inputDecorationTheme: field,
+    listTileTheme: base.listTileTheme.copyWith(
+      shape: const RoundedRectangleBorder(borderRadius: FluxoraRadius.mdAll),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: (base.segmentedButtonTheme.style ?? const ButtonStyle()).copyWith(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.secondaryContainer
+              : scheme.surfaceContainerLow,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? scheme.onSurface.withValues(alpha: .38)
+              : states.contains(WidgetState.selected)
+              ? scheme.onSecondaryContainer
+              : scheme.onSurfaceVariant,
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.focused)
+                ? scheme.primary
+                : scheme.outlineVariant,
+            width: states.contains(WidgetState.focused) ? 2 : 1,
+          ),
+        ),
+        minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(

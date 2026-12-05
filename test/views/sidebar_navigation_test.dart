@@ -334,7 +334,8 @@ void main() {
             matching: find.byType(LiquidBackdrop),
           ),
           findsNothing,
-          reason: 'the full-height rail uses a static panel to avoid a large blur',
+          reason:
+              'the full-height rail uses a static panel to avoid a large blur',
         );
         expect(
           find.descendant(
@@ -414,6 +415,27 @@ void main() {
       }
     }
   }, skip: !const bool.fromEnvironment('SIDEBAR_CAPTURE'));
+
+  testWidgets('reduced motion removes the rail selection color transition', (
+    tester,
+  ) async {
+    await pumpSidebar(tester, reduce: true);
+    final selected = find.byKey(const ValueKey('aurora-rail-destination-0'));
+    final itemMaterial = tester.widget<Material>(
+      find.descendant(of: selected, matching: find.byType(Material)).first,
+    );
+    final selectedScale = find.descendant(
+      of: selected,
+      matching: find.byType(AnimatedScale),
+    );
+
+    expect(itemMaterial.animationDuration, Duration.zero);
+    expect(
+      tester.widget<AnimatedScale>(selectedScale.first).duration,
+      Duration.zero,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _PageCounter extends StatefulWidget {
