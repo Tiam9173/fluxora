@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../common/tokens/tokens.dart';
 import 'liquid_backdrop.dart';
+import 'page_background_image.dart';
 
 /// A static sheen by default. Only bounded floating surfaces request blur.
 class GlassSurface extends StatelessWidget {
@@ -60,7 +61,7 @@ class GlassSurface extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: panel
-              ? material.liquid
+              ? material.liquid || material.hasCustomBackground
                     ? material.sheen(scheme)
                     : material.panelGradient(scheme, tint: tint)
               : material.blurEnabled
@@ -185,17 +186,19 @@ class _GlassBlurScope extends InheritedWidget {
       hasBlur != oldWidget.hasBlur;
 }
 
-/// The canvas has no blur, animation or image decode.
+/// One static canvas per page, shared with the desktop sidebar when nested.
 class GlassCanvas extends StatelessWidget {
-  const GlassCanvas({super.key, required this.child});
+  const GlassCanvas({super.key, required this.child, this.independent = false});
   final Widget child;
+  final bool independent;
   @override
   Widget build(BuildContext context) {
     final material = FluxoraMaterial.of(context);
     final scheme = Theme.of(context).colorScheme;
-    // Keep the desktop Navigator mounted when switching to the classic style.
-    // An empty decoration costs no background paint and preserves page state.
-    return DecoratedBox(
+    final inherited = context
+        .dependOnInheritedWidgetOfExactType<_CanvasScope>();
+    final covered = !independent && inherited?.hasImage == true;
+    final background = DecoratedBox(
       decoration: BoxDecoration(
         gradient: material.blurEnabled && scheme.surface != Colors.black
             ? LinearGradient(
@@ -224,10 +227,46 @@ class GlassCanvas extends StatelessWidget {
         painter: material.blurEnabled && scheme.surface != Colors.black
             ? _NebulaPainter(scheme, liquid: material.liquid)
             : null,
-        child: child,
+        child: const SizedBox.expand(),
       ),
     );
+    // Stable child ancestry preserves navigators and forms on image changes.
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: covered
+                    ? const SizedBox.expand()
+                    : Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          background,
+                          if (material.hasCustomBackground)
+                            PageBackgroundImage(material: material),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ),
+        _CanvasScope(
+          hasImage: material.hasCustomBackground || covered,
+          child: child,
+        ),
+      ],
+    );
   }
+}
+
+class _CanvasScope extends InheritedWidget {
+  const _CanvasScope({required this.hasImage, required super.child});
+  final bool hasImage;
+  @override
+  bool updateShouldNotify(_CanvasScope oldWidget) =>
+      hasImage != oldWidget.hasImage;
 }
 
 class _NebulaPainter extends CustomPainter {

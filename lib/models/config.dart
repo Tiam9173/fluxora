@@ -494,12 +494,22 @@ abstract class ThemeProps with _$ThemeProps {
     @Default(.5) double motionIntensity,
     @Default(true) bool launchAnimation,
     @Default(false) bool autoHideNavigationBar,
+    @JsonKey(fromJson: ThemeProps.readBackgroundImage) String? backgroundImage,
+    @Default(.25) double backgroundBlur,
+    @Default(.35) double backgroundShade,
+    @Default(.82) double backgroundCardOpacity,
     @Default(false) bool useHarmonyFont,
     @Default(false) bool invertTrayIcon,
   }) = _ThemeProps;
 
   factory ThemeProps.fromJson(Map<String, Object?> json) =>
       _$ThemePropsFromJson(json);
+
+  // Store an app-owned filename, never a picker path or a remote URL.
+  static String? readBackgroundImage(Object? value) =>
+      value is String && RegExp(r'^background-[0-9]+\.png$').hasMatch(value)
+      ? value
+      : null;
 
   factory ThemeProps.safeFromJson(Map<String, Object?>? json) {
     if (json == null) {

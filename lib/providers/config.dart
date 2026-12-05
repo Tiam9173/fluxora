@@ -94,6 +94,36 @@ class ThemeSetting extends _$ThemeSetting with AutoDisposeNotifierMixin {
   void updateState(ThemeProps Function(ThemeProps state) builder) {
     state = builder(state);
   }
+
+  Future<void> saveBackground(ThemeProps next) async {
+    final keepAlive = ref.keepAlive();
+    ThemeProps apply(ThemeProps value) => value.copyWith(
+      backgroundImage: next.backgroundImage,
+      backgroundBlur: next.backgroundBlur,
+      backgroundShade: next.backgroundShade,
+      backgroundCardOpacity: next.backgroundCardOpacity,
+    );
+    try {
+      // Publish only persisted settings, so leaving this page during I/O is safe.
+      final candidate = globalState.config.copyWith(themeProps: apply(state));
+      if (!await preferences.saveConfig(candidate)) {
+        throw StateError('Cannot save background settings');
+      }
+      state = apply(state);
+    } catch (_) {
+      // SharedPreferences can update its cache even when the write fails.
+      try {
+        if (!await preferences.saveConfig(globalState.config)) {
+          commonPrint.log('Background settings rollback could not be saved.');
+        }
+      } catch (_) {
+        commonPrint.log('Background settings rollback could not be saved.');
+      }
+      rethrow;
+    } finally {
+      keepAlive.close();
+    }
+  }
 }
 
 @riverpod

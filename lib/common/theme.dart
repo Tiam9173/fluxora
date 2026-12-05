@@ -56,10 +56,15 @@ ThemeData fluxoraMaterialTheme(
   double glassIntensity = .55,
   double glassClarity = .5,
   double motionIntensity = .5,
+  String backgroundImage = '',
+  double backgroundBlur = .25,
+  double backgroundShade = .35,
+  double backgroundCardOpacity = .82,
 }) {
   if (style == FluxoraSurfaceStyle.classic &&
       motionStyle == FluxoraMotionStyle.system &&
-      motionIntensity == .5) {
+      motionIntensity == .5 &&
+      backgroundImage.isEmpty) {
     return base;
   }
   final material = FluxoraMaterial(
@@ -68,6 +73,10 @@ ThemeData fluxoraMaterialTheme(
     glassIntensity: glassIntensity,
     glassClarity: glassClarity,
     motionIntensity: motionIntensity,
+    backgroundImage: backgroundImage,
+    backgroundBlur: backgroundBlur,
+    backgroundShade: backgroundShade,
+    backgroundCardOpacity: backgroundCardOpacity,
   );
   if (style == FluxoraSurfaceStyle.classic) {
     return base.copyWith(

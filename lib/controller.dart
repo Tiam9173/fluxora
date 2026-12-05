@@ -16,6 +16,7 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/common.dart';
 import 'package:fluxora/views/about/update_install_dialog.dart';
 import 'package:fluxora/widgets/dialog.dart';
+import 'package:fluxora/widgets/page_background_image.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -3674,6 +3675,17 @@ class AppController {
 
       addJson('.fluxora_marker', {'app': 'Fluxora', 'version': '1.0'});
       addJson('config.json', configJson);
+      final background = config.themeProps.backgroundImage;
+      if (background != null) {
+        final name = 'backgrounds/$background';
+        final file = File(await backupTargetPath(homeDirPath, name));
+        if (await file.exists()) {
+          if (await file.length() > backupMaxEntryBytes) {
+            throw const BackupValidationException('Background exceeds 32 MiB.');
+          }
+          addBytes(name, await file.readAsBytes());
+        }
+      }
       for (final id in validIds) {
         for (final extension in ['yaml', 'yml']) {
           final name = 'profiles/$id.$extension';
@@ -4051,6 +4063,7 @@ class AppController {
         'profiles',
         if (fullRestore) ...[
           'scripts',
+          'backgrounds',
           'icon-sets',
           'chain_proxies.json',
           'chain_proxies.json.bak',
@@ -4070,6 +4083,23 @@ class AppController {
             homeDirPath,
           );
           if (fullRestore) {
+            final background = config.themeProps.backgroundImage;
+            if (background != null) {
+              await restoreBackupFiles(
+                archive.files.where(
+                  (file) => file.name == 'backgrounds/$background',
+                ),
+                homeDirPath,
+              );
+              await PageBackgroundImage.provider(
+                File(
+                  await backupTargetPath(
+                    homeDirPath,
+                    'backgrounds/$background',
+                  ),
+                ),
+              ).evict();
+            }
             if (raw.containsKey('nodeOverrides')) {
               await NodeOverrideStore.instance.restoreBackup(
                 _remapBackupNodeOverrides(

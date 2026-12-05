@@ -175,6 +175,18 @@ class CommonCard extends StatelessWidget {
   Color? getBackgroundColor(BuildContext context, Set<WidgetState> states) {
     final colorScheme = context.colorScheme;
     final material = FluxoraMaterial.of(context);
+    if (material.hasCustomBackground &&
+        material.style != FluxoraSurfaceStyle.reduced) {
+      if (isSelected) {
+        return colorScheme.secondaryContainer.withValues(alpha: .94);
+      }
+      if (material.enabled && type != CommonCardType.filled) {
+        return Colors.transparent;
+      }
+      return colorScheme.surfaceContainer.withValues(
+        alpha: material.cardOpacity,
+      );
+    }
     if (type == CommonCardType.filled) {
       if (isSelected) {
         return FluxoraMaterial.of(context).enabled

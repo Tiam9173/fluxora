@@ -526,11 +526,16 @@ _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
         unknownValue: FluxoraMotionStyle.system,
       ) ??
       FluxoraMotionStyle.system,
-  glassIntensity: (json['glassIntensity'] as num?)?.toDouble() ?? 0.55,
-  glassClarity: (json['glassClarity'] as num?)?.toDouble() ?? 0.5,
-  motionIntensity: (json['motionIntensity'] as num?)?.toDouble() ?? 0.5,
+  glassIntensity: (json['glassIntensity'] as num?)?.toDouble() ?? .55,
+  glassClarity: (json['glassClarity'] as num?)?.toDouble() ?? .5,
+  motionIntensity: (json['motionIntensity'] as num?)?.toDouble() ?? .5,
   launchAnimation: json['launchAnimation'] as bool? ?? true,
   autoHideNavigationBar: json['autoHideNavigationBar'] as bool? ?? false,
+  backgroundImage: ThemeProps.readBackgroundImage(json['backgroundImage']),
+  backgroundBlur: (json['backgroundBlur'] as num?)?.toDouble() ?? .25,
+  backgroundShade: (json['backgroundShade'] as num?)?.toDouble() ?? .35,
+  backgroundCardOpacity:
+      (json['backgroundCardOpacity'] as num?)?.toDouble() ?? .82,
   useHarmonyFont: json['useHarmonyFont'] as bool? ?? false,
   invertTrayIcon: json['invertTrayIcon'] as bool? ?? false,
 );
@@ -554,6 +559,10 @@ Map<String, dynamic> _$ThemePropsToJson(_ThemeProps instance) =>
       'motionIntensity': instance.motionIntensity,
       'launchAnimation': instance.launchAnimation,
       'autoHideNavigationBar': instance.autoHideNavigationBar,
+      'backgroundImage': instance.backgroundImage,
+      'backgroundBlur': instance.backgroundBlur,
+      'backgroundShade': instance.backgroundShade,
+      'backgroundCardOpacity': instance.backgroundCardOpacity,
       'useHarmonyFont': instance.useHarmonyFont,
       'invertTrayIcon': instance.invertTrayIcon,
     };
