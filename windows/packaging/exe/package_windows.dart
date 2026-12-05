@@ -195,6 +195,8 @@ void main(List<String> arguments) async {
       '-c',
       '-f',
       path.absolute(targetZipPath),
+      '--options',
+      'zip:compression-level=9',
       '*',
     ], workingDirectory: sourceDir);
 
