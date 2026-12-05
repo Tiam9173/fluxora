@@ -1644,7 +1644,7 @@ as int,
 /// @nodoc
 mixin _$NetworkDetectionState {
 
- bool get isLoading; IpInfo? get ipInfo; String? get errorMessage;
+ bool get isLoading; IpInfo? get ipInfo; String? get errorMessage; IpInfo? get ipv4; IpInfo? get ipv6; DateTime? get checkedAt; bool get isStale; bool get isDirect; bool get isDomestic; bool get isIpMasked;
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1656,20 +1656,20 @@ $NetworkDetectionStateCopyWith<NetworkDetectionState> get copyWith => _$NetworkD
 @override
 bool operator ==(Object other) {
   final _this = this as NetworkDetectionState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkDetectionState&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.ipInfo, _this.ipInfo) || other.ipInfo == _this.ipInfo)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NetworkDetectionState&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&(identical(other.ipInfo, _this.ipInfo) || other.ipInfo == _this.ipInfo)&&(identical(other.errorMessage, _this.errorMessage) || other.errorMessage == _this.errorMessage)&&(identical(other.ipv4, _this.ipv4) || other.ipv4 == _this.ipv4)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.checkedAt, _this.checkedAt) || other.checkedAt == _this.checkedAt)&&(identical(other.isStale, _this.isStale) || other.isStale == _this.isStale)&&(identical(other.isDirect, _this.isDirect) || other.isDirect == _this.isDirect)&&(identical(other.isDomestic, _this.isDomestic) || other.isDomestic == _this.isDomestic)&&(identical(other.isIpMasked, _this.isIpMasked) || other.isIpMasked == _this.isIpMasked));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NetworkDetectionState;
-  return Object.hash(runtimeType,_this.isLoading,_this.ipInfo,_this.errorMessage);
+  return Object.hash(runtimeType,_this.isLoading,_this.ipInfo,_this.errorMessage,_this.ipv4,_this.ipv6,_this.checkedAt,_this.isStale,_this.isDirect,_this.isDomestic,_this.isIpMasked);
 }
 
 @override
 String toString() {
   final _this = this as NetworkDetectionState;
-  return 'NetworkDetectionState(isLoading: ${_this.isLoading}, ipInfo: ${_this.ipInfo}, errorMessage: ${_this.errorMessage})';
+  return 'NetworkDetectionState(isLoading: ${_this.isLoading}, ipInfo: ${_this.ipInfo}, errorMessage: ${_this.errorMessage}, ipv4: ${_this.ipv4}, ipv6: ${_this.ipv6}, checkedAt: ${_this.checkedAt}, isStale: ${_this.isStale}, isDirect: ${_this.isDirect}, isDomestic: ${_this.isDomestic}, isIpMasked: ${_this.isIpMasked})';
 }
 
 
@@ -1680,7 +1680,7 @@ abstract mixin class $NetworkDetectionStateCopyWith<$Res>  {
   factory $NetworkDetectionStateCopyWith(NetworkDetectionState value, $Res Function(NetworkDetectionState) _then) = _$NetworkDetectionStateCopyWithImpl;
 @useResult
 $Res call({
- bool isLoading, IpInfo? ipInfo, String? errorMessage
+ bool isLoading, IpInfo? ipInfo, String? errorMessage, IpInfo? ipv4, IpInfo? ipv6, DateTime? checkedAt, bool isStale, bool isDirect, bool isDomestic, bool isIpMasked
 });
 
 
@@ -1697,12 +1697,19 @@ class _$NetworkDetectionStateCopyWithImpl<$Res>
 
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? isLoading = null,Object? ipInfo = freezed,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? isLoading = null,Object? ipInfo = freezed,Object? errorMessage = freezed,Object? ipv4 = freezed,Object? ipv6 = freezed,Object? checkedAt = freezed,Object? isStale = null,Object? isDirect = null,Object? isDomestic = null,Object? isIpMasked = null,}) {
   return _then(NetworkDetectionState(
 isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,ipInfo: freezed == ipInfo ? _self.ipInfo : ipInfo // ignore: cast_nullable_to_non_nullable
 as IpInfo?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,ipv4: freezed == ipv4 ? _self.ipv4 : ipv4 // ignore: cast_nullable_to_non_nullable
+as IpInfo?,ipv6: freezed == ipv6 ? _self.ipv6 : ipv6 // ignore: cast_nullable_to_non_nullable
+as IpInfo?,checkedAt: freezed == checkedAt ? _self.checkedAt : checkedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,isStale: null == isStale ? _self.isStale : isStale // ignore: cast_nullable_to_non_nullable
+as bool,isDirect: null == isDirect ? _self.isDirect : isDirect // ignore: cast_nullable_to_non_nullable
+as bool,isDomestic: null == isDomestic ? _self.isDomestic : isDomestic // ignore: cast_nullable_to_non_nullable
+as bool,isIpMasked: null == isIpMasked ? _self.isIpMasked : isIpMasked // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -1787,10 +1794,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isLoading,  IpInfo? ipInfo,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isLoading,  IpInfo? ipInfo,  String? errorMessage,  IpInfo? ipv4,  IpInfo? ipv6,  DateTime? checkedAt,  bool isStale,  bool isDirect,  bool isDomestic,  bool isIpMasked)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NetworkDetectionState() when $default != null:
-return $default(_that.isLoading,_that.ipInfo,_that.errorMessage);case _:
+return $default(_that.isLoading,_that.ipInfo,_that.errorMessage,_that.ipv4,_that.ipv6,_that.checkedAt,_that.isStale,_that.isDirect,_that.isDomestic,_that.isIpMasked);case _:
   return orElse();
 
 }
@@ -1808,10 +1815,10 @@ return $default(_that.isLoading,_that.ipInfo,_that.errorMessage);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isLoading,  IpInfo? ipInfo,  String? errorMessage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isLoading,  IpInfo? ipInfo,  String? errorMessage,  IpInfo? ipv4,  IpInfo? ipv6,  DateTime? checkedAt,  bool isStale,  bool isDirect,  bool isDomestic,  bool isIpMasked)  $default,) {final _that = this;
 switch (_that) {
 case _NetworkDetectionState():
-return $default(_that.isLoading,_that.ipInfo,_that.errorMessage);case _:
+return $default(_that.isLoading,_that.ipInfo,_that.errorMessage,_that.ipv4,_that.ipv6,_that.checkedAt,_that.isStale,_that.isDirect,_that.isDomestic,_that.isIpMasked);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1828,10 +1835,10 @@ return $default(_that.isLoading,_that.ipInfo,_that.errorMessage);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isLoading,  IpInfo? ipInfo,  String? errorMessage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isLoading,  IpInfo? ipInfo,  String? errorMessage,  IpInfo? ipv4,  IpInfo? ipv6,  DateTime? checkedAt,  bool isStale,  bool isDirect,  bool isDomestic,  bool isIpMasked)?  $default,) {final _that = this;
 switch (_that) {
 case _NetworkDetectionState() when $default != null:
-return $default(_that.isLoading,_that.ipInfo,_that.errorMessage);case _:
+return $default(_that.isLoading,_that.ipInfo,_that.errorMessage,_that.ipv4,_that.ipv6,_that.checkedAt,_that.isStale,_that.isDirect,_that.isDomestic,_that.isIpMasked);case _:
   return null;
 
 }
@@ -1843,12 +1850,19 @@ return $default(_that.isLoading,_that.ipInfo,_that.errorMessage);case _:
 
 
 class _NetworkDetectionState implements NetworkDetectionState {
-  const _NetworkDetectionState({required this.isLoading, required this.ipInfo, this.errorMessage});
+  const _NetworkDetectionState({required this.isLoading, required this.ipInfo, this.errorMessage, this.ipv4, this.ipv6, this.checkedAt, this.isStale = false, this.isDirect = false, this.isDomestic = false, this.isIpMasked = false});
   
 
 @override final  bool isLoading;
 @override final  IpInfo? ipInfo;
 @override final  String? errorMessage;
+@override final  IpInfo? ipv4;
+@override final  IpInfo? ipv6;
+@override final  DateTime? checkedAt;
+@override@JsonKey() final  bool isStale;
+@override@JsonKey() final  bool isDirect;
+@override@JsonKey() final  bool isDomestic;
+@override@JsonKey() final  bool isIpMasked;
 
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
@@ -1860,18 +1874,18 @@ _$NetworkDetectionStateCopyWith<_NetworkDetectionState> get copyWith => __$Netwo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkDetectionState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.ipInfo, ipInfo) || other.ipInfo == ipInfo)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NetworkDetectionState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&(identical(other.ipInfo, ipInfo) || other.ipInfo == ipInfo)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage)&&(identical(other.ipv4, ipv4) || other.ipv4 == ipv4)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.checkedAt, checkedAt) || other.checkedAt == checkedAt)&&(identical(other.isStale, isStale) || other.isStale == isStale)&&(identical(other.isDirect, isDirect) || other.isDirect == isDirect)&&(identical(other.isDomestic, isDomestic) || other.isDomestic == isDomestic)&&(identical(other.isIpMasked, isIpMasked) || other.isIpMasked == isIpMasked));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,isLoading,ipInfo,errorMessage);
+    return Object.hash(runtimeType,isLoading,ipInfo,errorMessage,ipv4,ipv6,checkedAt,isStale,isDirect,isDomestic,isIpMasked);
 }
 
 @override
 String toString() {
-    return 'NetworkDetectionState(isLoading: $isLoading, ipInfo: $ipInfo, errorMessage: $errorMessage)';
+    return 'NetworkDetectionState(isLoading: $isLoading, ipInfo: $ipInfo, errorMessage: $errorMessage, ipv4: $ipv4, ipv6: $ipv6, checkedAt: $checkedAt, isStale: $isStale, isDirect: $isDirect, isDomestic: $isDomestic, isIpMasked: $isIpMasked)';
 }
 
 
@@ -1882,7 +1896,7 @@ abstract mixin class _$NetworkDetectionStateCopyWith<$Res> implements $NetworkDe
   factory _$NetworkDetectionStateCopyWith(_NetworkDetectionState value, $Res Function(_NetworkDetectionState) _then) = __$NetworkDetectionStateCopyWithImpl;
 @override @useResult
 $Res call({
- bool isLoading, IpInfo? ipInfo, String? errorMessage
+ bool isLoading, IpInfo? ipInfo, String? errorMessage, IpInfo? ipv4, IpInfo? ipv6, DateTime? checkedAt, bool isStale, bool isDirect, bool isDomestic, bool isIpMasked
 });
 
 
@@ -1899,12 +1913,19 @@ class __$NetworkDetectionStateCopyWithImpl<$Res>
 
 /// Create a copy of NetworkDetectionState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? isLoading = null,Object? ipInfo = freezed,Object? errorMessage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? isLoading = null,Object? ipInfo = freezed,Object? errorMessage = freezed,Object? ipv4 = freezed,Object? ipv6 = freezed,Object? checkedAt = freezed,Object? isStale = null,Object? isDirect = null,Object? isDomestic = null,Object? isIpMasked = null,}) {
   return _then(_NetworkDetectionState(
 isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
 as bool,ipInfo: freezed == ipInfo ? _self.ipInfo : ipInfo // ignore: cast_nullable_to_non_nullable
 as IpInfo?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,ipv4: freezed == ipv4 ? _self.ipv4 : ipv4 // ignore: cast_nullable_to_non_nullable
+as IpInfo?,ipv6: freezed == ipv6 ? _self.ipv6 : ipv6 // ignore: cast_nullable_to_non_nullable
+as IpInfo?,checkedAt: freezed == checkedAt ? _self.checkedAt : checkedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,isStale: null == isStale ? _self.isStale : isStale // ignore: cast_nullable_to_non_nullable
+as bool,isDirect: null == isDirect ? _self.isDirect : isDirect // ignore: cast_nullable_to_non_nullable
+as bool,isDomestic: null == isDomestic ? _self.isDomestic : isDomestic // ignore: cast_nullable_to_non_nullable
+as bool,isIpMasked: null == isIpMasked ? _self.isIpMasked : isIpMasked // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

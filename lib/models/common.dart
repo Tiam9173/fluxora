@@ -479,6 +479,10 @@ class IpInfo {
   final String? asDomain;
   final String? continent;
   final String? continentCode;
+  final String? timezone;
+  final int? utcOffsetMinutes;
+  final DateTime? observedAt;
+  final String? source;
 
   const IpInfo({
     required this.ip,
@@ -492,6 +496,10 @@ class IpInfo {
     this.asDomain,
     this.continent,
     this.continentCode,
+    this.timezone,
+    this.utcOffsetMinutes,
+    this.observedAt,
+    this.source,
   });
 
   String? get flagCountryCode =>
@@ -509,6 +517,41 @@ class IpInfo {
   }
 
   static IpInfo fromJson(Map<String, dynamic> json) {
+    final zone =
+        json['timezone'] ??
+        json['time_zone'] ??
+        (json['location'] is Map ? json['location']['timezone'] : null);
+    final id = zone is String
+        ? zone
+        : zone is Map
+        ? zone['id']?.toString()
+        : null;
+    final rawOffset =
+        json['utc_offset'] ??
+        (zone is Map ? zone['utc'] ?? zone['offset'] : null);
+    int? offset;
+    if (json['utcOffsetMinutes'] is num) {
+      offset = (json['utcOffsetMinutes'] as num).toInt();
+    } else if (rawOffset is String) {
+      final match = RegExp(
+        r'^(?:UTC)?([+-])(\d{2}):?(\d{2})$',
+      ).firstMatch(rawOffset);
+      if (match != null) {
+        final hours = int.parse(match[2]!);
+        final minutes = int.parse(match[3]!);
+        if (hours <= 14 && minutes < 60 && (hours < 14 || minutes == 0)) {
+          offset = (hours * 60 + minutes) * (match[1] == '-' ? -1 : 1);
+        }
+      }
+    }
+    if (offset != null && offset.abs() > 14 * 60) offset = null;
+    return _fromJson(json).copyWith(
+      timezone: id?.trim().isNotEmpty == true ? id!.trim() : null,
+      utcOffsetMinutes: offset,
+    );
+  }
+
+  static IpInfo _fromJson(Map<String, dynamic> json) {
     if (json['ret'] == 'ok' && json['data'] is Map) {
       final data = json['data'] as Map;
       final ip = data['ip']?.toString() ?? '';
@@ -783,6 +826,12 @@ class IpInfo {
       asDomain: mergedAsDomain,
       continent: mergedContinent,
       continentCode: mergedContinentCode,
+      timezone: primary.timezone ?? (isSameIp ? secondary.timezone : null),
+      utcOffsetMinutes:
+          primary.utcOffsetMinutes ??
+          (isSameIp ? secondary.utcOffsetMinutes : null),
+      observedAt: primary.observedAt,
+      source: primary.source,
     );
   }
 
@@ -798,6 +847,10 @@ class IpInfo {
     String? asDomain,
     String? continent,
     String? continentCode,
+    String? timezone,
+    int? utcOffsetMinutes,
+    DateTime? observedAt,
+    String? source,
   }) {
     return IpInfo(
       ip: ip ?? this.ip,
@@ -811,6 +864,10 @@ class IpInfo {
       asDomain: asDomain ?? this.asDomain,
       continent: continent ?? this.continent,
       continentCode: continentCode ?? this.continentCode,
+      timezone: timezone ?? this.timezone,
+      utcOffsetMinutes: utcOffsetMinutes ?? this.utcOffsetMinutes,
+      observedAt: observedAt ?? this.observedAt,
+      source: source ?? this.source,
     );
   }
 
@@ -827,6 +884,8 @@ class IpInfo {
       if (asDomain != null) 'as_domain': asDomain,
       if (continent != null) 'continent': continent,
       if (continentCode != null) 'continent_code': continentCode,
+      if (timezone != null) 'timezone': timezone,
+      if (utcOffsetMinutes != null) 'utcOffsetMinutes': utcOffsetMinutes,
     };
   }
 

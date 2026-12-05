@@ -701,6 +701,7 @@ class Request {
     CancelToken? cancelToken,
     Duration? timeout, {
     void Function(IpInfo info)? onUpdate,
+    void Function(IpInfo info)? onObservation,
     bool preferIpv6 = false,
     bool direct = false,
   }) async {
@@ -814,6 +815,11 @@ class Request {
 
                 if (ipInfo != null &&
                     InternetAddress.tryParse(ipInfo.ip) != null) {
+                  ipInfo = ipInfo.copyWith(
+                    observedAt: DateTime.now(),
+                    source: Uri.parse(url).host,
+                  );
+                  onObservation?.call(ipInfo);
                   if (isPrimary) {
                     primaryInfo = ipInfo;
                   } else {
@@ -896,6 +902,7 @@ class Request {
     CancelToken? cancelToken,
     Duration? timeout,
     void Function(IpInfo info)? onUpdate,
+    void Function(IpInfo info)? onObservation,
     int retries = 2,
     bool direct = false,
   }) async {
@@ -911,6 +918,7 @@ class Request {
         cancelToken,
         timeout,
         onUpdate: onUpdate,
+        onObservation: onObservation,
         preferIpv6: preferIpv6,
         direct: direct,
       ),
@@ -923,6 +931,7 @@ class Request {
     CancelToken? cancelToken,
     Duration? timeout,
     void Function(IpInfo info)? onUpdate,
+    void Function(IpInfo info)? onObservation,
     bool direct = false,
   }) async {
     return _checkIpFromSources(
@@ -930,6 +939,7 @@ class Request {
       cancelToken,
       timeout,
       onUpdate: onUpdate,
+      onObservation: onObservation,
       direct: direct,
     );
   }

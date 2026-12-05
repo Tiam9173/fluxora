@@ -11220,20 +11220,20 @@ class AppLocalizations {
     );
   }
 
-  /// `No response from the node`
+  /// `IP lookup timed out. Try again.`
   String get ipCheckTimeout {
     return Intl.message(
-      'No response from the node',
+      'IP lookup timed out. Try again.',
       name: 'ipCheckTimeout',
       desc: '',
       args: [],
     );
   }
 
-  /// `Core is not ready`
+  /// `Could not reach the IP lookup service`
   String get ipCheckCoreNotReady {
     return Intl.message(
-      'Core is not ready',
+      'Could not reach the IP lookup service',
       name: 'ipCheckCoreNotReady',
       desc: '',
       args: [],
@@ -12625,6 +12625,521 @@ class AppLocalizations {
     return Intl.message(
       'Only for this subscription download. The connection may be insecure.',
       name: 'profileSkipCertVerifyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection status`
+  String get connectionStatus {
+    return Intl.message(
+      'Connection status',
+      name: 'connectionStatus',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnected`
+  String get connectionDisconnected {
+    return Intl.message(
+      'Disconnected',
+      name: 'connectionDisconnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connected`
+  String get connectionConnected {
+    return Intl.message(
+      'Connected',
+      name: 'connectionConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start the proxy service`
+  String get connectionStartHint {
+    return Intl.message(
+      'Start the proxy service',
+      name: 'connectionStartHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network not verified yet`
+  String get connectionAwaitingCheck {
+    return Intl.message(
+      'Network not verified yet',
+      name: 'connectionAwaitingCheck',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tested path is reachable`
+  String get connectionPathVerified {
+    return Intl.message(
+      'Tested path is reachable',
+      name: 'connectionPathVerified',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection limited`
+  String get connectionLimited {
+    return Intl.message(
+      'Connection limited',
+      name: 'connectionLimited',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No node selected`
+  String get connectionNoSelection {
+    return Intl.message(
+      'No node selected',
+      name: 'connectionNoSelection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Operation failed`
+  String get connectionOperationFailed {
+    return Intl.message(
+      'Operation failed',
+      name: 'connectionOperationFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open details to review the error`
+  String get connectionOpenDetails {
+    return Intl.message(
+      'Open details to review the error',
+      name: 'connectionOpenDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resolved node`
+  String get connectionResolvedNode {
+    return Intl.message(
+      'Resolved node',
+      name: 'connectionResolvedNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last network detection IP`
+  String get connectionLastIp {
+    return Intl.message(
+      'Last network detection IP',
+      name: 'connectionLastIp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Latency and network checks describe the tested path only. The last IP result may precede a node change.`
+  String get connectionCheckScope {
+    return Intl.message(
+      'Latency and network checks describe the tested path only. The last IP result may precede a node change.',
+      name: 'connectionCheckScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enabled`
+  String get connectionEnabled {
+    return Intl.message(
+      'Enabled',
+      name: 'connectionEnabled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disabled`
+  String get connectionDisabled {
+    return Intl.message(
+      'Disabled',
+      name: 'connectionDisabled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection details`
+  String get connectionDetails {
+    return Intl.message(
+      'Connection details',
+      name: 'connectionDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network exit`
+  String get connectionExit {
+    return Intl.message(
+      'Network exit',
+      name: 'connectionExit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network environment`
+  String get connectionEnvironment {
+    return Intl.message(
+      'Network environment',
+      name: 'connectionEnvironment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection health`
+  String get connectionHealth {
+    return Intl.message(
+      'Connection health',
+      name: 'connectionHealth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Advanced connection info`
+  String get connectionAdvanced {
+    return Intl.message(
+      'Advanced connection info',
+      name: 'connectionAdvanced',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device timezone`
+  String get connectionDeviceZone {
+    return Intl.message(
+      'Device timezone',
+      name: 'connectionDeviceZone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Estimated exit timezone`
+  String get connectionExitZone {
+    return Intl.message(
+      'Estimated exit timezone',
+      name: 'connectionExitZone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timezone difference`
+  String get connectionZoneDifference {
+    return Intl.message(
+      'Timezone difference',
+      name: 'connectionZoneDifference',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Estimated from IP location. Different timezones do not imply a leak.`
+  String get connectionZoneNote {
+    return Intl.message(
+      'Estimated from IP location. Different timezones do not imply a leak.',
+      name: 'connectionZoneNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Estimated from the offset at detection`
+  String get connectionOffsetEstimate {
+    return Intl.message(
+      'Estimated from the offset at detection',
+      name: 'connectionOffsetEstimate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Undetermined`
+  String get connectionZoneUnknown {
+    return Intl.message(
+      'Undetermined',
+      name: 'connectionZoneUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not checked`
+  String get connectionUntested {
+    return Intl.message(
+      'Not checked',
+      name: 'connectionUntested',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Previous check · stale`
+  String get connectionStale {
+    return Intl.message(
+      'Previous check · stale',
+      name: 'connectionStale',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Observed result`
+  String get connectionObserved {
+    return Intl.message(
+      'Observed result',
+      name: 'connectionObserved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This is the exit of the lookup request. Other traffic may take different routes in rule mode.`
+  String get connectionExitScope {
+    return Intl.message(
+      'This is the exit of the lookup request. Other traffic may take different routes in rule mode.',
+      name: 'connectionExitScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This lookup used the device network directly, not the proxy exit.`
+  String get connectionDirectScope {
+    return Intl.message(
+      'This lookup used the device network directly, not the proxy exit.',
+      name: 'connectionDirectScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domestic lookup result, using the current network rules.`
+  String get connectionDomesticScope {
+    return Intl.message(
+      'Domestic lookup result, using the current network rules.',
+      name: 'connectionDomesticScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Browser environment`
+  String get connectionBrowser {
+    return Intl.message(
+      'Browser environment',
+      name: 'connectionBrowser',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Requires a browser · not checked`
+  String get connectionBrowserRequired {
+    return Intl.message(
+      'Requires a browser · not checked',
+      name: 'connectionBrowserRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System network takeover`
+  String get connectionTakeover {
+    return Intl.message(
+      'System network takeover',
+      name: 'connectionTakeover',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy path`
+  String get connectionProxyPath {
+    return Intl.message(
+      'Proxy path',
+      name: 'connectionProxyPath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS resolution`
+  String get connectionDns {
+    return Intl.message(
+      'DNS resolution',
+      name: 'connectionDns',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Look up DNS`
+  String get connectionDnsLookup {
+    return Intl.message(
+      'Look up DNS',
+      name: 'connectionDnsLookup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check again`
+  String get connectionRefresh {
+    return Intl.message(
+      'Check again',
+      name: 'connectionRefresh',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit location`
+  String get connectionRegion {
+    return Intl.message(
+      'Exit location',
+      name: 'connectionRegion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checked at`
+  String get connectionDetectedAt {
+    return Intl.message(
+      'Checked at',
+      name: 'connectionDetectedAt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source`
+  String get connectionSource {
+    return Intl.message('Source', name: 'connectionSource', desc: '', args: []);
+  }
+
+  /// `Download speed`
+  String get connectionDownload {
+    return Intl.message(
+      'Download speed',
+      name: 'connectionDownload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upload speed`
+  String get connectionUpload {
+    return Intl.message(
+      'Upload speed',
+      name: 'connectionUpload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS override summary`
+  String get connectionDnsConfig {
+    return Intl.message(
+      'DNS override summary',
+      name: 'connectionDnsConfig',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From profile and scripts; runtime DNS not inspected`
+  String get connectionProfileDns {
+    return Intl.message(
+      'From profile and scripts; runtime DNS not inspected',
+      name: 'connectionProfileDns',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Configured topology · not a path verification`
+  String get connectionKnownTopology {
+    return Intl.message(
+      'Configured topology · not a path verification',
+      name: 'connectionKnownTopology',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No runtime snapshot`
+  String get connectionNoSnapshot {
+    return Intl.message(
+      'No runtime snapshot',
+      name: 'connectionNoSnapshot',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only this name, record type and resolver were checked. This is not a DNS leak test.`
+  String get connectionDnsScope {
+    return Intl.message(
+      'Only this name, record type and resolver were checked. This is not a DNS leak test.',
+      name: 'connectionDnsScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Same current offset`
+  String get connectionSameZone {
+    return Intl.message(
+      'Same current offset',
+      name: 'connectionSameZone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current node`
+  String get connectionCurrentNode {
+    return Intl.message(
+      'Current node',
+      name: 'connectionCurrentNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection duration`
+  String get connectionDuration {
+    return Intl.message(
+      'Connection duration',
+      name: 'connectionDuration',
       desc: '',
       args: [],
     );

@@ -446,6 +446,7 @@ class AppController {
   }
 
   void _scheduleCheckIpRefresh({bool immediate = false}) {
+    detectionState.invalidate();
     final generation = ++_connectionCheckGeneration;
     _connectionCheckClient?.close(force: true);
     _connectionCheckClient = null;
@@ -2648,6 +2649,7 @@ class AppController {
 
     vpn_service.service?.addNativeEventCallback((method, arguments) async {
       if (method == 'networkChanged') {
+        detectionState.startCheck(clearPrevious: true);
         await refreshAndroidPrivateDnsOnNetworkChanged();
       } else if (method == 'vpnStartFailed' &&
           !_isStarting &&

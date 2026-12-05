@@ -803,6 +803,136 @@ class MessageLookup extends MessageLookupByLibrary {
     "confirmImport": MessageLookupByLibrary.simpleMessage("Confirm import"),
     "confirmPassword": MessageLookupByLibrary.simpleMessage("Confirm password"),
     "connection": MessageLookupByLibrary.simpleMessage("Active"),
+    "connectionAdvanced": MessageLookupByLibrary.simpleMessage(
+      "Advanced connection info",
+    ),
+    "connectionAwaitingCheck": MessageLookupByLibrary.simpleMessage(
+      "Network not verified yet",
+    ),
+    "connectionBrowser": MessageLookupByLibrary.simpleMessage(
+      "Browser environment",
+    ),
+    "connectionBrowserRequired": MessageLookupByLibrary.simpleMessage(
+      "Requires a browser · not checked",
+    ),
+    "connectionCheckScope": MessageLookupByLibrary.simpleMessage(
+      "Latency and network checks describe the tested path only. The last IP result may precede a node change.",
+    ),
+    "connectionConnected": MessageLookupByLibrary.simpleMessage("Connected"),
+    "connectionCurrentNode": MessageLookupByLibrary.simpleMessage(
+      "Current node",
+    ),
+    "connectionDetails": MessageLookupByLibrary.simpleMessage(
+      "Connection details",
+    ),
+    "connectionDetectedAt": MessageLookupByLibrary.simpleMessage("Checked at"),
+    "connectionDeviceZone": MessageLookupByLibrary.simpleMessage(
+      "Device timezone",
+    ),
+    "connectionDirectScope": MessageLookupByLibrary.simpleMessage(
+      "This lookup used the device network directly, not the proxy exit.",
+    ),
+    "connectionDisabled": MessageLookupByLibrary.simpleMessage("Disabled"),
+    "connectionDisconnected": MessageLookupByLibrary.simpleMessage(
+      "Disconnected",
+    ),
+    "connectionDns": MessageLookupByLibrary.simpleMessage("DNS resolution"),
+    "connectionDnsConfig": MessageLookupByLibrary.simpleMessage(
+      "DNS override summary",
+    ),
+    "connectionDnsLookup": MessageLookupByLibrary.simpleMessage("Look up DNS"),
+    "connectionDnsScope": MessageLookupByLibrary.simpleMessage(
+      "Only this name, record type and resolver were checked. This is not a DNS leak test.",
+    ),
+    "connectionDomesticScope": MessageLookupByLibrary.simpleMessage(
+      "Domestic lookup result, using the current network rules.",
+    ),
+    "connectionDownload": MessageLookupByLibrary.simpleMessage(
+      "Download speed",
+    ),
+    "connectionDuration": MessageLookupByLibrary.simpleMessage(
+      "Connection duration",
+    ),
+    "connectionEnabled": MessageLookupByLibrary.simpleMessage("Enabled"),
+    "connectionEnvironment": MessageLookupByLibrary.simpleMessage(
+      "Network environment",
+    ),
+    "connectionExit": MessageLookupByLibrary.simpleMessage("Network exit"),
+    "connectionExitScope": MessageLookupByLibrary.simpleMessage(
+      "This is the exit of the lookup request. Other traffic may take different routes in rule mode.",
+    ),
+    "connectionExitZone": MessageLookupByLibrary.simpleMessage(
+      "Estimated exit timezone",
+    ),
+    "connectionHealth": MessageLookupByLibrary.simpleMessage(
+      "Connection health",
+    ),
+    "connectionKnownTopology": MessageLookupByLibrary.simpleMessage(
+      "Configured topology · not a path verification",
+    ),
+    "connectionLastIp": MessageLookupByLibrary.simpleMessage(
+      "Last network detection IP",
+    ),
+    "connectionLimited": MessageLookupByLibrary.simpleMessage(
+      "Connection limited",
+    ),
+    "connectionNoSelection": MessageLookupByLibrary.simpleMessage(
+      "No node selected",
+    ),
+    "connectionNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "No runtime snapshot",
+    ),
+    "connectionObserved": MessageLookupByLibrary.simpleMessage(
+      "Observed result",
+    ),
+    "connectionOffsetEstimate": MessageLookupByLibrary.simpleMessage(
+      "Estimated from the offset at detection",
+    ),
+    "connectionOpenDetails": MessageLookupByLibrary.simpleMessage(
+      "Open details to review the error",
+    ),
+    "connectionOperationFailed": MessageLookupByLibrary.simpleMessage(
+      "Operation failed",
+    ),
+    "connectionPathVerified": MessageLookupByLibrary.simpleMessage(
+      "Tested path is reachable",
+    ),
+    "connectionProfileDns": MessageLookupByLibrary.simpleMessage(
+      "From profile and scripts; runtime DNS not inspected",
+    ),
+    "connectionProxyPath": MessageLookupByLibrary.simpleMessage("Proxy path"),
+    "connectionRefresh": MessageLookupByLibrary.simpleMessage("Check again"),
+    "connectionRegion": MessageLookupByLibrary.simpleMessage("Exit location"),
+    "connectionResolvedNode": MessageLookupByLibrary.simpleMessage(
+      "Resolved node",
+    ),
+    "connectionSameZone": MessageLookupByLibrary.simpleMessage(
+      "Same current offset",
+    ),
+    "connectionSource": MessageLookupByLibrary.simpleMessage("Source"),
+    "connectionStale": MessageLookupByLibrary.simpleMessage(
+      "Previous check · stale",
+    ),
+    "connectionStartHint": MessageLookupByLibrary.simpleMessage(
+      "Start the proxy service",
+    ),
+    "connectionStatus": MessageLookupByLibrary.simpleMessage(
+      "Connection status",
+    ),
+    "connectionTakeover": MessageLookupByLibrary.simpleMessage(
+      "System network takeover",
+    ),
+    "connectionUntested": MessageLookupByLibrary.simpleMessage("Not checked"),
+    "connectionUpload": MessageLookupByLibrary.simpleMessage("Upload speed"),
+    "connectionZoneDifference": MessageLookupByLibrary.simpleMessage(
+      "Timezone difference",
+    ),
+    "connectionZoneNote": MessageLookupByLibrary.simpleMessage(
+      "Estimated from IP location. Different timezones do not imply a leak.",
+    ),
+    "connectionZoneUnknown": MessageLookupByLibrary.simpleMessage(
+      "Undetermined",
+    ),
     "connections": MessageLookupByLibrary.simpleMessage("Connections"),
     "connectionsDesc": MessageLookupByLibrary.simpleMessage(
       "View active connections",
@@ -1312,10 +1442,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipAddress": MessageLookupByLibrary.simpleMessage("IP Address"),
     "ipCheckCoreNotReady": MessageLookupByLibrary.simpleMessage(
-      "Core is not ready",
+      "Could not reach the IP lookup service",
     ),
     "ipCheckTimeout": MessageLookupByLibrary.simpleMessage(
-      "No response from the node",
+      "IP lookup timed out. Try again.",
     ),
     "ipClickBehavior": MessageLookupByLibrary.simpleMessage("Toggle Display"),
     "ipInfoFieldsTitle": MessageLookupByLibrary.simpleMessage(

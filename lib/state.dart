@@ -2260,14 +2260,13 @@ class DetectionState {
   CancelToken? _cancelToken;
   bool _isIpMasked = false;
   IpInfo? _rawIpInfo;
+  IpInfo? _ipv4;
+  IpInfo? _ipv6;
+  DateTime? _lastManualRefresh;
   Future<void> _ipPrivacySave = Future<void>.value();
 
   final state = ValueNotifier<NetworkDetectionState>(
-    const NetworkDetectionState(
-      isLoading: true,
-      ipInfo: null,
-      errorMessage: null,
-    ),
+    const NetworkDetectionState(isLoading: false, ipInfo: null),
   );
 
   DetectionState._internal() {
@@ -2279,22 +2278,28 @@ class DetectionState {
     final prefs = await preferences.sharedPreferencesCompleter.future;
     if (revision != _ipPrivacyRevision) return;
     _isIpMasked = prefs?.getBool(_ipPrivacyKey) ?? false;
-    if (_rawIpInfo != null) {
-      state.value = state.value.copyWith(ipInfo: _maskIpInfo(_rawIpInfo));
-    }
+    _publish();
   }
 
-  factory DetectionState() {
-    _instance ??= DetectionState._internal();
-    return _instance!;
-  }
+  factory DetectionState() => _instance ??= DetectionState._internal();
 
   bool get isIpMasked => _isIpMasked;
-  IpInfo? get rawIpInfo => _rawIpInfo;
+  int get requestRevision => _requestId;
+  IpInfo? get rawIpInfo => _ipv6 ?? _rawIpInfo;
 
-  IpInfo? _maskIpInfo(IpInfo? ipInfo) {
-    if (ipInfo == null) return null;
-    return _isIpMasked ? ipInfo.copyWith(ip: '*** *** *** ***') : ipInfo;
+  IpInfo? _maskIpInfo(IpInfo? info) => info == null
+      ? null
+      : _isIpMasked
+      ? info.copyWith(ip: '*** *** *** ***')
+      : info;
+
+  void _publish() {
+    state.value = state.value.copyWith(
+      ipInfo: _maskIpInfo(rawIpInfo),
+      ipv4: _maskIpInfo(_ipv4),
+      ipv6: _maskIpInfo(_ipv6),
+      isIpMasked: _isIpMasked,
+    );
   }
 
   void toggleIpPrivacy() {
@@ -2307,55 +2312,88 @@ class DetectionState {
         await prefs?.setBool(_ipPrivacyKey, masked);
       }
     });
-    if (_rawIpInfo != null) {
-      state.value = state.value.copyWith(ipInfo: _maskIpInfo(_rawIpInfo));
-    }
+    _publish();
   }
 
+  /// Invalidate before debouncing so a late result cannot describe a new route.
+  void invalidate() {
+    debouncer.cancel(FunctionTag.checkIp);
+    ++_requestId;
+    _cancelToken?.cancel();
+    _cancelToken = null;
+    state.value = state.value.copyWith(isLoading: false, isStale: true);
+  }
+
+  void cancel() => invalidate();
+
   void manualRefresh() {
-    _rawIpInfo = null;
-    state.value = state.value.copyWith(
-      isLoading: true,
-      ipInfo: null,
-      errorMessage: null,
-    );
+    final now = DateTime.now();
+    if (state.value.isLoading ||
+        (_lastManualRefresh != null &&
+            now.difference(_lastManualRefresh!) < const Duration(seconds: 1))) {
+      return;
+    }
+    _lastManualRefresh = now;
     startCheck(immediate: true, showLoading: true);
   }
 
   void _onIpProgress(int requestId, IpInfo info) {
     if (requestId != _requestId) return;
+    final type = InternetAddress.tryParse(info.ip)?.type;
+    if (type == null) return;
+    final primaryHost = Uri.tryParse(
+      globalState.config.appSetting.networkDetectionUrl,
+    )?.host;
+    final previous = type == InternetAddressType.IPv6 ? _ipv6 : _ipv4;
+    if (previous != null &&
+        primaryHost != null &&
+        previous.source == primaryHost &&
+        info.source != primaryHost) {
+      info = previous.withCountryCodeFrom(info);
+    }
+    if (type == InternetAddressType.IPv6) {
+      _ipv6 = info;
+    } else {
+      _ipv4 = info;
+    }
     _rawIpInfo = info;
     state.value = state.value.copyWith(
       isLoading: false,
-      ipInfo: _maskIpInfo(_rawIpInfo),
+      isStale: false,
+      checkedAt: info.observedAt ?? DateTime.now(),
       errorMessage: null,
     );
+    _publish();
   }
 
   Future<void> switchToDomesticIp() async {
-    _rawIpInfo = null;
-
-    _cancelPreviousRequest();
-    _cancelToken = CancelToken();
-    final requestId = ++_requestId;
-
-    state.value = state.value.copyWith(
-      isLoading: true,
-      ipInfo: null,
-      errorMessage: null,
-    );
-
+    if (state.value.isLoading) return;
+    final requestId = _begin(domestic: true);
     final res = await request.checkIpDomestic(
       cancelToken: _cancelToken,
-      direct:
-          globalState.hasAppController &&
-          globalState.appController.desktopLocalProxyOnly,
-      onUpdate: (info) => _onIpProgress(requestId, info),
+      direct: state.value.isDirect,
+      onObservation: (info) => _onIpProgress(requestId, info),
     );
+    if (requestId == _requestId) _handleResponse(res, requestId);
+  }
 
-    if (requestId != _requestId) return;
-
-    _handleResponse(res);
+  int _begin({required bool domestic}) {
+    invalidate();
+    _cancelToken = CancelToken();
+    _rawIpInfo = null;
+    _ipv4 = null;
+    _ipv6 = null;
+    state.value = state.value.copyWith(
+      isLoading: true,
+      isStale: state.value.ipInfo != null,
+      errorMessage: null,
+      isDomestic: domestic,
+      isDirect:
+          globalState.appState.runTime == null ||
+          (globalState.hasAppController &&
+              globalState.appController.desktopLocalProxyOnly),
+    );
+    return _requestId;
   }
 
   void startCheck({
@@ -2363,154 +2401,81 @@ class DetectionState {
     bool showLoading = false,
     bool clearPrevious = false,
   }) {
-    final appState = globalState.appState;
-    if (!appState.isInit) return;
-
-    if (clearPrevious) {
-      _rawIpInfo = null;
-      _cancelPreviousRequest();
-      state.value = state.value.copyWith(
-        isLoading: true,
-        ipInfo: null,
-        errorMessage: null,
-      );
-    } else if (showLoading || state.value.ipInfo == null) {
+    if (!globalState.appState.isInit) return;
+    invalidate();
+    if (globalState.backgroundMode.value || globalState.isExiting) return;
+    if (showLoading || clearPrevious || state.value.ipInfo == null) {
       state.value = state.value.copyWith(isLoading: true, errorMessage: null);
     }
-
-    final delay = immediate
-        ? Duration.zero
-        : const Duration(milliseconds: 1000);
-
+    final generation = _requestId;
     debouncer.call(
       FunctionTag.checkIp,
-      () => _checkIp(showLoading: showLoading || clearPrevious),
-      duration: delay,
+      () {
+        if (generation == _requestId) _checkIp();
+      },
+      duration: immediate ? Duration.zero : const Duration(milliseconds: 1000),
     );
   }
 
   void tryStartCheck() {
     if (!state.value.isLoading &&
-        state.value.ipInfo == null &&
-        (_preIsStart == null || state.value.errorMessage != null)) {
+        (state.value.ipInfo == null || state.value.isStale)) {
       startCheck();
     }
   }
 
-  void _cancelPreviousRequest() {
-    _cancelToken?.cancel();
-    _cancelToken = null;
-  }
-
-  void _handleResponse(Result<IpInfo?> res) {
-    if (res.isError) {
-      if (res.message == 'cancelled') {
-        state.value = state.value.copyWith(
-          isLoading: false,
-          errorMessage: null,
-        );
-        return;
-      }
-      _rawIpInfo = null;
-      state.value = state.value.copyWith(
-        isLoading: false,
-        ipInfo: null,
-        errorMessage: appLocalizations.tryManualRefresh,
-      );
-      return;
-    }
-
-    if (res.data != null) {
-      _rawIpInfo ??= res.data;
+  void _handleResponse(Result<IpInfo?> res, int requestId) {
+    if (res.data != null && _rawIpInfo == null) {
+      _onIpProgress(requestId, res.data!);
     }
     state.value = state.value.copyWith(
       isLoading: false,
-      ipInfo: _maskIpInfo(_rawIpInfo),
-      errorMessage: _rawIpInfo != null
-          ? null
-          : (state.value.ipInfo == null ? _ipFailureMessage() : null),
+      isStale: _rawIpInfo == null,
+      errorMessage: _rawIpInfo == null ? _ipFailureMessage() : null,
     );
   }
 
-  /// 把失败原因翻译成用户看得懂的提示。
-  ///
-  /// 三种情况对用户来说要采取的动作完全不同：换节点 / 等内核起来 / 重试。
-  /// 统一显示「请尝试手动刷新」等于什么也没说。
-  String _ipFailureMessage() {
-    switch (request.lastIpFailureReason) {
-      case IpFailureReason.timeout:
-        return appLocalizations.ipCheckTimeout;
-      case IpFailureReason.coreNotReady:
-        return appLocalizations.ipCheckCoreNotReady;
-      case null:
-        return appLocalizations.tryManualRefresh;
-    }
-  }
+  String _ipFailureMessage() => switch (request.lastIpFailureReason) {
+    IpFailureReason.timeout => appLocalizations.ipCheckTimeout,
+    IpFailureReason.coreNotReady => appLocalizations.ipCheckCoreNotReady,
+    null => appLocalizations.tryManualRefresh,
+  };
 
-  Future<void> _checkIp({bool showLoading = false}) async {
+  Future<void> _checkIp() async {
     final appState = globalState.appState;
-
-    if (!appState.isInit) return;
-
-    final isStart = appState.runTime != null;
-
-    final isStateChanged = _preIsStart != isStart;
-    _preIsStart = isStart;
-
-    if (!isStart &&
-        _rawIpInfo != null &&
-        !state.value.isLoading &&
-        !isStateChanged) {
+    if (!appState.isInit ||
+        globalState.backgroundMode.value ||
+        globalState.isExiting) {
+      invalidate();
       return;
     }
-
-    _cancelPreviousRequest();
-    _cancelToken = CancelToken();
-    final requestId = ++_requestId;
-
-    final shouldShowLoading =
-        showLoading || state.value.ipInfo == null || isStateChanged;
-    if (shouldShowLoading) {
-      _rawIpInfo = null;
-      state.value = state.value.copyWith(
-        isLoading: true,
-        errorMessage: null,
-        ipInfo: isStateChanged ? null : state.value.ipInfo,
-      );
+    final isStart = appState.runTime != null;
+    if (!isStart &&
+        _rawIpInfo != null &&
+        !state.value.isStale &&
+        !state.value.isLoading &&
+        _preIsStart == isStart) {
+      return;
     }
-
-    final timeout = const Duration(seconds: 12);
-
+    _preIsStart = isStart;
+    final requestId = _begin(domestic: !isStart);
+    const timeout = Duration(seconds: 12);
     final res = isStart
         ? await request.checkIp(
             cancelToken: _cancelToken,
             timeout: timeout,
-            direct:
-                globalState.hasAppController &&
-                globalState.appController.desktopLocalProxyOnly,
-            onUpdate: (info) => _onIpProgress(requestId, info),
+            direct: state.value.isDirect,
+            onObservation: (info) => _onIpProgress(requestId, info),
           )
         : await request.checkIpDomestic(
             cancelToken: _cancelToken,
             timeout: timeout,
-            onUpdate: (info) => _onIpProgress(requestId, info),
+            onObservation: (info) => _onIpProgress(requestId, info),
           );
-
     if (requestId != _requestId) return;
-
-    if (isStart && (res.isError || res.data == null)) {
-      _handleResponse(res);
-
-      Future.delayed(const Duration(milliseconds: 1200), () {
-        if (state.value.ipInfo == null &&
-            !state.value.isLoading &&
-            globalState.appState.runTime != null) {
-          startCheck(immediate: true);
-        }
-      });
-    } else {
-      _handleResponse(res);
-    }
+    _handleResponse(res, requestId);
+    // The existing bounded source retries already cover transient failures.
+    // A failed lookup stays visible until a runtime event or a manual retry.
   }
 }
 

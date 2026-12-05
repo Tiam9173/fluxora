@@ -397,7 +397,11 @@ enum DashboardWidget {
   outboundModeV2(GridItem(crossAxisCellCount: 8, child: OutboundModeV2())),
   outboundMode(GridItem(crossAxisCellCount: 4, child: OutboundMode())),
   trafficUsage(GridItem(crossAxisCellCount: 4, child: TrafficUsage())),
-  networkDetection(GridItem(crossAxisCellCount: 4, child: NetworkDetection())),
+  // Kept for old backups; all detection tools now live in connection details.
+  networkDetection(
+    GridItem(crossAxisCellCount: 4, child: SizedBox.shrink()),
+    platforms: [],
+  ),
   tunButton(
     GridItem(crossAxisCellCount: 4, child: TUNButton()),
     platforms: desktopPlatforms,
@@ -501,7 +505,11 @@ enum DashboardWidget {
 
   static List<DashboardWidget> unique(Iterable<DashboardWidget> widgets) {
     final seen = <DashboardWidget>{};
-    return widgets.where((widget) => seen.add(widget.family)).toList();
+    return widgets
+        .where(
+          (widget) => widget != networkDetection && seen.add(widget.family),
+        )
+        .toList();
   }
 
   String get title => switch (this) {
