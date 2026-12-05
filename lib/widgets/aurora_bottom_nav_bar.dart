@@ -112,7 +112,7 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
             // The dock already samples the background. A second filter here
             // bends the first lens and makes its edges visible twice.
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(FluxoraRadius.sheet),
+              borderRadius: FluxoraRadius.navigationItemAll,
               gradient: material.selectionSheen(scheme),
               border: Border.fromBorderSide(
                 BorderSide(
@@ -126,7 +126,7 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
               color: scheme.onSurface.withValues(
                 alpha: scheme.brightness == Brightness.dark ? .09 : .06,
               ),
-              borderRadius: BorderRadius.circular(FluxoraRadius.xl),
+              borderRadius: FluxoraRadius.navigationItemAll,
               border: Border.all(
                 color: scheme.onSurface.withValues(alpha: .16),
               ),
@@ -309,7 +309,7 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
               Positioned.fill(
                 child: IgnorePointer(
                   child: GlassSurface(
-                    radius: FluxoraRadius.sheet,
+                    radius: FluxoraRadius.navigation,
                     floating: true,
                     blur: true,
                     readable: true,
@@ -319,7 +319,7 @@ class _AuroraBottomNavBarState extends ConsumerState<AuroraBottomNavBar>
                             ? null
                             : scheme.surfaceContainer,
                         borderRadius: BorderRadius.circular(
-                          FluxoraRadius.sheet,
+                          FluxoraRadius.navigation,
                         ),
                         border: material.enabled
                             ? null
@@ -386,7 +386,7 @@ class _AuroraDockItemState extends State<_AuroraDockItem> {
     final foreground = widget.emphasized
         ? material.onSelection(scheme)
         : scheme.onSurfaceVariant;
-    final radius = BorderRadius.circular(FluxoraRadius.xl);
+    final radius = FluxoraRadius.navigationItemAll;
     final motion = FluxoraMotion.ofContext(context);
     final liquid = FluxoraMaterial.of(context).liquid;
 

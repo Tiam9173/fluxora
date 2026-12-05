@@ -653,9 +653,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
   /// [OutlinedButton] instead of a [DropdownMenu]; they share one style.
   static final ButtonStyle _tvPickerStyle = OutlinedButton.styleFrom(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(FluxoraRadius.xs),
-    ),
+    shape: const RoundedRectangleBorder(borderRadius: FluxoraRadius.fieldAll),
   );
 
   @override

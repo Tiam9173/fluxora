@@ -469,11 +469,7 @@ class ApplicationState extends ConsumerState<Application>
                     // sheet, which used to dim the page half as much.
                     barrierColor: FluxoraColors.scrim,
                   ),
-                  // Raw `Card` widgets (10 call sites) fell back to Material's
-                  // 12 px shape while `CommonCard` renders at
-                  // `FluxoraRadius.card` (16). Only the shape is pinned here:
-                  // colour and elevation stay on the Material defaults until the
-                  // flat-vs-tinted card decision is made.
+                  // Raw cards and shared cards use the same surface geometry.
                   cardTheme: const CardThemeData(
                     shape: RoundedRectangleBorder(
                       borderRadius: FluxoraRadius.cardAll,
@@ -490,11 +486,33 @@ class ApplicationState extends ConsumerState<Application>
                   ),
                   popupMenuTheme: const PopupMenuThemeData(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(FluxoraRadius.md),
-                      ),
+                      borderRadius: FluxoraRadius.menuAll,
                     ),
                     elevation: FluxoraElevation.menu,
+                  ),
+                  menuTheme: const MenuThemeData(
+                    style: MenuStyle(
+                      padding: WidgetStatePropertyAll(EdgeInsets.all(6)),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: FluxoraRadius.menuAll,
+                        ),
+                      ),
+                    ),
+                  ),
+                  menuButtonTheme: const MenuButtonThemeData(
+                    style: ButtonStyle(
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: FluxoraRadius.listItemAll,
+                        ),
+                      ),
+                    ),
+                  ),
+                  listTileTheme: const ListTileThemeData(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: FluxoraRadius.listItemAll,
+                    ),
                   ),
                   dividerTheme: DividerThemeData(
                     color: _getAppColorScheme(
@@ -540,12 +558,13 @@ class ApplicationState extends ConsumerState<Application>
                         width: 2,
                       ),
                     ),
-                    // Without these two the error state fell back to the call
-                    // site's bare `OutlineInputBorder()` — a 4 px radius in a
-                    // non-error colour — so a field visibly snapped from 18 px to
-                    // 4 px the moment validation failed. Widths mirror the normal
-                    // (1) and focused (2) states above. `disabledBorder` is left
-                    // untouched in this batch.
+                    disabledBorder: OutlineInputBorder(
+                      borderRadius: FluxoraRadius.fieldAll,
+                      borderSide: BorderSide(
+                        color: lightColorScheme.outlineVariant,
+                      ),
+                    ),
+                    // Keep the field outline stable when validation changes.
                     errorBorder: OutlineInputBorder(
                       borderRadius: FluxoraRadius.fieldAll,
                       borderSide: BorderSide(
@@ -567,11 +586,7 @@ class ApplicationState extends ConsumerState<Application>
                     ),
                   ),
                   chipTheme: ChipThemeData(
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(FluxoraRadius.lg),
-                      ),
-                    ),
+                    shape: const StadiumBorder(),
                     side: BorderSide(
                       color: _getAppColorScheme(
                         brightness: Brightness.light,
@@ -582,9 +597,7 @@ class ApplicationState extends ConsumerState<Application>
                   tooltipTheme: TooltipThemeData(
                     decoration: BoxDecoration(
                       color: lightColorScheme.inverseSurface,
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(FluxoraRadius.sm),
-                      ),
+                      borderRadius: FluxoraRadius.tooltipAll,
                     ),
                     textStyle: TextStyle(
                       color: lightColorScheme.onInverseSurface,
@@ -629,11 +642,7 @@ class ApplicationState extends ConsumerState<Application>
                     // sheet, which used to dim the page half as much.
                     barrierColor: FluxoraColors.scrim,
                   ),
-                  // Raw `Card` widgets (10 call sites) fell back to Material's
-                  // 12 px shape while `CommonCard` renders at
-                  // `FluxoraRadius.card` (16). Only the shape is pinned here:
-                  // colour and elevation stay on the Material defaults until the
-                  // flat-vs-tinted card decision is made.
+                  // Raw cards and shared cards use the same surface geometry.
                   cardTheme: const CardThemeData(
                     shape: RoundedRectangleBorder(
                       borderRadius: FluxoraRadius.cardAll,
@@ -650,11 +659,33 @@ class ApplicationState extends ConsumerState<Application>
                   ),
                   popupMenuTheme: const PopupMenuThemeData(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(FluxoraRadius.md),
-                      ),
+                      borderRadius: FluxoraRadius.menuAll,
                     ),
                     elevation: FluxoraElevation.menu,
+                  ),
+                  menuTheme: const MenuThemeData(
+                    style: MenuStyle(
+                      padding: WidgetStatePropertyAll(EdgeInsets.all(6)),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: FluxoraRadius.menuAll,
+                        ),
+                      ),
+                    ),
+                  ),
+                  menuButtonTheme: const MenuButtonThemeData(
+                    style: ButtonStyle(
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: FluxoraRadius.listItemAll,
+                        ),
+                      ),
+                    ),
+                  ),
+                  listTileTheme: const ListTileThemeData(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: FluxoraRadius.listItemAll,
+                    ),
                   ),
                   dividerTheme: DividerThemeData(
                     color:
@@ -701,9 +732,12 @@ class ApplicationState extends ConsumerState<Application>
                         width: 2,
                       ),
                     ),
-                    // Same reason as the light theme: keep the error state on the
-                    // 18 px outline instead of dropping to the call site's bare
-                    // `OutlineInputBorder()` (4 px, non-error colour).
+                    disabledBorder: OutlineInputBorder(
+                      borderRadius: FluxoraRadius.fieldAll,
+                      borderSide: BorderSide(
+                        color: darkColorScheme.outlineVariant,
+                      ),
+                    ),
                     errorBorder: OutlineInputBorder(
                       borderRadius: FluxoraRadius.fieldAll,
                       borderSide: BorderSide(
@@ -725,11 +759,7 @@ class ApplicationState extends ConsumerState<Application>
                     ),
                   ),
                   chipTheme: ChipThemeData(
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(FluxoraRadius.lg),
-                      ),
-                    ),
+                    shape: const StadiumBorder(),
                     side: BorderSide(
                       color:
                           _getAppColorScheme(
@@ -744,9 +774,7 @@ class ApplicationState extends ConsumerState<Application>
                   tooltipTheme: TooltipThemeData(
                     decoration: BoxDecoration(
                       color: darkColorScheme.inverseSurface,
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(FluxoraRadius.sm),
-                      ),
+                      borderRadius: FluxoraRadius.tooltipAll,
                     ),
                     textStyle: TextStyle(
                       color: darkColorScheme.onInverseSurface,

@@ -41,41 +41,20 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage> {
         ? MediaCategory.values
         : MediaCategory.values.where((c) => c != MediaCategory.china).toList();
     final categories = [null, ...availableCategories];
-    return SizedBox(
-      height: 34,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: categories.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final cat = categories[index];
-          final isSelected = _selectedCategory == cat;
-          return FilterChip(
-            selected: isSelected,
+    return CategoryFilterBar(
+      children: [
+        for (final category in categories)
+          CategoryFilterChip(
+            selected: _selectedCategory == category,
             showCheckmark: false,
-            label: Text(_getCategoryLabel(cat)),
-            labelStyle: context.textTheme.labelMedium?.copyWith(
-              color: isSelected
-                  ? context.colorScheme.onPrimary
-                  : context.colorScheme.onSurfaceVariant,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            ),
-            backgroundColor: context.colorScheme.surfaceContainerHigh,
-            selectedColor: context.colorScheme.primary,
-            side: BorderSide.none,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(FluxoraRadius.sm),
-            ),
+            label: _getCategoryLabel(category),
             onSelected: (_) {
               setState(() {
-                _selectedCategory = cat;
+                _selectedCategory = category;
               });
             },
-          );
-        },
-      ),
+          ),
+      ],
     );
   }
 

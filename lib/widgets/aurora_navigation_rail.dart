@@ -162,9 +162,7 @@ class _AuroraRailItemState extends State<_AuroraRailItem> {
     final labelColor = selected
         ? material.onSelection(scheme)
         : scheme.onSurfaceVariant;
-    final radius = BorderRadius.circular(
-      material.enabled ? FluxoraRadius.xl : FluxoraRadius.md,
-    );
+    const radius = FluxoraRadius.navigationItemAll;
 
     final background = selected
         ? tint

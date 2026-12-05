@@ -6,6 +6,7 @@ import 'package:fluxora/common/tokens/fluxora_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import '../common/tokens/fluxora_material.dart';
+import '../common/tokens/fluxora_radius.dart';
 import 'glass_surface.dart';
 
 // Aurora motion tokens (§10.1) rather than local milliseconds: the sheet used to
@@ -94,13 +95,18 @@ class _SideSheetState extends State<SideSheet> {
     final double elevation = widget.elevation ?? 0;
     final ShapeBorder shape =
         widget.shape ??
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(0));
+        RoundedRectangleBorder(
+          borderRadius: FluxoraRadius.sideSheetLeading,
+          side: material.enabled
+              ? BorderSide(color: material.border(colorScheme))
+              : BorderSide.none,
+        );
 
     final BoxConstraints constraints =
         widget.constraints ??
         const BoxConstraints(maxWidth: 320, minWidth: 320);
 
-    final Clip clipBehavior = widget.clipBehavior ?? Clip.none;
+    final Clip clipBehavior = widget.clipBehavior ?? Clip.antiAlias;
 
     Widget sideSheet = Material(
       key: _childKey,
@@ -114,6 +120,7 @@ class _SideSheetState extends State<SideSheet> {
           ? widget.builder(context)
           : GlassSurface(
               radius: 0,
+              border: false,
               floating: true,
               blur: material.liquid,
               readable: true,

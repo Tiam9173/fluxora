@@ -389,13 +389,14 @@ class _CommonPopupMenuState extends State<CommonPopupMenu> {
           // Always-present border so gaining focus never shifts the row; the
           // same 2 px `primary` ring the segmented control uses.
           decoration: BoxDecoration(
-            borderRadius: FluxoraRadius.smAll,
+            borderRadius: FluxoraRadius.listItemAll,
             border: Border.all(
               color: focused ? scheme.primary : const Color(0x00000000),
               width: 2,
             ),
           ),
           child: InkWell(
+            borderRadius: FluxoraRadius.listItemAll,
             onTap: disabled
                 ? null
                 : () {
@@ -405,8 +406,8 @@ class _CommonPopupMenuState extends State<CommonPopupMenu> {
             child: Container(
               constraints: BoxConstraints(minWidth: widget.minWidth),
               padding: EdgeInsets.only(
-                left: 16,
-                right: 20,
+                left: 12,
+                right: 16,
                 top: widget.minItemVerticalPadding,
                 bottom: widget.minItemVerticalPadding,
               ),
@@ -460,15 +461,14 @@ class _CommonPopupMenuState extends State<CommonPopupMenu> {
             ? Colors.transparent
             : context.colorScheme.surfaceContainer,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(FluxoraRadius.md),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: FluxoraRadius.menuAll),
         child: GlassSurface(
-          radius: FluxoraRadius.md,
+          radius: FluxoraRadius.menu,
           floating: true,
           blur: true,
           readable: true,
           child: SingleChildScrollView(
+            padding: const EdgeInsets.all(4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -121,7 +121,7 @@ class FluxoraProxyTile extends StatelessWidget {
         Icon(Icons.check_circle_rounded, size: 15, color: scheme.primary),
     ];
     final card = FluxoraCard(
-      radius: FluxoraRadius.lg,
+      radius: FluxoraRadius.compactCard,
       filled: FluxoraMaterial.of(context).enabled,
       selected: selected,
       onTap: onTap,

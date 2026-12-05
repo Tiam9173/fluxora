@@ -267,7 +267,9 @@ class ListItem<T> extends StatelessWidget {
       dense: dense,
       enabled: enabled,
       focusColor: context.colorScheme.primary.withValues(alpha: 0.18),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(FluxoraRadius.sm)),
+      shape: const RoundedRectangleBorder(
+        borderRadius: FluxoraRadius.listItemAll,
+      ),
       titleTextStyle: titleTextStyle,
       subtitleTextStyle: subtitleTextStyle,
       leading: leading ?? this.leading,
@@ -644,8 +646,12 @@ class ContinuousListItem extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colorScheme.surfaceContainer,
         borderRadius: BorderRadius.vertical(
-          top: isFirst ? const Radius.circular(20) : Radius.zero,
-          bottom: isLast ? const Radius.circular(20) : Radius.zero,
+          top: isFirst
+              ? const Radius.circular(FluxoraRadius.card)
+              : Radius.zero,
+          bottom: isLast
+              ? const Radius.circular(FluxoraRadius.card)
+              : Radius.zero,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -659,10 +665,7 @@ class ContinuousListItem extends StatelessWidget {
               children: [
                 if (hasTightHeight)
                   Expanded(
-                    child: Align(
-                      alignment: Alignment.center,
-                      child: child,
-                    ),
+                    child: Align(alignment: Alignment.center, child: child),
                   )
                 else
                   child,

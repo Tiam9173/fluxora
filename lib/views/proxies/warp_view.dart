@@ -680,7 +680,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
             color: Colors.grey.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+            borderRadius: FluxoraRadius.compactCardAll,
           ),
           child: Row(
             children: [
@@ -1029,9 +1029,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                       padding: const EdgeInsets.symmetric(
                         vertical: FluxoraSpacing.md,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     icon: isTesting
                         ? const SizedBox(
