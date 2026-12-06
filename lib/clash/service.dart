@@ -885,20 +885,28 @@ class ClashService extends ClashHandlerInterface {
   @override
   shutdown() async {
     _isDestroying = true;
-    if (system.isWindows && _coreStartedViaHelper) {
-      // P9-S06 — only the instance that got its core started *through* the
-      // helper may stop it. The helper owns one global core, so a direct
-      // `Process.start` instance that sent `core.stop` would kill someone
-      // else's.
-      await _stopHelperCore();
+    try {
+      if (system.isWindows && _coreStartedViaHelper) {
+        // Only release the claim after the owner confirms the process exited.
+        if (!await _stopHelperCore()) {
+          throw StateError('Helper core shutdown was not confirmed');
+        }
+        _coreStartedViaHelper = false;
+      }
+      final launched = process;
+      if (launched != null) {
+        if (!await _reapDirectCore(launched)) {
+          throw StateError('Core process shutdown was not confirmed');
+        }
+        process = null;
+      }
+    } finally {
+      try {
+        await _destroySocket();
+      } finally {
+        await _releaseOwnedSocket();
+      }
     }
-    await _destroySocket();
-    process?.kill();
-    process = null;
-    // Closing the listener is what makes the socket file removable: on Windows
-    // `ServerSocket.close()` does not unlink it. Only the listener this
-    // instance actually bound is closed and unlinked.
-    await _releaseOwnedSocket();
     return true;
   }
 

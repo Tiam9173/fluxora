@@ -1,4 +1,5 @@
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
@@ -123,7 +124,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
     } catch (e) {
       if (!mounted) return;
       // Success is already visible in the status row.
-      context.showSnackBar('$e');
+      context.showSnackBar(redactDiagnosticText(e.formatError));
     }
   }
 
@@ -144,7 +145,8 @@ class _StartButtonState extends ConsumerState<StartButton> {
     try {
       await globalState.appController.updateStatus(newState);
     } catch (e) {
-      commonPrint.log('updateStatus failed: $e');
+      final message = redactDiagnosticText(e.formatError);
+      commonPrint.log('updateStatus failed: $message');
       // The primary action used to fail silently: the optimistic toggle was
       // rolled back in `finally`, so the card simply snapped back with no
       // explanation. The sibling restart path already reports failures through
@@ -152,8 +154,8 @@ class _StartButtonState extends ConsumerState<StartButton> {
       // taps "connect" and sees nothing happen has no way to tell a failure
       // from a missed tap.
       if (mounted) {
-        _updateAction(() => _operationError = e.formatError);
-        context.showSnackBar(e.formatError);
+        _updateAction(() => _operationError = message);
+        context.showSnackBar(message);
       }
     } finally {
       if (mounted) {
@@ -197,9 +199,11 @@ class _StartButtonState extends ConsumerState<StartButton> {
         await globalState.appController.restartCore();
         globalState.showNotifier(appLocalizations.success);
       } catch (e) {
-        commonPrint.log('restartCore failed: $e');
+        commonPrint.log(
+          'restartCore failed: ${redactDiagnosticText(e.formatError)}',
+        );
         if (!mounted) return;
-        context.showSnackBar('$e');
+        context.showSnackBar(redactDiagnosticText(e.formatError));
       }
     }
   }
@@ -273,6 +277,10 @@ class _StartButtonState extends ConsumerState<StartButton> {
       error: _operationError,
     );
     final scheme = context.colorScheme;
+    final delayColor = FluxoraLatencyBadge.colorOf(
+      context,
+      FluxoraLatencyBadge.tierOf(selection.delay),
+    );
     final material = FluxoraMaterial.of(context);
     final motion = FluxoraMotion.ofContext(context);
     final canRetry =
@@ -549,16 +557,14 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                     Icon(
                                       Icons.signal_cellular_alt_rounded,
                                       size: 16,
-                                      color: scheme.onSurfaceVariant,
+                                      color: delayColor,
                                     ),
                                     const SizedBox(width: 4),
                                   ],
                                   Text(
                                     connectionDelayLabel(selection.delay),
                                     style: context.textTheme.labelMedium
-                                        ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
+                                        ?.copyWith(color: delayColor),
                                   ),
                                 ],
                               ),

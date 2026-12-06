@@ -119,7 +119,9 @@ class ClashCore {
   }
 
   Future<void> shutdown() async {
-    await clashInterface.shutdown();
+    if (!await clashInterface.shutdown()) {
+      throw StateError('Core did not acknowledge shutdown');
+    }
   }
 
   FutureOr<bool> get isInit => clashInterface.isInit;
@@ -182,16 +184,7 @@ class ClashCore {
       final allList = globalProxy['all'] as List?;
       if (allList == null) return [];
 
-      final groupNames = [
-        UsedProxy.GLOBAL.name,
-        ...allList.where((e) {
-          final proxy = allProxies[e];
-          if (proxy is Map) {
-            return GroupTypeExtension.valueList.contains(proxy['type']);
-          }
-          return false;
-        }),
-      ];
+      final groupNames = orderedProxyGroupNames(allProxies);
       final groupsRaw = groupNames
           .map((groupName) {
             final proxyData = allProxies[groupName] as Map?;
@@ -394,7 +387,9 @@ class ClashCore {
   }
 
   Future<void> stopListener() async {
-    await clashInterface.stopListener();
+    if (!await clashInterface.stopListener()) {
+      throw StateError('Core did not acknowledge listener shutdown');
+    }
   }
 
   Future<Delay> getDelay(String url, String proxyName) async {

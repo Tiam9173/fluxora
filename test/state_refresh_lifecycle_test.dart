@@ -156,4 +156,20 @@ void main() {
     expect(refresh.tick1s.value, 1);
     refresh.stop();
   });
+
+  testWidgets('stopping updates cancels the rest of an in-flight task batch', (
+    tester,
+  ) async {
+    final pending = Completer<void>();
+    var staleCalls = 0;
+    final running = globalState.startUpdateTasks([
+      () => pending.future,
+      () => staleCalls++,
+    ]);
+    globalState.stopUpdateTasks();
+    pending.complete();
+    await running;
+    expect(staleCalls, 0);
+    expect(globalState.timer, isNull);
+  });
 }

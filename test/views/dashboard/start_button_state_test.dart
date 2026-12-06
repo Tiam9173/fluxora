@@ -480,6 +480,99 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('startup errors redact subscription credentials in the UI', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester);
+    controller.failure = StateError(
+      'Failed to load https://fixture.invalid/private?token=fixture-secret',
+    );
+    await tester.tap(find.byKey(const ValueKey('connection-power')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('fixture-secret'), findsNothing);
+    expect(find.textContaining('[REDACTED]'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('connection-details')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('fixture-secret'), findsNothing);
+    expect(find.textContaining('[REDACTED]'), findsWidgets);
+  });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+    for (final brightness in Brightness.values) {
+      for (final state in ['empty', 'stopping', 'permission-denied']) {
+        testWidgets('lifecycle capture $platform $brightness $state', (
+          tester,
+        ) async {
+          final controller = await pumpHero(
+            tester,
+            platform: platform,
+            brightness: brightness,
+            size: platform == TargetPlatform.android
+                ? const Size(390, 844)
+                : const Size(1100, 760),
+            hasProfile: state != 'empty',
+          );
+          await tester.pumpAndSettle();
+          if (state == 'stopping') {
+            controller.bindingRef.read(runTimeProvider.notifier).value = 1000;
+            controller.bindingRef.read(connectionCheckProvider.notifier).state =
+                ConnectionCheck.reachable;
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const ValueKey('connection-power')));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 120));
+            expect(controller.lastRequestedStart, isFalse);
+            expect(find.text(appLocalizations.stopVpn), findsOneWidget);
+          } else if (state == 'permission-denied') {
+            controller.failure = PlatformException(
+              code: 'VPN_PERMISSION_DENIED',
+              message: '系统 VPN 授权已拒绝，请重新连接并允许授权。',
+            );
+            await tester.tap(find.byKey(const ValueKey('connection-power')));
+            await tester.pumpAndSettle();
+            expect(
+              find.text(appLocalizations.connectionOperationFailed),
+              findsOneWidget,
+            );
+          } else {
+            expect(controller.updateStatusCalls, 0);
+          }
+          await capture(tester, '${platform.name}-${brightness.name}-$state');
+          const output = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
+          if (output.isNotEmpty && state == 'permission-denied') {
+            await captureFlutterFrame(
+              tester,
+              find.byKey(const ValueKey('connection-scene')),
+              '$output/${platform.name}-${brightness.name}-permission-error-scene.png',
+            );
+          }
+          controller.pending?.complete();
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+
+  testWidgets(
+    'power interaction renders feedback in the next frame across 20 retries',
+    (tester) async {
+      final controller = await pumpHero(tester, reduceMotion: true);
+      await tester.pumpAndSettle();
+      for (var attempt = 0; attempt < 20; attempt++) {
+        await tester.tap(find.byKey(const ValueKey('connection-power')));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text(appLocalizations.startVpn), findsOneWidget);
+        expect(controller.updateStatusCalls, attempt + 1);
+        controller.pending!.complete();
+        await tester.pumpAndSettle();
+      }
+      debugPrint(
+        'Power feedback: 20/20 interactions visible at the next simulated 16ms frame; not device input latency.',
+      );
+    },
+  );
+
   group('failures reach the user', () {
     testWidgets('a failed toggle surfaces a snackbar', (tester) async {
       final controller = await pumpHero(tester);
@@ -1084,7 +1177,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.getSize(find.byType(StartButton)), idleSize);
         expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
-        expect(find.text(appLocalizations.connectionPathVerified), findsNothing);
+        expect(
+          find.text(appLocalizations.connectionPathVerified),
+          findsNothing,
+        );
         await capture(tester, '${platform.name}-${brightness.name}-connected');
         await tester.tap(find.byKey(const ValueKey('connection-details')));
         await tester.pumpAndSettle();

@@ -19,6 +19,7 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/services/core_health_service.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/manager/clash_manager.dart';
 import 'package:fluxora/views/config/dns.dart';
@@ -48,11 +49,15 @@ class _Core extends Fake implements ClashHandlerInterface {
   int configReads = 0;
   final providerRequests = <Map>[];
   Completer<String>? pendingTotalTraffic;
+  Completer<String>? pendingTraffic;
   Completer<void>? trafficReadStarted;
   bool providerCacheAvailable = true;
   Completer<void>? pendingProviderRead;
   Completer<void>? pendingConfigRead;
   int listenerStarts = 0;
+  int listenerStops = 0;
+  bool stopAccepted = true;
+  Object? stopError;
   int externalProviderReads = 0;
   Completer<String>? pendingExternalProviders;
   int proxyReads = 0;
@@ -117,7 +122,12 @@ class _Core extends Fake implements ClashHandlerInterface {
   }
 
   @override
-  Future<bool> stopListener() async => true;
+  Future<bool> stopListener() async {
+    listenerStops++;
+    if (stopError != null) throw stopError!;
+    return stopAccepted;
+  }
+
   @override
   void resetTraffic() {}
   String node = 'A-node';
@@ -186,7 +196,7 @@ class _Core extends Fake implements ClashHandlerInterface {
   @override
   Future<String> getTraffic() async {
     trafficReadStarted?.complete();
-    return '{"up":1234,"down":5678}';
+    return await pendingTraffic?.future ?? '{"up":1234,"down":5678}';
   }
 
   @override
@@ -242,6 +252,17 @@ class _Controller extends AppController {
   Future<void>? lastApply;
   Future<void>? lastAggregateSave;
   Completer<void>? nextApplyStarted;
+  int restarts = 0;
+  bool observeRestartsForTest = false;
+
+  @override
+  Future<void> restartCore() async {
+    if (observeRestartsForTest) {
+      restarts++;
+    } else {
+      await super.restartCore();
+    }
+  }
 
   @override
   Future<void> saveAggregate(AggregateProfile aggregate) =>
@@ -358,6 +379,7 @@ rules: ['MATCH,Select']
     }
   });
   tearDown(() {
+    if (globalState.hasAppController) globalState.appController.dispose();
     globalState.isInit = false;
     if (!core.flush.isCompleted) core.flush.complete(true);
     globalState.stopUpdateTasks();
@@ -413,6 +435,263 @@ rules: ['MATCH,Select']
     });
     expect(ref.read(groupsProvider).last.all.single.name, 'A-node');
   }
+
+  for (final failure in ['rejected', 'exception']) {
+    testWidgets('an unconfirmed $failure stop retains a retryable session', (
+      tester,
+    ) async {
+      await pumpStartup(tester);
+      globalState.startTime = DateTime(2026, 12, 6);
+      ref.read(runTimeProvider.notifier).value = 1000;
+      final prefs = await tester.runAsync(
+        () => preferences.sharedPreferencesCompleter.future,
+      );
+      await tester.runAsync(() => prefs!.setBool('is_vpn_running', true));
+      core.stopAccepted = false;
+      if (failure == 'exception') {
+        core.stopError = StateError('fixture stop failed');
+      }
+      await tester.runAsync(
+        () => expectLater(
+          controller.updateStatus(false),
+          throwsA(isA<StateError>()),
+        ),
+      );
+      expect(globalState.isStart, isTrue);
+      expect(ref.read(runTimeProvider), isNotNull);
+      expect(prefs!.getBool('is_vpn_running'), isFalse);
+      expect(ref.read(connectionTargetProvider), isNull);
+      core.stopAccepted = true;
+      core.stopError = null;
+      await tester.runAsync(() => controller.updateStatus(false));
+      expect(globalState.isStart, isFalse);
+      expect(ref.read(runTimeProvider), isNull);
+      expect(prefs.getBool('is_vpn_running'), isFalse);
+    });
+  }
+
+  testWidgets(
+    'partial Android stop remains retryable until the core confirms',
+    (tester) async {
+      await pumpStartup(tester);
+      System.platformOverride = 'android';
+      globalState.startTime = DateTime.now();
+      ref.read(runTimeProvider.notifier).value = 1000;
+      core.stopAccepted = false;
+      var stops = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('service'),
+        (call) async {
+          if (call.method == 'stopVpn') {
+            stops++;
+            return true;
+          }
+          throw StateError('Unexpected service call ${call.method}');
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('service'),
+          null,
+        ),
+      );
+      await tester.runAsync(
+        () => expectLater(
+          controller.updateStatus(false),
+          throwsA(isA<StateError>()),
+        ),
+      );
+      expect(stops, greaterThan(0));
+      expect(ref.read(connectionTargetProvider), isNull);
+      expect(ref.read(runTimeProvider), isNotNull);
+      core.stopAccepted = true;
+      await tester.runAsync(() => controller.updateStatus(false));
+      expect(ref.read(runTimeProvider), isNull);
+      expect(globalState.startTime, isNull);
+    },
+  );
+
+  testWidgets('an unconfirmed user stop cannot trigger automatic recovery', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    globalState.startTime = DateTime.now();
+    ref.read(runTimeProvider.notifier).value = 1000;
+    core.stopAccepted = false;
+    CoreHealthService.desktopOverride = true;
+    CoreHealthService.coreProbeOverride = (_) async => false;
+    controller.observeRestartsForTest = true;
+    controller.startCoreWatchdog();
+    addTearDown(() {
+      controller.stopCoreWatchdog();
+      CoreHealthService.desktopOverride = null;
+      CoreHealthService.coreProbeOverride = null;
+    });
+    await tester.runAsync(
+      () => expectLater(
+        controller.updateStatus(false),
+        throwsA(isA<StateError>()),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 12));
+    await tester.pump();
+    expect(controller.restarts, 0);
+  });
+
+  testWidgets(
+    'a refused stop clears recovery intent without claiming stopped',
+    (tester) async {
+      await pumpStartup(tester);
+      globalState.startTime = DateTime.now();
+      ref.read(runTimeProvider.notifier).value = 1000;
+      final prefs = await tester.runAsync(
+        () => preferences.sharedPreferencesCompleter.future,
+      );
+      await tester.runAsync(() async {
+        await prefs!.setBool('is_vpn_running', true);
+        await prefs.setBool('is_tun_running', true);
+      });
+      core.stopAccepted = false;
+      await tester.runAsync(
+        () => expectLater(
+          controller.updateStatus(false),
+          throwsA(isA<StateError>()),
+        ),
+      );
+      expect(ref.read(runTimeProvider), isNotNull);
+      expect(prefs!.getBool('is_vpn_running'), isFalse);
+      expect(prefs.getBool('is_tun_running'), isFalse);
+    },
+  );
+
+  testWidgets(
+    'native listeners are idempotent and controller disposal does not stop VPN',
+    (tester) async {
+      await pumpStartup(tester);
+      System.platformOverride = 'android';
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('service'),
+        (call) async {
+          calls.add(call.method);
+          return call.method == 'status' ? false : true;
+        },
+      );
+      addTearDown(() {
+        controller.dispose();
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('service'),
+          null,
+        );
+      });
+      Future<void> nativeStop() =>
+          tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+            'service',
+            const StandardMethodCodec().encodeMethodCall(
+              const MethodCall('runStateChanged', 'STOP'),
+            ),
+            (_) {},
+          );
+      controller.startNativeEventListening();
+      controller.startNativeEventListening();
+      globalState.startTime = DateTime.now();
+      ref.read(runTimeProvider.notifier).value = 1000;
+      await tester.runAsync(() async {
+        await nativeStop();
+        for (var i = 0; i < 50 && globalState.isStart; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      expect(core.listenerStops, 1);
+      expect(ref.read(runTimeProvider), isNull);
+      globalState.startTime = DateTime.now();
+      ref.read(runTimeProvider.notifier).value = 1000;
+      final oldCalls = calls.length;
+      controller.startCoreWatchdog();
+      controller.startWakelockAutoRecovery();
+      controller.dispose();
+      controller.dispose();
+      await nativeStop();
+      await tester.pump(const Duration(minutes: 4));
+      expect(calls.length, oldCalls);
+      expect(core.listenerStops, 1);
+      expect(ref.read(runTimeProvider), isNotNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('a late visibility response cannot resurrect stopped runtime', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    globalState.startTime = DateTime.now();
+    ref.read(runTimeProvider.notifier).value = 1000;
+    final visible = Completer<bool>();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('window_manager'),
+      (call) async => call.method == 'isVisible' ? visible.future : false,
+    );
+    final tick = controller.updateRunTime();
+    await tester.pump();
+    await tester.runAsync(() => controller.updateStatus(false));
+    visible.complete(true);
+    await tick;
+    expect(ref.read(runTimeProvider), isNull);
+    expect(globalState.startTime, isNull);
+  });
+
+  for (final read in ['speed', 'total']) {
+    testWidgets('a late $read read cannot repopulate stopped traffic', (
+      tester,
+    ) async {
+      await pumpStartup(tester);
+      globalState.startTime = DateTime.now();
+      ref.read(runTimeProvider.notifier).value = 1000;
+      controller.runTrafficUpdatesForTest = true;
+      final pending = Completer<String>();
+      if (read == 'speed') {
+        core.pendingTraffic = pending;
+      } else {
+        core.pendingTotalTraffic = pending;
+      }
+      final tick = controller.updateTraffic();
+      await tester.pump();
+      await tester.runAsync(() => controller.updateStatus(false));
+      pending.complete('{"up":1234,"down":5678}');
+      await tick;
+      expect(ref.read(trafficsProvider).list, isEmpty);
+      expect(ref.read(totalTrafficProvider).up.value, 0);
+      expect(ref.read(totalTrafficProvider).down.value, 0);
+    });
+  }
+
+  testWidgets('foreground native stop updates the live runtime provider', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    final subscription = ProviderScope.containerOf(
+      controller.context,
+      listen: false,
+    ).listen(runTimeProvider, (_, _) {});
+    addTearDown(subscription.close);
+    System.platformOverride = 'android';
+    globalState.startTime = DateTime.now();
+    ref.read(runTimeProvider.notifier).value = 1000;
+    const channel = MethodChannel('service');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => false,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    await globalState.syncVpnState();
+    expect(ref.read(runTimeProvider), isNull);
+    expect(globalState.startTime, isNull);
+  });
 
   testWidgets('opening Android UI adopts the running scripted tile session', (
     tester,

@@ -33,17 +33,11 @@ final notificationDetailsProvider = Provider((ref) {
     final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
     if (mode != Mode.direct) {
       final groups = ref.watch(groupsProvider);
-      final groupName = mode == Mode.global
-          ? GroupName.GLOBAL.name
-          : profile.currentGroupName;
-      var group =
-          groups.getGroup(groupName ?? '') ??
-          groups
-              .where(
-                (group) =>
-                    group.hidden != true && group.name != GroupName.GLOBAL.name,
-              )
-              .firstOrNull;
+      var group = activeProxyGroup(
+        mode: mode,
+        groups: groups,
+        preferredName: profile.currentGroupName,
+      );
       final visited = <String>{};
       while (group != null && visited.add(group.name)) {
         final selected = group.getCurrentSelectedName(

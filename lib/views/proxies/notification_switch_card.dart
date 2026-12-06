@@ -104,6 +104,8 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
   final _nodesController = ScrollController();
   final _searchController = TextEditingController();
   String? _groupName;
+  Mode? _lastMode;
+  String? _lastProfileId;
   bool _showProfiles = false;
   bool _testing = false;
   String? _pendingNode;
@@ -189,17 +191,30 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
     final canStart = fromHome && !running && !busy && currentProfileId != null;
 
     final profile = profiles.where((e) => e.id == currentProfileId).firstOrNull;
+    final liveSwitch = widget.onSelect == null;
+    final mode = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode),
+    );
+    if (_lastMode != mode || _lastProfileId != currentProfileId) {
+      _groupName = null;
+      _lastMode = mode;
+      _lastProfileId = currentProfileId;
+    }
+    final showHidden = ref.watch(
+      proxiesStyleSettingProvider.select((s) => s.showHiddenItems),
+    );
+    final direct = liveSwitch && mode == Mode.direct;
     final visibleGroups = groups
         .where(
           (g) =>
-              (g.hidden != true || g.name == widget.initialGroupName) &&
+              (!liveSwitch || isProxyGroupInMode(g.name, mode)) &&
+              (g.hidden != true ||
+                  g.name == widget.initialGroupName ||
+                  (liveSwitch && showHidden)) &&
               !widget.excludeNames.contains(g.name),
         )
         .toList();
-    final mode = fromHome
-        ? ref.watch(patchClashConfigProvider.select((state) => state.mode))
-        : null;
-    final initialGroup = mode == Mode.global
+    final initialGroup = liveSwitch && mode == Mode.global
         ? GroupName.GLOBAL.name
         : profile?.currentGroupName;
     // Fall back to whatever the core says is current, then to the first group:
@@ -571,7 +586,8 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
             ),
           Divider(height: 1, color: colorScheme.outlineVariant),
           // Level 2 — groups of the current subscription.
-          if (!fromHome || visibleGroups.length > 1)
+          if (visibleGroups.isNotEmpty &&
+              (!fromHome || visibleGroups.length > 1))
             SizedBox(
               height: 38,
               child: ListView(
@@ -623,7 +639,8 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                 ],
               ),
             ),
-          if (!fromHome || visibleGroups.length > 1)
+          if (visibleGroups.isNotEmpty &&
+              (!fromHome || visibleGroups.length > 1))
             Divider(height: 1, color: colorScheme.outlineVariant),
           if (fromHome &&
               (nodes.length > 8 || _searchController.text.isNotEmpty))
@@ -709,6 +726,8 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                     child: Text(
                       busy
                           ? appLocalizations.init
+                          : direct
+                          ? appLocalizations.direct
                           : query.isNotEmpty && nodes.isNotEmpty
                           ? appLocalizations.nodeNoMatches
                           : appLocalizations.noProxy,

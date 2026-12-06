@@ -99,6 +99,39 @@ class AppController {
 
   AppController(this.context, WidgetRef ref) : _ref = ref;
 
+  bool _disposed = false;
+  vpn_service.Service? _nativeEventSource;
+
+  void startNativeEventListening() {
+    if (_disposed) return;
+    final source = vpn_service.service;
+    if (identical(source, _nativeEventSource)) return;
+    _nativeEventSource?.removeNativeEventCallback(_handleNativeEvent);
+    _nativeEventSource = source;
+    source?.addNativeEventCallback(_handleNativeEvent);
+  }
+
+  /// Releases the UI controller's observers, without stopping the native VPN.
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _nativeEventSource?.removeNativeEventCallback(_handleNativeEvent);
+    _nativeEventSource = null;
+    stopCoreWatchdog();
+    stopWakelockAutoRecovery();
+    _idleGcTimer?.cancel();
+    _ipRefreshTimer?.cancel();
+    _updateGroupsRetryTimer?.cancel();
+    _connectionCheckClient?.close(force: true);
+    _connectionCheckClient = null;
+    _coreGeneration++;
+    _backgroundLoadVersion++;
+    _connectionCheckGeneration++;
+    _groupDelayGeneration++;
+    _localIpRequest++;
+    globalState.stopUpdateTasks();
+  }
+
   /// P2.6-D: re-targets this controller at [newContext] **without** creating a
   /// new instance.
   ///
@@ -114,6 +147,7 @@ class AppController {
   DateTime _lastModeChangeTime = DateTime.fromMillisecondsSinceEpoch(0);
 
   void scheduleIdleGc({Duration delay = const Duration(seconds: 2)}) {
+    if (_disposed) return;
     _idleGcTimer?.cancel();
     _idleGcTimer = Timer(delay, () {
       _idleGcTimer = null;
@@ -312,7 +346,9 @@ class AppController {
   }
 
   Future<void> updateStatus(bool isStart) async {
+    if (_disposed) return;
     final generation = ++_connectionIntent;
+    if (!isStart) stopCoreWatchdog();
     final cancellation = _cancelStart;
     if (!isStart && cancellation != null && !cancellation.isCompleted) {
       cancellation.complete();
@@ -322,23 +358,25 @@ class AppController {
         system.isAndroid &&
         (cancellation != null || globalState.isStart)) {
       try {
-        final stopped = await vpn_service.service?.stopVpn().timeout(
+        await vpn_service.service?.stopVpn().timeout(
           const Duration(seconds: 3),
         );
-        if (stopped == true && generation == _connectionIntent) {
-          _ref.read(runTimeProvider.notifier).value = null;
-          _ref.read(connectionTargetProvider.notifier).state = null;
-        }
       } catch (error) {
         commonPrint.log('Immediate Android VPN stop failed: $error');
       }
     }
     await _coreLifecycleLock.synchronized(() async {
-      if (generation != _connectionIntent) return;
+      if (_disposed || generation != _connectionIntent) return;
       try {
         await _updateStatus(isStart);
+        if (isStart &&
+            _watchdogActivated &&
+            globalState.isStart &&
+            generation == _connectionIntent) {
+          startCoreWatchdog();
+        }
       } finally {
-        if (generation == _connectionIntent) {
+        if (!_disposed && context.mounted && generation == _connectionIntent) {
           _ref.read(connectionTargetProvider.notifier).state = null;
         }
       }
@@ -374,18 +412,17 @@ class AppController {
         _ref.read(runTimeProvider.notifier).value = 0;
       }
     } else {
+      // A refused stop remains retryable, but it is never permission to restart.
+      stopCoreWatchdog();
       _invalidateCoreReads();
       _ref.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.untested;
-      try {
-        await globalState.handleStop();
-      } finally {
-        _ref.read(runTimeProvider.notifier).value = null;
-        clashCore.resetTraffic();
-        _ref.read(trafficsProvider.notifier).clear();
-        _ref.read(totalTrafficProvider.notifier).value = Traffic();
-        addCheckIpNumDebounce();
-      }
+      await globalState.handleStop();
+      _ref.read(runTimeProvider.notifier).value = null;
+      clashCore.resetTraffic();
+      _ref.read(trafficsProvider.notifier).clear();
+      _ref.read(totalTrafficProvider.notifier).value = Traffic();
+      addCheckIpNumDebounce();
     }
   }
 
@@ -681,6 +718,7 @@ class AppController {
 
   Future<void> updateRunTime() async {
     if (globalState.backgroundMode.value) return;
+    final generation = _coreGeneration;
     final startTime = globalState.startTime;
     if (startTime == null) {
       if (_ref.read(runTimeProvider) != null) {
@@ -693,6 +731,12 @@ class AppController {
     // 都写一次 provider，等于让 UI 层白白醒一遍——`updateTraffic` 早就用
     // 同一个判定挡掉了，这里一直漏着。
     if (!await _shouldUpdateDashboardTick()) return;
+    if (!context.mounted ||
+        globalState.isExiting ||
+        generation != _coreGeneration ||
+        startTime != globalState.startTime) {
+      return;
+    }
 
     final startTimeStamp = startTime.millisecondsSinceEpoch;
     final nowTimeStamp = DateTime.now().millisecondsSinceEpoch;
@@ -740,7 +784,15 @@ class AppController {
   }
 
   Future<void> updateTraffic() async {
+    final generation = _coreGeneration;
+    final startTime = globalState.startTime;
+    bool current() =>
+        context.mounted &&
+        !globalState.isExiting &&
+        generation == _coreGeneration &&
+        startTime == globalState.startTime;
     final shouldUpdateDashboard = await _shouldUpdateDashboardTick();
+    if (!current()) return;
     final enableTraySpeed =
         system.isMacOS && _ref.read(vpnSettingProvider).enableTraySpeed;
 
@@ -756,6 +808,7 @@ class AppController {
     } catch (e) {
       commonPrint.log('[traffic] getTraffic failed: ${e.runtimeType}: $e');
     }
+    if (!current()) return;
 
     if (traffic != null) {
       if (shouldUpdateDashboard) {
@@ -765,13 +818,14 @@ class AppController {
 
     // 累计值独立读取；它变慢或失败时，当前速度已先显示，不会让图表空等。
     try {
-      _ref.read(totalTrafficProvider.notifier).value = await clashCore
-          .getTotalTraffic();
+      final total = await clashCore.getTotalTraffic();
+      if (!current()) return;
+      _ref.read(totalTrafficProvider.notifier).value = total;
     } catch (e) {
       commonPrint.log('updateTraffic: getTotalTraffic failed: $e');
     }
 
-    if (traffic != null && enableTraySpeed) {
+    if (current() && traffic != null && enableTraySpeed) {
       await tray.updateSpeed(traffic);
     }
   }
@@ -2215,19 +2269,15 @@ class AppController {
       );
     }),
     TeardownStep('core-shutdown', () async {
-      // Bounded on purpose. `shutdown()` waits for the core isolate to answer
-      // over IPC, and that port can already be gone (service engine torn down,
-      // core wedged). Without a bound this step waits forever, the exit looks
-      // frozen, and the user force-kills — which is exactly how a
-      // half-torn-down core ends up outliving the app and holding the proxy
-      // port another proxy tool needs. 3 s is generous for a local round trip.
+      // Desktop reaping can spend two seconds on graceful exit, then two on
+      // forced exit. Allow both attempts and IPC cleanup before reporting a
+      // timeout; runTeardown still collects the failure and runs later steps.
       try {
-        await clashCore.shutdown().timeout(const Duration(seconds: 3));
-      } catch (e) {
-        commonPrint.log('Core shutdown did not finish on exit: $e');
-      }
-      if (clashService != null) {
-        await clashService!.destroy();
+        await clashCore.shutdown().timeout(const Duration(seconds: 5));
+      } finally {
+        if (clashService != null) {
+          await clashService!.destroy();
+        }
       }
     }),
     TeardownStep('macos-dns', () async {
@@ -2440,7 +2490,13 @@ class AppController {
     outbound: switch (_ref.read(patchClashConfigProvider).mode) {
       Mode.direct => UsedProxy.DIRECT.name,
       Mode.global => UsedProxy.GLOBAL.name,
-      Mode.rule => getCurrentGroupName() ?? '',
+      Mode.rule =>
+        activeProxyGroup(
+              mode: Mode.rule,
+              groups: _ref.read(groupsProvider),
+              preferredName: getCurrentGroupName(),
+            )?.name ??
+            '',
     },
   );
 
@@ -2452,6 +2508,7 @@ class AppController {
   /// 只在内核**该在跑**的时候介入：用户手动停止、正在重启、或者 App 本来
   /// 就没启动时一律不碰。
   Timer? _coreWatchdogTimer;
+  bool _watchdogActivated = false;
   int _coreDeadTicks = 0;
   int _coreRestartAttempts = 0;
   bool _coreRestartInFlight = false;
@@ -2478,6 +2535,8 @@ class AppController {
   }
 
   void startCoreWatchdog() {
+    if (_disposed) return;
+    _watchdogActivated = true;
     _coreWatchdogTimer?.cancel();
     _coreWatchdogTimer = Timer.periodic(
       _coreWatchdogInterval,
@@ -2591,6 +2650,7 @@ class AppController {
   }
 
   void startWakelockAutoRecovery() {
+    if (_disposed) return;
     _wakelockSyncTimer?.cancel();
     _wakelockSyncTimer = Timer.periodic(const Duration(seconds: 168), (
       _,
@@ -2648,57 +2708,71 @@ class AppController {
     }
   }
 
+  Future<void> _handleNativeEvent(String method, dynamic arguments) async {
+    if (_disposed || !context.mounted) return;
+    if (method == 'networkChanged') {
+      detectionState.startCheck(clearPrevious: true);
+      await refreshAndroidPrivateDnsOnNetworkChanged();
+    } else if (method == 'vpnStartFailed' &&
+        !_isStarting &&
+        !_ref.read(isRestartingCoreProvider)) {
+      globalState.showNotifier(appLocalizations.networkErrorRetryLater);
+    } else if (method == 'runStateChanged') {
+      final state = arguments as String?;
+      if (state == 'STOP') {
+        // Native revoke/notification stop can arrive while scripts are still
+        // preparing, before waitForVpnStart installs its event listener.
+        final cancellation = _cancelStart;
+        if (cancellation != null && !cancellation.isCompleted) {
+          cancellation.complete();
+        }
+      }
+      if (state == 'STOP' &&
+          !_isStarting &&
+          !_ref.read(isRestartingCoreProvider) &&
+          _ref.read(connectionTargetProvider) == null &&
+          _ref.read(runTimeProvider) != null) {
+        final intent = _connectionIntent;
+        unawaited(
+          _coreLifecycleLock
+              .synchronized(() async {
+                if (_disposed || intent != _connectionIntent) return;
+                final running = await globalState.isVpnServiceRunning().timeout(
+                  const Duration(seconds: 3),
+                );
+                if (!_disposed &&
+                    context.mounted &&
+                    intent == _connectionIntent &&
+                    !running) {
+                  await _updateStatus(false);
+                }
+              })
+              .catchError((Object error) {
+                commonPrint.log('VPN stop synchronization failed: $error');
+              }),
+        );
+      }
+    }
+  }
+
   Future<void> init() async {
+    if (_disposed || !context.mounted) return;
     FlutterError.onError = (details) {
       if (kDebugMode) {
         FlutterError.dumpErrorToConsole(details);
       }
     };
 
-    vpn_service.service?.addNativeEventCallback((method, arguments) async {
-      if (method == 'networkChanged') {
-        detectionState.startCheck(clearPrevious: true);
-        await refreshAndroidPrivateDnsOnNetworkChanged();
-      } else if (method == 'vpnStartFailed' &&
-          !_isStarting &&
-          !_ref.read(isRestartingCoreProvider)) {
-        globalState.showNotifier(appLocalizations.networkErrorRetryLater);
-      } else if (method == 'runStateChanged') {
-        final state = arguments as String?;
-        if (state == 'STOP') {
-          // Native revoke/notification stop can arrive while scripts are still
-          // preparing, before waitForVpnStart installs its event listener.
-          final cancellation = _cancelStart;
-          if (cancellation != null && !cancellation.isCompleted) {
-            cancellation.complete();
-          }
-        }
-        if (state == 'STOP' &&
-            !_isStarting &&
-            !_ref.read(isRestartingCoreProvider) &&
-            _ref.read(connectionTargetProvider) == null &&
-            _ref.read(runTimeProvider) != null) {
-          unawaited(
-            _coreLifecycleLock
-                .synchronized(() async {
-                  if (!await globalState.isVpnServiceRunning()) {
-                    await _updateStatus(false);
-                  }
-                })
-                .catchError((Object error) {
-                  commonPrint.log('VPN stop synchronization failed: $error');
-                }),
-          );
-        }
-      }
-    });
+    startNativeEventListening();
 
     if (system.isAndroid) {
       await _initHighRefreshRateDefault();
     }
+    if (_disposed || !context.mounted) return;
 
     try {
       final wakelockEnabled = await WakelockPlus.enabled;
+      if (_disposed || !context.mounted) return;
       _ref.read(wakelockStateProvider.notifier).state = wakelockEnabled;
 
       if (wakelockEnabled) {
@@ -2709,13 +2783,16 @@ class AppController {
     }
 
     await updateTray(true);
+    if (_disposed || !context.mounted) return;
 
     await _initCore();
+    if (_disposed || !context.mounted) return;
     startCoreWatchdog();
     try {
       await initializeConnectionState();
     } catch (e) {
       commonPrint.log('Connection initialization failed: $e');
+      if (_disposed || !context.mounted) return;
       // A failed UI attachment must never reload a live or pending Android
       // session. The native service retains ownership of that connection.
       if (!system.isAndroid) {
@@ -2727,7 +2804,9 @@ class AppController {
       }
     }
 
+    if (_disposed || !context.mounted) return;
     await updateGroups();
+    if (_disposed || !context.mounted) return;
     unawaited(consumePendingAutoDelayTest());
 
     autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
@@ -2735,6 +2814,7 @@ class AppController {
     autoCheckUpdate();
 
     final isWindowVisible = await window?.isVisible ?? false;
+    if (_disposed || !context.mounted) return;
     if (isWindowVisible) {
       window?.show();
     } else {
@@ -2745,10 +2825,14 @@ class AppController {
       }
     }
     await syncDesktopRuntimeState(preferCurrentState: true);
+    if (_disposed || !context.mounted) return;
     await updateTray(true, false, true);
 
+    if (_disposed || !context.mounted) return;
     await _handlePreference();
+    if (_disposed || !context.mounted) return;
     await _handlerDisclaimer();
+    if (_disposed || !context.mounted) return;
     if (system.isWindows) {
       unawaited(
         setProcessPriority(
@@ -3884,12 +3968,7 @@ class AppController {
         final diff = await Isolate.run(
           () => diffConfigs(entry.value.config ?? {}, {}, maxEntries: 150),
         );
-        profileDiffs.add(
-          BackupProfileDiff(
-            redactConfigText(entry.key),
-            diff,
-          ),
-        );
+        profileDiffs.add(BackupProfileDiff(redactConfigText(entry.key), diff));
       }
     }
     final settingsDiff = await Isolate.run(

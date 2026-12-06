@@ -38,9 +38,12 @@ void main() {
         );
       });
 
-      await Service().stopCoreAndVpn(
-        stopListener: () => Completer<bool>().future,
-        timeout: const Duration(milliseconds: 20),
+      await expectLater(
+        Service().stopCoreAndVpn(
+          stopListener: () => Completer<bool>().future,
+          timeout: const Duration(milliseconds: 20),
+        ),
+        throwsA(isA<TimeoutException>()),
       );
       expect(stops, 1);
     });
@@ -98,8 +101,11 @@ void main() {
           null,
         ),
       );
-      await Service().stopCoreAndVpn(
-        stopListener: () => throw StateError('core failed'),
+      await expectLater(
+        Service().stopCoreAndVpn(
+          stopListener: () => throw StateError('core failed'),
+        ),
+        throwsA(isA<StateError>()),
       );
       expect(stops, 1);
       await Service().stopCoreAndVpn(
@@ -144,7 +150,10 @@ void main() {
         const Duration(seconds: 2),
       );
       final watch = Stopwatch()..start();
-      await globalState.handleStop().timeout(const Duration(seconds: 5));
+      await expectLater(
+        globalState.handleStop().timeout(const Duration(seconds: 5)),
+        throwsA(isA<TimeoutException>()),
+      );
 
       expect(nativeStopCalled, isTrue);
       expect(watch.elapsed, lessThan(const Duration(seconds: 4)));

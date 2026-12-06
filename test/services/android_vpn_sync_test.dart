@@ -208,6 +208,28 @@ void main() {
   });
 
   // E. Non-Android
+  test(
+    'an older native status cannot overwrite a newer stopped observation',
+    () async {
+      final oldStatus = Completer<bool>();
+      var calls = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'status') {
+              return calls++ == 0 ? oldStatus.future : false;
+            }
+            return null;
+          });
+      final old = globalState.syncVpnState();
+      await Future<void>.delayed(Duration.zero);
+      await globalState.syncVpnState();
+      oldStatus.complete(true);
+      await old;
+      expect(globalState.startTime, isNull);
+      expect(globalState.appState.runTime, isNull);
+    },
+  );
+
   test('E. returns early on non-Android platforms', () async {
     System.platformOverride = 'windows'; // Bypass Android check
 
