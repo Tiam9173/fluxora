@@ -1307,7 +1307,12 @@ class AppController {
       Future<void> apply() async {
         _invalidateCoreReads();
         _isUpdatingGroups = false;
-        final configured = await _setupCoreConfig();
+        // Reapplying routing settings must not wait for a subscription download
+        // before the existing connection can be used. Explicit profile updates
+        // still refresh provider sources through _applyProfile.
+        final configured = await _setupCoreConfig(
+          preferCachedProviderNodes: true,
+        );
         if (configured) {
           final providers = await clashCore.getExternalProviders();
           _ref.read(providersProvider.notifier).value = providers;

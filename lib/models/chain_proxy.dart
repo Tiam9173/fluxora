@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'package:fluxora/common/provider_route_nodes.dart';
 import 'package:fluxora/services/runtime_config_patch.dart';
 
 typedef ChainPolicyAliases =
@@ -16,6 +17,12 @@ Set<String> proxyDependencyClosure(
   for (final group in groups.whereType<Map>()) {
     final members = group['proxies'];
     if (group['name'] case final String name) {
+      if (group[fixedProviderNodeKey] == true) {
+        dependencies[name] = [
+          if (group[providerNodeDialerKey] case final String dialer) dialer,
+        ];
+        continue;
+      }
       dependencies[name] = [
         if (members is List) ...members.whereType<String>(),
         for (final provider in (group['use'] as List?) ?? const [])
@@ -239,6 +246,12 @@ String chainProxyWithDialer(
           clonedProvider['override'] = {
             ...?provider['override'] as Map?,
             'dialer-proxy': dialer,
+            if ((provider['override'] as Map?)?['override-expr']
+                case final List expressions when expressions.isNotEmpty)
+              'override-expr': [
+                ...expressions,
+                '.["dialer-proxy"] = ${jsonEncode(dialer)}',
+              ],
           };
           addedProviders[providerAlias] = clonedProvider;
           clonedUse.add(providerAlias);
@@ -250,6 +263,9 @@ String chainProxyWithDialer(
           ..['name'] = alias
           ..['proxies'] = mapped.values.toList()
           ..['use'] = clonedUse;
+        if (clone[fixedProviderNodeKey] == true) {
+          clone[providerNodeDialerKey] = dialer;
+        }
         final selected = selectedMap[source] ?? group['default-selected'];
         if (selected is String) {
           clone['default-selected'] = mapped[selected] ?? selected;
@@ -607,6 +623,7 @@ class ChainTopologyValidator {
     List<String>? availableProxyNames,
     Map<String, String>? dialerProxyMap,
     String? dedicatedGroupName,
+    bool generatedEntryGroup = false,
   }) {
     final h1 = hop1.trim();
     final h2 = hop2.trim();
@@ -646,7 +663,9 @@ class ChainTopologyValidator {
     }
 
     // Note: DIRECT is allowed as a dialer if user intentionally wants direct connection for hop1
-    if (reserved.contains(h1) && h1 != 'DIRECT') {
+    if (reserved.contains(h1) &&
+        h1 != 'DIRECT' &&
+        !(generatedEntryGroup && h1 == '✈️ 链式跳板')) {
       return ValidationResult.error(
         errorCode: 'SELF_REFERENCE',
         message: '第一跳不能使用系统保留组名或链式组名 [$h1]',
@@ -1171,6 +1190,8 @@ class ChainProxyConfig {
         ? List<dynamic>.from(rawGroups)
         : <dynamic>[];
     rawConfig['proxy-groups'] = groupList;
+    final originalProviderNames =
+        ((rawConfig['proxy-providers'] as Map?) ?? const {}).keys.toList();
     final List<String> airportProxyNames = [];
     final Map<String, Map<String, dynamic>> proxyConfigMap = {};
     for (final item in proxiesList) {
@@ -1397,7 +1418,7 @@ class ChainProxyConfig {
           : (airportProxyNames.isNotEmpty
                 ? List<dynamic>.from(airportProxyNames)
                 : <dynamic>[]);
-      if (hopProxies.isEmpty) {
+      if (hopProxies.isEmpty && originalProviderNames.isEmpty) {
         throw const FormatException('链式入口节点列表为空，不能自动回退到直连');
       }
 
@@ -1405,6 +1426,8 @@ class ChainProxyConfig {
         'name': dedicatedHopGroupName,
         'type': 'select',
         'proxies': hopProxies,
+        if (originalProviderNames.isNotEmpty) 'use': originalProviderNames,
+        'empty-fallback': 'REJECT',
       };
 
       if (existingHopIndex != -1) {
@@ -1419,6 +1442,8 @@ class ChainProxyConfig {
     if (hopMode == ChainHopMode.threeHop && hasThreeHopNodes) {
       final validation = ChainTopologyValidator.validate(
         mode: ChainHopMode.threeHop,
+        generatedEntryGroup:
+            hop1.isEmpty && fallbackHop == dedicatedHopGroupName,
         hop1: fallbackHop,
         hop2: hop2Node.trim(),
         hop3: hop3Node.trim(),
@@ -1526,6 +1551,8 @@ class ChainProxyConfig {
     } else if (hopMode == ChainHopMode.twoHop && hasTwoHopNodes) {
       final validation = ChainTopologyValidator.validate(
         mode: ChainHopMode.twoHop,
+        generatedEntryGroup:
+            hop1.isEmpty && fallbackHop == dedicatedHopGroupName,
         hop1: fallbackHop,
         hop2: hop2Node.trim(),
         availableProxyNames: [
@@ -1697,7 +1724,7 @@ class ChainProxyConfig {
         ];
 
         for (final g in groupList) {
-          if (g is! Map) continue;
+          if (g is! Map || g[fixedProviderNodeKey] == true) continue;
           final groupName = g['name']?.toString() ?? '';
           if (groupName == effectiveDedicatedGroupName ||
               groupName == dedicatedHopGroupName ||
@@ -1735,6 +1762,12 @@ class ChainProxyConfig {
 
       rawConfig['proxy-groups'] = groupList;
     }
+
+    separateProviderGroupNames(
+      groupList,
+      (rawConfig['proxy-providers'] as Map?) ?? const {},
+      proxiesList.whereType<Map>().map((p) => p['name'].toString()),
+    );
 
     // DNS resolution & fake-ip-filter for landing proxies
     final dns = rawConfig['dns'];

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
+import 'package:fluxora/common/provider_route_nodes.dart';
 import 'package:fluxora/manager/warp_manager.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/manager/profile_chain_manager.dart';
@@ -94,6 +95,66 @@ void main() {
       manager.removeListener(listener);
     }
   });
+
+  test(
+    'provider hop selection applies and missing hop restores the route',
+    () async {
+      await manager.updateConfig(
+        (_) => const WarpConfig(
+          enable: true,
+          privateKey: 'fixture',
+          defaultDialerProxy: 'Entry',
+        ),
+        reloadCore: false,
+      );
+      final applied = <String>[];
+      WarpManager.coreConfigReloadOverride = () async {
+        final raw = <String, dynamic>{
+          'proxy-providers': {
+            'source': {
+              'type': 'inline',
+              'payload': [
+                for (final name in ['Entry', 'Exit'])
+                  {
+                    'name': name,
+                    'type': 'socks5',
+                    'server': '127.0.0.1',
+                    'port': 1080,
+                  },
+              ],
+            },
+          },
+          'proxy-groups': [
+            {
+              'name': 'Main',
+              'type': 'select',
+              'use': ['source'],
+            },
+          ],
+        };
+        await bindProviderRouteNodes(
+          raw,
+          [manager.config.defaultDialerProxy],
+          (source) async =>
+              (source['payload'] as List).cast<Map<String, dynamic>>(),
+        );
+        manager.applyToClashConfig(raw);
+        applied.add((raw['proxies'] as List).single['dialer-proxy']);
+      };
+      await manager.setDefaultDialer('Exit');
+      expect(applied, ['Exit']);
+      await expectLater(
+        manager.setDefaultDialer('Missing'),
+        throwsFormatException,
+      );
+      expect(applied, ['Exit', 'Exit']);
+      expect(manager.config.defaultDialerProxy, 'Exit');
+      expect(
+        (await AtomicConfigStorage(path).load())!['defaultDialerProxy'],
+        'Exit',
+      );
+    },
+  );
   test('disabled WARP edits persist without a runtime reload', () async {
     await manager.updateConfig(
       (c) => c.copyWith(enable: false),
