@@ -127,6 +127,13 @@ jobs:
       - name: smux queued write regression
         working-directory: core/third_party/smux
         run: go test -mod=readonly -run '^TestWriteDeadlineKeepsQueuedPayload$' .
+      - name: TCP reply and close regressions
+        working-directory: core/third_party/mipstack
+        run: go test -mod=readonly -run '^TestTCP(ReplyThenImmediateClose|NewDataAfterCloseResets|Close|ConcurrentClose|SetLinger)' -count=5 -timeout=3m
+      - name: TCP reply and close race checks
+        if: runner.os == 'Linux'
+        working-directory: core/third_party/mipstack
+        run: go test -race -mod=readonly -run '^TestTCP(ReplyThenImmediateClose|NewDataAfterCloseResets|Close|ConcurrentClose|SetLinger)' -count=5 -timeout=3m
       - name: WARP WireGuard compatibility
         working-directory: core/Clash.Meta
         env:
