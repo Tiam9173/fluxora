@@ -261,7 +261,13 @@ void main() {
         );
         final providerName = (policy['use'] as List).single;
         expect(providers[providerName]['override']['dialer-proxy'], 'Entry');
-        expect(providers['Feed'].containsKey('override'), isFalse);
+        if (routing == WarpRoutingMode.proxyOverWarp) {
+          // Provider leaves follow the same WARP entry setting as inline
+          // nodes; the cloned chain provider still keeps its explicit dialer.
+          expect(providers['Feed']['override']['override-expr'], hasLength(1));
+        } else {
+          expect(providers['Feed'].containsKey('override'), isFalse);
+        }
       },
     );
   }

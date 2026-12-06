@@ -114,6 +114,10 @@ jobs:
           flutter-version: '3.47.4'
           cache: true
       - run: flutter pub get
+      - name: Generate provider routing regression fixtures
+        run: >-
+          flutter test --no-pub test/common/provider_route_nodes_test.dart
+          --dart-define=PROVIDER_ROUTE_FIXTURES=build/provider-route-fixtures
       - name: Core connection lifecycle
         working-directory: core
         env:
@@ -123,6 +127,7 @@ jobs:
         working-directory: core/Clash.Meta
         env:
           CGO_ENABLED: '0'
+          FLUXORA_PROVIDER_ROUTE_FIXTURES: ${{ github.workspace }}/build/provider-route-fixtures
         run: go test -mod=readonly -tags=with_gvisor ./hub/route ./config ./dns ./rules/... ./tunnel
       - name: smux queued write regression
         working-directory: core/third_party/smux

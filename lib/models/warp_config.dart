@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:fluxora/common/provider_route_nodes.dart';
 import 'package:fluxora/services/runtime_config_patch.dart';
 import 'package:fluxora/common/curve25519.dart';
 
@@ -471,6 +472,7 @@ class WarpConfig {
         mode == WarpMode.all && routingMode != WarpRoutingMode.proxyOverWarp;
     for (final group in groups.whereType<Map>().toList()) {
       if (group['type'] != 'select' ||
+          group[fixedProviderNodeKey] == true ||
           excluded.contains(group['name']) ||
           group['x-fluxora-warp-default'] == proxyName) {
         continue;
@@ -500,27 +502,9 @@ class WarpConfig {
       if (!members.contains(proxyName)) {
         members.insert(prepend ? 0 : members.length, proxyName);
       }
-      // Explicit members create a Mihomo provider named after the group.
-      // Move a same-named subscription without changing its source or cache.
-      final groupName = group['name'];
-      if (providers.containsKey(groupName)) {
-        final base = '$groupName · 订阅源';
-        var alias = base;
-        for (var i = 2; names.contains(alias); i++) {
-          alias = '$base $i';
-        }
-        names.add(alias);
-        providers[alias] = providers.remove(groupName);
-        for (final target in groups.whereType<Map>()) {
-          if (target['use'] case final List use) {
-            target['use'] = [
-              for (final source in use) source == groupName ? alias : source,
-            ];
-          }
-        }
-      }
       group['proxies'] = members;
     }
+    separateProviderGroupNames(groups, providers, names);
   }
 
   /// Injects WARP WireGuard proxy, dedicated group, and anti-redirect rules into Clash rawConfig
@@ -607,6 +591,20 @@ class WarpConfig {
     // Case A: proxyOverWarp ("通过 WARP 路由代理")
     // Client -> WARP (direct) -> Airport Proxy -> Destination
     if (routingMode == WarpRoutingMode.proxyOverWarp) {
+      // Keep provider refreshes and existing explicit chains. The expression
+      // runs after source overrides, matching the inline-node rule below.
+      for (final provider
+          in ((rawConfig['proxy-providers'] as Map?) ?? const {}).values
+              .whereType<Map>()) {
+        final overrides = Map<String, dynamic>.from(
+          (provider['override'] as Map?) ?? const {},
+        );
+        overrides['override-expr'] = [
+          ...?overrides['override-expr'] as List?,
+          '(select(.["dialer-proxy"] == null or .["dialer-proxy"] == "") | .["dialer-proxy"]) = ${jsonEncode(proxyName)}',
+        ];
+        provider['override'] = overrides;
+      }
       // Set dialer-proxy = proxyName for all airport proxies
       for (final item in proxiesList) {
         if (item is Map && item['name'] != null) {
@@ -660,6 +658,9 @@ class WarpConfig {
         airportProxyNames.contains(configuredHop);
 
     final bool isHopDirect = configuredHop.toUpperCase() == 'DIRECT';
+    final providerNames = ((rawConfig['proxy-providers'] as Map?) ?? const {})
+        .keys
+        .toList();
     final isHopGroup =
         canDialHop &&
         groupList.any(
@@ -675,7 +676,8 @@ class WarpConfig {
     }
     if (routingMode == WarpRoutingMode.warpOverProxy &&
         configuredHop.isEmpty &&
-        airportProxyNames.isEmpty) {
+        airportProxyNames.isEmpty &&
+        providerNames.isEmpty) {
       throw const FormatException('WARP 前置节点列表为空');
     }
 
@@ -719,7 +721,7 @@ class WarpConfig {
           : (airportProxyNames.isNotEmpty
                 ? List<String>.from(airportProxyNames)
                 : <String>[]);
-      if (hopProxies.isEmpty) {
+      if (hopProxies.isEmpty && providerNames.isEmpty) {
         throw const FormatException('WARP 前置节点列表为空，不能自动回退到直连');
       }
 
@@ -727,6 +729,8 @@ class WarpConfig {
         'name': dedicatedWarpHopGroup,
         'type': 'select',
         'proxies': hopProxies,
+        if (providerNames.isNotEmpty) 'use': providerNames,
+        'empty-fallback': 'REJECT',
       };
 
       if (existingIndex >= 0) {

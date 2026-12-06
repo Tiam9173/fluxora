@@ -227,7 +227,10 @@ class _StoppedController extends AppController {
   @override
   Future<void> updateStatus(bool isStart) async => requested.add(isStart);
   @override
-  Future<void> applyProfile({bool silence = false}) async { applied++; }
+  Future<void> applyProfile({bool silence = false}) async {
+    applied++;
+  }
+
   @override
   void addCheckIpNumDebounce() {}
 }
@@ -463,16 +466,21 @@ rules: ['MATCH,Select']
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('Android user stop overrides stale recovery and auto-run', (tester) async {
+  testWidgets('Android user stop overrides stale recovery and auto-run', (
+    tester,
+  ) async {
     await pumpStartup(tester);
     System.platformOverride = 'android';
-    ref.read(appSettingProvider.notifier).updateState((s) => s.copyWith(autoRun: true));
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState((s) => s.copyWith(autoRun: true));
     await tester.runAsync(() async {
       final prefs = await preferences.sharedPreferencesCompleter.future;
       await prefs?.setBool('is_vpn_running', true);
     });
     const channel = MethodChannel('service');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
       (call) async => switch (call.method) {
         'runState' => 'STOP',
         'isSmartStopped' => false,
@@ -480,19 +488,29 @@ rules: ['MATCH,Select']
         _ => throw StateError('Unexpected service call ${call.method}'),
       },
     );
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
     final stopped = _StoppedController(controller.context, ref);
     await tester.runAsync(stopped.initializeConnectionState);
     expect(stopped.requested, isEmpty);
     expect(globalState.isStart, isFalse);
   });
 
-  testWidgets('Android reentry preserves a smart-paused session', (tester) async {
+  testWidgets('Android reentry preserves a smart-paused session', (
+    tester,
+  ) async {
     await pumpStartup(tester);
     System.platformOverride = 'android';
-    ref.read(appSettingProvider.notifier).updateState((s) => s.copyWith(autoRun: true));
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState((s) => s.copyWith(autoRun: true));
     const channel = MethodChannel('service');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
       (call) async => switch (call.method) {
         'runState' => 'STOP',
         'isSmartStopped' => true,
@@ -500,7 +518,12 @@ rules: ['MATCH,Select']
         _ => throw StateError('Unexpected service call ${call.method}'),
       },
     );
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
     final stopped = _StoppedController(controller.context, ref);
     await tester.runAsync(stopped.initializeConnectionState);
     expect(stopped.requested, isEmpty);
@@ -741,11 +764,25 @@ rules: ['MATCH,Select']
             expect(output['proxy-groups'][0]['proxies'], ['remote-1']);
             if (!pendingRead.isCompleted) pendingRead.complete();
             core.pendingProviderRead = null;
+            if (cached) {
+              final blockedDownload = core.pendingProviderRead =
+                  Completer<void>();
+              final reload = controller.setupClashConfig(strict: true);
+              try {
+                await reload.timeout(const Duration(seconds: 3));
+                expect(core.providerRequests.last['prefer-cache'], true);
+                expect(core.setups.last, 'remote-2');
+              } finally {
+                blockedDownload.complete();
+                core.pendingProviderRead = null;
+                await reload;
+              }
+            }
             await controller
                 .applyProfile(silence: true)
                 .timeout(const Duration(seconds: 3));
             expect(core.providerRequests.last['prefer-cache'], isNot(true));
-            expect(core.setups.last, 'remote-2');
+            expect(core.setups.last, cached ? 'remote-3' : 'remote-2');
             await controller
                 .updateStatus(false)
                 .timeout(const Duration(seconds: 3));

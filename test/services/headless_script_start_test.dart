@@ -15,6 +15,9 @@ import 'package:fluxora/clash/generated/clash_ffi.dart';
 import 'package:fluxora/clash/lib.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/warp_config.dart';
+import 'package:fluxora/manager/chain_proxy_manager.dart';
+import 'package:fluxora/manager/warp_manager.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:yaml/yaml.dart';
@@ -57,6 +60,7 @@ class _ServiceCore extends ClashLibHandler {
   _ServiceCore() : super.withBindings(_Bindings());
   final profiles = <String, Map<String, dynamic>>{};
   final reads = <Map>[];
+  List<Map<String, dynamic>> nodes = [_node];
   bool rejectProvider = false;
   bool rejectInit = false;
   String? initializedHome;
@@ -82,7 +86,7 @@ class _ServiceCore extends ClashLibHandler {
       'id': action['id'],
       'method': action['method'],
       'code': rejectProvider ? -1 : 0,
-      'data': rejectProvider ? 'provider unavailable' : [_node],
+      'data': rejectProvider ? 'provider unavailable' : nodes,
     });
   }
 }
@@ -98,6 +102,10 @@ class _Scripts extends Fake implements RustLibApi {
   }) async {
     calls++;
     final config = jsonDecode(configJson) as Map<String, dynamic>;
+    if (script.contains('provider-aware')) {
+      config['script-ran'] = true;
+      return ScriptRun(config: jsonEncode(config), logs: [], elapsedMs: 0);
+    }
     final nodes = config['proxies'] as List? ?? [];
     if (nodes.isEmpty) throw StateError('no proxy nodes');
     config['proxies'] = [
@@ -192,6 +200,207 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('service'), null);
   });
+
+  for (final scriptMode in ['off', 'flatten', 'provider-aware']) {
+    final scripted = scriptMode != 'off';
+    for (final route in ['chain', 'warp', 'both']) {
+      test(
+        'provider node selection applies $route with script=$scriptMode',
+        () async {
+          final temp = await Directory.systemTemp.createTemp(
+            'provider_routes_',
+          );
+          final priorChain = chainProxyManager.config;
+          final priorWarp = warpManager.config;
+          ChainProxyManager.configFilePathOverride = '${temp.path}/chain.json';
+          WarpManager.configFilePathOverride = '${temp.path}/warp.json';
+          addTearDown(() async {
+            ChainProxyManager.coreRunningOverride = null;
+            ChainProxyManager.coreConfigReloadOverride = null;
+            await chainProxyManager.updateConfig(
+              (_) => priorChain,
+              reloadCore: false,
+            );
+            await warpManager.updateConfig((_) => priorWarp, reloadCore: false);
+            ChainProxyManager.configFilePathOverride = null;
+            WarpManager.configFilePathOverride = null;
+            await temp.delete(recursive: true);
+          });
+          serviceCore.nodes = [
+            _node,
+            {..._node, 'name': 'Exit'},
+          ];
+          serviceCore.profiles['cold-start'] = {
+            'proxy-providers': {'remote': _provider},
+            'proxy-groups': [
+              {
+                'name': 'Select',
+                'type': 'select',
+                'use': ['remote'],
+              },
+            ],
+            'rule': ['MATCH,Select'],
+          };
+          globalState.config = globalState.config.copyWith(
+            scriptProps: scriptMode == 'provider-aware'
+                ? const ScriptProps(
+                    currentId: 'aware',
+                    scripts: [
+                      Script(
+                        id: 'aware',
+                        label: 'provider-aware',
+                        content:
+                            'function main(c) { /* provider-aware */ c["script-ran"] = true; return c; }',
+                      ),
+                    ],
+                  )
+                : globalState.config.scriptProps,
+            profiles: [
+              globalState.config.profiles.single.copyWith(
+                useScriptOverride: scripted,
+              ),
+            ],
+          );
+          final entry = scriptMode == 'flatten' ? 'Renamed HK' : 'HK';
+          final exit = scriptMode == 'flatten' ? 'Renamed Exit' : 'Exit';
+          await chainProxyManager.updateConfig(
+            (_) => ChainProxyConfig(
+              enable: route != 'warp',
+              hop1Node: entry,
+              hop2Node: exit,
+            ),
+            reloadCore: false,
+          );
+          await warpManager.updateConfig(
+            (_) => WarpConfig(
+              enable: route != 'chain',
+              privateKey: base64Encode(List.filled(32, 1)),
+              routingMode: WarpRoutingMode.warpOverProxy,
+              defaultDialerProxy: entry,
+            ),
+            reloadCore: false,
+          );
+          await globalState.getSetupParams(
+            pathConfig: const ClashConfig(),
+            preferCachedProviderNodes: true,
+          );
+          final output = loadYaml(
+            await File(await appPath.configFilePath).readAsString(),
+          );
+          final names = {
+            'DIRECT',
+            'REJECT',
+            for (final p in [...?output['proxies'], ...?output['proxy-groups']])
+              p['name'],
+          };
+          for (final proxy in output['proxies'] as List) {
+            if (proxy['dialer-proxy'] case final String dialer) {
+              expect(
+                names,
+                contains(dialer),
+                reason: 'Core must resolve the selected provider hop',
+              );
+            }
+          }
+          if (route != 'chain') {
+            final warp = (output['proxies'] as List).firstWhere(
+              (p) => p['type'] == 'wireguard',
+            );
+            expect(warp['dialer-proxy'], entry);
+          }
+          if (scripted) {
+            expect(output['script-ran'], true);
+          }
+          if (scriptMode == 'flatten') {
+            expect(output['proxy-providers'], anyOf(isNull, isEmpty));
+          } else {
+            expect(
+              output['proxy-providers']['remote']['url'],
+              _provider['url'],
+            );
+            expect(
+              serviceCore.profiles['cold-start']!.containsKey('proxies'),
+              false,
+            );
+          }
+          expect(serviceCore.reads, hasLength(1));
+          expect(serviceCore.reads.single['prefer-cache'], true);
+          if (route == 'warp') return;
+          final appliedPath = await appPath.configFilePath;
+          final beforeRejected = await File(appliedPath).readAsString();
+          var reloads = 0;
+          Future<void> reload() async {
+            reloads++;
+            await globalState.getSetupParams(
+              pathConfig: const ClashConfig(),
+              preferCachedProviderNodes: true,
+            );
+          }
+
+          // Exercise the real persistence/reload transaction with isolated
+          // provider data. A stale selection must restore the selected route.
+          ChainProxyManager.coreRunningOverride = true;
+          ChainProxyManager.coreConfigReloadOverride = reload;
+          await expectLater(
+            chainProxyManager.setFrontHopAt(0, 'Missing'),
+            throwsFormatException,
+          );
+          expect(chainProxyManager.config.effectiveHop1, entry);
+          expect(
+            jsonDecode(
+              await File('${temp.path}/chain.json').readAsString(),
+            )['hop1Node'],
+            entry,
+          );
+          expect(reloads, 2);
+          expect(await File(appliedPath).readAsString(), beforeRejected);
+        },
+      );
+    }
+  }
+
+  test(
+    'inactive route drafts do not resolve stale saved provider hops',
+    () async {
+      final temp = await Directory.systemTemp.createTemp('provider_draft_');
+      final priorChain = chainProxyManager.config;
+      final priorWarp = warpManager.config;
+      ChainProxyManager.configFilePathOverride = '${temp.path}/chain.json';
+      WarpManager.configFilePathOverride = '${temp.path}/warp.json';
+      addTearDown(() async {
+        await chainProxyManager.updateConfig(
+          (_) => priorChain,
+          reloadCore: false,
+        );
+        await warpManager.updateConfig((_) => priorWarp, reloadCore: false);
+        ChainProxyManager.configFilePathOverride = null;
+        WarpManager.configFilePathOverride = null;
+        await temp.delete(recursive: true);
+      });
+      globalState.config = globalState.config.copyWith(
+        profiles: [
+          globalState.config.profiles.single.copyWith(useScriptOverride: false),
+        ],
+      );
+      serviceCore.profiles['cold-start']!['proxy-providers'] = {
+        'remote': _provider,
+      };
+      await chainProxyManager.updateConfig(
+        (_) => const ChainProxyConfig(enable: true, hop1Node: 'Stale draft'),
+        reloadCore: false,
+      );
+      await warpManager.updateConfig(
+        (_) =>
+            const WarpConfig(enable: true, defaultDialerProxy: 'Stale draft'),
+        reloadCore: false,
+      );
+      await globalState.getSetupParams(
+        pathConfig: const ClashConfig(),
+        preferCachedProviderNodes: true,
+      );
+      expect(serviceCore.reads, isEmpty);
+    },
+  );
 
   test(
     'quick start initializes home before expanding a scripted provider',

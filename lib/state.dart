@@ -10,6 +10,8 @@ import 'package:fluxora/common/atomic_file.dart';
 import 'package:fluxora/common/node_exclusion.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/common/provider_script.dart';
+import 'package:fluxora/common/provider_route_nodes.dart';
+import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/plugins/app.dart';
@@ -1450,6 +1452,47 @@ class GlobalState {
     }
 
     // Apply chain proxy configuration if enabled (including WebRTC leak prevention rules)
+    final chain = chainProxyManager.config;
+    final warp = warpManager.config;
+    final chainTwoHop =
+        chain.hopMode == ChainHopMode.twoHop &&
+        chain.hop2Node.trim().isNotEmpty;
+    final chainThreeHop =
+        chain.hopMode == ChainHopMode.threeHop &&
+        chain.hop2Node.trim().isNotEmpty &&
+        chain.hop3Node.trim().isNotEmpty;
+    final chainHasLanding = chain.landingProxies.any(
+      (landing) => landing.enable,
+    );
+    await awaitStartupRead(
+      bindProviderRouteNodes(
+        rawConfig,
+        [
+          if (chain.enable && (chainTwoHop || chainThreeHop || chainHasLanding))
+            ...[
+              ...chain.effectiveFrontHops,
+              if (chainTwoHop || chainThreeHop) chain.hop2Node,
+              if (chainThreeHop) chain.hop3Node,
+            ].where(
+              (name) => !chain.landingProxies.any(
+                (landing) => landing.enable && landing.name == name,
+              ),
+            ),
+          if (warp.enable &&
+              warp.privateKey.trim().isNotEmpty &&
+              warp.routingMode == WarpRoutingMode.warpOverProxy)
+            warp.defaultDialerProxy,
+        ],
+        (definition) => awaitStartupRead(
+          ClashCore.readProviderNodes(
+            definition,
+            preferCache: preferCachedProviderNodes,
+          ),
+          cancellation,
+        ),
+      ),
+      cancellation,
+    );
     chainProxyManager.applyToClashConfig(
       rawConfig,
       extraProxyConfigs: aggregateProxies,
