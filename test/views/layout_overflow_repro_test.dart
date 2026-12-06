@@ -464,6 +464,9 @@ void main() {
       ChainProxyManager.reliabilityStatsFilePathOverride =
           '${tempDir.path}${sep}chain_reliability_stats.json';
       ChainProxyManager.coreRunningOverride = true;
+      // Finish file-backed initialization before testWidgets installs its fake
+      // clock. Later saves must not wait on I/O stranded in that earlier zone.
+      await chainProxyManager.init();
       container = ProviderContainer(
         overrides: [chainProbeReportProvider.overrideWith((ref) => null)],
       );

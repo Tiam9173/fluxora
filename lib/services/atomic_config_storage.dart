@@ -19,22 +19,25 @@ class AtomicConfigStorage {
 
   final String filePath;
   static int _tmpCounter = 0;
-  static final _writes = <String, Future<void>>{};
+  static final _operations = <String, Future<void>>{};
 
-  Future<void> save(Map<String, dynamic> data) {
+  Future<void> save(Map<String, dynamic> data) => _serialize(() => _save(data));
+
+  Future<T> _serialize<T>(Future<T> Function() operation) {
     final absolute = p.normalize(p.absolute(filePath));
     final key = Platform.isWindows ? absolute.toLowerCase() : absolute;
     // Windows cannot replace a target while another writer is backing it up.
-    // Serialize across storage instances instead of discarding failed writes.
-    final write = (_writes[key] ?? Future<void>.value()).then(
-      (_) => _save(data),
+    // Recovery also writes the target: it must share the queue with saves or
+    // an older backup can overwrite an already committed configuration.
+    final result = (_operations[key] ?? Future<void>.value()).then(
+      (_) => operation(),
     );
-    final settled = write.then<void>((_) {}, onError: (Object _) {});
-    _writes[key] = settled;
+    final settled = result.then<void>((_) {}, onError: (Object _) {});
+    _operations[key] = settled;
     settled.then((_) {
-      if (identical(_writes[key], settled)) _writes.remove(key);
+      if (identical(_operations[key], settled)) _operations.remove(key);
     });
-    return write;
+    return result;
   }
 
   Future<void> _save(Map<String, dynamic> data) async {
@@ -91,6 +94,10 @@ class AtomicConfigStorage {
   /// version in the primary does not prevent recovery from a valid `.bak`.
   /// When omitted, behaviour is byte-for-byte the pre-P2.5-C contract.
   Future<Map<String, dynamic>?> load({
+    bool Function(Map<String, dynamic> data)? accept,
+  }) => _serialize(() => _load(accept: accept));
+
+  Future<Map<String, dynamic>?> _load({
     bool Function(Map<String, dynamic> data)? accept,
   }) async {
     final targetFile = File(filePath);
