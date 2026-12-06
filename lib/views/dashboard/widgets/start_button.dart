@@ -291,9 +291,6 @@ class _StartButtonState extends ConsumerState<StartButton> {
           final largeText = textScale.scale(14) > 19;
           final compact = box.maxWidth < 320 || largeText;
           final padding = box.maxWidth < 320 ? 14.0 : FluxoraSpacing.lg;
-          // Without secondary status text, shrink the header and let the grid
-          // follow the content instead of preserving the removed hint's space.
-          final conciseHeader = hero.value.isEmpty && !busy;
           return FluxoraCard(
             key: const ValueKey('connection-card'),
             filled: !material.liquid,
@@ -302,12 +299,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
               painter: ConnectionGlass(scheme, material),
               child: _sizeTransition(
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    padding,
-                    conciseHeader ? 12 : 14,
-                    padding,
-                    4,
-                  ),
+                  padding: EdgeInsets.fromLTRB(padding, 12, padding, 4),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -376,28 +368,12 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                     ],
                                   ),
                                 ),
-                                if (hero.value.isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Tooltip(
-                                    message: hero.value,
-                                    child: Text(
-                                      hero.value,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: context.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: scheme.onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ),
-                                ],
                               ],
                             ),
                           ),
                           const SizedBox(width: FluxoraSpacing.md),
                           RepaintBoundary(
                             child: _ConnectionPower(
-                              compact: conciseHeader,
                               busy: busy,
                               status: hero.kind,
                               tooltip: cancel
@@ -423,7 +399,6 @@ class _StartButtonState extends ConsumerState<StartButton> {
                           ),
                         ],
                       ),
-                      SizedBox(height: conciseHeader ? 0 : 4),
                       Row(
                         children: [
                           Expanded(
@@ -628,7 +603,6 @@ class _ConnectionPower extends StatefulWidget {
   const _ConnectionPower({
     required this.status,
     required this.busy,
-    required this.compact,
     required this.tooltip,
     required this.icon,
     this.onPressed,
@@ -636,7 +610,6 @@ class _ConnectionPower extends StatefulWidget {
   });
   final FluxoraStatusKind status;
   final bool busy;
-  final bool compact;
   final String tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
@@ -676,8 +649,8 @@ class _ConnectionPowerState extends State<_ConnectionPower> {
           duration: motion.fast,
           child: AnimatedContainer(
             duration: motion.fast,
-            width: widget.compact ? 60 : 64,
-            height: widget.compact ? 60 : 64,
+            width: 60,
+            height: 60,
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
