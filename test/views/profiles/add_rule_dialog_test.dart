@@ -108,11 +108,11 @@ void main() {
   /// `rule:` is the production "edit an existing rule" entry point, so the
   /// action (`SUB-RULE`, `RULE-SET`, …) can be selected without driving the
   /// action picker's nested dialog.
-  Future<Rule? Function()> openDialog(
+  Future<List<Rule>? Function()> openDialog(
     WidgetTester tester, {
     required Rule rule,
   }) async {
-    Rule? popped;
+    List<Rule>? popped;
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -121,7 +121,7 @@ void main() {
               body: Center(
                 child: ElevatedButton(
                   onPressed: () async {
-                    popped = await Navigator.of(context).push<Rule>(
+                    popped = await Navigator.of(context).push<List<Rule>>(
                       MaterialPageRoute(
                         builder: (_) =>
                             AddRuleDialog(snippet: snippet(), rule: rule),
@@ -146,6 +146,55 @@ void main() {
 
     expect(find.bySubtype<AlertDialog>(), findsOneWidget);
     expect(find.text(appLocalizations.confirm), findsOneWidget);
+  });
+
+  testWidgets('multiple process names submit once in their original order', (
+    tester,
+  ) async {
+    final original = Rule.value('PROCESS-NAME,old.exe,DIRECT');
+    final result = await openDialog(tester, rule: original);
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'org.telegram.messenger\nchrome.exe\norg.telegram.messenger',
+    );
+    await tester.tap(find.text(appLocalizations.confirm));
+    await tester.pumpAndSettle();
+    expect(result()!.map((rule) => rule.value), [
+      'PROCESS-NAME,org.telegram.messenger,DIRECT',
+      'PROCESS-NAME,chrome.exe,DIRECT',
+    ]);
+    expect(result()!.first.id, original.id);
+  });
+
+  testWidgets('invalid process name stays editable and can be retried', (
+    tester,
+  ) async {
+    final result = await openDialog(
+      tester,
+      rule: Rule.value('PROCESS-NAME,old.exe,DIRECT'),
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'bad.exe,REJECT');
+    await tester.tap(find.text(appLocalizations.confirm));
+    await tester.pumpAndSettle();
+    expect(result(), isNull);
+    expect(find.text(appLocalizations.processNamesInvalid), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'good.exe');
+    await tester.tap(find.text(appLocalizations.confirm));
+    await tester.pumpAndSettle();
+    expect(result()!.single.value, 'PROCESS-NAME,good.exe,DIRECT');
+  });
+
+  testWidgets('cancelling process edits returns no replacement rules', (
+    tester,
+  ) async {
+    final result = await openDialog(
+      tester,
+      rule: Rule.value('PROCESS-NAME,old.exe,DIRECT'),
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'a.exe\nb.exe');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(result(), isNull);
   });
 
   testWidgets('empty sub-rule surfaces the validator message', (tester) async {
@@ -180,7 +229,7 @@ void main() {
     expect(find.bySubtype<AlertDialog>(), findsNothing);
     final rule = result();
     expect(rule, isNotNull);
-    expect(rule!.value, contains('sub-a'));
+    expect(rule!.single.value, contains('sub-a'));
   });
 
   testWidgets('provider validation still reports its own message', (

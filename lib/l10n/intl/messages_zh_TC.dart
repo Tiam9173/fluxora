@@ -1449,6 +1449,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "preview": MessageLookupByLibrary.simpleMessage("預覽"),
     "privateIp": MessageLookupByLibrary.simpleMessage("私有 / 區域網路 IP 位址"),
     "privateKey": MessageLookupByLibrary.simpleMessage("私鑰"),
+    "processNamesHint": MessageLookupByLibrary.simpleMessage(
+      "每行一個應用程式套件名稱或處理程序名稱",
+    ),
+    "processNamesInvalid": MessageLookupByLibrary.simpleMessage(
+      "請輸入套件名稱或處理程序名稱，每行一個，不含逗號或控制字元。",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("配置"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage("設定檔規則"),
     "profileAutoUpdateIntervalInvalidValidationDesc":

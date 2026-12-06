@@ -1949,5 +1949,7 @@
   "optionalMrsDescription": "Optional offline rules. Download in advance to use bundle-backed rules without a network connection.",
   "optionalDashboardDescription": "Downloaded the first time you open the web dashboard. A saved copy remains available offline.",
   "optionalResourceReady": "Downloaded · available offline",
-  "optionalResourceFailed": "Download failed. Check your connection and retry."
+  "optionalResourceFailed": "Download failed. Check your connection and retry.",
+  "processNamesHint": "One package or process name per line",
+  "processNamesInvalid": "Enter a package or process name on each line, without commas or control characters."
 }

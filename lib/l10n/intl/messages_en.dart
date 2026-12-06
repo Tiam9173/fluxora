@@ -1994,6 +1994,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Private / LAN IP Address",
     ),
     "privateKey": MessageLookupByLibrary.simpleMessage("Private key"),
+    "processNamesHint": MessageLookupByLibrary.simpleMessage(
+      "One package or process name per line",
+    ),
+    "processNamesInvalid": MessageLookupByLibrary.simpleMessage(
+      "Enter a package or process name on each line, without commas or control characters.",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("Profile"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage("Profile & Rules"),
     "profileAutoUpdateIntervalInvalidValidationDesc":

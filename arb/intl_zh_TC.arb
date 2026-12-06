@@ -1493,5 +1493,7 @@
   "optionalMrsDescription": "可選離線規則套件。預先下載後，使用套件內規則無需再次連線。",
   "optionalDashboardDescription": "首次開啟網頁面板時下載，下載後可離線使用。",
   "optionalResourceReady": "已下載 · 可離線使用",
-  "optionalResourceFailed": "下載失敗，請檢查網路後重試。"
+  "optionalResourceFailed": "下載失敗，請檢查網路後重試。",
+  "processNamesHint": "每行一個應用程式套件名稱或處理程序名稱",
+  "processNamesInvalid": "請輸入套件名稱或處理程序名稱，每行一個，不含逗號或控制字元。"
 }

@@ -2077,7 +2077,9 @@ class AppController {
       if (profileId != _ref.read(currentProfileIdProvider)) return false;
     }
 
-    await clashCore.closeConnections();
+    if (_ref.read(appSettingProvider).closeConnections) {
+      await clashCore.closeConnections();
+    }
     await clashCore.flushDnsCache();
     await updateGroups();
     if (profileId != _ref.read(currentProfileIdProvider)) return false;
@@ -3553,7 +3555,9 @@ class AppController {
       commonPrint.log('Failed to update clash config in changeMode: $e');
     }
     updateGroupsDebounce();
-    await clashCore.closeConnections();
+    if (_ref.read(appSettingProvider).closeConnections) {
+      await clashCore.closeConnections();
+    }
     await clashCore.flushDnsCache();
     if (_ref.read(runTimeProvider.notifier).isStart) {
       _scheduleCheckIpRefresh();
@@ -3595,7 +3599,7 @@ class AppController {
     Rule? rule,
     String? profileId,
   ]) async {
-    final res = await globalState.showCommonDialog<Rule>(
+    final res = await globalState.showCommonDialog<List<Rule>>(
       child: AddRuleDialog(
         rule: rule,
         profileId: profileId,
@@ -3609,13 +3613,7 @@ class AppController {
     }
     ref.read(profileOverrideStateProvider.notifier).updateState((state) {
       final model = state.copyWith.overrideData!(
-        rule: state.overrideData!.rule.updateRules((rules) {
-          final index = rules.indexWhere((item) => item.id == res.id);
-          if (index == -1) {
-            return List.from([res, ...rules]);
-          }
-          return List.from(rules)..[index] = res;
-        }),
+        rule: state.overrideData!.rule.upsertRules(res),
       );
       return model;
     });
