@@ -44,6 +44,7 @@ class SwitchCardActivity : Activity() {
 
     private val groups = mutableListOf<Group>()
     private var selectedGroup = 0
+    private var mode = "rule"
 
     private val nodes: MutableList<Node>
         get() = groups.getOrNull(selectedGroup)?.nodes ?: mutableListOf()
@@ -161,10 +162,13 @@ class SwitchCardActivity : Activity() {
             var lastError: Exception? = null
             for (attempt in 0 until 8) {
             try {
-                val proxies = JSONObject(request("groups") as String)
-                check(proxies.length() > 0) { "代理服务尚未就绪" }
+                val snapshot = SwitchCardSnapshot(request("groups", mapOf(
+                    "show-hidden" to showHiddenGroups().toString(),
+                )) as String)
+                val proxies = snapshot.proxies
+                check(snapshot.mode == "direct" || proxies.length() > 0) { "代理服务尚未就绪" }
                 val collected = mutableListOf<Group>()
-                for (groupName in proxies.keys()) {
+                for (groupName in snapshot.groupNames) {
                     val group = proxies.optJSONObject(groupName) ?: continue
                     // 只认 Selector 会漏掉 url-test / fallback / load-balance
                     // 这些组 —— 它们同样是"可以切换的组"，只是类型不同。
@@ -183,10 +187,12 @@ class SwitchCardActivity : Activity() {
                         val delay = lastDelay(proxies.optJSONObject(name))
                         entry.nodes.add(Node(name, delay, false, name == now))
                     }
-                    if (entry.nodes.isNotEmpty()) collected.add(entry)
+                    collected.add(entry)
                 }
-                val preferred = readPreferredGroup()
+                val preferred = if (snapshot.mode == "global") "GLOBAL" else readPreferredGroup()
                 runOnUiThread {
+                    if (isDestroyed || isFinishing) return@runOnUiThread
+                    mode = snapshot.mode
                     groups.clear()
                     groups.addAll(collected)
                     val index = groups.indexOfFirst { it.name == preferred }
@@ -194,6 +200,8 @@ class SwitchCardActivity : Activity() {
                     adapter?.notifyDataSetChanged()
                     renderChips()
                     updateStatus()
+                    findViewById<TextView>(R.id.btn_test).isEnabled = groups.isNotEmpty()
+                    findViewById<TextView>(R.id.btn_locate).isEnabled = groups.isNotEmpty()
                 }
                 return@execute
             } catch (_: InterruptedException) {
@@ -229,9 +237,16 @@ class SwitchCardActivity : Activity() {
         getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             .getString("flutter.core_group", null)
 
+    private fun showHiddenGroups(): Boolean = runCatching {
+        val saved = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            .getString("flutter.config", null) ?: return@runCatching false
+        JSONObject(saved).optJSONObject("proxiesStyle")?.optBoolean("showHiddenItems", false) ?: false
+    }.getOrDefault(false)
+
     private fun updateStatus() {
         val group = groups.getOrNull(selectedGroup)
         statusView.text = when {
+            mode == "direct" -> "直连模式 · 无需选择代理节点"
             group == null -> "没有可切换的节点"
             group.type in listOf("URLTest", "Fallback") && group.fixed.isNotEmpty() ->
                 "${group.name} · 已锁定，点击恢复自动"

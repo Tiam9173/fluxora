@@ -146,12 +146,22 @@ ConnectionSelection connectionSelection(WidgetRef ref) {
   final profile = ref.watch(currentProfileProvider);
   final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
   final started = ref.watch(runTimeProvider.select((value) => value != null));
-  final groupName = mode == Mode.global
+  final groups = ref.watch(groupsProvider);
+  final group = activeProxyGroup(
+    mode: mode,
+    groups: groups,
+    preferredName: profile?.currentGroupName,
+  );
+  // Keep the saved selection visible while core metadata is still loading,
+  // but never resurrect GLOBAL in rule mode or a removed group after loading.
+  final savedGroup = mode == Mode.global
       ? GroupName.GLOBAL.name
       : profile?.currentGroupName ?? '';
-  final group = ref.watch(
-    groupsProvider.select((groups) => groups.getGroup(groupName)),
-  );
+  final groupName =
+      group?.name ??
+      (groups.isEmpty && isProxyGroupInMode(savedGroup, mode)
+          ? savedGroup
+          : '');
   final saved = ref.watch(
     selectedMapProvider.select((map) => map[groupName] ?? ''),
   );

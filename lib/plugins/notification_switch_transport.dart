@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:fluxora/clash/lib.dart';
 import 'package:fluxora/common/constant.dart';
+import 'package:fluxora/common/proxy_groups.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +32,13 @@ Future<Object?> Function(MethodCall) switchCardHandler(
     return result;
   }
 
+  Future<Mode> currentMode() async {
+    final value = await invoke(ActionMethod.getMode);
+    final mode = Mode.values.where((mode) => mode.name == value).firstOrNull;
+    if (mode == null) throw PlatformException(code: 'CORE_UNAVAILABLE');
+    return mode;
+  }
+
   return (call) async {
     final args = call.arguments;
     String? argument(String key) {
@@ -40,6 +48,7 @@ Future<Object?> Function(MethodCall) switchCardHandler(
 
     switch (call.method) {
       case 'groups':
+        final mode = await currentMode();
         final proxies =
             jsonDecode(await invoke(ActionMethod.getProxies)) as Map;
         final providers =
@@ -63,7 +72,18 @@ Future<Object?> Function(MethodCall) switchCardHandler(
             proxies[name] = {...detail, 'history': []};
           }
         }
-        return jsonEncode(proxies);
+        return jsonEncode({
+          'mode': mode.name,
+          'groupNames': orderedProxyGroupNames(proxies)
+              .where((name) => isProxyGroupInMode(name, mode))
+              .where(
+                (name) =>
+                    argument('show-hidden') == 'true' ||
+                    proxies[name]['hidden'] != true,
+              )
+              .toList(),
+          'proxies': proxies,
+        });
       case 'select':
       case 'unlock':
         final name = call.method == 'select' ? argument('node') : '';
@@ -73,6 +93,15 @@ Future<Object?> Function(MethodCall) switchCardHandler(
             name == null ||
             (call.method == 'select' && name.isEmpty)) {
           throw PlatformException(code: 'INVALID_SELECTION');
+        }
+        // The native card can outlive a mode change in the main application.
+        // Never report success for a group that no longer controls traffic.
+        final mode = await currentMode();
+        if (!isProxyGroupInMode(group, mode)) {
+          throw PlatformException(
+            code: 'INACTIVE_GROUP',
+            message: 'The routing mode changed. Reopen the switch card.',
+          );
         }
         final message = await invoke(ActionMethod.changeProxy, {
           'group-name': group,

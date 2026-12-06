@@ -115,6 +115,7 @@ class ApplicationState extends ConsumerState<Application>
   }
 
   Future<void> _initApp() async {
+    if (!mounted) return;
     final currentContext = globalState.navigatorKey.currentContext;
     if (currentContext != null && currentContext != context) {
       // P2.6-D: re-target the single controller at the mounted navigator context
@@ -129,6 +130,7 @@ class ApplicationState extends ConsumerState<Application>
       globalState.appController.rebindContext(currentContext);
     }
     await globalState.appController.init();
+    if (!mounted) return;
     if (system.isAndroid && mounted) {
       unawaited(
         runDetachedTask(
@@ -142,6 +144,7 @@ class ApplicationState extends ConsumerState<Application>
     } catch (e) {
       commonPrint.log('ExternalControl start failed: $e');
     }
+    if (!mounted) return;
     globalState.appController.initLink();
     if (system.isAndroid) {
       app.initShortcuts();
@@ -817,6 +820,7 @@ class ApplicationState extends ConsumerState<Application>
     linkManager.destroy();
     _autoUpdateGroupTaskTimer?.cancel();
     _autoUpdateProfilesTaskTimer?.cancel();
+    globalState.appController.dispose();
     ExternalControl.stop();
     if (!system.isAndroid && !globalState.isExiting) {
       unawaited(globalState.appController.handleExit());

@@ -689,26 +689,26 @@ void _safeSend(SendPort sendPort, dynamic message) {
 
 @immutable
 class _TileListenerWithService with TileListener {
-  final Function() _onStart;
-  final Function() _onStop;
-  final Function() _onReconnectIpc;
+  final FutureOr<void> Function() _onStart;
+  final FutureOr<void> Function() _onStop;
+  final FutureOr<void> Function() _onReconnectIpc;
 
   const _TileListenerWithService({
-    required Function() onStart,
-    required Function() onStop,
-    required Function() onReconnectIpc,
+    required FutureOr<void> Function() onStart,
+    required FutureOr<void> Function() onStop,
+    required FutureOr<void> Function() onReconnectIpc,
   }) : _onStart = onStart,
        _onStop = onStop,
        _onReconnectIpc = onReconnectIpc;
 
   @override
-  void onStart() => _onStart();
+  FutureOr<void> onStart() => _onStart();
 
   @override
-  void onStop() => _onStop();
+  FutureOr<void> onStop() => _onStop();
 
   @override
-  void onReconnectIpc() => _onReconnectIpc();
+  FutureOr<void> onReconnectIpc() => _onReconnectIpc();
 }
 
 @immutable

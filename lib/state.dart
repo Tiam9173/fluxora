@@ -354,7 +354,7 @@ class GlobalState {
     if (isExiting || token != _taskLoopToken) return;
     _isExecutingTasks = true;
     try {
-      await executorUpdateTask();
+      await executorUpdateTask(token);
     } finally {
       _isExecutingTasks = false;
     }
@@ -369,9 +369,9 @@ class GlobalState {
     });
   }
 
-  Future<void> executorUpdateTask() async {
+  Future<void> executorUpdateTask(int token) async {
     for (final task in tasks) {
-      if (isExiting) break;
+      if (isExiting || token != _taskLoopToken) break;
       try {
         await task();
       } catch (e) {
@@ -441,23 +441,62 @@ class GlobalState {
   @visibleForTesting
   Future<void> testSyncVpnState() => _syncVpnState();
 
+  int _vpnSyncGeneration = 0;
+
   Future<void> _syncVpnState() async {
     if (!system.isAndroid) return;
+    final generation = ++_vpnSyncGeneration;
+    final previousStart = startTime;
+    final controller = _appController;
+    bool current() =>
+        !isExiting &&
+        generation == _vpnSyncGeneration &&
+        startTime == previousStart &&
+        (controller == null ||
+            (controller.context.mounted &&
+                controller.ref.read(connectionTargetProvider) == null &&
+                !controller.ref.read(isRestartingCoreProvider)));
+    void publish(int? elapsed) {
+      if (controller != null) {
+        controller.ref.read(runTimeProvider.notifier).value = elapsed;
+      } else {
+        appState = appState.copyWith(runTime: elapsed);
+      }
+    }
+
     try {
-      final actuallyRunning = await service?.getStatus() ?? false;
+      if (!current()) return;
+      final actuallyRunning =
+          await service?.getStatus().timeout(const Duration(seconds: 3)) ??
+          false;
+      if (!current()) return;
       final flutterState = appState.runTime != null;
 
       if (actuallyRunning && !flutterState) {
-        await updateStartTime();
-        if (startTime != null) {
-          appState = appState.copyWith(runTime: 0);
-          if (hasAppController) {
-            await startUpdateTasks([appController.updateTraffic]);
-          }
+        final observed = await readStartTime().timeout(
+          const Duration(seconds: 3),
+        );
+        if (!current()) return;
+        startTime = observed ?? previousStart ?? DateTime.now();
+        publish(0);
+        if (controller != null) {
+          unawaited(
+            startUpdateTasks([
+              controller.updateRunTime,
+              controller.updateTraffic,
+            ]),
+          );
         }
-      } else if (!actuallyRunning && flutterState) {
-        appState = appState.copyWith(runTime: null);
+      } else if (!actuallyRunning) {
+        stopUpdateTasks();
         startTime = null;
+        publish(null);
+        if (controller != null) {
+          controller.ref.read(connectionCheckProvider.notifier).state =
+              ConnectionCheck.untested;
+          controller.ref.read(trafficsProvider.notifier).clear();
+          controller.ref.read(totalTrafficProvider.notifier).value = Traffic();
+        }
       }
     } catch (e) {
       commonPrint.log('Sync VPN state error: $e');
@@ -510,22 +549,25 @@ class GlobalState {
     Duration vpnStartTimeout = Service.defaultVpnStartTimeout,
   }) async {
     final nativeService = includeVpnService ? service : null;
+    _vpnSyncGeneration++;
+    checkStartupCancellation(cancellation);
     try {
       final started = system.isAndroid && isService
           ? await clashLibHandler?.startListener()
           : await clashCore.startListener();
       if (started != true) throw StateError(appLocalizations.checkError);
+      checkStartupCancellation(cancellation);
       if (nativeService != null &&
           !await nativeService.waitForVpnStart(
             timeout: vpnStartTimeout,
             cancellation: cancellation?.future,
           )) {
         if (cancellation?.isCompleted == true) {
-          await handleStop(includeVpnService);
-          return;
+          throw const StartupCancelled();
         }
         throw StateError(appLocalizations.networkErrorRetryLater);
       }
+      checkStartupCancellation(cancellation);
     } catch (error) {
       try {
         await handleStop(includeVpnService);
@@ -600,14 +642,16 @@ class GlobalState {
       await service?.getStatus() ?? false;
 
   Future handleStop([bool includeVpnService = true]) async {
-    startTime = null;
+    _vpnSyncGeneration++;
     stopUpdateTasks();
     try {
       if (system.isAndroid) {
         await Service().stopCoreAndVpn(
           stopListener: () async {
             if (isService) {
-              await clashLibHandler?.stopListener();
+              if (await clashLibHandler?.stopListener() != true) {
+                throw StateError('Core did not acknowledge listener shutdown');
+              }
             } else {
               await clashCore.stopListener();
             }
@@ -618,17 +662,18 @@ class GlobalState {
         await clashCore.stopListener();
       }
     } finally {
+      stopUpdateTasks();
+      // These flags authorize recovery after an abnormal exit; they are not
+      // proof of cleanup. A stop request must revoke that intent even when
+      // cleanup fails, while startTime below remains available for a retry.
       if (includeVpnService) {
-        try {
-          if (!system.isAndroid) await service?.stopVpn();
-        } finally {
-          final prefs = await preferences.sharedPreferencesCompleter.future;
-          await prefs?.setBool('is_vpn_running', false);
-          if (system.isDesktop) await prefs?.setBool('is_tun_running', false);
-        }
+        final prefs = await preferences.sharedPreferencesCompleter.future;
+        await prefs?.setBool('is_vpn_running', false);
+        if (system.isDesktop) await prefs?.setBool('is_tun_running', false);
       }
     }
-    stopUpdateTasks();
+    // An unacknowledged stop must retain its session so the UI can retry.
+    startTime = null;
   }
 
   Future<bool?> showMessage({

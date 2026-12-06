@@ -18,16 +18,10 @@ class _TileContainerState extends State<TileManager> with TileListener {
   }
 
   @override
-  void onStart() {
-    globalState.appController.updateStatus(true);
-    super.onStart();
-  }
+  Future<void> onStart() => globalState.appController.updateStatus(true);
 
   @override
-  Future<void> onStop() async {
-    globalState.appController.updateStatus(false);
-    super.onStop();
-  }
+  Future<void> onStop() => globalState.appController.updateStatus(false);
 
   @override
   void initState() {

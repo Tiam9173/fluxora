@@ -12,24 +12,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'app.dart';
 import 'config.dart';
 
-part 'generated/state.g.dart';
+export 'package:fluxora/common/proxy_groups.dart' show getVisibleGroups;
 
-List<Group> getVisibleGroups({
-  required Mode mode,
-  required List<Group> groups,
-  required bool showHiddenItems,
-}) {
-  final modeGroups = switch (mode) {
-    Mode.direct => const <Group>[],
-    Mode.global => groups,
-    Mode.rule =>
-      groups.where((group) => group.name != GroupName.GLOBAL.name).toList(),
-  };
-  if (showHiddenItems) {
-    return modeGroups.toList();
-  }
-  return modeGroups.where((group) => group.hidden != true).toList();
-}
+part 'generated/state.g.dart';
 
 /// RC.9 — built-in adapters whose delay probe always fails, so a timeout says
 /// nothing about them and they must never be hidden.

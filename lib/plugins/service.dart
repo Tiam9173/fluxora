@@ -119,6 +119,7 @@ class Service {
       await stopListener().timeout(timeout);
     } catch (error) {
       commonPrint.log('Android core listener stop did not finish: $error');
+      rethrow;
     } finally {
       if (includeVpnService && await stopVpn().timeout(timeout) != true) {
         throw StateError('Android VPN stop was not acknowledged');
