@@ -387,6 +387,9 @@ void main() {
       ChainProxyManager.reliabilityStatsFilePathOverride =
           '${tempDir.path}${sep}chain_reliability_stats.json';
       ChainProxyManager.coreRunningOverride = true;
+      // Complete real file reads in setUpAll, outside the widget fake clock.
+      // A later runAsync save shares the same storage queue with those reads.
+      await chainProxyManager.init();
       container = ProviderContainer(
         overrides: [
           chainProbeReportProvider.overrideWith((ref) => reportHolder),

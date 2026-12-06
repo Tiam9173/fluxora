@@ -780,7 +780,42 @@ abstract class Config with _$Config {
       }
     } catch (_) {}
 
-    return Config.fromJson(json);
+    return Config.fromJson({
+      ...json,
+      'proxiesStyle': _recoverDisplayFields(
+        json['proxiesStyle'],
+        ProxiesStyle.fromJson,
+      ),
+      'windowProps': _recoverDisplayFields(
+        json['windowProps'],
+        WindowProps.fromJson,
+      ),
+    });
+  }
+}
+
+// Only display preferences may recover field by field. Invalid network,
+// subscription and script data must still fail validation rather than disappear.
+Map<String, dynamic>? _recoverDisplayFields(
+  Object? value,
+  Object Function(Map<String, dynamic>) decode,
+) {
+  if (value == null) return null;
+  if (value is! Map<String, dynamic>) return {};
+  try {
+    decode(value);
+    return value;
+  } catch (_) {
+    final recovered = <String, dynamic>{};
+    for (final entry in value.entries) {
+      try {
+        decode({entry.key: entry.value});
+        recovered[entry.key] = entry.value;
+      } catch (_) {
+        // Omission restores this field's model default, preserving its siblings.
+      }
+    }
+    return recovered;
   }
 }
 
