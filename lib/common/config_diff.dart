@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
-import 'package:fluxora/services/chain_diagnostic_export_service.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 
 enum ConfigDiffCategory { nodes, groups, members, rules, dns, overrides, other }
 
@@ -47,8 +47,7 @@ const _equality = DeepCollectionEquality();
 bool _secretKey(String key) {
   // Reuse the diagnostic export's secret policy, adding config-specific keys.
   final normalized = key.toLowerCase().replaceAll(RegExp(r'[-_\s]'), '');
-  return ChainDiagnosticExportService.sanitizeDiagnosticData({key: ''})?[key] ==
-          _redacted ||
+  return isDiagnosticSecretKey(key) ||
       normalized.contains('privatekey') ||
       normalized.contains('presharedkey') ||
       normalized.contains('secretkey') ||
@@ -164,12 +163,20 @@ ConfigDiffResult diffConfigs(
   // Longer tokens first, so one token cannot expose the suffix of another.
   final secretValues = secrets.toList()
     ..sort((a, b) => b.length.compareTo(a.length));
+  // A token is visited by every rendered path/preview. Encode it once per
+  // comparison, retaining the same longest-first replacement semantics.
+  final secretPatterns = [
+    for (final secret in secretValues) (raw: secret, json: jsonEncode(secret)),
+  ];
+  final encodedRedacted = jsonEncode(_redacted);
   String scrub(String value) {
     var output = value;
-    for (final secret in secretValues) {
-      output = output.replaceAll(jsonEncode(secret), jsonEncode(_redacted));
-      if (secret.length > 2) output = output.replaceAll(secret, _redacted);
-      if (secret.length <= 2 && output == secret) output = _redacted;
+    for (final secret in secretPatterns) {
+      output = output.replaceAll(secret.json, encodedRedacted);
+      if (secret.raw.length > 2) {
+        output = output.replaceAll(secret.raw, _redacted);
+      }
+      if (secret.raw.length <= 2 && output == secret.raw) output = _redacted;
     }
     return redactConfigText(output);
   }

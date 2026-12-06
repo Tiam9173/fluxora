@@ -124,6 +124,9 @@ final filteredLogsProvider = Provider<List<Log>>((ref) {
 
 @Riverpod(keepAlive: true)
 class Requests extends _$Requests with AutoDisposeNotifierMixin {
+  final _pending = FixedList<TrackerInfo>(maxLength);
+  bool _flushScheduled = false;
+
   @override
   FixedList<TrackerInfo> build() {
     return globalState.appState.requests;
@@ -134,16 +137,31 @@ class Requests extends _$Requests with AutoDisposeNotifierMixin {
     globalState.appState = globalState.appState.copyWith(requests: value);
   }
 
+  @override
+  set value(FixedList<TrackerInfo> value) {
+    // Profile switches replace the history through the shared notifier API.
+    _pending.clear();
+    super.value = value;
+  }
+
   void addRequest(TrackerInfo value) {
     // Record close events even while the connection page is hidden.
+    // Flush each synchronous burst once, keeping only the bounded history.
+    _pending.add(value);
+    if (_flushScheduled) return;
+    _flushScheduled = true;
     Future.microtask(() {
+      _flushScheduled = false;
       if (!ref.mounted) return;
-      state = state.copyWith()..add(value);
+      if (_pending.length == 0) return;
+      final batch = _pending.list;
+      _pending.clear();
+      state = FixedList(state.maxLength, list: [...state.list, ...batch]);
     });
   }
 
   void clearRequests() {
-    state = FixedList(maxLength);
+    value = FixedList(maxLength);
   }
 }
 
