@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/models/chain_decision.dart';
 import 'package:fluxora/models/chain_insight.dart';
 import 'package:fluxora/models/chain_telemetry.dart';
 
@@ -127,6 +128,32 @@ void main() {
       final insight = ChainAdaptiveInsight.fromTelemetry(snapshot);
       expect(insight.failureCorrelation.highlyCorrelatedNode, equals('NodeX'));
       expect(insight.failureCorrelation.highlyCorrelatedRole, equals('exit'));
+    });
+
+    test('correlation and advice preserve a node name containing colons', () {
+      const nodeName = 'Hong Kong:Residential:IPv6';
+      final events = List.generate(
+        5,
+        (_) => ChainTelemetryEvent(
+          type: ChainTelemetryEventType.probeFailed,
+          role: 'exit',
+          nodeName: nodeName,
+        ),
+      );
+      final insight = ChainAdaptiveInsight.fromTelemetry(
+        ChainTelemetrySnapshot(
+          totalEvents: events.length,
+          failedEvents: events.length,
+          successEvents: 0,
+          recentEvents: events,
+        ),
+      );
+
+      expect(insight.failureCorrelation.highlyCorrelatedNode, nodeName);
+      expect(insight.failureCorrelation.description, contains(nodeName));
+      final advice = ChainDecisionSupport.fromInsight(insight).recommendations;
+      expect(advice.single.targetNode, nodeName);
+      expect(advice.single.action, DecisionAction.replaceExitNode);
     });
   });
 }

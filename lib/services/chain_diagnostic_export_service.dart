@@ -36,9 +36,13 @@ class ChainDiagnosticExportService implements IChainDiagnosticExportService {
       final hops = manager.config.effectiveFrontHops;
       final parts = <String>[];
       for (var i = 0; i < hops.length; i++) {
-        parts.add('${i == 0 ? 'Entry' : 'Relay $i'}: ${hops[i]}');
+        parts.add(
+          '${i == 0 ? 'Entry' : 'Relay $i'}: ${redactDiagnosticText(hops[i])}',
+        );
       }
-      parts.add('Exit: ${manager.config.effectiveExitNode}');
+      parts.add(
+        'Exit: ${redactDiagnosticText(manager.config.effectiveExitNode)}',
+      );
       topologyStr = parts.join('\n');
     } else {
       topologyStr = 'Disabled';
@@ -101,7 +105,7 @@ class ChainDiagnosticExportService implements IChainDiagnosticExportService {
 
     buffer.writeln('## Intelligence');
     buffer.writeln(
-      'Risk: ${report.insight.failureCorrelation.description.isNotEmpty ? report.insight.failureCorrelation.description : "None"}',
+      'Risk: ${report.insight.failureCorrelation.description.isNotEmpty ? redactDiagnosticText(report.insight.failureCorrelation.description) : "None"}',
     );
     buffer.writeln('');
 

@@ -102,21 +102,26 @@ class ChainSupportPackageService implements IChainSupportPackageService {
 
     // 4. Intelligence
     if (package.includedSections.contains(ChainSupportSection.intelligence)) {
-      final intJson = jsonEncode({
-        'healthScore': diag.intelligence.healthScore,
-        'dominantFailure': diag.intelligence.failureAnalytics.topErrorCode,
-        'averageLatency': diag.intelligence.averageLatencyMs,
-      });
+      final intJson = jsonEncode(
+        sanitizeEnhanced({
+          'healthScore': diag.intelligence.healthScore,
+          'dominantFailure': diag.intelligence.failureAnalytics.topErrorCode,
+          'averageLatency': diag.intelligence.averageLatencyMs,
+        }),
+      );
       addFile('intelligence.json', intJson);
     }
 
     // 5. Insight
     if (package.includedSections.contains(ChainSupportSection.insight)) {
-      final insightJson = jsonEncode({
-        'forecast': diag.insight.forecast.name,
-        'anomalyDescription': diag.insight.anomalyDetection.anomalyDescription,
-        'failureCorrelation': diag.insight.failureCorrelation.description,
-      });
+      final insightJson = jsonEncode(
+        sanitizeEnhanced({
+          'forecast': diag.insight.forecast.name,
+          'anomalyDescription':
+              diag.insight.anomalyDetection.anomalyDescription,
+          'failureCorrelation': diag.insight.failureCorrelation.description,
+        }),
+      );
       addFile('insight.json', insightJson);
     }
 

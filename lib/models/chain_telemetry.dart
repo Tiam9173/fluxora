@@ -150,7 +150,13 @@ class ChainTelemetryEvent {
       if (val is String && val.length > maxMetadataStringLength) {
         val = val.substring(0, maxMetadataStringLength);
       }
-      sanitized[key] = val;
+      final safeKey = redactDiagnosticText(key);
+      var outputKey = safeKey;
+      var suffix = 1;
+      while (sanitized.containsKey(outputKey)) {
+        outputKey = '$safeKey (${++suffix})';
+      }
+      sanitized[outputKey] = val;
       count++;
     }
 

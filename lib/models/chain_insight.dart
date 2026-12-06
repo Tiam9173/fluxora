@@ -172,11 +172,11 @@ class ChainAdaptiveInsight {
         final rate = failCount / total;
         if (rate > 0.6 && rate > highestCorrRate) {
           highestCorrRate = rate;
-          final parts = key.split(':');
-          if (parts.length >= 2) {
-            correlatedRole = parts[0];
-            correlatedNode = parts[1];
-          }
+          // Only the first colon separates the role; the rest belong to the
+          // user-supplied node name and must survive into diagnostic advice.
+          final separator = key.indexOf(':');
+          correlatedRole = key.substring(0, separator);
+          correlatedNode = key.substring(separator + 1);
         }
       }
     });
