@@ -1,6 +1,7 @@
 package io.fluxora.app
 
 import android.app.Application
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -10,6 +11,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE, application = Application::class)
 class SwitchCardSnapshotTest {
+    @Test
+    fun latencyUsesTheSameUrlOverrideAsTheApp() {
+        val config = JSONObject("""{"appSetting":{"testUrl":"https://client.test/204"}}""")
+        assertEquals("https://client.test/204", switchCardTestUrl("https://group.test/204", config, null))
+        config.put("overrideTestUrl", false)
+        assertEquals("https://group.test/204", switchCardTestUrl("https://group.test/204", config, null))
+        assertEquals("https://client.test/204", switchCardTestUrl("", config, null))
+        assertEquals("https://saved.test/204", switchCardTestUrl("https://group.test/204", null, "https://saved.test/204"))
+    }
+
     @Test
     fun consumesConfigurationOrderInsteadOfObjectKeyOrder() {
         val snapshot = SwitchCardSnapshot("""{

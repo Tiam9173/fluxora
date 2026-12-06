@@ -126,6 +126,20 @@ void main() {
     expect(ref.read(delayDataSourceProvider)[testUrl]?['auto-node'], 155);
   });
 
+  testWidgets('a fresh startup probe can recover a previously timed out node', (
+    tester,
+  ) async {
+    await pump(tester);
+    final timeout = Delay(url: testUrl, name: 'recovered-node', value: -1);
+    controller.setDelay(timeout);
+    controller.setDelay(timeout.copyWith(value: 85), startup: true);
+    expect(ref.read(delayDataSourceProvider)[testUrl]?['recovered-node'], 85);
+    // A probe already in progress still owns its eventual result.
+    controller.setDelay(timeout.copyWith(value: 0));
+    controller.setDelay(timeout.copyWith(value: 95), startup: true);
+    expect(ref.read(delayDataSourceProvider)[testUrl]?['recovered-node'], 0);
+  });
+
   Future<List<String>> sortedNames(WidgetTester tester, int count) async {
     await pump(tester);
     final names = [for (var i = 0; i < count; i++) 'n$i'];

@@ -67,6 +67,7 @@ android {
         noCompress.add("kernel_blob.bin")
     }
 
+    testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all {
         it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     }
@@ -92,6 +93,14 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Robolectric packages Android resources; Flutter adds assets to that same input.
+tasks.configureEach {
+    if (name.startsWith("package") && name.endsWith("UnitTestForUnitTest")) {
+        val variant = name.removePrefix("package").removeSuffix("UnitTestForUnitTest")
+        dependsOn("copyFlutterAssets$variant")
+    }
 }
 
 dependencies {

@@ -113,7 +113,7 @@ class App {
 
   Future<bool?> initShortcuts() async {
     return await methodChannel.invokeMethod<bool>('initShortcuts', {
-      'toggle': appLocalizations.toggle,
+      'toggle': appLocalizations.switchProxy,
       'start': appLocalizations.start,
       'stop': appLocalizations.stop,
     });

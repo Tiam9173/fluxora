@@ -165,8 +165,9 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
     private fun initShortcuts(labels: Map<*, *>) {
-        val toggleShortcut = ShortcutInfoCompat.Builder(FluxoraApplication.getAppContext(), "toggle")
-            .setShortLabel(labels["toggle"]?.toString() ?: "Toggle")
+        // Keep the ID so upgrades update existing launcher/pinned shortcuts.
+        val switchShortcut = ShortcutInfoCompat.Builder(FluxoraApplication.getAppContext(), "toggle")
+            .setShortLabel(labels["toggle"]?.toString() ?: "Switch")
             .setIcon(createBitmapIcon(FluxoraApplication.getAppContext(), R.drawable.ic_shortcut_toggle))
             .setIntent(FluxoraApplication.getAppContext().getActionIntent("CHANGE"))
             .build()
@@ -185,7 +186,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
         ShortcutManagerCompat.setDynamicShortcuts(
             FluxoraApplication.getAppContext(),
-            listOf(startShortcut, stopShortcut, toggleShortcut)
+            listOf(startShortcut, stopShortcut, switchShortcut)
         )
     }
 

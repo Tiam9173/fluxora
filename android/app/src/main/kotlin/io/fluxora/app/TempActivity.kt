@@ -3,6 +3,7 @@ package io.fluxora.app
 import android.app.Activity
 import android.os.Bundle
 import io.fluxora.app.extensions.wrapAction
+import io.fluxora.app.extensions.getActionIntent
 
 class TempActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -10,7 +11,8 @@ class TempActivity : Activity() {
         when (intent.action) {
             wrapAction("START") -> GlobalState.handleStart()
             wrapAction("STOP") -> GlobalState.handleStop()
-            wrapAction("CHANGE") -> GlobalState.handleToggle()
+            // Older pinned shortcuts retain TempActivity as their component.
+            wrapAction("CHANGE") -> startActivity(getActionIntent("CHANGE"))
         }
         finishAndRemoveTask()
     }

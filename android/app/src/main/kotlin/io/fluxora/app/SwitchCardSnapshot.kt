@@ -13,3 +13,11 @@ internal class SwitchCardSnapshot(payload: String) {
         List(names.length()) { names.getString(it) }
     }
 }
+
+internal fun switchCardTestUrl(groupUrl: String?, config: JSONObject?, savedUrl: String?): String {
+    val clientUrl = config?.optJSONObject("appSetting")?.optString("testUrl")
+        ?.takeIf { it.isNotBlank() } ?: savedUrl?.takeIf { it.isNotBlank() }
+        ?: "https://www.gstatic.com/generate_204"
+    return if (config?.optBoolean("overrideTestUrl", true) != false) clientUrl
+        else groupUrl?.takeIf { it.isNotBlank() } ?: clientUrl
+}

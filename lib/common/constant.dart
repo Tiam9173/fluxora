@@ -27,10 +27,8 @@ const minTextScale = 0.8;
 /// re-seeds a `null` locale with the concrete system locale on every launch, so
 /// an explicit "Default" choice would not survive a restart.
 const systemLocaleValue = 'system';
-final baseInfoEdgeInsets = EdgeInsets.symmetric(
-  vertical: 16.ap,
-  horizontal: 16.ap,
-);
+// Keep card spacing stable; larger text needs the available content area.
+const baseInfoEdgeInsets = EdgeInsets.all(FluxoraSpacing.lg);
 
 final defaultTextScaleFactor =
     WidgetsBinding.instance.platformDispatcher.textScaleFactor;
