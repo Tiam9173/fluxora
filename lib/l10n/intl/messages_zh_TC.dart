@@ -829,12 +829,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "優化 UDP/P2P 應用體驗",
     ),
     "entries": MessageLookupByLibrary.simpleMessage("個項目"),
-    "exclude": MessageLookupByLibrary.simpleMessage("背景隱藏"),
+    "exclude": MessageLookupByLibrary.simpleMessage("隱藏最近任務卡片"),
     "excludeChina": MessageLookupByLibrary.simpleMessage("排除國內"),
     "excludeChinaDesc": MessageLookupByLibrary.simpleMessage(
       "放行中國 QUIC 流量而非全部停用",
     ),
-    "excludeDesc": MessageLookupByLibrary.simpleMessage("從最近任務中隱藏應用程式"),
+    "excludeDesc": MessageLookupByLibrary.simpleMessage(
+      "僅隱藏最近任務卡片，不會停止 VPN 或隱藏服務通知。可從應用程式圖示重新開啟。",
+    ),
     "existsTip": m29,
     "exit": MessageLookupByLibrary.simpleMessage("退出"),
     "expand": MessageLookupByLibrary.simpleMessage("標準"),

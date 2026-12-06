@@ -129,6 +129,14 @@ class ApplicationState extends ConsumerState<Application>
       globalState.appController.rebindContext(currentContext);
     }
     await globalState.appController.init();
+    if (system.isAndroid && mounted) {
+      unawaited(
+        runDetachedTask(
+          Vpn().consumePendingNotificationAction,
+          label: 'notification action',
+        ),
+      );
+    }
     try {
       await ExternalControl.start();
     } catch (e) {
@@ -149,7 +157,12 @@ class ApplicationState extends ConsumerState<Application>
     if (state == AppLifecycleState.resumed) {
       // A notification button can bring the app back from the background; the
       // request is stored natively and only Dart can act on it.
-      Vpn().consumePendingNotificationAction();
+      unawaited(
+        runDetachedTask(
+          Vpn().consumePendingNotificationAction,
+          label: 'notification action',
+        ),
+      );
       unawaited(globalState.appController.consumePendingAutoDelayTest());
       if (system.isAndroid &&
           globalState.config.appSetting.enableHighRefreshRate) {

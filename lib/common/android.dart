@@ -6,9 +6,9 @@ import 'system.dart';
 class Android {
   Future<void> init() async {
     app.onExit = (activityFinishing) async {
-      if (activityFinishing) {
-        await globalState.appController.handleExit();
-      } else {
+      // Activity finishing also covers Recents removal. Only the explicit
+      // disconnect/exit commands own the VPN and Core teardown.
+      if (globalState.hasAppController && !globalState.isExiting) {
         await globalState.appController.savePreferences();
       }
     };

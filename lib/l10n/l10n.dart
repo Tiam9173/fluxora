@@ -2435,20 +2435,20 @@ class AppLocalizations {
     return Intl.message('Sync', name: 'sync', desc: '', args: []);
   }
 
-  /// `Hide from Recents`
+  /// `Hide recent task card`
   String get exclude {
     return Intl.message(
-      'Hide from Recents',
+      'Hide recent task card',
       name: 'exclude',
       desc: '',
       args: [],
     );
   }
 
-  /// `Hide app from recent tasks list`
+  /// `Hides only the recent task card. VPN and service notifications stay active. Reopen from the app icon.`
   String get excludeDesc {
     return Intl.message(
-      'Hide app from recent tasks list',
+      'Hides only the recent task card. VPN and service notifications stay active. Reopen from the app icon.',
       name: 'excludeDesc',
       desc: '',
       args: [],

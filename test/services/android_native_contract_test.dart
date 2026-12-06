@@ -14,7 +14,10 @@ void main() {
     );
 
     expect(source, contains('hasDeferredIntent'));
-    expect(source, contains('RunState.PENDING -> hasDeferredIntent = true'));
+    expect(
+      source,
+      contains('RunState.PENDING -> if (!targetRunning) beginStop()'),
+    );
     expect(source, isNot(contains('RunState.PENDING -> Unit')));
     expect(source, contains('VpnPlugin.isServiceConnected()'));
     expect(source, contains('wasRunningBeforeRestart'));
@@ -80,7 +83,7 @@ void main() {
   });
 
   test(
-    'Android removes the VPN only when its activity is actually finishing',
+    'Activity detach persists UI state without claiming an explicit VPN exit',
     () {
       final plugin = read(
         'android/app/src/main/kotlin/io/fluxora/app/plugins/AppPlugin.kt',
@@ -94,8 +97,8 @@ void main() {
         ),
       );
       expect(android, contains('(activityFinishing) async'));
-      expect(android, contains('if (activityFinishing)'));
-      expect(android, contains('handleExit()'));
+      expect(android, contains('savePreferences()'));
+      expect(android, isNot(contains('handleExit()')));
     },
   );
 

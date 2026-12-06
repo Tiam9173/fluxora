@@ -23,6 +23,8 @@ import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugins.GeneratedPluginRegistrant
 import io.fluxora.app.services.EXTRA_SHOW_SWITCH_CARD
+import io.fluxora.app.services.EXTRA_NOTIFICATION_ACTION
+import io.fluxora.app.services.notificationControllerAction
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -56,18 +58,23 @@ class MainActivity : FlutterActivity() {
             installSplashScreen()
         }
         super.onCreate(savedInstanceState)
+        GlobalState.currentActivity = this
+        SessionLifecycle.event("activity_created")
         handleSwitchCardIntent(intent)
     }
 
     override fun onStop() {
         super.onStop()
         GlobalState.appInBackground = true
+        SessionLifecycle.event("activity_stopped", "finishing=$isFinishing")
     }
 
     override fun onResume() {
         super.onResume()
         GlobalState.appInBackground = false
         GlobalState.currentActivity = this
+        GlobalState.getCurrentAppPlugin()?.restoreRecentTaskVisibility()
+        SessionLifecycle.event("activity_resumed")
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -81,6 +88,15 @@ class MainActivity : FlutterActivity() {
     /// card needs a live UI — and the service has no way to know whether one
     /// exists.
     private fun handleSwitchCardIntent(intent: Intent?) {
+        val notificationAction = intent?.notificationControllerAction()
+        if (notificationAction != null) {
+            intent.removeExtra(EXTRA_NOTIFICATION_ACTION)
+            GlobalState.pendingNotificationAction = notificationAction
+            GlobalState.flutterEngine?.dartExecutor?.binaryMessenger?.let {
+                MethodChannel(it, "vpn").invokeMethod("notificationActionPending", null)
+            }
+            return
+        }
         if (intent?.getBooleanExtra("open_profiles", false) == true) {
             intent.removeExtra("open_profiles")
             GlobalState.pendingNotificationAction = "profiles"
@@ -151,7 +167,9 @@ class MainActivity : FlutterActivity() {
     private fun setupHapticsChannel(flutterEngine: FlutterEngine) {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "code_forge/haptics")
             .setMethodCallHandler { call, result ->
-                val decorView = window?.decorView
+                // The engine is cached after Activity destruction. Do not
+                // capture an Activity in its long-lived method handler.
+                val decorView = GlobalState.currentActivity?.window?.decorView
                 if (decorView == null) {
                     result.notImplemented()
                     return@setMethodCallHandler
@@ -213,9 +231,11 @@ class MainActivity : FlutterActivity() {
         // engine itself is cached and stays alive on purpose (fast relaunch);
         // only the service engine is torn down, and only when no session is
         // starting or running (see `handleTryDestroy`).
-        if (GlobalState.currentActivity === this && GlobalState.flutterEngine === flutterEngine) {
-            GlobalState.flutterEngine = null
+        if (GlobalState.currentActivity == null || GlobalState.currentActivity === this) {
+            GlobalState.currentActivity = null
+            if (GlobalState.flutterEngine === flutterEngine) GlobalState.flutterEngine = null
         }
+        SessionLifecycle.event("activity_destroyed", "finishing=$isFinishing config=$isChangingConfigurations")
         GlobalState.handleTryDestroy()
         super.onDestroy()
     }

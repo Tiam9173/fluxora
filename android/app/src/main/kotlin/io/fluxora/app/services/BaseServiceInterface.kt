@@ -84,10 +84,10 @@ fun Service.buildExpandedNotificationViews(
     // service to forward it only worked while the Flutter UI was still alive.
     views.setOnClickPendingIntent(R.id.nf_switch, buildSwitchCardIntent(flags))
     views.setOnClickPendingIntent(
-        R.id.nf_reset, action(FluxoraService.ACTION_RESET, 103)
+        R.id.nf_reset, buildControllerActionIntent("reset", 103, flags)
     )
     views.setOnClickPendingIntent(
-        R.id.nf_speed_test, action(FluxoraService.ACTION_SPEED_TEST, 104)
+        R.id.nf_speed_test, buildControllerActionIntent("speedTest", 104, flags)
     )
     return views
 }
@@ -106,6 +106,24 @@ fun Service.buildSwitchCardIntent(flags: Int): PendingIntent {
 }
 
 const val EXTRA_SHOW_SWITCH_CARD = "io.fluxora.app.extra.SHOW_SWITCH_CARD"
+const val EXTRA_NOTIFICATION_ACTION = "io.fluxora.app.extra.NOTIFICATION_ACTION"
+const val NOTIFICATION_ACTION_ACTIVITY = "io.fluxora.app.NotificationActionActivity"
+
+internal fun Intent.notificationControllerAction(): String? {
+    if (component?.className != NOTIFICATION_ACTION_ACTIVITY) return null
+    return getStringExtra(EXTRA_NOTIFICATION_ACTION)?.takeIf { it == "reset" || it == "speedTest" }
+}
+
+// These actions need the UI's config/controller. A direct activity PendingIntent
+// also avoids Android 12's notification-trampoline restriction.
+fun Service.buildControllerActionIntent(action: String, requestCode: Int, flags: Int): PendingIntent {
+    val intent = Intent().apply {
+        component = android.content.ComponentName(this@buildControllerActionIntent, NOTIFICATION_ACTION_ACTIVITY)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        putExtra(EXTRA_NOTIFICATION_ACTION, action)
+    }
+    return PendingIntent.getActivity(this, requestCode, intent, flags)
+}
 
 /// Shared notification-action dispatch.
 ///
@@ -121,22 +139,7 @@ fun BaseServiceInterface.handleNotificationAction(intent: Intent?): Boolean {
     android.util.Log.i(TAG, "action=$action service=${this::class.java.simpleName}")
     return when (action) {
         FluxoraService.ACTION_STOP -> {
-            // Stopping the service alone leaves Dart believing the tunnel is
-            // still up, and its state machine then starts it again - which
-            // looks exactly like "stop restarts the service". Ask the app to
-            // stop; fall back to a plain stop if no engine is attached.
-            val plugin = GlobalState.getCurrentVPNPlugin()
-            if (plugin == null) {
-                android.util.Log.w(TAG, "stop: no VpnPlugin, stopping service only")
-                stop()
-                GlobalState.updateRunState(RunState.STOP)
-            } else {
-                runCatching { plugin.requestNotificationStop() }.onFailure {
-                    android.util.Log.e(TAG, "stop: forward failed: ${it.message}")
-                    stop()
-                    GlobalState.updateRunState(RunState.STOP)
-                }
-            }
+            GlobalState.handleStop(skipDebounce = true)
             true
         }
         FluxoraService.ACTION_SWITCH -> {
@@ -211,6 +214,7 @@ internal class ForegroundNotification(
             }
 
             val suspended = GlobalState.isSmartStopped
+            val pending = GlobalState.currentRunState == RunState.PENDING
             val highPriority = GlobalState.isNotificationHighPriority
             val channelKey = suspended to highPriority
             val channelChanged = channel != channelKey
@@ -227,10 +231,11 @@ internal class ForegroundNotification(
             val profile = details?.profileName?.takeIf { details.showProfile && it.isNotBlank() }
             val node = details?.nodeName?.takeIf { details.showNode && it.isNotBlank() }
             val status = service.getString(
-                if (suspended) R.string.core_suspended else R.string.core_connected
+                if (pending) R.string.core_connecting
+                else if (suspended) R.string.core_suspended else R.string.core_connected
             )
             val lines = buildList {
-                if (profile != null && suspended) add(status)
+                if (profile != null && (suspended || pending)) add(status)
                 if (node != null && !suspended) add(service.getString(R.string.notification_selected_node, node))
                 speed?.takeIf { it.isNotBlank() }?.let(::add)
                 if (isEmpty()) {
@@ -264,7 +269,13 @@ internal class ForegroundNotification(
                     true
                 }
             }
-            if (!published) return
+            if (!published) {
+                if (!isStopped() && !GlobalState.isCurrentlyStopping() &&
+                    GlobalState.currentRunState != RunState.STOP) {
+                    throw IllegalStateException("Foreground service was not started")
+                }
+                return
+            }
             builder = notificationBuilder
             channel = channelKey
             previous = content
@@ -366,7 +377,7 @@ suspend fun Service.createFluxoraNotificationBuilder(
             addAction(
                 android.R.drawable.ic_menu_rotate,
                 (GlobalState.notificationLabels?.get("reset") ?: getString(R.string.action_reset)),
-                actionIntent(FluxoraService.ACTION_RESET, 103)
+                buildControllerActionIntent("reset", 103, flags)
             )
 
             // Four buttons do not fit the stock layout, so the expanded state is

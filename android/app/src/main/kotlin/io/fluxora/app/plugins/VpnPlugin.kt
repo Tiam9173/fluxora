@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.core.content.getSystemService
 import io.fluxora.app.FluxoraApplication
 import io.fluxora.app.GlobalState
+import io.fluxora.app.SessionLifecycle
 import io.fluxora.app.NotificationDetails
 import io.fluxora.app.RunState
 import io.fluxora.core.Core
@@ -118,7 +119,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
 
         override fun onServiceDisconnected(arg: ComponentName) {
-            isBind = false
+            // Android still owns the binding registration until unbindService.
             isBinding.set(false)
             fluxoraService = null
             if (options != null) {
@@ -200,6 +201,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
 
             "stop" -> {
+                SessionLifecycle.explicitStop("dart_disconnect")
                 completeStop(handleStop(), result)
             }
 
@@ -465,6 +467,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         GlobalState.runLock.withLock {
             if (GlobalState.isCurrentlyStopping()) return false
             if (getStatus() || startRequested || startInProgress || isBinding.get()) return true
+            SessionLifecycle.explicitStart()
+            GlobalState.isSmartStopped = false
             quickResponseJob?.cancel()
             quickResponseJob = null
             tunnelStartedAtElapsedRealtime = 0L
@@ -759,6 +763,14 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     /// still PENDING. Used to avoid resetting a slow start to STOP.
     fun isServiceConnected(): Boolean = fluxoraService != null
 
+    fun onServiceDestroyed(service: BaseServiceInterface) {
+        GlobalState.runLock.withLock {
+            if (fluxoraService !== service || GlobalState.isCurrentlyStopping()) return
+            SessionLifecycle.event("service_destroyed", "state=${GlobalState.currentRunState.name}")
+            handleStop(force = true)
+        }
+    }
+
     private fun handleStartService() {
         if (GlobalState.isCurrentlyStopping()) {
             android.util.Log.w("VpnPlugin", "VPN is in stopping state, ignore start request")
@@ -805,10 +817,24 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         retry: Boolean
     ): Boolean = tunnelLifecycleMutex.withLock tunnel@ {
         if (options !== currentOptions || GlobalState.isCurrentlyStopping()) return@tunnel false
-        val service = fluxoraService
+        val service = fluxoraService ?: run {
+            reportStartFailure()
+            return@tunnel false
+        }
+        try {
+            // Acquire the required foreground lifetime before establishing TUN.
+            // A rejected FGS is a startup failure, never an invisible VPN.
+            service.startForeground()
+        } catch (error: Exception) {
+            SessionLifecycle.event("foreground_rejected", error.javaClass.simpleName)
+            reportStartFailure()
+            return@tunnel false
+        }
+        if (options !== currentOptions || GlobalState.isCurrentlyStopping()) return@tunnel false
+        SessionLifecycle.event("foreground_ready")
         var fd: Int? = null
         try {
-            fd = service?.start(currentOptions)
+            fd = service.start(currentOptions)
         } catch (e: Exception) {
             android.util.Log.e("VpnPlugin", "First start attempt failed: ${e.message}")
         }
@@ -819,7 +845,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 delay(300)
                 try {
                     if (options !== currentOptions) return@tunnel false
-                    fd = service?.start(currentOptions)
+                    fd = service.start(currentOptions)
                 } catch (e: Exception) {
                     android.util.Log.e("VpnPlugin", "Retry start failed: ${e.message}")
                 }
@@ -907,6 +933,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     fun handleStop(force: Boolean = false): Deferred<Unit> = GlobalState.runLock.withLock {
+        GlobalState.cancelPendingStart()
         stopTask?.takeIf { !it.isCompleted }?.let { return@withLock it }
         quickResponseJob?.cancel()
         quickResponseJob = null
@@ -980,7 +1007,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     fun handleSmartStop(): Deferred<Unit> = scope.async(Dispatchers.IO) {
         tunnelLifecycleMutex.withLock {
             GlobalState.runLock.withLock {
-                if (GlobalState.currentRunState == RunState.STOP) return@async
+                if (GlobalState.currentRunState != RunState.START || options == null ||
+                    GlobalState.isCurrentlyStopping()) return@async
                 quickResponseJob?.cancel()
                 quickResponseJob = null
                 tunnelStartedAtElapsedRealtime = 0L
@@ -1000,31 +1028,32 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     fun handleSmartResume(options: VpnOptions): Boolean {
+        GlobalState.runLock.withLock {
+            if (this.options == null || GlobalState.currentRunState == RunState.START ||
+                startRequested || startInProgress || isBinding.get() ||
+                GlobalState.isCurrentlyStopping()) return false
+            GlobalState.isSmartStopped = false
+            this.options = options
+            GlobalState.updateRunState(RunState.PENDING)
+            lastStartForegroundParams = null
+            if (fluxoraService == null) {
+                bindService()
+                return true
+            }
+            startInProgress = true
+        }
         scope.launch {
-            val startAllowed = GlobalState.runLock.withLock {
-                if (GlobalState.currentRunState == RunState.START || startRequested ||
-                    startInProgress || isBinding.get() || GlobalState.isCurrentlyStopping()) return@withLock false
-                GlobalState.isSmartStopped = false
-                this@VpnPlugin.options = options
-
-                if (fluxoraService == null) {
-                    bindService()
-                    return@withLock false
+            try {
+                Core.suspended(false)
+                if (!performStartCore(options, retry = false)) return@launch
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(FluxoraApplication.getAppContext(), "Fluxora Connected", Toast.LENGTH_SHORT).show()
                 }
-
-                startInProgress = true
-                GlobalState.updateRunState(RunState.PENDING)
-                lastStartForegroundParams = null
-                true
+                ServicePlugin.notifyNetworkChanged()
+            } catch (error: Exception) {
+                SessionLifecycle.event("smart_resume_failed", error.javaClass.simpleName)
+                reportStartFailure()
             }
-            if (!startAllowed) return@launch
-
-            Core.suspended(false)
-            if (!performStartCore(options, retry = false)) return@launch
-            withContext(Dispatchers.Main) {
-                Toast.makeText(FluxoraApplication.getAppContext(), "Fluxora Connected", Toast.LENGTH_SHORT).show()
-            }
-            ServicePlugin.notifyNetworkChanged()
         }
         return true
     }

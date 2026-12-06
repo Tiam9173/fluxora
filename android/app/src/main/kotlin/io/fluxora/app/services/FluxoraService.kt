@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.IBinder
 import io.fluxora.app.GlobalState
 import io.fluxora.app.RunState
+import io.fluxora.app.SessionLifecycle
 import io.fluxora.app.models.VpnOptions
 
 class FluxoraService : Service(), BaseServiceInterface {
@@ -20,6 +21,7 @@ class FluxoraService : Service(), BaseServiceInterface {
 
     override fun onCreate() {
         super.onCreate()
+        SessionLifecycle.event("service_created", "type=proxy")
         fairMemoryHelper.register(
             context = this,
             onTrim = { GlobalState.getCurrentVPNPlugin()?.requestGc() },
@@ -67,6 +69,11 @@ class FluxoraService : Service(), BaseServiceInterface {
 
     override fun onBind(intent: Intent): IBinder = binder
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        SessionLifecycle.event("task_removed", "type=proxy state=${GlobalState.currentRunState.name}")
+        super.onTaskRemoved(rootIntent)
+    }
+
     /// Notification action dispatch.
     ///
     /// Stop is handled here (nothing else needs to know); switch, reset and
@@ -106,6 +113,7 @@ class FluxoraService : Service(), BaseServiceInterface {
     }
 
     override fun onDestroy() {
+        io.fluxora.app.plugins.VpnPlugin.onServiceDestroyed(this)
         stop()
         fairMemoryHelper.unregister(this)
         super.onDestroy()

@@ -18,6 +18,7 @@ class FluxoraApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        SessionLifecycle.initialize()
         FlutterInjector.instance().flutterLoader().startInitialization(this)
         engineGroup = FlutterEngineGroup(this)
     }

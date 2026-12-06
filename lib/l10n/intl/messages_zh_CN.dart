@@ -828,12 +828,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "优化 UDP/P2P 应用体验",
     ),
     "entries": MessageLookupByLibrary.simpleMessage("个条目"),
-    "exclude": MessageLookupByLibrary.simpleMessage("后台隐藏"),
+    "exclude": MessageLookupByLibrary.simpleMessage("隐藏最近任务卡片"),
     "excludeChina": MessageLookupByLibrary.simpleMessage("排除国内"),
     "excludeChinaDesc": MessageLookupByLibrary.simpleMessage(
       "放行中国 QUIC 流量而非全部禁用",
     ),
-    "excludeDesc": MessageLookupByLibrary.simpleMessage("从最近任务中隐藏应用"),
+    "excludeDesc": MessageLookupByLibrary.simpleMessage(
+      "仅隐藏最近任务卡片，不会停止 VPN 或隐藏服务通知。可从应用图标重新打开。",
+    ),
     "existsTip": m29,
     "exit": MessageLookupByLibrary.simpleMessage("退出"),
     "expand": MessageLookupByLibrary.simpleMessage("标准"),

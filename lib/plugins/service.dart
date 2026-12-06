@@ -54,7 +54,10 @@ class Service {
     }
 
     Future<void> onEvent(String method, dynamic arguments) async {
-      if (method == 'vpnStartFailed') fail();
+      if (method == 'vpnStartFailed' ||
+          (method == 'runStateChanged' && arguments == 'STOP')) {
+        fail();
+      }
     }
 
     addNativeEventCallback(onEvent);
@@ -95,6 +98,16 @@ class Service {
   }
 
   Future<bool?> stopVpn() => methodChannel.invokeMethod<bool>('stopVpn');
+
+  Future<bool> isAutomaticStartAllowed() async {
+    try {
+      return await methodChannel.invokeMethod<bool>('automaticStartAllowed') ??
+          false;
+    } catch (error) {
+      commonPrint.log('Android automatic-start policy unavailable: $error');
+      return false;
+    }
+  }
 
   /// Both UI and headless callers must release the VPN after a failed core stop.
   Future<void> stopCoreAndVpn({

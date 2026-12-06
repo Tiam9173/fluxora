@@ -113,14 +113,14 @@ object GlobalState {
     var isNotificationHighPriority: Boolean = false
 
     fun updateRunState(newState: RunState) {
-        if (currentRunState == newState) return
-
         if (newState != RunState.PENDING) {
             pendingTimeoutJob?.cancel()
             pendingTimeoutJob = null
             pendingTimeoutRetries = 0
             persistWasRunning(newState == RunState.START)
         }
+        if (currentRunState == newState) return
+        SessionLifecycle.event("run_state", "${currentRunState.name}->${newState.name}")
         currentRunState = newState
         _runState.value = newState
         requestTileUpdate()
@@ -138,7 +138,7 @@ object GlobalState {
         hasDeferredIntent = false
         when {
             settledState == RunState.START && !requestedRunning ->
-                beginStop(allowPending = false)
+                beginStop()
             settledState == RunState.STOP && requestedRunning ->
                 beginStart()
         }
@@ -158,7 +158,7 @@ object GlobalState {
     /// the package-replaced receiver so an app update never starts a VPN the
     /// user had deliberately stopped.
     fun wasRunningBeforeRestart(): Boolean = runCatching {
-        FluxoraApplication.getAppContext()
+        SessionLifecycle.automaticStartAllowed() && FluxoraApplication.getAppContext()
             .getSharedPreferences(VPN_STATE_PREFS, android.content.Context.MODE_PRIVATE)
             .getBoolean(WAS_RUNNING_KEY, false)
     }.getOrDefault(false)
@@ -208,7 +208,7 @@ object GlobalState {
             // or a real stop cancels the pending attempt.
             if (hasDeferredIntent && !requestedRunning) {
                 hasDeferredIntent = false
-                beginStop(allowPending = true)
+                beginStop()
                 return@launch
             }
 
@@ -330,9 +330,9 @@ object GlobalState {
         }
         requestedRunning = targetRunning
         when (currentRunState) {
-            RunState.START -> if (!targetRunning) beginStop(allowPending = false)
+            RunState.START -> if (!targetRunning) beginStop()
             RunState.STOP -> if (targetRunning) beginStart()
-            RunState.PENDING -> hasDeferredIntent = true
+            RunState.PENDING -> if (!targetRunning) beginStop() else hasDeferredIntent = true
         }
     }
 
@@ -342,12 +342,15 @@ object GlobalState {
     }
 
     fun handleStop(skipDebounce: Boolean = false) {
-        if (!skipDebounce && !acquireToggleSlot()) return
-        beginStop(allowPending = false)
+        // Stop is an explicit intent, including during configuration/permission
+        // preparation. Debouncing it can leave the user with an unwanted VPN.
+        if (!skipDebounce) lastToggleAt = SystemClock.elapsedRealtime()
+        beginStop()
     }
 
     private fun beginStart(): Boolean {
         if (currentRunState != RunState.STOP || isCurrentlyStopping()) return false
+        SessionLifecycle.explicitStart()
         requestedRunning = true
         hasDeferredIntent = false
         updateRunState(RunState.PENDING)
@@ -358,24 +361,24 @@ object GlobalState {
         return true
     }
 
-    private fun beginStop(allowPending: Boolean) {
-        val allowed = currentRunState == RunState.START ||
-            (allowPending && currentRunState == RunState.PENDING)
-        if (!allowed) return
-
+    fun cancelPendingStart() {
         requestedRunning = false
         hasDeferredIntent = false
-        if (currentRunState != RunState.PENDING) {
-            updateRunState(RunState.PENDING)
-        }
-        startPendingTimeout()
+        isSmartStopped = false
+        pendingTimeoutJob?.cancel()
+        pendingTimeoutJob = null
+        pendingTimeoutRetries = 0
+        persistWasRunning(false)
+    }
+
+    private fun beginStop() {
+        SessionLifecycle.explicitStop("disconnect")
         runLock.withLock {
-            val tilePlugin = getCurrentTilePlugin()
-            if (tilePlugin != null) {
-                tilePlugin.handleStop()
-            } else {
-                VpnPlugin.handleStop(force = true)
-            }
+            cancelPendingStart()
+            // Cancel native work first. Dart then closes its listeners and UI
+            // state, even when the main Activity is absent or unresponsive.
+            VpnPlugin.handleStop(force = true)
+            getCurrentTilePlugin()?.handleStop()
         }
     }
 
@@ -396,7 +399,7 @@ object GlobalState {
     ///  * `flutterEngine == null` —— 主界面还在时，Dart 侧可能仍要通过 IPC 收尾，
     ///    提前销毁会让收尾步骤全部失败。
     fun handleTryDestroy() {
-        if (isStopping || currentRunState == RunState.START || currentRunState == RunState.PENDING) {
+        if (isStopping || isSmartStopped || currentRunState == RunState.START || currentRunState == RunState.PENDING) {
             return
         }
         if (flutterEngine == null) destroyServiceEngine()
@@ -413,7 +416,8 @@ object GlobalState {
         runLock.withLock {
             if (serviceEngine != null) return
             
-            val defaultArgs = if (flutterEngine == null && !isCurrentlyStopping()) listOf("quick") else null
+            val defaultArgs = if (flutterEngine == null && !isCurrentlyStopping() &&
+                SessionLifecycle.automaticStartAllowed()) listOf("quick") else null
             val args = flags ?: defaultArgs
             
             val app = FluxoraApplication.getAppContext() as FluxoraApplication

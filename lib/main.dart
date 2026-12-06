@@ -345,15 +345,18 @@ Future<void> _service(List<String> flags) async {
     final bootStart = flags.contains('boot');
     final clashLibHandler = ClashLibHandler();
     final quickStartCancellation = Completer<void>();
-    if (quickStart || bootStart) {
-      Service().addNativeEventCallback((method, arguments) async {
-        if (method == 'runStateChanged' &&
-            arguments == 'STOP' &&
-            !quickStartCancellation.isCompleted) {
+    Completer<void>? tileStartCancellation;
+    Service().addNativeEventCallback((method, arguments) async {
+      if (method == 'runStateChanged' && arguments == 'STOP') {
+        if (!quickStartCancellation.isCompleted) {
           quickStartCancellation.complete();
         }
-      });
-    }
+        final cancellation = tileStartCancellation;
+        if (cancellation != null && !cancellation.isCompleted) {
+          cancellation.complete();
+        }
+      }
+    });
     const MethodChannel('switch_card').setMethodCallHandler(
       switchCardHandler(
         (action) => clashLibHandler.invokeAction(
@@ -399,11 +402,9 @@ Future<void> _service(List<String> flags) async {
           if (shouldStop && !isSmartStopped) {
             final isRunning = await vpn?.getStatus() ?? false;
             if (isRunning) {
-              await vpn?.setSmartStopped(true);
               await vpn?.smartStop();
             }
           } else if (!shouldStop && isSmartStopped) {
-            await vpn?.setSmartStopped(false);
             await vpn?.smartResume(clashLibHandler.getAndroidVpnOptions());
           }
         });
@@ -415,22 +416,41 @@ Future<void> _service(List<String> flags) async {
     tile?.addListener(
       _TileListenerWithService(
         onStart: () async {
-          await app.tip(appLocalizations.startVpn);
+          if (tileStartCancellation != null) return;
+          final cancellation = Completer<void>();
+          tileStartCancellation = cancellation;
           try {
+            await app.tip(appLocalizations.startVpn);
+            checkStartupCancellation(cancellation);
             if (!await clashLibHandler.startListener()) {
               throw StateError(appLocalizations.checkError);
             }
+            checkStartupCancellation(cancellation);
             if (!await Service().waitForVpnStart(
               options: clashLibHandler.getAndroidVpnOptions(),
+              cancellation: cancellation.future,
             )) {
+              checkStartupCancellation(cancellation);
               throw StateError(appLocalizations.networkErrorRetryLater);
             }
+          } on StartupCancelled {
+            // Native stop owns cancellation; finish closing the listener even
+            // if its asynchronous start completed after the stop event.
+            await globalState.handleStop();
           } catch (error) {
             await globalState.handleStop();
             await app.tip(error.formatError);
+          } finally {
+            if (identical(tileStartCancellation, cancellation)) {
+              tileStartCancellation = null;
+            }
           }
         },
         onStop: () async {
+          final cancellation = tileStartCancellation;
+          if (cancellation != null && !cancellation.isCompleted) {
+            cancellation.complete();
+          }
           if (!quickStartCancellation.isCompleted) {
             quickStartCancellation.complete();
           }
@@ -467,6 +487,13 @@ Future<void> _service(List<String> flags) async {
     if (!quickStart && !bootStart) {
       _handleMainIpc(clashLibHandler);
       _startNotificationSpeedLoop(clashLibHandler);
+      return;
+    }
+
+    // Stop can precede Dart channel registration during a cold engine launch.
+    // Re-read native intent before doing any configuration/listener work.
+    if (!await Service().isAutomaticStartAllowed()) {
+      _handleMainIpc(clashLibHandler);
       return;
     }
 

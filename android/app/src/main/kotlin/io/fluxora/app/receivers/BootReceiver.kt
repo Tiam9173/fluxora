@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import io.fluxora.app.GlobalState
+import io.fluxora.app.SessionLifecycle
 
 class BootReceiver : BroadcastReceiver() {
     companion object {
@@ -22,7 +23,7 @@ class BootReceiver : BroadcastReceiver() {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val autoLaunch = prefs.getBoolean(AUTO_LAUNCH_KEY, false)
 
-            if (autoLaunch) {
+            if (autoLaunch && SessionLifecycle.automaticStartAllowed()) {
                 Log.d(TAG, "AutoLaunch enabled, triggering silent background boot")
                 GlobalState.initServiceEngine(listOf("boot"))
             } else {

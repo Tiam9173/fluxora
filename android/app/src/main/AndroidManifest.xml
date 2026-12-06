@@ -83,6 +83,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Internal notification actions remain available with every launcher
+             icon, without exposing VPN reset to arbitrary external intents. -->
+        <activity-alias
+            android:name="io.fluxora.app.NotificationActionActivity"
+            android:enabled="true"
+            android:exported="false"
+            android:targetActivity="io.fluxora.app.MainActivity" />
+
         <!-- Light icon alias used for theme selection -->
         <activity-alias
             android:name="io.fluxora.app.MainActivityLight"
