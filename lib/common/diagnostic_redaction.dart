@@ -43,6 +43,16 @@ final _diagnosticPrivateKeys = RegExp(
   caseSensitive: false,
 );
 
+/// Applies the same privacy and size bounds to diagnostic keys and values.
+String redactDiagnosticText(String value) {
+  final safe = value
+      .replaceAll(_diagnosticPrivateKeys, _hiddenDiagnosticValue)
+      .replaceAll(_diagnosticUrls, _hiddenDiagnosticValue)
+      .replaceAll(_diagnosticAuth, _hiddenDiagnosticValue)
+      .replaceAll(_diagnosticSecrets, _hiddenDiagnosticValue);
+  return safe.length > 256 ? '${safe.substring(0, 256)}...[TRUNCATED]' : safe;
+}
+
 /// Produces a detached, bounded JSON value before telemetry is retained or
 /// exported. Nested collections must not bypass redaction or mutate afterwards.
 Object? redactDiagnosticValue(Object? value) {
@@ -54,7 +64,13 @@ Object? redactDiagnosticValue(Object? value) {
       for (final entry in item.entries.take(100)) {
         if (remaining <= 0) break;
         final key = entry.key.toString();
-        result[key] = isDiagnosticSecretKey(key)
+        final safeKey = redactDiagnosticText(key);
+        var outputKey = safeKey;
+        var suffix = 1;
+        while (result.containsKey(outputKey)) {
+          outputKey = '$safeKey (${++suffix})';
+        }
+        result[outputKey] = isDiagnosticSecretKey(key)
             ? _hiddenDiagnosticValue
             : visit(entry.value, depth + 1);
       }
@@ -69,14 +85,7 @@ Object? redactDiagnosticValue(Object? value) {
       return List<Object?>.unmodifiable(result);
     }
     if (item is String) {
-      final safe = item
-          .replaceAll(_diagnosticPrivateKeys, _hiddenDiagnosticValue)
-          .replaceAll(_diagnosticUrls, _hiddenDiagnosticValue)
-          .replaceAll(_diagnosticAuth, _hiddenDiagnosticValue)
-          .replaceAll(_diagnosticSecrets, _hiddenDiagnosticValue);
-      return safe.length > 256
-          ? '${safe.substring(0, 256)}...[TRUNCATED]'
-          : safe;
+      return redactDiagnosticText(item);
     }
     if (item == null || item is bool || (item is num && item.isFinite)) {
       return item;
