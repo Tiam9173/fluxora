@@ -51,6 +51,7 @@ normalizeDuplicateProxyNamesInConfig(Map<String, dynamic> source) {
   final normalizedProxies = config['proxies'] as List;
   final assignedBySource = <String, List<String>>{};
   final assigned = _reservedNames.toSet();
+  final nextSuffix = <String, int>{};
   var renamedCount = 0;
 
   for (var index = 0; index < normalizedProxies.length; index++) {
@@ -60,18 +61,21 @@ normalizeDuplicateProxyNamesInConfig(Map<String, dynamic> source) {
     final original = proxy['name'] as String;
     var name = original;
     if (!assigned.add(name)) {
-      var suffix = 2;
+      // Assigned names are never released; resume after the previous collision.
+      var suffix = nextSuffix[original] ?? 2;
       do {
         name = '$original ($suffix)';
         suffix++;
       } while (!assigned.add(name));
+      nextSuffix[original] = suffix;
       proxy['name'] = name;
       normalizedProxies[index] = proxy;
       renamedCount++;
     }
     assignedBySource.putIfAbsent(original, () => [original]);
     final names = assignedBySource[original]!;
-    if (!names.contains(name)) names.add(name);
+    // The original is already present; every assigned alias is globally unique.
+    if (name != original) names.add(name);
   }
 
   final groups = config['proxy-groups'];

@@ -3851,10 +3851,13 @@ class AppController {
       final targetIds = incoming.profiles.map((profile) => profile.id).toSet();
       for (final entry in current.preflights.entries) {
         if (targetIds.contains(basenameWithoutExtension(entry.key))) continue;
+        final diff = await Isolate.run(
+          () => diffConfigs(entry.value.config ?? {}, {}, maxEntries: 150),
+        );
         profileDiffs.add(
           BackupProfileDiff(
             redactConfigText(entry.key),
-            diffConfigs(entry.value.config ?? {}, {}, maxEntries: 150),
+            diff,
           ),
         );
       }

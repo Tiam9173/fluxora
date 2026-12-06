@@ -336,6 +336,42 @@ void main() {
   });
 
   test(
+    'diff redacts escaped and overlapping values without changing inputs',
+    () {
+      const prefix = 'shared-value';
+      const longer = '$prefix-suffix';
+      const escaped = 'quoted"value\\with\n雪';
+      const secrets = [prefix, longer, escaped, 'xy'];
+      final before = <String, dynamic>{
+        'password': secrets,
+        'labels': ['before'],
+        'mapped-$longer': 'before',
+      };
+      final after = <String, dynamic>{
+        'password': secrets,
+        'labels': [...secrets, 'xylophone', 'ordinary'],
+        'mapped-$longer': 'after',
+      };
+      final original = jsonEncode([before, after]);
+      final diff = diffConfigs(before, after);
+      final labels = diff.entries.singleWhere(
+        (entry) => entry.path == 'labels',
+      );
+      expect(jsonDecode(labels.after!), [
+        '[REDACTED]',
+        '[REDACTED]',
+        '[REDACTED]',
+        '[REDACTED]',
+        'xylophone',
+        'ordinary',
+      ]);
+      expect(diff.entries.last.path, 'mapped-[REDACTED]');
+      expect(diff.entries.last.after, '"after"');
+      expect(jsonEncode([before, after]), original);
+    },
+  );
+
+  test(
     'top-level short credentials and script bodies never appear in diffs',
     () {
       final diff = diffConfigs(

@@ -90,4 +90,83 @@ proxy-groups: [{name: Select, type: select, proxies: [Tokyo]}]
     expect(normalized.config, same(config));
     expect(normalized.renamedCount, 0);
   });
+
+  for (final fixture in [
+    (
+      ['Node', 'Node', 'Node (2)', 'Node'],
+      ['Node', 'Node (2)', 'Node (2) (2)', 'Node (3)'],
+    ),
+    (
+      ['Node (2)', 'Node', 'Node', 'Node (4)', 'Node', 'Node'],
+      ['Node (2)', 'Node', 'Node (3)', 'Node (4)', 'Node (5)', 'Node (6)'],
+    ),
+    (
+      ['DIRECT (2)', 'DIRECT', 'DIRECT', 'DIRECT (3)', 'DIRECT'],
+      [
+        'DIRECT (2)',
+        'DIRECT (3)',
+        'DIRECT (4)',
+        'DIRECT (3) (2)',
+        'DIRECT (5)',
+      ],
+    ),
+  ]) {
+    test('preserves collision order for ${fixture.$1}', () {
+      final source = <String, dynamic>{
+        'proxies': [
+          for (var i = 0; i < fixture.$1.length; i++)
+            {
+              'name': fixture.$1[i],
+              'port': i,
+              'extra': {'udp': true},
+            },
+        ],
+        'proxy-groups': [
+          {'name': 'Select', 'proxies': fixture.$1.toSet().toList()},
+        ],
+      };
+      final result = normalizeDuplicateProxyNamesInConfig(source);
+      final nodes = result.config['proxies'] as List;
+      expect(nodes.map((n) => n['name']), fixture.$2);
+      expect(
+        nodes.map((n) => n['port']),
+        List.generate(nodes.length, (i) => i),
+      );
+      expect((source['proxies'] as List).map((n) => n['name']), fixture.$1);
+      final expectedMembers = <String>{};
+      for (final original in fixture.$1.toSet()) {
+        expectedMembers.add(original);
+        for (var i = 0; i < fixture.$1.length; i++) {
+          if (fixture.$1[i] == original) expectedMembers.add(fixture.$2[i]);
+        }
+      }
+      expect(
+        (result.config['proxy-groups'] as List).single['proxies'],
+        expectedMembers.toList(),
+      );
+      (nodes.first['extra'] as Map)['udp'] = false;
+      expect((source['proxies'] as List).first['extra']['udp'], isTrue);
+    });
+  }
+
+  test('large duplicate run keeps every node and group reference in order', () {
+    final source = <String, dynamic>{
+      'proxies': List.generate(5000, (i) => {'name': '東京', 'port': i}),
+      'proxy-groups': [
+        {
+          'name': 'Select',
+          'proxies': ['東京', 'DIRECT', '東京'],
+        },
+      ],
+    };
+    final result = normalizeDuplicateProxyNamesInConfig(source);
+    final expected = ['東京', for (var i = 2; i <= 5000; i++) '東京 ($i)'];
+    expect(result.renamedCount, 4999);
+    expect((result.config['proxies'] as List).map((n) => n['name']), expected);
+    expect((result.config['proxy-groups'] as List).single['proxies'], [
+      ...expected,
+      'DIRECT',
+    ]);
+    expect((source['proxies'] as List).map((n) => n['name']).toSet(), {'東京'});
+  });
 }

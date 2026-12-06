@@ -1350,10 +1350,10 @@ class ManualProxyHelper {
     await _writeManualStore(profile, store);
   }
 
-  static Future<void> _forgetManual(Profile profile, String name) async {
+  static Future<void> _forgetManual(Profile profile, Set<String> names) async {
     final store = await _readManualStore(profile);
     final before = store.length;
-    store.removeWhere((e) => e['name']?.toString() == name);
+    store.removeWhere((e) => names.contains(e['name']?.toString()));
     if (store.length != before) await _writeManualStore(profile, store);
   }
 
@@ -1382,9 +1382,7 @@ class ManualProxyHelper {
     Set<String> proxyNames,
   ) async {
     if (proxyNames.isEmpty) return (profile: profile, removed: 0);
-    for (final name in proxyNames) {
-      await _forgetManual(profile, name);
-    }
+    await _forgetManual(profile, proxyNames);
     final file = await profile.getFile();
     String content = await file.exists() ? await file.readAsString() : '';
     if (content.trim().isEmpty) return (profile: profile, removed: 0);

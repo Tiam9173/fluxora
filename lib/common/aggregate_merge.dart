@@ -239,6 +239,9 @@ Future<AggregateMergeReport> mergeAggregateMembers(
     (rule) => ParsedRule.parseString(rule).ruleAction == RuleAction.MATCH,
   );
   final mergedRules = <String>[];
+  // Membership must not rescan growing rule lists for every member. Keep the
+  // ordered lists for output and use this set only for duplicate detection.
+  final seenRules = baseRules.toSet();
   String? fallbackMatch;
 
   for (final member in members) {
@@ -416,9 +419,9 @@ Future<AggregateMergeReport> mergeAggregateMembers(
         subRule: subRule,
         ruleProvider: provider,
       );
-      if (!baseRules.contains(next.value) &&
-          !mergedRules.contains(next.value)) {
-        mergedRules.add(next.value);
+      final value = next.value;
+      if (seenRules.add(value)) {
+        mergedRules.add(value);
       }
     }
   }

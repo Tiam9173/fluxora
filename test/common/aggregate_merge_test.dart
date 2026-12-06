@@ -25,6 +25,59 @@ Future<AggregateMergeReport> _merge(
 }
 
 void main() {
+  for (final baseHasMatch in [true, false]) {
+    test(
+      'rule deduplication preserves order and MATCH ownership $baseHasMatch',
+      () async {
+        const shared = 'DOMAIN,shared.example,DIRECT';
+        final base = <String>[
+          shared,
+          shared,
+          if (baseHasMatch) 'MATCH,REJECT',
+          'DOMAIN,base-tail.example,DIRECT',
+        ];
+        final raw = <String, dynamic>{'rules': List<String>.of(base)};
+        AggregateMemberConfig member(String id, List<String> rules) =>
+            AggregateMemberConfig(
+              profile: _member(id, id),
+              alias: id,
+              config: {'rules': rules},
+            );
+        await _merge(raw, [
+          member('a', [
+            shared,
+            'DOMAIN,first.example,DIRECT',
+            'DOMAIN,first.example,DIRECT',
+            'MATCH,DIRECT',
+          ]),
+          member('b', [
+            'DOMAIN,first.example,DIRECT',
+            'DOMAIN,first.example,REJECT',
+            'DOMAIN,second.example,DIRECT',
+            'MATCH,REJECT',
+          ]),
+        ]);
+        final additions = [
+          'DOMAIN,first.example,DIRECT',
+          'DOMAIN,first.example,REJECT',
+          'DOMAIN,second.example,DIRECT',
+        ];
+        expect(
+          raw['rules'],
+          baseHasMatch
+              ? [
+                  shared,
+                  shared,
+                  ...additions,
+                  'MATCH,REJECT',
+                  'DOMAIN,base-tail.example,DIRECT',
+                ]
+              : [...base, ...additions, 'MATCH,DIRECT'],
+        );
+      },
+    );
+  }
+
   for (final mergeGroups in [true, false]) {
     test(
       'member dialer groups stay valid with group merging $mergeGroups',

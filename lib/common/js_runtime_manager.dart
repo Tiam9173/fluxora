@@ -10,7 +10,7 @@ class _ScriptOptionsCache {
   static const _maxEntries = 16;
 
   static Map<String, dynamic>? get(String content) {
-    final key = _key(content);
+    final key = content;
     final v = _entries[key];
     if (v != null) {
       // Move to end (most recently used)
@@ -21,7 +21,7 @@ class _ScriptOptionsCache {
   }
 
   static void put(String content, Map<String, dynamic> value) {
-    final key = _key(content);
+    final key = content;
     _entries[key] = value;
     while (_entries.length > _maxEntries) {
       _entries.remove(_entries.keys.first);
@@ -29,12 +29,7 @@ class _ScriptOptionsCache {
   }
 
   static void remove(String content) {
-    _entries.remove(_key(content));
-  }
-
-  static String _key(String content) {
-    final bytes = utf8.encode(content);
-    return '${bytes.length}_${bytes.fold<int>(0, (p, b) => (p * 31 + b) & 0x7fffffff)}';
+    _entries.remove(content);
   }
 }
 

@@ -12,6 +12,7 @@ import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/backup_archive.dart';
+import 'package:fluxora/common/backup_restore_preview.dart';
 import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/controller.dart';
@@ -842,6 +843,116 @@ rules: ["MATCH,DIRECT"]
       expect(await file.readAsString(), 'rules: ["MATCH,REJECT"]\n');
     });
   });
+
+  testWidgets(
+    'override preview describes removed profiles without changing data',
+    (tester) async {
+      clashCore.clashInterface = _NoCoreAccess();
+      await mount(tester);
+      await tester.runAsync(() async {
+        final incoming = Profile.normal().copyWith(
+          id: 'incoming',
+          url: 'https://incoming.example.test/sub',
+        );
+        await (await incoming.getFile()).writeAsString(
+          'rules: ["MATCH,DIRECT"]\n',
+        );
+        globalState.config = globalState.config.copyWith(
+          profiles: [incoming],
+          currentProfileId: incoming.id,
+        );
+        final backup = await controller.backupData();
+        useHome(target);
+        final removed = incoming.copyWith(
+          id: 'removed',
+          url: 'https://removed.example.test/sub',
+        );
+        final measure =
+            Platform.environment['FLUXORA_COMPREHENSIVE_BENCH'] == '1';
+        final count = measure ? 2000 : 40;
+        final saved = jsonEncode({
+          'proxies': [
+            for (var i = 0; i < count; i++)
+              {
+                'name': 'node-$i',
+                'type': 'ss',
+                'server': 'node-$i.example.test',
+                'port': 443,
+                'cipher': 'aes-128-gcm',
+                'password': 'synthetic-removed-secret-$i',
+              },
+          ],
+          'rules': ['MATCH,DIRECT'],
+        });
+        final file = await removed.getFile();
+        await file.writeAsString(saved);
+        globalState.config = globalState.config.copyWith(
+          profiles: [removed],
+          currentProfileId: removed.id,
+          appSetting: globalState.config.appSetting.copyWith(
+            recoveryStrategy: RecoveryStrategy.override,
+          ),
+        );
+        final beforeConfig = jsonEncode(globalState.config);
+        final samples = <Map<String, int>>[];
+        for (var sample = 0; sample < (measure ? 5 : 1); sample++) {
+          final watch = Stopwatch()..start();
+          var lastTick = 0;
+          var largestGap = 0;
+          void tick() {
+            final now = watch.elapsedMicroseconds;
+            final gap = now - lastTick;
+            if (gap > largestGap) largestGap = gap;
+            lastTick = now;
+          }
+
+          final heartbeat = Timer.periodic(
+            const Duration(milliseconds: 1),
+            (_) => tick(),
+          );
+          late BackupRestorePreview preview;
+          try {
+            preview = await controller.previewRecoveryData(
+              backup,
+              RecoveryOption.all,
+            );
+            tick();
+          } finally {
+            heartbeat.cancel();
+            watch.stop();
+          }
+          samples.add({
+            'elapsed_us': watch.elapsedMicroseconds,
+            'event_loop_max_gap_us': largestGap,
+          });
+          final removedDiff = preview.profileDiffs.singleWhere(
+            (item) => item.label == 'profiles/removed.yaml',
+          );
+          expect(removedDiff.diff.hasChanges, isTrue);
+          expect(
+            removedDiff.diff.entries.any((entry) => entry.path == 'proxies'),
+            isTrue,
+          );
+          expect(
+            removedDiff.diff.entries.map((entry) => entry.before).join(),
+            isNot(contains('synthetic-removed-secret')),
+          );
+          expect(await file.readAsString(), saved);
+          expect(jsonEncode(globalState.config), beforeConfig);
+          expect(preview.canRestore, isTrue);
+        }
+        if (measure) {
+          final evidence = File(
+            'build/comprehensive/restore-preview-${Platform.environment['FLUXORA_BENCH_LABEL'] ?? 'sample'}.json',
+          );
+          await evidence.parent.create(recursive: true);
+          await evidence.writeAsString(
+            jsonEncode({'nodes': count, 'samples': samples}),
+          );
+        }
+      });
+    },
+  );
 
   testWidgets(
     'controller storage failure rolls back files, preferences and override caches',
