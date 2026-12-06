@@ -51,6 +51,7 @@ import 'package:fluxora/views/dashboard/widgets/intranet_ip.dart';
 import 'package:fluxora/views/dashboard/widgets/network_speed.dart';
 import 'package:fluxora/views/dashboard/widgets/traffic_usage.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
+import 'package:fluxora/views/dashboard/widgets/connection_details.dart';
 import 'package:fluxora/views/tools.dart';
 import 'package:fluxora/views/profiles/profiles.dart';
 import 'package:fluxora/views/profiles/add_profile.dart';
@@ -156,6 +157,21 @@ class _VisualCore implements ClashHandlerInterface {
   Future<String> Function(String url, String proxyName)? onDelay;
   List<TrackerInfo> connections = [];
   bool live = false;
+  String? speedTestOutbound;
+
+  @override
+  Future<T> invoke<T>({
+    required ActionMethod method,
+    dynamic data,
+    Duration? timeout,
+    FutureOr<T> Function()? onTimeout,
+    T? defaultValue,
+  }) async {
+    if (method != ActionMethod.speedTest) throw StateError('$method');
+    speedTestOutbound =
+        (jsonDecode(data as String) as Map)['outbound'] as String;
+    return 'started' as T;
+  }
 
   @override
   Future<String> asyncTestDelay(String url, String proxyName) =>
@@ -216,6 +232,16 @@ void main() {
           }
           return true;
         });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          return switch (call.method) {
+            'isVisible' => true,
+            'isMinimized' => false,
+            _ => throw StateError('Unexpected window call: ${call.method}'),
+          };
+        });
     globalState.packageInfo = PackageInfo(
       appName: 'Fluxora',
       packageName: 'io.fluxora.app',
@@ -263,15 +289,18 @@ void main() {
     FluxoraSurfaceStyle surfaceStyle = FluxoraSurfaceStyle.hybrid,
     bool systemProxy = false,
     String? platform,
+    bool sidebarOutsideNavigator = false,
   }) async {
+    System.platformOverride =
+        platform ?? (size.width < 1000 ? 'android' : 'windows');
     final morePage = [
-      PageLabel.connections,
-      PageLabel.logs,
+      if (utils.getViewMode(size.width) == ViewMode.mobile) ...[
+        PageLabel.connections,
+        PageLabel.logs,
+      ],
       PageLabel.resources,
       PageLabel.script,
     ].contains(page);
-    System.platformOverride =
-        platform ?? (size.width < 1000 ? 'android' : 'windows');
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -340,7 +369,9 @@ void main() {
                 ),
                 child: RepaintBoundary(
                   key: const ValueKey('refinement-capture'),
-                  child: child!,
+                  child: sidebarOutsideNavigator
+                      ? AppSidebarContainer(child: child!)
+                      : child!,
                 ),
               ),
               theme: fluxoraMaterialTheme(
@@ -386,10 +417,12 @@ void main() {
                           ref,
                         );
                       }
-                      return const RepaintBoundary(
-                        key: ValueKey('refinement-home'),
+                      return RepaintBoundary(
+                        key: const ValueKey('refinement-home'),
                         child: Material(
-                          child: AppSidebarContainer(child: HomePage()),
+                          child: sidebarOutsideNavigator
+                              ? const HomePage()
+                              : const AppSidebarContainer(child: HomePage()),
                         ),
                       );
                     },
@@ -439,6 +472,101 @@ void main() {
     return container;
   }
 
+  for (final platform in ['windows', 'macos', 'linux']) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'connection details stay inside the desktop content while resizing $platform $brightness',
+        (tester) async {
+          final container = await show(
+            tester,
+            platform: platform,
+            brightness: brightness,
+            size: const Size(1000, 700),
+            reduce: true,
+            systemProxy: true,
+            sidebarOutsideNavigator: true,
+            dashboardWidgets: const [DashboardWidget.startButton],
+          );
+          container.read(runTimeProvider.notifier).value = 156000;
+          container.read(connectionCheckProvider.notifier).state =
+              ConnectionCheck.reachable;
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('connection-details')));
+          await tester.pumpAndSettle();
+          final details = find.byType(ConnectionDetails);
+          final state = tester.state(details);
+          final scroll = find.byKey(
+            const ValueKey('connection-details-scroll'),
+          );
+          final scrollable = find
+              .descendant(of: scroll, matching: find.byType(Scrollable))
+              .first;
+
+          for (final width in [1000.0, 1600.0, 800.0, 1200.0]) {
+            tester.view.physicalSize = Size(width, 700);
+            container.read(viewSizeProvider.notifier).value = Size(width, 700);
+            await tester.pumpAndSettle();
+            final position = tester.state<ScrollableState>(scrollable).position;
+            position.jumpTo(0);
+            await tester.pumpAndSettle();
+            final sidebar = tester.getRect(
+              find.byKey(const ValueKey('desktop-sidebar')),
+            );
+            final panel = tester.getRect(details);
+            expect(panel.left, greaterThanOrEqualTo(sidebar.right));
+            expect(panel.right, lessThanOrEqualTo(width));
+            expect(tester.state(details), same(state));
+            final title = find.text(appLocalizations.connectionDetails);
+            final close = find.descendant(
+              of: details,
+              matching: find.byType(CloseButton),
+            );
+            expect(title.hitTestable(), findsOneWidget);
+            expect(close.hitTestable(), findsOneWidget);
+            expect(
+              tester
+                  .getRect(find.text(appLocalizations.connectionCurrentNode))
+                  .left,
+              greaterThanOrEqualTo(panel.left),
+            );
+            final zone = tester.getRect(
+              find.text(appLocalizations.connectionEnvironment),
+            );
+            final node = tester.getRect(
+              find.text(appLocalizations.connectionCurrentNode),
+            );
+            if (width <= 1000) {
+              expect(zone.top, greaterThan(node.bottom));
+            } else {
+              expect(zone.left, greaterThan(node.right));
+            }
+            await capture(
+              tester,
+              'connection-details-$platform-${brightness.name}-${width.toInt()}',
+            );
+            await tester.ensureVisible(
+              find.byKey(const ValueKey('connection-advanced')),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              find.byKey(const ValueKey('connection-advanced')).hitTestable(),
+              findsOneWidget,
+            );
+            expect(close.hitTestable(), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          }
+          await tester.tap(
+            find.descendant(of: details, matching: find.byType(CloseButton)),
+          );
+          await tester.pumpAndSettle();
+          expect(details, findsNothing);
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
+        },
+      );
+    }
+  }
+
   for (final platform in ['windows', 'macos', 'linux', 'android']) {
     for (final brightness in Brightness.values) {
       final mobile = platform == 'android';
@@ -452,6 +580,11 @@ void main() {
         PageLabel.dashboard,
         PageLabel.proxies,
         PageLabel.profiles,
+        PageLabel.connections,
+        PageLabel.logs,
+        PageLabel.tools,
+        PageLabel.resources,
+        PageLabel.script,
       ]) {
         testWidgets('capsule page $platform $brightness $page', (tester) async {
           final container = await show(
@@ -512,11 +645,56 @@ void main() {
               isFalse,
             );
           }
-          if (page != PageLabel.dashboard) {
+          final capsule = find
+              .byKey(const ValueKey('toolbar-action-capsule'))
+              .hitTestable();
+          expect(capsule, findsOneWidget);
+          expect(tester.getRect(capsule).right, lessThanOrEqualTo(size.width));
+          if (page == PageLabel.dashboard) {
+            final edit = find.byKey(const ValueKey('dashboard-edit-toggle'));
+            await tester.tap(edit);
+            await tester.pumpAndSettle();
             expect(
-              find.byKey(const ValueKey('toolbar-action-capsule')),
+              find.byKey(const ValueKey('dashboard-organize')),
               findsOneWidget,
             );
+            expect(
+              tester.getRect(capsule).right,
+              lessThanOrEqualTo(size.width),
+            );
+            await capture(
+              tester,
+              'capsule-$platform-${brightness.name}-dashboard-edit',
+            );
+            await tester.tap(edit);
+            await tester.pumpAndSettle();
+            expect(
+              find.byKey(const ValueKey('dashboard-organize')),
+              findsNothing,
+            );
+          }
+          if (page == PageLabel.logs || page == PageLabel.connections) {
+            final titleText = page == PageLabel.logs
+                ? appLocalizations.logs
+                : appLocalizations.connections;
+            final title = find.descendant(
+              of: find.byType(AppBar),
+              matching: find.text(titleText),
+            );
+            final titleContext = tester.element(title);
+            final painter = TextPainter(
+              text: TextSpan(
+                text: titleText,
+                style: DefaultTextStyle.of(titleContext).style,
+              ),
+              textScaler: MediaQuery.textScalerOf(titleContext),
+              textDirection: ui.TextDirection.ltr,
+            )..layout();
+            expect(
+              tester.getSize(title).width,
+              greaterThanOrEqualTo(painter.width),
+            );
+            painter.dispose();
           }
           expect(tester.takeException(), isNull);
           await capture(
@@ -529,6 +707,193 @@ void main() {
       }
     }
   }
+
+  for (final platform in ['android', 'windows']) {
+    for (final brightness in Brightness.values) {
+      testWidgets('proxy menu motion $platform $brightness', (tester) async {
+        final container = await show(
+          tester,
+          page: PageLabel.proxies,
+          platform: platform,
+          size: Size(platform == 'android' ? 390 : 1100, 844),
+          brightness: brightness,
+          surfaceStyle: FluxoraSurfaceStyle.liquid,
+          groups: const [
+            Group(
+              type: GroupType.Selector,
+              name: '节点选择',
+              all: [Proxy(name: '东京 · 高速线路 01', type: 'VLESS')],
+            ),
+          ],
+        );
+        container
+            .read(proxiesStyleSettingProvider.notifier)
+            .updateState((state) => state.copyWith(type: ProxiesType.list));
+        await tester.pumpAndSettle();
+        final before = container.read(proxiesStyleSettingProvider);
+        final path = 'proxy-menu-$platform-${brightness.name}';
+        await capture(tester, '$path/000');
+        await tester.tap(find.byTooltip(appLocalizations.more));
+        await tester.pump();
+        await capture(tester, '$path/001');
+        for (var i = 2; i < 19; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await capture(tester, '$path/${i.toString().padLeft(3, '0')}');
+        }
+        expect(
+          find.text(appLocalizations.hideTimeoutProxies).hitTestable(),
+          findsOneWidget,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        for (var i = 19; i < 29; i++) {
+          await capture(tester, '$path/${i.toString().padLeft(3, '0')}');
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        await tester.pumpAndSettle();
+        expect(container.read(proxiesStyleSettingProvider), before);
+        expect(find.byType(CommonPopupMenu), findsNothing);
+        expect(
+          find.byTooltip(appLocalizations.more).hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+    }
+  }
+
+  for (final width in [320.0, 390.0, 1100.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'proxy group capsule keeps expand separate $width $brightness',
+        (tester) async {
+          const groupName = '节点选择';
+          const node = '东京 · 高速线路 01';
+          final container = await show(
+            tester,
+            page: PageLabel.proxies,
+            size: Size(width, 844),
+            brightness: brightness,
+            textScale: width == 320 ? 1.7 : 1,
+            surfaceStyle: FluxoraSurfaceStyle.liquid,
+            reduce: true,
+            groups: const [
+              Group(
+                type: GroupType.Selector,
+                name: groupName,
+                all: [Proxy(name: node, type: 'VLESS')],
+              ),
+            ],
+          );
+          container
+              .read(proxiesStyleSettingProvider.notifier)
+              .updateState((state) => state.copyWith(type: ProxiesType.list));
+          await tester.pumpAndSettle();
+          final capsule = find.byKey(
+            const ValueKey('group-actions-$groupName'),
+          );
+          final toggle = find.byKey(const ValueKey('toggle-group-$groupName'));
+          expect(capsule, findsNothing);
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+          expect(capsule, findsOneWidget);
+          expect(find.descendant(of: capsule, matching: toggle), findsNothing);
+          expect(
+            tester.getRect(capsule).overlaps(tester.getRect(toggle)),
+            isFalse,
+          );
+          final actions = find.descendant(
+            of: capsule,
+            matching: find.byType(IconButton),
+          );
+          expect(actions, findsNWidgets(2));
+          for (final element in actions.evaluate()) {
+            final size = tester.getSize(find.byWidget(element.widget));
+            expect(size.width, greaterThanOrEqualTo(48));
+            expect(size.height, greaterThanOrEqualTo(48));
+          }
+          await tester.tap(
+            find.descendant(
+              of: capsule,
+              matching: find.byTooltip(appLocalizations.locate),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(container.read(unfoldSetProvider), contains(groupName));
+          expect(
+            find.byKey(const ValueKey('$groupName.$node')).hitTestable(),
+            findsOneWidget,
+          );
+          await capture(
+            tester,
+            'proxy-group-capsule-${width.toInt()}-${brightness.name}',
+          );
+
+          final core = clashCore.clashInterface as _VisualCore;
+          final pending = Completer<void>();
+          final requested = <String>[];
+          core.live = true;
+          core.onDelay = (url, name) async {
+            requested.add(name);
+            await pending.future;
+            return jsonEncode(Delay(url: url, name: name, value: 62));
+          };
+          addTearDown(() {
+            if (!pending.isCompleted) pending.complete();
+            core.onDelay = null;
+            core.live = false;
+          });
+          final testButton = find.descendant(
+            of: capsule,
+            matching: find.widgetWithIcon(IconButton, Icons.network_ping),
+          );
+          await tester.tap(testButton);
+          await tester.pump();
+          expect(requested, [node]);
+          expect(container.read(unfoldSetProvider), contains(groupName));
+          expect(
+            find.descendant(
+              of: capsule,
+              matching: find.byType(CircularProgressIndicator),
+            ),
+            findsOneWidget,
+          );
+          expect(tester.widget<IconButton>(actions.last).onPressed, isNull);
+          pending.complete();
+          await tester.pumpAndSettle();
+          expect(tester.widget<IconButton>(actions.last).onPressed, isNotNull);
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+          expect(capsule, findsNothing);
+          expect(container.read(unfoldSetProvider), isNot(contains(groupName)));
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
+        },
+      );
+    }
+  }
+
+  testWidgets('capsule log export retains its long-press clear action', (
+    tester,
+  ) async {
+    final container = await show(tester, page: PageLabel.logs, reduce: true);
+    container
+        .read(logsProvider.notifier)
+        .addLog(Log.app('Capsule interaction fixture'));
+    await tester.pumpAndSettle();
+    expect(container.read(logsProvider).list, isNotEmpty);
+    final export = find.widgetWithIcon(IconButton, Icons.save_as_outlined);
+    expect(tester.widget<IconButton>(export).onPressed, isNotNull);
+    await tester.longPress(export);
+    await tester.pumpAndSettle();
+    expect(container.read(logsProvider).list, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 
   for (final size in [const Size(390, 844), const Size(1200, 820)]) {
     testWidgets(
@@ -788,6 +1153,188 @@ void main() {
       }
     }
   }
+
+  for (final platform in ['android', 'windows', 'macos', 'linux']) {
+    for (final home in [true, false]) {
+      testWidgets('switch card follows routing mode $platform home=$home', (
+        tester,
+      ) async {
+        final container = await show(
+          tester,
+          platform: platform,
+          size: Size(platform == 'android' ? 390 : 1000, 844),
+          reduce: true,
+          groups: const [
+            Group(
+              name: 'GLOBAL',
+              type: GroupType.Selector,
+              now: 'Unused global node',
+              all: [Proxy(name: 'Unused global node', type: 'VLESS')],
+            ),
+            Group(
+              name: '节点选择',
+              type: GroupType.Selector,
+              now: '东京 · 高速线路 01',
+              all: [Proxy(name: '东京 · 高速线路 01', type: 'VLESS')],
+            ),
+            Group(
+              name: '自动组',
+              type: GroupType.URLTest,
+              now: 'Auto node',
+              all: [Proxy(name: 'Auto node', type: 'VLESS')],
+            ),
+            Group(
+              name: '隐藏组',
+              type: GroupType.Selector,
+              hidden: true,
+              all: [Proxy(name: 'Hidden node', type: 'VLESS')],
+            ),
+          ],
+        );
+        container
+            .read(patchClashConfigProvider.notifier)
+            .updateState((s) => s.copyWith(mode: Mode.rule));
+        // Saved focus may still refer to GLOBAL after switching modes.
+        globalState.appController.updateCurrentGroupName('GLOBAL');
+        await tester.pumpAndSettle();
+        if (home) {
+          await tester.tap(
+            find.byKey(const ValueKey('connection-node-picker')),
+          );
+        } else {
+          showNotificationSwitchCard(tester.element(find.byType(HomePage)));
+        }
+        await tester.pumpAndSettle();
+        final card = find.byType(SwitchCard);
+        Finder textInCard(String value) =>
+            find.descendant(of: card, matching: find.text(value));
+        expect(textInCard('GLOBAL'), findsNothing);
+        expect(textInCard('Unused global node'), findsNothing);
+        expect(textInCard('东京 · 高速线路 01'), findsOneWidget);
+        expect(textInCard('隐藏组'), findsNothing);
+        expect(
+          tester.getTopLeft(textInCard('节点选择').last).dx,
+          lessThan(tester.getTopLeft(textInCard('自动组')).dx),
+        );
+        container
+            .read(proxiesStyleSettingProvider.notifier)
+            .updateState((s) => s.copyWith(showHiddenItems: true));
+        await tester.pumpAndSettle();
+        expect(textInCard('隐藏组'), findsOneWidget);
+
+        // A stale local chip selection must not override the global entry.
+        await tester.tap(textInCard('自动组'));
+        await tester.pumpAndSettle();
+        container
+            .read(patchClashConfigProvider.notifier)
+            .updateState((s) => s.copyWith(mode: Mode.global));
+        await tester.pumpAndSettle();
+        expect(textInCard('Unused global node'), findsOneWidget);
+        await capture(tester, 'switch-card-global-$platform-$home');
+        container
+            .read(patchClashConfigProvider.notifier)
+            .updateState((s) => s.copyWith(mode: Mode.direct));
+        await tester.pumpAndSettle();
+        expect(textInCard('GLOBAL'), findsNothing);
+        expect(textInCard('自动组'), findsNothing);
+        expect(textInCard('Unused global node'), findsNothing);
+        expect(textInCard(appLocalizations.direct), findsOneWidget);
+        expect(container.read(trayStateProvider).groups, isEmpty);
+        await capture(tester, 'switch-card-direct-$platform-$home');
+        container
+            .read(patchClashConfigProvider.notifier)
+            .updateState((s) => s.copyWith(mode: Mode.rule));
+        await tester.pumpAndSettle();
+        expect(textInCard('GLOBAL'), findsNothing);
+        expect(textInCard('东京 · 高速线路 01'), findsOneWidget);
+        await capture(tester, 'switch-card-rule-$platform-$home');
+        Navigator.of(tester.element(card)).pop();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+    }
+  }
+
+  testWidgets('connection and notification ignore stale GLOBAL in rule mode', (
+    tester,
+  ) async {
+    final container = await show(
+      tester,
+      reduce: true,
+      groups: const [
+        Group(
+          name: 'GLOBAL',
+          type: GroupType.Selector,
+          now: 'Unused global node',
+          all: [Proxy(name: 'Unused global node', type: 'VLESS')],
+        ),
+        Group(
+          name: '节点选择',
+          type: GroupType.Selector,
+          now: 'Rule node',
+          all: [Proxy(name: 'Rule node', type: 'VLESS')],
+        ),
+      ],
+    );
+    final profile = container.read(currentProfileProvider)!;
+    container
+        .read(profilesProvider.notifier)
+        .setProfile(
+          profile.copyWith(
+            currentGroupName: 'GLOBAL',
+            selectedMap: const {
+              'GLOBAL': 'Unused global node',
+              '节点选择': 'Rule node',
+            },
+          ),
+        );
+    container
+        .read(vpnSettingProvider.notifier)
+        .updateState((s) => s.copyWith(notificationShowNode: true));
+    container
+        .read(patchClashConfigProvider.notifier)
+        .updateState((s) => s.copyWith(mode: Mode.rule));
+    await tester.pumpAndSettle();
+    expect(container.read(notificationDetailsProvider).nodeName, 'Rule node');
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('connection-node-picker')),
+        matching: find.text('Rule node'),
+      ),
+      findsOneWidget,
+    );
+    expect(container.read(trayStateProvider).groups.map((g) => g.name), [
+      '节点选择',
+    ]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('rule mode speed test ignores saved GLOBAL focus', (
+    tester,
+  ) async {
+    final container = await show(
+      tester,
+      reduce: true,
+      groups: const [
+        Group(name: 'GLOBAL', type: GroupType.Selector),
+        Group(name: '节点选择', type: GroupType.Selector),
+      ],
+    );
+    globalState.appController.updateCurrentGroupName('GLOBAL');
+    container
+        .read(patchClashConfigProvider.notifier)
+        .updateState((s) => s.copyWith(mode: Mode.rule));
+    final core = clashCore.clashInterface as _VisualCore;
+    core.live = true;
+    addTearDown(() => core.live = false);
+    await globalState.appController.speedTest();
+    expect((clashCore.clashInterface as _VisualCore).speedTestOutbound, '节点选择');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 
   testWidgets('notification content switches are independent', (tester) async {
     const node = '东京 · 高速线路 01';
@@ -4561,7 +5108,7 @@ void main() {
         container.read(connectionCheckProvider.notifier).state =
             ConnectionCheck.limited;
         await frames(2);
-        expect(find.text(appLocalizations.checkError), findsOneWidget);
+        expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
         container.read(connectionCheckProvider.notifier).state =
             ConnectionCheck.reachable;
         await frames(2);

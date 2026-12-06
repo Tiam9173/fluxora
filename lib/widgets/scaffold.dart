@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chip.dart';
+import 'fluxora/fluxora_action_capsule.dart';
 import 'text.dart';
 import 'glass_surface.dart';
 
@@ -261,11 +262,14 @@ class CommonScaffoldState extends State<CommonScaffold> {
         ),
       ...actions,
     ];
-    if (widget.actionsInCapsule && !_isEdit && toolbarActions.length > 1) {
+    if (widget.actionsInCapsule && !_isEdit && toolbarActions.isNotEmpty) {
       return [
         Padding(
           padding: const EdgeInsetsDirectional.only(top: 4, bottom: 4, end: 8),
-          child: _ToolbarCapsule(children: toolbarActions),
+          child: FluxoraActionCapsule(
+            key: const ValueKey('toolbar-action-capsule'),
+            children: toolbarActions,
+          ),
         ),
       ];
     }
@@ -320,8 +324,11 @@ class CommonScaffoldState extends State<CommonScaffold> {
                   return _buildAppBarWrap(
                     AppBar(
                       centerTitle: widget.centerTitle ?? false,
+                      leadingWidth: MediaQuery.sizeOf(context).width < 360
+                          ? 48
+                          : null,
                       titleSpacing: MediaQuery.sizeOf(context).width < 360
-                          ? 8
+                          ? 4
                           : null,
                       // Aurora paints the toolbar with a palette role, so the
                       // surface-tint overlay has to be off.
@@ -455,44 +462,6 @@ class CommonScaffoldState extends State<CommonScaffold> {
                   );
                 },
               ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ToolbarCapsule extends StatelessWidget {
-  const _ToolbarCapsule({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    final material = FluxoraMaterial.of(context);
-    final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
-      visualDensity: VisualDensity.standard,
-      padding: const WidgetStatePropertyAll(EdgeInsets.all(12)),
-      shape: const WidgetStatePropertyAll(StadiumBorder()),
-      side: WidgetStateProperty.resolveWith((states) {
-        return states.contains(WidgetState.focused)
-            ? BorderSide(color: colors.primary, width: 2)
-            : BorderSide.none;
-      }),
-      animationDuration: FluxoraMotion.ofContext(context).fast,
-    );
-    return Material(
-      key: const ValueKey('toolbar-action-capsule'),
-      color: material.fill(colors),
-      shape: StadiumBorder(side: BorderSide(color: material.border(colors))),
-      child: IconButtonTheme(
-        data: IconButtonThemeData(
-          style: (IconButtonTheme.of(context).style ?? const ButtonStyle())
-              .merge(style),
-        ),
-        child: FocusTraversalGroup(
-          child: Row(mainAxisSize: MainAxisSize.min, children: children),
         ),
       ),
     );

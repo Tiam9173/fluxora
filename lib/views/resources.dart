@@ -168,6 +168,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
 
     if (showProviders) {
       return CommonScaffold(
+        actionsInCapsule: true,
         titleWidget: _buildTitle(),
         actions: [
           IconButton(
@@ -181,6 +182,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     }
 
     return CommonScaffold(
+      actionsInCapsule: true,
       // With providers present the title becomes the switch; without them there
       // is nothing to switch to, so it stays plain text.
       title: hasProviders ? null : appLocalizations.resources,

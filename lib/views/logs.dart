@@ -147,6 +147,7 @@ class _LogsViewState extends ConsumerState<LogsView> {
     // which left the newest line behind the dock on a phone.
     final isMobileView = ref.watch(isMobileViewProvider);
     return CommonScaffold(
+      actionsInCapsule: true,
       backgroundColor: context.colorScheme.surface,
       actions: [
         IconButton(
@@ -166,17 +167,11 @@ class _LogsViewState extends ConsumerState<LogsView> {
           tooltip: appLocalizations.autoScroll,
           icon: const Icon(Icons.vertical_align_top_outlined),
         ),
-        Tooltip(
-          message: appLocalizations.export,
-          child: InkWell(
-            onTap: _handleExport,
-            onLongPress: _handleClearLogs,
-            borderRadius: BorderRadius.circular(FluxoraRadius.full),
-            child: const Padding(
-              padding: EdgeInsets.all(FluxoraSpacing.md),
-              child: Icon(Icons.save_as_outlined, size: 24),
-            ),
-          ),
+        IconButton(
+          tooltip: appLocalizations.export,
+          onPressed: _handleExport,
+          onLongPress: _handleClearLogs,
+          icon: const Icon(Icons.save_as_outlined),
         ),
       ],
       onKeywordsUpdate: _onKeywordsUpdate,

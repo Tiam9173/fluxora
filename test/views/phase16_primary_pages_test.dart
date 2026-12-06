@@ -166,7 +166,9 @@ void main() {
       binding.container.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.limited;
       await tester.pump();
-      expect(find.text(appLocalizations.checkError), findsOneWidget);
+      // The compact card keeps the authoritative status; its old explanatory
+      // subtitle was removed. The failure and retry must still be visible.
+      expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
       expect(find.text(appLocalizations.healthHealthy), findsNothing);
       expect(find.byTooltip(_longNode), findsOneWidget);
       expect(find.byTooltip(_longProfile), findsOneWidget);

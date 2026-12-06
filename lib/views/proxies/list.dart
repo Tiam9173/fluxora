@@ -525,8 +525,10 @@ class _GroupHeader extends ConsumerWidget {
                   ),
                   if (group.type.isComputedSelected)
                     GroupSelectionControl(group: group),
-                  if (isExpand && !_stackGroupActions(context))
-                    ..._buildActions(context, ref),
+                  if (isExpand && !_stackGroupActions(context)) ...[
+                    _buildActions(context),
+                    const SizedBox(width: 6),
+                  ],
                   IconButton.filledTonal(
                     key: ValueKey('toggle-group-${group.name}'),
                     visualDensity: VisualDensity.compact,
@@ -552,7 +554,7 @@ class _GroupHeader extends ConsumerWidget {
                   height: 48,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
-                    children: _buildActions(context, ref),
+                    children: [_buildActions(context)],
                   ),
                 ),
             ],
@@ -562,28 +564,31 @@ class _GroupHeader extends ConsumerWidget {
     );
   }
 
-  List<Widget> _buildActions(BuildContext context, WidgetRef ref) => [
-    IconButton(
-      icon: const Icon(Icons.adjust),
-      onPressed: onScrollToSelected,
-      tooltip: appLocalizations.locate,
-    ),
-    AnimatedBuilder(
-      animation: delayTestCoordinator,
-      builder: (_, _) => IconButton(
-        icon: delayTestCoordinator.isTestingGroup(group.name)
-            ? const SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.network_ping),
-        onPressed: delayTestCoordinator.isTesting
-            ? null
-            : () => _delayTest(context),
-        tooltip: appLocalizations.startTest,
+  Widget _buildActions(BuildContext context) => FluxoraActionCapsule(
+    key: ValueKey('group-actions-${group.name}'),
+    children: [
+      IconButton(
+        icon: const Icon(Icons.adjust),
+        onPressed: onScrollToSelected,
+        tooltip: appLocalizations.locate,
       ),
-    ),
-  ];
+      AnimatedBuilder(
+        animation: delayTestCoordinator,
+        builder: (_, _) => IconButton(
+          icon: delayTestCoordinator.isTestingGroup(group.name)
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.network_ping),
+          onPressed: delayTestCoordinator.isTesting
+              ? null
+              : () => _delayTest(context),
+          tooltip: appLocalizations.startTest,
+        ),
+      ),
+    ],
+  );
 
   String _groupIconTooltip(BuildContext context) =>
       Localizations.localeOf(context).languageCode == 'zh'

@@ -16,6 +16,7 @@
 /// | [FluxoraEmptyState] | unified empty / unavailable / error placeholder |
 library;
 
+export 'fluxora_action_capsule.dart';
 export 'fluxora_card.dart';
 export 'fluxora_empty_state.dart';
 export 'fluxora_flow_indicator.dart';

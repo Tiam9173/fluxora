@@ -163,64 +163,56 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       appSettingProvider.select((state) => state.showStartSwitch),
     );
     return [
-      _buildIsEdit((isEdit) {
-        return isEdit
-            ? ValueListenableBuilder(
-                valueListenable: _addedWidgetsNotifier,
-                builder: (_, addedChildren, child) {
-                  if (addedChildren.isEmpty) {
-                    return Container();
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: FluxoraActionCapsule(
+          key: const ValueKey('toolbar-action-capsule'),
+          children: [
+            _buildIsEdit((isEdit) {
+              return isEdit
+                  ? ValueListenableBuilder(
+                      valueListenable: _addedWidgetsNotifier,
+                      builder: (_, addedChildren, child) {
+                        if (addedChildren.isEmpty) {
+                          return Container();
+                        }
+                        return child!;
+                      },
+                      child: IconButton(
+                        onPressed: () {
+                          _showAddWidgetsModal();
+                        },
+                        key: const ValueKey('dashboard-add-components'),
+                        tooltip: appLocalizations.add,
+                        icon: const Icon(Icons.add_rounded),
+                      ),
+                    )
+                  : SizedBox();
+            }),
+            _buildIsEdit(
+              (isEdit) => isEdit
+                  ? IconButton(
+                      key: const ValueKey('dashboard-organize'),
+                      tooltip: appLocalizations.sort,
+                      icon: const Icon(Icons.reorder_rounded),
+                      onPressed: _showOrganize,
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            _buildIsEdit(
+              (isEdit) => IconButton(
+                key: const ValueKey('dashboard-edit-toggle'),
+                tooltip: isEdit ? appLocalizations.save : appLocalizations.edit,
+                onPressed: _handleUpdateIsEdit,
+                onLongPress: () {
+                  if (!_isEditNotifier.value) {
+                    _showEditTitleDialog();
                   }
-                  return child!;
                 },
-                child: IconButton(
-                  onPressed: () {
-                    _showAddWidgetsModal();
-                  },
-                  key: const ValueKey('dashboard-add-components'),
-                  tooltip: appLocalizations.add,
-                  icon: const Icon(Icons.add_rounded),
-                ),
-              )
-            : SizedBox();
-      }),
-      _buildIsEdit(
-        (isEdit) => isEdit
-            ? IconButton(
-                key: const ValueKey('dashboard-organize'),
-                tooltip: appLocalizations.sort,
-                icon: const Icon(Icons.reorder_rounded),
-                onPressed: _showOrganize,
-              )
-            : const SizedBox.shrink(),
-      ),
-      Material(
-        type: MaterialType.transparency,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: const ValueKey('dashboard-edit-toggle'),
-          onTap: _handleUpdateIsEdit,
-          onLongPress: () {
-            if (!_isEditNotifier.value) {
-              _showEditTitleDialog();
-            }
-          },
-          child: _buildIsEdit(
-            (isEdit) => Tooltip(
-              message: isEdit ? appLocalizations.save : appLocalizations.edit,
-              child: Semantics(
-                button: true,
-                label: isEdit ? appLocalizations.save : appLocalizations.edit,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Icon(
-                    isEdit ? Icons.check_rounded : Icons.edit_outlined,
-                  ),
-                ),
+                icon: Icon(isEdit ? Icons.check_rounded : Icons.edit_outlined),
               ),
             ),
-          ),
+          ],
         ),
       ),
       if (showStartSwitch) _DashboardStartSwitch(key: _startSwitchKey),

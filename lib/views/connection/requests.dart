@@ -64,6 +64,7 @@ class _RequestsViewState extends ConsumerState<RequestsView> {
     final hasRequests = requests.isNotEmpty;
 
     return CommonScaffold(
+      actionsInCapsule: true,
       backgroundColor: FluxoraMaterial.of(context).enabled
           ? context.colorScheme.surface
           : null,

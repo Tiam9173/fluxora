@@ -1496,6 +1496,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     ];
 
     return CommonScaffold(
+      actionsInCapsule: true,
       title: appLocalizations.settings,
       searchState: AppBarSearchState(onSearch: _onSearchChanged),
       body: Center(

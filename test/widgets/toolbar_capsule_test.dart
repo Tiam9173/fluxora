@@ -14,6 +14,36 @@ void main() {
   setUpAll(initializePhaseAcceptance);
   setUp(resetPhaseAcceptance);
 
+  for (final surfaceStyle in FluxoraSurfaceStyle.values) {
+    testWidgets('single toolbar action keeps its target $surfaceStyle', (
+      tester,
+    ) async {
+      await pumpPhasePage(
+        tester,
+        CommonScaffold(
+          title: '设置',
+          actionsInCapsule: true,
+          searchState: AppBarSearchState(onSearch: (_) {}),
+          body: const SizedBox.expand(),
+        ),
+        size: const Size(280, 300),
+        scale: 2,
+        surfaceStyle: surfaceStyle,
+      );
+      await tester.pumpAndSettle();
+      final capsule = find.byKey(const ValueKey('toolbar-action-capsule'));
+      expect(tester.getSize(capsule), const Size(48, 48));
+      await tester.tap(find.byTooltip(appLocalizations.search));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      expect(capsule, findsNothing);
+      await tester.tap(find.byTooltip(appLocalizations.back));
+      await tester.pumpAndSettle();
+      expect(capsule, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final platform in [
     TargetPlatform.windows,
     TargetPlatform.macOS,

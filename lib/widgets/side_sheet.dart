@@ -295,7 +295,12 @@ class _RenderSideSheetLayoutWithSizeListener extends RenderShiftedBox {
   }
 
   BoxConstraints _getConstraintsForChild(BoxConstraints constraints) {
-    return BoxConstraints(maxHeight: constraints.maxHeight);
+    // The Navigator may occupy only the space beside the desktop sidebar.
+    // Keep the panel inside that live viewport, including after window resize.
+    return BoxConstraints(
+      maxWidth: constraints.maxWidth,
+      maxHeight: constraints.maxHeight,
+    );
   }
 
   Offset _getPositionForChild(Size size, Size childSize) {
