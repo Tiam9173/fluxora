@@ -97,6 +97,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     });
     ref.listenManual(connectionRouteKeyProvider, (previous, next) {
       if (previous == null || previous == next) return;
+      mediaUnlockState.startCheckOnNodeChange();
       final lifecycle = WidgetsBinding.instance.lifecycleState;
       if ((lifecycle == null || lifecycle == AppLifecycleState.resumed) &&
           ref.read(checkIpProvider).b) {
@@ -111,7 +112,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       }
     });
     ref.listenManual(checkMediaUnlockProvider, (prev, next) {
-      if (next.b && (prev?.a != next.a)) {
+      if (prev?.a != next.a) {
         mediaUnlockState.startCheckOnNodeChange();
       }
     });
@@ -260,6 +261,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 
     if (isBackgroundState) {
       detectionState.invalidate();
+      mediaUnlockState.invalidate();
       _missedUpdateCheckTimer?.cancel();
       globalState.appController.savePreferences();
       await globalState.handleBackground();

@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/connection_timezone.dart';
+import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/dns_query.dart';
 import 'package:fluxora/models/warp_config.dart';
+import 'package:fluxora/pages/media_unlock.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/providers/chain_proxy.dart';
 import 'package:fluxora/providers/warp.dart';
@@ -17,6 +19,7 @@ import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import 'connection_presentation.dart';
@@ -432,6 +435,8 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
                   : appLocalizations.connectionRefresh,
             ),
           ),
+          const Divider(height: 32),
+          const _ServiceChecks(),
         ],
       ),
     );
@@ -932,6 +937,290 @@ class _AdvancedInfo extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Shares the dashboard's pinned services and results; opening the details
+/// sheet never starts a new scan or changes the connection health verdict.
+class _ServiceChecks extends ConsumerWidget {
+  const _ServiceChecks();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pinned = ref.watch(
+      appSettingProvider.select((s) => s.pinnedMediaPlatforms),
+    );
+    final platforms = (pinned.isEmpty ? defaultPinnedMediaPlatforms : pinned)
+        .take(4)
+        .toList();
+    final colorful = ref.watch(
+      appSettingProvider.select((s) => s.mediaUnlockColorfulIcons),
+    );
+    final running = ref.watch(runTimeProvider.select((s) => s != null));
+    final scheme = context.colorScheme;
+    return ValueListenableBuilder<MediaUnlockState>(
+      valueListenable: mediaUnlockState.state,
+      builder: (context, state, _) {
+        final testing = platforms.any(state.testingPlatforms.contains);
+        final heading = Semantics(
+          header: true,
+          child: Text(
+            appLocalizations.mediaUnlock,
+            style: context.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+        final actions = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              key: const ValueKey('details-services-refresh'),
+              visualDensity: VisualDensity.standard,
+              style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+              tooltip: appLocalizations.connectionRefresh,
+              onPressed: testing
+                  ? null
+                  : () =>
+                        mediaUnlockState.checkPlatforms(platforms, force: true),
+              icon: const Icon(Icons.refresh_rounded, size: 20),
+            ),
+            IconButton(
+              key: const ValueKey('details-services-more'),
+              visualDensity: VisualDensity.standard,
+              style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+              tooltip: appLocalizations.mediaUnlockDetails,
+              onPressed: () => showExtend(
+                context,
+                builder: (_, type) => MediaUnlockPage(type: type),
+              ),
+              icon: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+        );
+        return Column(
+          key: const ValueKey('details-service-checks'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, bounds) =>
+                  bounds.maxWidth < 320 &&
+                      MediaQuery.textScalerOf(context).scale(14) > 20
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        heading,
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: actions,
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: heading),
+                        actions,
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 4),
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final columns =
+                    bounds.maxWidth >= 350 &&
+                        MediaQuery.textScalerOf(context).scale(14) <= 18
+                    ? 2
+                    : 1;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final platform in platforms)
+                      SizedBox(
+                        width: (bounds.maxWidth - (columns - 1) * 10) / columns,
+                        child: _ServiceResult(
+                          platform: platform,
+                          result: state.results[platform],
+                          testing: state.testingPlatforms.contains(platform),
+                          colorful: colorful,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            if (state.lastChecked != null)
+              Text(
+                '${appLocalizations.connectionDetectedAt} · ${DateFormat.Hms().format(state.lastChecked!)}',
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            Text(
+              running
+                  ? appLocalizations.connectionExitScope
+                  : appLocalizations.connectionDirectScope,
+              style: context.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ServiceResult extends StatelessWidget {
+  const _ServiceResult({
+    required this.platform,
+    required this.result,
+    required this.testing,
+    required this.colorful,
+  });
+
+  final MediaPlatform platform;
+  final MediaUnlockResult? result;
+  final bool testing;
+  final bool colorful;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final status = testing
+        ? MediaUnlockStatus.testing
+        : result?.status ?? MediaUnlockStatus.unknown;
+    final label = switch (status) {
+      MediaUnlockStatus.unlocked =>
+        platform.category == MediaCategory.streaming
+            ? appLocalizations.mediaUnlocked
+            : appLocalizations.unlocked,
+      MediaUnlockStatus.limited =>
+        platform.category == MediaCategory.streaming
+            ? appLocalizations.limitedUnlock
+            : appLocalizations.flagged,
+      MediaUnlockStatus.flagged => appLocalizations.flagged,
+      MediaUnlockStatus.blocked => appLocalizations.notUnlocked,
+      MediaUnlockStatus.failed => appLocalizations.stPhaseFailed,
+      MediaUnlockStatus.testing => appLocalizations.testing,
+      MediaUnlockStatus.unknown => appLocalizations.connectionUntested,
+    };
+    final color = FluxoraStatus.colorOf(context, switch (status) {
+      MediaUnlockStatus.unlocked => FluxoraStatusKind.connected,
+      MediaUnlockStatus.limited ||
+      MediaUnlockStatus.flagged => FluxoraStatusKind.warning,
+      MediaUnlockStatus.blocked ||
+      MediaUnlockStatus.failed => FluxoraStatusKind.error,
+      MediaUnlockStatus.testing => FluxoraStatusKind.connecting,
+      MediaUnlockStatus.unknown => FluxoraStatusKind.unknown,
+    });
+    final hasResult =
+        !testing &&
+        result != null &&
+        status != MediaUnlockStatus.testing &&
+        status != MediaUnlockStatus.unknown &&
+        status != MediaUnlockStatus.failed;
+    final region = hasResult ? utils.normalizeRegion(result?.region ?? '') : '';
+    Widget icon = SvgPicture.asset(
+      'assets/images/platforms/${platform.name}.svg',
+      width: 20,
+      height: 20,
+      colorFilter: platform.isMonochrome
+          ? ColorFilter.mode(scheme.onSurface, BlendMode.srcIn)
+          : null,
+    );
+    if (!platform.isMonochrome && !colorful) {
+      icon = ColorFiltered(colorFilter: monochromeColorFilter, child: icon);
+    }
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
+    final retry = IconButton(
+      key: ValueKey('details-service-${platform.name}'),
+      visualDensity: VisualDensity.standard,
+      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      tooltip: '${appLocalizations.retry} · ${platform.defaultName}',
+      onPressed: testing ? null : () => mediaUnlockState.checkSingle(platform),
+      icon: testing && !FluxoraMotion.ofContext(context).reduceMotion
+          ? const RepaintBoundary(
+              child: SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          : Icon(
+              testing ? Icons.hourglass_top_rounded : Icons.refresh_rounded,
+              size: 18,
+            ),
+    );
+    return Container(
+      padding: EdgeInsets.fromLTRB(12, largeText ? 12 : 4, 4, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(FluxoraRadius.sm),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ExcludeSemantics(child: icon),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  platform.defaultName,
+                  style: context.textTheme.labelLarge,
+                ),
+              ),
+              if (!largeText) retry,
+            ],
+          ),
+          if (largeText) const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (hasResult &&
+                    result!.latency != null &&
+                    result!.latency! > 0)
+                  Text(
+                    '${result!.latency} ms',
+                    style: context.textTheme.bodySmall,
+                  ),
+                if (region.isNotEmpty)
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        if (region.length == 2)
+                          TextSpan(
+                            text: '${utils.countryCodeToEmoji(region)} ',
+                            style: TextStyle(
+                              fontFamily: FontFamily.twEmoji.value,
+                            ),
+                          ),
+                        TextSpan(text: region),
+                      ],
+                    ),
+                    semanticsLabel: region,
+                    style: context.textTheme.bodySmall,
+                  ),
+              ],
+            ),
+          ),
+          if (largeText)
+            Align(alignment: AlignmentDirectional.centerEnd, child: retry),
+        ],
+      ),
     );
   }
 }
