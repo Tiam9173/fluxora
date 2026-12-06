@@ -363,7 +363,7 @@ void main() {
     ref.read(runTimeProvider.notifier).value = 156000;
     ref.read(connectionCheckProvider.notifier).state = ConnectionCheck.limited;
     await tester.pump();
-    expect(find.text(appLocalizations.checkError), findsOneWidget);
+    expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
     expect(find.byTooltip(appLocalizations.retry), findsOneWidget);
     await tester.pumpAndSettle();
     await capture(tester, 'check-failed');
@@ -390,7 +390,7 @@ void main() {
     expect(controller.connectionCheckAttemptsForTest, 1);
     expect(probes, 1);
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text(appLocalizations.checkError), findsNothing);
+    expect(find.text(appLocalizations.connectionLimited), findsNothing);
     expect(find.text(appLocalizations.checking), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
     expect(probes, 2);
@@ -407,10 +407,10 @@ void main() {
       controller.bindingRef.read(runTimeProvider.notifier).value = 156000;
       controller.refreshConnectionCheck(immediate: true);
       await tester.pump(const Duration(milliseconds: 1));
-      expect(find.text(appLocalizations.checkError), findsNothing);
+      expect(find.text(appLocalizations.connectionLimited), findsNothing);
       await tester.pump(const Duration(milliseconds: 601));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(appLocalizations.checkError), findsOneWidget);
+      expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
       expect(controller.restartCoreCalls, 0);
       controller.bindingRef.read(connectionTargetProvider.notifier).state =
           false;
@@ -581,7 +581,7 @@ void main() {
             ConnectionCheck.limited;
         await tester.pumpAndSettle();
         expect(find.byTooltip(appLocalizations.retry), findsOneWidget);
-        expect(find.text(appLocalizations.checkError), findsOneWidget);
+        expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
         expect(tester.takeException(), isNull);
         if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
           await captureFlutterFrame(
@@ -608,7 +608,7 @@ void main() {
             ConnectionCheck.reachable;
         await tester.pumpAndSettle();
         expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
-        expect(find.text(appLocalizations.checkError), findsNothing);
+        expect(find.text(appLocalizations.connectionLimited), findsNothing);
         expect(controller.bindingRef.read(runTimeProvider), 156000);
         if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
           await captureFlutterFrame(
@@ -1038,6 +1038,14 @@ void main() {
           greaterThanOrEqualTo(48),
         );
         await capture(tester, '${platform.name}-${brightness.name}-idle');
+        final idleSize = tester.getSize(find.byType(StartButton));
+        ref.read(connectionTargetProvider.notifier).state = true;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.text(appLocalizations.startVpn), findsOneWidget);
+        expect(tester.getSize(find.byType(StartButton)), idleSize);
+        await capture(tester, '${platform.name}-${brightness.name}-starting');
+        ref.read(connectionTargetProvider.notifier).state = null;
         ref.read(runTimeProvider.notifier).value = 156000;
         ref.read(connectionCheckProvider.notifier).state =
             ConnectionCheck.reachable;
@@ -1074,6 +1082,9 @@ void main() {
             .read(trafficsProvider.notifier)
             .addTraffic(Traffic(down: 1908408, up: 215040));
         await tester.pumpAndSettle();
+        expect(tester.getSize(find.byType(StartButton)), idleSize);
+        expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
+        expect(find.text(appLocalizations.connectionPathVerified), findsNothing);
         await capture(tester, '${platform.name}-${brightness.name}-connected');
         await tester.tap(find.byKey(const ValueKey('connection-details')));
         await tester.pumpAndSettle();

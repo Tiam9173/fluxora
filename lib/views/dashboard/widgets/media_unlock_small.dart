@@ -151,11 +151,7 @@ class _MediaUnlockSmallState extends ConsumerState<MediaUnlockSmall> {
                   padding: EdgeInsets.fromLTRB(16.ap, 10.ap, 8.ap, 6.ap),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.link_rounded,
-                        size: 18.ap,
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
+                      const SectionIcon(Icons.link_rounded, size: 24),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(

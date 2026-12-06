@@ -403,12 +403,33 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        appLocalizations.profile,
-                                        style: context.textTheme.labelSmall
-                                            ?.copyWith(
-                                              color: scheme.onSurfaceVariant,
+                                      Row(
+                                        children: [
+                                          const SectionIcon(
+                                            Icons.layers_rounded,
+                                            size: 24,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              appLocalizations.profile,
+                                              style:
+                                                  (narrow
+                                                          ? context
+                                                                .textTheme
+                                                                .labelSmall
+                                                          : context
+                                                                .textTheme
+                                                                .titleSmall)
+                                                      ?.copyWith(
+                                                        color: scheme
+                                                            .onSurfaceVariant,
+                                                      ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
+                                          ),
+                                        ],
                                       ),
                                       Flexible(child: details),
                                       if (pending != null)
@@ -427,13 +448,12 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                               children: [
                                 Row(
                                   children: [
+                                    const SectionIcon(
+                                      Icons.layers_rounded,
+                                      size: 24,
+                                    ),
                                     if (!narrow) ...[
-                                      Icon(
-                                        Icons.layers_rounded,
-                                        size: 18,
-                                        color: scheme.primary,
-                                      ),
-                                      const SizedBox(width: 6),
+                                      const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
                                           constraints.maxWidth >= 300 &&
@@ -441,7 +461,10 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                                                       null
                                               ? '${appLocalizations.profile} · ${profile!.lastUpdateDate!.lastUpdateTimeDesc}'
                                               : appLocalizations.profile,
-                                          style: context.textTheme.labelMedium,
+                                          style: context.textTheme.titleSmall
+                                              ?.copyWith(
+                                                color: scheme.onSurfaceVariant,
+                                              ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
