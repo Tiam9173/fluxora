@@ -3643,6 +3643,7 @@ void main() {
         reduce: true,
         dashboardWidgets: [DashboardWidget.startButton],
       );
+      container.read(initProvider.notifier).value = true;
       const channel = MethodChannel('vpn');
       final calls = <String>[];
       var pending = '';

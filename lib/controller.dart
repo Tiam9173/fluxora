@@ -2660,6 +2660,14 @@ class AppController {
         globalState.showNotifier(appLocalizations.networkErrorRetryLater);
       } else if (method == 'runStateChanged') {
         final state = arguments as String?;
+        if (state == 'STOP') {
+          // Native revoke/notification stop can arrive while scripts are still
+          // preparing, before waitForVpnStart installs its event listener.
+          final cancellation = _cancelStart;
+          if (cancellation != null && !cancellation.isCompleted) {
+            cancellation.complete();
+          }
+        }
         if (state == 'STOP' &&
             !_isStarting &&
             !_ref.read(isRestartingCoreProvider) &&
@@ -2798,6 +2806,13 @@ class AppController {
       } else {
         globalState.startTime = null;
       }
+      if (state == 'STOP' && await nativeService.isSmartStopped()) {
+        if (generation != _connectionIntent) return;
+        _ref.read(isSmartStoppedProvider.notifier).set(true);
+        _ref.read(runTimeProvider.notifier).value = null;
+        globalState.stopUpdateTasks();
+        return;
+      }
       // Respect a failed/cancelled headless attempt instead of starting a
       // second attempt just because the UI opened during the first one.
       if (wasPending) {
@@ -2807,6 +2822,18 @@ class AppController {
           );
           globalState.showNotifier(appLocalizations.networkErrorRetryLater);
         }
+        return;
+      }
+      // Persisted runtime flags may survive Task Manager Stop / Force Stop.
+      // The native launch policy gives those user stops priority over recovery.
+      final automaticStartAllowed = await nativeService
+          .isAutomaticStartAllowed()
+          .timeout(const Duration(seconds: 3), onTimeout: () => false);
+      if (generation != _connectionIntent) return;
+      if (!automaticStartAllowed) {
+        _ref.read(runTimeProvider.notifier).value = null;
+        globalState.stopUpdateTasks();
+        await applyProfile();
         return;
       }
     } else if (system.isDesktop) {

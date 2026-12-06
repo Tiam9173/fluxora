@@ -5,10 +5,12 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/views/proxies/common.dart';
 import 'package:fluxora/views/proxies/notification_switch_card.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 卡片只显示一次。
 ///
@@ -65,6 +67,7 @@ class Vpn {
   }
 
   Future<void> consumePendingNotificationAction() async {
+    if (globalState.isService) return;
     // Checked before the navigator: in card-only mode the root is replaced, so
     // there is never a navigator to wait for.
     try {
@@ -79,7 +82,16 @@ class Vpn {
       commonPrint.log('isCardOnlyLaunch failed: $e');
     }
     for (var attempt = 0; attempt < 20; attempt++) {
-      if (globalState.navigatorKey.currentContext != null) {
+      if (globalState.navigatorKey.currentContext != null &&
+          globalState.hasAppController) {
+        // A visible navigator does not mean the service attachment/config is
+        // settled. Application drains the same native queue after init.
+        if (!ProviderScope.containerOf(
+          globalState.navigatorKey.currentContext!,
+          listen: false,
+        ).read(initProvider)) {
+          return;
+        }
         String? action;
         try {
           action = await methodChannel.invokeMethod<String>(
@@ -97,6 +109,9 @@ class Vpn {
           // ignore: use_build_context_synchronously
           showNotificationSwitchCard(context);
         }
+        if (action == 'reset' || action == 'speedTest') {
+          await _handleControllerAction(action!);
+        }
         return;
       }
       await Future.delayed(const Duration(milliseconds: 200));
@@ -107,8 +122,12 @@ class Vpn {
     // A notification button can cold-start the app, so the request may already
     // be waiting before this handler exists. Push the labels and consume it
     // once the channel is live.
-    _syncNotificationLabels();
-    consumePendingNotificationAction();
+    if (!globalState.isService) {
+      _syncNotificationLabels();
+      consumePendingNotificationAction().catchError((Object error) {
+        commonPrint.log('Initial notification action failed: $error');
+      });
+    }
     methodChannel.setMethodCallHandler((call) async {
       switch (call.method) {
         case 'gc':
@@ -137,6 +156,9 @@ class Vpn {
           }
           break;
         // Notification action buttons.
+        case 'notificationActionPending':
+          await consumePendingNotificationAction();
+          break;
         case 'cardModeOff':
           // 卡片 Activity 正在销毁：把根节点切回主界面。不切的话下次正常
           // 打开 App 会又只显示一张卡片，而那个窗口是不透明的，看起来就是黑屏。
@@ -182,44 +204,30 @@ class Vpn {
           }
           break;
         case 'notificationReset':
-          // ownbox's RESET_UPSTREAM_CONNECTIONS semantics: drop the existing
-          // upstream connections and let the core rebuild them from the current
-          // config, so the selected node and profile stay exactly as they are.
-          // Restart the core rather than only dropping connections: that is the
-          // existing recovery path, and it rebuilds DNS and every upstream at
-          // once. A reset that leaves a broken resolver in place is not a reset.
-          commonPrint.log('notificationReset: restarting core');
-          await globalState.appController.restartCore();
-          // The notification flash already happened natively when the button
-          // was pressed, so it stays visible even if this path is slow.
+          await _handleControllerAction('reset');
           break;
         case 'notificationSpeedTest':
-          final controller = globalState.appController;
-          final groupName = controller.getCurrentGroupName();
-          final group = globalState.appState.groups
-              .where((element) => element.name == groupName)
-              .firstOrNull;
-          if (group == null) {
-            commonPrint.log(
-              'notificationSpeedTest: group "$groupName" not found '
-              '(${globalState.appState.groups.length} groups)',
-            );
-            break;
-          }
-          commonPrint.log(
-            'notificationSpeedTest: group "$groupName", '
-            '${group.all.length} proxies',
-          );
-          await delayTest(
-            group.all,
-            testUrl: group.testUrl,
-            groupName: groupName,
-          );
-          commonPrint.log('notificationSpeedTest: done');
+          await _handleControllerAction('speedTest');
           break;
         default:
       }
     });
+  }
+
+  Future<void> _handleControllerAction(String action) async {
+    if (globalState.isService || !globalState.hasAppController) return;
+    final controller = globalState.appController;
+    if (!controller.context.mounted) return;
+    if (action == 'reset') {
+      await controller.restartCore();
+      return;
+    }
+    final groupName = controller.getCurrentGroupName();
+    final group = globalState.appState.groups
+        .where((element) => element.name == groupName)
+        .firstOrNull;
+    if (group == null) return;
+    await delayTest(group.all, testUrl: group.testUrl, groupName: groupName);
   }
 
   factory Vpn() => _instance;

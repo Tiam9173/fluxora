@@ -122,6 +122,29 @@ void main() {
     expect(await pending, isFalse);
   });
 
+  testWidgets('native STOP ends a pending start without the 90-second wait', (
+    tester,
+  ) async {
+    System.platformOverride = 'windows';
+    bool? result;
+    final waiting = Service()
+        .waitForVpnStart(timeout: const Duration(seconds: 2))
+        .then((value) => result = value);
+    await tester.pump();
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'service',
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('runStateChanged', 'STOP'),
+      ),
+      (_) {},
+    );
+    await tester.pump();
+    final immediate = result;
+    await tester.pump(const Duration(seconds: 2));
+    await waiting;
+    expect(immediate, isFalse);
+  });
+
   // A. VPN Status true
   test('A. syncs VPN runtime state when native status is true', () async {
     mockStatusResult = true;

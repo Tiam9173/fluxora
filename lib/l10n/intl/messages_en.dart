@@ -1160,13 +1160,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Optimize UDP/P2P application experience",
     ),
     "entries": MessageLookupByLibrary.simpleMessage(" entries"),
-    "exclude": MessageLookupByLibrary.simpleMessage("Hide from Recents"),
+    "exclude": MessageLookupByLibrary.simpleMessage("Hide recent task card"),
     "excludeChina": MessageLookupByLibrary.simpleMessage("Exclude China"),
     "excludeChinaDesc": MessageLookupByLibrary.simpleMessage(
       "Allow China QUIC traffic instead of blocking all",
     ),
     "excludeDesc": MessageLookupByLibrary.simpleMessage(
-      "Hide app from recent tasks list",
+      "Hides only the recent task card. VPN and service notifications stay active. Reopen from the app icon.",
     ),
     "existsTip": m29,
     "exit": MessageLookupByLibrary.simpleMessage("Exit"),

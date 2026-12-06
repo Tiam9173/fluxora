@@ -1,6 +1,7 @@
 <resources>
     <string name="fluxora">Fluxora</string>
     <string name="core_connected">Connected</string>
+    <string name="core_connecting">Connecting</string>
     <string name="service_running">Service is running</string>
     <string name="action_stop">Stop</string>
     <string name="action_switch">Switch</string>

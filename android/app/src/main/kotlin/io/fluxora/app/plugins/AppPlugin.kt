@@ -29,6 +29,7 @@ import io.fluxora.app.FluxoraApplication
 import io.fluxora.app.GlobalState
 import io.fluxora.app.LauncherIcons
 import io.fluxora.app.R
+import io.fluxora.app.SessionLifecycle
 import io.fluxora.app.extensions.awaitResult
 import io.fluxora.app.extensions.getActionIntent
 import io.fluxora.app.models.Package
@@ -39,6 +40,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.Result
+import io.flutter.plugin.common.PluginRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,6 +63,9 @@ import android.graphics.drawable.Icon
 class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
 
     private var activityRef: WeakReference<Activity>? = null
+    private var activityBinding: ActivityPluginBinding? = null
+    private val activityResultListener = PluginRegistry.ActivityResultListener(::onActivityResult)
+    private val permissionResultListener = PluginRegistry.RequestPermissionsResultListener(::onRequestPermissionsResultListener)
     private var cachedTaskId: Int? = null
     private var excludeFromRecentsRequest = 0
     private val taskPreferences by lazy {
@@ -227,6 +232,9 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        detachActivityBinding()
+        vpnCallBack?.invoke(false)
+        vpnCallBack = null
         channel.setMethodCallHandler(null)
         scope.cancel()
     }
@@ -462,12 +470,12 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         }
     }
 
-    private fun updateExcludeFromRecents(value: Boolean): Boolean {
+    private fun updateExcludeFromRecents(value: Boolean): Boolean = runCatching {
         activityRef?.get()?.intent?.let { intent ->
             intent.flags = if (value) intent.flags or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
                 else intent.flags and Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS.inv()
         }
-        val taskId = activityRef?.get()?.taskId ?: cachedTaskId ?: return false
+        val taskId = activityRef?.get()?.taskId ?: cachedTaskId ?: return@runCatching false
         cachedTaskId = taskId
         val am = FluxoraApplication.getAppContext().getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val task = am?.appTasks?.firstOrNull { task ->
@@ -478,11 +486,19 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 @Suppress("DEPRECATION")
                 taskInfo.id == taskId
             }
-        } ?: return false
-        return runCatching {
-            task.setExcludeFromRecents(value)
-            true
-        }.getOrDefault(false)
+        } ?: return@runCatching false
+        task.setExcludeFromRecents(value)
+        SessionLifecycle.event("recents_visibility", "hidden=$value")
+        true
+    }.getOrElse {
+        SessionLifecycle.event("recents_visibility_failed", it.javaClass.simpleName)
+        false
+    }
+
+    fun restoreRecentTaskVisibility() {
+        if (taskPreferences.contains("hidden")) {
+            updateExcludeFromRecents(taskPreferences.getBoolean("hidden", false))
+        }
     }
 
     private fun getIconSizePx(): Int {
@@ -681,33 +697,38 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }.getOrDefault(false)
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        detachActivityBinding()
+        activityBinding = binding
         activityRef = WeakReference(binding.activity)
         cachedTaskId = binding.activity.taskId
-        if (taskPreferences.contains("hidden")) {
-            updateExcludeFromRecents(taskPreferences.getBoolean("hidden", false))
-        }
-        if (!isActivityAttached) {
-            isActivityAttached = true
-            binding.addActivityResultListener(::onActivityResult)
-            binding.addRequestPermissionsResultListener(::onRequestPermissionsResultListener)
-        }
+        isActivityAttached = true
+        binding.addActivityResultListener(activityResultListener)
+        binding.addRequestPermissionsResultListener(permissionResultListener)
+        restoreRecentTaskVisibility()
+    }
+
+    private fun detachActivityBinding() {
+        activityBinding?.removeActivityResultListener(activityResultListener)
+        activityBinding?.removeRequestPermissionsResultListener(permissionResultListener)
+        activityBinding = null
+        isActivityAttached = false
+        activityRef = null
+        cachedTaskId = null
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
-        activityRef = null
+        // Keep the pending VPN permission result across Activity recreation.
+        detachActivityBinding()
     }
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        activityRef = WeakReference(binding.activity)
-        cachedTaskId = binding.activity.taskId
-        if (taskPreferences.contains("hidden")) {
-            updateExcludeFromRecents(taskPreferences.getBoolean("hidden", false))
-        }
+        onAttachedToActivity(binding)
     }
     override fun onDetachedFromActivity() {
         channel.invokeMethod("exit", activityRef?.get()?.isFinishing == true)
-        activityRef = null
-        cachedTaskId = null
-        isActivityAttached = false
+        detachActivityBinding()
+        val callback = vpnCallBack
+        vpnCallBack = null
+        callback?.invoke(false)
     }
 
     private fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {

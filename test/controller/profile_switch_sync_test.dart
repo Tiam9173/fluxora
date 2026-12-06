@@ -219,6 +219,19 @@ class _Core extends Fake implements ClashHandlerInterface {
   }
 }
 
+class _StoppedController extends AppController {
+  _StoppedController(super.context, super.ref);
+  final requested = <bool>[];
+  int applied = 0;
+
+  @override
+  Future<void> updateStatus(bool isStart) async => requested.add(isStart);
+  @override
+  Future<void> applyProfile({bool silence = false}) async { applied++; }
+  @override
+  void addCheckIpNumDebounce() {}
+}
+
 class _Controller extends AppController {
   _Controller(super.context, super.ref);
   bool runTrafficUpdatesForTest = false;
@@ -450,6 +463,51 @@ rules: ['MATCH,Select']
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('Android user stop overrides stale recovery and auto-run', (tester) async {
+    await pumpStartup(tester);
+    System.platformOverride = 'android';
+    ref.read(appSettingProvider.notifier).updateState((s) => s.copyWith(autoRun: true));
+    await tester.runAsync(() async {
+      final prefs = await preferences.sharedPreferencesCompleter.future;
+      await prefs?.setBool('is_vpn_running', true);
+    });
+    const channel = MethodChannel('service');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+      (call) async => switch (call.method) {
+        'runState' => 'STOP',
+        'isSmartStopped' => false,
+        'automaticStartAllowed' => false,
+        _ => throw StateError('Unexpected service call ${call.method}'),
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    final stopped = _StoppedController(controller.context, ref);
+    await tester.runAsync(stopped.initializeConnectionState);
+    expect(stopped.requested, isEmpty);
+    expect(globalState.isStart, isFalse);
+  });
+
+  testWidgets('Android reentry preserves a smart-paused session', (tester) async {
+    await pumpStartup(tester);
+    System.platformOverride = 'android';
+    ref.read(appSettingProvider.notifier).updateState((s) => s.copyWith(autoRun: true));
+    const channel = MethodChannel('service');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+      (call) async => switch (call.method) {
+        'runState' => 'STOP',
+        'isSmartStopped' => true,
+        'automaticStartAllowed' => true,
+        _ => throw StateError('Unexpected service call ${call.method}'),
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    final stopped = _StoppedController(controller.context, ref);
+    await tester.runAsync(stopped.initializeConnectionState);
+    expect(stopped.requested, isEmpty);
+    expect(stopped.applied, 0);
+    expect(ref.read(isSmartStoppedProvider), isTrue);
+  });
+
   testWidgets('records startup speed before waiting for total traffic', (
     tester,
   ) async {
@@ -525,6 +583,7 @@ rules: ['MATCH,Select']
           (call) async => switch (call.method) {
             'runState' => nativeState,
             'status' => nativeState == 'START',
+            'isSmartStopped' => false,
             _ => throw StateError('Unexpected mutation ${call.method}'),
           },
         );

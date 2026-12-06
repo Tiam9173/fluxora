@@ -89,6 +89,7 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
         }
       } catch (_) {}
     }
+    if (!mounted) return;
     final vpnProps = ref.read(vpnSettingProvider);
     if (!vpnProps.smartAutoStop) return;
     _debouncedCheckCurrentNetwork();
@@ -112,7 +113,6 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
       // Feature disabled, if we were smart-stopped, resume.
       final isSmartStopped = ref.read(isSmartStoppedProvider);
       if (isSmartStopped) {
-        ref.read(isSmartStoppedProvider.notifier).set(false);
         _restartVpn();
       }
       return;
@@ -199,13 +199,11 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
         final isRunning =
             ref.read(runTimeProvider) != null || globalState.isStart;
         if (isRunning) {
-          ref.read(isSmartStoppedProvider.notifier).set(true);
           commonPrint.log('Smart Auto Stop: Stopping ...');
           await _stopVpn();
         }
       } else if (!shouldStop && isSmartStopped) {
         // Need to resume
-        ref.read(isSmartStoppedProvider.notifier).set(false);
         commonPrint.log('Smart Auto Stop: Restarting ...');
         await _restartVpn();
       }
@@ -257,8 +255,11 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
     if (system.isAndroid) {
       // Android: Enable smart-stop mode (Blank notification)
       // This keeps the service alive but stops the VPN logic
-      await service?.setSmartStopped(true);
       await service?.smartStop();
+      final paused = await service?.isSmartStopped() ?? false;
+      if (!mounted) return;
+      ref.read(isSmartStoppedProvider.notifier).set(paused);
+      if (!paused) return;
 
       // Update Dart state to look "stopped"
       globalState.startTime = null;
@@ -269,21 +270,34 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
     } else {
       // Desktop: Full stop
       await globalState.appController.updateStatus(false);
+      if (mounted) ref.read(isSmartStoppedProvider.notifier).set(true);
     }
   }
 
   Future<void> _restartVpn() async {
     if (system.isAndroid) {
       // Android: Resume from smart-stop mode
-      await service?.setSmartStopped(false);
-      await service?.smartResume();
-
-      globalState.startTime = DateTime.now();
-      ref.read(runTimeProvider.notifier).value = 0;
+      final native = service;
+      if (native == null) return;
+      final accepted = await native.smartResume();
+      final paused = await native.isSmartStopped();
+      if (!mounted) return;
+      ref.read(isSmartStoppedProvider.notifier).set(paused);
+      if (accepted != true) return;
+      final state = await native.waitForSettledRunState(
+        timeout: const Duration(seconds: 15),
+      );
+      if (!mounted || state != 'START' || !await native.getStatus()) return;
+      if (!mounted) return;
+      globalState.startTime ??= DateTime.now();
+      if (ref.read(runTimeProvider) == null) {
+        ref.read(runTimeProvider.notifier).value = 0;
+      }
       globalState.appController.addCheckIpNumDebounce();
     } else {
       // Desktop: Full start
       await globalState.appController.updateStatus(true);
+      if (mounted) ref.read(isSmartStoppedProvider.notifier).set(false);
     }
   }
 

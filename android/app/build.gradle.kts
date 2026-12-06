@@ -67,6 +67,10 @@ android {
         noCompress.add("kernel_blob.bin")
     }
 
+    testOptions.unitTests.all {
+        it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    }
+
     packaging {
         jniLibs {
             useLegacyPackaging = true
@@ -98,6 +102,7 @@ dependencies {
     }
     implementation("androidx.core:core-splashscreen:1.0.1")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
 }
 
 configurations.all {

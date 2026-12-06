@@ -159,24 +159,23 @@ class _HiddenItemState extends ConsumerState<HiddenItem> {
   Future<void> _updateVisibility(bool value, bool previousValue) async {
     if (_isApplying) return;
     setState(() => _isApplying = true);
-    ref
-        .read(appSettingProvider.notifier)
-        .updateState((state) => state.copyWith(hidden: value));
+    final settings = ref.read(appSettingProvider.notifier);
+    settings.updateState((state) => state.copyWith(hidden: value));
+    void restore() => settings.updateState(
+      (state) =>
+          state.hidden == value ? state.copyWith(hidden: previousValue) : state,
+    );
     try {
       final applied = await app.updateExcludeFromRecents(value);
-      if (!mounted) return;
       if (applied == true) return;
-      ref
-          .read(appSettingProvider.notifier)
-          .updateState((state) => state.copyWith(hidden: previousValue));
+      restore();
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(appLocalizations.syncFailed)));
     } catch (_) {
+      restore();
       if (!mounted) return;
-      ref
-          .read(appSettingProvider.notifier)
-          .updateState((state) => state.copyWith(hidden: previousValue));
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(appLocalizations.syncFailed)));

@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.Parcel
 import android.util.Log
 import io.fluxora.app.GlobalState
+import io.fluxora.app.SessionLifecycle
 import io.fluxora.app.RunState
 import io.fluxora.app.extensions.getIpv4RouteAddress
 import io.fluxora.app.extensions.getIpv6RouteAddress
@@ -40,6 +41,7 @@ class FluxoraVpnService : VpnService(), BaseServiceInterface {
 
     override fun onCreate() {
         super.onCreate()
+        SessionLifecycle.event("service_created", "type=vpn")
         // Registered here rather than in the manifest: implicit broadcasts do
         // not reach manifest receivers since Android 8, so the notification
         // buttons would silently do nothing.
@@ -56,9 +58,7 @@ class FluxoraVpnService : VpnService(), BaseServiceInterface {
                         GlobalState.getCurrentVPNPlugin()?.notifyScreenStateChanged(true)
                     }
                 }
-                CoroutineScope(Dispatchers.Main).launch {
-                    startForeground()
-                }
+                VpnPlugin.refreshForegroundNotification()
             }
         }
         val filter = IntentFilter().apply {
@@ -165,7 +165,7 @@ class FluxoraVpnService : VpnService(), BaseServiceInterface {
             }
             GlobalState.handleStart(skipDebounce = true)
         } else if (intent.action == SERVICE_INTERFACE) {
-            if (prepare(this) != null) {
+            if (!SessionLifecycle.automaticStartAllowed() || prepare(this) != null) {
                 stopSelf(startId)
                 return START_NOT_STICKY
             }
@@ -193,7 +193,10 @@ class FluxoraVpnService : VpnService(), BaseServiceInterface {
         stopSelf()
     }
 
-    suspend fun flashNotification() = foregroundNotification.flash()
+    suspend fun flashNotification() {
+        runCatching { foregroundNotification.flash() }
+            .onFailure { SessionLifecycle.event("notification_refresh_failed", it.javaClass.simpleName) }
+    }
 
     override suspend fun startForeground() = foregroundNotification.update(force = true)
 
@@ -205,6 +208,11 @@ class FluxoraVpnService : VpnService(), BaseServiceInterface {
         if (level == 10 || level == 15 || level >= 40) {
             GlobalState.getCurrentVPNPlugin()?.requestGc()
         }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        SessionLifecycle.event("task_removed", "type=vpn state=${GlobalState.currentRunState.name}")
+        super.onTaskRemoved(rootIntent)
     }
 
     private val binder = LocalBinder()
@@ -235,6 +243,7 @@ class FluxoraVpnService : VpnService(), BaseServiceInterface {
 
     override fun onRevoke() {
         runCatching {
+            SessionLifecycle.explicitStop("vpn_revoked")
             VpnPlugin.handleStop()
             getSystemService(android.app.NotificationManager::class.java)
                 ?.cancel(GlobalState.NOTIFICATION_ID)
@@ -243,6 +252,7 @@ class FluxoraVpnService : VpnService(), BaseServiceInterface {
     }
 
     override fun onDestroy() {
+        VpnPlugin.onServiceDestroyed(this)
         notificationActionReceiver?.let {
             runCatching { unregisterReceiver(it) }
             notificationActionReceiver = null
