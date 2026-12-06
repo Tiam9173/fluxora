@@ -153,3 +153,5 @@ replace google.golang.org/protobuf => github.com/metacubex/protobuf-go v0.0.0-20
 replace github.com/metacubex/smux => ../third_party/smux
 
 replace github.com/metacubex/restls-client-go => ../third_party/restls-client-go
+
+replace github.com/metacubex/mipstack => ../third_party/mipstack
