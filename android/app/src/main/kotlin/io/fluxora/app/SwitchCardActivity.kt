@@ -12,6 +12,7 @@ import android.widget.BaseAdapter
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import io.fluxora.app.services.EXTRA_SHOW_SWITCH_CARD
 import io.fluxora.app.services.NotificationComponentCache
 import org.json.JSONObject
 import io.flutter.plugin.common.MethodChannel
@@ -91,6 +92,7 @@ class SwitchCardActivity : Activity() {
         }
 
         findViewById<TextView>(R.id.btn_close).setOnClickListener { finish() }
+        findViewById<TextView>(R.id.btn_open_app).setOnClickListener { openApp(false) }
         findViewById<TextView>(R.id.btn_profiles).setOnClickListener {
             // 切订阅要重新生成配置，原生卡片做不到 —— 把用户送到 App 里。
             //
@@ -101,22 +103,27 @@ class SwitchCardActivity : Activity() {
             // 进程随后被回收，连带把代理/VPN 服务一起带走。
             //
             // 改成：先把 App 拉起来，等卡片真正让位（onPause）再关自己。
-            runCatching {
-                startActivity(Intent(Intent.ACTION_MAIN).apply {
-                    component = NotificationComponentCache.get(this@SwitchCardActivity)
-                    addCategory(Intent.CATEGORY_LAUNCHER)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    putExtra("open_profiles", true)
-                })
-                closeWhenBackgrounded = true
-            }.onFailure {
-                statusView.text = getString(R.string.action_switch) + ": " + (it.message ?: "Unable to open app")
-            }
+            openApp(true)
         }
         findViewById<TextView>(R.id.btn_test).setOnClickListener { testAll() }
         findViewById<TextView>(R.id.btn_locate).setOnClickListener { locateSelectedNode() }
 
         loadNodes()
+    }
+
+    private fun openApp(profiles: Boolean) {
+        runCatching {
+            startActivity(Intent(Intent.ACTION_MAIN).apply {
+                component = NotificationComponentCache.get(this@SwitchCardActivity)
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                if (profiles) putExtra("open_profiles", true)
+                else putExtra(EXTRA_SHOW_SWITCH_CARD, true)
+            })
+            closeWhenBackgrounded = true
+        }.onFailure {
+            statusView.text = getString(R.string.action_switch) + ": " + (it.message ?: "Unable to open app")
+        }
     }
 
     override fun onStop() {
@@ -157,6 +164,10 @@ class SwitchCardActivity : Activity() {
     }
 
     private fun loadNodes() {
+        if (!GlobalState.isServiceEngineRunning() && GlobalState.currentRunState == RunState.STOP) {
+            showUnavailable("服务未启动，可打开应用选择节点")
+            return
+        }
         io.execute {
             // 冷启动期间，内核可能还没有发布当前配置的节点。
             var lastError: Exception? = null
@@ -200,6 +211,8 @@ class SwitchCardActivity : Activity() {
                     adapter?.notifyDataSetChanged()
                     renderChips()
                     updateStatus()
+                    findViewById<View>(R.id.btn_open_app).visibility = View.GONE
+                    findViewById<View>(R.id.node_list).visibility = if (groups.isEmpty()) View.GONE else View.VISIBLE
                     findViewById<TextView>(R.id.btn_test).isEnabled = groups.isNotEmpty()
                     findViewById<TextView>(R.id.btn_locate).isEnabled = groups.isNotEmpty()
                 }
@@ -217,20 +230,25 @@ class SwitchCardActivity : Activity() {
                 }
             }
             }
-            runOnUiThread { statusView.text = "读取节点失败：${lastError?.message}" }
+            showUnavailable("读取节点失败：${lastError?.message}")
         }
     }
 
-    /// 和 App 用同一个测速目标：分组自己的 testUrl 优先，其次 App 的全局设置。
+    private fun showUnavailable(message: String) = runOnUiThread {
+        if (isDestroyed || isFinishing) return@runOnUiThread
+        statusView.text = message
+        findViewById<View>(R.id.node_list).visibility = View.GONE
+        findViewById<View>(R.id.btn_open_app).visibility = View.VISIBLE
+        findViewById<TextView>(R.id.btn_test).isEnabled = false
+        findViewById<TextView>(R.id.btn_locate).isEnabled = false
+    }
+
+    /// Match the application's URL override setting before probing.
     private fun testUrlForCurrentGroup(): String {
-        groups.getOrNull(selectedGroup)?.testUrl?.takeIf { it.isNotEmpty() }?.let {
-            return it
-        }
-        getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            .getString("flutter.core_test_url", null)
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { return it }
-        return "https://www.gstatic.com/generate_204"
+        val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        val config = runCatching { JSONObject(prefs.getString("flutter.config", "") ?: "") }.getOrNull()
+        return switchCardTestUrl(groups.getOrNull(selectedGroup)?.testUrl, config,
+            prefs.getString("flutter.core_test_url", null))
     }
 
     private fun readPreferredGroup(): String? =

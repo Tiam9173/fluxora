@@ -699,7 +699,11 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                     : 'Use group ${currentGroup.name}',
               ),
               trailing: sourceIsActive
-                  ? _DelayChip(name: currentGroup.name, url: delayUrl)
+                  ? _DelayChip(
+                      name: currentGroup.name,
+                      url: delayUrl,
+                      exact: true,
+                    )
                   : null,
               onTap: _selecting
                   ? null
@@ -839,6 +843,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                                         _DelayChip(
                                           name: proxy.name,
                                           url: delayUrl,
+                                          exact: widget.onSelect != null,
                                         ),
                                     ],
                                   ),
@@ -861,14 +866,15 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
 class _DelayChip extends ConsumerWidget {
   final String name;
   final String url;
+  final bool exact;
 
-  const _DelayChip({required this.name, required this.url});
+  const _DelayChip({required this.name, required this.url, this.exact = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final delay = ref.watch(
-      delayDataSourceProvider.select((map) => map[url]?[name]),
-    );
+    final delay = exact
+        ? ref.watch(delayDataSourceProvider.select((map) => map[url]?[name]))
+        : ref.watch(getDelayProvider(proxyName: name, testUrl: url));
     return FluxoraLatencyBadge(
       delay: delay,
       timeoutLabel: appLocalizations.timeoutLabel,

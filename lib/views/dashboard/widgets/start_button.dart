@@ -1,5 +1,6 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
+import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
@@ -130,6 +131,17 @@ class _StartButtonState extends ConsumerState<StartButton> {
 
   bool _isDisabled = false;
   bool? _requestedStart;
+  bool _testingLatency = false;
+
+  Future<void> _testLatency() async {
+    if (_testingLatency) return;
+    setState(() => _testingLatency = true);
+    try {
+      await globalState.appController.testCurrentProxyDelay();
+    } finally {
+      if (mounted) setState(() => _testingLatency = false);
+    }
+  }
 
   void _handleStart({bool forceStart = false}) async {
     if (_isDisabled) return;
@@ -528,7 +540,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
                           children: [
                             Tooltip(
                               message:
-                                  '${appLocalizations.delay} · ${appLocalizations.connectionCheckScope}',
+                                  '${appLocalizations.delay} · ${appLocalizations.startTest}',
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -552,19 +564,44 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                       style: IconButton.styleFrom(
                                         minimumSize: const Size(48, 48),
                                       ),
-                                    )
-                                  else ...[
-                                    Icon(
-                                      Icons.signal_cellular_alt_rounded,
-                                      size: 16,
-                                      color: delayColor,
                                     ),
-                                    const SizedBox(width: 4),
-                                  ],
-                                  Text(
-                                    connectionDelayLabel(selection.delay),
-                                    style: context.textTheme.labelMedium
-                                        ?.copyWith(color: delayColor),
+                                  TextButton(
+                                    key: const ValueKey('connection-latency'),
+                                    onPressed:
+                                        running &&
+                                            !busy &&
+                                            !_testingLatency &&
+                                            selection.mode != Mode.direct &&
+                                            selection.group.isNotEmpty
+                                        ? _testLatency
+                                        : null,
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                      foregroundColor: delayColor,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (!canRetry ||
+                                            check ==
+                                                ConnectionCheck.reachable) ...[
+                                          Icon(
+                                            Icons.signal_cellular_alt_rounded,
+                                            size: 16,
+                                            color: delayColor,
+                                          ),
+                                          const SizedBox(width: 4),
+                                        ],
+                                        Text(
+                                          connectionDelayLabel(selection.delay),
+                                          style: context.textTheme.labelMedium
+                                              ?.copyWith(color: delayColor),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),

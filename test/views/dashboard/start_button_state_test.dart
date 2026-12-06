@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
@@ -91,6 +92,14 @@ class _DetailsWarp extends ChangeNotifier implements WarpManager {
 }
 
 class _DetailsCore extends Fake implements ClashHandlerInterface {
+  int delayProbes = 0;
+  int delayValue = 92;
+  @override
+  Future<String> asyncTestDelay(String url, String proxyName) async {
+    delayProbes++;
+    return jsonEncode(Delay(name: proxyName, url: url, value: delayValue));
+  }
+
   @override
   bool get hasLiveProcess => true;
   @override
@@ -376,6 +385,48 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
     await capture(tester, 'check-retry');
   });
+
+  for (final value in [92, -1]) {
+    testWidgets(
+      'reachable connection rechecks a stale timeout with actual result $value',
+      (tester) async {
+        final controller = await pumpHero(
+          tester,
+          profile: const Profile(
+            id: 'latency',
+            currentGroupName: '节点选择',
+            autoUpdateDuration: Duration(days: 1),
+            selectedMap: {'节点选择': 'node'},
+          ),
+        );
+        final ref = controller.bindingRef;
+        ref.read(groupsProvider.notifier).value = const [
+          Group(
+            name: '节点选择',
+            type: GroupType.Selector,
+            now: 'node',
+            all: [Proxy(name: 'node', type: 'VLESS')],
+          ),
+        ];
+        final core = clashCore.clashInterface as _DetailsCore;
+        core.delayValue = value;
+        final url = controller.getRealTestUrl(null);
+        controller.setDelay(Delay(url: url, name: 'node', value: -1));
+        controller.connectionProbeForTest = () async => true;
+        controller.delegateHealthCheck = true;
+        ref.read(runTimeProvider.notifier).value = 1000;
+        controller.refreshConnectionCheck(immediate: true);
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(core.delayProbes, 1);
+        expect(ref.read(delayDataSourceProvider)[url]?['node'], value);
+        expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
+        expect(controller.restartCoreCalls, 0);
+        expect(ref.read(selectedMapProvider), {'节点选择': 'node'});
+        await tester.pump(const Duration(seconds: 1));
+      },
+    );
+  }
 
   testWidgets('a failed connection check recovers on its own', (tester) async {
     final controller = await pumpHero(tester);

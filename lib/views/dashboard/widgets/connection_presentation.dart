@@ -183,7 +183,9 @@ ConnectionSelection connectionSelection(WidgetRef ref) {
         : name,
     leaf: leaf,
     mode: mode,
-    delay: name.isEmpty ? null : ref.watch(getDelayProvider(proxyName: name)),
+    delay: name.isEmpty
+        ? null
+        : ref.watch(getDelayProvider(proxyName: name, testUrl: group?.testUrl)),
   );
 }
 

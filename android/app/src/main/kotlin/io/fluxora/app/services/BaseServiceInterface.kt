@@ -18,6 +18,7 @@ import androidx.core.app.NotificationCompat
 import io.fluxora.app.GlobalState
 import io.fluxora.app.R
 import io.fluxora.app.RunState
+import io.fluxora.app.extensions.getActionIntent
 import io.fluxora.app.models.VpnOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -92,17 +93,9 @@ fun Service.buildExpandedNotificationViews(
     return views
 }
 
-/// Opens the app and asks it to show the compact switch card.
-///
-/// The previous implementation forwarded the action to Dart, which needed a live
-/// navigator context — null whenever the UI had been torn down, so the button
-/// did nothing. Launching the activity first guarantees there is a UI to draw in.
+/// The notification and launcher shortcut share the native floating card.
 fun Service.buildSwitchCardIntent(flags: Int): PendingIntent {
-    // 原生卡片：浮在当前 App 之上、四周透明，不经过 Flutter。
-    val intent = Intent(this, io.fluxora.app.SwitchCardActivity::class.java).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    return PendingIntent.getActivity(this, 102, intent, flags)
+    return PendingIntent.getActivity(this, 102, getActionIntent("CHANGE"), flags)
 }
 
 const val EXTRA_SHOW_SWITCH_CARD = "io.fluxora.app.extra.SHOW_SWITCH_CARD"

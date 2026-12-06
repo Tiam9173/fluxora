@@ -1336,6 +1336,183 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  for (final nested in [false, true]) {
+    testWidgets('home latency reads the selected path URL nested=$nested', (
+      tester,
+    ) async {
+      const node = '东京 · 高速线路 01';
+      const groupUrl = 'https://group.example.test/204';
+      const nestedUrl = 'https://nested.example.test/204';
+      final container = await show(
+        tester,
+        reduce: true,
+        groups: [
+          Group(
+            name: '节点选择',
+            type: GroupType.Selector,
+            testUrl: groupUrl,
+            now: nested ? '自动选择' : node,
+            all: [
+              Proxy(
+                name: nested ? '自动选择' : node,
+                type: nested ? 'URLTest' : 'VLESS',
+              ),
+            ],
+          ),
+          if (nested)
+            const Group(
+              name: '自动选择',
+              type: GroupType.URLTest,
+              testUrl: nestedUrl,
+              now: node,
+              all: [Proxy(name: node, type: 'VLESS')],
+            ),
+        ],
+      );
+      container.read(overrideTestUrlProvider.notifier).value = false;
+      container.read(runTimeProvider.notifier).value = 1000;
+      container.read(connectionCheckProvider.notifier).state =
+          ConnectionCheck.reachable;
+      final selected = nested ? '自动选择' : node;
+      final results = container.read(delayDataSourceProvider.notifier);
+      results.setDelay(Delay(url: defaultTestUrl, name: selected, value: -1));
+      results.setDelay(
+        Delay(url: nested ? nestedUrl : groupUrl, name: selected, value: 86),
+      );
+      await tester.pumpAndSettle();
+      final start = find.byType(StartButton);
+      expect(
+        find.descendant(of: start, matching: find.text('86 ms')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: start,
+          matching: find.text(appLocalizations.timeoutLabel),
+        ),
+        findsNothing,
+      );
+      // Enabling the override deliberately switches to that endpoint's own result.
+      container.read(overrideTestUrlProvider.notifier).value = true;
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: start,
+          matching: find.text(appLocalizations.timeoutLabel),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
+
+  testWidgets(
+    'home latency can retry a real timeout without changing the node',
+    (tester) async {
+      const node = '东京 · 高速线路 01';
+      const url = 'https://group.example.test/204';
+      final container = await show(
+        tester,
+        reduce: true,
+        groups: const [
+          Group(
+            name: '节点选择',
+            type: GroupType.Selector,
+            now: node,
+            testUrl: url,
+            all: [Proxy(name: node, type: 'VLESS')],
+          ),
+        ],
+      );
+      container.read(overrideTestUrlProvider.notifier).value = false;
+      container.read(runTimeProvider.notifier).value = 1000;
+      container.read(connectionCheckProvider.notifier).state =
+          ConnectionCheck.reachable;
+      globalState.appController.setDelay(
+        const Delay(url: url, name: node, value: -1),
+      );
+      final core = clashCore.clashInterface as _VisualCore;
+      final reply = Completer<String>();
+      var probes = 0;
+      core.live = true;
+      core.onDelay = (targetUrl, name) {
+        expect(targetUrl, url);
+        expect(name, node);
+        probes++;
+        return reply.future;
+      };
+      addTearDown(() {
+        core.live = false;
+        core.onDelay = null;
+      });
+      final selection = container.read(selectedMapProvider);
+      await tester.pumpAndSettle();
+      final retry = find.byKey(const ValueKey('connection-latency'));
+      expect(retry, findsOneWidget);
+      await capture(tester, 'home-latency-timeout');
+      await tester.tap(retry);
+      await tester.pump();
+      await tester.tap(retry);
+      await tester.pump();
+      expect(probes, 1);
+      reply.complete(jsonEncode(const Delay(url: url, name: node, value: 73)));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(StartButton),
+          matching: find.text('73 ms'),
+        ),
+        findsOneWidget,
+      );
+      expect(container.read(selectedMapProvider), selection);
+      await capture(tester, 'home-latency-retry');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    },
+  );
+
+  testWidgets('switch card displays nested group probe at its own URL', (
+    tester,
+  ) async {
+    const url = 'https://nested.example.test/204';
+    final container = await show(
+      tester,
+      reduce: true,
+      groups: const [
+        Group(
+          name: '节点选择',
+          type: GroupType.Selector,
+          all: [Proxy(name: '自动选择', type: 'URLTest')],
+        ),
+        Group(
+          name: '自动选择',
+          type: GroupType.URLTest,
+          testUrl: url,
+          now: '东京 · 高速线路 01',
+          all: [Proxy(name: '东京 · 高速线路 01', type: 'VLESS')],
+        ),
+      ],
+    );
+    container.read(overrideTestUrlProvider.notifier).value = false;
+    container
+        .read(delayDataSourceProvider.notifier)
+        .setDelay(const Delay(url: url, name: '自动选择', value: 62));
+    showNotificationSwitchCard(tester.element(find.byType(HomePage)));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(SwitchCard),
+        matching: find.text('62 ms'),
+      ),
+      findsOneWidget,
+    );
+    Navigator.of(tester.element(find.byType(SwitchCard))).pop();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('notification content switches are independent', (tester) async {
     const node = '东京 · 高速线路 01';
     final container = await show(

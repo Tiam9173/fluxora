@@ -543,7 +543,11 @@ class AppController {
         : ConnectionCheck.limited;
     // Prioritize the first connectivity check. A failed short retry still needs
     // the proxy list so the user can choose another node manually.
+    final awaitingStartupData = _pendingStartupProfileId != null;
     if (reachable || retries > 0) _loadPendingStartupData();
+    if (reachable && !awaitingStartupData) {
+      unawaited(testCurrentProxyDelay(startup: true, onlyIfTimedOut: true));
+    }
     if (reachable || retries >= 3) return;
 
     final delay = switch (retries) {
@@ -617,6 +621,11 @@ class AppController {
 
         if (groups.isNotEmpty) {
           _ref.read(groupsProvider.notifier).value = groups;
+          if (_ref.read(connectionCheckProvider) == ConnectionCheck.reachable) {
+            unawaited(
+              testCurrentProxyDelay(startup: true, onlyIfTimedOut: true),
+            );
+          }
         }
       } catch (e) {
         commonPrint.log('Background load error: $e');
@@ -1062,40 +1071,55 @@ class AppController {
   Future<void> autoDelayTestAfterStart() async {
     try {
       if (!_ref.read(appSettingProvider).smartDelayLaunch) return;
+      final generation = _coreGeneration;
+      final profileId = _ref.read(currentProfileIdProvider);
       await Future<void>.delayed(const Duration(milliseconds: 2500));
-      // 等待期间可能已经手动停了。
-      if (!globalState.isStart) return;
+      if (_disposed ||
+          !context.mounted ||
+          !globalState.isStart ||
+          generation != _coreGeneration ||
+          profileId != _ref.read(currentProfileIdProvider)) {
+        return;
+      }
 
       if (chainProxyManager.config.enable) {
         await chainProxyManager.probeCurrentChain();
         return;
       }
 
-      final groupName =
-          _ref.read(currentProfileProvider)?.currentGroupName ?? '';
-      final groups = _ref.read(groupsProvider);
-      Group? group;
-      for (final g in groups) {
-        if (g.name == groupName) {
-          group = g;
-          break;
-        }
-      }
-      if (group == null) return;
-      // 卡片测试走的是「选中节点」：把组里当前选中的那个 Proxy 找出来。
-      final selectedName = getSelectedProxyName(group.name) ?? '';
-      Proxy? target;
-      for (final p in group.all) {
-        if (p.name == selectedName) {
-          target = p;
-          break;
-        }
-      }
-      if (target == null) return;
-      await proxyDelayTest(target, testUrl: group.testUrl, startup: true);
+      await testCurrentProxyDelay(startup: true);
     } catch (e) {
       commonPrint.log('Auto delay test after start failed: $e');
     }
+  }
+
+  /// Probe the same selected path and URL that the connection card displays.
+  Future<void> testCurrentProxyDelay({
+    bool startup = false,
+    bool onlyIfTimedOut = false,
+  }) async {
+    if (_disposed || !context.mounted) return;
+    final group = activeProxyGroup(
+      mode: _ref.read(patchClashConfigProvider).mode,
+      groups: _ref.read(groupsProvider),
+      preferredName: _ref.read(currentProfileProvider)?.currentGroupName,
+    );
+    if (group == null) return;
+    final saved = _ref.read(selectedMapProvider)[group.name] ?? '';
+    final selectedName = _ref.read(runTimeProvider) != null
+        ? group.realNow.getSafeValue(saved)
+        : saved.getSafeValue(group.realNow);
+    final target = group.all
+        .where((node) => node.name == selectedName)
+        .firstOrNull;
+    if (target == null) return;
+    if (onlyIfTimedOut) {
+      final previous = _ref.read(
+        getDelayProvider(proxyName: target.name, testUrl: group.testUrl),
+      );
+      if ((previous ?? 0) >= 0) return;
+    }
+    await proxyDelayTest(target, testUrl: group.testUrl, startup: startup);
   }
 
   void updateCurrentGroupName(String groupName) {
@@ -3005,9 +3029,14 @@ class AppController {
 
   void setDelay(Delay delay, {bool background = false, bool startup = false}) {
     final target = DelayTestTarget(name: delay.name, url: delay.url);
+    final previous = _ref.read(delayDataSourceProvider)[delay.url]?[delay.name];
     if (background || startup) {
       // The core also broadcasts manual probes through the health-check hook.
-      if (_manualDelayTargets.contains(target)) return;
+      // A new successful startup/recovery probe may replace an old timeout,
+      // but must not overwrite a user's in-flight test or measured success.
+      final recovered =
+          startup && (previous ?? 0) < 0 && (delay.value ?? 0) > 0;
+      if (_manualDelayTargets.contains(target) && !recovered) return;
     } else {
       _manualDelayTargets.add(target);
     }
@@ -3017,7 +3046,6 @@ class AppController {
         (_ref.read(delayDataSourceProvider)[delay.url]?[delay.name] ?? 0) < 0) {
       return;
     }
-    final previous = _ref.read(delayDataSourceProvider)[delay.url]?[delay.name];
     final isBackgroundTimeout =
         background && delay.value != null && delay.value! < 0;
     final timeoutCount = _backgroundTimeoutCounts[target] ?? 0;
