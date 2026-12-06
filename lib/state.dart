@@ -20,7 +20,8 @@ import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/providers/state.dart' as providers_state;
 
 import 'package:fluxora/widgets/dialog.dart';
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as flutter_riverpod;
@@ -2513,14 +2514,19 @@ final detectionState = DetectionState();
 
 class MediaUnlockStateNotifier {
   static MediaUnlockStateNotifier? _instance;
-  final _checker = MediaUnlockChecker();
+  final MediaUnlockChecker _checker;
   int _requestId = 0;
+  final _pendingPlatforms = <MediaPlatform>{};
+  Future<void>? _checkFuture;
   Timer? _nodeChangeTimer;
   static const _nodeChangeDelay = Duration(milliseconds: 800);
 
   final state = ValueNotifier<MediaUnlockState>(const MediaUnlockState());
 
-  MediaUnlockStateNotifier._internal();
+  MediaUnlockStateNotifier._internal() : _checker = MediaUnlockChecker();
+
+  @visibleForTesting
+  MediaUnlockStateNotifier.withChecker(this._checker);
 
   factory MediaUnlockStateNotifier() {
     _instance ??= MediaUnlockStateNotifier._internal();
@@ -2534,81 +2540,58 @@ class MediaUnlockStateNotifier {
         .toList();
   }
 
-  void checkSingle(MediaPlatform platform) async {
-    if (state.value.testingPlatforms.contains(platform)) return;
-    final requestId = _requestId;
-    final currentTesting = Set<MediaPlatform>.from(state.value.testingPlatforms)
-      ..add(platform);
-    state.value = state.value.copyWith(testingPlatforms: currentTesting);
+  Future<void> checkSingle(MediaPlatform platform) =>
+      checkPlatforms([platform], force: true);
 
-    try {
-      final res = await _checker
-          .checkPlatform(platform)
-          .timeout(
-            const Duration(seconds: 8),
-            onTimeout: () => MediaUnlockResult(
-              platform: platform,
-              status: MediaUnlockStatus.failed,
-            ),
-          );
-      if (requestId != _requestId) return;
-      final finalMap = Map<MediaPlatform, MediaUnlockResult>.from(
-        state.value.results,
-      );
-      finalMap[platform] = res;
-      final nextTesting = Set<MediaPlatform>.from(state.value.testingPlatforms)
-        ..remove(platform);
-      state.value = state.value.copyWith(
-        results: finalMap,
-        testingPlatforms: nextTesting,
-        lastChecked: DateTime.now(),
-      );
-    } catch (_) {
-      if (requestId != _requestId) return;
-      final finalMap = Map<MediaPlatform, MediaUnlockResult>.from(
-        state.value.results,
-      );
-      finalMap.putIfAbsent(
-        platform,
-        () => MediaUnlockResult(
-          platform: platform,
-          status: MediaUnlockStatus.failed,
-        ),
-      );
-      final nextTesting = Set<MediaPlatform>.from(state.value.testingPlatforms)
-        ..remove(platform);
-      state.value = state.value.copyWith(
-        results: finalMap,
-        testingPlatforms: nextTesting,
-        lastChecked: DateTime.now(),
-      );
-    }
-  }
-
-  void checkPlatforms(
+  Future<void> checkPlatforms(
     List<MediaPlatform> platforms, {
     bool force = false,
     bool isFullCheck = false,
-  }) async {
+  }) {
     final isRunning = globalState.appState.runTime != null;
-    if (!isRunning && !force) return;
+    if (!isRunning && !force) return Future<void>.value();
 
     final targetPlatforms = platforms
         .where((p) => !state.value.testingPlatforms.contains(p))
-        .toList();
-    if (targetPlatforms.isEmpty) return;
+        .toSet();
+    if (targetPlatforms.isEmpty) return _checkFuture ?? Future<void>.value();
 
-    final requestId = ++_requestId;
+    _nodeChangeTimer?.cancel();
+    _pendingPlatforms.addAll(targetPlatforms);
     final pendingTesting = Set<MediaPlatform>.from(state.value.testingPlatforms)
       ..addAll(targetPlatforms);
-
     state.value = state.value.copyWith(
-      isLoading: isFullCheck ? true : state.value.isLoading,
+      isLoading: isFullCheck || state.value.isLoading,
       testingPlatforms: pendingTesting,
     );
+    // All entry points share one bounded checker. New work joins its queue;
+    // starting a second batch would cancel the first batch's HTTP requests.
+    return _checkFuture ??= _drainChecks(_requestId);
+  }
 
+  Future<void> _drainChecks(int requestId) async {
+    try {
+      while (requestId == _requestId && _pendingPlatforms.isNotEmpty) {
+        final targets = _pendingPlatforms.toList();
+        _pendingPlatforms.clear();
+        await _checkBatch(targets, requestId);
+      }
+    } finally {
+      if (requestId == _requestId) {
+        _checkFuture = null;
+        state.value = state.value.copyWith(isLoading: false);
+      }
+    }
+  }
+
+  Future<void> _checkBatch(
+    List<MediaPlatform> targetPlatforms,
+    int requestId,
+  ) async {
     Timer? throttleTimer;
     final bufferResults = <MediaPlatform, MediaUnlockResult>{};
+    final completedResults = <MediaPlatform, MediaUnlockResult>{};
+    var accepting = true;
 
     void flushUpdates() {
       throttleTimer?.cancel();
@@ -2620,7 +2603,9 @@ class MediaUnlockStateNotifier {
         state.value.results,
       )..addAll(updates);
       final nextTesting = Set<MediaPlatform>.from(state.value.testingPlatforms)
-        ..removeAll(updates.keys);
+        ..removeWhere(
+          (p) => updates.containsKey(p) && !_pendingPlatforms.contains(p),
+        );
       state.value = state.value.copyWith(
         results: nextResults,
         testingPlatforms: nextTesting,
@@ -2632,7 +2617,8 @@ class MediaUnlockStateNotifier {
           .checkAll(
             platforms: targetPlatforms,
             onProgress: (res) {
-              if (requestId != _requestId) return;
+              if (!accepting || requestId != _requestId) return;
+              completedResults[res.platform] = res;
               bufferResults[res.platform] = res;
               throttleTimer ??= Timer(
                 const Duration(milliseconds: 100),
@@ -2643,56 +2629,38 @@ class MediaUnlockStateNotifier {
           .timeout(
             Duration(seconds: (targetPlatforms.length / 8).ceil() * 8 + 5),
             onTimeout: () {
-              _checker.cancel();
-              final timeoutMap = <MediaPlatform, MediaUnlockResult>{};
-              for (final p in targetPlatforms) {
-                timeoutMap[p] =
-                    bufferResults[p] ??
-                    state.value.results[p] ??
-                    MediaUnlockResult(
-                      platform: p,
-                      status: MediaUnlockStatus.failed,
-                    );
-              }
-              return timeoutMap;
+              if (requestId == _requestId) _checker.cancel();
+              return completedResults;
             },
           );
-      if (requestId != _requestId) return;
-      flushUpdates();
-      final nextResults = Map<MediaPlatform, MediaUnlockResult>.from(
-        state.value.results,
-      )..addAll(results);
-      final nextTesting = Set<MediaPlatform>.from(state.value.testingPlatforms)
-        ..removeAll(targetPlatforms);
-      state.value = state.value.copyWith(
-        isLoading: isFullCheck ? false : state.value.isLoading,
-        results: nextResults,
-        testingPlatforms: nextTesting,
-        lastChecked: DateTime.now(),
-      );
+      completedResults.addAll(results);
     } catch (_) {
+      // Keep this batch's completed probes, never an earlier success for an
+      // unfinished probe. The missing entries become failures below.
+    } finally {
+      accepting = false;
       throttleTimer?.cancel();
-      if (requestId != _requestId) return;
-      flushUpdates();
-      final fallbackResults = Map<MediaPlatform, MediaUnlockResult>.from(
-        state.value.results,
-      );
-      for (final p in targetPlatforms) {
-        fallbackResults.putIfAbsent(
-          p,
-          () =>
-              MediaUnlockResult(platform: p, status: MediaUnlockStatus.failed),
-        );
-      }
-      final nextTesting = Set<MediaPlatform>.from(state.value.testingPlatforms)
-        ..removeAll(targetPlatforms);
-      state.value = state.value.copyWith(
-        isLoading: isFullCheck ? false : state.value.isLoading,
-        results: fallbackResults,
-        testingPlatforms: nextTesting,
-        lastChecked: DateTime.now(),
-      );
     }
+    if (requestId != _requestId) return;
+    final nextResults = Map<MediaPlatform, MediaUnlockResult>.from(
+      state.value.results,
+    );
+    for (final platform in targetPlatforms) {
+      nextResults[platform] =
+          completedResults[platform] ??
+          MediaUnlockResult(
+            platform: platform,
+            status: MediaUnlockStatus.failed,
+          );
+    }
+    state.value = state.value.copyWith(
+      results: nextResults,
+      testingPlatforms: Set<MediaPlatform>.from(state.value.testingPlatforms)
+        ..removeWhere(
+          (p) => targetPlatforms.contains(p) && !_pendingPlatforms.contains(p),
+        ),
+      lastChecked: DateTime.now(),
+    );
   }
 
   void checkPinned({bool force = false, List<MediaPlatform>? platforms}) {
@@ -2705,26 +2673,25 @@ class MediaUnlockStateNotifier {
     checkPlatforms(targets, force: force, isFullCheck: isFull);
   }
 
+  void invalidate() {
+    _requestId++;
+    _checker.cancel();
+    _nodeChangeTimer?.cancel();
+    _pendingPlatforms.clear();
+    _checkFuture = null;
+    state.value = const MediaUnlockState();
+  }
+
   void startCheckOnNodeChange() {
+    invalidate();
     final isRunning = globalState.appState.runTime != null;
     if (!isRunning) return;
     if (!globalState.hasMediaUnlockWidget) return;
     if (!globalState.config.appSetting.mediaUnlockRefreshOnNodeChange) return;
-    _checker.cancel();
-    _nodeChangeTimer?.cancel();
-    final nextResults = Map<MediaPlatform, MediaUnlockResult>.from(
-      state.value.results,
-    );
-    for (final p in pinnedPlatforms) {
-      nextResults.remove(p);
-    }
-    state.value = state.value.copyWith(
-      results: nextResults,
-      testingPlatforms: {},
-      isLoading: false,
-    );
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
     _nodeChangeTimer = Timer(_nodeChangeDelay, () {
-      checkPinned(force: true);
+      checkPinned();
     });
   }
 

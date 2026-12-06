@@ -15,6 +15,7 @@ import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/pages/media_unlock.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
@@ -1340,6 +1341,252 @@ void main() {
           expect(tester.takeException(), isNull);
         },
       );
+    }
+  }
+
+  testWidgets(
+    'details include shared connectivity results and the full test page',
+    (tester) async {
+      final previous = mediaUnlockState.state.value;
+      addTearDown(() => mediaUnlockState.state.value = previous);
+      globalState.config = globalState.config.copyWith(
+        appSetting: globalState.config.appSetting.copyWith(
+          pinnedMediaPlatforms: [
+            MediaPlatform.openai,
+            MediaPlatform.youtube,
+            MediaPlatform.telegram,
+            MediaPlatform.github,
+          ],
+        ),
+      );
+      final results = MediaUnlockState(
+        results: const {
+          MediaPlatform.openai: MediaUnlockResult(
+            platform: MediaPlatform.openai,
+            status: MediaUnlockStatus.unlocked,
+            region: 'US',
+            latency: 63,
+          ),
+          MediaPlatform.youtube: MediaUnlockResult(
+            platform: MediaPlatform.youtube,
+            status: MediaUnlockStatus.limited,
+            latency: 85,
+          ),
+          MediaPlatform.github: MediaUnlockResult(
+            platform: MediaPlatform.github,
+            status: MediaUnlockStatus.failed,
+            latency: 8000,
+          ),
+        },
+        lastChecked: DateTime(2026, 12, 6, 12, 30),
+      );
+      mediaUnlockState.state.value = results;
+      final controller = await pumpHero(tester, size: const Size(1280, 1000));
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('details-service-checks')),
+        findsOneWidget,
+      );
+      expect(find.text('63 ms'), findsOneWidget);
+      expect(find.textContaining('US'), findsOneWidget);
+      expect(
+        find.text('8000 ms'),
+        findsNothing,
+        reason: 'a failed probe duration is not a successful latency',
+      );
+      expect(
+        mediaUnlockState.state.value,
+        same(results),
+        reason: 'opening details must not silently start network probes',
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('details-services-more')),
+      );
+      await tester.tap(find.byKey(const ValueKey('details-services-more')));
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaUnlockPage), findsOneWidget);
+      expect(
+        find.byTooltip(appLocalizations.mediaUnlockDisplaySettings),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byTooltip(appLocalizations.mediaUnlockDisplaySettings),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(appLocalizations.mediaUnlockPinnedSettingsDesc),
+        findsOneWidget,
+      );
+      expect(controller.updateStatusCalls, 0);
+      expect(mediaUnlockState.state.value, same(results));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'details update connectivity loading and failure without changing route health',
+    (tester) async {
+      final previous = mediaUnlockState.state.value;
+      addTearDown(() => mediaUnlockState.state.value = previous);
+      mediaUnlockState.state.value = const MediaUnlockState();
+      final controller = await pumpHero(tester);
+      controller.bindingRef.read(connectionCheckProvider.notifier).state =
+          ConnectionCheck.reachable;
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+      final platform = defaultPinnedMediaPlatforms.first;
+      mediaUnlockState.state.value = MediaUnlockState(
+        testingPlatforms: {platform},
+      );
+      await tester.pump();
+      final retry = find.byKey(ValueKey('details-service-${platform.name}'));
+      expect(tester.widget<IconButton>(retry).onPressed, isNull);
+      mediaUnlockState.state.value = MediaUnlockState(
+        results: {
+          platform: MediaUnlockResult(
+            platform: platform,
+            status: MediaUnlockStatus.failed,
+          ),
+        },
+      );
+      await tester.pump();
+      expect(tester.widget<IconButton>(retry).onPressed, isNotNull);
+      expect(
+        controller.bindingRef.read(connectionCheckProvider),
+        ConnectionCheck.reachable,
+      );
+      expect(controller.updateStatusCalls, 0);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'details service actions target one service or just the pinned services',
+    (tester) async {
+      mediaUnlockState.invalidate();
+      addTearDown(mediaUnlockState.invalidate);
+      await pumpHero(tester);
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+      final platform = defaultPinnedMediaPlatforms.first;
+      tester
+          .widget<IconButton>(
+            find.byKey(ValueKey('details-service-${platform.name}')),
+          )
+          .onPressed!();
+      expect(mediaUnlockState.state.value.testingPlatforms, {platform});
+      await tester.pumpAndSettle();
+      expect(mediaUnlockState.state.value.results.keys, [platform]);
+      tester
+          .widget<IconButton>(
+            find.byKey(const ValueKey('details-services-refresh')),
+          )
+          .onPressed!();
+      expect(
+        mediaUnlockState.state.value.testingPlatforms,
+        defaultPinnedMediaPlatforms.toSet(),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        mediaUnlockState.state.value.results.keys,
+        unorderedEquals(defaultPinnedMediaPlatforms),
+      );
+      expect(mediaUnlockState.state.value.testingPlatforms, isEmpty);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final brightness in Brightness.values) {
+    for (final (platform, width, scale) in [
+      (TargetPlatform.android, 390.0, 1.0),
+      (TargetPlatform.windows, 720.0, 1.0),
+      (TargetPlatform.windows, 1280.0, 1.0),
+      (TargetPlatform.linux, 280.0, 2.0),
+      (TargetPlatform.macOS, 900.0, 1.0),
+      (TargetPlatform.iOS, 390.0, 1.6),
+    ]) {
+      testWidgets('service checks adapt to $platform $width $scale $brightness', (
+        tester,
+      ) async {
+        System.platformOverride = platform.name.toLowerCase();
+        final previous = mediaUnlockState.state.value;
+        addTearDown(() => mediaUnlockState.state.value = previous);
+        globalState.config = globalState.config.copyWith(
+          appSetting: globalState.config.appSetting.copyWith(
+            pinnedMediaPlatforms: [
+              MediaPlatform.openai,
+              MediaPlatform.youtube,
+              MediaPlatform.telegram,
+              MediaPlatform.github,
+            ],
+          ),
+        );
+        mediaUnlockState.state.value = MediaUnlockState(
+          results: const {
+            MediaPlatform.openai: MediaUnlockResult(
+              platform: MediaPlatform.openai,
+              status: MediaUnlockStatus.unlocked,
+              latency: 63,
+              region: 'US',
+            ),
+            MediaPlatform.youtube: MediaUnlockResult(
+              platform: MediaPlatform.youtube,
+              status: MediaUnlockStatus.limited,
+              latency: 85,
+              region: 'JP',
+            ),
+            MediaPlatform.github: MediaUnlockResult(
+              platform: MediaPlatform.github,
+              status: MediaUnlockStatus.failed,
+            ),
+          },
+          testingPlatforms: const {MediaPlatform.telegram},
+          lastChecked: DateTime(2026, 12, 6, 12, 30),
+        );
+        final controller = await pumpHero(
+          tester,
+          platform: platform,
+          brightness: brightness,
+          size: Size(width, 960),
+          textScale: scale,
+          reduceMotion: true,
+        );
+        controller.bindingRef.read(runTimeProvider.notifier).value = 1000;
+        if (platform == TargetPlatform.android) {
+          controller.bindingRef.read(realTunEnableProvider.notifier).value =
+              true;
+        }
+        controller.bindingRef.read(connectionCheckProvider.notifier).state =
+            ConnectionCheck.reachable;
+        await tester.tap(find.byKey(const ValueKey('connection-details')));
+        await tester.pumpAndSettle();
+        final section = find.byKey(const ValueKey('details-service-checks'));
+        await tester.ensureVisible(section);
+        await tester.pumpAndSettle();
+        expect(find.text(appLocalizations.stPhaseFailed), findsOneWidget);
+        expect(find.text(appLocalizations.testing), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
+        if (path.isNotEmpty) {
+          await captureFlutterFrame(
+            tester,
+            find.byKey(const ValueKey('connection-scene')),
+            '$path/health-${platform.name}-${width.toInt()}-${brightness.name}.png',
+          );
+        }
+        mediaUnlockState.state.value = const MediaUnlockState();
+        await tester.pumpAndSettle();
+        final lastRetry = find.byKey(const ValueKey('details-service-github'));
+        await tester.ensureVisible(lastRetry);
+        await tester.pumpAndSettle();
+        expect(lastRetry.hitTestable(), findsOneWidget);
+        expect(tester.getSize(lastRetry).height, greaterThanOrEqualTo(48));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
     }
   }
 
