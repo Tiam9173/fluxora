@@ -343,6 +343,21 @@ void main() {
 
   // ── changeMode ───────────────────────────────────────────────────────────
 
+  for (final close in [false, true]) {
+    testWidgets('mode switch respects close existing connections: $close', (
+      tester,
+    ) async {
+      final controller = await pump(tester);
+      capturedRef
+          .read(appSettingProvider.notifier)
+          .updateState((state) => state.copyWith(closeConnections: close));
+      await controller.changeMode(Mode.global);
+      await tester.pump(const Duration(seconds: 3));
+      expect(fake.closeCalls, close ? 1 : 0);
+      expect(capturedRef.read(patchClashConfigProvider).mode, Mode.global);
+    });
+  }
+
   testWidgets('changeMode — a rejected group sync is rolled back', (
     tester,
   ) async {
@@ -376,6 +391,7 @@ void main() {
 
 /// Core double: only the methods these paths reach are real.
 class _FakeClashCore implements ClashHandlerInterface {
+  int closeCalls = 0;
   bool acceptAll = true;
   bool nativeError = false;
   final Set<String> reject = <String>{};
@@ -409,7 +425,10 @@ class _FakeClashCore implements ClashHandlerInterface {
   };
 
   @override
-  Future<bool> closeConnections() async => true;
+  Future<bool> closeConnections() async {
+    closeCalls++;
+    return true;
+  }
 
   @override
   FutureOr<bool> flushDnsCache() => true;

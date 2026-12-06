@@ -712,24 +712,28 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
     }
   }
 
+  List<Rule> _buildRules() => ParsedRule(
+    ruleAction: _ruleAction,
+    content: _contentController.text,
+    ruleProvider: _ruleProviderController.text,
+    ruleTarget: _ruleTargetController.text,
+    subRule: _subRuleController.text,
+    noResolve: _noResolve,
+    src: _src,
+  ).toRules(original: widget.rule);
+
   void _handleSubmit() {
-    final res = _formKey.currentState?.validate();
-    if (res == false) {
-      return;
-    }
-    final parsedRule = ParsedRule(
-      ruleAction: _ruleAction,
-      content: _contentController.text,
-      ruleProvider: _ruleProviderController.text,
-      ruleTarget: _ruleTargetController.text,
-      subRule: _subRuleController.text,
-      noResolve: _noResolve,
-      src: _src,
-    );
-    final rule = widget.rule != null
-        ? widget.rule!.copyWith(value: parsedRule.value)
-        : Rule.value(parsedRule.value);
-    Navigator.of(context).pop(rule);
+    if (_formKey.currentState?.validate() != true) return;
+    Navigator.of(context).pop(_buildRules());
+  }
+
+  @override
+  void dispose() {
+    _ruleTargetController.dispose();
+    _contentController.dispose();
+    _ruleProviderController.dispose();
+    _subRuleController.dispose();
+    super.dispose();
   }
 
   @override
@@ -853,11 +857,22 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                       : TextFormField(
                           controller: _contentController,
                           enabled: _ruleAction != RuleAction.MATCH,
-                          maxLines: 1,
-                          textInputAction: TextInputAction.next,
+                          minLines: 1,
+                          maxLines: _ruleAction == RuleAction.PROCESS_NAME
+                              ? 4
+                              : 1,
+                          textInputAction:
+                              _ruleAction == RuleAction.PROCESS_NAME
+                              ? TextInputAction.newline
+                              : TextInputAction.next,
                           decoration: InputDecoration(
                             border: const OutlineInputBorder(),
                             labelText: appLocalizations.content,
+                            helperText: _ruleAction == RuleAction.PROCESS_NAME
+                                ? appLocalizations.processNamesHint
+                                : null,
+                            helperMaxLines: 3,
+                            errorMaxLines: 3,
                           ),
                           validator: (_) {
                             if (_ruleAction == RuleAction.MATCH) {
@@ -867,6 +882,13 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                               return appLocalizations.emptyTip(
                                 appLocalizations.content,
                               );
+                            }
+                            if (_ruleAction == RuleAction.PROCESS_NAME) {
+                              try {
+                                _buildRules();
+                              } on FormatException {
+                                return appLocalizations.processNamesInvalid;
+                              }
                             }
                             return null;
                           },

@@ -38,14 +38,14 @@ void main() {
   const newNode = 'Node-New';
 
   Group group(String name, String now) => Group(
-        type: GroupType.Selector,
-        name: name,
-        now: now,
-        all: [
-          Proxy(name: oldNode, type: 'vless'),
-          Proxy(name: newNode, type: 'vless'),
-        ],
-      );
+    type: GroupType.Selector,
+    name: name,
+    now: now,
+    all: [
+      Proxy(name: oldNode, type: 'vless'),
+      Proxy(name: newNode, type: 'vless'),
+    ],
+  );
 
   setUp(() {
     fake = _FakeClashCore();
@@ -101,6 +101,20 @@ void main() {
       capturedRef.read(currentProfileProvider)?.selectedMap ??
       <String, String>{};
 
+  for (final close in [false, true]) {
+    testWidgets('batch respects close existing connections: $close', (
+      tester,
+    ) async {
+      final controller = await pump(tester);
+      controller.readBack = () => [group(groupName, newNode)];
+      capturedRef
+          .read(appSettingProvider.notifier)
+          .updateState((state) => state.copyWith(closeConnections: close));
+      expect(await controller.changeProxiesBatch({groupName: newNode}), isTrue);
+      expect(fake.closeCalls, close ? 1 : 0);
+    });
+  }
+
   testWidgets('core accepts — UI and core agree', (tester) async {
     final controller = await pump(tester);
     fake.acceptAll = true;
@@ -138,7 +152,9 @@ void main() {
     const otherGroup = 'Other';
 
     final profile = capturedRef.read(currentProfileProvider)!;
-    capturedRef.read(profilesProvider.notifier).setProfile(
+    capturedRef
+        .read(profilesProvider.notifier)
+        .setProfile(
           profile.copyWith(
             selectedMap: {groupName: oldNode, otherGroup: oldNode},
           ),
@@ -146,9 +162,9 @@ void main() {
 
     fake.reject.add(otherGroup);
     controller.readBack = () => [
-          group(groupName, newNode),
-          group(otherGroup, oldNode),
-        ];
+      group(groupName, newNode),
+      group(otherGroup, oldNode),
+    ];
 
     final ok = await controller.changeProxiesBatch({
       groupName: newNode,
@@ -156,7 +172,11 @@ void main() {
     });
 
     expect(ok, isFalse);
-    expect(selectedMap()[groupName], newNode, reason: 'accepted group keeps it');
+    expect(
+      selectedMap()[groupName],
+      newNode,
+      reason: 'accepted group keeps it',
+    );
     expect(
       selectedMap()[otherGroup],
       oldNode,
@@ -184,7 +204,8 @@ void main() {
     expect(
       selectedMap()[groupName],
       oldNode,
-      reason: 'an unconfirmed change must not stay in the selection map — '
+      reason:
+          'an unconfirmed change must not stay in the selection map — '
           'returning false while the UI still shows the new node is a fake '
           'state, not a failure report',
     );
@@ -218,7 +239,9 @@ void main() {
     // A group that is NOT part of the batch, with its own selection. The fix
     // must not disturb it.
     final profile = capturedRef.read(currentProfileProvider)!;
-    capturedRef.read(profilesProvider.notifier).setProfile(
+    capturedRef
+        .read(profilesProvider.notifier)
+        .setProfile(
           profile.copyWith(
             selectedMap: {
               groupName: oldNode,
@@ -232,9 +255,9 @@ void main() {
     // read-back tells them apart.
     fake.acceptAll = true;
     controller.readBack = () => [
-          group(groupName, newNode), // confirmed
-          group(otherGroup, oldNode), // core never moved
-        ];
+      group(groupName, newNode), // confirmed
+      group(otherGroup, oldNode), // core never moved
+    ];
 
     final ok = await controller.changeProxiesBatch({
       groupName: newNode,
@@ -242,7 +265,11 @@ void main() {
     });
 
     expect(ok, isFalse);
-    expect(selectedMap()[groupName], newNode, reason: 'confirmed group keeps it');
+    expect(
+      selectedMap()[groupName],
+      newNode,
+      reason: 'confirmed group keeps it',
+    );
     expect(
       selectedMap()[otherGroup],
       oldNode,
@@ -270,54 +297,58 @@ void main() {
   //
   // Without a live Core, enabling a chain only saves the configuration.
   // Selector read-back belongs to the live-Core path and must not be faked.
-  testWidgets('offline chain enable in direct mode saves without selector calls',
-      (tester) async {
-    final controller = await pump(tester);
-    globalState.appController = controller;
-    fake.liveProcess = false;
+  testWidgets(
+    'offline chain enable in direct mode saves without selector calls',
+    (tester) async {
+      final controller = await pump(tester);
+      globalState.appController = controller;
+      fake.liveProcess = false;
 
-    // `ChainProxyManager.init()` uses real timers, which never fire under the
-    // fake async zone `testWidgets` installs — hence `runAsync`.
-    await tester.runAsync(() async {
-      final dir = await Directory.systemTemp.createTemp('fluxora_d5_chain_');
-      addTearDown(() async {
-        ChainProxyManager.configFilePathOverride = null;
-        ChainProxyManager.fallbackPoolFilePathOverride = null;
-        ChainProxyManager.reliabilityStatsFilePathOverride = null;
-        ChainProxyManager.coreConfigReloadOverride = null;
-        ChainProxyManager.capabilityProbeSourceOverride = null;
-        if (dir.existsSync()) await dir.delete(recursive: true);
+      // `ChainProxyManager.init()` uses real timers, which never fire under the
+      // fake async zone `testWidgets` installs — hence `runAsync`.
+      await tester.runAsync(() async {
+        final dir = await Directory.systemTemp.createTemp('fluxora_d5_chain_');
+        addTearDown(() async {
+          ChainProxyManager.configFilePathOverride = null;
+          ChainProxyManager.fallbackPoolFilePathOverride = null;
+          ChainProxyManager.reliabilityStatsFilePathOverride = null;
+          ChainProxyManager.coreConfigReloadOverride = null;
+          ChainProxyManager.capabilityProbeSourceOverride = null;
+          if (dir.existsSync()) await dir.delete(recursive: true);
+        });
+
+        String p(String name) => '${dir.path}${Platform.pathSeparator}$name';
+        ChainProxyManager.configFilePathOverride = p('chain_proxies.json');
+        ChainProxyManager.fallbackPoolFilePathOverride = p('chain_pool.json');
+        ChainProxyManager.reliabilityStatsFilePathOverride = p(
+          'chain_stats.json',
+        );
+        ChainProxyManager.coreConfigReloadOverride = () async {};
+        ChainProxyManager.capabilityProbeSourceOverride = const [];
+
+        capturedRef
+            .read(patchClashConfigProvider.notifier)
+            .updateState((state) => state.copyWith(mode: Mode.direct));
+
+        ChainProxyManager.resetInstanceForTest();
+        final manager = ChainProxyManager();
+        await manager.init();
+
+        final enabled = await manager.setEnable(true);
+
+        expect(
+          enabled,
+          isTrue,
+          reason: 'offline enable persists the chain for the next Core start',
+        );
+        expect(
+          fake.changeProxyCalls,
+          isEmpty,
+          reason: 'the chain must not touch a selector it does not have',
+        );
       });
-
-      String p(String name) => '${dir.path}${Platform.pathSeparator}$name';
-      ChainProxyManager.configFilePathOverride = p('chain_proxies.json');
-      ChainProxyManager.fallbackPoolFilePathOverride = p('chain_pool.json');
-      ChainProxyManager.reliabilityStatsFilePathOverride = p('chain_stats.json');
-      ChainProxyManager.coreConfigReloadOverride = () async {};
-      ChainProxyManager.capabilityProbeSourceOverride = const [];
-
-      capturedRef
-          .read(patchClashConfigProvider.notifier)
-          .updateState((state) => state.copyWith(mode: Mode.direct));
-
-      ChainProxyManager.resetInstanceForTest();
-      final manager = ChainProxyManager();
-      await manager.init();
-
-      final enabled = await manager.setEnable(true);
-
-      expect(
-        enabled,
-        isTrue,
-        reason: 'offline enable persists the chain for the next Core start',
-      );
-      expect(
-        fake.changeProxyCalls,
-        isEmpty,
-        reason: 'the chain must not touch a selector it does not have',
-      );
-    });
-  });
+    },
+  );
 }
 
 /// A `ClashHandlerInterface` double.
@@ -326,6 +357,7 @@ void main() {
 /// throws if it is ever called, so an unexpected dependency surfaces instead of
 /// silently returning null.
 class _FakeClashCore implements ClashHandlerInterface {
+  int closeCalls = 0;
   bool acceptAll = true;
   bool liveProcess = true;
   final Set<String> reject = <String>{};
@@ -345,7 +377,10 @@ class _FakeClashCore implements ClashHandlerInterface {
   }
 
   @override
-  Future<bool> closeConnections() async => true;
+  Future<bool> closeConnections() async {
+    closeCalls++;
+    return true;
+  }
 
   @override
   FutureOr<bool> flushDnsCache() => true;
@@ -355,9 +390,7 @@ class _FakeClashCore implements ClashHandlerInterface {
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
-    throw UnimplementedError(
-      'unexpected core call: ${invocation.memberName}',
-    );
+    throw UnimplementedError('unexpected core call: ${invocation.memberName}');
   }
 }
 
@@ -372,7 +405,9 @@ class _TestController extends AppController {
   List<Group> Function() readBack = () => const [];
 
   @override
-  Future<void> updateGroups({List<ExternalProvider>? preloadedProviders}) async {
+  Future<void> updateGroups({
+    List<ExternalProvider>? preloadedProviders,
+  }) async {
     ref.read(groupsProvider.notifier).value = readBack();
   }
 }

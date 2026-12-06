@@ -163,6 +163,18 @@ abstract class OverrideRule with _$OverrideRule {
 }
 
 extension OverrideRuleExt on OverrideRule {
+  /// Keep the edited rule's priority; additional entries follow it in order.
+  OverrideRule upsertRules(List<Rule> replacements) {
+    if (replacements.isEmpty) return this;
+    return updateRules((rules) {
+      final index = rules.indexWhere(
+        (rule) => rule.id == replacements.first.id,
+      );
+      if (index < 0) return [...replacements, ...rules];
+      return [...rules.take(index), ...replacements, ...rules.skip(index + 1)];
+    });
+  }
+
   List<Rule> get rules => switch (type == OverrideRuleType.override) {
     true => overrideRules,
     false => addedRules,

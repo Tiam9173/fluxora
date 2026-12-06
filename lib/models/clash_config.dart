@@ -685,6 +685,32 @@ abstract class ParsedRule with _$ParsedRule {
 }
 
 extension ParsedRuleExt on ParsedRule {
+  /// Expand exact process names without changing regex or compound rule syntax.
+  List<Rule> toRules({Rule? original}) {
+    final contents = ruleAction == RuleAction.PROCESS_NAME
+        ? (content ?? '')
+              .split(RegExp(r'\r\n?|\n'))
+              .map((line) => line.trim())
+              .where((line) => line.isNotEmpty)
+              .toSet()
+              .toList()
+        : [content];
+    if (ruleAction == RuleAction.PROCESS_NAME &&
+        (contents.isEmpty ||
+            contents.any(
+              (line) => RegExp(r'[,\x00-\x1f\x7f]').hasMatch(line!),
+            ))) {
+      throw const FormatException('Invalid process name');
+    }
+    return [
+      for (final (index, item) in contents.indexed)
+        if (index == 0 && original != null)
+          original.copyWith(value: copyWith(content: item).value)
+        else
+          Rule.value(copyWith(content: item).value),
+    ];
+  }
+
   String get value {
     if (ruleAction == RuleAction.MATCH) {
       return [

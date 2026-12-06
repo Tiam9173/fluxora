@@ -13169,6 +13169,26 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `One package or process name per line`
+  String get processNamesHint {
+    return Intl.message(
+      'One package or process name per line',
+      name: 'processNamesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a package or process name on each line, without commas or control characters.`
+  String get processNamesInvalid {
+    return Intl.message(
+      'Enter a package or process name on each line, without commas or control characters.',
+      name: 'processNamesInvalid',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
