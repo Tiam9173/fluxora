@@ -553,6 +553,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
       scriptStateProvider.select((state) => state.currentScript),
     );
     return CommonScaffold(
+      actionsInCapsule: true,
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           _handleImport();

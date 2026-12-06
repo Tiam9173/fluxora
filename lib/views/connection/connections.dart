@@ -223,6 +223,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   @override
   Widget build(BuildContext context) {
     return CommonScaffold(
+      actionsInCapsule: true,
       backgroundColor: FluxoraMaterial.of(context).enabled
           ? context.colorScheme.surface
           : null,

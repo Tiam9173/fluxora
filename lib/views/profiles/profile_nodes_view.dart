@@ -840,6 +840,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   Widget build(BuildContext context) {
     final visibleProxies = _sortedProxies;
     return CommonScaffold(
+      actionsInCapsule: !_exportMode,
       titleWidget: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: EmojiText(
