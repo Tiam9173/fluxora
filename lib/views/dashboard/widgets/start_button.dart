@@ -133,6 +133,23 @@ class _StartButtonState extends ConsumerState<StartButton> {
   bool? _requestedStart;
   bool _testingLatency = false;
 
+  Future<void> _retryInitialization() async {
+    if (_isDisabled) return;
+    _updateAction(() {
+      _isDisabled = true;
+      _operationError = null;
+    });
+    try {
+      await globalState.appController.init(retry: true);
+    } catch (error) {
+      if (mounted) {
+        context.showSnackBar(redactDiagnosticText(error.formatError));
+      }
+    } finally {
+      if (mounted) _updateAction(() => _isDisabled = false);
+    }
+  }
+
   Future<void> _testLatency() async {
     if (_testingLatency) return;
     setState(() => _testingLatency = true);
@@ -279,7 +296,13 @@ class _StartButtonState extends ConsumerState<StartButton> {
     final suspended = ref.watch(isSmartStoppedProvider);
     final running = ref.watch(runTimeProvider.select((value) => value != null));
     final check = ref.watch(connectionCheckProvider);
-    final busy = !state.isInit || target != null || _isDisabled || restarting;
+    final initializationFailed =
+        !state.isInit && ref.watch(connectionOperationErrorProvider) != null;
+    final busy =
+        (!state.isInit && !initializationFailed) ||
+        target != null ||
+        _isDisabled ||
+        restarting;
     final canPress = !busy && !suspended;
     final selection = connectionSelection(ref);
     final hero = connectionPresentation(
@@ -302,7 +325,11 @@ class _StartButtonState extends ConsumerState<StartButton> {
             ref.watch(systemProxyAppliedProvider) != true);
     final cancel = target == true;
     final action = canPress
-        ? (state.hasProfile ? _handleStart : _handleShowAddProfile)
+        ? (initializationFailed
+              ? _retryInitialization
+              : state.hasProfile
+              ? _handleStart
+              : _handleShowAddProfile)
         : null;
     return _HeroEntrance(
       child: LayoutBuilder(
@@ -398,6 +425,8 @@ class _StartButtonState extends ConsumerState<StartButton> {
                               status: hero.kind,
                               tooltip: cancel
                                   ? appLocalizations.cancel
+                                  : initializationFailed
+                                  ? appLocalizations.retry
                                   : !state.hasProfile && state.isInit
                                   ? appLocalizations.checkOrAddProfile
                                   : running
@@ -405,6 +434,8 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                   : appLocalizations.start,
                               icon: cancel
                                   ? Icons.close_rounded
+                                  : initializationFailed
+                                  ? Icons.refresh_rounded
                                   : !state.hasProfile && state.isInit
                                   ? Icons.add_rounded
                                   : Icons.power_settings_new_rounded,
@@ -427,7 +458,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
                               child: InkWell(
                                 key: const ValueKey('connection-node-picker'),
                                 borderRadius: FluxoraRadius.smAll,
-                                onTap: busy
+                                onTap: busy || !state.isInit
                                     ? null
                                     : !state.hasProfile
                                     ? _handleShowAddProfile

@@ -813,7 +813,18 @@ class ClashService extends ClashHandlerInterface {
     if (_isDestroying || globalState.isExiting) {
       return;
     }
-    final socket = await socketCompleter.future;
+    // Restart replaces socketCompleter. Reading it before the restart settles
+    // leaves this request waiting on a future no connection will ever complete.
+    while (_restartCompleter != null) {
+      await _restartCompleter!.future;
+    }
+    if (_isDestroying || globalState.isExiting) {
+      throw StateError('Core transport is shutting down');
+    }
+    final failure = lastStartFailure;
+    if (failure != null) throw failure;
+    if (_bridgeClosed) throw StateError('Core transport is disconnected');
+    final socket = await socketCompleter.future.timeout(coreReadyTimeout);
     try {
       final frame = FrameCodec.encode(message);
       socket.add(frame);

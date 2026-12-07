@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:fluxora/common/quick_control_window.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/cupertino.dart';
@@ -130,7 +131,23 @@ class ApplicationState extends ConsumerState<Application>
       // split across two controllers for the rest of the session.
       globalState.appController.rebindContext(currentContext);
     }
-    await globalState.appController.init();
+    // A failed initial attempt can later be retried from the connection card.
+    // Finish app integrations exactly once after either attempt succeeds.
+    ref.listenManual(initProvider, (previous, ready) {
+      if (ready && previous != true) {
+        unawaited(runDetachedTask(_onInitialized, label: 'app integrations'));
+      }
+    });
+    try {
+      await globalState.appController.init();
+    } catch (error) {
+      commonPrint.log(
+        'Application initialization failed: ${redactDiagnosticText(error.formatError)}',
+      );
+    }
+  }
+
+  Future<void> _onInitialized() async {
     if (!mounted) return;
     if (system.isAndroid && mounted) {
       unawaited(

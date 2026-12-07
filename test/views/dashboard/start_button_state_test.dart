@@ -41,6 +41,8 @@ class _ControllableController extends AppController {
   int updateStatusCalls = 0;
   bool? lastRequestedStart;
   int restartCoreCalls = 0;
+  int initializationRetries = 0;
+  Completer<void>? pendingInitialization;
   int refreshConnectionCheckCalls = 0;
   bool? lastConnectionCheckWasImmediate;
   int connectionRetries = 0;
@@ -75,6 +77,21 @@ class _ControllableController extends AppController {
     restartCoreCalls++;
     if (failure != null) return Future<void>.error(failure!);
     return Future<void>.value();
+  }
+
+  @override
+  Future<void> init({bool retry = false}) async {
+    if (retry) initializationRetries++;
+    bindingRef.read(connectionOperationErrorProvider.notifier).state = null;
+    pendingInitialization = Completer<void>();
+    try {
+      await pendingInitialization!.future;
+      bindingRef.read(initProvider.notifier).value = true;
+    } catch (error) {
+      bindingRef.read(connectionOperationErrorProvider.notifier).state = error
+          .toString();
+      rethrow;
+    }
   }
 }
 
@@ -196,7 +213,7 @@ void main() {
           warpProvider.overrideWith((ref) => _DetailsWarp()),
           startButtonSelectorStateProvider.overrideWith(
             (ref) => StartButtonSelectorState(
-              isInit: isInit,
+              isInit: isInit || ref.watch(initProvider),
               hasProfile: hasProfile,
             ),
           ),
@@ -282,6 +299,104 @@ void main() {
     return controller!;
   }
 
+  Future<void> capture(WidgetTester tester, String name) async {
+    const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
+    if (path.isEmpty) return;
+    await captureFlutterFrame(
+      tester,
+      find.byKey(const ValueKey('start-capture')),
+      '$path/$name.png',
+    );
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'initialization failure can retry without toggling VPN $brightness',
+      (tester) async {
+        final controller = await pumpHero(
+          tester,
+          isInit: false,
+          brightness: brightness,
+        );
+        final power = find.byKey(const ValueKey('connection-power'));
+        expect(tester.widget<InkResponse>(power).onTap, isNull);
+        controller.bindingRef
+                .read(connectionOperationErrorProvider.notifier)
+                .state =
+            'Core startup failed';
+        await tester.pumpAndSettle();
+        expect(
+          find.text(appLocalizations.connectionOperationFailed),
+          findsOneWidget,
+        );
+        expect(find.byTooltip(appLocalizations.retry), findsOneWidget);
+        await capture(tester, 'initialization-error-${brightness.name}');
+
+        await tester.tap(power);
+        await tester.pump();
+        expect(controller.initializationRetries, 1);
+        expect(find.text(appLocalizations.init), findsOneWidget);
+        expect(tester.widget<InkResponse>(power).onTap, isNull);
+        await tester.tap(power, warnIfMissed: false);
+        expect(controller.initializationRetries, 1);
+        controller.pendingInitialization!.complete();
+        await tester.pumpAndSettle();
+        expect(
+          find.text(appLocalizations.connectionDisconnected),
+          findsOneWidget,
+        );
+        expect(controller.updateStatusCalls, 0);
+        expect(controller.restartCoreCalls, 0);
+        await capture(tester, 'initialization-recovered-${brightness.name}');
+      },
+    );
+  }
+
+  testWidgets('a rejected initialization retry remains actionable', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester, isInit: false);
+    controller.bindingRef
+            .read(connectionOperationErrorProvider.notifier)
+            .state =
+        'Core startup failed';
+    await tester.pumpAndSettle();
+    final power = find.byKey(const ValueKey('connection-power'));
+    await tester.tap(power);
+    await tester.pump();
+    controller.pendingInitialization!.completeError(
+      StateError('Core unavailable'),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(appLocalizations.connectionOperationFailed),
+      findsOneWidget,
+    );
+    expect(tester.widget<InkResponse>(power).onTap, isNotNull);
+    expect(controller.updateStatusCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'initialization diagnostics are available in connection details',
+    (tester) async {
+      final controller = await pumpHero(tester, isInit: false);
+      controller.bindingRef
+              .read(connectionOperationErrorProvider.notifier)
+              .state =
+          'Core did not acknowledge initialization';
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Core did not acknowledge initialization'),
+        findsOneWidget,
+      );
+      expect(controller.updateStatusCalls, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   group('the control is not re-entrant while a toggle is in flight', () {
     testWidgets('a second tap cannot start a second updateStatus', (
       tester,
@@ -354,16 +469,6 @@ void main() {
       );
     },
   );
-
-  Future<void> capture(WidgetTester tester, String name) async {
-    const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
-    if (path.isEmpty) return;
-    await captureFlutterFrame(
-      tester,
-      find.byKey(const ValueKey('start-capture')),
-      '$path/$name.png',
-    );
-  }
 
   testWidgets('a failed check offers a manual retry without restarting', (
     tester,

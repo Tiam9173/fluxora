@@ -40,6 +40,7 @@ class FluxoraHttpOverrides extends HttpOverrides {
       return 'DIRECT';
     }
     final isStart = globalState.appState.runTime != null;
+    if (!isStart) return 'DIRECT';
     // 用 effectiveMixedPort，不是配置里的值：端口被占用时内核会在本次会话
     // 里改用另一个端口，还按配置值连就会直接连接被拒——IP 检测就是这样
     // 变成"请尝试手动刷新"的。
