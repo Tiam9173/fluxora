@@ -173,6 +173,13 @@ class ClashService extends ClashHandlerInterface {
   @override
   bool get hasLiveProcess => process != null || usesHelper;
 
+  /// Passive statistics reads may only use an already attached transport.
+  bool get hasReadyTransport =>
+      !_isDestroying &&
+      !isStarting &&
+      !_bridgeClosed &&
+      socketCompleter.isCompleted;
+
   Completer<void>? _restartCompleter;
 
   TransportType _transportType = TransportType.unixSocket;

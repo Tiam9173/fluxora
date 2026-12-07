@@ -1,5 +1,6 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
@@ -40,7 +41,7 @@ class TrafficUsage extends ConsumerWidget {
                   alignment: Alignment.centerLeft,
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    '${value.showValue} ${value.showUnit}',
+                    formatTrafficBytes(value.value),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: FluxoraTypography.numericBody.copyWith(
@@ -59,7 +60,19 @@ class TrafficUsage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final traffic = ref.watch(totalTrafficProvider);
+    final fallback = ref.watch(totalTrafficProvider);
+    return ValueListenableBuilder<TrafficBytes?>(
+      valueListenable: trafficSessionCounter,
+      builder: (context, session, _) => _card(
+        context,
+        session == null
+            ? fallback
+            : Traffic(up: session.up, down: session.down),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, Traffic traffic) {
     return SizedBox(
       height: getWidgetHeight(2),
       child: CommonCard(

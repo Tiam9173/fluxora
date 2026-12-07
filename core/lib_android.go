@@ -7,6 +7,7 @@ import (
 	bridge "core/dart-bridge"
 	"core/platform"
 	"core/state"
+	"core/trafficinsights"
 	t "core/tun"
 	"encoding/json"
 	"errors"
@@ -85,6 +86,11 @@ func (t *TunHandler) handleResolveProcess(source, target net.Addr) string {
 	if version < 29 {
 		uid = platform.QuerySocketUidFromProcFs(source, target)
 	}
+	// Negative protocol requests enriched local metadata on the same lookup.
+	// Disabled recording keeps the legacy callback and its routing behavior.
+	if trafficHistory.apps.Load() {
+		protocol = -protocol
+	}
 	return ResolveProcess(t.callback, protocol, source.String(), target.String(), uid)
 }
 
@@ -121,6 +127,7 @@ func handleStopTun() {
 	tunLock.Lock()
 	defer tunLock.Unlock()
 	stopTunLocked()
+	checkpointTrafficHistory()
 }
 
 func stopTunLocked() {
@@ -134,6 +141,7 @@ func stopTunLocked() {
 func handleStartTun(fd int, callback unsafe.Pointer) bool {
 	tunLock.Lock()
 	defer tunLock.Unlock()
+	newSession := runTime == nil
 	stopTunLocked()
 	if fd != 0 {
 		if currentConfig == nil {
@@ -163,6 +171,9 @@ func handleStartTun(fd int, callback unsafe.Pointer) bool {
 	}
 	now := time.Now()
 	runTime = &now
+	if newSession {
+		trafficSessionBoundary()
+	}
 	return true
 }
 
@@ -185,7 +196,11 @@ func initTunHook() {
 		if handler == nil {
 			return "", errors.New("tun is closed")
 		}
-		return handler.handleResolveProcess(src, dst), nil
+		name, identity := trafficinsights.AndroidIdentity(handler.handleResolveProcess(src, dst))
+		metadata.TrafficAppKey = identity.Key
+		metadata.TrafficAppName = identity.Name
+		metadata.TrafficAppStatus = identity.Status
+		return name, nil
 	}
 }
 

@@ -109,6 +109,7 @@ func handleInitClash(paramsString string) bool {
 	version = params.Version
 	if !isInit {
 		constant.SetHomeDir(params.HomeDir)
+		initTrafficHistory(params.HomeDir)
 		isInit = true
 	}
 	return isInit
@@ -120,6 +121,7 @@ func handleStartListener() bool {
 	if currentConfig == nil {
 		return false
 	}
+	wasRunning := isRunning
 	isRunning = true
 	if err := updateListeners(); err != nil {
 		log.Errorln("[APP] failed to start listeners: %s", err)
@@ -135,6 +137,9 @@ func handleStartListener() bool {
 		return false
 	}
 	resolver.ResetConnection()
+	if !wasRunning {
+		trafficSessionBoundary()
+	}
 	return true
 }
 
@@ -143,6 +148,7 @@ func handleStopListener() bool {
 	defer runLock.Unlock()
 	isRunning = false
 	listener.StopListener()
+	checkpointTrafficHistory()
 	return true
 }
 
@@ -164,6 +170,7 @@ func handleForceGc(forceFreeOSMemory bool) {
 func handleShutdown() bool {
 	stopListeners()
 	executor.Shutdown()
+	stopTrafficHistory()
 	debug.FreeOSMemory()
 	isInit = false
 	return true
@@ -277,9 +284,10 @@ func handleGetTraffic() string {
 
 func handleGetTotalTraffic() string {
 	up, down := statistic.DefaultManager.TotalTraffic(state.CurrentState.OnlyStatisticsProxy)
-	traffic := map[string]int64{
-		"up":   up,
-		"down": down,
+	traffic := map[string]interface{}{
+		"up":             up,
+		"down":           down,
+		"historySession": trafficSessionBytes(),
 	}
 	data, err := json.Marshal(traffic)
 	if err != nil {
@@ -290,7 +298,7 @@ func handleGetTotalTraffic() string {
 }
 
 func handleResetTraffic() {
-	statistic.DefaultManager.ResetStatistic()
+	trafficCounterReset()
 }
 
 var delayTestSlots = make(chan struct{}, 50)
@@ -933,6 +941,7 @@ func init() {
 		})
 	}
 	statistic.DefaultRequestNotify = func(c statistic.Tracker) {
+		recordClosedTraffic(c)
 		sendMessage(Message{
 			Type: RequestMessage,
 			Data: c.Info(),

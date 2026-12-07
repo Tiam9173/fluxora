@@ -33,6 +33,9 @@ type TrackerInfo struct {
 	Rule          string       `json:"rule"`
 	RulePayload   string       `json:"rulePayload"`
 	IsDirect      bool         `json:"-"`
+	// Counted identifies user-facing traffic already included in Manager totals.
+	// Internal DNS/dialer trackers must never be counted again by app insights.
+	Counted bool `json:"-"`
 }
 
 type tcpTracker struct {
@@ -141,6 +144,7 @@ func NewTCPTracker(conn C.Conn, manager *Manager, metadata *C.Metadata, rule C.R
 			UploadTotal:   atomic.NewInt64(uploadTotal),
 			DownloadTotal: atomic.NewInt64(downloadTotal),
 			IsDirect:      isDirect,
+			Counted:       pushToManager,
 		},
 		pushToManager: pushToManager,
 	}
@@ -241,6 +245,7 @@ func NewUDPTracker(conn C.PacketConn, manager *Manager, metadata *C.Metadata, ru
 			UploadTotal:   atomic.NewInt64(uploadTotal),
 			DownloadTotal: atomic.NewInt64(downloadTotal),
 			IsDirect:      isDirect,
+			Counted:       pushToManager,
 		},
 		pushToManager: pushToManager,
 	}

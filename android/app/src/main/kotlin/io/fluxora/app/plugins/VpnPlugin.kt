@@ -916,18 +916,42 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         target: InetSocketAddress,
         uid: Int,
     ): String = runCatching {
+        val includeTrafficIdentity = protocol < 0
+        val socketProtocol = if (includeTrafficIdentity) -protocol else protocol
         val nextUid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            connectivity?.getConnectionOwnerUid(protocol, source, target) ?: -1
+            connectivity?.getConnectionOwnerUid(socketProtocol, source, target) ?: -1
         } else {
             uid
         }
         if (nextUid == -1) {
             return@runCatching ""
         }
-        uidPageNameMap.getOrPut(nextUid) {
+        val processName = uidPageNameMap.getOrPut(nextUid) {
             FluxoraApplication.getAppContext().packageManager?.getPackagesForUid(nextUid)
                 ?.firstOrNull() ?: ""
         }
+        if (!includeTrafficIdentity || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return@runCatching processName
+        }
+        // Reuse the owner lookup above. Fresh package + install metadata avoids
+        // assigning a shared/reused UID to the first cached routing package.
+        val identity = runCatching {
+            val pm = FluxoraApplication.getAppContext().packageManager
+            val names = pm.getPackagesForUid(nextUid)?.toList().orEmpty()
+            if (names.size > 16) return@runCatching null
+            io.fluxora.app.TrafficAppIdentity.resolve(nextUid, names.map { name ->
+                @Suppress("DEPRECATION")
+                val info = pm.getPackageInfo(name, 0)
+                io.fluxora.app.TrafficAppIdentity.Package(name, info.firstInstallTime)
+            })
+        }.getOrNull()
+        org.json.JSONObject().put("process", processName).apply {
+            if (identity != null) {
+                put("key", identity.key)
+                put("name", identity.name)
+                put("status", identity.status)
+            }
+        }.toString()
     }.getOrElse {
         android.util.Log.e("VpnPlugin", "resolverProcess error: ${it.message}")
         ""

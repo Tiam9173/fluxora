@@ -234,6 +234,27 @@ void main() {
   );
 
   testWidgets(
+    'traffic and application history stay outside configuration backups',
+    (tester) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        final file = File(
+          p.join(source.path, 'traffic_insights', 'history.json'),
+        );
+        await file.parent.create(recursive: true);
+        await file.writeAsString('{"privateApplication":"fixture"}');
+        final bytes = await controller.backupData();
+        final archive = ZipDecoder().decodeBytes(bytes);
+        expect(
+          archive.files.any((f) => f.name.startsWith('traffic_insights/')),
+          isFalse,
+        );
+        expect(await file.readAsString(), contains('privateApplication'));
+      });
+    },
+  );
+
+  testWidgets(
     'full backup restores the background across directories; profiles-only keeps local appearance',
     (tester) async {
       await mount(tester);

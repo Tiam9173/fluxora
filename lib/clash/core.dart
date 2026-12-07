@@ -8,6 +8,7 @@ import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
@@ -470,7 +471,17 @@ class ClashCore {
     }
     _emptyTrafficReads = 0;
     try {
-      final traffic = Traffic.fromMap(json.decode(totalTrafficString));
+      final decoded = json.decode(totalTrafficString);
+      final traffic = Traffic.fromMap(decoded);
+      try {
+        trafficSessionCounter.value = decoded['historySession'] is Map
+            ? TrafficBytes.fromJson(
+                Map<String, dynamic>.from(decoded['historySession']),
+              )
+            : null;
+      } on FormatException {
+        trafficSessionCounter.value = null;
+      }
       if (!_loggedNonZeroTraffic &&
           (traffic.up.value > 0 || traffic.down.value > 0)) {
         _loggedNonZeroTraffic = true;
