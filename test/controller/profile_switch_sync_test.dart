@@ -44,9 +44,12 @@ class _Paths extends Fake
   Future<String?> getDownloadsPath() async => Directory.systemTemp.path;
 }
 
-class _Core extends Fake implements ClashHandlerInterface {
+class _Core extends Fake
+    implements ClashHandlerInterface, AndroidClashInterface {
   int providerReads = 0;
   int configReads = 0;
+  int configReadsInFlight = 0;
+  int maxConfigReadsInFlight = 0;
   final providerRequests = <Map>[];
   Completer<String>? pendingTotalTraffic;
   Completer<String>? pendingTraffic;
@@ -54,6 +57,11 @@ class _Core extends Fake implements ClashHandlerInterface {
   bool providerCacheAvailable = true;
   Completer<void>? pendingProviderRead;
   Completer<void>? pendingConfigRead;
+  Future<void> Function()? beforeConfigRead;
+  Future<void> Function()? beforeProxiesRead;
+  Completer<void>? updateStarted;
+  Completer<String>? pendingUpdate;
+  final setupSelections = <String>[];
   int listenerStarts = 0;
   int listenerStops = 0;
   bool stopAccepted = true;
@@ -132,6 +140,7 @@ class _Core extends Fake implements ClashHandlerInterface {
   void resetTraffic() {}
   String node = 'A-node';
   bool rejectB = false;
+  bool rejectC = false;
   int emptyReads = 0;
   String groupType = 'Selector';
   String? nativeLock;
@@ -148,21 +157,36 @@ class _Core extends Fake implements ClashHandlerInterface {
   }
 
   final flush = Completer<bool>();
+  final closedForNodes = <String>[];
+  Completer<bool>? pendingClose;
   @override
   Future<bool> forceGc({bool forceFreeOSMemory = false}) async => true;
   @override
-  Future<bool> closeConnections() async => true;
+  Future<bool> closeConnections() async {
+    closedForNodes.add(node);
+    return await pendingClose?.future ?? true;
+  }
+
   @override
   Future<bool> flushDnsCache() => flush.future;
   @override
   Future<Result> getConfig(String path, {String? ageSecretKey}) async {
     configReads++;
-    await pendingConfigRead?.future;
-    final config =
-        jsonDecode(jsonEncode(loadYaml(await File(path).readAsString())))
-            as Map<String, dynamic>;
-    config['rule'] = config.remove('rules');
-    return Result.success(config);
+    configReadsInFlight++;
+    if (configReadsInFlight > maxConfigReadsInFlight) {
+      maxConfigReadsInFlight = configReadsInFlight;
+    }
+    try {
+      await beforeConfigRead?.call();
+      await pendingConfigRead?.future;
+      final config =
+          jsonDecode(jsonEncode(loadYaml(await File(path).readAsString())))
+              as Map<String, dynamic>;
+      config['rule'] = config.remove('rules');
+      return Result.success(config);
+    } finally {
+      configReadsInFlight--;
+    }
   }
 
   @override
@@ -173,6 +197,7 @@ class _Core extends Fake implements ClashHandlerInterface {
     final name = (config['proxies'] as List).first['name'] as String;
     appliedPort = config['mixed-port'] as int?;
     setups.add(name);
+    setupSelections.add('$name/${params.selectedMap['Select'] ?? ''}');
     if (releaseB case final release? when name == 'B-node') {
       startedB.complete();
       await release.future;
@@ -181,9 +206,37 @@ class _Core extends Fake implements ClashHandlerInterface {
     if (rejectB && name == 'B-node') {
       throw StateError('Invalid B configuration');
     }
+    if (rejectC && name == 'C-node') {
+      throw StateError('Invalid C configuration');
+    }
     node = name;
     return '';
   }
+
+  @override
+  Future<String> updateConfig(
+    UpdateParams params, {
+    String? externalController,
+  }) async {
+    updateStarted?.complete();
+    updateStarted = null;
+    final error = await pendingUpdate?.future ?? '';
+    if (error.isEmpty) appliedPort = params.mixedPort;
+    return error;
+  }
+
+  @override
+  Future<AndroidVpnOptions?> getAndroidVpnOptions() async => AndroidVpnOptions(
+    enable: true,
+    port: appliedPort ?? 17893,
+    accessControl: null,
+    allowBypass: true,
+    systemProxy: false,
+    bypassDomain: const [],
+    ipv4Address: '172.19.0.1/30',
+    ipv6Address: 'fdfe:dcba:9876::1/126',
+    dnsServerAddress: '172.19.0.2',
+  );
 
   @override
   Future<String> getExternalProviders() async {
@@ -206,6 +259,7 @@ class _Core extends Fake implements ClashHandlerInterface {
   @override
   Future<Map> getProxies() async {
     proxyReads++;
+    await beforeProxiesRead?.call();
     if (emptyReads > 0) {
       emptyReads--;
       return {};
@@ -735,6 +789,11 @@ rules: ['MATCH,Select']
     );
     await tester.runAsync(controller.initializeConnectionState);
     expect(core.setups, isEmpty);
+    expect(controller.effectiveMixedPort, 17893);
+    ref
+        .read(patchClashConfigProvider.notifier)
+        .updateState((config) => config.copyWith(mixedPort: 17894));
+    expect(controller.effectiveMixedPort, 17893);
     expect(controller.lastApply, isNull);
     expect(core.listenerStarts, 0);
     expect(globalState.startTime, globalState.testStartTimeOverride);
@@ -2023,6 +2082,86 @@ async function main(c) {
     );
   }
 
+  testWidgets(
+    'stopped VPN keeps its acknowledged controller without probing its own port',
+    (tester) async {
+      await pumpStartup(tester);
+      ref
+          .read(vpnSettingProvider.notifier)
+          .updateState(
+            (settings) => settings.copyWith(controllerPortFallback: true),
+          );
+      await tester.runAsync(() async {
+        await controller.applyProfile(silence: true);
+        final accepted = controller.effectiveExternalController;
+        final attemptedBinds = <int>[];
+        await IOOverrides.runZoned(
+          () => controller.applyProfile(silence: true),
+          serverSocketBind:
+              (
+                address,
+                port, {
+                backlog = 0,
+                v6Only = false,
+                shared = false,
+              }) async {
+                attemptedBinds.add(port);
+                throw const SocketException(
+                  'fixture port is owned by the current Core',
+                );
+              },
+        );
+        expect(attemptedBinds, isEmpty);
+        expect(controller.effectiveExternalController, accepted);
+      });
+    },
+  );
+
+  testWidgets(
+    'clients use the acknowledged port during pending and rejected updates',
+    (tester) async {
+      await pumpStartup(tester);
+      System.platformOverride = 'android';
+      await tester.runAsync(() async {
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .updateState((config) => config.copyWith(mixedPort: 17890));
+        await controller.applyProfile(silence: true);
+        ref.read(runTimeProvider.notifier).value = 1;
+        void expectPort(int port) {
+          expect(controller.effectiveMixedPort, port);
+          expect(ref.read(proxyStateProvider).port, port);
+          expect(ref.read(trayStateProvider).port, port);
+        }
+
+        expectPort(17890);
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .updateState((config) => config.copyWith(mixedPort: 17891));
+        expectPort(17890);
+        core.updateStarted = Completer<void>();
+        core.pendingUpdate = Completer<String>();
+        final started = core.updateStarted!.future;
+        final update = controller.updateClashConfig();
+        await started;
+        expectPort(17890);
+        core.pendingUpdate!.complete('fixture: requested port is occupied');
+        await update;
+        expectPort(17890);
+        core.pendingUpdate = null;
+        await controller.updateClashConfig();
+        expectPort(17891);
+        ref.read(runTimeProvider.notifier).value = null;
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .updateState((config) => config.copyWith(mixedPort: 17892));
+        expectPort(17892);
+      });
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
   testWidgets('mixed-port fallback stays off by default', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -2404,6 +2543,291 @@ dns:
       await tester.pump(const Duration(seconds: 3));
     },
   );
+  for (final platform in ['windows', 'macos', 'linux', 'android']) {
+    for (final close in [false, true]) {
+      for (final rejected in [false, true]) {
+        testWidgets(
+          '$platform profile cleanup respects close=$close rejected=$rejected',
+          (tester) async {
+            await pumpStartup(tester);
+            System.platformOverride = platform;
+            ref
+                .read(appSettingProvider.notifier)
+                .updateState(
+                  (value) => value.copyWith(closeConnections: close),
+                );
+            await tester.runAsync(() async {
+              await controller.applyProfile(silence: true);
+              globalState.startTime = DateTime.now();
+              core.rejectB = rejected;
+              core.pendingClose = Completer<bool>();
+              ref.read(currentProfileIdProvider.notifier).value =
+                  profiles.last.id;
+              try {
+                await controller
+                    .handleChangeProfile(previousProfileId: profiles.first.id)
+                    .timeout(const Duration(seconds: 3));
+                expect(
+                  core.closedForNodes,
+                  close && !rejected ? ['B-node'] : isEmpty,
+                );
+                expect(core.node, rejected ? 'A-node' : 'B-node');
+              } finally {
+                core.pendingClose!.complete(true);
+              }
+            });
+          },
+        );
+      }
+    }
+  }
+
+  testWidgets('stopped or unchanged profiles do not close connections', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    System.platformOverride = 'android';
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState((value) => value.copyWith(closeConnections: true));
+    await tester.runAsync(() async {
+      await controller.applyProfile(silence: true);
+      ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
+      await controller.handleChangeProfile(
+        previousProfileId: profiles.first.id,
+      );
+      globalState.startTime = DateTime.now();
+      await controller.handleChangeProfile(previousProfileId: profiles.last.id);
+      expect(core.closedForNodes, isEmpty);
+    });
+  });
+
+  testWidgets(
+    'connection refresh observes Windows proxy drift without taking ownership',
+    (tester) async {
+      await pumpStartup(tester);
+      ref.read(runTimeProvider.notifier).value = 0;
+      ref.read(appliedMixedPortProvider.notifier).state = 17891;
+      final expected = '127.0.0.1:${controller.effectiveMixedPort}';
+      var writes = 0;
+      ProxyOwnership.startForTest = (_, _) async {
+        writes++;
+        return true;
+      };
+      ProxyOwnership.stopForTest = () async {
+        writes++;
+        return true;
+      };
+      addTearDown(() {
+        ProxyOwnership.readForTest = null;
+        ProxyOwnership.startForTest = null;
+        ProxyOwnership.stopForTest = null;
+      });
+      for (final (snapshot, applied) in <(ProxySnapshot?, bool?)>[
+        (ProxySnapshot(enable: 1, server: expected), true),
+        (const ProxySnapshot(), false),
+        (const ProxySnapshot(enable: 1, server: 'other'), false),
+        (
+          ProxySnapshot(
+            enable: 1,
+            server: expected,
+            autoConfigUrl: 'fixture.pac',
+          ),
+          false,
+        ),
+        (null, null),
+        (ProxySnapshot(enable: 1, server: expected), true),
+      ]) {
+        ProxyOwnership.readForTest = () => snapshot;
+        controller.refreshConnectionCheck();
+        expect(ref.read(systemProxyAppliedProvider), applied);
+      }
+      expect(writes, 0);
+      controller.dispose();
+    },
+  );
+
+  testWidgets(
+    'overlapping switches keep selections with their source profile',
+    (tester) async {
+      await pumpStartup(tester);
+      await tester.runAsync(() async {
+        for (final profile in profiles) {
+          ref
+              .read(profilesProvider.notifier)
+              .setProfile(
+                profile.copyWith(
+                  selectedMap: {'Select': '${profile.label}-node'},
+                ),
+              );
+        }
+        await controller.applyProfile(silence: true);
+        final bRead = Completer<void>();
+        final release = Completer<void>();
+        core.beforeConfigRead = () async {
+          core.beforeConfigRead = null;
+          bRead.complete();
+          await release.future;
+        };
+        ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
+        final switchB = controller.handleChangeProfile(
+          previousProfileId: profiles.first.id,
+        );
+        await bRead.future;
+        ref.read(currentProfileIdProvider.notifier).value = profiles.first.id;
+        final switchA = controller.handleChangeProfile(
+          previousProfileId: profiles.last.id,
+        );
+        release.complete();
+        await Future.wait([switchB, switchA]);
+        expect(core.setupSelections, [
+          'A-node/A-node',
+          'B-node/B-node',
+          'A-node/A-node',
+        ]);
+        expect(
+          ref
+              .read(profilesProvider)
+              .getProfile(profiles.last.id)!
+              .selectedMap['Select'],
+          'B-node',
+        );
+      });
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
+  testWidgets(
+    'proxy observation skips stopped, transitioning and non-Windows sessions',
+    (tester) async {
+      await pumpStartup(tester);
+      var reads = 0;
+      ProxyOwnership.readForTest = () {
+        reads++;
+        return const ProxySnapshot();
+      };
+      addTearDown(() => ProxyOwnership.readForTest = null);
+      controller.refreshSystemProxyStatus();
+      ref.read(runTimeProvider.notifier).value = 0;
+      for (final platform in ['android', 'macos', 'linux']) {
+        System.platformOverride = platform;
+        controller.refreshSystemProxyStatus();
+      }
+      System.platformOverride = 'windows';
+      for (final target in [false, true]) {
+        ref.read(connectionTargetProvider.notifier).state = target;
+        controller.refreshSystemProxyStatus();
+      }
+      ref.read(connectionTargetProvider.notifier).state = null;
+      ref.read(isRestartingCoreProvider.notifier).state = true;
+      controller.refreshSystemProxyStatus();
+      ref.read(isRestartingCoreProvider.notifier).state = false;
+      ref
+          .read(networkSettingProvider.notifier)
+          .updateState((value) => value.copyWith(systemProxy: false));
+      controller.refreshSystemProxyStatus();
+      expect(reads, 0);
+    },
+  );
+
+  testWidgets(
+    'a denied TUN authorization cannot publish a successful profile switch',
+    (tester) async {
+      await pumpStartup(tester);
+      // Model an inaccessible helper entirely through the existing test seams.
+      // No auth file, SCM command, elevation or real Core is used.
+      final previousRunner = Windows.scRunnerForTest;
+      final previousAuthSkip = Windows.skipAuthKeyForTest;
+      Windows.scRunnerForTest = (_) async =>
+          ProcessResult(0, 5, '', 'Access is denied');
+      Windows.skipAuthKeyForTest = true;
+      addTearDown(() {
+        Windows.scRunnerForTest = previousRunner;
+        Windows.skipAuthKeyForTest = previousAuthSkip;
+      });
+      if (windows?.isElevated == true) {
+        markTestSkipped(
+          'Requires an unprivileged process to exercise denied authorization',
+        );
+        return;
+      }
+      await tester.runAsync(() async {
+        await controller.applyProfile(silence: true);
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .updateState((config) => config.copyWith.tun(enable: true));
+        ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
+        await controller.handleChangeProfile(
+          previousProfileId: profiles.first.id,
+        );
+        expect(core.node, 'A-node');
+        expect(ref.read(currentProfileIdProvider), profiles.first.id);
+      });
+    },
+  );
+
+  testWidgets('late group reads cannot overwrite a newly selected profile', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    await tester.runAsync(() async {
+      await controller.applyProfile(silence: true);
+      ref
+          .read(profilesProvider.notifier)
+          .setProfile(
+            profiles.last.copyWith(selectedMap: {'Select': 'B-node'}),
+          );
+      final started = Completer<void>();
+      final release = Completer<void>();
+      core.beforeProxiesRead = () async {
+        core.beforeProxiesRead = null;
+        started.complete();
+        await release.future;
+      };
+      core.node = 'A-stale';
+      final refresh = controller.updateGroups();
+      await started.future;
+      ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
+      release.complete();
+      await refresh;
+      expect(ref.read(selectedMapProvider)['Select'], 'B-node');
+      expect(ref.read(groupsProvider).last.now, 'A-node');
+    });
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets(
+    'superseded failures preserve the latest choice and restore the last applied profile',
+    (tester) async {
+      await pumpStartup(tester);
+      await tester.runAsync(() async {
+        ref.read(profilesProvider.notifier).setProfile(thirdProfile);
+        await controller.applyProfile(silence: true);
+        core.rejectB = true;
+        core.rejectC = true;
+        core.releaseB = Completer<void>();
+        ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
+        final switchB = controller.handleChangeProfile(
+          previousProfileId: profiles.first.id,
+        );
+        await core.startedB.future;
+        ref.read(currentProfileIdProvider.notifier).value = thirdProfile.id;
+        final switchC = controller.handleChangeProfile(
+          previousProfileId: profiles.last.id,
+        );
+        core.releaseB!.complete();
+        await Future.wait([switchB, switchC]);
+        expect(core.setups, ['A-node', 'B-node', 'C-node', 'A-node']);
+        expect(ref.read(currentProfileIdProvider), profiles.first.id);
+        expect(ref.read(groupsProvider).last.now, 'A-node');
+      });
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
   testWidgets(
     'a rejected subscription restores A and B can be retried without restarting',
     (tester) async {
@@ -2472,6 +2896,51 @@ dns:
         expect(ref.read(groupsProvider).last.all.single.name, 'A-node');
         await Future<void>.delayed(const Duration(milliseconds: 4200));
         expect(ref.read(groupsProvider).last.all.single.name, 'B-node');
+      });
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
+  testWidgets(
+    'rollback through the live manager serializes config generation',
+    (tester) async {
+      System.platformOverride = 'windows';
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      var bound = false;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: globalState.navigatorKey,
+            home: ClashManager(
+              child: Consumer(
+                builder: (context, r, _) {
+                  if (!bound) {
+                    ref = r;
+                    controller = _Controller(context, r);
+                    globalState.appController = controller;
+                    bound = true;
+                  }
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(() async {
+        await controller.applyProfile(silence: true);
+        core.rejectB = true;
+        await controller.selectProfile(profiles.last.id);
+        container.read(needSetupProvider);
+        await controller.lastChange;
+        container.read(needSetupProvider);
+        await controller.lastChange;
+        expect(core.maxConfigReadsInFlight, 1);
+        expect(ref.read(currentProfileIdProvider), profiles.first.id);
+        expect(ref.read(groupsProvider).last.now, 'A-node');
       });
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));

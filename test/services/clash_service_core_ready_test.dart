@@ -1,7 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fluxora/clash/clash.dart';
+import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/models/models.dart';
+import 'package:fluxora/utils/frame_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// P9B-D2 — a core that never connects must fail the start.
@@ -24,23 +29,61 @@ void main() {
     ClashService.resetForTest();
   });
 
-  test('a core that never connects fails instead of reporting success',
-      () async {
-    final service = ClashService();
-    service.isStarting = true;
-    service.socketCompleter = Completer<Socket>(); // never completes
+  test(
+    'helper health requires a reply and socket failures release pending requests',
+    () async {
+      final service = ClashService()..coreStartedViaHelperForTest = true;
+      expect(service.hasLiveProcess, isFalse);
+      expect(await service.checkCoreHealth(), isFalse);
+      final socket = _HealthSocket();
+      service.socketCompleter.complete(socket);
+      socket.onSend = (frame) {
+        final payload = FrameDecoder().decode(Uint8List.fromList(frame)).single;
+        final action = Action.fromJson(jsonDecode(payload));
+        expect(action.method, ActionMethod.getIsInit);
+        unawaited(
+          service.handleResult(
+            ActionResult(id: action.id, method: action.method, data: true),
+          ),
+        );
+      };
+      expect(service.hasLiveProcess, isTrue);
+      expect(await service.checkCoreHealth(), isTrue);
+      socket.onSend = (_) {};
+      expect(
+        await service.checkCoreHealth(
+          timeout: const Duration(milliseconds: 20),
+        ),
+        isFalse,
+      );
+      socket.onSend = (_) => throw StateError('fixture socket closed');
+      expect(
+        await service.checkCoreHealth().timeout(const Duration(seconds: 1)),
+        isFalse,
+      );
+      expect(service.callbackCompleterMap, isEmpty);
+    },
+  );
 
-    await expectLater(
-      service.ensureCoreReadyOrThrowForTest(),
-      throwsA(isA<StateError>()),
-    );
+  test(
+    'a core that never connects fails instead of reporting success',
+    () async {
+      final service = ClashService();
+      service.isStarting = true;
+      service.socketCompleter = Completer<Socket>(); // never completes
 
-    expect(
-      service.isStarting,
-      isFalse,
-      reason: 'a failed start must not leave the service stuck in "starting"',
-    );
-  });
+      await expectLater(
+        service.ensureCoreReadyOrThrowForTest(),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(
+        service.isStarting,
+        isFalse,
+        reason: 'a failed start must not leave the service stuck in "starting"',
+      );
+    },
+  );
 
   test('a core that connects passes', () async {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
@@ -88,4 +131,10 @@ void main() {
     // first failure: it returns instead of throwing.
     expect(service.isStarting, isFalse);
   });
+}
+
+class _HealthSocket extends Fake implements Socket {
+  late void Function(List<int>) onSend;
+  @override
+  void add(List<int> data) => onSend(data);
 }

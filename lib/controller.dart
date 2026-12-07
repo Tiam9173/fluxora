@@ -7,6 +7,7 @@ import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
 import 'package:fluxora/clash/clash.dart';
+import 'package:fluxora/clash/interface.dart' show AndroidClashInterface;
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/helper/helper.dart';
 
@@ -87,13 +88,14 @@ class AppController {
   String? _pendingStartupProfileId;
 
   int _updateGroupsRetryCount = 0;
-  bool _isUpdatingGroups = false;
+  int? _updatingGroupsGeneration;
   Timer? _updateGroupsRetryTimer;
   int _coreGeneration = 0;
   int get delayConfigGeneration => _coreGeneration;
   int _groupDelayGeneration = 0;
   int get groupDelayGeneration => _groupDelayGeneration;
   ({int mixedPort, ExternalControllerStatus controller})? _appliedPortSettings;
+  String? _appliedProfileId;
   final Set<DelayTestTarget> _manualDelayTargets = {};
   final Map<DelayTestTarget, int> _backgroundTimeoutCounts = {};
   final Set<String> _updatingProfileIds = {};
@@ -244,6 +246,8 @@ class AppController {
     final restartTimer = Stopwatch()..start();
     commonPrint.log('restart core');
     _appliedPortSettings = null;
+    _appliedProfileId = null;
+    _ref.read(appliedMixedPortProvider.notifier).state = null;
     _invalidateCoreReads();
 
     final wasRunning = _ref.read(runTimeProvider.notifier).isStart;
@@ -490,7 +494,27 @@ class AppController {
   HttpClient? _connectionCheckClient;
 
   void refreshConnectionCheck({bool immediate = false}) {
+    refreshSystemProxyStatus();
     _scheduleCheckIpRefresh(immediate: immediate);
+  }
+
+  /// Observe external proxy changes without taking ownership back or probing
+  /// the network. Apply/release operations remain owned by ProxyManager.
+  void refreshSystemProxyStatus() {
+    if (_disposed ||
+        !context.mounted ||
+        !system.isWindows ||
+        globalState.isExiting ||
+        !_ref.read(runTimeProvider.notifier).isStart ||
+        !_ref.read(networkSettingProvider).systemProxy ||
+        _ref.read(isRestartingCoreProvider) ||
+        _ref.read(connectionTargetProvider) != null) {
+      return;
+    }
+    _ref.read(systemProxyAppliedProvider.notifier).state = ProxyOwnership.read()
+        ?.sameRouting(
+          ProxySnapshot(enable: 1, server: '127.0.0.1:$effectiveMixedPort'),
+        );
   }
 
   void _scheduleCheckIpRefresh({bool immediate = false}) {
@@ -644,11 +668,12 @@ class AppController {
   }
 
   Future<bool> _setupCoreConfig({
+    Profile? profile,
     bool requireRequestedTun = false,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
   }) async {
-    final currentProfile = _ref.read(currentProfileProvider);
+    final currentProfile = profile ?? _ref.read(currentProfileProvider);
     if (currentProfile == null) {
       return false;
     }
@@ -663,8 +688,9 @@ class AppController {
         _appliedPortSettings?.mixedPort != patchConfig.mixedPort) {
       await _resolveMixedPortFallback();
     }
-    if (!globalState.isStart ||
-        _appliedPortSettings?.controller != patchConfig.externalController) {
+    // The HTTP controller remains bound while the VPN listeners are stopped.
+    // Only a fresh Core or changed settings need another collision check.
+    if (_appliedPortSettings?.controller != patchConfig.externalController) {
       await _resolveExternalControllerFallback();
     }
     await currentProfile.checkAndUpdate();
@@ -692,6 +718,7 @@ class AppController {
     final setupTimer = Stopwatch()..start();
     final params = await globalState.getSetupParams(
       pathConfig: effectivePatchConfig,
+      profile: currentProfile,
       preferCachedProviderNodes: preferCachedProviderNodes,
       cancellation: cancellation,
     );
@@ -721,6 +748,9 @@ class AppController {
       // A fully clean apply retires the notice from the previous attempt.
       _ref.read(ruleProviderWarningsProvider.notifier).state = '';
     }
+    _appliedProfileId = currentProfile.id;
+    _ref.read(appliedMixedPortProvider.notifier).state =
+        effectivePatchConfig.mixedPort;
     if (system.isDesktop) {
       final prefs = await preferences.sharedPreferencesCompleter.future;
       await prefs?.setBool('is_tun_running', realTunEnable);
@@ -729,9 +759,7 @@ class AppController {
       mixedPort: patchConfig.mixedPort,
       controller: patchConfig.externalController,
     );
-    lastProfileModified = await _ref.read(
-      currentProfileProvider.select((state) => state?.profileLastModified),
-    );
+    lastProfileModified = await currentProfile.profileLastModified;
     return true;
   }
 
@@ -1007,9 +1035,7 @@ class AppController {
   /// session runs on a fallback port (see _resolveMixedPortFallback). Anything
   /// that connects to 127.0.0.1 must use this, not the raw config value, or it
   /// gets a connection refused.
-  int get effectiveMixedPort =>
-      _ref.read(mixedPortFallbackProvider) ??
-      _ref.read(patchClashConfigProvider).mixedPort;
+  int get effectiveMixedPort => _ref.read(effectiveMixedPortProvider);
 
   /// 控制器地址（`host:port`）在**本次会话**里实际生效的值。
   ///
@@ -1351,10 +1377,24 @@ class AppController {
       return;
     }
 
-    final message = await clashCore.updateConfig(
-      updateParams.copyWith.tun(enable: realTunEnable),
-    );
-    if (message.isNotEmpty) throw message;
+    final previousController = _externalControllerFallback;
+    try {
+      if (_appliedPortSettings?.controller != patchConfig.externalController) {
+        await _resolveExternalControllerFallback();
+      }
+      final useController =
+          patchConfig.externalController == ExternalControllerStatus.open ||
+          await _forceLoopbackController();
+      final message = await clashCore.updateConfig(
+        updateParams.copyWith.tun(enable: realTunEnable),
+        externalController: useController ? effectiveExternalController : '',
+      );
+      if (message.isNotEmpty) throw message;
+    } catch (_) {
+      _externalControllerFallback = previousController;
+      rethrow;
+    }
+    _ref.read(appliedMixedPortProvider.notifier).state = updateParams.mixedPort;
     _appliedPortSettings = (
       mixedPort: patchConfig.mixedPort,
       controller: patchConfig.externalController,
@@ -1402,17 +1442,27 @@ class AppController {
     return _coreLifecycleLock.synchronized(() async {
       Future<void> apply() async {
         _invalidateCoreReads();
-        _isUpdatingGroups = false;
+        final generation = _coreGeneration;
+        final profile = _ref.read(currentProfileProvider);
+        bool isCurrent() =>
+            !_disposed &&
+            context.mounted &&
+            generation == _coreGeneration &&
+            profile?.id == _ref.read(currentProfileIdProvider);
         // Reapplying routing settings must not wait for a subscription download
         // before the existing connection can be used. Explicit profile updates
         // still refresh provider sources through _applyProfile.
         final configured = await _setupCoreConfig(
+          profile: profile,
           preferCachedProviderNodes: true,
         );
+        if (!isCurrent()) return;
         if (configured) {
           final providers = await clashCore.getExternalProviders();
+          if (!isCurrent()) return;
           _ref.read(providersProvider.notifier).value = providers;
           await _updateGroups(preloadedProviders: providers, strict: strict);
+          if (!isCurrent()) return;
 
           final currentGroupName = getCurrentGroupName();
           final groups = _ref.read(groupsProvider);
@@ -1437,7 +1487,15 @@ class AppController {
   }
 
   Future<void> _applyProfile() async {
+    final profile = _ref.read(currentProfileProvider);
+    if (profile == null) return;
     _invalidateCoreReads();
+    final generation = _coreGeneration;
+    bool isCurrent() =>
+        !_disposed &&
+        context.mounted &&
+        generation == _coreGeneration &&
+        profile.id == _ref.read(currentProfileIdProvider);
     unawaited(clashCore.requestGc());
     // One timing line per apply. Switching a subscription is reported as
     // "loads for a long time"; without numbers the only thing left is guessing
@@ -1445,16 +1503,22 @@ class AppController {
     // isolate. Cheap enough to keep (a handful of log lines per switch) and it
     // turns the next bug report into a measurement.
     final total = Stopwatch()..start();
-    final configured = await _setupCoreConfig();
+    final configured = await _setupCoreConfig(
+      profile: profile,
+      requireRequestedTun: globalState.isStart,
+    );
     final setupMs = total.elapsedMilliseconds;
     if (!configured) {
       commonPrint.log('[applyProfile] aborted after ${setupMs}ms');
-      return;
+      throw StateError(appLocalizations.checkError);
     }
+    if (!isCurrent()) return;
     final providers = await clashCore.getExternalProviders();
+    if (!isCurrent()) return;
     final providersMs = total.elapsedMilliseconds - setupMs;
     _ref.read(providersProvider.notifier).value = providers;
     await updateGroups(preloadedProviders: providers);
+    if (!isCurrent()) return;
     final groupsMs = total.elapsedMilliseconds - setupMs - providersMs;
     _pruneRemovedDelays();
     if (_ref.read(runTimeProvider.notifier).isStart) _scheduleCheckIpRefresh();
@@ -1581,22 +1645,31 @@ class AppController {
           } else {
             if (system.isAndroid) {
               // Best-effort cleanup must not hold the lifecycle lock before apply/start.
-              clashCoreForget(
-                clashCore.closeConnections(),
-                'profile connections cleanup',
-              );
               clashCoreForget(clashCore.flushDnsCache(), 'profile DNS cleanup');
             }
-            final prevProfileId = previousProfileId;
+            final prevProfileId = _appliedProfileId ?? previousProfileId;
             _ref.read(isRestartingCoreProvider.notifier).state = true;
             try {
               if (prevProfileId != _ref.read(currentProfileIdProvider)) {
                 await clashCore.refreshProfileTransport();
               }
               await _applyProfile();
+              // Only a successful, still-current switch may retire existing
+              // connections. A failed or superseded apply must preserve them.
+              if (prevProfileId != profileId &&
+                  _appliedProfileId == profileId &&
+                  _ref.read(currentProfileIdProvider) == profileId &&
+                  globalState.isStart &&
+                  _ref.read(connectionTargetProvider) != false &&
+                  _ref.read(appSettingProvider).closeConnections) {
+                clashCoreForget(
+                  clashCore.closeConnections(),
+                  'profile connections cleanup',
+                );
+              }
             } catch (err) {
               await _reportProfileSwitchFailure(
-                failedProfileId: _ref.read(currentProfileIdProvider),
+                failedProfileId: profileId,
                 restoreProfileId: prevProfileId,
                 error: err,
               );
@@ -1637,6 +1710,14 @@ class AppController {
     final failedLabel = _profileLabel(profiles, failedProfileId);
     final restoreLabel = _profileLabel(profiles, restoreProfileId);
 
+    // A newer explicit choice owns the next queued apply. Do not overwrite it
+    // when an older request fails.
+    if (_ref.read(currentProfileIdProvider) != failedProfileId) {
+      commonPrint.log(
+        '[Profile] Superseded switch failed: ${error.formatError}',
+      );
+      return;
+    }
     _ref.read(currentProfileIdProvider.notifier).value = restoreProfileId;
     var restored = true;
     try {
@@ -1768,8 +1849,16 @@ class AppController {
   }
 
   Future<void> _syncExternalProviders() async {
+    final generation = _coreGeneration;
+    final profileId = _ref.read(currentProfileIdProvider);
     try {
       final providers = await clashCore.getExternalProviders();
+      if (_disposed ||
+          !context.mounted ||
+          generation != _coreGeneration ||
+          profileId != _ref.read(currentProfileIdProvider)) {
+        return;
+      }
       if (providers.isEmpty) return;
       _ref.read(providersProvider.notifier).value = providers;
     } catch (e) {
@@ -1837,17 +1926,26 @@ class AppController {
     List<ExternalProvider>? preloadedProviders,
     bool strict = false,
   }) async {
-    if (_isUpdatingGroups) {
+    if (_updatingGroupsGeneration == _coreGeneration) {
       commonPrint.log('updateGroups already in progress, skipping');
       return;
     }
-    _isUpdatingGroups = true;
     final generation = _coreGeneration;
+    _updatingGroupsGeneration = generation;
+    final profileId = _ref.read(currentProfileIdProvider);
+    bool isCurrent() =>
+        !_disposed &&
+        context.mounted &&
+        generation == _coreGeneration &&
+        profileId == _ref.read(currentProfileIdProvider) &&
+        (_appliedProfileId == null || _appliedProfileId == profileId);
 
     try {
+      if (!isCurrent()) return;
       final currentGroups = _ref.read(groupsProvider);
 
       final newGroups = await _retryGetProxiesGroups(preloadedProviders);
+      if (!isCurrent()) return;
 
       if (newGroups.isEmpty) {
         if (strict) throw StateError('Core proxy groups are unavailable');
@@ -1860,6 +1958,7 @@ class AppController {
 
       try {
         final activeMode = await clashCore.getMode();
+        if (!isCurrent()) return;
         final currentMode = _ref.read(patchClashConfigProvider).mode;
         if (activeMode != currentMode) {
           if (DateTime.now().difference(_lastModeChangeTime) >
@@ -1876,6 +1975,7 @@ class AppController {
       } catch (e) {
         commonPrint.log('Failed to sync active mode: $e');
       }
+      if (!isCurrent()) return;
 
       final currentProfile = _ref.read(currentProfileProvider);
       if (currentProfile != null) {
@@ -1959,10 +2059,13 @@ class AppController {
       _updateGroupsRetryTimer = null;
       return;
     } catch (e) {
+      if (!isCurrent()) return;
       if (strict) rethrow;
       _handleUpdateGroupsError(generation, e);
     } finally {
-      _isUpdatingGroups = false;
+      if (_updatingGroupsGeneration == generation) {
+        _updatingGroupsGeneration = null;
+      }
     }
   }
 
@@ -2522,6 +2625,8 @@ class AppController {
     final isInit = await clashCore.isInit;
     if (!isInit) {
       _appliedPortSettings = null;
+      _appliedProfileId = null;
+      _ref.read(appliedMixedPortProvider.notifier).state = null;
       _coreStateSyncPending = true;
       if (!await clashCore.init()) {
         throw StateError('Core did not acknowledge initialization');
@@ -2968,6 +3073,20 @@ class AppController {
           onTimeout: () => null,
         );
         if (generation != _connectionIntent) return;
+        if (clashCore.clashInterface case AndroidClashInterface nativeCore) {
+          try {
+            final options = await nativeCore.getAndroidVpnOptions().timeout(
+              const Duration(seconds: 2),
+            );
+            if (generation != _connectionIntent) return;
+            if (options != null) {
+              _ref.read(appliedMixedPortProvider.notifier).state = options.port;
+            }
+          } catch (error) {
+            commonPrint.log('Read running Android proxy port failed: $error');
+          }
+          if (generation != _connectionIntent) return;
+        }
         // The service engine already applied the profile, script and selected
         // nodes. Attaching the UI must not reload that live configuration.
         globalState.startTime =

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/service.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/l10n/l10n.dart';
+import 'package:fluxora/state.dart';
 // Test-only: both are transitive dependencies of `path_provider`. `AppPath`
 // resolves its temp/download dirs through it, and the platform interface throws
 // before any channel mock can answer in a VM test.
@@ -68,6 +69,9 @@ void main() {
   });
 
   setUp(() {
+    globalState.config = globalState.config.copyWith.appSetting(
+      enableHighPriority: false,
+    );
     ClashService.resetForTest();
     ClashService.skipTransportForTest = false;
     // The constructor kicks off its own `reStart()`. Keep it at the guard until
@@ -123,6 +127,7 @@ void main() {
       late ClashService s;
 
       ClashService.startHooksForTest = ClashServiceStartHooks(
+        stopCore: () async => true,
         registerService: () async => true,
         startCore: ({required corePath, required arg, required homeDir}) async {
           helperCalls.add((corePath: corePath, arg: arg, homeDir: homeDir));
@@ -192,6 +197,7 @@ void main() {
       late ClashService s;
 
       ClashService.startHooksForTest = ClashServiceStartHooks(
+        stopCore: () async => true,
         registerService: () async => false,
         startCore: ({required corePath, required arg, required homeDir}) async {
           helperCalls++;
@@ -217,9 +223,11 @@ void main() {
     test('TUN restart refuses an unprivileged fallback', () async {
       var directLaunches = 0;
       ClashService.startHooksForTest = ClashServiceStartHooks(
+        stopCore: () async => true,
         registerService: () async => true,
-        startCore: ({required corePath, required arg, required homeDir}) async =>
-            false,
+        startCore:
+            ({required corePath, required arg, required homeDir}) async =>
+                false,
         launchCore: (corePath, arg, environment) async {
           directLaunches++;
         },
@@ -238,6 +246,7 @@ void main() {
       late ClashService s;
 
       ClashService.startHooksForTest = ClashServiceStartHooks(
+        stopCore: () async => true,
         registerService: () async => true,
         startCore: ({required corePath, required arg, required homeDir}) async {
           helperCalls++;
@@ -270,6 +279,7 @@ void main() {
         expect(Platform.isWindows, isTrue, reason: 'drives the Windows branch');
 
         ClashService.startHooksForTest = ClashServiceStartHooks(
+          stopCore: () async => true,
           registerService: () async => false,
           launchCore: (corePath, arg, environment) async {
             throw const FileSystemException('core binary is missing');
@@ -311,6 +321,7 @@ void main() {
       expect(Platform.isWindows, isTrue, reason: 'drives the Windows branch');
 
       ClashService.startHooksForTest = ClashServiceStartHooks(
+        stopCore: () async => true,
         registerService: () async => true,
         startCore: ({required corePath, required arg, required homeDir}) async {
           throw const FileSystemException('helper pipe vanished');

@@ -119,32 +119,37 @@ func sideUpdateExternalProvider(p cp.Provider, bytes []byte) error {
 }
 
 func updateListeners() error {
-	if !isRunning {
+	return applyListeners(currentConfig)
+}
+
+func applyListeners(cfg *config.Config) error {
+	if !isRunning || cfg == nil {
 		return nil
 	}
-	if currentConfig == nil {
-		return nil
-	}
-	listeners := currentConfig.Listeners
-	general := currentConfig.General
-	listener.PatchInboundListeners(listeners, tunnel.Tunnel, true)
-	listener.SetAllowLan(general.AllowLan)
+	general := cfg.General
 	inbound.SetSkipAuthPrefixes(general.SkipAuthPrefixes)
 	inbound.SetAllowedIPs(general.LanAllowedIPs)
 	inbound.SetDisAllowedIPs(general.LanDisAllowedIPs)
+	listener.SetAllowLan(general.AllowLan)
 	listener.SetBindAddress(general.BindAddress)
+	if err := listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel); err != nil {
+		return err
+	}
+	listener.PatchInboundListeners(cfg.Listeners, tunnel.Tunnel, true)
 	listener.ReCreateHTTP(general.Port, tunnel.Tunnel)
 	listener.ReCreateSocks(general.SocksPort, tunnel.Tunnel)
 	listener.ReCreateRedir(general.RedirPort, tunnel.Tunnel)
 	listener.ReCreateTProxy(general.TProxyPort, tunnel.Tunnel)
-	mixedErr := listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel)
 	listener.ReCreateShadowSocks(general.ShadowSocksConfig, tunnel.Tunnel)
 	listener.ReCreateVmess(general.VmessConfig, tunnel.Tunnel)
 	listener.ReCreateTuic(general.TuicServer, tunnel.Tunnel)
 	if !features.Android {
 		listener.ReCreateTun(general.Tun, tunnel.Tunnel)
+		if general.Tun.Enable && !listener.GetTunConf().Enable {
+			return errors.New("TUN listener did not start")
+		}
 	}
-	return mixedErr
+	return nil
 }
 
 func stopListeners() {
@@ -190,9 +195,10 @@ func updateConfig(params *UpdateParams) error {
 		log.Infoln("[APP] updateConfig called before setupConfig")
 		return errors.New("updateConfig called before setupConfig")
 	}
-	general := currentConfig.General
-	previousMixedPort := general.MixedPort
-	wasDebug := general.LogLevel == log.DEBUG
+	previous := currentConfig.General
+	nextGeneral := *previous
+	general := &nextGeneral
+	wasDebug := previous.LogLevel == log.DEBUG
 	controller, tls := currentConfig.Controller, currentConfig.TLS
 	var nextExternalController string
 	if controller != nil {
@@ -214,14 +220,113 @@ func updateConfig(params *UpdateParams) error {
 		return errors.New("external controller TLS configuration is unavailable")
 	}
 
-	if params.MixedPort != nil && isRunning {
-		if err := listener.ReCreateMixed(*params.MixedPort, tunnel.Tunnel); err != nil {
-			return err
+	if params.MixedPort != nil {
+		general.MixedPort = *params.MixedPort
+	}
+	if params.AllowLan != nil {
+		general.AllowLan = *params.AllowLan
+	}
+	if params.Sniffing != nil {
+		general.Sniffing = *params.Sniffing
+	}
+	if params.FindProcessMode != nil {
+		general.FindProcessMode = *params.FindProcessMode
+	}
+	if params.TCPConcurrent != nil {
+		general.TCPConcurrent = *params.TCPConcurrent
+	}
+	if params.Interface != nil {
+		general.Interface = *params.Interface
+	}
+	if params.UnifiedDelay != nil {
+		general.UnifiedDelay = *params.UnifiedDelay
+	}
+	if params.Mode != nil {
+		general.Mode = *params.Mode
+	}
+	if params.LogLevel != nil {
+		general.LogLevel = *params.LogLevel
+	}
+	if params.IPv6 != nil {
+		general.IPv6 = *params.IPv6
+	}
+
+	if params.Tun != nil {
+		general.Tun.Enable = params.Tun.Enable
+		if params.Tun.AutoRoute != nil {
+			general.Tun.AutoRoute = *params.Tun.AutoRoute
 		}
+		if params.Tun.AutoRedirect != nil {
+			general.Tun.AutoRedirect = *params.Tun.AutoRedirect
+		}
+		if params.Tun.Device != nil {
+			general.Tun.Device = *params.Tun.Device
+		}
+		if params.Tun.RouteAddress != nil {
+			general.Tun.RouteAddress = *params.Tun.RouteAddress
+		}
+		if params.Tun.RouteExcludeAddress != nil {
+			general.Tun.RouteExcludeAddress = *params.Tun.RouteExcludeAddress
+		}
+		if params.Tun.StrictRoute != nil {
+			general.Tun.StrictRoute = *params.Tun.StrictRoute
+		}
+		if params.Tun.DNSHijack != nil {
+			general.Tun.DNSHijack = *params.Tun.DNSHijack
+		}
+		if params.Tun.Stack != nil {
+			general.Tun.Stack = *params.Tun.Stack
+		}
+		if params.Tun.DisableICMPForwarding != nil {
+			general.Tun.DisableICMPForwarding = *params.Tun.DisableICMPForwarding
+		}
+	}
+
+	// TUN creation uses these runtime settings. Restore them along with the
+	// listeners if any bind fails; only publish the candidate after acceptance.
+	applyRuntime := func(g *config.General) {
+		if params.Sniffing != nil {
+			tunnel.SetSniffing(g.Sniffing)
+		}
+		if params.FindProcessMode != nil {
+			tunnel.SetFindProcessMode(g.FindProcessMode)
+		}
+		if params.TCPConcurrent != nil {
+			dialer.SetTcpConcurrent(g.TCPConcurrent)
+		}
+		if params.Interface != nil {
+			dialer.DefaultInterface.Store(g.Interface)
+		}
+		if params.UnifiedDelay != nil {
+			adapter.UnifiedDelay.Store(g.UnifiedDelay)
+		}
+		if params.Mode != nil {
+			tunnel.SetMode(g.Mode)
+		}
+		if params.LogLevel != nil {
+			log.SetLevel(g.LogLevel)
+		}
+		if params.IPv6 != nil {
+			resolver.DisableIPv6.Store(!g.IPv6)
+		}
+	}
+	rollback := func(err error) error {
+		applyRuntime(previous)
+		if restoreErr := updateListeners(); restoreErr != nil {
+			return errors.Join(err, errors.New("listener rollback failed"), restoreErr)
+		}
+		return err
+	}
+	applyRuntime(general)
+	candidate := *currentConfig
+	candidate.General = general
+	if err := applyListeners(&candidate); err != nil {
+		return rollback(err)
 	}
 	if needRecreateServer {
 		if err := route.ReCreateServer(&route.Config{
 			Addr:           nextExternalController,
+			ExternalUI:     controller.ExternalUI,
 			TLSAddr:        controller.ExternalControllerTLS,
 			UnixAddr:       controller.ExternalControllerUnix,
 			PipeAddr:       controller.ExternalControllerPipe,
@@ -239,73 +344,17 @@ func updateConfig(params *UpdateParams) error {
 				AllowPrivateNetwork: controller.Cors.AllowPrivateNetwork,
 			},
 		}); err != nil {
-			if params.MixedPort != nil && isRunning {
-				return errors.Join(err, listener.ReCreateMixed(previousMixedPort, tunnel.Tunnel))
-			}
-			return err
+			return rollback(err)
 		}
 	}
-	if params.MixedPort != nil {
-		general.MixedPort = *params.MixedPort
+	// Keep unchanged-config/DNS-only reuse for no-op updates, but never reuse
+	// source YAML that predates an actual runtime change.
+	if needRecreateServer || !reflect.DeepEqual(*previous, nextGeneral) {
+		currentRawConfig = nil
 	}
-	if params.Sniffing != nil {
-		general.Sniffing = *params.Sniffing
-		tunnel.SetSniffing(general.Sniffing)
-	}
-	if params.FindProcessMode != nil {
-		general.FindProcessMode = *params.FindProcessMode
-		tunnel.SetFindProcessMode(general.FindProcessMode)
-	}
-	if params.TCPConcurrent != nil {
-		general.TCPConcurrent = *params.TCPConcurrent
-		dialer.SetTcpConcurrent(general.TCPConcurrent)
-	}
-	if params.Interface != nil {
-		general.Interface = *params.Interface
-		dialer.DefaultInterface.Store(general.Interface)
-	}
-	if params.UnifiedDelay != nil {
-		general.UnifiedDelay = *params.UnifiedDelay
-		adapter.UnifiedDelay.Store(general.UnifiedDelay)
-	}
-	if params.Mode != nil {
-		general.Mode = *params.Mode
-		tunnel.SetMode(general.Mode)
-	}
-	if params.LogLevel != nil {
-		general.LogLevel = *params.LogLevel
-		log.SetLevel(general.LogLevel)
-	}
-	if params.IPv6 != nil {
-		general.IPv6 = *params.IPv6
-		resolver.DisableIPv6.Store(!general.IPv6)
-	}
+	*previous = nextGeneral
 	if params.ExternalController != nil {
-		controller.ExternalController = *params.ExternalController
-	}
-
-	if params.Tun != nil {
-		general.Tun.Enable = params.Tun.Enable
-		general.Tun.AutoRoute = *params.Tun.AutoRoute
-		if params.Tun.AutoRedirect != nil {
-			general.Tun.AutoRedirect = *params.Tun.AutoRedirect
-		}
-		general.Tun.Device = *params.Tun.Device
-		general.Tun.RouteAddress = *params.Tun.RouteAddress
-		if params.Tun.RouteExcludeAddress != nil {
-			general.Tun.RouteExcludeAddress = *params.Tun.RouteExcludeAddress
-		}
-		if params.Tun.StrictRoute != nil {
-			general.Tun.StrictRoute = *params.Tun.StrictRoute
-		}
-		general.Tun.DNSHijack = *params.Tun.DNSHijack
-		general.Tun.Stack = *params.Tun.Stack
-		general.Tun.DisableICMPForwarding = *params.Tun.DisableICMPForwarding
-	}
-
-	if err := updateListeners(); err != nil {
-		general.MixedPort = previousMixedPort
-		return err
+		controller.ExternalController = nextExternalController
 	}
 	return nil
 }
@@ -375,13 +424,37 @@ func setupConfig(params *SetupParams) error {
 		finishReload := tunnel.BeginConfigReload()
 		defer finishReload()
 	}
+	// Bind the mixed listener before publishing routes/providers. A rejected
+	// port must not leave the old listener serving the new profile's routes.
+	previousAllowLan, previousAddress := listener.AllowLan(), listener.BindAddress()
+	previousMixedPort := listener.GetPorts().MixedPort
+	restoreMixed := func() error {
+		listener.SetAllowLan(previousAllowLan)
+		listener.SetBindAddress(previousAddress)
+		if isRunning {
+			return listener.ReCreateMixed(previousMixedPort, tunnel.Tunnel)
+		}
+		return nil
+	}
+	if isRunning {
+		listener.SetAllowLan(nextConfig.General.AllowLan)
+		listener.SetBindAddress(nextConfig.General.BindAddress)
+		if err := listener.ReCreateMixed(nextConfig.General.MixedPort, tunnel.Tunnel); err != nil {
+			return errors.Join(err, restoreMixed())
+		}
+	}
 	if err := hub.ApplyConfig(nextConfig); err != nil {
-		return err
+		return errors.Join(err, restoreMixed())
 	}
 	currentConfig = nextConfig
-	currentRawConfig = rawCfg
+	currentRawConfig = nil
 	patchSelectGroup(params.SelectedMap)
 	err = updateListeners()
+	// A partial listener failure must never be cached as a successful setup:
+	// retrying identical YAML still has to attempt the failed listener again.
+	if err == nil {
+		currentRawConfig = rawCfg
+	}
 	debug.FreeOSMemory()
 	return err
 }

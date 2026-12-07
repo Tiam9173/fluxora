@@ -38,7 +38,10 @@ mixin ClashInterface {
 
   Future<String> asyncTestDelay(String url, String proxyName);
 
-  FutureOr<String> updateConfig(UpdateParams updateParams);
+  FutureOr<String> updateConfig(
+    UpdateParams updateParams, {
+    String? externalController,
+  });
 
   FutureOr<String> setupConfig(SetupParams setupParams);
 
@@ -267,11 +270,20 @@ abstract class ClashHandlerInterface with ClashInterface {
   }
 
   @override
-  Future<String> updateConfig(UpdateParams updateParams) async {
+  Future<String> updateConfig(
+    UpdateParams updateParams, {
+    String? externalController,
+  }) async {
     return await invoke<String>(
       method: ActionMethod.updateConfig,
-      data: json.encode(updateParams),
+      data: json.encode({
+        ...updateParams.toJson(),
+        'external-controller': ?externalController,
+      }),
       timeout: const Duration(seconds: 60),
+      onTimeout: () => throw TimeoutException(
+        'Core did not acknowledge configuration update',
+      ),
     );
   }
 

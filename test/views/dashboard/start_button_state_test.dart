@@ -167,6 +167,7 @@ void main() {
   });
 
   tearDown(() {
+    ProxyOwnership.readForTest = null;
     System.platformOverride = null;
     dashboardRefreshManager.stop();
   });
@@ -296,6 +297,14 @@ void main() {
       ),
     );
     await tester.pump();
+    // Connectivity retries now also observe WinINET. Keep this UI fixture
+    // independent of the machine's real proxy settings.
+    ProxyOwnership.readForTest = () => proxyApplied == null
+        ? null
+        : ProxySnapshot(
+            enable: proxyApplied ? 1 : 0,
+            server: '127.0.0.1:${controller!.effectiveMixedPort}',
+          );
     return controller!;
   }
 

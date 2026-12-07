@@ -91,6 +91,10 @@ rules: ['RULE-SET,fixture,DIRECT']
 	}
 	params := defaultSetupParams()
 	params.SelectedMap["SELECT"] = "DIRECT"
+	unchangedLAN := currentConfig.General.AllowLan
+	if err := updateConfig(&UpdateParams{AllowLan: &unchangedLAN}); err != nil {
+		t.Fatal(err)
+	}
 	if err := setupConfig(params); err != nil {
 		t.Fatal(err)
 	}
@@ -127,5 +131,18 @@ rules: ['RULE-SET,fixture,DIRECT']
 	}
 	if currentConfig.General.IPv6 || currentConfig.RuleProviders["fixture"] == provider || atomic.LoadInt32(&downloads) != 2 {
 		t.Fatal("an IPv6 change must apply the entire configuration")
+	}
+	// A hot update changes runtime state without rewriting the source YAML.
+	// Reapplying that YAML must restore its values, not hit the unchanged fast path.
+	isRunning = false
+	enabled := true
+	if err := updateConfig(&UpdateParams{AllowLan: &enabled}); err != nil {
+		t.Fatal(err)
+	}
+	if err := setupConfig(defaultSetupParams()); err != nil {
+		t.Fatal(err)
+	}
+	if currentConfig.General.AllowLan {
+		t.Fatal("setup reused stale state after a hot update")
 	}
 }

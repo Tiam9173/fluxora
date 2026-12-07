@@ -15,11 +15,14 @@ import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Fake Core only. No real core, socket, TUN, DNS, route or system proxy.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await preferences.sharedPreferencesCompleter.future;
     await AppLocalizations.load(const Locale('en'));
   });
 
@@ -48,9 +51,7 @@ void main() {
     fake = _FakeClashCore();
     clashCore.clashInterface = fake;
 
-    // `_updateClashConfig` awaits `preferences.sharedPreferencesCompleter` on
-    // desktop, which never completes under the test binding. Non-desktop keeps
-    // that branch out of the way; nothing else in these paths depends on it.
+    // Exercise shared mode updates without invoking desktop TUN readback.
     System.platformOverride = 'android';
 
     globalState.appState = AppState(
@@ -486,7 +487,10 @@ class _FakeClashCore implements ClashHandlerInterface {
 
   /// `_updateClashConfig` throws when the core answers with a message.
   @override
-  Future<String> updateConfig(UpdateParams updateParams) async => updateError;
+  Future<String> updateConfig(
+    UpdateParams updateParams, {
+    String? externalController,
+  }) async => updateError;
 
   @override
   dynamic noSuchMethod(Invocation invocation) {

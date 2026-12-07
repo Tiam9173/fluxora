@@ -511,12 +511,11 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                       onTap: _selecting || busy
                           ? null
                           : () {
-                              // Same one-liner the profiles page uses; the controller
-                              // listens and applies the profile (core reload).
-                              ref
-                                      .read(currentProfileIdProvider.notifier)
-                                      .value =
-                                  item.id;
+                              unawaited(
+                                globalState.appController.selectProfile(
+                                  item.id,
+                                ),
+                              );
                               setState(() {
                                 _showProfiles = false;
                                 _groupName = null;

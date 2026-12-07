@@ -137,8 +137,14 @@ class ClashCore {
     return clashInterface.decryptAgeConfig(data, ageSecretKey);
   }
 
-  Future<String> updateConfig(UpdateParams updateParams) async {
-    return await clashInterface.updateConfig(updateParams);
+  Future<String> updateConfig(
+    UpdateParams updateParams, {
+    String? externalController,
+  }) async {
+    return await clashInterface.updateConfig(
+      updateParams,
+      externalController: externalController,
+    );
   }
 
   Future<String> setupConfig(SetupParams setupParams) async {

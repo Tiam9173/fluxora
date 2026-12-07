@@ -888,16 +888,22 @@ class GlobalState {
 
   Future<SetupParams> getSetupParams({
     required ClashConfig pathConfig,
+    Profile? profile,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
   }) async {
     final setupTimer = preferCachedProviderNodes
         ? (Stopwatch()..start())
         : null;
-    final sourceProfileId = config.currentProfileId;
+    final config = this.config;
+    final sourceProfile = profile ?? config.currentProfile;
+    final sourceProfileId = sourceProfile?.id;
+    var selectedMap = Map<String, String>.of(sourceProfile?.selectedMap ?? {});
     final aliases = <String, ({String source, Map<String, String> members})>{};
     final clashConfig = await patchRawConfig(
       patchConfig: pathConfig,
+      profile: sourceProfile,
+      onSelectionRemapped: (selection) => selectedMap = Map.of(selection),
       policyAliases: aliases,
       rethrowScriptErrors: true,
       preferCachedProviderNodes: preferCachedProviderNodes,
@@ -920,7 +926,7 @@ class GlobalState {
     lastGeneratedConfigProfileId = sourceProfileId;
     chainPolicyAliases = aliases;
     return SetupParams(
-      selectedMap: config.currentProfile?.selectedMap ?? {},
+      selectedMap: selectedMap,
       testUrl: config.appSetting.testUrl,
       overrideTestUrl: config.overrideTestUrl,
     );
@@ -938,6 +944,7 @@ class GlobalState {
   Future<Map<String, dynamic>> patchRawConfig({
     required ClashConfig patchConfig,
     Profile? profile,
+    void Function(Map<String, String>)? onSelectionRemapped,
     ChainPolicyAliases? policyAliases,
     bool rethrowScriptErrors = false,
     bool preferCachedProviderNodes = false,
@@ -1585,6 +1592,7 @@ class GlobalState {
       targetProfile.selectedMap,
       finalNames,
     );
+    onSelectionRemapped?.call(remappedSelection);
     var selectionChanged = false;
     for (final entry in remappedSelection.entries) {
       if (targetProfile.selectedMap[entry.key] != entry.value) {

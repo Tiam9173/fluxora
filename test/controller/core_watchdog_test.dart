@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/controller.dart';
@@ -7,6 +9,7 @@ import 'package:fluxora/clash/service.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/services/core_health_service.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/providers/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _HelperOwnedCore implements ClashHandlerInterface {
@@ -30,6 +33,57 @@ class _WatchdogController extends AppController {
 
 void main() {
   group('core watchdog', () {
+    for (final stopDuringProbe in [false, true]) {
+      testWidgets(
+        'watchdog rechecks intent and recovery after backoff (stop=$stopDuringProbe)',
+        (tester) async {
+          await AppLocalizations.load(const Locale('en'));
+          late _WatchdogController controller;
+          late WidgetRef ref;
+          await tester.pumpWidget(
+            ProviderScope(
+              child: Consumer(
+                builder: (context, r, _) {
+                  ref = r;
+                  controller = _WatchdogController(context, r);
+                  return const SizedBox();
+                },
+              ),
+            ),
+          );
+          final previousStart = globalState.startTime;
+          final previousExiting = globalState.isExiting;
+          globalState.startTime = DateTime.utc(2000);
+          globalState.isExiting = false;
+          CoreHealthService.desktopOverride = true;
+          final recheck = Completer<bool>();
+          var probes = 0;
+          CoreHealthService.coreProbeOverride = (_) async {
+            if (++probes == 3) return recheck.future;
+            return false;
+          };
+          controller.startCoreWatchdog();
+          try {
+            await tester.pump(const Duration(seconds: 5));
+            await tester.pump(const Duration(seconds: 5));
+            await tester.pump(const Duration(seconds: 1));
+            expect(probes, 3);
+            if (stopDuringProbe) {
+              ref.read(connectionTargetProvider.notifier).state = false;
+            }
+            recheck.complete(!stopDuringProbe);
+            await tester.pump();
+            expect(controller.restarts, 0);
+          } finally {
+            controller.dispose();
+            globalState.startTime = previousStart;
+            globalState.isExiting = previousExiting;
+            CoreHealthService.coreProbeOverride = null;
+            CoreHealthService.desktopOverride = null;
+          }
+        },
+      );
+    }
     testWidgets('helper ownership does not mask an unreachable core', (
       tester,
     ) async {
