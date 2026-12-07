@@ -319,21 +319,6 @@ class AppSidebarContainer extends ConsumerWidget {
 
   const AppSidebarContainer({super.key, required this.child});
 
-  Widget _buildLoading() {
-    return Consumer(
-      builder: (_, ref, _) {
-        final loading = ref.watch(loadingProvider);
-        final isMobileView = ref.watch(isMobileViewProvider);
-        return loading && !isMobileView
-            ? RotatedBox(
-                quarterTurns: 1,
-                child: const LinearProgressIndicator(),
-              )
-            : Container();
-      },
-    );
-  }
-
   Widget _buildBackground({
     required BuildContext context,
     required Widget child,
@@ -504,7 +489,6 @@ class AppSidebarContainer extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  _buildLoading(),
                 ],
               ),
             ),
