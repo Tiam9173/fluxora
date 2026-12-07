@@ -176,6 +176,7 @@ class ApplicationState extends ConsumerState<Application>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _syncAutoUpdateTasks();
     if (state == AppLifecycleState.resumed) {
+      globalState.appController.refreshSystemProxyStatus();
       // A notification button can bring the app back from the background; the
       // request is stored natively and only Dart can act on it.
       unawaited(
@@ -223,10 +224,12 @@ class ApplicationState extends ConsumerState<Application>
   }
 
   void _autoUpdateGroupTask() {
-    _autoUpdateGroupTaskTimer = Timer.periodic(
-      const Duration(seconds: 60),
-      (_) => globalState.appController.updateGroupsDebounce(),
-    );
+    _autoUpdateGroupTaskTimer = Timer.periodic(const Duration(seconds: 60), (
+      _,
+    ) {
+      globalState.appController.refreshSystemProxyStatus();
+      globalState.appController.updateGroupsDebounce();
+    });
   }
 
   void _autoUpdateProfilesTask() {

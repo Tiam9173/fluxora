@@ -893,11 +893,14 @@ class ClashService extends ClashHandlerInterface {
   }
 
   Future<void> _destroySocket() async {
-    if (socketCompleter.isCompleted) {
-      final lastSocket = await socketCompleter.future;
-      await lastSocket.close();
-      socketCompleter = Completer();
-    }
+    final previous = socketCompleter;
+    if (!previous.isCompleted) return;
+    socketCompleter = Completer();
+    // Retire the generation before closing it, so its onDone cannot mark a
+    // replacement connection dead. Pending writes on a retired IPC transport
+    // cannot be delivered reliably and must not hold stop/restart indefinitely.
+    final lastSocket = await previous.future;
+    lastSocket.destroy();
   }
 
   @override

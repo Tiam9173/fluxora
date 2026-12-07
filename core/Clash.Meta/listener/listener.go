@@ -719,7 +719,7 @@ func genAddr(host string, port int, allowLan bool) string {
 		if host == "*" {
 			return fmt.Sprintf(":%d", port)
 		}
-		return fmt.Sprintf("%s:%d", host, port)
+		return net.JoinHostPort(strings.Trim(host, "[]"), strconv.Itoa(port))
 	}
 
 	return fmt.Sprintf("127.0.0.1:%d", port)

@@ -204,9 +204,7 @@ class QuickActions {
     if (observed == null ||
         !observed.matchesDesired(
           desiredEnabled: enabled,
-          desiredPort:
-              ref.read(mixedPortFallbackProvider) ??
-              ref.read(patchClashConfigProvider).mixedPort,
+          desiredPort: ref.read(effectiveMixedPortProvider),
         )) {
       throw StateError(appLocalizations.quickControlUnconfirmed);
     }

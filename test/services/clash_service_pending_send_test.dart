@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fluxora/clash/service.dart';
@@ -68,4 +69,36 @@ void main() {
       expect(service.callbackCompleterMap, isEmpty);
     },
   );
+
+  test(
+    'shutdown discards an unflushable socket without blocking teardown',
+    () async {
+      final service = ClashService();
+      final socket = _UnflushableSocket();
+      service.socketCompleter.complete(socket);
+      final shutdown = service.shutdown();
+      try {
+        expect(
+          await shutdown.timeout(const Duration(milliseconds: 200)),
+          isTrue,
+        );
+        expect(socket.destroyed, isTrue);
+        expect(service.socketCompleter.isCompleted, isFalse);
+      } finally {
+        socket.closed.complete();
+        await shutdown;
+      }
+    },
+  );
+}
+
+class _UnflushableSocket extends Fake implements Socket {
+  final closed = Completer<void>();
+  bool destroyed = false;
+
+  @override
+  Future<void> close() => closed.future;
+
+  @override
+  void destroy() => destroyed = true;
 }

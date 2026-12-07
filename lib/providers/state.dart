@@ -241,26 +241,31 @@ CoreState coreState(Ref ref) {
   );
 }
 
-/// item 6 — the mixed proxy port to use *for this session*, when the configured
-/// one was already taken at cold start.
-///
-/// Deliberately **session-only**: writing the fallback back into the user's
-/// config would silently rewrite their setting, and they would open the app next
-/// time to a different port with no idea why.
-///
-/// Only ever set at cold start, while no core is running. That is what keeps the
-/// port from drifting: probing while our *own* core still holds the port would
-/// read as "occupied", so we would move once, then move again on every restart.
-/// Restarts and hot config updates never probe, so they can never drift.
-@riverpod
+/// Session-only candidate selected before the Core binds its listeners.
+@Riverpod(keepAlive: true)
 class MixedPortFallback extends _$MixedPortFallback {
   @override
-  int? build() => null;
+  int? build() {
+    ref.watch(patchClashConfigProvider.select((state) => state.mixedPort));
+    ref.watch(vpnSettingProvider.select((state) => state.portFallback));
+    return null;
+  }
 
   void set(int? port) {
     state = port;
   }
 }
+
+/// Only successful Core setup/update acknowledgements can change the live port.
+final appliedMixedPortProvider = StateProvider<int?>((ref) => null);
+
+final effectiveMixedPortProvider = Provider<int>((ref) {
+  final running = ref.watch(runTimeProvider.select((value) => value != null));
+  final applied = ref.watch(appliedMixedPortProvider);
+  if (running && applied != null) return applied;
+  return ref.watch(mixedPortFallbackProvider) ??
+      ref.watch(patchClashConfigProvider.select((state) => state.mixedPort));
+});
 
 @riverpod
 UpdateParams updateParams(Ref ref) {
@@ -309,10 +314,7 @@ ProxyState proxyState(Ref ref) {
       (state) => VM2(a: state.systemProxy, b: state.bypassDomain),
     ),
   );
-  final mixedPort =
-      ref.watch(mixedPortFallbackProvider) ??
-      ref.watch(patchClashConfigProvider.select((state) => state.mixedPort)) ??
-      0;
+  final mixedPort = ref.watch(effectiveMixedPortProvider);
   return ProxyState(
     isStart: isStart,
     systemProxy: vm2.a,
@@ -374,7 +376,7 @@ TrayState trayState(Ref ref) {
   return TrayState(
     mode: clashConfig.mode,
     // 端口避让生效时，托盘里的局域网地址必须跟着变，否则用户按它连会失败。
-    port: ref.watch(mixedPortFallbackProvider) ?? clashConfig.mixedPort,
+    port: ref.watch(effectiveMixedPortProvider),
     autoLaunch: appSetting.autoLaunch,
     systemProxy: networkProps.systemProxy,
     tunEnable: clashConfig.tun.enable,
