@@ -343,6 +343,37 @@ void main() {
 
   // ── changeMode ───────────────────────────────────────────────────────────
 
+  testWidgets(
+    'quick mode apply failure restores the previous mode and reports failure',
+    (tester) async {
+      final controller = await pump(tester);
+      final previous = capturedRef.read(patchClashConfigProvider).mode;
+      fake.updateError = 'rejected config';
+      await expectLater(
+        controller.changeMode(Mode.global, reportFailure: true),
+        throwsA('rejected config'),
+      );
+      expect(capturedRef.read(patchClashConfigProvider).mode, previous);
+      expect(fake.closeCalls, 0);
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
+  testWidgets('quick mode requires matching Core readback', (tester) async {
+    final controller = await pump(tester);
+    final previous = capturedRef.read(patchClashConfigProvider).mode;
+    fake.modeReadback = Mode.rule;
+    await expectLater(
+      controller.changeMode(Mode.global, reportFailure: true),
+      throwsStateError,
+    );
+    expect(capturedRef.read(patchClashConfigProvider).mode, previous);
+    fake.modeReadback = Mode.global;
+    await controller.changeMode(Mode.global, reportFailure: true);
+    expect(capturedRef.read(patchClashConfigProvider).mode, Mode.global);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   for (final close in [false, true]) {
     testWidgets('mode switch respects close existing connections: $close', (
       tester,
@@ -387,11 +418,24 @@ void main() {
 
     expect(selectedMap()['GLOBAL'], dedicated);
   });
+
+  testWidgets(
+    'mode-associated node sync treats native error strings as rejection',
+    (tester) async {
+      final controller = await pump(tester, selected: {'Other': dedicated});
+      fake.nativeError = true;
+      await controller.changeMode(Mode.global);
+      await tester.pump(const Duration(seconds: 3));
+      expect(selectedMap()['GLOBAL'], isNot(dedicated));
+    },
+  );
 }
 
 /// Core double: only the methods these paths reach are real.
 class _FakeClashCore implements ClashHandlerInterface {
   int closeCalls = 0;
+  String updateError = '';
+  Mode modeReadback = Mode.rule;
   bool acceptAll = true;
   bool nativeError = false;
   final Set<String> reject = <String>{};
@@ -434,7 +478,7 @@ class _FakeClashCore implements ClashHandlerInterface {
   FutureOr<bool> flushDnsCache() => true;
 
   @override
-  Future<String> getMode() async => 'rule';
+  Future<String> getMode() async => modeReadback.name;
 
   /// `_updateClashConfig` schedules an idle GC 2 s after a successful push.
   @override
@@ -442,7 +486,7 @@ class _FakeClashCore implements ClashHandlerInterface {
 
   /// `_updateClashConfig` throws when the core answers with a message.
   @override
-  Future<String> updateConfig(UpdateParams updateParams) async => '';
+  Future<String> updateConfig(UpdateParams updateParams) async => updateError;
 
   @override
   dynamic noSuchMethod(Invocation invocation) {

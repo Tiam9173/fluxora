@@ -1,3 +1,4 @@
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' show Abi;
@@ -348,6 +349,7 @@ class AppController {
   Future<void> updateStatus(bool isStart) async {
     if (_disposed) return;
     final generation = ++_connectionIntent;
+    _ref.read(connectionOperationErrorProvider.notifier).state = null;
     if (!isStart) stopCoreWatchdog();
     final cancellation = _cancelStart;
     if (!isStart && cancellation != null && !cancellation.isCompleted) {
@@ -375,6 +377,12 @@ class AppController {
             generation == _connectionIntent) {
           startCoreWatchdog();
         }
+      } catch (error) {
+        if (!_disposed && context.mounted && generation == _connectionIntent) {
+          _ref.read(connectionOperationErrorProvider.notifier).state =
+              redactDiagnosticText(error.toString());
+        }
+        rethrow;
       } finally {
         if (!_disposed && context.mounted && generation == _connectionIntent) {
           _ref.read(connectionTargetProvider.notifier).state = null;
@@ -1321,11 +1329,19 @@ class AppController {
     }
   }
 
-  Future<void> _updateClashConfig() async {
+  Future<void> _updateClashConfig({
+    bool requireConfirmation = false,
+    bool observeTun = true,
+  }) async {
     final patchConfig = _ref.read(patchClashConfigProvider);
     final updateParams = _ref.read(updateParamsProvider);
     final tunResult = await _requestAdmin(updateParams.tun.enable);
-    if (tunResult.isError) return;
+    if (tunResult.isError) {
+      if (requireConfirmation) {
+        throw StateError(appLocalizations.tunEnableRequireAdmin);
+      }
+      return;
+    }
 
     final realTunEnable = tunResult.data!;
     if (tunResult.needRestart) {
@@ -1355,7 +1371,7 @@ class AppController {
     // core, so observe the *actual* state after a bounded settle instead of
     // immediately (which would read a transient, misleading `disabled`).
     // Fire-and-forget and strictly read-only.
-    if (system.isDesktop) {
+    if (system.isDesktop && observeTun) {
       unawaited(_observeTun());
     }
   }
@@ -3402,6 +3418,29 @@ class AppController {
     }
   }
 
+  /// Awaited value setter for quick controls. Uses the existing config apply
+  /// and OS observation, retaining the requested state only after apply.
+  Future<void> setTunEnabled(bool enabled) => _coreLifecycleLock.synchronized(
+    () async {
+      final previous = _ref.read(patchClashConfigProvider).tun.enable;
+      _ref
+          .read(patchClashConfigProvider.notifier)
+          .updateState((state) => state.copyWith.tun(enable: enabled));
+      try {
+        await _updateClashConfig(requireConfirmation: true, observeTun: false);
+        if (_ref.read(realTunEnableProvider) != enabled) {
+          throw StateError(appLocalizations.quickControlUnconfirmed);
+        }
+        await _observeTun();
+      } catch (_) {
+        _ref
+            .read(patchClashConfigProvider.notifier)
+            .updateState((state) => state.copyWith.tun(enable: previous));
+        rethrow;
+      }
+    },
+  );
+
   /// P2.5-B (CF-3): bounded settle window between the OS SET (performed
   /// asynchronously by `ProxyManager`) and the readback, plus the number of
   /// confirm attempts. Bounded on purpose — never an open-ended poll.
@@ -3598,7 +3637,14 @@ class AppController {
         .setProfile(currentProfile.copyWith(unfoldSet: value));
   }
 
-  Future<void> changeMode(Mode mode) async {
+  Future<void> changeMode(Mode mode, {bool reportFailure = false}) =>
+      _coreLifecycleLock.synchronized(
+        () => _changeMode(mode, reportFailure: reportFailure),
+      );
+
+  Future<void> _changeMode(Mode mode, {required bool reportFailure}) async {
+    final previousMode = _ref.read(patchClashConfigProvider).mode;
+    final previousGroup = _ref.read(currentProfileProvider)?.currentGroupName;
     _lastModeChangeTime = DateTime.now();
     _ref
         .read(patchClashConfigProvider.notifier)
@@ -3694,9 +3740,47 @@ class AppController {
     }
 
     try {
-      await _updateClashConfig();
+      await _updateClashConfig(requireConfirmation: reportFailure);
+      if (reportFailure && await clashCore.getMode() != mode) {
+        throw StateError(appLocalizations.quickControlUnconfirmed);
+      }
     } catch (e) {
       commonPrint.log('Failed to update clash config in changeMode: $e');
+      _ref
+          .read(patchClashConfigProvider.notifier)
+          .updateState((state) => state.copyWith(mode: previousMode));
+      for (final entry in previousSelected.entries) {
+        try {
+          await clashCore.changeProxy(
+            ChangeProxyParams(groupName: entry.key, proxyName: entry.value),
+          );
+          updateCurrentSelectedMap(entry.key, entry.value);
+        } catch (rollbackError) {
+          commonPrint.log(
+            'Mode node rollback failed: ${redactDiagnosticText(rollbackError.toString())}',
+          );
+        }
+      }
+      final profile = _ref.read(currentProfileProvider);
+      if (profile != null && profile.id == currentProfile?.id) {
+        _ref
+            .read(profilesProvider.notifier)
+            .setProfile(profile.copyWith(currentGroupName: previousGroup));
+      }
+      if (reportFailure) {
+        // Reconcile a successful write followed by a failed readback. The
+        // rollback uses the same serialized config path and the same nodes.
+        try {
+          await _updateClashConfig(requireConfirmation: true);
+        } catch (rollbackError) {
+          commonPrint.log(
+            'Mode rollback failed: ${redactDiagnosticText(rollbackError.toString())}',
+          );
+        }
+      }
+      if (reportFailure) rethrow;
+      globalState.showNotifier(redactDiagnosticText(e.toString()));
+      return;
     }
     updateGroupsDebounce();
     if (_ref.read(appSettingProvider).closeConnections) {

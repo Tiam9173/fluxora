@@ -1541,6 +1541,40 @@ class MessageLookup extends MessageLookupByLibrary {
       "停用 QUIC 的通用分段卸載功能",
     ),
     "quicPortSniffer": MessageLookupByLibrary.simpleMessage("QUIC 連接埠嗅探"),
+    "quickControlApplication": MessageLookupByLibrary.simpleMessage(
+      "開啟 Fluxora",
+    ),
+    "quickControlCancelStart": MessageLookupByLibrary.simpleMessage("取消連線"),
+    "quickControlConfirmStop": MessageLookupByLibrary.simpleMessage("停止服務前確認"),
+    "quickControlDiagnostics": MessageLookupByLibrary.simpleMessage("連線診斷"),
+    "quickControlInApp": MessageLookupByLibrary.simpleMessage(
+      "此平台會在 Fluxora 內開啟快捷面板。",
+    ),
+    "quickControlLegacyClick": MessageLookupByLibrary.simpleMessage("保留原有行為"),
+    "quickControlLinuxMenu": MessageLookupByLibrary.simpleMessage(
+      "系統匣點擊由桌面環境管理，可透過選單或此頁開啟快捷控制。",
+    ),
+    "quickControlMenu": MessageLookupByLibrary.simpleMessage("系統選單"),
+    "quickControlMoreNodes": MessageLookupByLibrary.simpleMessage("更多節點…"),
+    "quickControlProxyUnavailable": MessageLookupByLibrary.simpleMessage(
+      "目前平台後端未提供系統代理切換。",
+    ),
+    "quickControlRestore": MessageLookupByLibrary.simpleMessage("還原快捷控制預設設定"),
+    "quickControlSettings": MessageLookupByLibrary.simpleMessage("快捷控制設定"),
+    "quickControlShowDiagnostics": MessageLookupByLibrary.simpleMessage(
+      "顯示連線診斷",
+    ),
+    "quickControlShowMode": MessageLookupByLibrary.simpleMessage("顯示代理模式"),
+    "quickControlShowNode": MessageLookupByLibrary.simpleMessage("顯示節點切換"),
+    "quickControlShowProxy": MessageLookupByLibrary.simpleMessage("顯示系統代理"),
+    "quickControlShowSpeed": MessageLookupByLibrary.simpleMessage("顯示即時流量"),
+    "quickControlShowTun": MessageLookupByLibrary.simpleMessage("顯示 TUN 開關"),
+    "quickControlStopQuestion": MessageLookupByLibrary.simpleMessage("停止目前連線？"),
+    "quickControlTitle": MessageLookupByLibrary.simpleMessage("快捷控制"),
+    "quickControlUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "系統尚未確認此變更，請查看連線詳情。",
+    ),
+    "quickControlUnknown": MessageLookupByLibrary.simpleMessage("待確認"),
     "quickImport": MessageLookupByLibrary.simpleMessage("快速智慧匯入"),
     "quickImportDesc": MessageLookupByLibrary.simpleMessage(
       "支援 IP:連接埠:使用者名稱:密碼、連結等格式一鍵匯入",

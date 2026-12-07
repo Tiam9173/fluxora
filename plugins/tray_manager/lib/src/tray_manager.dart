@@ -60,6 +60,7 @@ class TrayManager {
   }
 
   Menu? _menu;
+  ({Menu menu, Brightness? brightness})? _pendingMenu;
 
   final TrayMenuOpenState _menuOpenState = TrayMenuOpenState();
 
@@ -92,6 +93,28 @@ class TrayManager {
       return;
     } else if (call.method == 'onMenuClose') {
       _menuOpenState.close();
+      final pending = _pendingMenu;
+      if (!isMenuOpen && pending != null) {
+        _pendingMenu = null;
+        await setContextMenu(pending.menu, brightness: pending.brightness);
+      }
+      return;
+    }
+
+    if (call.method == kEventOnTrayMenuItemClick) {
+      final id = call.arguments['id'] as int;
+      final menuItem = _menu?.getMenuItemById(id);
+      if (menuItem == null || menuItem.disabled) return;
+      final oldChecked = menuItem.checked;
+      // The action belongs to the menu, not to each observer. Multiple
+      // listeners must never start/stop the VPN more than once per click.
+      menuItem.onClick?.call(menuItem);
+      for (final listener in List<TrayListener>.of(_listeners)) {
+        listener.onTrayMenuItemClick(menuItem);
+      }
+      if (oldChecked != menuItem.checked && _menu != null) {
+        await setContextMenu(_menu!);
+      }
       return;
     }
 
@@ -108,22 +131,6 @@ class TrayManager {
           break;
         case kEventOnTrayIconRightMouseUp:
           listener.onTrayIconRightMouseUp();
-          break;
-        case kEventOnTrayMenuItemClick:
-          int id = call.arguments['id'];
-          MenuItem? menuItem = _menu?.getMenuItemById(id);
-          if (menuItem != null) {
-            bool? oldChecked = menuItem.checked;
-            if (menuItem.onClick != null) {
-              menuItem.onClick?.call(menuItem);
-            }
-            listener.onTrayMenuItemClick(menuItem);
-
-            bool? newChecked = menuItem.checked;
-            if (oldChecked != newChecked) {
-              await setContextMenu(_menu!);
-            }
-          }
           break;
       }
     }
@@ -148,6 +155,8 @@ class TrayManager {
   // Destroys the tray icon immediately.
   Future<void> destroy() async {
     _menuOpenState.reset();
+    _pendingMenu = null;
+    _menu = null;
     await _channel.invokeMethod('destroy');
   }
 
@@ -266,16 +275,45 @@ class TrayManager {
     bool keepMenuOpen = false,
     Brightness? brightness,
   }) async {
-    final bool willKeepOpen = keepMenuOpen && isMenuOpen;
-    if (!willKeepOpen) {
-      _menu = menu;
+    final willKeepOpen = keepMenuOpen && isMenuOpen && _menu != null;
+    if (willKeepOpen && !_sameMenuShape(_menu!, menu)) {
+      // Updating a live native menu by index with a different shape can point
+      // an old label at the wrong action. Apply it after the root menu closes.
+      _pendingMenu = (menu: menu, brightness: brightness);
+      return;
     }
+    if (willKeepOpen) _reuseMenuIds(_menu!, menu);
+    _menu = menu;
+    _pendingMenu = null;
     final Map<String, dynamic> arguments = {
       'menu': _menuToJson(menu),
       'keepMenuOpen': willKeepOpen,
       'brightness': brightness?.name,
     };
     await _channel.invokeMethod('setContextMenu', arguments);
+  }
+
+  bool _sameMenuShape(Menu before, Menu after) {
+    final a = before.items ?? [];
+    final b = after.items ?? [];
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].type != b[i].type ||
+          a[i].key != b[i].key ||
+          (a[i].submenu == null) != (b[i].submenu == null)) return false;
+      if (a[i].submenu != null && !_sameMenuShape(a[i].submenu!, b[i].submenu!))
+        return false;
+    }
+    return true;
+  }
+
+  void _reuseMenuIds(Menu before, Menu after) {
+    final a = before.items ?? [];
+    final b = after.items ?? [];
+    for (var i = 0; i < a.length; i++) {
+      b[i].id = a[i].id;
+      if (a[i].submenu != null) _reuseMenuIds(a[i].submenu!, b[i].submenu!);
+    }
   }
 
   /// Pops up the context menu of the tray icon.

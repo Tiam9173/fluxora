@@ -30,6 +30,7 @@ ConnectionPresentation connectionPresentation(
     networkSettingProvider.select((s) => s.systemProxy),
   );
   final localOnly = ref.watch(desktopLocalProxyOnlyProvider);
+  error ??= ref.watch(connectionOperationErrorProvider);
   if (!state.isInit) {
     return (
       kind: FluxoraStatusKind.connecting,

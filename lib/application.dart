@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:fluxora/common/quick_control_window.dart';
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/cupertino.dart';
@@ -430,9 +431,11 @@ class ApplicationState extends ConsumerState<Application>
                             // 这里已经在 MaterialApp 之下，`Theme.of` 拿到的是
                             // 解析后的主题；单色通知图标的着色由 Android 管理。
                             child: _NotificationIconSync(
-                              child: _buildApp(
-                                AppSidebarContainer(
-                                  child: _buildPlatformApp(child!),
+                              child: QuickControlWindowHost(
+                                child: _buildApp(
+                                  AppSidebarContainer(
+                                    child: _buildPlatformApp(child!),
+                                  ),
                                 ),
                               ),
                             ),

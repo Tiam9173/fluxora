@@ -1,4 +1,5 @@
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/views/quick_control.dart';
 import 'package:fluxora/common/network_matcher.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/plugins/app.dart';
@@ -64,8 +65,7 @@ class SmartAutoStopSection extends ConsumerWidget {
                   ref
                       .read(vpnSettingProvider.notifier)
                       .updateState(
-                        (state) =>
-                            state.copyWith(smartAutoStopNetworks: value),
+                        (state) => state.copyWith(smartAutoStopNetworks: value),
                       );
                 }
               },
@@ -309,7 +309,8 @@ class BatteryOptimizationItem extends ConsumerStatefulWidget {
       _BatteryOptimizationItemState();
 }
 
-class _BatteryOptimizationItemState extends ConsumerState<BatteryOptimizationItem>
+class _BatteryOptimizationItemState
+    extends ConsumerState<BatteryOptimizationItem>
     with WidgetsBindingObserver {
   bool? _isIgnoring;
   bool _isWaitingForSettings = false;
@@ -413,7 +414,9 @@ class LoopbackProtectionSection extends ConsumerWidget {
         onChanged: (bool value) async {
           ref
               .read(vpnSettingProvider.notifier)
-              .updateState((state) => state.copyWith(loopbackProtection: value));
+              .updateState(
+                (state) => state.copyWith(loopbackProtection: value),
+              );
         },
       ),
     );
@@ -436,8 +439,8 @@ class DisableQuicSection extends ConsumerWidget {
     // Resolve "follow system" / unset before the language check.
     final isRussian =
         (utils.getLocaleForString(locale) ?? utils.getSystemLocale())
-                .languageCode ==
-            'ru';
+            .languageCode ==
+        'ru';
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -475,7 +478,9 @@ class DisableQuicSection extends ConsumerWidget {
               onChanged: (bool value) async {
                 ref
                     .read(vpnSettingProvider.notifier)
-                    .updateState((state) => state.copyWith(excludeChina: value));
+                    .updateState(
+                      (state) => state.copyWith(excludeChina: value),
+                    );
                 globalState.appController.setupClashConfigDebounce();
               },
             ),
@@ -649,6 +654,11 @@ class TraySection extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        ListItem(
+          title: Text(appLocalizations.quickControlSettings),
+          leading: const Icon(Icons.tune_rounded),
+          onTap: showQuickControlSettings,
+        ),
         ListItem.switchItem(
           title: Row(
             mainAxisSize: MainAxisSize.min,
@@ -682,7 +692,9 @@ class TraySection extends ConsumerWidget {
             onChanged: (bool value) async {
               ref
                   .read(vpnSettingProvider.notifier)
-                  .updateState((state) => state.copyWith(trayEnhancement: value));
+                  .updateState(
+                    (state) => state.copyWith(trayEnhancement: value),
+                  );
               await globalState.appController.updateTray();
             },
           ),
@@ -707,7 +719,9 @@ class TraySection extends ConsumerWidget {
               onChanged: (bool value) async {
                 ref
                     .read(vpnSettingProvider.notifier)
-                    .updateState((state) => state.copyWith(enableTraySpeed: value));
+                    .updateState(
+                      (state) => state.copyWith(enableTraySpeed: value),
+                    );
                 await globalState.appController.updateTray();
               },
             ),

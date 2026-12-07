@@ -13189,6 +13189,226 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Quick control`
+  String get quickControlTitle {
+    return Intl.message(
+      'Quick control',
+      name: 'quickControlTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Quick control settings`
+  String get quickControlSettings {
+    return Intl.message(
+      'Quick control settings',
+      name: 'quickControlSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show proxy mode`
+  String get quickControlShowMode {
+    return Intl.message(
+      'Show proxy mode',
+      name: 'quickControlShowMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show node switching`
+  String get quickControlShowNode {
+    return Intl.message(
+      'Show node switching',
+      name: 'quickControlShowNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show system proxy`
+  String get quickControlShowProxy {
+    return Intl.message(
+      'Show system proxy',
+      name: 'quickControlShowProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show TUN switch`
+  String get quickControlShowTun {
+    return Intl.message(
+      'Show TUN switch',
+      name: 'quickControlShowTun',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show connection diagnostics`
+  String get quickControlShowDiagnostics {
+    return Intl.message(
+      'Show connection diagnostics',
+      name: 'quickControlShowDiagnostics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show live traffic`
+  String get quickControlShowSpeed {
+    return Intl.message(
+      'Show live traffic',
+      name: 'quickControlShowSpeed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Confirm before stopping`
+  String get quickControlConfirmStop {
+    return Intl.message(
+      'Confirm before stopping',
+      name: 'quickControlConfirmStop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stop the current connection?`
+  String get quickControlStopQuestion {
+    return Intl.message(
+      'Stop the current connection?',
+      name: 'quickControlStopQuestion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep existing behaviour`
+  String get quickControlLegacyClick {
+    return Intl.message(
+      'Keep existing behaviour',
+      name: 'quickControlLegacyClick',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open Fluxora`
+  String get quickControlApplication {
+    return Intl.message(
+      'Open Fluxora',
+      name: 'quickControlApplication',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Native menu`
+  String get quickControlMenu {
+    return Intl.message(
+      'Native menu',
+      name: 'quickControlMenu',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore quick control defaults`
+  String get quickControlRestore {
+    return Intl.message(
+      'Restore quick control defaults',
+      name: 'quickControlRestore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The system has not confirmed the change. Check connection details.`
+  String get quickControlUnconfirmed {
+    return Intl.message(
+      'The system has not confirmed the change. Check connection details.',
+      name: 'quickControlUnconfirmed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Opens inside Fluxora on this platform.`
+  String get quickControlInApp {
+    return Intl.message(
+      'Opens inside Fluxora on this platform.',
+      name: 'quickControlInApp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your desktop environment controls tray clicks. Use the menu or this page to open quick control.`
+  String get quickControlLinuxMenu {
+    return Intl.message(
+      'Your desktop environment controls tray clicks. Use the menu or this page to open quick control.',
+      name: 'quickControlLinuxMenu',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More nodes…`
+  String get quickControlMoreNodes {
+    return Intl.message(
+      'More nodes…',
+      name: 'quickControlMoreNodes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Diagnostics`
+  String get quickControlDiagnostics {
+    return Intl.message(
+      'Diagnostics',
+      name: 'quickControlDiagnostics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not confirmed`
+  String get quickControlUnknown {
+    return Intl.message(
+      'Not confirmed',
+      name: 'quickControlUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cancel connection`
+  String get quickControlCancelStart {
+    return Intl.message(
+      'Cancel connection',
+      name: 'quickControlCancelStart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System proxy switching is unavailable in this platform backend.`
+  String get quickControlProxyUnavailable {
+    return Intl.message(
+      'System proxy switching is unavailable in this platform backend.',
+      name: 'quickControlProxyUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

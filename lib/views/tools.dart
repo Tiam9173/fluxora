@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:fluxora/views/quick_control.dart';
 import 'dart:io';
 
 import 'package:fluxora/common/common.dart';
@@ -225,6 +226,16 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     }
 
     items.addAll([
+      _SearchItem(
+        title: appLocalizations.quickControlTitle,
+        category: settingsCategory,
+        onTap: (_, _) => showQuickControl(),
+      ),
+      _SearchItem(
+        title: appLocalizations.quickControlSettings,
+        category: settingsCategory,
+        onTap: (_, _) => showQuickControlSettings(),
+      ),
       _SearchItem(
         title: Localizations.localeOf(context).languageCode == 'zh'
             ? 'DNS 查询'
@@ -1469,7 +1480,21 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         context,
         id: 'settings-application',
         title: chinese ? '应用与数据' : 'Application & data',
-        items: [_SettingItem(), _OtherSettingItem(), _BackupItem()],
+        items: [
+          ListItem(
+            leading: const _SettingsIcon(Icons.space_dashboard_rounded),
+            title: Text(appLocalizations.quickControlTitle),
+            onTap: showQuickControl,
+          ),
+          ListItem(
+            leading: const _SettingsIcon(Icons.tune_rounded),
+            title: Text(appLocalizations.quickControlSettings),
+            onTap: showQuickControlSettings,
+          ),
+          _SettingItem(),
+          _OtherSettingItem(),
+          _BackupItem(),
+        ],
       ),
       Consumer(
         builder: (_, ref, _) {

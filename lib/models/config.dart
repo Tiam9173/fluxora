@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'models.dart';
+import 'quick_control.dart';
 
 part 'generated/config.freezed.dart';
 part 'generated/config.g.dart';
@@ -176,6 +177,9 @@ List<MediaPlatform> pinnedMediaPlatformsSafeFromJson(
 abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
     String? locale,
+    @Default(QuickControlPreferences())
+    @JsonKey(fromJson: QuickControlPreferences.fromJson)
+    QuickControlPreferences quickControl,
     @Default(defaultDashboardWidgets)
     @JsonKey(fromJson: dashboardWidgetsSafeFromJson)
     List<DashboardWidget> dashboardWidgets,

@@ -244,8 +244,10 @@ static FlMethodResponse* set_icon(TrayManagerPlugin* self, FlValue* args) {
   const char* icon_path =
       fl_value_get_string(fl_value_lookup_string(args, "iconPath"));
 
-  if (!menu)
+  if (!menu) {
     menu = gtk_menu_new();
+    g_object_ref_sink(menu);
+  }
 
   if (!indicator) {
     indicator = app_indicator_new(id, icon_path,
@@ -294,13 +296,20 @@ static FlMethodResponse* set_context_menu(TrayManagerPlugin* self,
       g_signal_handlers_disconnect_by_func(
           menu, (gpointer)_on_menu_unmapped, nullptr);
     }
+    GtkWidget* previous_menu = menu;
     menu = _create_menu(fl_value_lookup_string(args, "menu"));
+    g_object_ref_sink(menu);
     g_signal_connect(G_OBJECT(menu), "map",
                      G_CALLBACK(_on_menu_mapped), nullptr);
     g_signal_connect(G_OBJECT(menu), "unmap",
                      G_CALLBACK(_on_menu_unmapped), nullptr);
-    app_indicator_set_menu(indicator, GTK_MENU(menu));
+    // Flutter sends the first menu before the icon/indicator exists.
+    if (indicator != nullptr) app_indicator_set_menu(indicator, GTK_MENU(menu));
     gtk_widget_show_all(menu);
+    if (previous_menu != nullptr) {
+      gtk_widget_destroy(previous_menu);
+      g_object_unref(previous_menu);
+    }
   }
 
   return FL_METHOD_RESPONSE(

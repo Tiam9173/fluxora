@@ -220,6 +220,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             "setSmartStopped" -> {
                 val value = call.argument<Boolean>("value") ?: false
                 GlobalState.isSmartStopped = value
+                io.fluxora.app.services.FluxoraTileService.refreshActive()
                 result.success(true)
             }
 

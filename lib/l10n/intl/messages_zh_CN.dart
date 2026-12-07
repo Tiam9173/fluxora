@@ -1537,6 +1537,40 @@ class MessageLookup extends MessageLookupByLibrary {
       "禁用 QUIC 的通用分段卸载功能",
     ),
     "quicPortSniffer": MessageLookupByLibrary.simpleMessage("QUIC 端口嗅探"),
+    "quickControlApplication": MessageLookupByLibrary.simpleMessage(
+      "打开 Fluxora",
+    ),
+    "quickControlCancelStart": MessageLookupByLibrary.simpleMessage("取消连接"),
+    "quickControlConfirmStop": MessageLookupByLibrary.simpleMessage("停止服务前确认"),
+    "quickControlDiagnostics": MessageLookupByLibrary.simpleMessage("连接诊断"),
+    "quickControlInApp": MessageLookupByLibrary.simpleMessage(
+      "此平台在 Fluxora 内打开快捷面板。",
+    ),
+    "quickControlLegacyClick": MessageLookupByLibrary.simpleMessage("保留原有行为"),
+    "quickControlLinuxMenu": MessageLookupByLibrary.simpleMessage(
+      "托盘点击由桌面环境管理，可通过菜单或此页面打开快捷控制。",
+    ),
+    "quickControlMenu": MessageLookupByLibrary.simpleMessage("系统菜单"),
+    "quickControlMoreNodes": MessageLookupByLibrary.simpleMessage("更多节点…"),
+    "quickControlProxyUnavailable": MessageLookupByLibrary.simpleMessage(
+      "当前平台后端未提供系统代理切换。",
+    ),
+    "quickControlRestore": MessageLookupByLibrary.simpleMessage("恢复快捷控制默认设置"),
+    "quickControlSettings": MessageLookupByLibrary.simpleMessage("快捷控制设置"),
+    "quickControlShowDiagnostics": MessageLookupByLibrary.simpleMessage(
+      "显示连接诊断",
+    ),
+    "quickControlShowMode": MessageLookupByLibrary.simpleMessage("显示代理模式"),
+    "quickControlShowNode": MessageLookupByLibrary.simpleMessage("显示节点切换"),
+    "quickControlShowProxy": MessageLookupByLibrary.simpleMessage("显示系统代理"),
+    "quickControlShowSpeed": MessageLookupByLibrary.simpleMessage("显示实时流量"),
+    "quickControlShowTun": MessageLookupByLibrary.simpleMessage("显示 TUN 开关"),
+    "quickControlStopQuestion": MessageLookupByLibrary.simpleMessage("停止当前连接？"),
+    "quickControlTitle": MessageLookupByLibrary.simpleMessage("快捷控制"),
+    "quickControlUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "系统尚未确认此更改，请查看连接详情。",
+    ),
+    "quickControlUnknown": MessageLookupByLibrary.simpleMessage("待确认"),
     "quickImport": MessageLookupByLibrary.simpleMessage("快速智能导入"),
     "quickImportDesc": MessageLookupByLibrary.simpleMessage(
       "支持 IP:端口:用户名:密码、链接等格式一键导入",
