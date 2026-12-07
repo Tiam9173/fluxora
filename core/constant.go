@@ -105,6 +105,7 @@ const (
 	changeProxyMethod                    Method = "changeProxy"
 	getTrafficMethod                     Method = "getTraffic"
 	getTotalTrafficMethod                Method = "getTotalTraffic"
+	trafficInsightsMethod                Method = "trafficInsights"
 	resetTrafficMethod                   Method = "resetTraffic"
 	asyncTestDelayMethod                 Method = "asyncTestDelay"
 	getConnectionsMethod                 Method = "getConnections"

@@ -122,6 +122,10 @@ func handleAction(action *Action, result ActionResult) {
 	case getTotalTrafficMethod:
 		result.success(handleGetTotalTraffic())
 		return
+	case trafficInsightsMethod:
+		command, _ := action.Data.(string)
+		result.success(handleTrafficInsights(command))
+		return
 	case resetTrafficMethod:
 		handleResetTraffic()
 		result.success(true)

@@ -1,0 +1,103 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:archive/archive.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/clash/interface.dart';
+import 'package:fluxora/clash/core.dart';
+import 'package:fluxora/common/backup_archive.dart';
+import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/models/core.dart';
+import 'package:fluxora/services/traffic_insights.dart';
+import '../support/traffic_fixture.dart';
+
+class _TrafficBridge extends ClashHandlerInterface {
+  final List<Map<String, dynamic>> messages = [];
+  @override
+  bool get hasLiveProcess => true;
+  @override
+  Future<void> sendMessage(String message) async {
+    final request = jsonDecode(message) as Map<String, dynamic>;
+    messages.add(request);
+    await handleResult(
+      ActionResult.fromJson({
+        'id': request['id'],
+        'method': 'trafficInsights',
+        'code': 0,
+        'data': jsonEncode({'ledger': trafficFixture()}),
+      }),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'new IPC action round trips real serializer and callback mapping',
+    () async {
+      final bridge = _TrafficBridge();
+      final raw = await bridge.invoke<String>(
+        method: ActionMethod.trafficInsights,
+        data: '{}',
+      );
+      expect(jsonDecode(raw)['ledger']['version'], 1);
+      expect(bridge.messages.single['method'], 'trafficInsights');
+      expect(bridge.callbackCompleterMap, isEmpty);
+    },
+  );
+  test(
+    'repository reads and commands use existing IPC without network actions',
+    () async {
+      final previous = clashCore.clashInterface;
+      final bridge = _TrafficBridge();
+      clashCore.clashInterface = bridge;
+      addTearDown(() => clashCore.clashInterface = previous);
+      final repository = CoreTrafficRepository();
+      expect((await repository.read()).online, isTrue);
+      await repository.change('apps', enabled: true);
+      await repository.change('resetSession');
+      expect(bridge.messages.map((m) => m['method']).toSet(), {
+        'trafficInsights',
+      });
+      expect(
+        bridge.messages.map((m) => jsonDecode(m['data'])['action']).toList(),
+        [null, 'apps', 'resetSession'],
+      );
+    },
+  );
+  test('T13 T16 offline checkpoint reads recover without writes', () async {
+    final dir = await Directory.systemTemp.createTemp('traffic-test-');
+    addTearDown(() => dir.delete(recursive: true));
+    final valid = jsonEncode(trafficFixture());
+    final primary = File('${dir.path}/history.json');
+    await primary.writeAsString('{');
+    await File('${dir.path}/history.bak.json').writeAsString(valid);
+    final result = await readTrafficCheckpoint(dir.path);
+    expect(result.online, isFalse);
+    expect(result.ledger, isNotNull);
+    expect(result.error, 'recovered_checkpoint');
+    expect(await primary.readAsString(), '{');
+    await primary.writeAsString(valid);
+    expect((await readTrafficCheckpoint(dir.path)).error, isNull);
+  });
+  test('T23 statistics are rejected by configuration backup import', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.bytes('.fluxora_marker', utf8.encode('{}')))
+      ..addFile(
+        ArchiveFile.bytes('config.json', utf8.encode('{"profiles":[]}')),
+      )
+      ..addFile(
+        ArchiveFile.bytes(
+          'traffic_insights/history.json',
+          utf8.encode(jsonEncode(trafficFixture())),
+        ),
+      );
+    sealBackupArchive(archive, appVersion: 'fixture');
+    expect(
+      () => inspectBackup(ZipEncoder().encode(archive)),
+      throwsA(isA<BackupValidationException>()),
+    );
+  });
+}

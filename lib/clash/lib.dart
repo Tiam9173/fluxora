@@ -185,6 +185,13 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
 
   @override
   sendMessage(String message) async {
+    if ((json.decode(message) as Map)['method'] ==
+        ActionMethod.trafficInsights.name) {
+      final currentPort = sendPort;
+      if (currentPort == null) throw StateError('Statistics IPC is offline');
+      currentPort.send(message);
+      return;
+    }
     if (!await _canSendCompleter.future) {
       commonPrint.log('ClashLib: IPC is unavailable, reconnecting');
       await refreshIpc();

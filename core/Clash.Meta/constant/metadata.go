@@ -213,6 +213,11 @@ type Metadata struct {
 	RemoteDst    string     `json:"remoteDestination"`
 	DSCP         uint8      `json:"dscp"`
 
+	// Optional local statistics identity; never used by rule matching or APIs.
+	TrafficAppKey    string `json:"-"`
+	TrafficAppName   string `json:"-"`
+	TrafficAppStatus string `json:"-"`
+
 	RawSrcAddr net.Addr `json:"-"`
 	RawDstAddr net.Addr `json:"-"`
 	// Only domain rule

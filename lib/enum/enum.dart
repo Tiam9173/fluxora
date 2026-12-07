@@ -275,6 +275,7 @@ enum ActionMethod {
   changeProxy,
   getTraffic,
   getTotalTraffic,
+  trafficInsights,
   resetTraffic,
   asyncTestDelay,
   getConnections,
