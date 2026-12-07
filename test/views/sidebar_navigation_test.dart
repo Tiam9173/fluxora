@@ -366,6 +366,58 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
+    testWidgets(
+      'initialization keeps the sidebar clear and usable in $brightness',
+      (tester) async {
+        final container = await pumpSidebar(tester, brightness: brightness);
+        container.read(loadingProvider.notifier).value = true;
+        await tester.pump();
+
+        for (final collapsed in [false, true]) {
+          if (collapsed) {
+            await tester.tap(getToggle());
+            await tester.pump(const Duration(milliseconds: 400));
+          }
+          expect(container.read(loadingProvider), isTrue);
+          expect(tester.getSize(getSidebar()).width, collapsed ? 68 : 208);
+          expect(
+            find.descendant(
+              of: getSidebar(),
+              matching: find.byType(LinearProgressIndicator),
+            ),
+            findsNothing,
+            reason: 'initialization must not paint over the navigation items',
+          );
+          await tester.tap(find.byIcon(Icons.folder_open_outlined));
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(controller.pages.last, PageLabel.profiles);
+          expect(tester.takeException(), isNull);
+
+          if (const bool.fromEnvironment('SIDEBAR_CAPTURE')) {
+            final boundary = tester.renderObject<RenderRepaintBoundary>(
+              find.byKey(const ValueKey('sidebar-capture')),
+            );
+            await tester.runAsync(() async {
+              final screenshot = await boundary.toImage();
+              final bytes = await screenshot.toByteData(
+                format: ui.ImageByteFormat.png,
+              );
+              final file = File(
+                'build/sidebar_navigation/initializing_${brightness.name}_${collapsed ? 'collapsed' : 'expanded'}.png',
+              );
+              file.parent.createSync(recursive: true);
+              file.writeAsBytesSync(bytes!.buffer.asUint8List());
+              screenshot.dispose();
+            });
+          }
+        }
+        container.read(loadingProvider.notifier).value = false;
+        await tester.pumpAndSettle();
+        expect(tester.getSize(getSidebar()).width, 68);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('both widths fit short windows and 200% text in $brightness', (
       tester,
     ) async {
