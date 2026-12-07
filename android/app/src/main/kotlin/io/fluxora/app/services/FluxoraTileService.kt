@@ -3,6 +3,7 @@ package io.fluxora.app.services
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.Context
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -17,6 +18,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+
+internal fun Context.tileToggleIntent() = Intent(this, TempActivity::class.java).apply {
+    action = wrapAction("TOGGLE")
+    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+}
 
 @RequiresApi(Build.VERSION_CODES.N)
 class FluxoraTileService : TileService() {
@@ -44,10 +50,13 @@ class FluxoraTileService : TileService() {
                 RunState.PENDING -> Tile.STATE_UNAVAILABLE
                 RunState.STOP -> Tile.STATE_INACTIVE
             }
-            if (GlobalState.isSpeedNotificationEnabled && GlobalState.currentProfileName.isNotEmpty()) {
+            if (GlobalState.isSpeedNotificationEnabled && !isLocked && GlobalState.currentProfileName.isNotEmpty()) {
                 label = GlobalState.currentProfileName
             } else {
                 label = getString(R.string.fluxora)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                subtitle = if (GlobalState.isSmartStopped) getString(R.string.core_suspended) else null
             }
             updateTile()
         }
@@ -76,13 +85,12 @@ class FluxoraTileService : TileService() {
     @SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         super.onClick()
+        if (GlobalState.currentRunState == RunState.PENDING) return
         // 磁贴没有 UI 上下文：VPN 授权弹窗、以 Activity 上下文启动服务都做不了。
         // 路由到透明中转站（TempActivity，立即 finish），由它带真实任务栈去
         // handleToggle——FlClash 同款做法，也是冷启动能成的关键。
-        val intent = Intent(this, TempActivity::class.java).apply {
-            action = wrapAction("CHANGE")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-        }
+        // CHANGE belongs to the launcher node picker; the tile toggles service.
+        val intent = tileToggleIntent()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val pi = PendingIntent.getActivity(
                 this,

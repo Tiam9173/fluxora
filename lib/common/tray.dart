@@ -4,7 +4,12 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/common.dart';
-import 'package:fluxora/views/proxies/notification_switch_card.dart';
+import 'package:fluxora/views/quick_control.dart';
+import 'package:fluxora/providers/providers.dart';
+import 'package:fluxora/providers/quick_control.dart';
+import 'package:fluxora/services/tun_readback.dart';
+import 'package:fluxora/services/system_proxy_readback.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -126,7 +131,9 @@ class Tray {
     _isUpdating = true;
 
     try {
-      _traySpeedEnabled = trayState.enableTraySpeed;
+      _traySpeedEnabled =
+          trayState.enableTraySpeed &&
+          globalState.config.appSetting.quickControl.showSpeed;
       _trayTrafficActive =
           trayState.isStart && (trayState.systemProxy || trayState.tunEnable);
       if (!silent && !Platform.isLinux) {
@@ -139,144 +146,232 @@ class Tray {
       if (system.isMacOS) {
         await _syncSpeedTitle(isStart: trayState.isStart);
       }
-      List<MenuItem> menuItems = [];
-      final showMenuItem = MenuItem(
-        label: appLocalizations.show,
-        onClick: (_) {
-          window?.show();
-        },
+      final context = globalState.appController.context;
+      if (!context.mounted) return;
+      final container = ProviderScope.containerOf(context, listen: false);
+      final prefs = container.read(appSettingProvider).quickControl;
+      final busy = container.read(quickControlBusyProvider);
+      final target = container.read(connectionTargetProvider);
+      final actions = container.read(quickActionsProvider);
+      final status = quickControlStatusLabel(
+        container.read(quickControlStatusProvider),
       );
-      menuItems.add(showMenuItem);
-      final startMenuItem = MenuItem.checkbox(
-        label: trayState.isStart
-            ? appLocalizations.stop
-            : appLocalizations.start,
-        onClick: (_) async {
-          final appController = globalState.appController;
-          try {
-            await appController.updateStatus(!globalState.isStart);
-            await appController.updateTray(false, false, true);
-          } catch (error) {
-            globalState.showNotifier(error.formatError);
-          }
-        },
-        checked: false,
-      );
-      menuItems.add(startMenuItem);
-      menuItems.add(MenuItem.separator());
-      for (final mode in Mode.values) {
-        menuItems.add(
-          MenuItem.checkbox(
-            label: Intl.message(mode.name),
-            onClick: (_) {
-              globalState.appController.changeMode(mode);
-            },
-            checked: mode == trayState.mode,
-          ),
-        );
-      }
-      menuItems.add(MenuItem.separator());
-      final quickSwitchItems = <MenuItem>[];
-      for (final group in trayState.groups) {
-        final subMenuItems = <MenuItem>[];
-
-        if (trayState.trayEnhancement) {
-          final isTestingThisGroup = delayTestCoordinator.isTestingGroup(
-            group.name,
-          );
-
-          subMenuItems.add(
-            MenuItem(
-              key: 'persistent-delay-test',
-              label: isTestingThisGroup
-                  ? '⚡ ${appLocalizations.startTest}...'
-                  : '⚡ ${appLocalizations.startTest}',
-              disabled: delayTestCoordinator.isTesting,
-              onClick: (_) => _testGroupDelay(group),
-            ),
-          );
-
-          subMenuItems.add(MenuItem.separator());
-        }
-
-        final proxies = globalState.appController.getSortProxies(
-          proxies: group.all,
-          sortType: globalState.config.proxiesStyle.sortType,
-          testUrl: group.testUrl,
-        );
-        for (final proxy in proxies) {
-          final delay = globalState.appController.getTrayProxyDelay(
-            proxyName: proxy.name,
-            testUrl: group.testUrl,
-          );
-
-          subMenuItems.add(
-            MenuItem.checkbox(
-              key: 'proxy-item:${proxy.name}',
-              label: proxy.name,
-              sublabel: _formatProxySublabel(delay),
-              checked:
-                  group.getCurrentSelectedName(
-                    trayState.selectedMap[group.name] ?? '',
-                  ) ==
-                  proxy.name,
-              onClick: (_) {
-                globalState.appController.selectProxy(group.name, proxy.name);
-              },
-            ),
-          );
-        }
-        if (subMenuItems.isNotEmpty) {
-          quickSwitchItems.add(
-            MenuItem.submenu(label: group.name, submenu: Menu(items: subMenuItems)),
-          );
+      final isStarted = container.read(runTimeProvider) != null;
+      Future<void> run(Future<bool> action) async {
+        if (!await action) {
+          final error = container.read(quickActionActivityProvider).error;
+          if (error != null) globalState.showNotifier(error);
         }
       }
-      if (quickSwitchItems.isNotEmpty) {
+
+      final menuItems = <MenuItem>[
+        MenuItem(
+          key: 'quick-status',
+          label: '$appName · $status',
+          disabled: true,
+        ),
+        MenuItem(
+          key: 'show-app',
+          label: appLocalizations.quickControlApplication,
+          onClick: (_) async {
+            await window?.show();
+          },
+        ),
+        MenuItem(
+          key: 'quick-control',
+          label: appLocalizations.quickControlTitle,
+          onClick: (_) async {
+            await showQuickControl(fromTray: true);
+          },
+        ),
+        MenuItem(
+          key: 'quick-power',
+          label: target == true
+              ? appLocalizations.quickControlCancelStart
+              : isStarted
+              ? appLocalizations.stop
+              : appLocalizations.start,
+          disabled:
+              (busy && target != true) ||
+              (!isStarted &&
+                  target == null &&
+                  container.read(currentProfileProvider) == null),
+          onClick: (_) async {
+            final stop =
+                container.read(connectionTargetProvider) == true ||
+                container.read(runTimeProvider) != null;
+            if (stop &&
+                prefs.confirmStop &&
+                container.read(connectionTargetProvider) != true) {
+              await window?.show();
+              final context = globalState.navigatorKey.currentContext;
+              if (context == null ||
+                  !context.mounted ||
+                  !await confirmQuickControlStop(context)) {
+                return;
+              }
+            }
+            await run(actions.connection(!stop));
+          },
+        ),
+        MenuItem.separator(),
+      ];
+      if (prefs.showMode) {
         menuItems.add(
           MenuItem.submenu(
-            label: appLocalizations.quickSwitch,
-            submenu: Menu(items: quickSwitchItems),
+            label: appLocalizations.mode,
+            submenu: Menu(
+              items: [
+                for (final mode in Mode.values)
+                  MenuItem.checkbox(
+                    key: 'quick-mode:${mode.name}',
+                    label: Intl.message(mode.name),
+                    checked: mode == trayState.mode,
+                    disabled: busy,
+                    onClick: (_) async {
+                      await run(actions.mode(mode));
+                    },
+                  ),
+              ],
+            ),
           ),
         );
-        menuItems.add(MenuItem.separator());
+      }
+      final group = activeProxyGroup(
+        mode: trayState.mode,
+        groups: trayState.groups,
+        preferredName: globalState.appController.getCurrentGroupName(),
+      );
+      if (prefs.showNode && group != null) {
+        final current = group.getCurrentSelectedName(
+          trayState.selectedMap[group.name] ?? '',
+        );
+        final nodes = quickControlNodes(group, current);
+        menuItems.add(
+          MenuItem.submenu(
+            key: 'quick-nodes',
+            label:
+                '${appLocalizations.quickSwitch} · ${quickMenuLabel(group.name)}',
+            submenu: Menu(
+              items: [
+                for (final proxy in nodes)
+                  MenuItem.checkbox(
+                    key: 'proxy-item:${proxy.name}',
+                    label: quickMenuLabel(proxy.name),
+                    sublabel: _formatProxySublabel(
+                      globalState.appController.getTrayProxyDelay(
+                        proxyName: proxy.name,
+                        testUrl: group.testUrl,
+                      ),
+                    ),
+                    checked: current == proxy.name,
+                    disabled: busy || !isStarted,
+                    onClick: (_) async {
+                      await run(actions.node(group.name, proxy.name));
+                    },
+                  ),
+                if (trayState.trayEnhancement)
+                  MenuItem(
+                    key: 'persistent-delay-test',
+                    label: appLocalizations.startTest,
+                    disabled:
+                        busy || !isStarted || delayTestCoordinator.isTesting,
+                    onClick: (_) => _testGroupDelay(group),
+                  ),
+                MenuItem.separator(),
+                MenuItem(
+                  key: 'more-nodes',
+                  label: appLocalizations.quickControlMoreNodes,
+                  onClick: (_) async {
+                    await showQuickControlNodes();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      } else if (prefs.showNode) {
+        menuItems.add(
+          MenuItem(
+            label: trayState.mode == Mode.direct
+                ? Intl.message(Mode.direct.name)
+                : appLocalizations.connectionNoSelection,
+            disabled: true,
+          ),
+        );
+      }
+      if (prefs.showSystemProxy) {
+        final observed = container.read(quickSystemProxyReadbackProvider);
+        final unknown =
+            observed == null ||
+            observed.actualState == SystemProxyActualState.unknown;
+        final enabled = unknown
+            ? container.read(networkSettingProvider).systemProxy
+            : observed.actualState == SystemProxyActualState.enabled;
+        menuItems.add(
+          MenuItem.checkbox(
+            key: 'quick-system-proxy',
+            label: appLocalizations.systemProxy,
+            sublabel: !system.isWindows
+                ? appLocalizations.quickControlProxyUnavailable
+                : isStarted && unknown
+                ? appLocalizations.quickControlUnknown
+                : null,
+            checked: isStarted && !unknown && enabled,
+            disabled: !system.isWindows || busy || !isStarted,
+            onClick: (_) async {
+              await run(actions.systemProxy(!enabled));
+            },
+          ),
+        );
+      }
+      if (prefs.showTun) {
+        final observed = container.read(quickTunReadbackProvider);
+        final unknown =
+            observed == null || observed.actualState == TunActualState.unknown;
+        final enabled = unknown
+            ? container.read(realTunEnableProvider)
+            : observed.actualState == TunActualState.enabled;
+        menuItems.add(
+          MenuItem.checkbox(
+            key: 'quick-tun',
+            label: appLocalizations.tun,
+            sublabel: isStarted && unknown
+                ? appLocalizations.quickControlUnknown
+                : null,
+            checked: isStarted && !unknown && enabled,
+            disabled: busy || !isStarted,
+            onClick: (_) async {
+              await run(actions.tun(!enabled));
+            },
+          ),
+        );
+      }
+      menuItems.add(MenuItem.separator());
+      if (prefs.showDiagnostics) {
+        menuItems.add(
+          MenuItem(
+            key: 'quick-diagnostics',
+            label: appLocalizations.quickControlDiagnostics,
+            onClick: (_) async {
+              await showQuickControlDiagnostics();
+            },
+          ),
+        );
       }
       menuItems.add(
         MenuItem(
-          label: appLocalizations.switchCard,
+          key: 'quick-settings',
+          label: appLocalizations.quickControlSettings,
           onClick: (_) async {
-            await window?.show();
-            final context = globalState.navigatorKey.currentContext;
-            if (context != null && context.mounted) {
-              showNotificationSwitchCard(context);
-            }
+            await showQuickControlSettings();
           },
         ),
       );
       menuItems.add(MenuItem.separator());
-      if (trayState.isStart) {
-        menuItems.add(
-          MenuItem.checkbox(
-            label: appLocalizations.tun,
-            onClick: (_) {
-              globalState.appController.updateTun();
-            },
-            checked: trayState.tunEnable,
-          ),
-        );
-        menuItems.add(
-          MenuItem.checkbox(
-            label: appLocalizations.systemProxy,
-            onClick: (_) {
-              globalState.appController.updateSystemProxy();
-            },
-            checked: trayState.systemProxy,
-          ),
-        );
-        menuItems.add(MenuItem.separator());
-      }
       final restartMenuItem = MenuItem(
         label: appLocalizations.restartApp,
+        disabled: busy,
         onClick: (_) async {
           await Restart.restartApp();
         },
@@ -294,6 +389,7 @@ class Tray {
         _buildCopyEnvSubmenu(trayState.port),
         MenuItem(
           label: appLocalizations.restartCoreTitle,
+          disabled: busy,
           onClick: (_) async {
             final appController = globalState.appController;
             try {
@@ -344,9 +440,12 @@ class Tray {
       final menu = Menu(items: menuItems);
       await trayManager.setContextMenu(
         menu,
-        keepMenuOpen: silent,
+        keepMenuOpen: silent || trayManager.isMenuOpen,
         brightness: trayState.brightness,
       );
+      if (!Platform.isLinux) {
+        await trayManager.setToolTip('$appName · $status');
+      }
       if (Platform.isLinux) {
         await _updateSystemTray(
           brightness: trayState.brightness,

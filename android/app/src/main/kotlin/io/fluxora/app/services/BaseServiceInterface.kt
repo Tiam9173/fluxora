@@ -104,7 +104,9 @@ const val NOTIFICATION_ACTION_ACTIVITY = "io.fluxora.app.NotificationActionActiv
 
 internal fun Intent.notificationControllerAction(): String? {
     if (component?.className != NOTIFICATION_ACTION_ACTIVITY) return null
-    return getStringExtra(EXTRA_NOTIFICATION_ACTION)?.takeIf { it == "reset" || it == "speedTest" }
+    return getStringExtra(EXTRA_NOTIFICATION_ACTION)?.takeIf {
+        it == "reset" || it == "speedTest" || it == "quickControl"
+    }
 }
 
 // These actions need the UI's config/controller. A direct activity PendingIntent
@@ -115,7 +117,9 @@ fun Service.buildControllerActionIntent(action: String, requestCode: Int, flags:
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         putExtra(EXTRA_NOTIFICATION_ACTION, action)
     }
-    return PendingIntent.getActivity(this, requestCode, intent, flags)
+    // The app's minSdk is 26, so even callers using pre-31 flags can and must
+    // keep the internal controller action immutable.
+    return PendingIntent.getActivity(this, requestCode, intent, flags or PendingIntent.FLAG_IMMUTABLE)
 }
 
 /// Shared notification-action dispatch.
@@ -298,26 +302,11 @@ suspend fun Service.createFluxoraNotificationBuilder(
     isHighPriority: Boolean = GlobalState.isNotificationHighPriority
 ): NotificationCompat.Builder =
     withContext(Dispatchers.IO) {
-        val targetComponent = NotificationComponentCache.get(this@createFluxoraNotificationBuilder)
-
-        android.util.Log.d("Notification", "Using ${targetComponent.className}")
-
-        val intent = Intent().apply {
-            component = targetComponent
-            action = Intent.ACTION_MAIN
-            addCategory(Intent.CATEGORY_LAUNCHER)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-
         val flags = if (Build.VERSION.SDK_INT >= 31) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         } else {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
-        val pendingIntent = withContext(Dispatchers.Main) {
-            PendingIntent.getActivity(this@createFluxoraNotificationBuilder, 0, intent, flags)
-        }
-
         val channelId = when {
             isSuspended -> GlobalState.NOTIFICATION_CHANNEL_SUSPENDED
             isHighPriority -> GlobalState.NOTIFICATION_CHANNEL_HIGH
@@ -328,7 +317,9 @@ suspend fun Service.createFluxoraNotificationBuilder(
         NotificationCompat.Builder(this@createFluxoraNotificationBuilder, channelId).apply {
             setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             setContentTitle(getString(R.string.fluxora))
-            setContentIntent(pendingIntent)
+            // Explicit non-exported activity alias; consumes once after Flutter
+            // initialization. No broadcast/service notification trampoline.
+            setContentIntent(buildControllerActionIntent("quickControl", 105, flags))
             setCategory(NotificationCompat.CATEGORY_SERVICE)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 foregroundServiceBehavior = FOREGROUND_SERVICE_IMMEDIATE

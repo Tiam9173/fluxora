@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'quick_control_window.dart';
 import 'dart:math' as math;
 
 import 'package:fluxora/common/common.dart';
@@ -37,8 +38,12 @@ class Window {
             final pos = display.visiblePosition;
             final size = display.visibleSize ?? display.size;
             if (pos == null) return false;
-            return Rect.fromLTWH(pos.dx, pos.dy, size.width, size.height)
-                .contains(Offset(left, top));
+            return Rect.fromLTWH(
+              pos.dx,
+              pos.dy,
+              size.width,
+              size.height,
+            ).contains(Offset(left, top));
           });
         } catch (_) {}
         if (isPositionValid) {
@@ -53,10 +58,10 @@ class Window {
     });
   }
 
-  void updateMacOSBrightness(Brightness brightness) {
-  }
+  void updateMacOSBrightness(Brightness brightness) {}
 
   Future<void> show() async {
+    await quickControlWindow.dismiss();
     globalState.handleForeground();
     render?.resume();
     await windowManager.show();

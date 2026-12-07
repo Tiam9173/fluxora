@@ -345,6 +345,9 @@ final desktopLocalProxyOnlyProvider = Provider<bool>((ref) {
 });
 
 final systemProxyAppliedProvider = StateProvider<bool?>((ref) => null);
+// Last lifecycle failure is shared by all foreground entry points. It is not
+// cleared by dismissing a panel or by an unrelated widget rebuild.
+final connectionOperationErrorProvider = StateProvider<String?>((ref) => null);
 
 /// P1 ⑥ — the raw core message of the **last successful** setup that carried
 /// rule-provider warnings, or `''` when the config is fully loaded.

@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
+import 'package:fluxora/views/quick_control.dart';
 
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
@@ -102,6 +104,11 @@ class Vpn {
         }
         // Re-read after the await: the navigator may have been replaced.
         final context = globalState.navigatorKey.currentContext;
+        if (action == 'quickControl' && context != null && context.mounted) {
+          // Route presentation must not keep the native queue busy until the
+          // user dismisses it. showQuickControl coalesces repeated requests.
+          unawaited(showQuickControl());
+        }
         if (action == 'profiles' && context != null) {
           globalState.appController.toPage(PageLabel.profiles);
         }

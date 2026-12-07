@@ -2135,6 +2135,68 @@ class MessageLookup extends MessageLookupByLibrary {
     "quicPortSniffer": MessageLookupByLibrary.simpleMessage(
       "QUIC Port Sniffing",
     ),
+    "quickControlApplication": MessageLookupByLibrary.simpleMessage(
+      "Open Fluxora",
+    ),
+    "quickControlCancelStart": MessageLookupByLibrary.simpleMessage(
+      "Cancel connection",
+    ),
+    "quickControlConfirmStop": MessageLookupByLibrary.simpleMessage(
+      "Confirm before stopping",
+    ),
+    "quickControlDiagnostics": MessageLookupByLibrary.simpleMessage(
+      "Diagnostics",
+    ),
+    "quickControlInApp": MessageLookupByLibrary.simpleMessage(
+      "Opens inside Fluxora on this platform.",
+    ),
+    "quickControlLegacyClick": MessageLookupByLibrary.simpleMessage(
+      "Keep existing behaviour",
+    ),
+    "quickControlLinuxMenu": MessageLookupByLibrary.simpleMessage(
+      "Your desktop environment controls tray clicks. Use the menu or this page to open quick control.",
+    ),
+    "quickControlMenu": MessageLookupByLibrary.simpleMessage("Native menu"),
+    "quickControlMoreNodes": MessageLookupByLibrary.simpleMessage(
+      "More nodes…",
+    ),
+    "quickControlProxyUnavailable": MessageLookupByLibrary.simpleMessage(
+      "System proxy switching is unavailable in this platform backend.",
+    ),
+    "quickControlRestore": MessageLookupByLibrary.simpleMessage(
+      "Restore quick control defaults",
+    ),
+    "quickControlSettings": MessageLookupByLibrary.simpleMessage(
+      "Quick control settings",
+    ),
+    "quickControlShowDiagnostics": MessageLookupByLibrary.simpleMessage(
+      "Show connection diagnostics",
+    ),
+    "quickControlShowMode": MessageLookupByLibrary.simpleMessage(
+      "Show proxy mode",
+    ),
+    "quickControlShowNode": MessageLookupByLibrary.simpleMessage(
+      "Show node switching",
+    ),
+    "quickControlShowProxy": MessageLookupByLibrary.simpleMessage(
+      "Show system proxy",
+    ),
+    "quickControlShowSpeed": MessageLookupByLibrary.simpleMessage(
+      "Show live traffic",
+    ),
+    "quickControlShowTun": MessageLookupByLibrary.simpleMessage(
+      "Show TUN switch",
+    ),
+    "quickControlStopQuestion": MessageLookupByLibrary.simpleMessage(
+      "Stop the current connection?",
+    ),
+    "quickControlTitle": MessageLookupByLibrary.simpleMessage("Quick control"),
+    "quickControlUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "The system has not confirmed the change. Check connection details.",
+    ),
+    "quickControlUnknown": MessageLookupByLibrary.simpleMessage(
+      "Not confirmed",
+    ),
     "quickImport": MessageLookupByLibrary.simpleMessage("Smart Quick Import"),
     "quickImportDesc": MessageLookupByLibrary.simpleMessage(
       "One-click import from IP:port:user:password, links and other common formats",

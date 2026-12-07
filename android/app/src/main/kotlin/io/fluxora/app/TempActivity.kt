@@ -11,6 +11,7 @@ class TempActivity : Activity() {
         when (intent.action) {
             wrapAction("START") -> GlobalState.handleStart()
             wrapAction("STOP") -> GlobalState.handleStop()
+            wrapAction("TOGGLE") -> GlobalState.handleToggle()
             // Older pinned shortcuts retain TempActivity as their component.
             wrapAction("CHANGE") -> startActivity(getActionIntent("CHANGE"))
         }

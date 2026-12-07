@@ -531,8 +531,14 @@ void TrayManagerPlugin::GetBounds(
   double devicePixelRatio =
       std::get<double>(args.at(flutter::EncodableValue("devicePixelRatio")));
 
-  RECT rect;
-  Shell_NotifyIconGetRect(&niif, &rect);
+  RECT rect{};
+  if (devicePixelRatio <= 0 ||
+      FAILED(Shell_NotifyIconGetRect(&niif, &rect))) {
+    // Explorer may be recreating the notification area. Dart falls back to
+    // the application panel instead of positioning from uninitialized memory.
+    result->Success();
+    return;
+  }
   flutter::EncodableMap resultMap = flutter::EncodableMap();
 
   double x = rect.left / devicePixelRatio * 1.0f;
