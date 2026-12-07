@@ -79,6 +79,8 @@ class AppController {
   WidgetRef get ref => _ref;
 
   Timer? _wakelockSyncTimer;
+  Future<void>? _initializationFuture;
+  bool _coreStateSyncPending = false;
   Completer<void>? _exitLock;
   final Lock _coreLifecycleLock = Lock(reentrant: true);
   int _backgroundLoadVersion = 0;
@@ -2520,8 +2522,16 @@ class AppController {
     final isInit = await clashCore.isInit;
     if (!isInit) {
       _appliedPortSettings = null;
-      await clashCore.init();
-      await clashCore.setState(globalState.getCoreState());
+      _coreStateSyncPending = true;
+      if (!await clashCore.init()) {
+        throw StateError('Core did not acknowledge initialization');
+      }
+    }
+    if (_coreStateSyncPending) {
+      if (!await clashCore.setState(globalState.getCoreState())) {
+        throw StateError('Core did not acknowledge state synchronization');
+      }
+      _coreStateSyncPending = false;
     }
   }
 
@@ -2795,7 +2805,30 @@ class AppController {
     }
   }
 
-  Future<void> init() async {
+  Future<void> init({bool retry = false}) {
+    if (_disposed || !context.mounted || _ref.read(initProvider)) {
+      return Future<void>.value();
+    }
+    return _initializationFuture ??= _initialize(retry: retry).whenComplete(() {
+      _initializationFuture = null;
+    });
+  }
+
+  Future<void> _initialize({required bool retry}) async {
+    _ref.read(connectionOperationErrorProvider.notifier).state = null;
+    try {
+      await _initializeApplication(retry: retry);
+    } catch (error) {
+      if (!_disposed && context.mounted) {
+        stopCoreWatchdog();
+        _ref.read(connectionOperationErrorProvider.notifier).state =
+            redactDiagnosticText(error.formatError);
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _initializeApplication({required bool retry}) async {
     if (_disposed || !context.mounted) return;
     FlutterError.onError = (details) {
       if (kDebugMode) {
@@ -2825,7 +2858,19 @@ class AppController {
     await updateTray(true);
     if (_disposed || !context.mounted) return;
 
-    await _initCore();
+    await _coreLifecycleLock.synchronized(() async {
+      if (_disposed || !context.mounted) return;
+      try {
+        await _initCore();
+      } catch (_) {
+        if (!retry || !system.isDesktop) rethrow;
+        // Retry a failed desktop transport once. Keep a responsive Core, and
+        // never restart Android's native VPN merely to attach its Flutter UI.
+        _invalidateCoreReads();
+        await clashCore.clashInterface.reStart();
+        await _initCore();
+      }
+    });
     if (_disposed || !context.mounted) return;
     startCoreWatchdog();
     try {

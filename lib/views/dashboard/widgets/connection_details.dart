@@ -272,7 +272,9 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
               ),
             ],
           ),
-          if (widget.operationError() case final String error) ...[
+          if ((widget.operationError() ??
+                  ref.watch(connectionOperationErrorProvider))
+              case final String error) ...[
             const SizedBox(height: 12),
             SelectableText(error, style: TextStyle(color: scheme.error)),
           ],

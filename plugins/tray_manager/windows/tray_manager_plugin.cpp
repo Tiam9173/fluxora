@@ -482,12 +482,6 @@ void TrayManagerPlugin::SetContextMenu(
 void TrayManagerPlugin::PopUpContextMenu(
     const flutter::MethodCall<flutter::EncodableValue>& method_call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
-  const flutter::EncodableMap& args =
-      std::get<flutter::EncodableMap>(*method_call.arguments());
-
-  bool bringAppToFront =
-      std::get<bool>(args.at(flutter::EncodableValue("bringAppToFront")));
-
   HWND hWnd = GetMainWindow();
 
   double x, y;
@@ -503,11 +497,13 @@ void TrayManagerPlugin::PopUpContextMenu(
   x = cursorPos.x;
   y = cursorPos.y;
 
-  if (bringAppToFront) {
-    SetForegroundWindow(hWnd);
-  }
+  // The menu owner must be foreground for outside clicks to dismiss a tray
+  // menu. This also works for a hidden window without showing the application.
+  SetForegroundWindow(hWnd);
   TrackPopupMenu(hMenu, TPM_BOTTOMALIGN | TPM_LEFTALIGN, static_cast<int>(x),
                  static_cast<int>(y), 0, hWnd, NULL);
+  // Complete the notification-area menu cycle before another tray click.
+  PostMessage(hWnd, WM_NULL, 0, 0);
   // Fallback: ensure onMenuClose is sent if WM_MENUSELECT didn't trigger it
   if (is_menu_open_) {
     is_menu_open_ = false;

@@ -318,8 +318,9 @@ class TrayManager {
 
   /// Pops up the context menu of the tray icon.
   ///
-  /// [bringAppToFront] If true, the app will be brought to the front when the
-  /// context menu is shown. Only works on Windows.
+  /// Windows always activates the menu owner so outside clicks dismiss the
+  /// menu, without showing a hidden application window. [bringAppToFront] is
+  /// retained for source compatibility and no longer changes this behavior.
   Future<void> popUpContextMenu({
     @Deprecated(
       'This parameter is only supported on Windows and will be removed in the future.',

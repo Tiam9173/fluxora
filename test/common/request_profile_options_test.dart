@@ -19,6 +19,49 @@ void main() {
   });
 
   test(
+    'stalled subscriptions time out and the same client can download again',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final listener = server.listen((incoming) async {
+        if (incoming.uri.path == '/headers') return;
+        if (incoming.uri.path == '/body') {
+          incoming.response.write('proxies:');
+          await incoming.response.flush();
+          return;
+        }
+        incoming.response.write('proxies: []');
+        await incoming.response.close();
+      });
+      addTearDown(() async {
+        await listener.cancel();
+        await server.close(force: true);
+      });
+      final client = Request();
+      final base = 'http://127.0.0.1:${server.port}';
+      final cancellation = CancelToken();
+      addTearDown(cancellation.cancel);
+      await Future.wait([
+        for (final path in ['headers', 'body'])
+          expectLater(
+            client
+                .getFileResponseForUrl('$base/$path', cancelToken: cancellation)
+                .timeout(const Duration(seconds: 35)),
+            throwsA(
+              isA<DioException>().having(
+                (e) => e.type,
+                'stalled response fails with a receive timeout',
+                DioExceptionType.receiveTimeout,
+              ),
+            ),
+          ),
+      ]);
+      final response = await client.getFileResponseForUrl('$base/ok');
+      expect(utf8.decode(response.data as List<int>), 'proxies: []');
+    },
+    timeout: const Timeout(Duration(seconds: 50)),
+  );
+
+  test(
     'legacy profiles verify certificates and preserve download options on restore',
     () {
       final legacy = Profile.fromJson({'id': 'old', 'autoUpdateDuration': 0});

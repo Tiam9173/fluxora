@@ -82,7 +82,13 @@ class Request {
   }
 
   Dio _subscriptionClient({bool skipCertVerify = false}) {
-    return Dio()
+    return Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 15),
+          sendTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 30),
+        ),
+      )
       ..httpClientAdapter = IOHttpClientAdapter(
         createHttpClient: () {
           final client = HttpClient();

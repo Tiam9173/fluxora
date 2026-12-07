@@ -32,6 +32,13 @@ ConnectionPresentation connectionPresentation(
   final localOnly = ref.watch(desktopLocalProxyOnlyProvider);
   error ??= ref.watch(connectionOperationErrorProvider);
   if (!state.isInit) {
+    if (error != null && !busy) {
+      return (
+        kind: FluxoraStatusKind.error,
+        label: appLocalizations.connectionOperationFailed,
+        value: appLocalizations.retry,
+      );
+    }
     return (
       kind: FluxoraStatusKind.connecting,
       label: appLocalizations.init,

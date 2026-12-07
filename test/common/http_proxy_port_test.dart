@@ -1,10 +1,34 @@
 import 'dart:io';
 
-import 'package:fluxora/common/http.dart';
+import 'package:fluxora/common/common.dart';
+import 'package:fluxora/models/models.dart';
+import 'package:fluxora/state.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('proxy rule for app requests', () {
+    test(
+      'stopped requests work before the application controller is bound',
+      () {
+        globalState.appState = AppState(
+          viewSize: Size.zero,
+          brightness: Brightness.light,
+          version: 1,
+          requests: FixedList(10),
+          logs: FixedList(10),
+          traffics: FixedList(10),
+          totalTraffic: Traffic(),
+          systemUiOverlayStyle: const SystemUiOverlayStyle(),
+        );
+        expect(globalState.hasAppController, isFalse);
+        expect(
+          FluxoraHttpOverrides.handleFindProxy(Uri.https('example.invalid')),
+          'DIRECT',
+        );
+      },
+    );
+
     test('app requests reject an untrusted HTTPS certificate', () async {
       final context = SecurityContext()
         ..useCertificateChain('core/Clash.Meta/test/config/example.org.pem')
@@ -20,14 +44,12 @@ void main() {
       final client = FluxoraHttpOverrides().createHttpClient(null)
         ..findProxy = (_) => 'DIRECT';
       addTearDown(() => client.close(force: true));
-      await expectLater(
-        () async {
-          final response = await client
-              .getUrl(Uri.https('127.0.0.1:${server.port}'));
-          await (await response.close()).drain<void>();
-        },
-        throwsA(isA<HandshakeException>()),
-      );
+      await expectLater(() async {
+        final response = await client.getUrl(
+          Uri.https('127.0.0.1:${server.port}'),
+        );
+        await (await response.close()).drain<void>();
+      }, throwsA(isA<HandshakeException>()));
     });
 
     test('nothing is proxied before the core is running', () {
