@@ -102,7 +102,16 @@ class AppController {
   Timer? _idleGcTimer;
   int _localIpRequest = 0;
 
-  AppController(this.context, WidgetRef ref) : _ref = ref;
+  final Future<AuthorizeCode> Function({required bool currentCoreUsesHelper})
+  _authorizeCore;
+
+  AppController(
+    this.context,
+    WidgetRef ref, {
+    Future<AuthorizeCode> Function({required bool currentCoreUsesHelper})?
+    authorizeCore,
+  }) : _ref = ref,
+       _authorizeCore = authorizeCore ?? system.authorizeCore;
 
   bool _disposed = false;
   vpn_service.Service? _nativeEventSource;
@@ -1423,7 +1432,7 @@ class AppController {
     if (!enableTun || (realTunEnable && !system.isWindows)) {
       return Result.success(enableTun);
     }
-    final code = await system.authorizeCore(
+    final code = await _authorizeCore(
       currentCoreUsesHelper: clashService?.usesHelper ?? false,
     );
     switch (code) {
