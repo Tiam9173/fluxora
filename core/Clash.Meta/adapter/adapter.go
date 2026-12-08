@@ -3,6 +3,7 @@ package adapter
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/url"
@@ -181,6 +182,11 @@ func (p *Proxy) URLTest(ctx context.Context, url string, expectedStatus utils.In
 	state.testMu.Unlock()
 
 	defer func() {
+		// Configuration replacement and explicit cancellation are not evidence
+		// that the node is unhealthy. A real deadline still records a failure.
+		if errors.Is(ctx.Err(), context.Canceled) || errors.Is(err, context.Canceled) {
+			return
+		}
 		state.testMu.Lock()
 		defer state.testMu.Unlock()
 		// Multiple groups can probe the same node. A slower, older probe must

@@ -1035,13 +1035,12 @@ class RestartCoreKeepServiceItem extends StatefulWidget {
 
 class _RestartCoreKeepServiceItemState
     extends State<RestartCoreKeepServiceItem> {
-  static const String _key = 'restart_core_keeps_service';
-
   @override
   void initState() {
     super.initState();
     Preferences().sharedPreferencesCompleter.future.then((prefs) {
-      final value = prefs?.getBool(_key) ?? false;
+      final value =
+          prefs?.getBool(Preferences.restartCoreKeepsServiceKey) ?? false;
       globalState.restartCoreKeepsService = value;
       if (mounted) setState(() {});
     });
@@ -1057,7 +1056,7 @@ class _RestartCoreKeepServiceItemState
         onChanged: (value) async {
           globalState.restartCoreKeepsService = value;
           final prefs = await Preferences().sharedPreferencesCompleter.future;
-          await prefs?.setBool(_key, value);
+          await prefs?.setBool(Preferences.restartCoreKeepsServiceKey, value);
           if (mounted) setState(() {});
         },
       ),

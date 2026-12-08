@@ -72,6 +72,31 @@ class _QueuedCore extends ClashHandlerInterface {
 }
 
 void main() {
+  test('stopping retires pending probes before a new batch starts', () {
+    fakeAsync((clock) {
+      final core = _QueuedCore();
+      for (var i = 0; i < 80; i++) {
+        core.asyncTestDelay('https://example.test/204', 'silent-$i');
+      }
+      clock.flushMicrotasks();
+      expect(core.dispatched, 50);
+      core.stopListener();
+      clock.flushMicrotasks();
+      Delay? fresh;
+      core.asyncTestDelay('https://example.test/204', 'healthy').then((raw) {
+        fresh = Delay.fromJson(jsonDecode(raw));
+      });
+      clock.elapse(const Duration(seconds: 4));
+      expect(fresh?.value, 4000);
+      expect(
+        core.dispatched,
+        51,
+        reason: 'queued obsolete nodes must never reach the new Core',
+      );
+      expect(core.callbackCompleterMap, isEmpty);
+    });
+  });
+
   test('uses the configured timeout for the core and the RPC deadline', () {
     final previous = globalState.config;
     addTearDown(() => globalState.config = previous);

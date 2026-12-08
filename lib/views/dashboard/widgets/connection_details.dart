@@ -878,16 +878,16 @@ class _AdvancedInfo extends ConsumerWidget {
               icon: const Icon(Icons.dns_rounded),
               label: const Text('DNS'),
             ),
-            if (running)
-              OutlinedButton.icon(
-                onPressed:
-                    ref.watch(connectionTargetProvider) != null ||
-                        ref.watch(isRestartingCoreProvider)
-                    ? null
-                    : onRestart,
-                icon: const Icon(Icons.restart_alt_rounded),
-                label: Text(appLocalizations.restartCore),
-              ),
+            OutlinedButton.icon(
+              key: const ValueKey('details-restart-core'),
+              onPressed:
+                  ref.watch(connectionTargetProvider) != null ||
+                      ref.watch(isRestartingCoreProvider)
+                  ? null
+                  : onRestart,
+              icon: const Icon(Icons.restart_alt_rounded),
+              label: Text(appLocalizations.restartCore),
+            ),
           ],
         ),
       ],

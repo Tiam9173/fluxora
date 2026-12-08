@@ -92,6 +92,11 @@ class AppController {
   Timer? _updateGroupsRetryTimer;
   int _coreGeneration = 0;
   int get delayConfigGeneration => _coreGeneration;
+  bool get canTestProxyDelay =>
+      !_disposed &&
+      _cancelStart == null &&
+      !_ref.read(isRestartingCoreProvider) &&
+      _ref.read(connectionTargetProvider) == null;
   int _groupDelayGeneration = 0;
   int get groupDelayGeneration => _groupDelayGeneration;
   ({int mixedPort, ExternalControllerStatus controller})? _appliedPortSettings;
@@ -129,6 +134,7 @@ class AppController {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    cancelDelayTests();
     _nativeEventSource?.removeNativeEventCallback(_handleNativeEvent);
     _nativeEventSource = null;
     stopCoreWatchdog();
@@ -219,6 +225,18 @@ class AppController {
   }
 
   void _invalidateCoreReads() {
+    cancelDelayTests();
+    _manualDelayTargets.clear();
+    final delays = _ref.read(delayDataSourceProvider);
+    if (delays.values.any((values) => values.containsValue(0))) {
+      _ref.read(delayDataSourceProvider.notifier).value = {
+        for (final entry in delays.entries)
+          entry.key: {
+            for (final value in entry.value.entries)
+              if (value.value != 0) value.key: value.value,
+          },
+      };
+    }
     _invalidateGroupDelays();
     _backgroundTimeoutCounts.clear();
     _coreGeneration++;
@@ -238,6 +256,8 @@ class AppController {
       _ref.read(isRestartingCoreProvider.notifier).state = true;
       try {
         await _restartCore();
+      } on StartupCancelled {
+        // An explicit stop owns cleanup; it must not be reported as failure.
       } catch (err) {
         _reportCoreRestartFailure(err);
         rethrow;
@@ -251,7 +271,7 @@ class AppController {
     bool setupConfig = true,
     bool refreshData = true,
     bool requireWindowsHelper = false,
-  }) async {
+  }) => _withCorePreparation((cancellation) async {
     final restartTimer = Stopwatch()..start();
     commonPrint.log('restart core');
     _appliedPortSettings = null;
@@ -260,21 +280,30 @@ class AppController {
     _invalidateCoreReads();
 
     final wasRunning = _ref.read(runTimeProvider.notifier).isStart;
-    // 两种重启语义，由设置决定：默认让服务状态跟随内核（Bettbox 行为），
-    // 打开设置后保持隧道在线，重启期间不断网。
+    // Read storage here so every restart entry honors the saved mode, including
+    // a cold launch before the settings page has initialized its UI state.
     final keepVpnService =
-        system.isAndroid && globalState.restartCoreKeepsService;
+        system.isAndroid &&
+        ((await preferences.sharedPreferencesCompleter.future)?.getBool(
+              Preferences.restartCoreKeepsServiceKey,
+            ) ??
+            false);
     if (wasRunning) {
-      await globalState.handleStop(!keepVpnService);
-      _ref.read(runTimeProvider.notifier).value = null;
-      if (!keepVpnService) {
-        // Android 的 VpnService 不会在 stopVpn() 返回时立刻消失：紧接着
-        // startVpn() 会撞上还没拆完的旧会话，表现就是"重启后服务起不来"，
-        // 偶尔能成是因为那一次拆得够快。等它真的停了再继续。
-        for (var i = 0; i < 15; i++) {
-          if (!await globalState.isVpnServiceRunning()) break;
-          await Future.delayed(const Duration(milliseconds: 200));
+      _stoppingForRestart = !keepVpnService;
+      try {
+        await globalState.handleStop(!keepVpnService);
+        _ref.read(runTimeProvider.notifier).value = null;
+        if (!keepVpnService) {
+          // Android 的 VpnService 不会在 stopVpn() 返回时立刻消失：紧接着
+          // startVpn() 会撞上还没拆完的旧会话，表现就是"重启后服务起不来"，
+          // 偶尔能成是因为那一次拆得够快。等它真的停了再继续。
+          for (var i = 0; i < 15; i++) {
+            if (!await globalState.isVpnServiceRunning()) break;
+            await Future.delayed(const Duration(milliseconds: 200));
+          }
         }
+      } finally {
+        _stoppingForRestart = false;
       }
     }
     if (system.isAndroid) {
@@ -294,9 +323,14 @@ class AppController {
       await clashService!.reStart(requireHelper: requireWindowsHelper);
     }
     await _initCore();
+    checkStartupCancellation(cancellation);
 
     final configured = setupConfig
-        ? await _setupCoreConfig(requireRequestedTun: wasRunning)
+        ? await _setupCoreConfig(
+            requireRequestedTun: wasRunning,
+            preferCachedProviderNodes: true,
+            cancellation: cancellation,
+          )
         : false;
     if (wasRunning && setupConfig && !configured) {
       throw StateError(appLocalizations.checkOrAddProfile);
@@ -315,9 +349,12 @@ class AppController {
             tasks: [updateRunTime, updateTraffic],
             includeVpnService: !keepVpnService,
             vpnStartTimeout: const Duration(seconds: 15),
+            cancellation: cancellation,
           );
+          checkStartupCancellation(cancellation);
           break;
         } catch (e) {
+          checkStartupCancellation(cancellation);
           commonPrint.log(
             'restartCore: start attempt ${attempt + 1} failed: $e',
           );
@@ -343,7 +380,7 @@ class AppController {
         _backgroundLoad();
       }
     }
-  }
+  });
 
   Future<void> _refreshCoreDataAfterRestart(int version) async {
     bool isCurrent() => context.mounted && version == _backgroundLoadVersion;
@@ -409,6 +446,26 @@ class AppController {
   int _connectionIntent = 0;
   Completer<void>? _cancelStart;
   bool _isStarting = false;
+  bool _stoppingForRestart = false;
+
+  // Profile/restart preparation shares the same stop signal as cold startup.
+  // Only reads are interruptible; publication and native apply stay serialized.
+  Future<T> _withCorePreparation<T>(
+    Future<T> Function(Completer<void>) action,
+  ) async {
+    final previous = _cancelStart;
+    final cancellation = previous ?? Completer<void>();
+    _cancelStart = cancellation;
+    try {
+      if (_ref.read(connectionTargetProvider) == false) {
+        throw const StartupCancelled();
+      }
+      checkStartupCancellation(cancellation);
+      return await action(cancellation);
+    } finally {
+      if (identical(_cancelStart, cancellation)) _cancelStart = previous;
+    }
+  }
 
   Future<void> _updateStatus(bool isStart) async {
     if (isStart) {
@@ -1495,7 +1552,9 @@ class AppController {
     });
   }
 
-  Future<void> _applyProfile() async {
+  Future<void> _applyProfile({
+    bool preferCachedProviderNodes = false,
+  }) => _withCorePreparation((cancellation) async {
     final profile = _ref.read(currentProfileProvider);
     if (profile == null) return;
     _invalidateCoreReads();
@@ -1515,6 +1574,8 @@ class AppController {
     final configured = await _setupCoreConfig(
       profile: profile,
       requireRequestedTun: globalState.isStart,
+      preferCachedProviderNodes: preferCachedProviderNodes,
+      cancellation: cancellation,
     );
     final setupMs = total.elapsedMilliseconds;
     if (!configured) {
@@ -1522,7 +1583,10 @@ class AppController {
       throw StateError(appLocalizations.checkError);
     }
     if (!isCurrent()) return;
-    final providers = await clashCore.getExternalProviders();
+    final providers = await awaitStartupRead(
+      clashCore.getExternalProviders(),
+      cancellation,
+    );
     if (!isCurrent()) return;
     final providersMs = total.elapsedMilliseconds - setupMs;
     _ref.read(providersProvider.notifier).value = providers;
@@ -1536,7 +1600,7 @@ class AppController {
       '[applyProfile] setup=${setupMs}ms providers=${providersMs}ms '
       'groups=${groupsMs}ms total=${total.elapsedMilliseconds}ms',
     );
-  }
+  });
 
   void _pruneRemovedDelays() {
     final delays = _ref.read(delayDataSourceProvider);
@@ -1566,13 +1630,19 @@ class AppController {
       if (silence) {
         try {
           await _applyProfile();
+        } on StartupCancelled {
+          // The pending stop will finish the lifecycle transaction.
         } catch (err) {
           globalState.showNotifier(err.toString());
           rethrow;
         }
       } else {
         await safeRun(() async {
-          await _applyProfile();
+          try {
+            await _applyProfile();
+          } on StartupCancelled {
+            // Explicit cancellation is handled by the pending stop operation.
+          }
         }, needLoading: true);
       }
     });
@@ -1645,6 +1715,8 @@ class AppController {
             _ref.read(isRestartingCoreProvider.notifier).state = true;
             try {
               await _restartCore();
+            } on StartupCancelled {
+              return;
             } catch (err) {
               _reportCoreRestartFailure(err);
               rethrow;
@@ -1662,7 +1734,7 @@ class AppController {
               if (prevProfileId != _ref.read(currentProfileIdProvider)) {
                 await clashCore.refreshProfileTransport();
               }
-              await _applyProfile();
+              await _applyProfile(preferCachedProviderNodes: true);
               // Only a successful, still-current switch may retire existing
               // connections. A failed or superseded apply must preserve them.
               if (prevProfileId != profileId &&
@@ -1676,6 +1748,14 @@ class AppController {
                   'profile connections cleanup',
                 );
               }
+            } on StartupCancelled {
+              // Keep the user's selection for the next start, without showing
+              // nodes from the previous, now stopped configuration as current.
+              if (_appliedProfileId != profileId) {
+                _ref.read(groupsProvider.notifier).value = [];
+                _ref.read(providersProvider.notifier).value = [];
+              }
+              return;
             } catch (err) {
               await _reportProfileSwitchFailure(
                 failedProfileId: profileId,
@@ -1730,7 +1810,7 @@ class AppController {
     _ref.read(currentProfileIdProvider.notifier).value = restoreProfileId;
     var restored = true;
     try {
-      await _applyProfile();
+      await _applyProfile(preferCachedProviderNodes: true);
     } catch (_) {
       restored = false;
     }
@@ -2883,7 +2963,7 @@ class AppController {
       globalState.showNotifier(appLocalizations.networkErrorRetryLater);
     } else if (method == 'runStateChanged') {
       final state = arguments as String?;
-      if (state == 'STOP') {
+      if (state == 'STOP' && !_stoppingForRestart) {
         // Native revoke/notification stop can arrive while scripts are still
         // preparing, before waitForVpnStart installs its event listener.
         final cancellation = _cancelStart;
@@ -2892,8 +2972,8 @@ class AppController {
         }
       }
       if (state == 'STOP' &&
+          !_stoppingForRestart &&
           !_isStarting &&
-          !_ref.read(isRestartingCoreProvider) &&
           _ref.read(connectionTargetProvider) == null &&
           _ref.read(runTimeProvider) != null) {
         final intent = _connectionIntent;
@@ -3221,10 +3301,9 @@ class AppController {
     final previous = _ref.read(delayDataSourceProvider)[delay.url]?[delay.name];
     if (background || startup) {
       // The core also broadcasts manual probes through the health-check hook.
-      // A new successful startup/recovery probe may replace an old timeout,
+      // A new successful health/startup probe may replace an old timeout,
       // but must not overwrite a user's in-flight test or measured success.
-      final recovered =
-          startup && (previous ?? 0) < 0 && (delay.value ?? 0) > 0;
+      final recovered = (previous ?? 0) < 0 && (delay.value ?? 0) > 0;
       if (_manualDelayTargets.contains(target) && !recovered) return;
     } else {
       _manualDelayTargets.add(target);

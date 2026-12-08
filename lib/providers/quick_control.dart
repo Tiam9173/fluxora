@@ -31,7 +31,10 @@ class QuickActionActivity extends ChangeNotifier {
     Future<void> Function() action, {
     bool cancelStart = false,
   }) async {
-    if (pending != null && !(cancelStart && pending == 'start')) return false;
+    if (pending != null &&
+        !(name == 'stop' && cancelStart && pending != 'stop')) {
+      return false;
+    }
     final revision = ++_revision;
     pending = name;
     error = null;
@@ -163,7 +166,12 @@ class QuickActions {
 
   Future<bool> connection(bool start) {
     final target = ref.read(connectionTargetProvider);
-    final cancelStart = !start && target == true;
+    final cancelStart =
+        !start &&
+        target != false &&
+        (target == true ||
+            ref.read(runTimeProvider) != null ||
+            ref.read(isRestartingCoreProvider));
     if (!ref.read(initProvider) ||
         (ref.read(quickControlBusyProvider) && !cancelStart)) {
       return Future.value(false);

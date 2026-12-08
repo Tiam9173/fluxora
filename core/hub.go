@@ -146,6 +146,7 @@ func handleStartListener() bool {
 func handleStopListener() bool {
 	runLock.Lock()
 	defer runLock.Unlock()
+	retireDelayProbes()
 	isRunning = false
 	listener.StopListener()
 	checkpointTrafficHistory()
@@ -168,6 +169,7 @@ func handleForceGc(forceFreeOSMemory bool) {
 }
 
 func handleShutdown() bool {
+	retireDelayProbes()
 	stopListeners()
 	executor.Shutdown()
 	stopTrafficHistory()
@@ -334,8 +336,14 @@ func findDelayProxy(name, groupName string) constant.Proxy {
 }
 
 func handleAsyncTestDelay(paramsString string, fn func(string)) {
+	batch := currentDelayContext()
 	go func() {
-		delayTestSlots <- struct{}{}
+		select {
+		case delayTestSlots <- struct{}{}:
+		case <-batch.Done():
+			fn("")
+			return
+		}
 		defer func() { <-delayTestSlots }()
 
 		var params = &TestDelayParams{}
@@ -351,10 +359,20 @@ func handleAsyncTestDelay(paramsString string, fn func(string)) {
 			return
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond*time.Duration(params.Timeout))
+		ctx, cancel := context.WithTimeout(batch, time.Millisecond*time.Duration(params.Timeout))
 		defer cancel()
 
+		// Read the selected configuration atomically with reload/stop. The batch
+		// is captured before queueing so queued work cannot probe a new profile.
+		runLock.Lock()
+		if ctx.Err() != nil {
+			runLock.Unlock()
+			fn("")
+			return
+		}
 		proxy := findDelayProxy(params.ProxyName, params.GroupName)
+		defaultTestURL := constant.DefaultTestURL
+		runLock.Unlock()
 
 		delayData := &Delay{
 			Name: params.ProxyName,
@@ -367,7 +385,7 @@ func handleAsyncTestDelay(paramsString string, fn func(string)) {
 			return
 		}
 
-		testUrl := constant.DefaultTestURL
+		testUrl := defaultTestURL
 
 		if params.TestUrl != "" {
 			testUrl = params.TestUrl
@@ -402,20 +420,22 @@ func handleGetConnections() string {
 }
 
 func handleCloseConnections() bool {
-	runLock.Lock()
-	defer runLock.Unlock()
 	closeConnections()
 	return true
 }
 
 func closeConnections() {
+	// Trackers own their connection lifecycle. Closing a transport can wait for
+	// a protocol worker; it must not hold the Core's configuration/start-stop lock.
+	// Snapshot first so a delayed cleanup does not also retire new connections.
+	var connections []statistic.Tracker
 	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
-		err := c.Close()
-		if err != nil {
-			return false
-		}
+		connections = append(connections, c)
 		return true
 	})
+	for _, c := range connections {
+		_ = c.Close()
+	}
 }
 
 func handleResetConnections() bool {
@@ -426,8 +446,6 @@ func handleResetConnections() bool {
 }
 
 func handleCloseConnection(connectionId string) bool {
-	runLock.Lock()
-	defer runLock.Unlock()
 	c := statistic.DefaultManager.Get(connectionId)
 	if c == nil {
 		return false

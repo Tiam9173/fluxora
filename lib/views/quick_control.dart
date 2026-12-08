@@ -236,10 +236,16 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
     final colors = Theme.of(context).colorScheme;
     final motion = FluxoraMotion.ofContext(context);
     final error = ref.watch(connectionOperationErrorProvider) ?? activity.error;
-    final cancelStart = target == true || activity.pending == 'start';
+    final cancelStart =
+        target == true ||
+        activity.pending == 'start' ||
+        ref.watch(isRestartingCoreProvider);
     final canStop = cancelStart || started;
     final canOperate =
-        cancelStart ||
+        (ref.watch(initProvider) &&
+            target != false &&
+            canStop &&
+            activity.pending != 'stop') ||
         (!busy && (started || ref.watch(currentProfileProvider) != null));
     final statusColor = switch (status) {
       QuickControlStatus.connected => colors.tertiary,

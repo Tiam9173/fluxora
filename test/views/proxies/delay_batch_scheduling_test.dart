@@ -175,4 +175,54 @@ void main() {
     }
     expect(core.requests, ['slow', 'fast']);
   });
+
+  testWidgets('retiring a controller releases the old group test immediately', (
+    tester,
+  ) async {
+    await setupBatch(tester);
+    final old = delayTest(nodes, groupName: 'old');
+    try {
+      expect(delayTestCoordinator.testingGroupName, 'old');
+      globalState.appController.dispose();
+      globalState.appController = AppController(
+        globalState.appController.context,
+        ref,
+      );
+      expect(delayTestCoordinator.isTesting, false);
+      final next = delayTest(nodes.skip(2).toList(), groupName: 'new');
+      expect(core.requests, ['slow', 'fast', 'third', 'fourth']);
+      core.finish('slow');
+      core.finish('fast');
+      await tester.pump();
+      await old;
+      expect(delayTestCoordinator.testingGroupName, 'new');
+      core.finishAll();
+      await next;
+      expect(delayTestCoordinator.isTesting, false);
+    } finally {
+      core.finishAll();
+      await old;
+    }
+  });
+
+  testWidgets(
+    'manual probes do not measure the previous profile during apply',
+    (tester) async {
+      await setupBatch(tester);
+      core.completeImmediately = true;
+      for (final target in <bool?>[null, true, false]) {
+        ref.read(isRestartingCoreProvider.notifier).state = target == null;
+        ref.read(connectionTargetProvider.notifier).state = target;
+        await delayTest(nodes, groupName: 'switching');
+        await proxyDelayTest(nodes.first);
+        expect(core.requests, isEmpty);
+        expect(ref.read(delayDataSourceProvider), isEmpty);
+        expect(delayTestCoordinator.isTesting, false);
+      }
+      ref.read(isRestartingCoreProvider.notifier).state = false;
+      ref.read(connectionTargetProvider.notifier).state = null;
+      await proxyDelayTest(nodes.first);
+      expect(core.requests, ['slow']);
+    },
+  );
 }

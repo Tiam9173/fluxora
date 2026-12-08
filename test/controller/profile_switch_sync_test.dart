@@ -124,6 +124,10 @@ class _Core extends Fake
   @override
   Future<bool> setState(CoreState state) async => true;
   @override
+  Future<bool> get isInit async => true;
+  @override
+  Future<bool> flushFakeIP() async => true;
+  @override
   Future<bool> startListener() async {
     listenerStarts++;
     return true;
@@ -680,6 +684,73 @@ rules: ['MATCH,Select']
     },
   );
 
+  testWidgets(
+    'restart ignores its own STOP event but obeys a later user stop',
+    (tester) async {
+      await pumpStartup(tester);
+      System.platformOverride = 'android';
+      controller.startNativeEventListening();
+      globalState.startTime = DateTime.now();
+      ref.read(runTimeProvider.notifier).value = 1000;
+      core.flush.complete(true);
+      final gate = core.pendingConfigRead = Completer<void>();
+      final prefs = await tester.runAsync(
+        () => preferences.sharedPreferencesCompleter.future,
+      );
+      await tester.runAsync(
+        () => prefs!.setBool(Preferences.restartCoreKeepsServiceKey, false),
+      );
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(const MethodChannel('service'), (
+        call,
+      ) async {
+        if (call.method == 'stopVpn') {
+          await messenger.handlePlatformMessage(
+            'service',
+            const StandardMethodCodec().encodeMethodCall(
+              const MethodCall('runStateChanged', 'STOP'),
+            ),
+            (_) {},
+          );
+        }
+        if (call.method == 'startVpn') {
+          throw StateError('cancelled restart must not start a VPN');
+        }
+        return call.method == 'status' ? false : true;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(
+          const MethodChannel('service'),
+          null,
+        ),
+      );
+      await tester.runAsync(() async {
+        final restart = controller.restartCore();
+        try {
+          for (var i = 0; i < 200 && core.configReads == 0; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+          expect(
+            core.configReads,
+            1,
+            reason: 'the restart must survive its own tunnel teardown',
+          );
+          await controller
+              .updateStatus(false)
+              .timeout(const Duration(seconds: 1));
+          await restart;
+          expect(core.listenerStarts, 0);
+          expect(ref.read(runTimeProvider), isNull);
+          expect(ref.read(isRestartingCoreProvider), false);
+          expect(ref.read(connectionTargetProvider), isNull);
+        } finally {
+          gate.complete();
+          await restart;
+        }
+      });
+    },
+  );
+
   testWidgets('a late visibility response cannot resurrect stopped runtime', (
     tester,
   ) async {
@@ -985,6 +1056,26 @@ rules: ['MATCH,Select']
     );
   }
 
+  testWidgets(
+    'config reload retires manual probe ownership and loading state',
+    (tester) async {
+      await pumpStartup(tester);
+      final sample = Delay(
+        name: 'A-node',
+        url: controller.getRealTestUrl(null),
+        value: 0,
+      );
+      controller.setDelay(sample);
+      await tester.runAsync(() => controller.applyProfile(silence: true));
+      expect(
+        ref.read(delayDataSourceProvider)[sample.url]?[sample.name],
+        isNull,
+      );
+      controller.setDelay(sample.copyWith(value: 301), background: true);
+      expect(ref.read(delayDataSourceProvider)[sample.url]?[sample.name], 301);
+    },
+  );
+
   testWidgets('cancelled provider script releases the script lock for retry', (
     tester,
   ) async {
@@ -1040,6 +1131,86 @@ rules: ['MATCH,Select']
     });
     await tester.pumpWidget(const SizedBox());
   }, skip: scriptDll.isEmpty);
+
+  for (final cached in [true, false]) {
+    testWidgets(
+      'profile preparation can use cache or be cancelled: cached=$cached',
+      (tester) async {
+        globalState.config = globalState.config.copyWith(
+          scriptProps: const ScriptProps(
+            currentId: 'switch-script',
+            scripts: [
+              Script(
+                id: 'switch-script',
+                label: 'Switch script',
+                content:
+                    "function main(c) { if (!c.proxies || !c.proxies.length) throw new Error('no proxies'); c['proxy-groups'] = [{name:'Select',type:'select',proxies:c.proxies.map(p=>p.name)}]; return c; }",
+              ),
+            ],
+          ),
+        );
+        await tester.runAsync(() async {
+          await (await profiles.last.getFile()).writeAsString(
+            "proxy-providers:\n  remote: {type: http, url: 'https://fixture.invalid/switch', path: ./switch.yaml}\nproxy-groups:\n  - {name: Select, type: select, use: [remote]}\nrules: ['MATCH,Select']\n",
+          );
+        });
+        await pumpStartup(tester);
+        controller.connectionProbeForTest = () async => true;
+        await tester.runAsync(() async {
+          await controller.updateStatus(true);
+          ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
+          final gate = core.pendingProviderRead = Completer<void>();
+          core.providerCacheAvailable = cached;
+          final switching = controller.handleChangeProfile(
+            previousProfileId: profiles.first.id,
+          );
+          try {
+            for (var i = 0; i < 200 && core.providerRequests.isEmpty; i++) {
+              await Future<void>.delayed(const Duration(milliseconds: 10));
+            }
+            expect(core.providerRequests, hasLength(1));
+            if (cached) {
+              await switching.timeout(const Duration(seconds: 1));
+              expect(core.setups, ['A-node', 'remote-1']);
+              expect(core.providerRequests.single['prefer-cache'], true);
+            } else {
+              await controller
+                  .updateStatus(false)
+                  .timeout(const Duration(seconds: 1));
+              await switching;
+              expect(ref.read(isRestartingCoreProvider), false);
+              expect(ref.read(runTimeProvider), isNull);
+              expect(ref.read(connectionTargetProvider), isNull);
+              // Stop does not silently replace the subscription the user chose.
+              expect(ref.read(currentProfileIdProvider), profiles.last.id);
+              expect(core.setups, ['A-node']);
+              final config = await File(
+                await appPath.configFilePath,
+              ).readAsString();
+              gate.complete();
+              await Future<void>.delayed(const Duration(milliseconds: 30));
+              expect(
+                await File(await appPath.configFilePath).readAsString(),
+                config,
+              );
+              core.pendingProviderRead = null;
+              await controller
+                  .updateStatus(true)
+                  .timeout(const Duration(seconds: 3));
+              expect(core.setups.last, 'remote-2');
+            }
+          } finally {
+            if (!gate.isCompleted) gate.complete();
+            await switching;
+            core.pendingProviderRead = null;
+            await controller.updateStatus(false);
+          }
+        });
+        await tester.pumpWidget(const SizedBox());
+      },
+      skip: scriptDll.isEmpty,
+    );
+  }
 
   for (final cached in [true, false]) {
     testWidgets(
