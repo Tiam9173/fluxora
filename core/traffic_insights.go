@@ -39,7 +39,7 @@ type trafficCloseQueue struct {
 func initTrafficHistory(home string) {
 	trafficHistory.Lock()
 	defer trafficHistory.Unlock()
-	if trafficHistory.stop != nil {
+	if trafficHistory.store != nil {
 		return
 	}
 	trafficHistory.home = home
@@ -53,18 +53,46 @@ func initTrafficHistory(home string) {
 	trafficHistory.ledger = l
 	trafficHistory.err = ""
 	trafficHistory.epoch = time.Now().UTC().Format(time.RFC3339Nano)
-	l.ResetSession(now)
+	if l.Enabled {
+		l.ResetSession(now)
+	}
 	// New process = new observation window; never backfill pre-observation apps.
-	if l.AppsEnabled {
+	if l.Enabled && l.AppsEnabled {
 		l.AppsSince = now
 		l.AppsPartial = true
 	}
-	trafficHistory.queue.Store(&trafficCloseQueue{events: make(chan trafficinsights.Connection, 1024)})
+	updateTrafficCollection()
+	flushTrafficHistory()
+}
+
+// Caller holds the history lock. Disabling releases the timer and close queue;
+// the store remains the single owner so history can still be read or managed.
+func updateTrafficCollection() {
+	l := trafficHistory.ledger
+	on := l != nil && l.Enabled
+	if !on {
+		trafficHistory.apps.Store(false)
+		trafficHistory.queue.Store(nil)
+		trafficHistory.dropped.Store(false)
+		if trafficHistory.stop != nil {
+			close(trafficHistory.stop)
+			trafficHistory.stop = nil
+		}
+		return
+	}
+	if l.AppsEnabled && trafficHistory.queue.Load() == nil {
+		trafficHistory.queue.Store(&trafficCloseQueue{events: make(chan trafficinsights.Connection, 1024)})
+	}
 	trafficHistory.apps.Store(l.AppsEnabled)
+	if !l.AppsEnabled {
+		trafficHistory.queue.Store(nil)
+	}
+	if trafficHistory.stop != nil {
+		return
+	}
 	stop := make(chan struct{})
 	trafficHistory.stop = stop
 	sampleTrafficHistory(false)
-	flushTrafficHistory()
 	go func() {
 		ticker := time.NewTicker(5 * time.Second)
 		defer ticker.Stop()
@@ -89,7 +117,7 @@ func initTrafficHistory(home string) {
 // Caller holds the history lock. Range avoids Snapshot's runtime.ReadMemStats.
 func sampleTrafficHistory(apps bool) {
 	l := trafficHistory.ledger
-	if l == nil {
+	if l == nil || !l.Enabled {
 		return
 	}
 	up, down := statistic.DefaultManager.TotalTraffic(false)
@@ -99,9 +127,13 @@ func sampleTrafficHistory(apps bool) {
 	if !apps || !l.AppsEnabled {
 		return
 	}
+	queue := trafficHistory.queue.Load()
+	if queue == nil {
+		return
+	}
 	for {
 		select {
-		case c := <-trafficHistory.queue.Load().events:
+		case c := <-queue.events:
 			l.ObserveConnection(connectionCalendar(c, now.Location()))
 		default:
 			goto drained
@@ -128,7 +160,7 @@ func connectionCalendar(c trafficinsights.Connection, zone *time.Location) traff
 	return c
 }
 func flushTrafficHistory() {
-	if trafficHistory.store == nil {
+	if trafficHistory.store == nil || !trafficHistory.ledger.Enabled {
 		return
 	}
 	if err := trafficHistory.store.Save(trafficHistory.ledger); err != nil {
@@ -141,15 +173,18 @@ func flushTrafficHistory() {
 func stopTrafficHistory() {
 	trafficHistory.Lock()
 	defer trafficHistory.Unlock()
-	if trafficHistory.stop == nil {
+	if trafficHistory.store == nil {
+		trafficHistory.home = ""
 		return
 	}
 	trafficHistory.apps.Store(false)
 	sampleTrafficHistory(true)
 	flushTrafficHistory()
 	trafficHistory.queue.Store(nil)
-	close(trafficHistory.stop)
-	trafficHistory.stop = nil
+	if trafficHistory.stop != nil {
+		close(trafficHistory.stop)
+		trafficHistory.stop = nil
+	}
 	trafficHistory.store.Close()
 	trafficHistory.store = nil
 	trafficHistory.ledger = nil
@@ -158,7 +193,7 @@ func stopTrafficHistory() {
 func trafficSessionBoundary() {
 	trafficHistory.Lock()
 	defer trafficHistory.Unlock()
-	if trafficHistory.ledger == nil {
+	if trafficHistory.ledger == nil || !trafficHistory.ledger.Enabled {
 		return
 	}
 	sampleTrafficHistory(true)
@@ -185,7 +220,7 @@ func trafficSessionBytes() *trafficinsights.Bytes {
 	trafficHistory.Lock()
 	defer trafficHistory.Unlock()
 	l := trafficHistory.ledger
-	if l == nil {
+	if l == nil || !l.Enabled {
 		return nil
 	}
 	sampleTrafficHistory(false)
@@ -243,23 +278,28 @@ func handleTrafficInsights(command string) string {
 	if l == nil {
 		return `{"error":"statistics_unavailable"}`
 	}
-	sampleTrafficHistory(true)
 	var request struct {
 		Action  string `json:"action"`
-		Enabled bool   `json:"enabled"`
+		Enabled *bool  `json:"enabled"`
 		Key     string `json:"key"`
 	}
 	if command != "" && json.Unmarshal([]byte(command), &request) != nil {
 		return `{"error":"invalid_request"}`
 	}
+	if (request.Action == "recording" || request.Action == "apps") && request.Enabled == nil {
+		return `{"error":"invalid_request"}`
+	}
+	sampleTrafficHistory(true)
 	if request.Action != "" {
 		candidate := l.Clone()
 		now := trafficNow()
 		switch request.Action {
+		case "recording":
+			candidate.SetEnabled(*request.Enabled, now)
 		case "resetSession":
 			candidate.ResetSession(now)
 		case "apps":
-			candidate.SetApps(request.Enabled, now)
+			candidate.SetApps(*request.Enabled, now)
 		case "clearGlobal":
 			candidate.ClearGlobal(now)
 		case "clearApps":
@@ -272,7 +312,9 @@ func handleTrafficInsights(command string) string {
 		}
 		trafficHistory.ledger = candidate
 		l = candidate
-		trafficHistory.apps.Store(l.AppsEnabled)
+		if request.Action == "recording" || request.Action == "apps" {
+			updateTrafficCollection()
+		}
 		trafficHistory.err = ""
 		trafficHistory.lastFlush = time.Now()
 	}

@@ -3,6 +3,15 @@ import 'package:fluxora/models/traffic_insights.dart';
 import '../support/traffic_fixture.dart';
 
 void main() {
+  test('legacy history defaults recording off and retains recorded bytes', () {
+    final json = trafficFixture()..remove('enabled');
+    final ledger = TrafficLedger.fromJson(json);
+    expect(ledger.enabled, isFalse);
+    expect(ledger.history.total.total, greaterThan(0));
+    expect(ledger.apps, isNotEmpty);
+    json['enabled'] = true;
+    expect(TrafficLedger.fromJson(json).enabled, isTrue);
+  });
   test(
     'V3 ranking shares calendar without changing any byte or coverage result',
     () {

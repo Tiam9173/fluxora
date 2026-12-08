@@ -156,6 +156,7 @@ class TrafficRange {
 }
 
 class TrafficLedger {
+  final bool enabled;
   final DateTime since;
   final DateTime updated;
   final DateTime sessionSince;
@@ -169,7 +170,8 @@ class TrafficLedger {
   final String? warning;
   final String? retainedFrom;
   TrafficLedger.fromJson(Map<String, dynamic> json)
-    : since = _date(json['since']),
+    : enabled = json['enabled'] == true,
+      since = _date(json['since']),
       updated = _date(json['updated']),
       sessionSince = _date(json['sessionSince']),
       appsSince = _date(json['appsSince']),

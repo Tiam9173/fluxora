@@ -11,8 +11,11 @@ import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/services/traffic_insights.dart';
 import 'package:fluxora/services/traffic_app_icons.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
+import 'package:fluxora/widgets/tab.dart';
 import 'package:intl/intl.dart';
 import 'traffic_chart.dart';
+import 'traffic_live_panel.dart';
+import 'traffic_composition.dart';
 
 String _t(BuildContext c, String zh, String en) =>
     Localizations.localeOf(c).languageCode == 'zh' ? zh : en;
@@ -50,7 +53,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   late TrafficRange _range = TrafficRange(TrafficPeriod.session, _now());
   String _search = '';
   int _sort = 0, _page = 0;
-  bool _knownOnly = false, _settings = false, _systemSource = false;
+  bool _knownOnly = false, _settings = false;
   final _scroll = ScrollController();
   late final _reminderStore = widget.reminderStore ?? TrafficReminderStore();
   TrafficReminderSettings _reminder = const TrafficReminderSettings();
@@ -132,11 +135,9 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  bool get _nested => _apps || _appKey != null || _settings || _systemSource;
+  bool get _nested => _apps || _appKey != null || _settings;
   void _back() {
-    if (_systemSource) {
-      _navigate(() => _systemSource = false);
-    } else if (_settings) {
+    if (_settings) {
       _navigate(() => _settings = false);
     } else if (_appKey != null) {
       _navigate(() => _appKey = null);
@@ -268,7 +269,12 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     unawaited(_read());
     unawaited(_loadReminder());
     _timer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (_foreground && !_busy && TickerMode.valuesOf(context).enabled) {
+      if (_foreground &&
+          !_busy &&
+          (_snapshot?.ledger?.enabled != false ||
+              _snapshot?.online != true ||
+              _failure != null) &&
+          TickerMode.valuesOf(context).enabled) {
         unawaited(_read());
       }
     });
@@ -374,10 +380,12 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   }
 
   String _period(TrafficPeriod p) => switch (p) {
-    TrafficPeriod.session => _t(context, '本次', 'Session'),
-    TrafficPeriod.today => _t(context, '今日', 'Today'),
-    TrafficPeriod.week => _t(context, '本周', 'Week'),
-    TrafficPeriod.month => _t(context, '本月', 'Month'),
+    // Per-app counters are session bytes, not independently sampled rates.
+    TrafficPeriod.session =>
+      _nested ? _t(context, '本次', 'Session') : _t(context, '实时', 'Live'),
+    TrafficPeriod.today => _t(context, '日', 'Day'),
+    TrafficPeriod.week => _t(context, '周', 'Week'),
+    TrafficPeriod.month => _t(context, '月', 'Month'),
     TrafficPeriod.all => _t(context, '累计', 'All'),
   };
   String _date(DateTime v) => DateFormat.yMMMd(
@@ -408,12 +416,17 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
       Localizations.localeOf(context).toString(),
     ).format(_range.start),
     TrafficPeriod.week =>
-      '${_date(_range.start)} — ${_date(DateTime(_range.end.year, _range.end.month, _range.end.day - 1))}',
+      '${_shortDate(_range.start)} — ${_shortDate(DateTime(_range.end.year, _range.end.month, _range.end.day - 1))}',
     _ => _date(_range.start),
   };
   Color get _up => Theme.of(context).brightness == Brightness.dark
       ? const Color(0xff67dfd7)
       : const Color(0xff007c83);
+  String _shortDate(DateTime date) =>
+      (date.year == _now().year
+              ? DateFormat.MMMd(Localizations.localeOf(context).toString())
+              : DateFormat.yMMMd(Localizations.localeOf(context).toString()))
+          .format(date);
   Color get _down => Theme.of(context).brightness == Brightness.dark
       ? const Color(0xffbfadff)
       : const Color(0xff7151c6);
@@ -421,21 +434,10 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   @override
   Widget build(BuildContext context) {
     final ledger = _snapshot?.ledger;
-    TrafficApp? app;
-    for (final candidate in ledger?.apps ?? <TrafficApp>[]) {
-      if (candidate.key == _appKey) app = candidate;
-    }
+    final app = ledger?.apps.where((a) => a.key == _appKey).firstOrNull;
     final report = ledger?.report(_range, app: app);
-    final enabled = _snapshot?.online == true && !_busy;
+    final canChange = _snapshot?.online == true && !_busy;
     final rows = _rows(ledger);
-    final hasRecords = _apps && app == null
-        ? rows.isNotEmpty
-        : report?.bytes != null;
-    final partial = _apps && app == null
-        ? ledger?.appsPartial == true || rows.any((r) => r.report.partial)
-        : report?.partial == true;
-    final previous = ledger?.adjacent(_range, -1, includeApps: _apps);
-    final next = ledger?.adjacent(_range, 1, includeApps: _apps);
     final sorted = rows
         .where(
           (r) =>
@@ -445,38 +447,37 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
               ),
         )
         .toList();
-    int rank(TrafficBytes b) => _sort == 1
-        ? b.up
-        : _sort == 2
-        ? b.down
-        : b.total;
+    int rank(TrafficBytes b) => switch (_sort) {
+      1 => b.up,
+      2 => b.down,
+      _ => b.total,
+    };
     sorted.sort((a, b) {
-      final result = rank(b.report.bytes!).compareTo(rank(a.report.bytes!));
-      return result == 0 ? a.app.key.compareTo(b.app.key) : result;
+      final value = rank(b.report.bytes!).compareTo(rank(a.report.bytes!));
+      return value == 0 ? a.app.key.compareTo(b.app.key) : value;
     });
     final pageCount = math.max(1, (sorted.length / 20).ceil());
     final page = _page.clamp(0, pageCount - 1);
+    final observed = rows.fold(0, (sum, r) => sum + r.report.bytes!.total);
     final visible = _apps
         ? sorted.skip(page * 20).take(20).toList()
-        : sorted.take(3).toList();
-    final known = rows
-        .where((r) => r.app.key != 'unknown')
-        .fold(0, (sum, r) => sum + r.report.bytes!.total);
-    final unknown = rows
-        .where((r) => r.app.key == 'unknown')
-        .fold(0, (sum, r) => sum + r.report.bytes!.total);
-    final title = _systemSource
-        ? _t(context, '设备网络用量', 'Device network usage')
-        : _settings
+        : (rows.toList()..sort(
+                (a, b) =>
+                    b.report.bytes!.total.compareTo(a.report.bytes!.total),
+              ))
+              .take(5)
+              .toList();
+    final title = _settings
         ? _t(context, '流量设置', 'Traffic settings')
         : app != null
         ? _appName(app)
         : _apps
         ? _t(context, '应用流量', 'App usage')
-        : _t(context, '流量使用情况', 'Traffic usage');
+        : _t(context, '流量统计', 'Traffic statistics');
     Widget section(Widget child) => SliverToBoxAdapter(
-      child: Padding(padding: const EdgeInsets.only(bottom: 16), child: child),
+      child: Padding(padding: const EdgeInsets.only(bottom: 12), child: child),
     );
+    final ranking = _rankingCard(ledger, visible, observed, canChange);
     return PopScope(
       canPop: !_nested,
       onPopInvokedWithResult: (didPop, _) {
@@ -486,22 +487,28 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): _back},
         child: Focus(
           autofocus: true,
-          child: Scaffold(
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            body: SafeArea(
+          child: Material(
+            color: Colors.transparent,
+            child: SafeArea(
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 12, 4),
+                    padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 8, 4),
                     child: Row(
                       children: [
-                        IconButton(
-                          tooltip: app != null
-                              ? _t(context, '返回排行榜', 'Back to ranking')
-                              : _t(context, '返回', 'Back'),
-                          onPressed: _back,
-                          icon: const BackButtonIcon(),
-                        ),
+                        if (_nested)
+                          IconButton(
+                            tooltip: app != null
+                                ? _t(context, '返回排行榜', 'Back to ranking')
+                                : _t(context, '返回', 'Back'),
+                            onPressed: _back,
+                            icon: const BackButtonIcon(),
+                          )
+                        else
+                          const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: Icon(Icons.bar_chart_rounded),
+                          ),
                         Expanded(
                           child: Text(
                             title,
@@ -511,489 +518,265 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
-                        if (!_settings && !_systemSource)
+                        IconButton(
+                          tooltip: _t(context, '刷新', 'Refresh'),
+                          onPressed: _busy ? null : _refresh,
+                          icon: const Icon(Icons.refresh_rounded),
+                        ),
+                        if (!_settings)
                           IconButton(
                             tooltip: _t(context, '统计选项', 'Statistics options'),
                             onPressed: () => _navigate(() => _settings = true),
-                            icon: const Icon(Icons.tune_rounded),
+                            icon: const Icon(Icons.more_horiz_rounded),
+                          ),
+                        if (!_nested)
+                          IconButton(
+                            tooltip: _t(context, '关闭', 'Close'),
+                            onPressed: _back,
+                            icon: const Icon(Icons.close_rounded),
                           ),
                       ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 8),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        _systemSource
-                            ? _t(
-                                context,
-                                'Android 系统统计 · 独立来源 · 未启用',
-                                'Android system statistics · separate source · off',
-                              )
-                            : _t(
-                                context,
-                                'Fluxora 代理流量 · 本设备',
-                                'Fluxora proxy traffic · this device',
-                              ),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ),
                   Expanded(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1440),
-                        child: Scrollbar(
-                          controller: _scroll,
-                          child: CustomScrollView(
-                            controller: _scroll,
-                            key: const ValueKey('traffic-scroll'),
-                            slivers: [
-                              SliverPadding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  20,
-                                  8,
-                                  20,
-                                  24,
-                                ),
-                                sliver: SliverMainAxisGroup(
-                                  slivers: [
-                                    if (_systemSource)
-                                      section(_systemInformation())
-                                    else if (_settings) ...[
-                                      section(
-                                        _settingsContent(ledger, enabled),
+                    child: Scrollbar(
+                      controller: _scroll,
+                      child: CustomScrollView(
+                        controller: _scroll,
+                        key: const ValueKey('traffic-scroll'),
+                        slivers: [
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                            sliver: SliverMainAxisGroup(
+                              slivers: [
+                                if (_settings) ...[
+                                  section(_settingsContent(ledger, canChange)),
+                                  section(_coverage(ledger, report)),
+                                  if (report?.points.isNotEmpty == true)
+                                    section(_byteDetails(report!)),
+                                ] else ...[
+                                  if (ledger != null && !ledger.enabled)
+                                    section(
+                                      _recordingSwitch(ledger, canChange),
+                                    ),
+                                  section(_periodControl()),
+                                  if (_nested ||
+                                      _range.period != TrafficPeriod.session)
+                                    section(_periodNavigation(ledger, app)),
+                                  if (_failure != null ||
+                                      ledger?.warning != null)
+                                    section(
+                                      _notice(
+                                        _failure == 'write_failed'
+                                            ? _t(
+                                                context,
+                                                '保存失败，请重试。',
+                                                'Could not save. Please retry.',
+                                              )
+                                            : _t(
+                                                context,
+                                                '统计暂时不可用，显示已有记录。',
+                                                'Statistics unavailable. Showing saved records.',
+                                              ),
+                                        retry: true,
                                       ),
-                                      section(_coverage(ledger, report)),
-                                    ] else ...[
-                                      section(
-                                        SingleChildScrollView(
-                                          scrollDirection: Axis.horizontal,
-                                          child: Row(
-                                            children: [
-                                              for (final period
-                                                  in TrafficPeriod.values)
-                                                Padding(
-                                                  padding:
-                                                      const EdgeInsetsDirectional.only(
-                                                        end: 8,
-                                                      ),
-                                                  child: ChoiceChip(
-                                                    shape:
-                                                        const StadiumBorder(),
-                                                    key: ValueKey(
-                                                      'period-${period.name}',
-                                                    ),
-                                                    label: Text(
-                                                      _period(period),
-                                                    ),
-                                                    selected:
-                                                        _range.period == period,
-                                                    onSelected: (_) =>
-                                                        setState(() {
-                                                          _range = TrafficRange(
-                                                            period,
-                                                            _now(),
-                                                          );
-                                                          _followCurrent = true;
-                                                          _page = 0;
-                                                        }),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
+                                    ),
+                                  if (_snapshot == null &&
+                                      _failure == null &&
+                                      (_nested ||
+                                          _range.period !=
+                                              TrafficPeriod.session))
+                                    section(
+                                      const Padding(
+                                        padding: EdgeInsets.all(32),
+                                        child: Center(
+                                          child: CircularProgressIndicator(),
                                         ),
                                       ),
+                                    )
+                                  else if (app != null) ...[
+                                    section(_summary(report)),
+                                    section(_trend(report)),
+                                    section(
+                                      ExpansionTile(
+                                        leading: TrafficAppIcon(
+                                          app: app,
+                                          processPath: _iconPaths[app.key],
+                                        ),
+                                        title: Text(
+                                          _t(
+                                            context,
+                                            '应用信息',
+                                            'App information',
+                                          ),
+                                        ),
+                                        children: [
+                                          ListTile(
+                                            contentPadding: EdgeInsets.zero,
+                                            title: SelectableText(
+                                              _appName(app),
+                                            ),
+                                            subtitle: Text(
+                                              '${_t(context, '开始记录于', 'Recording since')} ${_date(app.since)}\n${_identityDescription(app)}',
+                                            ),
+                                          ),
+                                          TextButton.icon(
+                                            onPressed: canChange
+                                                ? () => _confirm(
+                                                    'clearApps',
+                                                    _t(
+                                                      context,
+                                                      '清除此应用记录',
+                                                      'Clear this app',
+                                                    ),
+                                                    _t(
+                                                      context,
+                                                      '仅清除此应用的历史和本次计数，总量历史保留。',
+                                                      'Only this app’s history and session counters are cleared. Global history is kept.',
+                                                    ),
+                                                    key: app.key,
+                                                  )
+                                                : null,
+                                            icon: const Icon(
+                                              Icons.delete_outline_rounded,
+                                            ),
+                                            label: Text(
+                                              _t(
+                                                context,
+                                                '清除此应用记录',
+                                                'Clear this app',
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ] else if (_apps) ...[
+                                    if (ledger != null &&
+                                        (ledger.appsEnabled ||
+                                            ledger.apps.isNotEmpty))
+                                      section(_appFilters(ledger)),
+                                    section(ranking),
+                                    if (visible.isNotEmpty)
                                       section(
                                         Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
                                           children: [
-                                            Expanded(
-                                              child: Text(
-                                                _rangeLabel(ledger, app),
-                                                style: Theme.of(
-                                                  context,
-                                                ).textTheme.bodyMedium,
+                                            IconButton(
+                                              tooltip: _t(
+                                                context,
+                                                '上一页',
+                                                'Previous page',
                                               ),
-                                            ),
-                                            if (_range.period ==
-                                                    TrafficPeriod.today ||
-                                                _range.period ==
-                                                    TrafficPeriod.week ||
-                                                _range.period ==
-                                                    TrafficPeriod.month) ...[
-                                              IconButton(
-                                                tooltip: _t(
-                                                  context,
-                                                  '上一期',
-                                                  'Previous period',
-                                                ),
-                                                onPressed: previous == null
-                                                    ? null
-                                                    : () => setState(() {
-                                                        _range = previous;
-                                                        _followCurrent = false;
-                                                        _page = 0;
-                                                      }),
-                                                icon: const Icon(
-                                                  Icons.chevron_left_rounded,
-                                                ),
-                                              ),
-                                              IconButton(
-                                                tooltip: _t(
-                                                  context,
-                                                  '下一期',
-                                                  'Next period',
-                                                ),
-                                                onPressed: next == null
-                                                    ? null
-                                                    : () => setState(() {
-                                                        _range = next;
-                                                        _followCurrent =
-                                                            next.start ==
-                                                            TrafficRange(
-                                                              next.period,
-                                                              _now(),
-                                                            ).start;
-                                                        _page = 0;
-                                                      }),
-                                                icon: const Icon(
-                                                  Icons.chevron_right_rounded,
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                      section(
-                                        Wrap(
-                                          spacing: 8,
-                                          runSpacing: 6,
-                                          children: [
-                                            _status(
-                                              !hasRecords
-                                                  ? _t(
-                                                      context,
-                                                      '尚未记录',
-                                                      'No records yet',
-                                                    )
-                                                  : partial
-                                                  ? _t(
-                                                      context,
-                                                      '部分记录',
-                                                      'Partial records',
-                                                    )
-                                                  : _t(
-                                                      context,
-                                                      '已记录区间',
-                                                      'Observed interval',
+                                              onPressed: page == 0
+                                                  ? null
+                                                  : () => _navigate(
+                                                      () => _page = page - 1,
                                                     ),
-                                              Icons.history_rounded,
-                                            ),
-                                            if (_snapshot != null &&
-                                                !_snapshot!.online)
-                                              _status(
-                                                _t(
-                                                  context,
-                                                  '离线历史',
-                                                  'Offline history',
-                                                ),
-                                                Icons.cloud_off_rounded,
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                      if (_failure != null ||
-                                          ledger?.warning != null)
-                                        section(
-                                          _notice(
-                                            _failure == 'write_failed'
-                                                ? _t(
-                                                    context,
-                                                    '保存未完成。请重试；当前代理连接不受影响。',
-                                                    'Changes could not be saved. Retry; your connection is unaffected.',
-                                                  )
-                                                : _t(
-                                                    context,
-                                                    '统计存储或读取有缺口，当前显示可恢复的记录。',
-                                                    'Statistics could not be fully read or saved. Available records are shown.',
-                                                  ),
-                                            retry: true,
-                                          ),
-                                        ),
-                                      if (_snapshot == null && _failure == null)
-                                        section(
-                                          const Center(
-                                            child: CircularProgressIndicator(),
-                                          ),
-                                        )
-                                      else ...[
-                                        if (!_apps || app != null)
-                                          section(
-                                            LayoutBuilder(
-                                              builder: (context, box) {
-                                                if (box.maxWidth >= 840 &&
-                                                    box.maxWidth /
-                                                            MediaQuery.textScalerOf(
-                                                              context,
-                                                            ).scale(1) >=
-                                                        760) {
-                                                  return Row(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Expanded(
-                                                        flex: 4,
-                                                        child: _summary(report),
-                                                      ),
-                                                      const SizedBox(width: 20),
-                                                      Expanded(
-                                                        flex: 6,
-                                                        child: _trend(report),
-                                                      ),
-                                                    ],
-                                                  );
-                                                }
-                                                return Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment
-                                                          .stretch,
-                                                  children: [
-                                                    _summary(report),
-                                                    const SizedBox(height: 16),
-                                                    _trend(report),
-                                                  ],
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                        if (app != null) ...[
-                                          section(
-                                            ListTile(
-                                              contentPadding: EdgeInsets.zero,
-                                              leading: TrafficAppIcon(
-                                                app: app,
-                                                processPath:
-                                                    _iconPaths[app.key],
-                                              ),
-                                              title: SelectableText(
-                                                _appName(app),
-                                              ),
-                                              subtitle: Text(
-                                                '${_t(context, '开始记录于', 'Recording since')} ${_date(app.since)}\n${_identityDescription(app)}',
-                                              ),
-                                            ),
-                                          ),
-                                          section(
-                                            TextButton.icon(
-                                              onPressed: enabled
-                                                  ? () => _confirm(
-                                                      'clearApps',
-                                                      _t(
-                                                        context,
-                                                        '清除此应用记录',
-                                                        'Clear this app',
-                                                      ),
-                                                      _t(
-                                                        context,
-                                                        '仅清除此应用的历史和本次计数，总量历史保留。',
-                                                        'Only this app’s history and session counters are cleared. Global history is kept.',
-                                                      ),
-                                                      key: app!.key,
-                                                    )
-                                                  : null,
                                               icon: const Icon(
-                                                Icons.delete_outline_rounded,
-                                              ),
-                                              label: Text(
-                                                _t(
-                                                  context,
-                                                  '清除此应用记录',
-                                                  'Clear this app',
-                                                ),
+                                                Icons.chevron_left_rounded,
                                               ),
                                             ),
-                                          ),
-                                        ] else ...[
-                                          section(
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    _t(
-                                                      context,
-                                                      '各应用代理流量',
-                                                      'Per-app proxy traffic',
-                                                    ),
-                                                    style: Theme.of(
-                                                      context,
-                                                    ).textTheme.titleMedium,
-                                                  ),
-                                                ),
-                                                if (!_apps)
-                                                  TextButton(
-                                                    onPressed: () => _navigate(
-                                                      () => _apps = true,
-                                                    ),
-                                                    child: Text(
-                                                      _t(context, '应用', 'Apps'),
-                                                    ),
-                                                  ),
-                                              ],
+                                            Text(
+                                              '${page + 1} / $pageCount · ${sorted.length}',
                                             ),
-                                          ),
-                                          if (ledger == null ||
-                                              (!ledger.appsEnabled &&
-                                                  ledger.apps.isEmpty))
-                                            section(_appOptIn(enabled))
-                                          else ...[
-                                            if (_apps)
-                                              section(
-                                                _appFilters(ledger, enabled),
+                                            IconButton(
+                                              tooltip: _t(
+                                                context,
+                                                '下一页',
+                                                'Next page',
                                               ),
-                                            section(
-                                              _notice(
-                                                '${_t(context, '已识别 / 已观察应用流量', 'Identified / observed app bytes')}: ${known + unknown == 0 ? '—' : '${(known / (known + unknown) * 100).toStringAsFixed(1)}%'} · ${_t(context, '未知来源', 'Unknown')}: ${formatTrafficBytes(unknown)}',
+                                              onPressed: page + 1 >= pageCount
+                                                  ? null
+                                                  : () => _navigate(
+                                                      () => _page = page + 1,
+                                                    ),
+                                              icon: const Icon(
+                                                Icons.chevron_right_rounded,
                                               ),
                                             ),
-                                            if (visible.isEmpty)
-                                              section(
-                                                Padding(
-                                                  padding: const EdgeInsets.all(
-                                                    20,
-                                                  ),
-                                                  child: Text(
-                                                    _t(
-                                                      context,
-                                                      '本期尚无可展示的应用记录',
-                                                      'No app records for this period',
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            SliverList.builder(
-                                              itemCount: visible.length,
-                                              itemBuilder: (context, i) =>
-                                                  _appRow(visible[i], known),
-                                            ),
-                                            if (_apps)
-                                              section(
-                                                Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
-                                                  children: [
-                                                    IconButton(
-                                                      tooltip: _t(
-                                                        context,
-                                                        '上一页',
-                                                        'Previous page',
-                                                      ),
-                                                      onPressed: page == 0
-                                                          ? null
-                                                          : () => _navigate(
-                                                              () => _page =
-                                                                  page - 1,
-                                                            ),
-                                                      icon: const Icon(
-                                                        Icons
-                                                            .chevron_left_rounded,
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      '${page + 1} / $pageCount · ${sorted.length}',
-                                                    ),
-                                                    IconButton(
-                                                      tooltip: _t(
-                                                        context,
-                                                        '下一页',
-                                                        'Next page',
-                                                      ),
-                                                      onPressed:
-                                                          page + 1 >= pageCount
-                                                          ? null
-                                                          : () => _navigate(
-                                                              () => _page =
-                                                                  page + 1,
-                                                            ),
-                                                      icon: const Icon(
-                                                        Icons
-                                                            .chevron_right_rounded,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              )
-                                            else
-                                              section(
-                                                Align(
-                                                  alignment:
-                                                      AlignmentDirectional
-                                                          .centerEnd,
-                                                  child: TextButton.icon(
-                                                    onPressed: () => _navigate(
-                                                      () => _apps = true,
-                                                    ),
-                                                    icon: const Icon(
-                                                      Icons
-                                                          .arrow_forward_rounded,
-                                                    ),
-                                                    label: Text(
-                                                      _t(
-                                                        context,
-                                                        '查看全部应用',
-                                                        'View all apps',
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
                                           ],
-                                          if (!_apps) section(_reminderCard()),
-                                        ],
-                                        section(_coverage(ledger, report)),
-                                        section(
-                                          Wrap(
-                                            alignment: WrapAlignment.end,
-                                            spacing: 8,
-                                            children: [
-                                              TextButton.icon(
-                                                onPressed: enabled
-                                                    ? _resetSession
-                                                    : null,
-                                                icon: const Icon(
-                                                  Icons.restart_alt_rounded,
-                                                ),
-                                                label: Text(
-                                                  _t(
-                                                    context,
-                                                    '重置本次',
-                                                    'Reset session',
-                                                  ),
-                                                ),
-                                              ),
-                                              OutlinedButton.icon(
-                                                onPressed: _busy
-                                                    ? null
-                                                    : _refresh,
-                                                icon: const Icon(
-                                                  Icons.refresh_rounded,
-                                                ),
-                                                label: Text(
-                                                  _t(context, '刷新', 'Refresh'),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
                                         ),
-                                      ],
-                                    ],
+                                      ),
+                                  ] else ...[
+                                    if (_range.period != TrafficPeriod.session)
+                                      section(
+                                        _range.period == TrafficPeriod.month ||
+                                                _range.period ==
+                                                    TrafficPeriod.all
+                                            ? TrafficComposition(
+                                                bytes: report?.bytes,
+                                                lifetime:
+                                                    _range.period ==
+                                                    TrafficPeriod.all,
+                                                upColor: _up,
+                                                downColor: _down,
+                                              )
+                                            : _summary(report),
+                                      ),
+                                    section(
+                                      LayoutBuilder(
+                                        builder: (context, box) {
+                                          final trend =
+                                              _range.period ==
+                                                  TrafficPeriod.session
+                                              ? TrafficLivePanel(
+                                                  session:
+                                                      ledger?.enabled == true
+                                                      ? ledger?.session
+                                                      : null,
+                                                  upload: _upload,
+                                                  download: _download,
+                                                  active: _foreground,
+                                                  upColor: _up,
+                                                  downColor: _down,
+                                                  now: _now,
+                                                  legend: _directionControls(),
+                                                  onReset:
+                                                      canChange &&
+                                                          ledger?.enabled ==
+                                                              true
+                                                      ? _resetSession
+                                                      : null,
+                                                )
+                                              : _trend(report);
+                                          if (box.maxWidth /
+                                                  MediaQuery.textScalerOf(
+                                                    context,
+                                                  ).scale(1) >=
+                                              760) {
+                                            return Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(flex: 3, child: trend),
+                                                const SizedBox(width: 16),
+                                                Expanded(
+                                                  flex: 2,
+                                                  child: ranking,
+                                                ),
+                                              ],
+                                            );
+                                          }
+                                          return Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              trend,
+                                              const SizedBox(height: 12),
+                                              ranking,
+                                            ],
+                                          );
+                                        },
+                                      ),
+                                    ),
                                   ],
-                                ),
-                              ),
-                            ],
+                                ],
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
@@ -1006,22 +789,175 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     );
   }
 
-  Widget _status(String text, IconData icon) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(
-      color: Theme.of(
-        context,
-      ).colorScheme.surfaceContainerHighest.withValues(alpha: .5),
-      borderRadius: BorderRadius.circular(FluxoraRadius.chip),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14),
-        const SizedBox(width: 5),
-        Flexible(
-          child: Text(text, style: Theme.of(context).textTheme.labelSmall),
+  Widget _periodControl() => LayoutBuilder(
+    builder: (context, box) {
+      final scheme = Theme.of(context).colorScheme;
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final chinese = Localizations.localeOf(context).languageCode == 'zh';
+      final width = math.max(box.maxWidth, (chinese ? 260 : 400) * scale);
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: width,
+          child: CommonTabBar<TrafficPeriod>(
+            groupValue: _range.period,
+            onValueChanged: (period) {
+              if (period == null) return;
+              setState(() {
+                _range = TrafficRange(period, _now());
+                _followCurrent = true;
+                _page = 0;
+              });
+            },
+            cornerRadius: const Radius.circular(FluxoraRadius.full),
+            thumbRadius: const Radius.circular(FluxoraRadius.full),
+            padding: const EdgeInsets.all(4),
+            backgroundColor: scheme.onSurface.withValues(alpha: .05),
+            thumbColor: scheme.primaryContainer,
+            children: {
+              for (final period in TrafficPeriod.values)
+                period: SizedBox(
+                  key: ValueKey('period-${period.name}'),
+                  height: 40 * scale,
+                  child: Center(
+                    child: Text(
+                      _period(period),
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: period == _range.period
+                            ? scheme.onPrimaryContainer
+                            : scheme.onSurfaceVariant,
+                        fontWeight: period == _range.period
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+            },
+          ),
         ),
+      );
+    },
+  );
+
+  Widget _periodNavigation(TrafficLedger? ledger, TrafficApp? app) {
+    final previous = ledger?.adjacent(_range, -1, includeApps: _apps);
+    final next = ledger?.adjacent(_range, 1, includeApps: _apps);
+    final calendar =
+        _range.period == TrafficPeriod.today ||
+        _range.period == TrafficPeriod.week ||
+        _range.period == TrafficPeriod.month;
+    final offline = _snapshot != null && !_snapshot!.online;
+    final partial = _apps && app == null
+        ? ledger?.appsPartial == true
+        : ledger?.report(_range, app: app).partial == true;
+    return Row(
+      children: [
+        if (calendar)
+          IconButton(
+            tooltip: _t(context, '上一期', 'Previous period'),
+            onPressed: previous == null
+                ? null
+                : () => setState(() {
+                    _range = previous;
+                    _followCurrent = false;
+                    _page = 0;
+                  }),
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+        Expanded(
+          child: Text(
+            _rangeLabel(ledger, app),
+            textAlign: calendar ? TextAlign.center : TextAlign.start,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        if (offline)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8),
+            child: Text(
+              _t(context, '离线历史', 'Offline history'),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ),
+        if (partial)
+          Tooltip(
+            message: _t(
+              context,
+              '部分记录，仅统计已观察到的流量',
+              'Partial records: observed traffic only',
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        if (calendar)
+          IconButton(
+            tooltip: _t(context, '下一期', 'Next period'),
+            onPressed: next == null
+                ? null
+                : () => setState(() {
+                    _range = next;
+                    _followCurrent =
+                        next.start == TrafficRange(next.period, _now()).start;
+                    _page = 0;
+                  }),
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+      ],
+    );
+  }
+
+  Widget _rankingCard(
+    TrafficLedger? ledger,
+    List<({TrafficApp app, TrafficReport report})> rows,
+    int observed,
+    bool canChange,
+  ) => FluxoraCard(
+    key: const ValueKey('traffic-ranking'),
+    padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.apps_rounded, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _range.period == TrafficPeriod.session
+                    ? _t(context, '本次应用用量', 'Session app usage')
+                    : _t(context, '应用流量排行', 'App ranking'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            if (!_apps)
+              TextButton(
+                onPressed: () => _navigate(() => _apps = true),
+                child: Text(_t(context, '全部', 'All apps')),
+              ),
+          ],
+        ),
+        if (ledger == null || (!ledger.appsEnabled && ledger.apps.isEmpty))
+          _appOptIn(canChange && ledger?.enabled == true)
+        else if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text(
+              _t(context, '暂无应用记录', 'No app records'),
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          for (final row in rows) _appRow(row, observed),
       ],
     ),
   );
@@ -1039,236 +975,252 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
         ),
     ],
   );
-  Widget _summary(TrafficReport? report) => FluxoraCard(
-    tint: _up,
-    padding: const EdgeInsets.all(20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          _t(context, '传输总量', 'Total transfer'),
-          style: Theme.of(context).textTheme.labelLarge,
+  Widget _summary(TrafficReport? report) => LayoutBuilder(
+    builder: (context, box) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final values = [
+        (
+          _t(context, '上传', 'Upload'),
+          report?.bytes?.up,
+          Icons.north_rounded,
+          _up,
         ),
-        const SizedBox(height: 8),
-        Text(
-          report?.bytes == null
-              ? '—'
-              : formatTrafficBytes(report!.bytes!.total),
-          style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+        (
+          _t(context, '下载', 'Download'),
+          report?.bytes?.down,
+          Icons.south_rounded,
+          _down,
         ),
-        const SizedBox(height: 14),
-        if (report?.bytes != null && report!.bytes!.total > 0)
-          Semantics(
-            label: _t(context, '上传与下载占比', 'Upload and download share'),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: SizedBox(
-                height: 6,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (report.bytes!.up > 0)
-                      Expanded(
-                        flex: math.max(
-                          1,
-                          (report.bytes!.up / report.bytes!.total * 1000)
-                              .round(),
-                        ),
-                        child: ColoredBox(color: _up),
-                      ),
-                    if (report.bytes!.down > 0)
-                      Expanded(
-                        flex: math.max(
-                          1,
-                          (report.bytes!.down / report.bytes!.total * 1000)
-                              .round(),
-                        ),
-                        child: ColoredBox(color: _down),
-                      ),
-                  ],
+        (
+          _t(context, '总量', 'Total'),
+          report?.bytes?.total,
+          Icons.swap_vert_rounded,
+          Theme.of(context).colorScheme.primary,
+        ),
+      ];
+      final columns = box.maxWidth / scale < 250 ? 1 : 3;
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (title, bytes, icon, color) in values)
+            SizedBox(
+              width: (box.maxWidth - (columns - 1) * 8) / columns,
+              child: FluxoraCard(
+                tint: color,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
                 ),
-              ),
-            ),
-          ),
-        const SizedBox(height: 20),
-        LayoutBuilder(
-          builder: (context, box) {
-            final children = [
-              _metric(
-                _t(context, '上传', 'Upload'),
-                report?.bytes?.up,
-                Icons.north_rounded,
-                _up,
-              ),
-              _metric(
-                _t(context, '下载', 'Download'),
-                report?.bytes?.down,
-                Icons.south_rounded,
-                _down,
-              ),
-            ];
-            return box.maxWidth / MediaQuery.textScalerOf(context).scale(1) <
-                    230
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: Tooltip(
+                  message: bytes == null
+                      ? _t(context, '尚未记录', 'Not recorded')
+                      : '$title · $bytes B',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      children[0],
-                      const SizedBox(height: 12),
-                      children[1],
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: children[0]),
-                      const SizedBox(width: 16),
-                      Expanded(child: children[1]),
-                    ],
-                  );
-          },
-        ),
-      ],
-    ),
-  );
-  Widget _metric(String title, int? bytes, IconData icon, Color color) =>
-      LayoutBuilder(
-        builder: (context, box) {
-          if (box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 180) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, color: color, size: 18),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.labelMedium,
+                      Row(
+                        children: [
+                          Icon(icon, size: 17, color: color),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              title,
+                              style: Theme.of(context).textTheme.labelMedium,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  bytes == null ? '—' : formatTrafficBytes(bytes),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: color,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          bytes == null ? '—' : formatTrafficBytes(bytes),
+                          maxLines: 1,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            );
-          }
-          return Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: color, size: 20),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: Theme.of(context).textTheme.labelMedium),
-                    Text(
-                      bytes == null ? '—' : formatTrafficBytes(bytes),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: color,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
+            ),
+        ],
       );
+    },
+  );
+
   Widget _trend(TrafficReport? report) => FluxoraCard(
-    padding: const EdgeInsets.all(18),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          _t(context, '流量趋势', 'Traffic trend'),
-          style: Theme.of(context).textTheme.titleMedium,
+        LayoutBuilder(
+          builder: (context, box) {
+            final title = Text(
+              _nested
+                  ? _t(context, '流量趋势', 'Traffic trend')
+                  : switch (_range.period) {
+                      TrafficPeriod.today => _t(
+                        context,
+                        '时段分布',
+                        'Hourly usage',
+                      ),
+                      TrafficPeriod.week => _t(context, '每日用量', 'Daily usage'),
+                      TrafficPeriod.month => _t(
+                        context,
+                        '月内趋势',
+                        'Days this month',
+                      ),
+                      TrafficPeriod.all => _t(
+                        context,
+                        '月度趋势',
+                        'Monthly history',
+                      ),
+                      _ => _t(context, '流量趋势', 'Traffic trend'),
+                    },
+              style: Theme.of(context).textTheme.titleSmall,
+            );
+            final legend = _directionControls();
+            if (box.maxWidth / MediaQuery.textScalerOf(context).scale(1) <
+                260) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [title, legend],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: title),
+                legend,
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            FilterChip(
-              shape: const StadiumBorder(),
-              label: Text(_t(context, '↑ 上传', '↑ Upload')),
-              selected: _upload,
-              selectedColor: _up.withValues(alpha: .16),
-              onSelected: (v) => setState(() => _upload = v),
-            ),
-            FilterChip(
-              shape: const StadiumBorder(),
-              label: Text(_t(context, '↓ 下载', '↓ Download')),
-              selected: _download,
-              selectedColor: _down.withValues(alpha: .16),
-              onSelected: (v) => setState(() => _download = v),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         TrafficChart(
           points: report?.points ?? const [],
+          plotHeight: _range.period == TrafficPeriod.month ? 128 : 154,
+          stacked:
+              _range.period == TrafficPeriod.week ||
+              _range.period == TrafficPeriod.all,
           upload: _upload,
           download: _download,
           upColor: _up,
           downColor: _down,
-          emptyLabel: _t(
-            context,
-            '尚未记录此期间的趋势',
-            'No trend recorded for this period',
-          ),
+          emptyLabel: _t(context, '暂无趋势记录', 'No trend recorded'),
         ),
-        if (report?.points.isNotEmpty == true)
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text(
-              _t(context, '查看原始字节明细', 'Exact byte details'),
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+        if (!_nested && report != null) _periodHighlights(report),
+      ],
+    ),
+  );
+
+  Widget _directionControls() => Wrap(
+    spacing: 2,
+    children: [
+      _legend(
+        _t(context, '上传', 'Upload'),
+        _up,
+        _upload,
+        (v) => setState(() => _upload = v),
+      ),
+      _legend(
+        _t(context, '下载', 'Download'),
+        _down,
+        _download,
+        (v) => setState(() => _download = v),
+      ),
+    ],
+  );
+
+  Widget _periodHighlights(TrafficReport report) {
+    final observed = report.points.where((p) => p.bytes != null).toList();
+    if (observed.isEmpty) return const SizedBox.shrink();
+    final peak = observed.reduce(
+      (a, b) => a.bytes!.total >= b.bytes!.total ? a : b,
+    );
+    String label(TrafficPoint p) {
+      final date = DateTime.tryParse(p.label);
+      return date == null ? p.label : _shortDate(date);
+    }
+
+    final average =
+        observed.fold(0, (sum, p) => sum + p.bytes!.total) ~/ observed.length;
+    final peakLabel = _range.period == TrafficPeriod.today
+        ? _t(context, '高峰时段', 'Peak hour')
+        : _range.period == TrafficPeriod.all
+        ? _t(context, '最高月份', 'Peak month')
+        : _t(context, '最高用量日', 'Peak day');
+    final averageLabel = _range.period == TrafficPeriod.today
+        ? _t(context, '已记录时段均量', 'Per recorded hour')
+        : _range.period == TrafficPeriod.all
+        ? _t(context, '已记录月均', 'Per recorded month')
+        : _t(context, '已记录日均', 'Per recorded day');
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Divider(
+            height: 1,
+            color: Theme.of(
+              context,
+            ).colorScheme.outlineVariant.withValues(alpha: .4),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 24,
+            runSpacing: 12,
             children: [
-              for (final p in report!.points)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          p.label,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+              for (final (title, value) in [
+                (peakLabel, label(peak)),
+                (averageLabel, formatTrafficBytes(average)),
+              ])
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
-                      Expanded(
-                        child: Text(
-                          p.bytes == null
-                              ? '—'
-                              : '↑ ${p.bytes!.up} B\n↓ ${p.bytes!.down} B',
-                          textAlign: TextAlign.end,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(value, style: Theme.of(context).textTheme.titleSmall),
+                  ],
                 ),
             ],
           ),
-      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _legend(
+    String title,
+    Color color,
+    bool selected,
+    ValueChanged<bool> onChanged,
+  ) => Semantics(
+    toggled: selected,
+    child: TextButton.icon(
+      onPressed: () => onChanged(!selected),
+      style: TextButton.styleFrom(
+        foregroundColor: selected
+            ? color
+            : Theme.of(context).colorScheme.onSurfaceVariant,
+        minimumSize: const Size(48, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      icon: Icon(selected ? Icons.circle : Icons.circle_outlined, size: 9),
+      label: Text(title),
     ),
   );
   String _appName(TrafficApp app) => app.key == 'unknown'
@@ -1294,33 +1246,28 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
           'App identity supplied by Core; current installation is not verified.',
         );
 
-  Widget _appOptIn(bool enabled) => FluxoraCard(
+  Widget _appOptIn(bool enabled) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.privacy_tip_outlined),
-        const SizedBox(height: 12),
         Text(
-          _t(
-            context,
-            '默认不记录应用。开启后仅在本机保存应用标识和字节汇总，不保存访问地址，不回填过去流量。需要内核已有的“查找进程”能力。',
-            'Off by default. Stores app identities and byte totals locally, without destinations or backfilling. Requires Core’s existing Find process capability.',
-          ),
+          _t(context, '开启后查看各应用用量', 'Enable to see usage by app'),
+          style: Theme.of(context).textTheme.bodySmall,
         ),
-        const SizedBox(height: 12),
-        FilledButton(
+        const SizedBox(height: 10),
+        FilledButton.tonal(
           onPressed: enabled ? () => _change('apps', enabled: true) : null,
           child: Text(_t(context, '开启按应用记录', 'Enable app recording')),
         ),
       ],
     ),
   );
-
-  Widget _appFilters(TrafficLedger ledger, bool enabled) => Column(
+  Widget _appFilters(TrafficLedger ledger) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        '${ledger.appsEnabled ? _t(context, '正在记录', 'Recording') : _t(context, '已暂停记录', 'Recording paused')} · ${_date(ledger.appsSince)}',
+        '${ledger.enabled && ledger.appsEnabled ? _t(context, '正在记录', 'Recording') : _t(context, '已暂停记录', 'Recording paused')} · ${_date(ledger.appsSince)}',
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 12),
@@ -1371,84 +1318,111 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     ],
   );
 
-  Widget _appRow(({TrafficApp app, TrafficReport report}) row, int known) {
+  Widget _appRow(({TrafficApp app, TrafficReport report}) row, int observed) {
     final bytes = row.report.bytes!;
-    final share = row.app.key != 'unknown' && known > 0
-        ? bytes.total / known
-        : null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(FluxoraRadius.card),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey('traffic-app-${row.app.key}'),
-          onTap: () => _navigate(() {
-            _apps = true;
-            _appKey = row.app.key;
-          }),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TrafficAppIcon(
-                  app: row.app,
-                  processPath: _iconPaths[row.app.key],
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    final share = observed > 0 ? bytes.total / observed : null;
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      key: ValueKey('traffic-app-${row.app.key}'),
+      borderRadius: BorderRadius.circular(FluxoraRadius.listItem),
+      onTap: () => _navigate(() {
+        _apps = true;
+        _appKey = row.app.key;
+      }),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+        child: Row(
+          children: [
+            TrafficAppIcon(app: row.app, processPath: _iconPaths[row.app.key]),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _appName(row.app),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 3),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 6,
+                    runSpacing: 2,
                     children: [
                       Text(
-                        _appName(row.app),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          Text(
-                            formatTrafficBytes(bytes.total),
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          Text(
-                            '↑ ${formatTrafficBytes(bytes.up)}',
-                            style: TextStyle(color: _up),
-                          ),
-                          Text(
-                            '↓ ${formatTrafficBytes(bytes.down)}',
-                            style: TextStyle(color: _down),
-                          ),
-                          if (share != null)
-                            Text(
-                              '${(share * 100).toStringAsFixed(1)}%',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                        ],
+                        formatTrafficBytes(bytes.total),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       if (share != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: LinearProgressIndicator(
-                            value: share.clamp(0, 1),
-                            borderRadius: BorderRadius.circular(4),
-                            minHeight: 3,
-                            color: _down,
-                            backgroundColor: _down.withValues(alpha: .10),
-                          ),
+                        Text(
+                          '${(share * 100).toStringAsFixed(1)}%',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                const Icon(Icons.chevron_right_rounded, size: 20),
-              ],
+                  const SizedBox(height: 7),
+                  Tooltip(
+                    message:
+                        '↑ ${formatTrafficBytes(bytes.up)}  ↓ ${formatTrafficBytes(bytes.down)}',
+                    child: Semantics(
+                      label: _t(
+                        context,
+                        '占已观察应用流量',
+                        'Share of observed app traffic',
+                      ),
+                      value: share == null
+                          ? '—'
+                          : '${(share * 100).toStringAsFixed(1)}%',
+                      child: SizedBox(
+                        height: 5,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: ColoredBox(
+                            color: scheme.onSurface.withValues(alpha: .06),
+                            child: FractionallySizedBox(
+                              alignment: AlignmentDirectional.centerStart,
+                              widthFactor: share?.clamp(0, 1) ?? 0,
+                              child: Row(
+                                children: [
+                                  if (bytes.up > 0)
+                                    Expanded(
+                                      flex: bytes.up,
+                                      child: ColoredBox(
+                                        color: _up,
+                                        child: const SizedBox.expand(),
+                                      ),
+                                    ),
+                                  if (bytes.down > 0)
+                                    Expanded(
+                                      flex: bytes.down,
+                                      child: ColoredBox(
+                                        color: _down,
+                                        child: const SizedBox.expand(),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+            const SizedBox(width: 6),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            ),
+          ],
         ),
       ),
     );
@@ -1531,9 +1505,47 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     );
   }
 
+  Widget _recordingSwitch(TrafficLedger? ledger, bool canChange) => FluxoraCard(
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    child: SwitchListTile.adaptive(
+      key: const ValueKey('traffic-recording-switch'),
+      title: Text(_t(context, '启用流量统计', 'Enable traffic statistics')),
+      subtitle: Text(
+        ledger?.enabled == true
+            ? _t(
+                context,
+                '仅保存在本机，关闭后保留历史',
+                'Saved locally. History is kept when off.',
+              )
+            : _t(context, '已关闭 · 实时网速不受影响', 'Off · live speed is unaffected'),
+      ),
+      value: ledger?.enabled == true,
+      onChanged: canChange && ledger != null
+          ? (value) => _change('recording', enabled: value)
+          : null,
+    ),
+  );
+
   Widget _settingsContent(TrafficLedger? ledger, bool enabled) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      _recordingSwitch(ledger, enabled),
+      if (_failure != null)
+        _notice(
+          _failure == 'write_failed'
+              ? _t(
+                  context,
+                  '设置未保存，请重试。',
+                  'Settings could not be saved. Please retry.',
+                )
+              : _t(
+                  context,
+                  '统计暂时不可用或仅恢复了部分记录，请重试。',
+                  'Statistics are unavailable or only partly recovered. Please retry.',
+                ),
+          retry: true,
+        ),
+      const SizedBox(height: 16),
       _reminderCard(),
       if (_reminderError != null)
         TextButton.icon(
@@ -1548,12 +1560,14 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
         subtitle: Text(
           _t(
             context,
-            '关闭后停止记录，已有历史保留；不保存访问地址。',
-            'Turning off stops recording and keeps history. Destinations are not stored.',
+            '不记录访问地址，关闭后保留历史',
+            'No destinations saved. History is kept when off.',
           ),
         ),
         value: ledger?.appsEnabled == true,
-        onChanged: enabled ? (v) => _change('apps', enabled: v) : null,
+        onChanged: enabled && ledger?.enabled == true
+            ? (v) => _change('apps', enabled: v)
+            : null,
       ),
       const Divider(),
       ListTile(
@@ -1601,70 +1615,14 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
               )
             : null,
       ),
-      if (Theme.of(context).platform == TargetPlatform.android) ...[
-        const Divider(),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.data_usage_rounded),
-          title: Text(
-            _t(
-              context,
-              '设备网络用量（系统统计）',
-              'Device network usage (system statistics)',
-            ),
-          ),
-          subtitle: Text(
-            _t(
-              context,
-              '未启用 · 设备能力尚未验证',
-              'Off · device capability not verified',
-            ),
-          ),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => _navigate(() => _systemSource = true),
-        ),
-      ],
-      if (!enabled)
+      if (_snapshot?.online != true)
         _notice(
           _t(
             context,
-            '离线仅查看历史；记录管理需要已有 Core 连接。本页不会启动服务。',
-            'History is read-only offline. Record management needs an existing Core connection. This page never starts the service.',
+            '离线仅查看历史，连接服务后可修改设置。',
+            'History is read-only offline. Connect the service to change settings.',
           ),
         ),
-    ],
-  );
-
-  Widget _systemInformation() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const Icon(Icons.phonelink_lock_rounded, size: 40),
-      const SizedBox(height: 16),
-      Text(
-        _t(context, '设备能力尚未验证', 'Device capability not verified'),
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      const SizedBox(height: 12),
-      Text(
-        _t(
-          context,
-          '当前版本未启用 Android 设备网络统计，也不会读取系统应用用量或申请使用情况访问权限。Fluxora 代理流量继续正常记录。',
-          'Android device statistics are not enabled in this version. No system app usage is read and Usage Access is not requested. Fluxora proxy statistics remain available.',
-        ),
-      ),
-      const SizedBox(height: 20),
-      Text(
-        _t(
-          context,
-          '可用实现需要 Android 6.0（API 23）及以上的 NetworkStatsManager 和用户主动授予的使用情况访问权限。Wi-Fi 与移动网络须独立核验，双卡、工作资料、共享 UID 与 VPN 归属受系统和厂商限制。系统统计不能视作运营商精确账单。',
-          'A supported implementation needs Android 6.0 (API 23) or later, NetworkStatsManager and user-granted Usage Access. Wi-Fi and mobile data require separate validation. Dual SIM, work profiles, shared UIDs and VPN attribution depend on Android and the device vendor. These are not precise carrier billing records.',
-        ),
-      ),
-      const SizedBox(height: 20),
-      SelectableText(
-        'developer.android.com/reference/android/app/usage/NetworkStatsManager',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
     ],
   );
 
@@ -1681,8 +1639,8 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
         child: Text(
           _t(
             context,
-            '统计 Core X 可观察的连接字节，包含经 Core 的 DIRECT，不等于全设备用网、运营商计费或订阅余量。仅保存在本机，不进入配置备份。\n\n应用归属依赖已有进程信息；共享 UID 仅按共享组记录，权限不足及身份不明进入未知来源。未经过 Core 的应用不会用 0 B 代替。未知来源仅来自实测连接，不用全局差额补齐。\n\n按采集时的当地日期归档。跨日、时区变化和时钟回拨无法精确分时的字节只保留在累计中；历史暂停、崩溃后未落盘及采样缺口显示部分记录。保留 13 个月日桶、45 天小时桶，累计总额保留。',
-            'Counts connections observed by Core X, including DIRECT through Core, not all device traffic, carrier billing or subscription quotas. Stored locally and excluded from configuration backups.\n\nApp attribution depends on existing process metadata. Shared UIDs are recorded as a shared group; missing permissions and uncertain identities remain unknown. Bypassed apps are not shown as 0 B. Unknown bytes come from observed connections, never a global residual.\n\nArchived using the local date at capture time. Ambiguous midnight, timezone and clock changes remain in all-time totals only. Gaps, pauses and unflushed crash intervals are partial. Daily buckets last 13 months, hourly buckets 45 days; all-time totals are preserved.',
+            '仅统计经过 Fluxora 的流量（含直连），不代表设备总用量、运营商账单或订阅余额。\n\n应用占比以已观察到的应用流量为基准。无法识别的归入“未知来源”，共享身份合并记录。采集暂停、异常退出或日期变化可能造成缺口，显示为部分记录。\n\n记录仅存于本机，不保存访问地址，不随配置备份。按当地日期归档，保留 13 个月每日记录、45 天小时记录；累计总量保留。',
+            'Counts traffic through Fluxora, including direct connections. This is not device-wide usage, carrier billing or subscription balance.\n\nApp shares use observed app traffic. Unidentified traffic stays unknown; shared identities are grouped. Pauses, unexpected exits and date changes can leave partial records.\n\nStored locally without destinations and excluded from configuration backups. Local daily records are kept for 13 months, hourly records for 45 days, and all-time totals are retained.',
           ),
           style: Theme.of(context).textTheme.bodySmall,
         ),
@@ -1694,6 +1652,45 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
           child: Text(
             '${_t(context, '未归属日期（累计）', 'Unassigned date (all time)')}: ${formatTrafficBytes(report?.unassigned.total ?? ledger.history.unassigned.total)}\n${_t(context, '最后记录', 'Last observation')}: ${_date(ledger.updated)} ${DateFormat.Hms().format(ledger.updated.toLocal())}',
             style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      if (ledger != null && ledger.apps.isNotEmpty)
+        Builder(
+          builder: (context) {
+            final rows = _rows(ledger);
+            final observed = rows.fold(
+              0,
+              (sum, r) => sum + r.report.bytes!.total,
+            );
+            final known = rows
+                .where((r) => r.app.key != 'unknown')
+                .fold(0, (sum, r) => sum + r.report.bytes!.total);
+            return Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                '${_t(context, '本期应用识别率', 'App attribution this period')}: ${observed == 0 ? '—' : '${(known / observed * 100).toStringAsFixed(1)}%'}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            );
+          },
+        ),
+    ],
+  );
+
+  Widget _byteDetails(TrafficReport report) => ExpansionTile(
+    tilePadding: EdgeInsets.zero,
+    leading: const Icon(Icons.table_rows_rounded),
+    title: Text(_t(context, '原始字节明细', 'Exact byte details')),
+    children: [
+      for (final point in report.points)
+        ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(point.label),
+          subtitle: Text(
+            point.bytes == null
+                ? '—'
+                : '↑ ${point.bytes!.up} B   ↓ ${point.bytes!.down} B',
           ),
         ),
     ],

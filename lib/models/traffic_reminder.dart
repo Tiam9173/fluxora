@@ -103,6 +103,7 @@ class TrafficReminderUsage {
     final today = DateTime(local.year, local.month, local.day);
     var complete =
         healthy &&
+        ledger.enabled &&
         ledger.warning == null &&
         !ledger.history.partial &&
         ledger.history.unassigned.total == 0 &&

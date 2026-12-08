@@ -125,6 +125,7 @@ void main() {
       [80, 100],
     );
     for (final mutate in <void Function(Map<String, dynamic>)>[
+      (j) => j['enabled'] = false,
       (j) => (j['global'] as Map)['partial'] = true,
       (j) => (j['global'] as Map)['days'] = {},
       (j) => j['warning'] = 'write_failed',

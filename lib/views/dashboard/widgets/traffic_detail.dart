@@ -1,19 +1,43 @@
 import 'package:flutter/material.dart';
-import 'package:fluxora/common/tokens/fluxora_motion.dart';
+import 'package:fluxora/common/common.dart';
+import 'package:fluxora/services/traffic_insights.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/traffic_insights/traffic_insights.dart';
+import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
 
 Route<void>? _trafficPageRoute;
 
-/// Retains the dashboard's public entry point while opening a full page.
-Future<void> showTrafficDetailDialog() async {
-  final context = globalState.navigatorKey.currentContext;
+/// One dismissible card over the dashboard, with nested views kept inside it.
+Future<void> showTrafficDetailDialog({
+  BuildContext? context,
+  TrafficRepository? repository,
+}) async {
+  context ??= globalState.navigatorKey.currentContext;
   if (context == null ||
       !context.mounted ||
       _trafficPageRoute?.isActive == true) {
     return;
   }
-  final route = _TrafficUsageRoute(FluxoraMotion.ofContext(context));
+  final motion = FluxoraMotion.ofContext(context);
+  final route = RawDialogRoute<void>(
+    settings: const RouteSettings(name: '/traffic-usage'),
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: .32),
+    transitionDuration: motion.base,
+    pageBuilder: (context, _, _) => TrafficInsightsCard(repository: repository),
+    transitionBuilder: (context, animation, _, child) => motion.reduceMotion
+        ? child
+        : FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: .97, end: 1).animate(
+                CurvedAnimation(parent: animation, curve: FluxoraMotion.enter),
+              ),
+              child: child,
+            ),
+          ),
+  );
   _trafficPageRoute = route;
   try {
     await Navigator.of(context).push<void>(route);
@@ -22,24 +46,38 @@ Future<void> showTrafficDetailDialog() async {
   }
 }
 
-class _TrafficUsageRoute extends MaterialPageRoute<void> {
-  final FluxoraMotionSet motion;
-  _TrafficUsageRoute(this.motion)
-    : super(
-        settings: const RouteSettings(name: '/traffic-usage'),
-        builder: (_) => const TrafficInsightsView(),
-      );
+class TrafficInsightsCard extends StatelessWidget {
+  final TrafficRepository? repository;
+  const TrafficInsightsCard({super.key, this.repository});
+
   @override
-  Duration get transitionDuration => motion.base;
-  @override
-  Duration get reverseTransitionDuration => motion.fast;
-  @override
-  Widget buildTransitions(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) => motion.reduceMotion
-      ? child
-      : super.buildTransitions(context, animation, secondaryAnimation, child);
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final compact = media.size.width < 600;
+    return SafeArea(
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: compact ? 12 : 32,
+          vertical: compact ? 20 : 32,
+        ),
+        constraints: const BoxConstraints(maxWidth: 1040),
+        child: SizedBox(
+          key: const ValueKey('traffic-insights-card'),
+          width: 1040,
+          height: (media.size.height * .88).clamp(0, compact ? 820 : 640),
+          child: FluxoraCard(
+            padding: EdgeInsets.zero,
+            radius: FluxoraRadius.dialog,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(FluxoraRadius.dialog),
+              child: TrafficInsightsView(repository: repository),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
