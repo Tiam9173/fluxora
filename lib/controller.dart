@@ -3582,14 +3582,15 @@ class AppController {
     }
   }
 
-  /// Awaited value setter for quick controls. Uses the existing config apply
-  /// and OS observation, retaining the requested state only after apply.
+  /// Stores the next-start preference while stopped. A running service uses
+  /// the existing config apply and OS observation, with rollback on failure.
   Future<void> setTunEnabled(bool enabled) => _coreLifecycleLock.synchronized(
     () async {
       final previous = _ref.read(patchClashConfigProvider).tun.enable;
       _ref
           .read(patchClashConfigProvider.notifier)
           .updateState((state) => state.copyWith.tun(enable: enabled));
+      if (!_ref.read(runTimeProvider.notifier).isStart) return;
       try {
         await _updateClashConfig(requireConfirmation: true, observeTun: false);
         if (_ref.read(realTunEnableProvider) != enabled) {
@@ -3612,8 +3613,7 @@ class AppController {
   static const int _systemProxyConfirmAttempts = 2;
 
   /// Tray / hotkey entry point: flips the desired state through
-  /// [setSystemProxy] so the readback always runs (the toggle must not write
-  /// the provider directly).
+  /// [setSystemProxy] so running sessions also confirm the OS state.
   void updateSystemProxy() {
     final next = !_ref.read(networkSettingProvider).systemProxy;
     unawaited(setSystemProxy(next));
@@ -3629,11 +3629,13 @@ class AppController {
   /// on `proxyStateProvider`; we give that a bounded moment and then observe, so
   /// the published state is the *post-SET* one. A failed or unavailable
   /// observation yields `unknown` — never a fabricated success.
+  /// While stopped, only the next-start preference is changed.
   Future<void> setSystemProxy(bool enabled) async {
     final changed = _ref.read(networkSettingProvider).systemProxy != enabled;
     _ref
         .read(networkSettingProvider.notifier)
         .updateState((state) => state.copyWith(systemProxy: enabled));
+    if (!_ref.read(runTimeProvider.notifier).isStart) return;
     if (changed) _scheduleCheckIpRefresh();
 
     // Retry once so a slow platform backend does not surface a transient false

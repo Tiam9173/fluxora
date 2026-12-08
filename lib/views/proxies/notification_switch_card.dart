@@ -68,6 +68,7 @@ class SwitchCard extends ConsumerStatefulWidget {
     this.candidateGroups,
     this.selectedName,
     this.initialGroupName,
+    this.embedded = false,
   });
 
   /// Called once a node has been picked, so the host can dismiss itself.
@@ -95,6 +96,7 @@ class SwitchCard extends ConsumerStatefulWidget {
   final List<Group>? candidateGroups;
   final String? selectedName;
   final String? initialGroupName;
+  final bool embedded;
 
   @override
   ConsumerState<SwitchCard> createState() => _SwitchCardState();
@@ -270,6 +272,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
         12 + MediaQuery.textScalerOf(context).scale(16).clamp(36.0, 96.0);
 
     return CommonDialog(
+      embedded: widget.embedded,
       maxWidth: 440,
       title:
           widget.title ??

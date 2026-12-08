@@ -200,6 +200,7 @@ class QuickActions {
       throw UnsupportedError(appLocalizations.quickControlProxyUnavailable);
     }
     await globalState.appController.setSystemProxy(enabled);
+    if (ref.read(runTimeProvider) == null) return;
     final observed = SystemProxyReadbackService.instance.lastReadback.value;
     if (observed == null ||
         !observed.matchesDesired(
@@ -212,6 +213,7 @@ class QuickActions {
 
   Future<bool> tun(bool enabled) => perform('tun', () async {
     await globalState.appController.setTunEnabled(enabled);
+    if (ref.read(runTimeProvider) == null) return;
     final observed = TunReadbackService.instance.lastReadback.value;
     if (observed?.actualState !=
         (enabled ? TunActualState.enabled : TunActualState.disabled)) {

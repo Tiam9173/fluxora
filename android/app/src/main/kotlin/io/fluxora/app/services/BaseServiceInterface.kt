@@ -93,9 +93,9 @@ fun Service.buildExpandedNotificationViews(
     return views
 }
 
-/// The notification and launcher shortcut share the native floating card.
+/// Notification and launcher shortcuts share the transparent Flutter host.
 fun Service.buildSwitchCardIntent(flags: Int): PendingIntent {
-    return PendingIntent.getActivity(this, 102, getActionIntent("CHANGE"), flags)
+    return PendingIntent.getActivity(this, 102, getActionIntent("CHANGE"), flags or PendingIntent.FLAG_IMMUTABLE)
 }
 
 const val EXTRA_SHOW_SWITCH_CARD = "io.fluxora.app.extra.SHOW_SWITCH_CARD"
@@ -112,7 +112,7 @@ internal fun Intent.notificationControllerAction(): String? {
 // These actions need the UI's config/controller. A direct activity PendingIntent
 // also avoids Android 12's notification-trampoline restriction.
 fun Service.buildControllerActionIntent(action: String, requestCode: Int, flags: Int): PendingIntent {
-    val intent = Intent().apply {
+    val intent = if (action == "quickControl") getActionIntent("CHANGE") else Intent().apply {
         component = android.content.ComponentName(this@buildControllerActionIntent, NOTIFICATION_ACTION_ACTIVITY)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         putExtra(EXTRA_NOTIFICATION_ACTION, action)

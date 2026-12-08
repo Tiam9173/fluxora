@@ -27,6 +27,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import io.fluxora.app.FluxoraApplication
 import io.fluxora.app.GlobalState
+import io.fluxora.app.QuickControlActivity
 import io.fluxora.app.LauncherIcons
 import io.fluxora.app.R
 import io.fluxora.app.SessionLifecycle
@@ -472,6 +473,8 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
     private fun updateExcludeFromRecents(value: Boolean): Boolean = runCatching {
+        // The transient control task never represents the normal app in Recents.
+        if (activityRef?.get() is QuickControlActivity) return@runCatching true
         activityRef?.get()?.intent?.let { intent ->
             intent.flags = if (value) intent.flags or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
                 else intent.flags and Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS.inv()

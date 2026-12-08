@@ -104,6 +104,7 @@ class CommonDialog extends ConsumerWidget {
   final bool overrideScroll;
   final Color? backgroundColor;
   final double maxWidth;
+  final bool embedded;
 
   const CommonDialog({
     super.key,
@@ -115,6 +116,7 @@ class CommonDialog extends ConsumerWidget {
     this.overrideScroll = false,
     this.backgroundColor,
     this.maxWidth = 300,
+    this.embedded = false,
   });
 
   @override
@@ -128,6 +130,49 @@ class CommonDialog extends ConsumerWidget {
           media.padding.vertical,
     );
     final compactHeight = availableHeight < 400;
+    if (embedded) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: GlassSurface(
+          floating: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: EmojiText(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      ?titleTrailing,
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: overrideScroll
+                        ? child ?? const SizedBox()
+                        : SingleChildScrollView(child: child),
+                  ),
+                  if (actions?.isNotEmpty ?? false)
+                    OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      children: actions!,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final isTv = globalState.isAndroidTV;
     return PopScope(
       canPop: !isTv,

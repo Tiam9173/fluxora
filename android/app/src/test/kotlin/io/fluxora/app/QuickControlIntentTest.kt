@@ -27,9 +27,9 @@ class QuickControlIntentTest {
         val intent = shadowOf(pending).savedIntent
         assertTrue(pending.isActivity)
         assertTrue(pending.isImmutable)
-        assertEquals(NOTIFICATION_ACTION_ACTIVITY, intent.component?.className)
-        assertEquals("quickControl", intent.notificationControllerAction())
-        assertNull(intent.action)
+        assertEquals("io.fluxora.app.QuickControlActivity", intent.component?.className)
+        assertNull(intent.notificationControllerAction())
+        assertEquals(context.wrapAction("CHANGE"), intent.action)
     }
 
     @Test fun exportedLauncherCannotInjectQuickControlActions() {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,12 +42,16 @@ void main() {
     );
     const channel = MethodChannel('vpn');
     String? pending = 'reset';
+    var cardOnly = false;
+    Completer<bool>? delayedHost;
     final methods = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
       call,
     ) async {
       methods.add(call.method);
-      if (call.method == 'isCardOnlyLaunch') return false;
+      if (call.method == 'isCardOnlyLaunch') {
+        return delayedHost?.future ?? cardOnly;
+      }
       if (call.method == 'consumePendingNotificationAction') {
         final action = pending;
         pending = null;
@@ -56,6 +61,7 @@ void main() {
     });
     addTearDown(() {
       globalState.isService = false;
+      globalState.cardOnlyMode.value = false;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         channel,
         null,
@@ -112,6 +118,39 @@ void main() {
     await listener.consumePendingNotificationAction();
     expect(controller.resets, 2);
     expect(pending, isNull);
+
+    // Initialization and resume read the same native host; repeated reads must
+    // not consume card mode or open a second dialog on the hidden main page.
+    cardOnly = true;
+    await listener.consumePendingNotificationAction();
+    await listener.consumePendingNotificationAction();
+    expect(globalState.cardOnlyMode.value, isTrue);
+
+    // A native host-change event is newer than an in-flight reply. Otherwise a
+    // late read can reveal the main app inside a transparent control Activity.
+    delayedHost = Completer<bool>();
+    final oldRead = listener.consumePendingNotificationAction();
+    await tester.pump();
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'vpn',
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('quickControlModeChanged', true),
+      ),
+      (_) {},
+    );
+    delayedHost.complete(false);
+    await oldRead;
+    expect(globalState.cardOnlyMode.value, isTrue);
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'vpn',
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('quickControlModeChanged', false),
+      ),
+      (_) {},
+    );
+    expect(globalState.cardOnlyMode.value, isFalse);
+    expect(methods, isNot(contains('start')));
+    expect(methods, isNot(contains('stop')));
     await tester.pumpWidget(const SizedBox());
   });
 }

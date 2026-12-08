@@ -36,6 +36,9 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       clipboard_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      quick_control_channel_;
+  double panel_radius_ = 0;
   HWND view_window_ = nullptr;
   WNDPROC original_view_proc_ = nullptr;
 };

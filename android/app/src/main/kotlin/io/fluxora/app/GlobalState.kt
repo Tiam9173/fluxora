@@ -286,10 +286,6 @@ object GlobalState {
     @Volatile
     var pendingNotificationAction: String? = null
 
-    /// Set when the app was launched purely to host the switch card.
-    @Volatile
-    var cardOnlyLaunch: Boolean = false
-
     /// 当前前台 Activity。卡片关闭时需要它把任务退到后台。
     var currentActivity: android.app.Activity? = null
 

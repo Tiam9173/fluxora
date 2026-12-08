@@ -42,6 +42,16 @@ abstract mixin class VpnListener {
 class Vpn {
   static final Vpn _instance = Vpn._internal();
   final MethodChannel methodChannel = const MethodChannel('vpn');
+  int _cardModeRevision = 0;
+
+  Future<bool> _syncCardMode() async {
+    final revision = ++_cardModeRevision;
+    final active = await methodChannel.invokeMethod<bool>('isCardOnlyLaunch');
+    if (revision == _cardModeRevision && active != null) {
+      globalState.cardOnlyMode.value = active;
+    }
+    return globalState.cardOnlyMode.value;
+  }
 
   /// Notification buttons are drawn by Android, so their labels have to be
   /// handed over: string resources follow the system language, not the in-app
@@ -70,16 +80,10 @@ class Vpn {
 
   Future<void> consumePendingNotificationAction() async {
     if (globalState.isService) return;
-    // Checked before the navigator: in card-only mode the root is replaced, so
-    // there is never a navigator to wait for.
+    // Cold start and resume both read the current host. The main navigator
+    // remains mounted offstage while the transparent control surface is active.
     try {
-      final cardOnly = await methodChannel.invokeMethod<bool>(
-        'isCardOnlyLaunch',
-      );
-      if (cardOnly == true) {
-        globalState.cardOnlyMode.value = true;
-        return;
-      }
+      if (await _syncCardMode()) return;
     } catch (e) {
       commonPrint.log('isCardOnlyLaunch failed: $e');
     }
@@ -167,9 +171,12 @@ class Vpn {
           await consumePendingNotificationAction();
           break;
         case 'cardModeOff':
-          // 卡片 Activity 正在销毁：把根节点切回主界面。不切的话下次正常
-          // 打开 App 会又只显示一张卡片，而那个窗口是不透明的，看起来就是黑屏。
+          _cardModeRevision++;
           globalState.cardOnlyMode.value = false;
+          break;
+        case 'quickControlModeChanged':
+          _cardModeRevision++;
+          globalState.cardOnlyMode.value = call.arguments == true;
           break;
         case 'notificationStop':
           // The app's own stop path, not a bare service kill: it also tears
@@ -178,13 +185,7 @@ class Vpn {
           await globalState.handleStop();
           break;
         case 'notificationSwitch':
-          // A card-only launch replaces the whole tree, so there is no dialog to
-          // show: flip the root instead.
-          if (await methodChannel.invokeMethod<bool>('isCardOnlyLaunch') ==
-              true) {
-            globalState.cardOnlyMode.value = true;
-            break;
-          }
+          if (await _syncCardMode()) break;
           // The activity is launched before this arrives, but on a cold start
           // the navigator is not mounted yet. Retry briefly rather than drop
           // the request — a button that silently does nothing is the worst

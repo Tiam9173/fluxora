@@ -174,6 +174,23 @@ class RecentsLifecycleTest {
     }
 
     @Test
+    fun mainAppRecentsPreferenceDoesNotExposeTheTransientControlTask() {
+        val activity = Robolectric.buildActivity(QuickControlActivity::class.java).get()
+        val owned = ShadowAppTask.newInstance()
+        shadowOf(owned).setTaskInfo(ActivityManager.RecentTaskInfo().apply { taskId = activity.taskId })
+        owned.setExcludeFromRecents(true)
+        shadowOf(activity.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(owned))
+        val prefs = FluxoraApplication.getAppContext().getSharedPreferences("recent_task", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("hidden", false).commit()
+        val plugin = AppPlugin()
+        plugin.onAttachedToActivity(BindingProbe(activity).binding)
+        plugin.restoreRecentTaskVisibility()
+        assertTrue(shadowOf(owned).isExcludedFromRecents)
+        assertFalse(prefs.getBoolean("hidden", true))
+        assertEquals(0, StoppedVpnShadow.calls)
+    }
+
+    @Test
     @Config(shadows = [DeniedTaskManager::class])
     fun rejectedTaskQueryReturnsFailureWithoutCrashingOrStoppingVpn() {
         val plugin = AppPlugin()

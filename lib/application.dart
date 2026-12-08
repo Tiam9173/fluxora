@@ -22,7 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'controller.dart';
 import 'pages/pages.dart';
 import 'package:fluxora/plugins/vpn.dart';
-import 'package:fluxora/views/proxies/notification_switch_card.dart';
+import 'package:fluxora/views/quick_control.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_launch_reveal.dart';
 import 'package:flutter/services.dart';
 
@@ -53,17 +53,15 @@ Future<void> runDetachedTask(
   }
 }
 
-/// 关闭"只有卡片"的界面。
-///
-/// 只调用 SystemNavigator.pop() 会 finish 掉 Activity，但任务栈里若还有代理
-/// 页之类的界面，系统会把它顶到前台 —— 用户看到的就是"关掉卡片却还在 App
-/// 里"。原生侧先 moveTaskToBack，再 finish，才会回到点通知之前的界面。
+/// Finish only the transient Android host, leaving the VPN session intact.
 Future<void> _closeCardOnlyMode() async {
-  // 先退出卡片模式：Activity 结束后进程可能还活着，下次正常打开 App 时
-  // 这个标志如果还是 true，会又只显示一张卡片。
-  globalState.cardOnlyMode.value = false;
+  // The native host clears card mode after it is hidden. Clearing it here
+  // would flash the main app through the transparent Activity before finish.
   try {
-    await const MethodChannel('vpn').invokeMethod('closeCardActivity');
+    final closed = await const MethodChannel(
+      'vpn',
+    ).invokeMethod<bool>('closeCardActivity');
+    if (closed == false) globalState.cardOnlyMode.value = false;
   } catch (_) {
     // 通道不可用（例如桌面端）时退回默认行为。
     SystemNavigator.pop();
@@ -170,6 +168,18 @@ class ApplicationState extends ConsumerState<Application>
     Future.delayed(const Duration(seconds: 3), () {
       globalState.warmupCommonDialog();
     });
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    if (!globalState.cardOnlyMode.value) return false;
+    final navigator = mobileQuickControlNavigatorKey.currentState;
+    if (navigator?.canPop() ?? false) {
+      navigator!.pop();
+    } else {
+      await _closeCardOnlyMode();
+    }
+    return true;
   }
 
   @override
@@ -398,72 +408,30 @@ class ApplicationState extends ConsumerState<Application>
                 GlobalWidgetsLocalizations.delegate,
               ],
               builder: (_, child) {
-                // 必须监听而不是直接读 value：`builder` 只在路由/父级重建时
-                // 跑，光改 ValueNotifier 不会让它重跑 —— 卡片模式就永远进不去，
-                // 表现为"点了通知还是在 App 里弹了个普通对话框"。
-                return ValueListenableBuilder<bool>(
-                  valueListenable: globalState.cardOnlyMode,
-                  builder: (_, cardOnly, _) {
-                    // Card-only mode keeps this MaterialApp (and therefore the
-                    // theme) but replaces everything it draws. The window behind is
-                    // translucent, so what shows around the card is whatever app the
-                    // user was in.
-                    if (cardOnly) {
-                      final colors = Theme.of(context).colorScheme;
-                      return Material(
-                        color: Colors.transparent,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _closeCardOnlyMode,
-                          // 不再铺满屏压暗：全屏不透明的一层会把整个窗口染成
-                          // 一片色块，反而盖掉了"卡片外能看到下层界面"这件事。
-                          child: Center(
-                            child: Padding(
-                              // 和 App 内弹窗一样贴边：多加的内边距会让卡片比
-                              // App 内窄一圈，看起来"周围都是空白"。
-                              padding: const EdgeInsets.all(FluxoraSpacing.sm),
-                              child: GestureDetector(
-                                onTap: () {},
-                                child: Material(
-                                  elevation: 12,
-                                  borderRadius: BorderRadius.circular(
-                                    FluxoraRadius.xl,
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  color: colors.surface,
-                                  child: SwitchCard(
-                                    onFinished: _closeCardOnlyMode,
-                                  ),
+                return MobileQuickControlHost(
+                  onClose: _closeCardOnlyMode,
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: globalState.animationEnabled,
+                      builder: (_, enabled, _) {
+                        return TickerMode(
+                          enabled: enabled,
+                          // 这里已经在 MaterialApp 之下，`Theme.of` 拿到的是
+                          // 解析后的主题；单色通知图标的着色由 Android 管理。
+                          child: _NotificationIconSync(
+                            child: QuickControlWindowHost(
+                              child: _buildApp(
+                                AppSidebarContainer(
+                                  child: _buildPlatformApp(child!),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      );
-                    }
-                    return Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: globalState.animationEnabled,
-                        builder: (_, enabled, _) {
-                          return TickerMode(
-                            enabled: enabled,
-                            // 这里已经在 MaterialApp 之下，`Theme.of` 拿到的是
-                            // 解析后的主题；单色通知图标的着色由 Android 管理。
-                            child: _NotificationIconSync(
-                              child: QuickControlWindowHost(
-                                child: _buildApp(
-                                  AppSidebarContainer(
-                                    child: _buildPlatformApp(child!),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
+                        );
+                      },
+                    ),
+                  ),
                 );
               },
               scrollBehavior: BaseScrollBehavior(),

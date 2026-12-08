@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.core.content.getSystemService
 import io.fluxora.app.FluxoraApplication
 import io.fluxora.app.GlobalState
+import io.fluxora.app.QuickControlActivity
 import io.fluxora.app.SessionLifecycle
 import io.fluxora.app.NotificationDetails
 import io.fluxora.app.RunState
@@ -274,27 +275,16 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 result.success(true)
             }
 
-            // 卡片关闭：先把任务退到后台，再结束 Activity。
-            //
-            // 只 finish 的话，若任务栈里还有别的界面（例如用户之前停在代理
-            // 页），系统会把它顶上来 —— 看起来就是"关掉卡片却还在 App 里"。
             "closeCardActivity" -> {
-                // 直接 finishAndRemoveTask：只 moveTaskToBack 的话 Activity
-                // 还活着，用户再点开 App 看到的仍是卡片页。
-                // 只 finish：ownbox 也是这么做的。moveTaskToBack 之后再 finish
-                // 偶尔会留下一个不可见的窗口，回到 App 后点击全被它吃掉。
-                val activity = GlobalState.currentActivity
-                GlobalState.currentActivity = null
+                val activity = GlobalState.currentActivity as? QuickControlActivity
                 activity?.finish()
-                result.success(true)
+                result.success(activity != null)
             }
 
             "isCardOnlyLaunch" -> {
-                // Consumed, not read: a stale true would flip every later switch
-                // into card-only mode and hide the whole app.
-                val cardOnly = GlobalState.cardOnlyLaunch
-                GlobalState.cardOnlyLaunch = false
-                result.success(cardOnly)
+                // This is host state, not a one-shot intent. Cold initialization
+                // and resume may both read it; neither may consume the mode.
+                result.success(GlobalState.currentActivity is QuickControlActivity)
             }
 
             "consumePendingNotificationAction" -> {

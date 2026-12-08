@@ -283,7 +283,7 @@ class Tray {
                   key: 'more-nodes',
                   label: appLocalizations.quickControlMoreNodes,
                   onClick: (_) async {
-                    await showQuickControlNodes();
+                    await showQuickControlNodes(fromTray: true);
                   },
                 ),
               ],
@@ -305,7 +305,7 @@ class Tray {
         final unknown =
             observed == null ||
             observed.actualState == SystemProxyActualState.unknown;
-        final enabled = unknown
+        final enabled = !isStarted || unknown
             ? container.read(networkSettingProvider).systemProxy
             : observed.actualState == SystemProxyActualState.enabled;
         menuItems.add(
@@ -317,8 +317,8 @@ class Tray {
                 : isStarted && unknown
                 ? appLocalizations.quickControlUnknown
                 : null,
-            checked: isStarted && !unknown && enabled,
-            disabled: !system.isWindows || busy || !isStarted,
+            checked: (!isStarted || !unknown) && enabled,
+            disabled: !system.isWindows || busy,
             onClick: (_) async {
               await run(actions.systemProxy(!enabled));
             },
@@ -329,7 +329,9 @@ class Tray {
         final observed = container.read(quickTunReadbackProvider);
         final unknown =
             observed == null || observed.actualState == TunActualState.unknown;
-        final enabled = unknown
+        final enabled = !isStarted
+            ? container.read(patchClashConfigProvider).tun.enable
+            : unknown
             ? container.read(realTunEnableProvider)
             : observed.actualState == TunActualState.enabled;
         menuItems.add(
@@ -339,8 +341,8 @@ class Tray {
             sublabel: isStarted && unknown
                 ? appLocalizations.quickControlUnknown
                 : null,
-            checked: isStarted && !unknown && enabled,
-            disabled: busy || !isStarted,
+            checked: (!isStarted || !unknown) && enabled,
+            disabled: busy,
             onClick: (_) async {
               await run(actions.tun(!enabled));
             },
@@ -354,7 +356,7 @@ class Tray {
             key: 'quick-diagnostics',
             label: appLocalizations.quickControlDiagnostics,
             onClick: (_) async {
-              await showQuickControlDiagnostics();
+              await showQuickControlDiagnostics(fromTray: true);
             },
           ),
         );
@@ -364,7 +366,7 @@ class Tray {
           key: 'quick-settings',
           label: appLocalizations.quickControlSettings,
           onClick: (_) async {
-            await showQuickControlSettings();
+            await showQuickControlSettings(fromTray: true);
           },
         ),
       );

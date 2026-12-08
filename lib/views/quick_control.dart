@@ -53,9 +53,12 @@ Future<void> showQuickControl({bool fromTray = false}) async {
     builder: (_) => Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: QuickControlPanel(onClose: () => Navigator.of(context).pop()),
+      child: SizedBox(
+        width: 400,
+        height: 660,
+        child: QuickControlFloatingPanel(
+          onClose: () => Navigator.of(context).pop(),
+        ),
       ),
     ),
   );
@@ -67,7 +70,11 @@ Future<void> showQuickControl({bool fromTray = false}) async {
   }
 }
 
-Future<void> showQuickControlSettings() async {
+Future<void> showQuickControlSettings({bool fromTray = false}) async {
+  if ((fromTray || quickControlWindow.active) &&
+      await quickControlWindow.open(QuickControlPage.settings)) {
+    return;
+  }
   await quickControlWindow.dismiss();
   _closeQuickControlRoute();
   if (system.isDesktop) await window?.show();
@@ -84,7 +91,11 @@ Future<void> showQuickControlSettings() async {
   );
 }
 
-Future<void> showQuickControlDiagnostics() async {
+Future<void> showQuickControlDiagnostics({bool fromTray = false}) async {
+  if ((fromTray || quickControlWindow.active) &&
+      await quickControlWindow.open(QuickControlPage.diagnostics)) {
+    return;
+  }
   await quickControlWindow.dismiss();
   _closeQuickControlRoute();
   if (system.isDesktop) await window?.show();
@@ -110,7 +121,11 @@ Future<void> showQuickControlDiagnostics() async {
   );
 }
 
-Future<void> showQuickControlNodes() async {
+Future<void> showQuickControlNodes({bool fromTray = false}) async {
+  if ((fromTray || quickControlWindow.active) &&
+      await quickControlWindow.open(QuickControlPage.nodes)) {
+    return;
+  }
   await quickControlWindow.dismiss();
   _closeQuickControlRoute();
   if (system.isDesktop) await window?.show();
@@ -138,11 +153,14 @@ Future<bool> confirmQuickControlStop(BuildContext context) async =>
     false;
 
 class QuickControlPanel extends ConsumerWidget {
-  const QuickControlPanel({super.key, required this.onClose});
+  const QuickControlPanel({super.key, required this.onClose, this.onNavigate});
   final VoidCallback onClose;
+  final ValueChanged<QuickControlPage>? onNavigate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    void navigate(QuickControlPage page, VoidCallback fallback) =>
+        onNavigate != null ? onNavigate!(page) : fallback();
     final prefs = ref.watch(appSettingProvider.select((s) => s.quickControl));
     final status = ref.watch(quickControlStatusProvider);
     final activity = ref.watch(quickActionActivityProvider);
@@ -248,7 +266,10 @@ class QuickControlPanel extends ConsumerWidget {
                         ),
                         IconButton(
                           tooltip: appLocalizations.quickControlSettings,
-                          onPressed: showQuickControlSettings,
+                          onPressed: () => navigate(
+                            QuickControlPage.settings,
+                            showQuickControlSettings,
+                          ),
                           icon: const Icon(Icons.tune_rounded),
                         ),
                         IconButton(
@@ -399,11 +420,15 @@ class QuickControlPanel extends ConsumerWidget {
                                   appLocalizations.quickControlProxyUnavailable,
                                 )
                               : null,
-                          value:
-                              started &&
-                              proxyObserved?.actualState ==
-                                  SystemProxyActualState.enabled,
-                          onChanged: !system.isWindows || !started || busy
+                          value: started
+                              ? proxyObserved?.actualState ==
+                                    SystemProxyActualState.enabled
+                              : ref.watch(
+                                  networkSettingProvider.select(
+                                    (s) => s.systemProxy,
+                                  ),
+                                ),
+                          onChanged: !system.isWindows || busy
                               ? null
                               : ref.read(quickActionsProvider).systemProxy,
                         ),
@@ -424,11 +449,15 @@ class QuickControlPanel extends ConsumerWidget {
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
                           title: Text(appLocalizations.tun),
-                          value:
-                              started &&
-                              tunObserved?.actualState ==
-                                  TunActualState.enabled,
-                          onChanged: !started || busy
+                          value: started
+                              ? tunObserved?.actualState ==
+                                    TunActualState.enabled
+                              : ref.watch(
+                                  patchClashConfigProvider.select(
+                                    (s) => s.tun.enable,
+                                  ),
+                                ),
+                          onChanged: busy
                               ? null
                               : ref.read(quickActionsProvider).tun,
                         ),
@@ -443,7 +472,10 @@ class QuickControlPanel extends ConsumerWidget {
                             appLocalizations.switchProxy,
                             busy || selection.group.isEmpty
                                 ? null
-                                : showQuickControlNodes,
+                                : () => navigate(
+                                    QuickControlPage.nodes,
+                                    showQuickControlNodes,
+                                  ),
                           ),
                           const SizedBox(width: 8),
                         ],
@@ -451,14 +483,20 @@ class QuickControlPanel extends ConsumerWidget {
                           action(
                             Icons.monitor_heart_outlined,
                             appLocalizations.quickControlDiagnostics,
-                            showQuickControlDiagnostics,
+                            () => navigate(
+                              QuickControlPage.diagnostics,
+                              showQuickControlDiagnostics,
+                            ),
                           ),
                           const SizedBox(width: 8),
                         ],
                         action(
                           Icons.tune_rounded,
                           appLocalizations.settings,
-                          showQuickControlSettings,
+                          () => navigate(
+                            QuickControlPage.settings,
+                            showQuickControlSettings,
+                          ),
                         ),
                       ],
                     ),
@@ -505,6 +543,208 @@ class QuickControlPanel extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The tray window has its own Overlay/Navigator for tooltips, dropdowns,
+/// dialogs and detail routes. The main application route stays offstage intact.
+class QuickControlFloatingPanel extends ConsumerStatefulWidget {
+  const QuickControlFloatingPanel({
+    super.key,
+    this.controller,
+    this.onClose,
+    this.navigatorKey,
+    this.compactHome = false,
+  });
+  final QuickControlWindow? controller;
+  final VoidCallback? onClose;
+  final GlobalKey<NavigatorState>? navigatorKey;
+  final bool compactHome;
+
+  @override
+  ConsumerState<QuickControlFloatingPanel> createState() =>
+      _QuickControlFloatingPanelState();
+}
+
+class _QuickControlFloatingPanelState
+    extends ConsumerState<QuickControlFloatingPanel> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  QuickControlPage _page = QuickControlPage.home;
+  QuickControlPage get page => widget.controller?.page ?? _page;
+  GlobalKey<NavigatorState> get navigatorKey =>
+      widget.controller?.navigatorKey ?? widget.navigatorKey ?? _navigatorKey;
+  void navigate(QuickControlPage value) {
+    if (widget.controller case final controller?) {
+      controller.showPage(value);
+    } else {
+      setState(() => _page = value);
+    }
+  }
+
+  void close() {
+    if (widget.onClose case final callback?) {
+      callback();
+    } else {
+      unawaited(widget.controller!.dismiss());
+    }
+  }
+
+  void back() {
+    final navigator = navigatorKey.currentState;
+    if (navigator?.canPop() ?? false) {
+      navigator!.pop();
+    } else {
+      close();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activity = ref.watch(quickActionActivityProvider);
+    final homePanel = QuickControlPanel(onClose: close, onNavigate: navigate);
+    void home() => navigate(QuickControlPage.home);
+    Widget detail(QuickControlPage page) => switch (page) {
+      QuickControlPage.settings => AdaptiveSheetScaffold(
+        type: SheetType.page,
+        title: appLocalizations.quickControlSettings,
+        body: QuickControlSettings(onShowControl: home),
+      ),
+      QuickControlPage.nodes => Material(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        child: Column(
+          children: [
+            Row(
+              children: [
+                BackButton(onPressed: home),
+                const Spacer(),
+                CloseButton(onPressed: close),
+              ],
+            ),
+            Expanded(child: SwitchCard(embedded: true, onFinished: home)),
+          ],
+        ),
+      ),
+      QuickControlPage.diagnostics => ConnectionDetails(
+        type: SheetType.page,
+        actionUpdates: activity,
+        presentation: (ref) =>
+            connectionPresentation(ref, error: activity.error),
+        operationError: () =>
+            activity.error ?? ref.read(connectionOperationErrorProvider),
+        onRestart: () => unawaited(
+          ref
+              .read(quickActionsProvider)
+              .perform('restart', globalState.appController.restartCore),
+        ),
+      ),
+      QuickControlPage.home => throw StateError('Home uses the control panel'),
+    };
+    return ClipRRect(
+      borderRadius: FluxoraRadius.dialogAll,
+      child: ScaffoldMessenger(
+        child: CallbackShortcuts(
+          bindings: {const SingleActivator(LogicalKeyboardKey.escape): back},
+          child: HeroControllerScope.none(
+            child: Focus(
+              autofocus: true,
+              child: NavigatorPopHandler<void>(
+                onPopWithResult: (_) => back(),
+                child: Navigator(
+                  key: navigatorKey,
+                  pages: [
+                    MaterialPage<void>(
+                      key: const ValueKey(QuickControlPage.home),
+                      child: widget.compactHome
+                          ? Center(
+                              child: GestureDetector(
+                                onTap: () {},
+                                child: homePanel,
+                              ),
+                            )
+                          : homePanel,
+                    ),
+                    if (page != QuickControlPage.home)
+                      MaterialPage<void>(
+                        key: ValueKey(page),
+                        child: GestureDetector(
+                          onTap: () {},
+                          child: detail(page),
+                        ),
+                      ),
+                  ],
+                  onDidRemovePage: (removed) {
+                    if (removed.key == ValueKey(page)) home();
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final mobileQuickControlNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Transparent Activity host. The main navigator stays mounted offstage so
+/// controller contexts, preferences and the previous application page survive.
+class MobileQuickControlHost extends StatelessWidget {
+  const MobileQuickControlHost({
+    super.key,
+    required this.child,
+    required this.onClose,
+  });
+  final Widget child;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: globalState.cardOnlyMode,
+    builder: (context, active, _) => Stack(
+      fit: StackFit.expand,
+      children: [
+        Offstage(
+          offstage: active,
+          child: TickerMode(enabled: !active, child: child),
+        ),
+        if (active)
+          Material(
+            color: Colors.transparent,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onClose,
+              child: SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    12,
+                    12,
+                    MediaQuery.viewInsetsOf(context).bottom + 12,
+                  ),
+                  child: Center(
+                    child: SizedBox(
+                      width: 420,
+                      height: 660,
+                      // The host has already moved above the keyboard. Nested
+                      // detail Scaffolds must not subtract its height again.
+                      child: MediaQuery.removeViewInsets(
+                        context: context,
+                        removeBottom: true,
+                        child: QuickControlFloatingPanel(
+                          navigatorKey: mobileQuickControlNavigatorKey,
+                          compactHome: true,
+                          onClose: onClose,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _QuickTraffic extends ConsumerWidget {
@@ -573,7 +813,8 @@ class _QuickTraffic extends ConsumerWidget {
 }
 
 class QuickControlSettings extends ConsumerWidget {
-  const QuickControlSettings({super.key});
+  const QuickControlSettings({super.key, this.onShowControl});
+  final VoidCallback? onShowControl;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(appSettingProvider.select((s) => s.quickControl));
@@ -607,7 +848,7 @@ class QuickControlSettings extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         FilledButton.tonalIcon(
-          onPressed: showQuickControl,
+          onPressed: onShowControl ?? showQuickControl,
           icon: const Icon(Icons.space_dashboard_rounded),
           label: Text(appLocalizations.quickControlTitle),
         ),

@@ -14,7 +14,7 @@ import android.system.OsConstants.IPPROTO_UDP
 import android.util.Base64
 import androidx.core.graphics.drawable.toBitmap
 import io.fluxora.app.TempActivity
-import io.fluxora.app.SwitchCardActivity
+import io.fluxora.app.QuickControlActivity
 import io.fluxora.app.models.CIDR
 import io.fluxora.app.models.Metadata
 import io.fluxora.app.models.VpnOptions
@@ -97,7 +97,7 @@ fun InetAddress.asSocketAddressText(port: Int): String = when (this) {
 fun Context.wrapAction(action: String): String = "${packageName}.action.$action"
 
 fun Context.getActionIntent(action: String): Intent =
-    Intent(this, if (action == "CHANGE") SwitchCardActivity::class.java else TempActivity::class.java).apply {
+    Intent(this, if (action == "CHANGE") QuickControlActivity::class.java else TempActivity::class.java).apply {
         this.action = wrapAction(action)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (action != "CHANGE") addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)

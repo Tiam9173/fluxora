@@ -14,19 +14,16 @@ import android.widget.ListView
 import android.widget.TextView
 import io.fluxora.app.services.EXTRA_SHOW_SWITCH_CARD
 import io.fluxora.app.services.NotificationComponentCache
+import io.fluxora.app.extensions.getActionIntent
+import io.fluxora.app.extensions.wrapAction
 import org.json.JSONObject
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/// 通知栏「切换」卡片。
-///
-/// 原生 Activity，**不经过 Flutter**：Flutter 的渲染表面要么不透明（共用主
-/// 引擎），要么干脆画不出内容（独立引擎），而这张卡片必须浮在别的 App 之上
-/// 并且四周透明。原生视图没有这两类问题。
-///
-/// 数据经常驻服务的内核桥接获取，卡片独立于主界面运行。
+/// Legacy native picker. Pinned shortcuts retaining this component forward to
+/// the shared quick control; explicit legacy picker launches remain supported.
 class SwitchCardActivity : Activity() {
     private class Node(
         val name: String,
@@ -59,6 +56,11 @@ class SwitchCardActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.action == wrapAction("CHANGE")) {
+            startActivity(getActionIntent("CHANGE"))
+            finish()
+            return
+        }
         setFinishOnTouchOutside(true)
         setContentView(R.layout.activity_switch_card)
         val metrics = resources.displayMetrics

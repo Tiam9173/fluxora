@@ -26,7 +26,7 @@ class SwitchShortcutTest {
     @Test
     fun switchShortcutOpensTheFloatingCardInsteadOfTogglingVpn() {
         val intent = context.getActionIntent("CHANGE")
-        assertEquals(SwitchCardActivity::class.java.name, intent.component?.className)
+        assertEquals("io.fluxora.app.QuickControlActivity", intent.component?.className)
         assertEquals(context.wrapAction("CHANGE"), intent.action)
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertEquals(0, intent.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
@@ -60,9 +60,22 @@ class SwitchShortcutTest {
             Intent(context, TempActivity::class.java).setAction(context.wrapAction("CHANGE")))
         controller.create()
         val activity = controller.get()
-        assertEquals(SwitchCardActivity::class.java.name,
+        assertEquals("io.fluxora.app.QuickControlActivity",
             shadowOf(activity).nextStartedActivity?.component?.className)
         assertTrue(activity.isFinishing)
+        controller.destroy()
+    }
+
+    @Test
+    fun anOldPinnedNativePickerAlsoOpensQuickControl() {
+        val controller = Robolectric.buildActivity(SwitchCardActivity::class.java,
+            Intent(context, SwitchCardActivity::class.java).setAction(context.wrapAction("CHANGE")))
+        controller.create()
+        val activity = controller.get()
+        assertEquals(QuickControlActivity::class.java.name,
+            shadowOf(activity).nextStartedActivity?.component?.className)
+        assertTrue(activity.isFinishing)
+        assertNull(shadowOf(context).nextStartedService)
         controller.destroy()
     }
 
@@ -70,7 +83,7 @@ class SwitchShortcutTest {
     fun stoppedShortcutShowsAnActionWithoutStartingTheService() {
         assertFalse(GlobalState.isServiceEngineRunning())
         val controller = Robolectric.buildActivity(SwitchCardActivity::class.java,
-            context.getActionIntent("CHANGE"))
+            Intent(context, SwitchCardActivity::class.java))
         controller.get().setTheme(R.style.SwitchCardTheme)
         controller.create().start().resume().visible()
         val activity = controller.get()
