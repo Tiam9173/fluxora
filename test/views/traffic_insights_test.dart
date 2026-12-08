@@ -12,6 +12,27 @@ import '../support/phase_acceptance.dart';
 import '../support/render_capture.dart';
 import '../support/traffic_fixture.dart';
 
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      finder.toString().contains('period-') ? -250 : 250,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('traffic-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  } else {
+    await Scrollable.ensureVisible(tester.element(finder), alignment: .5);
+    await tester.pump();
+  }
+  await Scrollable.ensureVisible(tester.element(finder), alignment: .5);
+  await tester.pump();
+  await tester.tap(finder);
+}
+
 void main() {
   PhaseAcceptanceBinding();
   setUpAll(initializePhaseAcceptance);
@@ -46,22 +67,22 @@ void main() {
           platform: platform,
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('period-week')));
+        await tapVisible(tester, find.byKey(const ValueKey('period-week')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await captureFlutterFrame(
           tester,
           find.byKey(const ValueKey('phase-capture')),
-          'build/traffic_insights/${platform.name}_${brightness.name}_overview.png',
+          'build/traffic_insights_v3/${platform.name}_${brightness.name}_overview.png',
         );
-        await tester.tap(find.text('应用').first);
+        await tapVisible(tester, find.text('应用'));
         await tester.pumpAndSettle();
         expect(find.text('DEMO Browser'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await captureFlutterFrame(
           tester,
           find.byKey(const ValueKey('phase-capture')),
-          'build/traffic_insights/${platform.name}_${brightness.name}_apps.png',
+          'build/traffic_insights_v3/${platform.name}_${brightness.name}_apps.png',
         );
         await tester.pumpWidget(const SizedBox());
       });
@@ -85,21 +106,26 @@ void main() {
       await captureFlutterFrame(
         tester,
         find.byKey(const ValueKey('phase-capture')),
-        'build/traffic_insights/narrow_${size.width.toInt()}_200.png',
+        'build/traffic_insights_v3/narrow_${size.width.toInt()}_200.png',
       );
-      await tester.ensureVisible(find.text('应用').first);
-      await tester.tap(find.text('应用').first);
+
+      await tapVisible(tester, find.text('应用'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('DEMO Browser'),
         180,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('traffic-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       expect(tester.takeException(), isNull);
       await captureFlutterFrame(
         tester,
         find.byKey(const ValueKey('phase-capture')),
-        'build/traffic_insights/narrow_${size.width.toInt()}_200_apps.png',
+        'build/traffic_insights_v3/narrow_${size.width.toInt()}_200_apps.png',
       );
       await tester.pumpWidget(const SizedBox());
     }
@@ -113,23 +139,28 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('重置本次'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('traffic-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
-    await tester.tap(find.text('重置本次'));
+    await tapVisible(tester, find.text('重置本次'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('取消'));
+    await tapVisible(tester, find.text('取消'));
     await tester.pumpAndSettle();
     expect(repo.actions, isEmpty);
-    await tester.tap(find.text('重置本次'));
+    await tapVisible(tester, find.text('重置本次'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认'));
+    await tapVisible(tester, find.text('确认'));
     await tester.pumpAndSettle();
     expect(repo.actions, ['resetSession']);
-    await tester.tap(find.byTooltip('统计选项'));
+    await tapVisible(tester, find.byTooltip('统计选项'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('清空统计历史'));
+    await tapVisible(tester, find.text('清空统计历史'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('取消'));
+    await tapVisible(tester, find.text('取消'));
     await tester.pumpAndSettle();
     expect(repo.actions, ['resetSession']);
     await tester.pumpWidget(const SizedBox());
@@ -151,7 +182,7 @@ void main() {
       await captureFlutterFrame(
         tester,
         find.byKey(const ValueKey('phase-capture')),
-        'build/traffic_insights/offline_${error ?? 'empty'}.png',
+        'build/traffic_insights_v3/offline_${error ?? 'empty'}.png',
       );
       await tester.pumpWidget(const SizedBox());
     }
@@ -163,18 +194,18 @@ void main() {
       final repo = FixtureTrafficRepository(apps: false);
       await pumpPhasePage(tester, page(repo), size: const Size(900, 1100));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('应用').first);
+      await tapVisible(tester, find.text('应用'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('开启按应用记录'));
+      await tapVisible(tester, find.text('开启按应用记录'));
       await tester.pumpAndSettle();
       expect(repo.actions, ['apps']);
       expect(repo.data['appsEnabled'], isTrue);
       repo.data = trafficFixture();
-      await tester.tap(find.text('刷新'));
+      await tapVisible(tester, find.text('刷新'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('period-month')));
+      await tapVisible(tester, find.byKey(const ValueKey('period-month')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('DEMO Browser'));
+      await tapVisible(tester, find.text('DEMO Browser'));
       await tester.pumpAndSettle();
       expect(
         tester
@@ -186,11 +217,13 @@ void main() {
       await captureFlutterFrame(
         tester,
         find.byKey(const ValueKey('phase-capture')),
-        'build/traffic_insights/app_month_details.png',
+        'build/traffic_insights_v3/app_month_details.png',
       );
-      await tester.tap(find.byTooltip('返回排行榜'));
+      await tapVisible(tester, find.byTooltip('返回排行榜'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(SwitchListTile));
+      await tapVisible(tester, find.byTooltip('统计选项'));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byType(SwitchListTile));
       await tester.pumpAndSettle();
       expect(repo.data['appsEnabled'], isFalse);
       expect((repo.data['apps'] as Map).length, 3);
@@ -205,13 +238,13 @@ void main() {
     final before = repo.data['global'];
     await pumpPhasePage(tester, page(repo), size: const Size(1040, 1400));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('应用').first);
+    await tapVisible(tester, find.text('应用'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('DEMO Browser'));
+    await tapVisible(tester, find.text('DEMO Browser'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('清除此应用记录'));
+    await tapVisible(tester, find.text('清除此应用记录'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认'));
+    await tapVisible(tester, find.text('确认'));
     await tester.pumpAndSettle();
     expect(repo.actions, ['clearApps']);
     expect((repo.data['apps'] as Map).containsKey('demo-browser'), isFalse);
@@ -262,12 +295,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Traffic insights'), findsOneWidget);
+    expect(find.text('Traffic usage'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await captureFlutterFrame(
       tester,
       find.byKey(const ValueKey('english-capture')),
-      'build/traffic_insights/english_320.png',
+      'build/traffic_insights_v3/english_320.png',
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -324,16 +357,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     final reads = repo.reads;
-    await tester.tap(find.byKey(const ValueKey('period-month')));
+    await tapVisible(tester, find.byKey(const ValueKey('period-month')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('应用').first);
+    await tapVisible(tester, find.text('应用'));
     await tester.pump(const Duration(milliseconds: 80));
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
     expect(find.text('DEMO Browser'), findsOneWidget);
     expect(find.text('部分记录'), findsOneWidget);
     expect(find.text('尚未记录'), findsNothing);
-    await tester.tap(find.byTooltip('上一期'));
+    await tapVisible(tester, find.byTooltip('上一期'));
     await tester.pumpAndSettle();
     expect(find.text('DEMO Browser'), findsOneWidget);
     expect(repo.reads, reads);
@@ -347,15 +380,25 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('刷新'),
       250,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('traffic-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
-    await tester.tap(find.text('刷新'));
+    await tapVisible(tester, find.text('刷新'));
     await tester.pumpAndSettle();
     expect(repo.reads, reads + 1);
     await tester.scrollUntilVisible(
       find.text(periodLabel),
       -250,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('traffic-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     expect(find.text(periodLabel), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

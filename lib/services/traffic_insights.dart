@@ -7,6 +7,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/traffic_insights.dart';
 import 'package:path/path.dart' as p;
+import 'traffic_app_icons.dart';
 
 class TrafficSnapshot {
   final TrafficLedger? ledger;
@@ -25,7 +26,7 @@ TrafficLedger _decodeLedger(String source) => TrafficLedger.fromJson(
 );
 
 /// Read-only fallback never starts Core and never writes a competing checkpoint.
-class CoreTrafficRepository implements TrafficRepository {
+class CoreTrafficRepository implements TrafficRepository, TrafficAppIconSource {
   bool get _connected {
     final bridge = clashCore.clashInterface;
     return switch (bridge) {
@@ -33,6 +34,19 @@ class CoreTrafficRepository implements TrafficRepository {
       ClashService() => bridge.hasReadyTransport,
       _ => bridge.hasLiveProcess,
     };
+  }
+
+  @override
+  Future<Map<String, String>> iconPaths(Set<String> keys) async {
+    if (!_connected || !system.isDesktop || keys.isEmpty) return {};
+    final connections = await clashCore
+        .getConnections(throwOnError: true)
+        .timeout(const Duration(seconds: 2));
+    return trafficProcessIconPaths(
+      connections.map((c) => c.metadata),
+      keys,
+      Platform.operatingSystem,
+    );
   }
 
   @override

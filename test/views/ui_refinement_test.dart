@@ -50,6 +50,7 @@ import 'package:fluxora/views/dashboard/widgets/memory_info.dart';
 import 'package:fluxora/views/dashboard/widgets/intranet_ip.dart';
 import 'package:fluxora/views/dashboard/widgets/network_speed.dart';
 import 'package:fluxora/views/dashboard/widgets/traffic_usage.dart';
+import 'package:fluxora/views/traffic_insights/traffic_insights.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
 import 'package:fluxora/views/dashboard/widgets/connection_details.dart';
 import 'package:fluxora/views/tools.dart';
@@ -5029,8 +5030,8 @@ void main() {
         down: 2097152,
       );
       await tester.pumpAndSettle();
-      expect(find.text('2.00 KB'), findsOneWidget);
-      expect(find.text('2.00 MB'), findsOneWidget);
+      expect(find.text('2.00 KiB'), findsOneWidget);
+      expect(find.text('2.00 MiB'), findsNWidgets(2));
       await tester.tap(find.byType(TrafficUsage));
       await tester.pump();
       if (const bool.fromEnvironment('MOTION_CAPTURE')) {
@@ -5042,10 +5043,13 @@ void main() {
           );
         }
       }
-      await tester.pumpAndSettle();
-      expect(find.byType(CommonDialog), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(TrafficInsightsView), findsOneWidget);
       expect(tester.takeException(), isNull);
       await capture(tester, 'traffic-detail-${brightness.name}');
+      globalState.navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(TrafficInsightsView), findsNothing);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
     });

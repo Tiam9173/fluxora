@@ -302,11 +302,12 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             "getPackageIcon" -> scope.launch {
                 val packageName = call.argument<String>("packageName")
                 val forceRefresh = call.argument<Boolean>("forceRefresh") ?: false
+                val defaultIfMissing = call.argument<Boolean>("defaultIfMissing") ?: true
                 val icon = runCatching {
                     packageName?.let { 
                         getPackageIconBytes(it, forceRefresh) 
-                    } ?: getDefaultIconBytes()
-                }.getOrNull() ?: getDefaultIconBytes()
+                    }
+                }.getOrNull() ?: if (defaultIfMissing) getDefaultIconBytes() else null
                 result.success(icon)
             }
             "tip" -> {

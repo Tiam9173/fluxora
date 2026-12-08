@@ -143,9 +143,10 @@ class TrafficRange {
   });
   List<DateTime> get dates {
     final values = <DateTime>[];
+    final boundary = end;
     for (
       var d = start;
-      d.isBefore(end);
+      d.isBefore(boundary);
       d = DateTime(d.year, d.month, d.day + 1)
     ) {
       values.add(d);
@@ -195,19 +196,66 @@ class TrafficLedger {
     }
   }
 
-  TrafficReport report(TrafficRange range, {TrafficApp? app}) {
+  TrafficReport report(
+    TrafficRange range, {
+    TrafficApp? app,
+    bool includeTrend = true,
+  }) => _report(
+    range,
+    app: app,
+    includeTrend: includeTrend,
+    dates:
+        range.period == TrafficPeriod.session ||
+            range.period == TrafficPeriod.all
+        ? const []
+        : range.dates,
+    now: DateTime.now(),
+  );
+
+  /// Ranking shares one calendar expansion across all apps; it needs no trend.
+  List<({TrafficApp app, TrafficReport report})> appReports(
+    TrafficRange range,
+  ) {
+    final dates =
+        range.period == TrafficPeriod.session ||
+            range.period == TrafficPeriod.all
+        ? <DateTime>[]
+        : range.dates;
+    final now = DateTime.now();
+    return [
+      for (final app in apps)
+        (
+          app: app,
+          report: _report(
+            range,
+            app: app,
+            includeTrend: false,
+            dates: dates,
+            now: now,
+          ),
+        ),
+    ];
+  }
+
+  TrafficReport _report(
+    TrafficRange range, {
+    TrafficApp? app,
+    required bool includeTrend,
+    required List<DateTime> dates,
+    required DateTime now,
+  }) {
     final h = app?.history ?? history;
     final from = app?.since ?? since;
     if (range.period == TrafficPeriod.session) {
       return TrafficReport(
         app?.session ?? session,
-        app == null ? sessionPoints : const [],
+        app == null && includeTrend ? sessionPoints : const [],
         app != null ? appsPartial : history.partial,
         const TrafficBytes(),
       );
     }
     if (range.period == TrafficPeriod.all) {
-      final keys = h.months.keys.toList()..sort();
+      final keys = includeTrend ? (h.months.keys.toList()..sort()) : <String>[];
       final points = keys
           .skip(math.max(0, keys.length - 12))
           .map(
@@ -230,16 +278,18 @@ class TrafficLedger {
         h.partial ||
         from.toLocal().isAfter(range.start) ||
         (app != null && appsPartial);
-    for (final day in range.dates) {
+    for (final day in dates) {
       final b = h.days[trafficDayKey(day)];
       if (b != null) {
         sum = (sum ?? const TrafficBytes()) + b.bytes;
         partial |= b.partial;
-      } else if (!day.isAfter(DateTime.now())) {
+      } else if (!day.isAfter(now)) {
         partial = true;
       }
     }
-    final points = range.period == TrafficPeriod.today && app == null
+    final points = !includeTrend
+        ? <TrafficPoint>[]
+        : range.period == TrafficPeriod.today && app == null
         ? List.generate(24, (hour) {
             final key =
                 '${trafficDayKey(range.start)}T${hour.toString().padLeft(2, '0')}';
@@ -250,7 +300,7 @@ class TrafficLedger {
               partial: b?.partial ?? false,
             );
           })
-        : range.dates.map((d) {
+        : dates.map((d) {
             final b = h.days[trafficDayKey(d)];
             return TrafficPoint(
               trafficDayKey(d),
