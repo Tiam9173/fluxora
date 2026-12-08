@@ -200,7 +200,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(true) bool mediaUnlockColorfulIcons,
     @Default(true) bool onlyStatisticsProxy,
     @Default(false) bool autoLaunch,
-    @Default(true) bool silentLaunch,
+    @Default(false) bool silentLaunch,
     @Default(false) bool smartDelayLaunch,
     @Default(false) bool autoRun,
     @Default(true) bool openLogs,

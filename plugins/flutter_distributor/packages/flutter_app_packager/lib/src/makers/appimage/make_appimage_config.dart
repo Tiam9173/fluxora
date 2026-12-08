@@ -22,11 +22,7 @@ class AppImageAction {
   List<String> arguments;
 
   Map<String, dynamic> toJson() {
-    return {
-      'label': label,
-      'name': name,
-      'arguments': arguments,
-    };
+    return {'label': label, 'name': name, 'arguments': arguments};
   }
 }
 
@@ -40,6 +36,7 @@ class MakeAppImageConfig extends MakeConfig {
     this.include = const [],
     this.startupNotify = true,
     this.genericName = 'A Flutter Application',
+    this.startupWmClass,
   });
   factory MakeAppImageConfig.fromJson(Map<String, dynamic> map) {
     return MakeAppImageConfig(
@@ -50,6 +47,7 @@ class MakeAppImageConfig extends MakeConfig {
       categories: (map['categories'] as List<dynamic>? ?? []).cast<String>(),
       startupNotify: map['startup_notify'] as bool? ?? false,
       genericName: map['generic_name'] as String? ?? 'A Flutter Application',
+      startupWmClass: map['startup_wm_class'] as String?,
       actions: (map['actions'] as List? ?? [])
           .map(
             (e) => AppImageAction.fromJson(
@@ -66,6 +64,7 @@ class MakeAppImageConfig extends MakeConfig {
   final List<AppImageAction> actions;
   final bool startupNotify;
   final String genericName;
+  final String? startupWmClass;
   final String displayName;
   final List<String> include;
 
@@ -77,19 +76,22 @@ class MakeAppImageConfig extends MakeConfig {
       'Icon': appName,
       'Type': 'Application',
       'StartupNotify': startupNotify ? 'true' : 'false',
+      if (startupWmClass != null) 'StartupWMClass': startupWmClass!,
       if (categories.isNotEmpty) 'Categories': categories.join(';'),
       if (keywords.isNotEmpty) 'Keywords': keywords.join(';'),
       if (this.actions.isNotEmpty)
         'Actions': this.actions.map((e) => e.label).join(';'),
     }.entries.map((e) => '${e.key}=${e.value}').join('\n');
 
-    final actions = this.actions.map((action) {
-      final fields = {
-        'Name': action.name,
-        'Exec': '$appName ${action.arguments.join(' ')} %u',
-      };
-      return '[Desktop Action ${action.label}]\n${fields.entries.map((e) => '${e.key}=${e.value}').join('\n')}';
-    }).join('\n\n');
+    final actions = this.actions
+        .map((action) {
+          final fields = {
+            'Name': action.name,
+            'Exec': '$appName ${action.arguments.join(' ')} %u',
+          };
+          return '[Desktop Action ${action.label}]\n${fields.entries.map((e) => '${e.key}=${e.value}').join('\n')}';
+        })
+        .join('\n\n');
 
     return '[Desktop Entry]\n$fields\n\n$actions';
   }

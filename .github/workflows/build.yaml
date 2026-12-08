@@ -590,6 +590,13 @@ jobs:
             fi
           fi
 
+      - name: Verify AppImage runtime and update metadata
+        if: matrix.platform == 'linux' && matrix.arch == 'amd64'
+        shell: bash
+        run: |
+          python3 tool/verify_appimage.py dist/*.AppImage \
+            --channel "$APP_ENV" ${{ matrix.compatible == true && '--compatible' || '' }}
+
       - name: Verify Android APK Signature
         if: matrix.platform == 'android'
         shell: bash
@@ -666,6 +673,16 @@ jobs:
           archive: false
           overwrite: true
 
+      - name: Upload AppImage Update Metadata
+        if: matrix.platform == 'linux' && matrix.arch == 'amd64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Fluxora-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}-AppImage-zsync
+          path: ./dist/*.AppImage.zsync
+          archive: false
+          if-no-files-found: error
+          overwrite: true
+
       - name: Upload RPM Artifact
         if: matrix.platform == 'linux' && matrix.arch == 'amd64'
         uses: actions/upload-artifact@v7
@@ -729,5 +746,6 @@ jobs:
             ./dist/Fluxora-*.deb
             ./dist/Fluxora-*.rpm
             ./dist/Fluxora-*.AppImage
+            ./dist/Fluxora-*.AppImage.zsync
           body_path: './release.md'
           prerelease: ${{ env.IS_PRERELEASE == 'true' }}

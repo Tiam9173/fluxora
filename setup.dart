@@ -403,19 +403,50 @@ class BuildCommand extends Command {
     await Build.exec(Build.getExecutable('sudo apt install -y locate'));
     if (arch == Arch.amd64) {
       await Build.exec(
-        Build.getExecutable('sudo apt install -y rpm patchelf libfuse2'),
+        Build.getExecutable('sudo apt install -y rpm patchelf zsync'),
+        name: 'install AppImage dependencies',
       );
 
-      final downloadName = arch == Arch.amd64 ? 'x86_64' : 'aarch64';
-      await Build.exec(
-        Build.getExecutable(
-          'wget -O appimagetool https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-$downloadName.AppImage',
+      // Pin the maintained tool and static type-2 runtime. Neither the build
+      // tool nor the resulting runtime needs the host's libfuse2/glibc.
+      final toolsDir = Directory(join('build', 'appimage-tools'));
+      await toolsDir.create(recursive: true);
+      for (final asset in [
+        (
+          'appimagetool-x86_64.AppImage',
+          'AppImage/appimagetool/releases/download/1.9.1',
+          'ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0',
         ),
-      );
-      await Build.exec(Build.getExecutable('chmod +x appimagetool'));
-      await Build.exec(
-        Build.getExecutable('sudo mv appimagetool /usr/local/bin/'),
-      );
+        (
+          'runtime-x86_64',
+          'AppImage/type2-runtime/releases/download/20251108',
+          '2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d',
+        ),
+      ]) {
+        final destination = join(toolsDir.path, asset.$1);
+        await Build.exec(
+          [
+            'curl',
+            '--fail',
+            '--location',
+            '--retry',
+            '3',
+            '--output',
+            destination,
+            'https://github.com/${asset.$2}/${asset.$1}',
+          ],
+          name: 'download ${asset.$1}',
+          runInShell: false,
+        );
+        if (await Build.calcSha256(destination) != asset.$3) {
+          throw StateError('AppImage tool checksum mismatch: ${asset.$1}');
+        }
+        await Build.exec([
+          'chmod',
+          '+x',
+          destination,
+        ], name: 'prepare ${asset.$1}');
+      }
     }
   }
 
@@ -499,6 +530,23 @@ class BuildCommand extends Command {
     final environment = Map<String, String>.from(Platform.environment);
     if (compatible) {
       environment['FLUXORA_COMPATIBLE_BUILD'] = '1';
+    }
+    if (target == Target.linux && targets == 'appimage') {
+      final toolsDir = absolute(join('build', 'appimage-tools'));
+      environment['APPIMAGETOOL'] = join(
+        toolsDir,
+        'appimagetool-x86_64.AppImage',
+      );
+      environment['APPIMAGETOOL_RUNTIME_FILE'] = join(
+        toolsDir,
+        'runtime-x86_64',
+      );
+      environment['APPIMAGE_EXTRACT_AND_RUN'] = '1';
+      environment['APPIMAGE_UPDATE_INFORMATION'] =
+          'gh-releases-zsync|Tiam9173|fluxora|${env == 'stable' ? 'latest' : 'latest-pre'}|Fluxora-*-$suffix.zsync';
+      args +=
+          ' --artifact-name={{name}}-{{build_name}}-'
+          '${compatible ? 'x86_64-compatible' : 'x86_64'}.{{ext}}';
     }
 
     await Build.getDistributor();
@@ -739,7 +787,9 @@ class BuildCommand extends Command {
         await _setLinuxCoreSetuid();
         for (final t in targets) {
           final ext = t == 'appimage' ? 'AppImage' : t;
-          final currentSuffix = 'linux-$desc.$ext';
+          final currentSuffix = t == 'appimage'
+              ? '${compatible ? 'x86_64-compatible' : 'x86_64'}.AppImage'
+              : 'linux-$desc.$ext';
           await _buildDistributor(
             target: target,
             targets: t,

@@ -429,30 +429,7 @@ class Request {
         .whereType<Map>()
         .cast<Map<String, dynamic>>()
         .toList();
-    final asset = assets
-        .where((item) => (item['name'] as String? ?? '').endsWith(assetSuffix))
-        .firstOrNull;
-    final compatibleSuffix = _compatibleReleaseAssetSuffix(assetSuffix);
-    final selected =
-        asset ??
-        (compatibleSuffix == null
-            ? null
-            : assets
-                  .where(
-                    (item) => matchesGithubReleaseAssetSuffix(
-                      item['name'] as String? ?? '',
-                      assetSuffix,
-                    ),
-                  )
-                  .firstOrNull);
-    if (selected == null) {
-      throw FormatException('This release has no $assetSuffix package');
-    }
-    return validateGithubReleaseAsset(
-      Map<String, dynamic>.from(selected),
-      assetSuffix: asset == null ? compatibleSuffix : assetSuffix,
-      releaseTag: tag,
-    );
+    return selectGithubReleaseAsset(assets, assetSuffix, releaseTag: tag);
   }
 
   Future<File> downloadVerifiedReleaseAsset(
@@ -1214,13 +1191,51 @@ Map<String, dynamic> validateGithubReleaseAsset(
 
 @visibleForTesting
 bool matchesGithubReleaseAssetSuffix(String name, String suffix) {
-  if (name.endsWith(suffix)) return true;
-  final compatibleSuffix = _compatibleReleaseAssetSuffix(suffix);
-  return compatibleSuffix != null && name.endsWith(compatibleSuffix);
+  return _releaseAssetSuffixes(suffix).any(name.endsWith);
+}
+
+Iterable<String> _releaseAssetSuffixes(String suffix) sync* {
+  String? alias(String value) => switch (value) {
+    'x86_64.AppImage' => 'linux-amd64.AppImage',
+    'linux-amd64.AppImage' => 'x86_64.AppImage',
+    'x86_64-compatible.AppImage' => 'linux-amd64-compatible.AppImage',
+    'linux-amd64-compatible.AppImage' => 'x86_64-compatible.AppImage',
+    _ => null,
+  };
+  yield suffix;
+  if (alias(suffix) case final oldName?) yield oldName;
+  if (_compatibleReleaseAssetSuffix(suffix) case final compatible?) {
+    yield compatible;
+    if (alias(compatible) case final oldCompatible?) yield oldCompatible;
+  }
+}
+
+/// Preserve package/CPU selection across the AppImage naming migration.
+Map<String, dynamic> selectGithubReleaseAsset(
+  List<Map<String, dynamic>> assets,
+  String suffix, {
+  required String releaseTag,
+}) {
+  for (final candidate in _releaseAssetSuffixes(suffix)) {
+    final selected = assets
+        .where((asset) => (asset['name'] as String? ?? '').endsWith(candidate))
+        .firstOrNull;
+    if (selected != null) {
+      return validateGithubReleaseAsset(
+        selected,
+        assetSuffix: candidate,
+        releaseTag: releaseTag,
+      );
+    }
+  }
+  throw FormatException('This release has no $suffix package');
 }
 
 String? _compatibleReleaseAssetSuffix(String suffix) {
-  if (!suffix.startsWith('macos-') && !suffix.startsWith('linux-')) {
+  if ((!suffix.startsWith('macos-') &&
+          !suffix.startsWith('linux-') &&
+          suffix != 'x86_64.AppImage') ||
+      suffix.contains('-compatible.')) {
     return null;
   }
   final extension = suffix.lastIndexOf('.');
@@ -1282,7 +1297,7 @@ String? resolveLinuxUpdateAssetSuffix(String osRelease, String architecture) {
       )) {
     return 'linux-amd64.rpm';
   }
-  if (architecture == 'amd64') return 'linux-amd64.AppImage';
+  if (architecture == 'amd64') return 'x86_64.AppImage';
   return null;
 }
 

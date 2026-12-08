@@ -96,10 +96,66 @@ void main() {
   test('uses portable Linux package only where it is published', () {
     expect(
       resolveLinuxUpdateAssetSuffix('ID=arch', 'amd64'),
-      'linux-amd64.AppImage',
+      'x86_64.AppImage',
     );
     expect(resolveLinuxUpdateAssetSuffix('ID=arch', 'arm64'), isNull);
     expect(resolveLinuxUpdateAssetSuffix('ID=ubuntu', 'x64'), isNull);
+  });
+
+  Map<String, dynamic> linuxAsset(String suffix) {
+    final name = 'Fluxora-1.2.3-$suffix';
+    return asset(
+      name: name,
+      url: 'https://github.com/Tiam9173/fluxora/releases/download/v1.2.3/$name',
+    );
+  }
+
+  test(
+    'AppImage updates prefer the exact variant across the naming migration',
+    () {
+      final old = linuxAsset('linux-amd64.AppImage');
+      final normal = linuxAsset('x86_64.AppImage');
+      final compatible = linuxAsset('x86_64-compatible.AppImage');
+      Map<String, dynamic> select(
+        List<Map<String, dynamic>> values,
+        String suffix,
+      ) => selectGithubReleaseAsset(values, suffix, releaseTag: 'v1.2.3');
+      expect(
+        select([compatible, old, normal], 'x86_64.AppImage'),
+        same(normal),
+      );
+      expect(select([old], 'x86_64.AppImage'), same(old));
+      expect(select([normal], 'linux-amd64.AppImage'), same(normal));
+      expect(
+        select([compatible, normal], 'x86_64-compatible.AppImage'),
+        same(compatible),
+      );
+      expect(
+        () => select([normal], 'x86_64-compatible.AppImage'),
+        throwsFormatException,
+      );
+      expect(
+        () => select([linuxAsset('aarch64.AppImage')], 'x86_64.AppImage'),
+        throwsFormatException,
+      );
+      expect(
+        () => select([linuxAsset('x86_64.AppImage.zsync')], 'x86_64.AppImage'),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test('AppImage aliases retain release URL and digest verification', () {
+    final forged = linuxAsset('linux-amd64.AppImage')
+      ..['digest'] = 'sha256:bad';
+    expect(
+      () => selectGithubReleaseAsset(
+        [forged],
+        'x86_64.AppImage',
+        releaseTag: 'v1.2.3',
+      ),
+      throwsFormatException,
+    );
   });
 
   test('accepts a compatible build only for macOS and Linux assets', () {

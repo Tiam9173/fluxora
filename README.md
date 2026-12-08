@@ -155,6 +155,15 @@
 
 按发行版选择 `.AppImage` / `.deb` / `.rpm`。
 
+amd64 AppImage 面向 glibc 2.35+、GTK 3 桌面环境（例如 Ubuntu 22.04 及更新版本），
+文件名采用 `Fluxora-版本-x86_64.AppImage`。静态 AppImage 运行时无需额外安装 `libfuse2`；
+无可用 FUSE 设备时可用 `./Fluxora-版本-x86_64.AppImage --appimage-extract-and-run` 启动。
+这不代表应用本身不再依赖系统 glibc/GTK，也不保证在更早的发行版运行。
+发布页的同名 `.AppImage.zsync` 是 AppImageUpdate 使用的增量更新索引，无需单独安装；
+正式版和预览版分别追踪对应的发布渠道。
+旧版本若因包名变化无法在应用内找到更新，请从发布页手动下载一次新命名的 AppImage；
+新版本同时识别新旧包名。ARM64 的 DEB 使用 Ubuntu 24.04 构建，系统库基线与 amd64 不同。
+
 ### macOS
 
 下载对应架构的 DMG 打开安装。
