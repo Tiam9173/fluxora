@@ -300,7 +300,7 @@ class _StoppedController extends AppController {
 }
 
 class _Controller extends AppController {
-  _Controller(super.context, super.ref);
+  _Controller(super.context, super.ref, {super.authorizeCore});
   bool runTrafficUpdatesForTest = false;
   Future<void>? lastChange;
   Future<void>? lastApply;
@@ -445,6 +445,8 @@ rules: ['MATCH,Select']
   Future<void> pumpStartup(
     WidgetTester tester, {
     bool systemProxy = true,
+    Future<AuthorizeCode> Function({required bool currentCoreUsesHelper})?
+    authorizeCore,
   }) async {
     System.platformOverride = 'windows';
     const windowChannel = MethodChannel('window_manager');
@@ -471,7 +473,11 @@ rules: ['MATCH,Select']
           home: Consumer(
             builder: (context, r, _) {
               ref = r;
-              controller = _Controller(context, ref);
+              controller = _Controller(
+                context,
+                ref,
+                authorizeCore: authorizeCore,
+              );
               globalState.appController = controller;
               return const SizedBox();
             },
@@ -2731,41 +2737,50 @@ dns:
     },
   );
 
-  testWidgets(
-    'a denied TUN authorization cannot publish a successful profile switch',
-    (tester) async {
-      await pumpStartup(tester);
-      // Model an inaccessible helper entirely through the existing test seams.
-      // No auth file, SCM command, elevation or real Core is used.
-      final previousRunner = Windows.scRunnerForTest;
-      final previousAuthSkip = Windows.skipAuthKeyForTest;
-      Windows.scRunnerForTest = (_) async =>
-          ProcessResult(0, 5, '', 'Access is denied');
-      Windows.skipAuthKeyForTest = true;
-      addTearDown(() {
-        Windows.scRunnerForTest = previousRunner;
-        Windows.skipAuthKeyForTest = previousAuthSkip;
-      });
-      if (windows?.isElevated == true) {
-        markTestSkipped(
-          'Requires an unprivileged process to exercise denied authorization',
+  for (final platform in ['windows', 'macos', 'linux']) {
+    testWidgets(
+      '$platform: denied TUN authorization rolls back the profile and allows retry',
+      (tester) async {
+        var authorized = false;
+        // Replace the OS permission boundary, not the profile transaction.
+        // Simulating Windows must not load shell32.dll on another host or
+        // depend on the runner's privilege level. Helper mechanics have their
+        // own Windows tests.
+        await pumpStartup(
+          tester,
+          authorizeCore: ({required currentCoreUsesHelper}) async =>
+              authorized ? AuthorizeCode.none : AuthorizeCode.error,
         );
-        return;
-      }
-      await tester.runAsync(() async {
-        await controller.applyProfile(silence: true);
-        ref
-            .read(patchClashConfigProvider.notifier)
-            .updateState((config) => config.copyWith.tun(enable: true));
-        ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
-        await controller.handleChangeProfile(
-          previousProfileId: profiles.first.id,
-        );
-        expect(core.node, 'A-node');
-        expect(ref.read(currentProfileIdProvider), profiles.first.id);
-      });
-    },
-  );
+        System.platformOverride = platform;
+        await tester.runAsync(() async {
+          await controller.applyProfile(silence: true);
+          ref
+              .read(patchClashConfigProvider.notifier)
+              .updateState((config) => config.copyWith.tun(enable: true));
+          ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
+          await controller.handleChangeProfile(
+            previousProfileId: profiles.first.id,
+          );
+          expect(core.node, 'A-node');
+          expect(core.setups, ['A-node']);
+          expect(ref.read(currentProfileIdProvider), profiles.first.id);
+          expect(ref.read(realTunEnableProvider), isFalse);
+          expect(ref.read(isRestartingCoreProvider), isFalse);
+
+          authorized = true;
+          ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
+          await controller.handleChangeProfile(
+            previousProfileId: profiles.first.id,
+          );
+          expect(core.node, 'B-node');
+          expect(core.setups, ['A-node', 'B-node']);
+          expect(ref.read(currentProfileIdProvider), profiles.last.id);
+          expect(ref.read(realTunEnableProvider), isTrue);
+          expect(ref.read(isRestartingCoreProvider), isFalse);
+        });
+      },
+    );
+  }
 
   testWidgets('late group reads cannot overwrite a newly selected profile', (
     tester,
