@@ -252,6 +252,30 @@ class ProfileChainManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Read-only draft validation for the editor, using the runtime injector.
+  /// The patch copies nested maps; neither the source nor saved state changes.
+  Map<String, dynamic> previewChain(
+    Map<String, dynamic> source,
+    ProfileChainConfig chain, {
+    WarpConfig? warp,
+    Map<String, String> selectedMap = const {},
+  }) {
+    final preview = Map<String, dynamic>.of(source);
+    RuntimeConfigPatch().apply(
+      preview,
+      owner: 'profile-chain-preview',
+      inject: chain.hasActiveChains
+          ? (candidate) => _applyToClashConfig(
+              candidate,
+              chain,
+              warp: warp,
+              selectedMap: selectedMap,
+            )
+          : null,
+    );
+    return preview;
+  }
+
   /// Injects pre-proxy and landing-proxy chain topology into the Clash configuration map at runtime.
   /// Called in `state.dart` within `patchRawConfig`.
   void applyToClashConfig(

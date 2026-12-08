@@ -1446,9 +1446,44 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("请输入有效间隔时间格式"),
     "profileAutoUpdateIntervalNullValidationDesc":
         MessageLookupByLibrary.simpleMessage("请输入自动更新间隔时间"),
+    "profileChainChoose": MessageLookupByLibrary.simpleMessage("选择节点"),
+    "profileChainDeferredNode": MessageLookupByLibrary.simpleMessage(
+      "来自动态配置，将在应用时校验",
+    ),
     "profileChainDialogTitle": m51,
+    "profileChainDisabledHint": MessageLookupByLibrary.simpleMessage(
+      "节点选择保留，应用时不启用链路",
+    ),
+    "profileChainDraftPreview": MessageLookupByLibrary.simpleMessage("待应用预览"),
+    "profileChainEditorTitle": MessageLookupByLibrary.simpleMessage("代理链路配置"),
+    "profileChainEmpty": MessageLookupByLibrary.simpleMessage("订阅中暂无节点，请先检查配置"),
+    "profileChainEnableHint": MessageLookupByLibrary.simpleMessage(
+      "使用所选前置与落地节点",
+    ),
+    "profileChainEnableTitle": MessageLookupByLibrary.simpleMessage("启用此订阅的链路"),
+    "profileChainGlobalOverride": MessageLookupByLibrary.simpleMessage(
+      "全局链式代理已启用，此处设置会保留",
+    ),
+    "profileChainInactive": MessageLookupByLibrary.simpleMessage("未启用"),
+    "profileChainInvalidPath": MessageLookupByLibrary.simpleMessage(
+      "链路引用存在冲突，请检查所选节点",
+    ),
+    "profileChainLandingRole": MessageLookupByLibrary.simpleMessage("落地代理"),
+    "profileChainLoading": MessageLookupByLibrary.simpleMessage("正在读取订阅节点…"),
+    "profileChainMissingNode": MessageLookupByLibrary.simpleMessage(
+      "原节点已不在订阅中，请重新选择",
+    ),
+    "profileChainPolicy": MessageLookupByLibrary.simpleMessage("策略组"),
+    "profileChainPreRole": MessageLookupByLibrary.simpleMessage("前置代理"),
     "profileChainProxies": MessageLookupByLibrary.simpleMessage("前置与落地代理"),
     "profileChainSaved": MessageLookupByLibrary.simpleMessage("已保存前置与落地代理设置"),
+    "profileChainSaving": MessageLookupByLibrary.simpleMessage("正在保存并应用…"),
+    "profileChainUnsaved": MessageLookupByLibrary.simpleMessage("未保存"),
+    "profileChainWarpEntry": MessageLookupByLibrary.simpleMessage("WARP 入口"),
+    "profileChainWarpExit": MessageLookupByLibrary.simpleMessage("WARP 出口"),
+    "profileChainWarpMissing": MessageLookupByLibrary.simpleMessage(
+      "请先在 WARP 中配置密钥",
+    ),
     "profileDragSort": MessageLookupByLibrary.simpleMessage("拖动卡片排序"),
     "profileDragSortHint": MessageLookupByLibrary.simpleMessage(
       "长按卡片拖动排序，松手后自动保存",
