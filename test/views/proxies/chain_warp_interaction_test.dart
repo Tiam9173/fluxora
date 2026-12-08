@@ -522,24 +522,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('profile chain custom name changes update the topology', (
-    tester,
-  ) async {
-    await profileChainManager.updateChain(
-      'custom-profile',
-      (_) => const ProfileChainConfig(
-        profileId: 'custom-profile',
-        preProxy: 'Missing Entry',
-      ),
-      save: false,
-      reloadCore: false,
-    );
-    await openProfileChain(tester, 'custom-profile');
-    await tester.enterText(find.byType(TextField), 'Changed Entry');
-    await tester.pump();
-    expect(find.text('Changed Entry'), findsNWidgets(3));
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'profile chain unknown custom names stay editable with an invalid preview',
+    (tester) async {
+      await profileChainManager.updateChain(
+        'custom-profile',
+        (_) => const ProfileChainConfig(
+          profileId: 'custom-profile',
+          preProxy: 'Missing Entry',
+        ),
+        save: false,
+        reloadCore: false,
+      );
+      await openProfileChain(tester, 'custom-profile');
+      await tester.enterText(find.byType(TextField), 'Changed Entry');
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Changed Entry'), findsNWidgets(2));
+      expect(find.text(appLocalizations.profileChainMissingNode), findsWidgets);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('profile-chain-save')),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final platform in ['windows', 'macos', 'linux', 'android', 'ios']) {
     for (final brightness in Brightness.values) {

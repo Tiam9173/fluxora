@@ -221,6 +221,21 @@ void main() {
     expect(report.hasErrors, isTrue);
   });
 
+  test('display cap cannot hide cycle codes from draft validation', () {
+    final config = exampleConfig();
+    config['proxies'][0].remove('password');
+    config['proxies'][0]['dialer-proxy'] = 'Select';
+    config['proxy-groups'][0]['proxies'] = ['node-a', 'Select'];
+    final report = preflightConfig(jsonEncode(config), maxIssues: 1);
+    expect(report.issues.length, 1);
+    expect(report.issues.first.code, 'required_text');
+    expect(report.truncated, isTrue);
+    expect(
+      report.issueCodes,
+      containsAll(['reference_cycle', 'self_reference']),
+    );
+  });
+
   test('diff separates member order, rules, DNS and overrides', () {
     final before = exampleConfig();
     final after = exampleConfig();

@@ -35,6 +35,45 @@ void main() {
     reloadCore: false,
   );
 
+  test(
+    'editor preview uses runtime topology without publishing or mutating source',
+    () async {
+      await configure(pre: 'Entry', exit: 'Exit');
+      final raw = _source();
+      final before = jsonEncode(raw);
+      const draft = ProfileChainConfig(
+        profileId: id,
+        preProxy: 'EntryGroup',
+        landingProxy: 'Exit',
+      );
+      final preview = manager.previewChain(raw, draft);
+      expect(jsonEncode(raw), before);
+      expect(manager.getChain(id).preProxy, 'Entry');
+      await configure(pre: draft.preProxy, exit: draft.landingProxy);
+      final runtime = _source();
+      manager.applyToClashConfig(runtime, id);
+      expect(preview, runtime);
+    },
+  );
+
+  test(
+    'invalid editor preview cannot damage source or saved bindings',
+    () async {
+      await configure(pre: 'Entry');
+      final raw = _source();
+      final before = jsonEncode(raw);
+      expect(
+        () => manager.previewChain(
+          raw,
+          const ProfileChainConfig(profileId: id, preProxy: 'Missing'),
+        ),
+        throwsFormatException,
+      );
+      expect(jsonEncode(raw), before);
+      expect(manager.getChain(id).preProxy, 'Entry');
+    },
+  );
+
   for (final kind in ['proxy', 'group']) {
     test(
       'profile chain rejects a generated $kind name collision without mutation',

@@ -35,6 +35,7 @@ class ConfigPreflightResult {
     required this.issues,
     required this.totalIssues,
     required this.errorCount,
+    this.issueCodes = const {},
   });
 
   final ConfigReviewScope scope;
@@ -44,6 +45,9 @@ class ConfigPreflightResult {
   final List<ConfigPreflightIssue> issues;
   final int totalIssues;
   final int errorCount;
+
+  /// All observed issue kinds, including diagnostics omitted by the display cap.
+  final Set<String> issueCodes;
 
   bool get isParsed => config != null;
   bool get hasErrors => errorCount > 0;
@@ -60,6 +64,7 @@ ConfigPreflightResult preflightConfig(
   int maxIssues = 400,
 }) {
   final issues = <ConfigPreflightIssue>[];
+  final issueCodes = <String>{};
   var totalIssues = 0;
   var errorCount = 0;
   void add(
@@ -72,6 +77,7 @@ ConfigPreflightResult preflightConfig(
     int? column,
   }) {
     totalIssues++;
+    issueCodes.add(code);
     if (severity == ConfigIssueSeverity.error) errorCount++;
     if (issues.length >= maxIssues.clamp(1, 2000)) return;
     issues.add(
@@ -94,6 +100,7 @@ ConfigPreflightResult preflightConfig(
         issues: List.unmodifiable(issues),
         totalIssues: totalIssues,
         errorCount: errorCount,
+        issueCodes: Set.unmodifiable(issueCodes),
       );
 
   if (content.length > 16 * 1024 * 1024) {

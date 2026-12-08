@@ -2006,12 +2006,61 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("Please enter a valid interval"),
     "profileAutoUpdateIntervalNullValidationDesc":
         MessageLookupByLibrary.simpleMessage("Please enter update interval"),
+    "profileChainChoose": MessageLookupByLibrary.simpleMessage("Choose a node"),
+    "profileChainDeferredNode": MessageLookupByLibrary.simpleMessage(
+      "Dynamic configuration; checked when applied",
+    ),
     "profileChainDialogTitle": m51,
+    "profileChainDisabledHint": MessageLookupByLibrary.simpleMessage(
+      "Selections are kept; the chain will not be enabled",
+    ),
+    "profileChainDraftPreview": MessageLookupByLibrary.simpleMessage(
+      "Draft route",
+    ),
+    "profileChainEditorTitle": MessageLookupByLibrary.simpleMessage(
+      "Proxy chain settings",
+    ),
+    "profileChainEmpty": MessageLookupByLibrary.simpleMessage(
+      "No nodes in this profile. Check its configuration first.",
+    ),
+    "profileChainEnableHint": MessageLookupByLibrary.simpleMessage(
+      "Use the selected entry and exit",
+    ),
+    "profileChainEnableTitle": MessageLookupByLibrary.simpleMessage(
+      "Enable this profile’s chain",
+    ),
+    "profileChainGlobalOverride": MessageLookupByLibrary.simpleMessage(
+      "Global chain is enabled; these profile settings will be retained",
+    ),
+    "profileChainInactive": MessageLookupByLibrary.simpleMessage("Off"),
+    "profileChainInvalidPath": MessageLookupByLibrary.simpleMessage(
+      "The route has conflicting references. Check the selected nodes.",
+    ),
+    "profileChainLandingRole": MessageLookupByLibrary.simpleMessage(
+      "Exit proxy",
+    ),
+    "profileChainLoading": MessageLookupByLibrary.simpleMessage(
+      "Reading profile nodes…",
+    ),
+    "profileChainMissingNode": MessageLookupByLibrary.simpleMessage(
+      "This node is no longer in the profile. Select another.",
+    ),
+    "profileChainPolicy": MessageLookupByLibrary.simpleMessage("Policy group"),
+    "profileChainPreRole": MessageLookupByLibrary.simpleMessage("Entry proxy"),
     "profileChainProxies": MessageLookupByLibrary.simpleMessage(
       "Pre and landing proxies",
     ),
     "profileChainSaved": MessageLookupByLibrary.simpleMessage(
       "Pre-proxy and landing proxy settings saved",
+    ),
+    "profileChainSaving": MessageLookupByLibrary.simpleMessage(
+      "Saving and applying…",
+    ),
+    "profileChainUnsaved": MessageLookupByLibrary.simpleMessage("Unsaved"),
+    "profileChainWarpEntry": MessageLookupByLibrary.simpleMessage("WARP entry"),
+    "profileChainWarpExit": MessageLookupByLibrary.simpleMessage("WARP exit"),
+    "profileChainWarpMissing": MessageLookupByLibrary.simpleMessage(
+      "Set up a WARP key first",
     ),
     "profileDragSort": MessageLookupByLibrary.simpleMessage(
       "Drag cards to sort",

@@ -13429,6 +13429,216 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Proxy chain settings`
+  String get profileChainEditorTitle {
+    return Intl.message(
+      'Proxy chain settings',
+      name: 'profileChainEditorTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Draft route`
+  String get profileChainDraftPreview {
+    return Intl.message(
+      'Draft route',
+      name: 'profileChainDraftPreview',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unsaved`
+  String get profileChainUnsaved {
+    return Intl.message(
+      'Unsaved',
+      name: 'profileChainUnsaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off`
+  String get profileChainInactive {
+    return Intl.message(
+      'Off',
+      name: 'profileChainInactive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable this profile’s chain`
+  String get profileChainEnableTitle {
+    return Intl.message(
+      'Enable this profile’s chain',
+      name: 'profileChainEnableTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use the selected entry and exit`
+  String get profileChainEnableHint {
+    return Intl.message(
+      'Use the selected entry and exit',
+      name: 'profileChainEnableHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Selections are kept; the chain will not be enabled`
+  String get profileChainDisabledHint {
+    return Intl.message(
+      'Selections are kept; the chain will not be enabled',
+      name: 'profileChainDisabledHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Entry proxy`
+  String get profileChainPreRole {
+    return Intl.message(
+      'Entry proxy',
+      name: 'profileChainPreRole',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit proxy`
+  String get profileChainLandingRole {
+    return Intl.message(
+      'Exit proxy',
+      name: 'profileChainLandingRole',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a node`
+  String get profileChainChoose {
+    return Intl.message(
+      'Choose a node',
+      name: 'profileChainChoose',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This node is no longer in the profile. Select another.`
+  String get profileChainMissingNode {
+    return Intl.message(
+      'This node is no longer in the profile. Select another.',
+      name: 'profileChainMissingNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Dynamic configuration; checked when applied`
+  String get profileChainDeferredNode {
+    return Intl.message(
+      'Dynamic configuration; checked when applied',
+      name: 'profileChainDeferredNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No nodes in this profile. Check its configuration first.`
+  String get profileChainEmpty {
+    return Intl.message(
+      'No nodes in this profile. Check its configuration first.',
+      name: 'profileChainEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The route has conflicting references. Check the selected nodes.`
+  String get profileChainInvalidPath {
+    return Intl.message(
+      'The route has conflicting references. Check the selected nodes.',
+      name: 'profileChainInvalidPath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Set up a WARP key first`
+  String get profileChainWarpMissing {
+    return Intl.message(
+      'Set up a WARP key first',
+      name: 'profileChainWarpMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reading profile nodes…`
+  String get profileChainLoading {
+    return Intl.message(
+      'Reading profile nodes…',
+      name: 'profileChainLoading',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saving and applying…`
+  String get profileChainSaving {
+    return Intl.message(
+      'Saving and applying…',
+      name: 'profileChainSaving',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Policy group`
+  String get profileChainPolicy {
+    return Intl.message(
+      'Policy group',
+      name: 'profileChainPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Global chain is enabled; these profile settings will be retained`
+  String get profileChainGlobalOverride {
+    return Intl.message(
+      'Global chain is enabled; these profile settings will be retained',
+      name: 'profileChainGlobalOverride',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WARP entry`
+  String get profileChainWarpEntry {
+    return Intl.message(
+      'WARP entry',
+      name: 'profileChainWarpEntry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WARP exit`
+  String get profileChainWarpExit {
+    return Intl.message(
+      'WARP exit',
+      name: 'profileChainWarpExit',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
