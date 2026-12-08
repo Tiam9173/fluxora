@@ -13,11 +13,13 @@ class QuickControlPreferences {
     this.showDiagnostics = true,
     this.showSpeed = true,
     this.confirmStop = false,
+    this.tileLongPressQuickControl = true,
     this.primaryClick,
   });
 
   final bool showMode, showNode, showSystemProxy, showTun;
   final bool showDiagnostics, showSpeed, confirmStop;
+  final bool tileLongPressQuickControl;
   // null preserves the older platform/VpnProps click behaviour.
   final QuickControlClick? primaryClick;
 
@@ -33,6 +35,7 @@ class QuickControlPreferences {
       showDiagnostics: flag('showDiagnostics', true),
       showSpeed: flag('showSpeed', true),
       confirmStop: flag('confirmStop', false),
+      tileLongPressQuickControl: flag('tileLongPressQuickControl', true),
       primaryClick: QuickControlClick.values
           .where((e) => e.name == value['primaryClick'])
           .firstOrNull,
@@ -47,6 +50,7 @@ class QuickControlPreferences {
     'showDiagnostics': showDiagnostics,
     'showSpeed': showSpeed,
     'confirmStop': confirmStop,
+    'tileLongPressQuickControl': tileLongPressQuickControl,
     'primaryClick': primaryClick?.name,
   };
 

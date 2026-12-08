@@ -44,6 +44,17 @@ class Vpn {
   final MethodChannel methodChannel = const MethodChannel('vpn');
   int _cardModeRevision = 0;
 
+  Future<void> setTileLongPressQuickControl(bool enabled) async {
+    if (!system.isAndroid) return;
+    final saved = await methodChannel.invokeMethod<bool>(
+      'setTileLongPressQuickControl',
+      enabled,
+    );
+    if (saved != true) {
+      throw StateError('Unable to save tile long-press preference');
+    }
+  }
+
   Future<bool> _syncCardMode() async {
     final revision = ++_cardModeRevision;
     final active = await methodChannel.invokeMethod<bool>('isCardOnlyLaunch');

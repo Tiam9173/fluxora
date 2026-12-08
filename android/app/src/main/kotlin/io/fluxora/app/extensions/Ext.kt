@@ -2,6 +2,7 @@ package io.fluxora.app.extensions
 
 import android.app.PendingIntent
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
@@ -15,6 +16,7 @@ import android.util.Base64
 import androidx.core.graphics.drawable.toBitmap
 import io.fluxora.app.TempActivity
 import io.fluxora.app.QuickControlActivity
+import io.fluxora.app.services.NOTIFICATION_ACTION_ACTIVITY
 import io.fluxora.app.models.CIDR
 import io.fluxora.app.models.Metadata
 import io.fluxora.app.models.VpnOptions
@@ -44,6 +46,12 @@ suspend fun Drawable.getBase64(maxSizePx: Int = 128): String = withContext(Dispa
         bitmap.compress(Bitmap.CompressFormat.PNG, 80, byteArrayOutputStream)
         Base64.encodeToString(byteArrayOutputStream.toByteArray(), Base64.NO_WRAP)
     }
+}
+
+/** An always-enabled internal alias, independent of the selected launcher icon. */
+fun Context.getApplicationIntent(): Intent = Intent().apply {
+    component = ComponentName(this@getApplicationIntent, NOTIFICATION_ACTION_ACTIVITY)
+    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 }
 
 fun Metadata.getProtocol(): Int? = when {

@@ -1513,6 +1513,8 @@
   "quickControlShowTun": "显示 TUN 开关",
   "quickControlShowDiagnostics": "显示连接诊断",
   "quickControlShowSpeed": "显示实时流量",
+  "quickControlTileLongPress": "长按磁贴打开快捷控制",
+  "quickControlTileLongPressDescription": "关闭后将打开 Fluxora 应用。",
   "quickControlConfirmStop": "停止服务前确认",
   "quickControlStopQuestion": "停止当前连接？",
   "quickControlLegacyClick": "保留原有行为",

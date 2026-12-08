@@ -95,7 +95,9 @@ open class MainActivity : FlutterActivity() {
         val notificationAction = intent?.notificationControllerAction()
         // Compatibility with old notifications and launcher aliases. New
         // notification/shortcut intents target QuickControlActivity directly.
-        if (intent?.action == "android.service.quicksettings.action.QS_TILE_PREFERENCES" ||
+        val tileOpensCard = intent?.action == "android.service.quicksettings.action.QS_TILE_PREFERENCES" &&
+            QuickControlEntryActivity.opensQuickControl(this)
+        if (tileOpensCard ||
             intent?.getBooleanExtra(EXTRA_SHOW_SWITCH_CARD, false) == true ||
             notificationAction == "quickControl") {
             intent?.removeExtra(EXTRA_SHOW_SWITCH_CARD)

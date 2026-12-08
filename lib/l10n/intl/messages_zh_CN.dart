@@ -1566,6 +1566,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickControlShowSpeed": MessageLookupByLibrary.simpleMessage("显示实时流量"),
     "quickControlShowTun": MessageLookupByLibrary.simpleMessage("显示 TUN 开关"),
     "quickControlStopQuestion": MessageLookupByLibrary.simpleMessage("停止当前连接？"),
+    "quickControlTileLongPress": MessageLookupByLibrary.simpleMessage(
+      "长按磁贴打开快捷控制",
+    ),
+    "quickControlTileLongPressDescription":
+        MessageLookupByLibrary.simpleMessage("关闭后将打开 Fluxora 应用。"),
     "quickControlTitle": MessageLookupByLibrary.simpleMessage("快捷控制"),
     "quickControlUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "系统尚未确认此更改，请查看连接详情。",

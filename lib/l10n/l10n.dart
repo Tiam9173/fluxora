@@ -13270,6 +13270,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Open quick control on tile long press`
+  String get quickControlTileLongPress {
+    return Intl.message(
+      'Open quick control on tile long press',
+      name: 'quickControlTileLongPress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off opens the Fluxora app instead.`
+  String get quickControlTileLongPressDescription {
+    return Intl.message(
+      'Off opens the Fluxora app instead.',
+      name: 'quickControlTileLongPressDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Confirm before stopping`
   String get quickControlConfirmStop {
     return Intl.message(

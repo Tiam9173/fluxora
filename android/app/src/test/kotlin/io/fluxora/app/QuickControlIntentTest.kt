@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Intent
 import io.fluxora.app.extensions.wrapAction
 import io.fluxora.app.services.*
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,16 +21,27 @@ import org.robolectric.annotation.Config
 class QuickControlIntentTest {
     private val context get() = RuntimeEnvironment.getApplication()
 
-    @Test fun notificationOpensAnImmutableActivityIntentWithoutVpnAction() {
+    @Test fun notificationBodyOpensTheAppWhileSwitchOpensQuickControl() = runBlocking {
         val service = Robolectric.buildService(FluxoraService::class.java).get()
-        val pending = service.buildControllerActionIntent("quickControl", 105,
-            PendingIntent.FLAG_UPDATE_CURRENT)
-        val intent = shadowOf(pending).savedIntent
-        assertTrue(pending.isActivity)
-        assertTrue(pending.isImmutable)
-        assertEquals("io.fluxora.app.QuickControlActivity", intent.component?.className)
-        assertNull(intent.notificationControllerAction())
-        assertEquals(context.wrapAction("CHANGE"), intent.action)
+        for (suspended in listOf(false, true)) {
+            val notification = service.createFluxoraNotificationBuilder(isSuspended = suspended).build()
+            val pending = notification.contentIntent
+            val intent = shadowOf(pending).savedIntent
+            assertTrue(pending.isActivity)
+            assertTrue(pending.isImmutable)
+            assertEquals(NOTIFICATION_ACTION_ACTIVITY, intent.component?.className)
+            assertNull(intent.notificationControllerAction())
+            assertFalse(intent.getBooleanExtra(EXTRA_SHOW_SWITCH_CARD, false))
+            assertNotEquals(context.wrapAction("CHANGE"), intent.action)
+            val switch = notification.actions.first { it.title.toString() ==
+                service.getString(io.fluxora.app.R.string.action_switch) }.actionIntent
+            assertNotEquals(pending, switch)
+            assertTrue(switch.isActivity)
+            assertTrue(switch.isImmutable)
+            assertEquals(QuickControlActivity::class.java.name, shadowOf(switch).savedIntent.component?.className)
+            assertEquals(context.wrapAction("CHANGE"), shadowOf(switch).savedIntent.action)
+        }
+        assertNull(shadowOf(context).nextStartedService)
     }
 
     @Test fun exportedLauncherCannotInjectQuickControlActions() {

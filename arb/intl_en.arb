@@ -1960,6 +1960,8 @@
   "quickControlShowTun": "Show TUN switch",
   "quickControlShowDiagnostics": "Show connection diagnostics",
   "quickControlShowSpeed": "Show live traffic",
+  "quickControlTileLongPress": "Open quick control on tile long press",
+  "quickControlTileLongPressDescription": "Off opens the Fluxora app instead.",
   "quickControlConfirmStop": "Confirm before stopping",
   "quickControlStopQuestion": "Stop the current connection?",
   "quickControlLegacyClick": "Keep existing behaviour",

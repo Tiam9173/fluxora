@@ -1,5 +1,7 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/quick_control.dart';
+import 'package:fluxora/plugins/vpn.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -25,6 +27,51 @@ class AppSetting extends _$AppSetting with AutoDisposeNotifierMixin {
 
   void updateState(AppSettingProps Function(AppSettingProps state) builder) {
     state = builder(state).copyWith(minimizeOnExit: true);
+  }
+
+  Future<void> updateQuickControl(QuickControlPreferences value) async {
+    final keepAlive = ref.keepAlive();
+    final previous = state.quickControl;
+    final changesTile =
+        system.isAndroid &&
+        previous.tileLongPressQuickControl != value.tileLongPressQuickControl;
+    var nativeSaved = false;
+    try {
+      if (changesTile) {
+        // The native entry also runs when the Flutter engine is not alive.
+        await Vpn().setTileLongPressQuickControl(
+          value.tileLongPressQuickControl,
+        );
+        nativeSaved = true;
+      }
+      updateState((s) => s.copyWith(quickControl: value));
+      if (changesTile && !await preferences.saveConfig(globalState.config)) {
+        throw StateError('Unable to save quick control settings');
+      }
+    } catch (_) {
+      if (nativeSaved) {
+        // Keep the native cold-start choice and backed-up Flutter preference
+        // consistent when either write fails. Preserve unrelated settings.
+        updateState((s) => s.copyWith(quickControl: previous));
+        try {
+          await Vpn().setTileLongPressQuickControl(
+            previous.tileLongPressQuickControl,
+          );
+          if (!await preferences.saveConfig(globalState.config)) {
+            commonPrint.log(
+              'Quick control settings rollback could not be saved.',
+            );
+          }
+        } catch (rollbackError) {
+          commonPrint.log(
+            'Quick control settings rollback failed: $rollbackError',
+          );
+        }
+      }
+      rethrow;
+    } finally {
+      keepAlive.close();
+    }
   }
 }
 

@@ -19,6 +19,7 @@ import io.fluxora.app.GlobalState
 import io.fluxora.app.R
 import io.fluxora.app.RunState
 import io.fluxora.app.extensions.getActionIntent
+import io.fluxora.app.extensions.getApplicationIntent
 import io.fluxora.app.models.VpnOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -102,6 +103,15 @@ const val EXTRA_SHOW_SWITCH_CARD = "io.fluxora.app.extra.SHOW_SWITCH_CARD"
 const val EXTRA_NOTIFICATION_ACTION = "io.fluxora.app.extra.NOTIFICATION_ACTION"
 const val NOTIFICATION_ACTION_ACTIVITY = "io.fluxora.app.NotificationActionActivity"
 
+fun Service.buildOpenApplicationIntent(requestCode: Int, flags: Int): PendingIntent {
+    return PendingIntent.getActivity(
+        this,
+        requestCode,
+        getApplicationIntent(),
+        flags or PendingIntent.FLAG_IMMUTABLE,
+    )
+}
+
 internal fun Intent.notificationControllerAction(): String? {
     if (component?.className != NOTIFICATION_ACTION_ACTIVITY) return null
     return getStringExtra(EXTRA_NOTIFICATION_ACTION)?.takeIf {
@@ -112,9 +122,7 @@ internal fun Intent.notificationControllerAction(): String? {
 // These actions need the UI's config/controller. A direct activity PendingIntent
 // also avoids Android 12's notification-trampoline restriction.
 fun Service.buildControllerActionIntent(action: String, requestCode: Int, flags: Int): PendingIntent {
-    val intent = if (action == "quickControl") getActionIntent("CHANGE") else Intent().apply {
-        component = android.content.ComponentName(this@buildControllerActionIntent, NOTIFICATION_ACTION_ACTIVITY)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    val intent = if (action == "quickControl") getActionIntent("CHANGE") else getApplicationIntent().apply {
         putExtra(EXTRA_NOTIFICATION_ACTION, action)
     }
     // The app's minSdk is 26, so even callers using pre-31 flags can and must
@@ -317,9 +325,9 @@ suspend fun Service.createFluxoraNotificationBuilder(
         NotificationCompat.Builder(this@createFluxoraNotificationBuilder, channelId).apply {
             setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             setContentTitle(getString(R.string.fluxora))
-            // Explicit non-exported activity alias; consumes once after Flutter
-            // initialization. No broadcast/service notification trampoline.
-            setContentIntent(buildControllerActionIntent("quickControl", 105, flags))
+            // The body opens the regular app. Only the explicit Switch button
+            // starts the transparent quick-control host.
+            setContentIntent(buildOpenApplicationIntent(105, flags))
             setCategory(NotificationCompat.CATEGORY_SERVICE)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 foregroundServiceBehavior = FOREGROUND_SERVICE_IMMEDIATE
