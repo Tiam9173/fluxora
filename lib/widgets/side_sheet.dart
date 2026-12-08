@@ -33,6 +33,7 @@ class SideSheet extends StatefulWidget {
     this.shape,
     this.clipBehavior,
     this.constraints,
+    this.maxWidthBuilder,
     required this.onClosing,
     required this.builder,
   }) : assert(elevation == null || elevation >= 0.0);
@@ -66,6 +67,8 @@ class SideSheet extends StatefulWidget {
   final Clip? clipBehavior;
 
   final BoxConstraints? constraints;
+
+  final double Function(double availableWidth)? maxWidthBuilder;
 
   @override
   State<SideSheet> createState() => _SideSheetState();
@@ -131,6 +134,18 @@ class _SideSheetState extends State<SideSheet> {
             ),
     );
 
+    if (widget.maxWidthBuilder case final maxWidthBuilder?) {
+      return LayoutBuilder(
+        builder: (context, viewport) => ConstrainedBox(
+          constraints: constraints.copyWith(
+            maxWidth: constraints.constrainWidth(
+              maxWidthBuilder(viewport.maxWidth),
+            ),
+          ),
+          child: sideSheet,
+        ),
+      );
+    }
     return ConstrainedBox(constraints: constraints, child: sideSheet);
   }
 }
@@ -411,6 +426,7 @@ class _ModalSideSheetState<T> extends State<_ModalSideSheet<T>> {
         shape: widget.shape,
         clipBehavior: widget.clipBehavior,
         constraints: widget.constraints,
+        maxWidthBuilder: widget.route.maxWidthBuilder,
         enableDrag: widget.enableDrag,
         showDragHandle: widget.showDragHandle,
       ),
@@ -457,6 +473,7 @@ class ModalSideSheetRoute<T> extends PopupRoute<T> {
     this.shape,
     this.clipBehavior,
     this.constraints,
+    this.maxWidthBuilder,
     this.modalBarrierColor,
     this.isDismissible = true,
     this.isScrollControlled = false,
@@ -487,6 +504,8 @@ class ModalSideSheetRoute<T> extends PopupRoute<T> {
   final Clip? clipBehavior;
 
   final BoxConstraints? constraints;
+
+  final double Function(double availableWidth)? maxWidthBuilder;
 
   final Color? modalBarrierColor;
 
@@ -637,6 +656,7 @@ Future<T?> showModalSideSheet<T>({
   ShapeBorder? shape,
   Clip? clipBehavior,
   BoxConstraints? constraints,
+  double Function(double availableWidth)? maxWidthBuilder,
   Color? barrierColor,
   bool isScrollControlled = false,
   double scrollControlDisabledMaxHeightRatio =
@@ -676,6 +696,7 @@ Future<T?> showModalSideSheet<T>({
       shape: shape,
       clipBehavior: clipBehavior,
       constraints: constraints,
+      maxWidthBuilder: maxWidthBuilder,
       isDismissible: isDismissible,
       modalBarrierColor:
           barrierColor ?? Theme.of(context).bottomSheetTheme.modalBarrierColor,

@@ -502,7 +502,7 @@ void main() {
               .descendant(of: scroll, matching: find.byType(Scrollable))
               .first;
 
-          for (final width in [1000.0, 1600.0, 800.0, 1200.0]) {
+          for (final width in [1000.0, 1600.0, 800.0, 1200.0, 650.0]) {
             tester.view.physicalSize = Size(width, 700);
             container.read(viewSizeProvider.notifier).value = Size(width, 700);
             await tester.pumpAndSettle();
@@ -515,6 +515,17 @@ void main() {
             final panel = tester.getRect(details);
             expect(panel.left, greaterThanOrEqualTo(sidebar.right));
             expect(panel.right, lessThanOrEqualTo(width));
+            if (width >= 800) {
+              // Leave actual home content visible, beyond the navigation rail.
+              expect(panel.left - sidebar.right, greaterThanOrEqualTo(200));
+            }
+            if (width >= 800 && width <= 1200) {
+              expect(panel.width, lessThanOrEqualTo(560));
+            } else if (width == 650) {
+              // On very narrow windows readability takes priority over a sliver
+              // of backdrop; the panel still stays clear of the sidebar.
+              expect(panel.left, sidebar.right);
+            }
             expect(tester.state(details), same(state));
             final title = find.text(appLocalizations.connectionDetails);
             final close = find.descendant(
@@ -535,7 +546,7 @@ void main() {
             final node = tester.getRect(
               find.text(appLocalizations.connectionCurrentNode),
             );
-            if (width <= 1000) {
+            if (width <= 1200) {
               expect(zone.top, greaterThan(node.bottom));
             } else {
               expect(zone.left, greaterThan(node.right));

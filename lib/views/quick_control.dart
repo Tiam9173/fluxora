@@ -105,7 +105,7 @@ Future<void> showQuickControlDiagnostics({bool fromTray = false}) async {
   final activity = container.read(quickActionActivityProvider);
   await showExtend(
     context,
-    props: const ExtendProps(maxWidth: 1040),
+    props: ConnectionDetails.sheetProps,
     builder: (_, type) => ConnectionDetails(
       type: type,
       actionUpdates: activity,

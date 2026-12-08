@@ -27,6 +27,19 @@ import 'network_detection.dart';
 
 /// The existing detail route, using the same presentation as the power card.
 class ConnectionDetails extends ConsumerStatefulWidget {
+  static const sheetProps = ExtendProps(
+    maxWidth: 1040,
+    maxWidthBuilder: _sideSheetWidth,
+  );
+
+  static double _sideSheetWidth(double availableWidth) {
+    // Keep the home visible beside ordinary windows' single-column details.
+    // Two columns need room for both the panel and the underlying home.
+    if (availableWidth >= 1240) return 1040;
+    if (availableWidth < 600) return availableWidth;
+    return (availableWidth - 200).clamp(400.0, 560.0);
+  }
+
   const ConnectionDetails({
     super.key,
     required this.type,
