@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -12,10 +13,55 @@ import (
 	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/adapter/provider"
+	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/constant"
 	cp "github.com/metacubex/mihomo/constant/provider"
 	"github.com/metacubex/mihomo/tunnel"
 )
+
+type blockedDelayProxy struct {
+	constant.Proxy
+	started chan struct{}
+}
+
+func (p *blockedDelayProxy) URLTest(ctx context.Context, _ string, _ utils.IntRanges[uint16]) (uint16, error) {
+	close(p.started)
+	<-ctx.Done()
+	return 0, ctx.Err()
+}
+
+func TestStopCancelsActiveAndQueuedDelayProbes(t *testing.T) {
+	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
+	defer tunnel.UpdateProxies(oldProxies, oldProviders)
+	p := &blockedDelayProxy{started: make(chan struct{})}
+	tunnel.UpdateProxies(map[string]constant.Proxy{"fixture": p}, nil)
+	result := make(chan string, 2)
+	params := `{"proxy-name":"fixture","timeout":5000,"test-url":"https://fixture.invalid/204"}`
+	handleAsyncTestDelay(params, func(raw string) { result <- raw })
+	select {
+	case <-p.started:
+	case <-time.After(time.Second):
+		t.Fatal("probe did not start")
+	}
+	// Occupy the remaining slots so the second request is waiting when stopped.
+	for i := 1; i < cap(delayTestSlots); i++ {
+		delayTestSlots <- struct{}{}
+	}
+	defer func() {
+		for i := 1; i < cap(delayTestSlots); i++ {
+			<-delayTestSlots
+		}
+	}()
+	handleAsyncTestDelay(params, func(raw string) { result <- raw })
+	handleStopListener() // Isolated process: no listeners or VPN were started.
+	for i := 0; i < 2; i++ {
+		select {
+		case <-result:
+		case <-time.After(time.Second):
+			t.Fatal("stopped Core retained obsolete delay work")
+		}
+	}
+}
 
 func TestProviderDelayUsesRequestedGroupMembership(t *testing.T) {
 	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()

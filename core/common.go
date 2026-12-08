@@ -366,6 +366,7 @@ func setupConfig(params *SetupParams) error {
 	}()
 	runLock.Lock()
 	defer runLock.Unlock()
+	retireDelayProbes()
 
 	constant.DefaultTestURL = params.TestURL
 

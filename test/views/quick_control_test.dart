@@ -909,6 +909,31 @@ void main() {
     await tester.pump();
     expect(find.text('${fresh.down}/s'), findsOneWidget);
   });
+  testWidgets('a pending node operation does not prevent an explicit stop', (
+    tester,
+  ) async {
+    await pump(tester, running: true);
+    final gate = Completer<void>();
+    final activity = viewRef.read(quickActionActivityProvider);
+    final selecting = activity.run('node', () => gate.future);
+    await tester.pump();
+    await capture(tester, 'node-pending-stop');
+    await tester.tap(find.byKey(const ValueKey('quick-control-power')));
+    await tester.pump();
+    try {
+      expect(controller.starts, 1);
+      expect(activity.pending, 'stop');
+      gate.complete();
+      await selecting;
+      expect(activity.pending, 'stop');
+    } finally {
+      if (!gate.isCompleted) gate.complete();
+      controller.command?.complete();
+      await selecting;
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('no profile state offers settings without enabling power', (
     tester,
   ) async {

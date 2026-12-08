@@ -22,6 +22,12 @@ and the Windows loopback component — was developed on top of that base startin
 
 ## Bundled components
 
+- Delay-batch cancellation and shared health-probe scheduling reference Bettbox
+  (`lib/views/proxies/common.dart`, `core/Clash.Meta/adapter/provider/patch_healthcheck.go`,
+  GPL-3.0, commit `84fa28168412576359eb72349a8825d42087f70f`). Fluxora preserves
+  its configuration generations and adds independent cancellation for each
+  provider waiting on a shared probe; completed probe results are not cached.
+
 - WARP registration response validation follows Bettbox 1.20.2
   (`core/toolbox/warp.go`, GPL-3.0). Fluxora's Dart implementation keeps
   existing identities until a complete registration succeeds.

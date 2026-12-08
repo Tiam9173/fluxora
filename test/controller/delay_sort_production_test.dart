@@ -97,7 +97,7 @@ void main() {
       expect(latency(), 42);
       controller.setDelay(timeout);
       controller.setDelay(measured, background: true);
-      expect(latency(), -1);
+      expect(latency(), 42);
 
       final otherUrl = '$testUrl?fixture=1';
       controller.setDelay(measured.copyWith(url: otherUrl), background: true);
@@ -125,6 +125,30 @@ void main() {
     controller.setDelay(timeout, background: true);
     expect(ref.read(delayDataSourceProvider)[testUrl]?['auto-node'], 155);
   });
+
+  testWidgets(
+    'successful health check recovers manual timeout without restarting',
+    (tester) async {
+      await pump(tester);
+      final sample = Delay(url: testUrl, name: 'recovered-node', value: -1);
+      controller.setDelay(sample);
+      controller.setDelay(sample.copyWith(value: 305), background: true);
+      expect(
+        ref.read(delayDataSourceProvider)[testUrl]?['recovered-node'],
+        305,
+      );
+      // A newer manual attempt still owns the in-flight display and its result.
+      controller.setDelay(sample.copyWith(value: 0));
+      controller.setDelay(sample.copyWith(value: 314), background: true);
+      expect(ref.read(delayDataSourceProvider)[testUrl]?['recovered-node'], 0);
+      controller.setDelay(sample.copyWith(value: 289));
+      controller.setDelay(sample, background: true);
+      expect(
+        ref.read(delayDataSourceProvider)[testUrl]?['recovered-node'],
+        289,
+      );
+    },
+  );
 
   testWidgets('a fresh startup probe can recover a previously timed out node', (
     tester,

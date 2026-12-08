@@ -13,6 +13,7 @@ import 'system.dart';
 import 'print.dart';
 
 class Preferences {
+  static const restartCoreKeepsServiceKey = 'restart_core_keeps_service';
   static Preferences? _instance;
   final _saveConfigLock = Lock();
   String? _lastSavedConfig;

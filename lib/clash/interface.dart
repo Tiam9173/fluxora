@@ -132,10 +132,27 @@ void clashInvokeAndForget(FutureOr<Object?> result, String name) {
 abstract class ClashHandlerInterface with ClashInterface {
   Map<String, Completer> callbackCompleterMap = {};
   int _activeDelayTests = 0;
+  int _delayEpoch = 0;
   final _delayWaiters = Queue<Completer<void>>();
+
+  void _retireDelayTests() {
+    _delayEpoch++;
+    _activeDelayTests = 0;
+    while (_delayWaiters.isNotEmpty) {
+      _delayWaiters.removeFirst().complete();
+    }
+    // Finish only delay RPCs, leaving configuration and lifecycle acknowledgements intact.
+    for (final entry in callbackCompleterMap.entries.toList()) {
+      if (entry.key.startsWith('${ActionMethod.asyncTestDelay.name}#') &&
+          !entry.value.isCompleted) {
+        entry.value.complete('');
+      }
+    }
+  }
 
   Future<void> handleResult(ActionResult result) async {
     final completer = callbackCompleterMap[result.id];
+    if (completer?.isCompleted == true) return;
     try {
       switch (result.method) {
         case ActionMethod.message:
@@ -232,6 +249,7 @@ abstract class ClashHandlerInterface with ClashInterface {
 
   @override
   shutdown() async {
+    _retireDelayTests();
     return await invoke<bool>(
       method: ActionMethod.shutdown,
       timeout: Duration(seconds: 1),
@@ -303,6 +321,7 @@ abstract class ClashHandlerInterface with ClashInterface {
 
   @override
   Future<String> setupConfig(SetupParams setupParams) async {
+    _retireDelayTests();
     final data = await Isolate.run(() => json.encode(setupParams));
     return await invoke<String>(
       method: ActionMethod.setupConfig,
@@ -453,15 +472,18 @@ abstract class ClashHandlerInterface with ClashInterface {
 
   @override
   stopListener() {
+    _retireDelayTests();
     return invoke<bool>(method: ActionMethod.stopListener);
   }
 
   @override
   Future<String> asyncTestDelay(String url, String proxyName) async {
+    final epoch = _delayEpoch;
     if (_activeDelayTests >= maxConcurrentDelayTests) {
       final ready = Completer<void>();
       _delayWaiters.add(ready);
       await ready.future;
+      if (epoch != _delayEpoch) return '';
     } else {
       _activeDelayTests++;
     }
@@ -485,10 +507,12 @@ abstract class ClashHandlerInterface with ClashInterface {
         },
       );
     } finally {
-      if (_delayWaiters.isEmpty) {
-        _activeDelayTests--;
-      } else {
-        _delayWaiters.removeFirst().complete();
+      if (epoch == _delayEpoch) {
+        if (_delayWaiters.isEmpty) {
+          _activeDelayTests--;
+        } else {
+          _delayWaiters.removeFirst().complete();
+        }
       }
     }
   }

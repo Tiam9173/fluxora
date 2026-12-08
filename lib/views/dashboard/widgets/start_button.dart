@@ -98,10 +98,12 @@ class _StartButtonState extends ConsumerState<StartButton> {
   }
 
   /// Restarts the core without touching the profile or the selected node.
-  ///
-  /// The service stays up throughout, which is why the notification does not
-  /// flicker: only the core behind it is replaced.
+  /// The shared controller preserves the session state and user's restart mode.
   Future<void> _handleRestartCore() async {
+    if (ref.read(connectionTargetProvider) != null ||
+        ref.read(isRestartingCoreProvider)) {
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => GlassAlertDialog(
@@ -119,7 +121,14 @@ class _StartButtonState extends ConsumerState<StartButton> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    // A notification or tray action may have started a transition while the
+    // confirmation was open; do not queue another restart behind that intent.
+    if (!mounted ||
+        confirmed != true ||
+        ref.read(connectionTargetProvider) != null ||
+        ref.read(isRestartingCoreProvider)) {
+      return;
+    }
     try {
       await globalState.appController.restartCore();
     } catch (e) {
@@ -317,7 +326,8 @@ class _StartButtonState extends ConsumerState<StartButton> {
     );
     final material = FluxoraMaterial.of(context);
     final motion = FluxoraMotion.ofContext(context);
-    final cancel = target == true;
+    final cancel =
+        target == true || (restarting && state.isInit && target != false);
     final action = canPress
         ? (initializationFailed
               ? _retryInitialization
@@ -434,8 +444,12 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                   ? Icons.add_rounded
                                   : Icons.power_settings_new_rounded,
                               onPressed: cancel
-                                  ? () =>
-                                        globalState.appController.updateStart()
+                                  ? () => globalState.appController
+                                        .updateStatus(false)
+                                        .catchError(
+                                          (Object error) => globalState
+                                              .showNotifier(error.formatError),
+                                        )
                                   : action,
                               onLongPress: canPress && running
                                   ? _handleLongPress

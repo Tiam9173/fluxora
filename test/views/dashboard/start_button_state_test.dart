@@ -411,6 +411,126 @@ void main() {
     },
   );
 
+  Future<Finder> openRestartAction(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('connection-details')));
+    await tester.pumpAndSettle();
+    final advanced = find.byKey(const ValueKey('connection-advanced'));
+    await tester.ensureVisible(advanced);
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    final restart = find.widgetWithText(
+      OutlinedButton,
+      appLocalizations.restartCore,
+    );
+    expect(restart, findsOneWidget);
+    await tester.ensureVisible(restart);
+    await tester.pumpAndSettle();
+    return restart;
+  }
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'stopped details can confirm a core restart $platform $brightness',
+        (tester) async {
+          final controller = await pumpHero(
+            tester,
+            platform: platform,
+            brightness: brightness,
+            size: platform == TargetPlatform.windows
+                ? const Size(1100, 760)
+                : const Size(400, 800),
+          );
+          final restart = await openRestartAction(tester);
+          expect(tester.widget<OutlinedButton>(restart).onPressed, isNotNull);
+          const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
+          if (path.isNotEmpty) {
+            await captureFlutterFrame(
+              tester,
+              find.byKey(const ValueKey('connection-scene')),
+              '$path/${platform.name}-${brightness.name}-stopped-restart.png',
+            );
+          }
+          await tester.tap(restart);
+          await tester.pumpAndSettle();
+          expect(controller.restartCoreCalls, 0);
+          await tester.tap(find.text(appLocalizations.cancel));
+          await tester.pumpAndSettle();
+          expect(controller.restartCoreCalls, 0);
+          await tester.tap(restart);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(appLocalizations.confirm));
+          await tester.pumpAndSettle();
+          expect(controller.restartCoreCalls, 1);
+          expect(controller.updateStatusCalls, 0);
+          expect(controller.bindingRef.read(runTimeProvider), isNull);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
+  testWidgets('failed details keep core restart available and report failure', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester, isInit: false);
+    controller.bindingRef
+            .read(connectionOperationErrorProvider.notifier)
+            .state =
+        'Core did not acknowledge initialization';
+    final restart = await openRestartAction(tester);
+    controller.failure = StateError('Core restart rejected');
+    await tester.tap(restart);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.confirm));
+    await tester.pumpAndSettle();
+    expect(controller.restartCoreCalls, 1);
+    expect(find.textContaining('Core restart rejected'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(restart).onPressed, isNotNull);
+    expect(controller.updateStatusCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('details disable restart during start stop and core restart', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester);
+    final restart = await openRestartAction(tester);
+    final ref = controller.bindingRef;
+    for (final target in [true, false]) {
+      ref.read(connectionTargetProvider.notifier).state = target;
+      await tester.pumpAndSettle();
+      expect(tester.widget<OutlinedButton>(restart).onPressed, isNull);
+      await tester.tap(restart);
+      await tester.pumpAndSettle();
+      expect(find.text(appLocalizations.confirm), findsNothing);
+    }
+    ref.read(connectionTargetProvider.notifier).state = null;
+    ref.read(isRestartingCoreProvider.notifier).state = true;
+    await tester.pumpAndSettle();
+    expect(tester.widget<OutlinedButton>(restart).onPressed, isNull);
+    ref.read(isRestartingCoreProvider.notifier).state = false;
+    await tester.pumpAndSettle();
+    expect(tester.widget<OutlinedButton>(restart).onPressed, isNotNull);
+    expect(controller.restartCoreCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('restart confirmation does not queue behind a new stop intent', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester);
+    final restart = await openRestartAction(tester);
+    await tester.tap(restart);
+    await tester.pumpAndSettle();
+    controller.bindingRef.read(connectionTargetProvider.notifier).state = false;
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.confirm));
+    await tester.pumpAndSettle();
+    expect(controller.restartCoreCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   group('the control is not re-entrant while a toggle is in flight', () {
     testWidgets('a second tap cannot start a second updateStatus', (
       tester,
@@ -959,6 +1079,27 @@ void main() {
     },
   );
 
+  testWidgets('profile preparation can be stopped from the home card', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester, reduceMotion: true);
+    controller.bindingRef.read(runTimeProvider.notifier).value = 0;
+    controller.bindingRef.read(isRestartingCoreProvider.notifier).state = true;
+    await tester.pump();
+    await capture(tester, 'profile-preparing-stop');
+    await tester.tap(find.byKey(const ValueKey('connection-power')));
+    await tester.pump();
+    try {
+      expect(controller.updateStatusCalls, 1);
+      expect(controller.lastRequestedStart, false);
+    } finally {
+      controller.pending?.complete();
+      controller.bindingRef.read(isRestartingCoreProvider.notifier).state =
+          false;
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('start can be cancelled through the existing intent controller', (
     tester,
   ) async {
@@ -1211,9 +1352,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('connection-details')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.text(appLocalizations.connectionExit),
-      );
+      await tester.ensureVisible(find.text(appLocalizations.connectionExit));
       await tester.pumpAndSettle();
       const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
       if (path.isNotEmpty) {

@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 class DelayTestCoordinator extends ChangeNotifier {
   String? _testingGroupName;
+  int _epoch = 0;
 
   String? get testingGroupName => _testingGroupName;
 
@@ -16,19 +17,29 @@ class DelayTestCoordinator extends ChangeNotifier {
 
   bool isTestingGroup(String groupName) => _testingGroupName == groupName;
 
+  void cancel() {
+    _epoch++;
+    if (!isTesting) return;
+    _testingGroupName = null;
+    notifyListeners();
+  }
+
   Future<bool> run(String groupName, Future<void> Function() action) async {
     if (isTesting) {
       return false;
     }
 
+    final epoch = _epoch;
     _testingGroupName = groupName;
     notifyListeners();
     try {
       await action();
-      return true;
+      return epoch == _epoch;
     } finally {
-      _testingGroupName = null;
-      notifyListeners();
+      if (epoch == _epoch) {
+        _testingGroupName = null;
+        notifyListeners();
+      }
     }
   }
 }
@@ -71,6 +82,8 @@ class DelayTestRequestPool {
 
   int get pendingCount => _pendingRequests.length;
 
+  void clear() => _pendingRequests.clear();
+
   Future<Delay> run(DelayTestTarget target, Future<Delay> Function() action) {
     final pendingRequest = _pendingRequests[target];
     if (pendingRequest != null) {
@@ -88,6 +101,11 @@ class DelayTestRequestPool {
 }
 
 final _delayTestRequestPool = DelayTestRequestPool();
+
+void cancelDelayTests() {
+  delayTestCoordinator.cancel();
+  _delayTestRequestPool.clear();
+}
 
 double get listHeaderHeight {
   final measure = globalState.measure;
@@ -114,6 +132,7 @@ Future<void> proxyDelayTest(
   if (!isDelayTestableProxy(proxy)) return;
   try {
     final appController = globalState.appController;
+    if (!appController.canTestProxyDelay) return;
     final state = appController.getProxyCardState(proxy.name);
     final url = appController.getRealTestUrl(
       state.testUrl.getSafeValue(testUrl ?? ''),
@@ -145,6 +164,7 @@ Future<void> _testProxyDelay(
 }) async {
   final appController = globalState.appController;
   bool isCurrent() =>
+      appController.canTestProxyDelay &&
       appController.ref.read(currentProfileIdProvider) == target.profileId &&
       (target.configGeneration == null ||
           target.configGeneration == appController.delayConfigGeneration) &&
@@ -181,6 +201,7 @@ Future<void> delayTest(
 }) async {
   Future<void> runTest() async {
     final appController = globalState.appController;
+    if (!appController.canTestProxyDelay) return;
     final profileId = appController.ref.read(currentProfileIdProvider);
     final configGeneration = appController.delayConfigGeneration;
     final groups = appController.getCurrentGroups();
@@ -241,7 +262,8 @@ Future<void> delayTest(
 
     var nextTask = 0;
     Future<void> runWorker() async {
-      while (appController.ref.read(currentProfileIdProvider) == profileId &&
+      while (appController.canTestProxyDelay &&
+          appController.ref.read(currentProfileIdProvider) == profileId &&
           appController.delayConfigGeneration == configGeneration) {
         if (nextTask >= delayTasks.length) return;
         final task = delayTasks[nextTask++];
@@ -250,7 +272,8 @@ Future<void> delayTest(
     }
 
     await Future.wait(List.generate(concurrencyLimit, (_) => runWorker()));
-    if (appController.ref.read(currentProfileIdProvider) != profileId ||
+    if (!appController.canTestProxyDelay ||
+        appController.ref.read(currentProfileIdProvider) != profileId ||
         appController.delayConfigGeneration != configGeneration) {
       return;
     }

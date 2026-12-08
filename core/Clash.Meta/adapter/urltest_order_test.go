@@ -154,3 +154,34 @@ func TestURLTestConcurrentAcrossDifferentURLs(t *testing.T) {
 		t.Fatalf("aggregate history exceeded its cap: %d", got)
 	}
 }
+
+func TestURLTestCancellationPreservesLastMeasurement(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	p := NewProxy(outbound.NewDirectWithOption(outbound.DirectOption{Name: "node"}))
+	delay, err := p.URLTest(context.Background(), server.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	previousHook := UrlTestHook
+	notifications := 0
+	UrlTestHook = func(string, string, uint16) { notifications++ }
+	defer func() { UrlTestHook = previousHook }()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := p.URLTest(ctx, server.URL, nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("wanted cancellation, got %v", err)
+	}
+	if notifications != 0 || len(p.DelayHistoryForTestUrl(server.URL)) != 1 ||
+		!p.AliveForTestUrl(server.URL) || p.LastDelayForTestUrl(server.URL) != delay {
+		t.Fatal("cancelled probe replaced a valid measurement with a failure")
+	}
+	deadline, end := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer end()
+	_, _ = p.URLTest(deadline, server.URL, nil)
+	if notifications != 1 || p.AliveForTestUrl(server.URL) {
+		t.Fatal("a real deadline must still publish a failed measurement")
+	}
+}
