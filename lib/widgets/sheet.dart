@@ -32,12 +32,16 @@ class SheetProps {
 @immutable
 class ExtendProps {
   final double? maxWidth;
+
+  /// Resolves the panel width from the live Navigator viewport on desktop.
+  final double Function(double availableWidth)? maxWidthBuilder;
   final bool useSafeArea;
   final bool blur;
   final bool forceFull;
 
   const ExtendProps({
     this.maxWidth,
+    this.maxWidthBuilder,
     this.useSafeArea = true,
     this.blur = false,
     this.forceFull = false,
@@ -126,6 +130,7 @@ Future<T?> showExtend<T>(
       useSafeArea: props.useSafeArea,
       context: context,
       constraints: BoxConstraints(maxWidth: props.maxWidth ?? 360),
+      maxWidthBuilder: props.maxWidthBuilder,
       filter:
           props.blur &&
               !material.liquid &&

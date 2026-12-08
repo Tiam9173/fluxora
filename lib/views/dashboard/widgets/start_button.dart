@@ -255,7 +255,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
   void _showDetails() {
     showExtend(
       context,
-      props: const ExtendProps(maxWidth: 1040),
+      props: ConnectionDetails.sheetProps,
       builder: (_, type) => ConnectionDetails(
         type: type,
         actionUpdates: _actionUpdates,
