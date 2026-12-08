@@ -5,7 +5,6 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/connection_timezone.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
-import 'package:fluxora/models/dns_query.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/pages/media_unlock.dart';
 import 'package:fluxora/providers/providers.dart';
@@ -64,8 +63,6 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
   bool _advanced = false;
   bool _active = true;
   Future<({int count, DateTime at})?>? _count;
-  ({DnsQueryResult result, Object route, int networkRevision, DateTime at})?
-  _dns;
 
   @override
   void initState() {
@@ -84,47 +81,10 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
     if (!mounted) return;
     setState(() {
       _active = state == AppLifecycleState.resumed;
-      if (!_active) _dns = null;
     });
   }
 
-  void _openDns() {
-    setState(() => _dns = null);
-    final route = ref.read(connectionRouteKeyProvider);
-    final networkRevision = detectionState.requestRevision;
-    showExtend(
-      context,
-      props: const ExtendProps(maxWidth: 760),
-      builder: (_, type) => AdaptiveSheetScaffold(
-        type: type,
-        title: dnsQueriesTitle(context),
-        body: DnsQueriesView(
-          onResult: (result) {
-            if (!mounted ||
-                !_active ||
-                detectionState.requestRevision != networkRevision ||
-                ref.read(connectionRouteKeyProvider) != route) {
-              return;
-            }
-            setState(
-              () => _dns = (
-                result: result,
-                route: route,
-                networkRevision: networkRevision,
-                at: DateTime.now(),
-              ),
-            );
-          },
-          onFailure: () {
-            if (mounted) setState(() => _dns = null);
-          },
-        ),
-      ),
-    );
-  }
-
   void _refresh() {
-    setState(() => _dns = null);
     if (ref.read(runTimeProvider) != null) {
       globalState.appController.refreshConnectionCheck(immediate: true);
     } else {
@@ -151,7 +111,6 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
   Widget build(BuildContext context) {
     ref.listen(connectionRouteKeyProvider, (previous, next) {
       if (previous != next) {
-        _dns = null;
         _count = null;
       }
     });
@@ -390,13 +349,6 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
               ? appLocalizations.connectionEnabled
               : appLocalizations.connectionLimited}'
         : appLocalizations.localProxyOnly;
-    final dns = _dns;
-    final dnsFresh =
-        dns != null &&
-        _active &&
-        dns.networkRevision == detectionState.requestRevision &&
-        dns.route == ref.watch(connectionRouteKeyProvider) &&
-        DateTime.now().difference(dns.at) < const Duration(minutes: 5);
     return _DetailsCard(
       title: appLocalizations.connectionHealth,
       icon: Icons.monitor_heart_outlined,
@@ -407,34 +359,9 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
             label: appLocalizations.connectionProxyPath,
             value: running ? status.label : appLocalizations.connectionUntested,
           ),
-          _Fact(
-            label: appLocalizations.connectionDns,
-            value: dnsFresh
-                ? '${dns.result.name} · ${dns.result.type.name.toUpperCase()} · ${dns.result.status}'
-                : appLocalizations.connectionUntested,
-          ),
-          if (dnsFresh)
-            Text(
-              '${dns.result.source.name} · ${DateFormat.Hms().format(dns.at)}',
-              style: context.textTheme.bodySmall,
-            ),
-          TextButton.icon(
-            onPressed: _openDns,
-            icon: const Icon(Icons.dns_rounded, size: 18),
-            label: Text(appLocalizations.connectionDnsLookup),
-          ),
           _Fact(label: appLocalizations.connectionTakeover, value: takeover),
-          _Fact(
-            label: appLocalizations.connectionBrowser,
-            value: appLocalizations.connectionBrowserRequired,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            appLocalizations.connectionDnsScope,
-            style: context.textTheme.bodySmall?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ),
+          const Divider(height: 32),
+          const _ServiceChecks(),
           const SizedBox(height: 12),
           FilledButton.tonalIcon(
             key: const ValueKey('details-recheck'),
@@ -450,8 +377,6 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
                   : appLocalizations.connectionRefresh,
             ),
           ),
-          const Divider(height: 32),
-          const _ServiceChecks(),
         ],
       ),
     );
@@ -938,6 +863,20 @@ class _AdvancedInfo extends ConsumerWidget {
               ),
               icon: const Icon(Icons.article_outlined),
               label: Text(appLocalizations.logs),
+            ),
+            TextButton.icon(
+              key: const ValueKey('details-dns-query'),
+              onPressed: () => showExtend(
+                context,
+                props: const ExtendProps(maxWidth: 760),
+                builder: (_, type) => AdaptiveSheetScaffold(
+                  type: type,
+                  title: dnsQueriesTitle(context),
+                  body: const DnsQueriesView(),
+                ),
+              ),
+              icon: const Icon(Icons.dns_rounded),
+              label: const Text('DNS'),
             ),
             if (running)
               OutlinedButton.icon(

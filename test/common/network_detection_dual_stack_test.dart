@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
+
+import '../support/phase_acceptance.dart' show resetPhaseAcceptance;
 
 class _LoopbackClient extends Fake implements HttpClient {
   _LoopbackClient(this.client, this.port, {this.onProxyRule});
@@ -31,6 +35,21 @@ class _LoopbackClient extends Fake implements HttpClient {
 
   @override
   void close({bool force = false}) => client.close(force: force);
+}
+
+Future<void> _waitForDetection(bool Function() ready) async {
+  if (ready()) return;
+  final done = Completer<void>();
+  void changed() {
+    if (ready() && !done.isCompleted) done.complete();
+  }
+
+  detectionState.state.addListener(changed);
+  try {
+    await done.future.timeout(const Duration(seconds: 5));
+  } finally {
+    detectionState.state.removeListener(changed);
+  }
 }
 
 void main() {
@@ -222,6 +241,163 @@ void main() {
           detectionState.startCheck(immediate: true);
           await until(() => !detectionState.state.value.isStale);
           expect(detectionState.state.value.ipInfo?.ip, '192.0.2.99');
+          expect(detectionState.state.value.ipv6, isNull);
+        },
+        createHttpClient: (_) => _LoopbackClient(
+          FluxoraHttpOverrides().createHttpClient(null)
+            ..findProxy = (_) => 'DIRECT',
+          server.port,
+        ),
+      );
+    },
+  );
+
+  for (final background in [false, true]) {
+    test(
+      'a route change clears both IP families before lookup ($background)',
+      () {
+        resetPhaseAcceptance();
+        final previous = globalState.appState;
+        final snapshot = detectionState.state.value;
+        addTearDown(() {
+          detectionState.cancel();
+          detectionState.state.value = snapshot;
+          globalState.appState = previous;
+          globalState.backgroundMode.value = false;
+        });
+        globalState.appState = previous.copyWith(isInit: true);
+        globalState.backgroundMode.value = background;
+        const ipv4 = IpInfo(ip: '192.0.2.10', countryCode: 'US');
+        const ipv6 = IpInfo(ip: '2001:db8::10', countryCode: 'US');
+        detectionState.state.value = NetworkDetectionState(
+          isLoading: false,
+          ipInfo: ipv6,
+          ipv4: ipv4,
+          ipv6: ipv6,
+          checkedAt: DateTime.now(),
+        );
+
+        detectionState.startCheck(clearPrevious: true);
+
+        final pending = detectionState.state.value;
+        expect(pending.ipv4, isNull);
+        expect(pending.ipv6, isNull);
+        expect(pending.ipInfo, isNull);
+        expect(pending.checkedAt, isNull);
+        expect(detectionState.rawIpInfo, isNull);
+        expect(pending.isLoading, !background);
+      },
+    );
+  }
+
+  test(
+    'a new IPv6-only result never carries over the old route IPv4',
+    () async {
+      resetPhaseAcceptance();
+      globalState.appState = globalState.appState.copyWith(
+        isInit: true,
+        runTime: 1000,
+      );
+      final gate = Completer<void>();
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      var phase = 0;
+      var requests = 0;
+      server.listen((req) async {
+        requests++;
+        final current = phase;
+        if (current == 1 && req.uri.path != '/get.geojs.io') {
+          await gate.future;
+          req.response.statusCode = HttpStatus.serviceUnavailable;
+        } else {
+          req.response.write(
+            current == 0
+                ? req.uri.path == '/get.geojs.io'
+                      ? '{"ip":"2001:db8::10","country_code":"US"}'
+                      : '{"ip":"192.0.2.10","country_code":"US"}'
+                : '{"ip":"2001:db8::99","country_code":"JP"}',
+          );
+        }
+        await req.response.close();
+      });
+      addTearDown(() async {
+        detectionState.cancel();
+        globalState.backgroundMode.value = false;
+        if (!gate.isCompleted) gate.complete();
+        await server.close(force: true);
+      });
+
+      await HttpOverrides.runZoned(
+        () async {
+          detectionState.startCheck(immediate: true, clearPrevious: true);
+          await _waitForDetection(
+            () =>
+                detectionState.state.value.ipv4 != null &&
+                detectionState.state.value.ipv6 != null,
+          );
+          final checkedAt = detectionState.state.value.checkedAt;
+          final beforeResume = requests;
+          detectionState.pause();
+          detectionState.tryStartCheck();
+          expect(detectionState.state.value.isStale, isFalse);
+          expect(detectionState.state.value.checkedAt, checkedAt);
+          expect(requests, beforeResume);
+
+          phase = 1;
+          detectionState.startCheck(immediate: true, clearPrevious: true);
+          expect(detectionState.state.value.ipv4, isNull);
+          await _waitForDetection(
+            () => detectionState.state.value.ipv6?.ip == '2001:db8::99',
+          );
+          expect(detectionState.state.value.ipv4, isNull);
+          expect(detectionState.state.value.isStale, isFalse);
+          gate.complete();
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          expect(detectionState.state.value.ipv4, isNull);
+          expect(detectionState.state.value.ipInfo?.ip, '2001:db8::99');
+        },
+        createHttpClient: (_) => _LoopbackClient(
+          FluxoraHttpOverrides().createHttpClient(null)
+            ..findProxy = (_) => 'DIRECT',
+          server.port,
+        ),
+      );
+    },
+  );
+
+  test(
+    'a failed lookup after a route change cannot restore old addresses',
+    () async {
+      resetPhaseAcceptance();
+      await AppLocalizations.load(const Locale('en'));
+      globalState.appState = globalState.appState.copyWith(
+        isInit: true,
+        runTime: 1000,
+      );
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((req) async {
+        req.response.statusCode = HttpStatus.serviceUnavailable;
+        await req.response.close();
+      });
+      addTearDown(() async {
+        detectionState.cancel();
+        await server.close(force: true);
+      });
+      const old = IpInfo(ip: '192.0.2.10', countryCode: 'US');
+      detectionState.state.value = NetworkDetectionState(
+        isLoading: false,
+        ipInfo: old,
+        ipv4: old,
+        checkedAt: DateTime.now(),
+      );
+      await HttpOverrides.runZoned(
+        () async {
+          detectionState.startCheck(immediate: true, clearPrevious: true);
+          await _waitForDetection(
+            () => detectionState.state.value.errorMessage != null,
+          );
+          expect(detectionState.state.value.isLoading, isFalse);
+          expect(detectionState.state.value.ipInfo, isNull);
+          expect(detectionState.state.value.ipv4, isNull);
           expect(detectionState.state.value.ipv6, isNull);
         },
         createHttpClient: (_) => _LoopbackClient(
