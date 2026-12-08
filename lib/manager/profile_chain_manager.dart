@@ -4,6 +4,7 @@ import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/models/chain_proxy.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/services/atomic_config_storage.dart';
+import 'package:fluxora/services/runtime_config_patch.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -261,6 +262,28 @@ class ProfileChainManager extends ChangeNotifier {
     ChainPolicyAliases? policyAliases,
   }) {
     final chain = getChain(profileId);
+    runtimeConfigPatch.apply(
+      rawConfig,
+      owner: 'profile-chain',
+      inject: chain.hasActiveChains
+          ? (candidate) => _applyToClashConfig(
+              candidate,
+              chain,
+              warp: warp,
+              selectedMap: selectedMap,
+              policyAliases: policyAliases,
+            )
+          : null,
+    );
+  }
+
+  void _applyToClashConfig(
+    Map<String, dynamic> rawConfig,
+    ProfileChainConfig chain, {
+    WarpConfig? warp,
+    Map<String, String> selectedMap = const {},
+    ChainPolicyAliases? policyAliases,
+  }) {
     if (!chain.hasActiveChains) return;
 
     final rawProxies = rawConfig['proxies'];
@@ -431,22 +454,31 @@ class ProfileChainManager extends ChangeNotifier {
           if (nodeName.isEmpty) continue;
 
           final chainedName = '$nodeName ➜ $landingProxy';
+          if (available.contains(chainedName)) {
+            throw FormatException('链路生成名称与现有配置冲突：$chainedName');
+          }
           chainedNodeNames.add(chainedName);
 
           final chainedProxy = Map<String, dynamic>.from(landingTemplate);
           chainedProxy['name'] = chainedName;
           chainedProxy['dialer-proxy'] = nodeName;
 
-          // Replace or add chained proxy
-          proxiesList.removeWhere((p) => p is Map && p['name'] == chainedName);
           proxiesList.add(chainedProxy);
         }
 
         // Update proxy-groups to include or replace with chained nodes
         if (rawConfig['proxy-groups'] is List) {
           final groups = rawConfig['proxy-groups'] as List;
+          final upstream = proxyDependencyClosure(
+            chainedNodeNames,
+            groups,
+            proxiesList,
+            (rawConfig['proxy-providers'] as Map?) ?? const {},
+          );
           for (final group in groups) {
-            if (group is Map && group['proxies'] is List) {
+            if (group is Map &&
+                group['proxies'] is List &&
+                !upstream.contains(group['name'])) {
               final pList = List<dynamic>.from(group['proxies'] as List);
               for (final chainedName in chainedNodeNames) {
                 if (!pList.contains(chainedName)) {

@@ -425,6 +425,8 @@ Future<bool> showNodeEditDialog(
   required String profileId,
   required Map<String, dynamic> raw,
 }) async {
+  await NodeOverrideStore.instance.ensureLoaded();
+  if (!context.mounted) return false;
   final controllers = <String, TextEditingController>{};
   for (final e in raw.entries) {
     // name 现在允许改：改名会连带更新策略组和规则里的引用，见 NodeOverrideStore。
@@ -434,73 +436,106 @@ Future<bool> showNodeEditDialog(
     controllers[e.key] = TextEditingController(text: value.toString());
   }
   if (controllers.isEmpty) return false;
+  ModalRoute<dynamic>? dialogRoute;
 
-  final saved = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => GlassAlertDialog(
-      title: Text(
-        appLocalizations.nodeDetailEditTitle(proxyName),
-        style: const TextStyle(fontSize: 15),
-      ),
-      content: SizedBox(
-        width: 380,
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              for (final entry in controllers.entries)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: TextField(
-                    controller: entry.value,
-                    style: const TextStyle(fontSize: 13),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      labelText: entry.key,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-            ],
+  Object? parseField(String key, String text) => switch (raw[key]) {
+    bool() => bool.tryParse(text.toLowerCase()),
+    int() => int.tryParse(text),
+    double() => double.tryParse(text),
+    _ => text,
+  };
+
+  try {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        dialogRoute = ModalRoute.of(ctx);
+        return GlassAlertDialog(
+          title: Text(
+            appLocalizations.nodeDetailEditTitle(proxyName),
+            style: const TextStyle(fontSize: 15),
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(appLocalizations.nodeDetailCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(appLocalizations.nodeDetailSave),
-        ),
-      ],
-    ),
-  );
-  if (saved != true) return false;
+          content: SizedBox(
+            width: 380,
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  for (final entry in controllers.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: TextField(
+                        controller: entry.value,
+                        obscureText: _isSecret(entry.key),
+                        autocorrect: false,
+                        enableSuggestions: !_isSecret(entry.key),
+                        style: const TextStyle(fontSize: 13),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          labelText: entry.key,
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(appLocalizations.nodeDetailCancel),
+            ),
+            TextButton(
+              onPressed: () {
+                for (final entry in controllers.entries) {
+                  if (parseField(entry.key, entry.value.text) == null) {
+                    ctx.showSnackBar(
+                      '${entry.key}: ${appLocalizations.formatError}',
+                    );
+                    return;
+                  }
+                }
+                Navigator.of(ctx).pop(true);
+              },
+              child: Text(appLocalizations.nodeDetailSave),
+            ),
+          ],
+        );
+      },
+    );
+    if (saved != true) return false;
 
-  final fields = <String, dynamic>{};
-  String? newName;
-  for (final entry in controllers.entries) {
-    final original = raw[entry.key];
-    final text = entry.value.text;
-    if (text == original?.toString()) continue;
-    if (entry.key == 'name') {
-      final trimmed = text.trim();
-      if (trimmed.isEmpty || trimmed == proxyName) continue;
-      newName = trimmed;
-      continue;
+    final fields = <String, dynamic>{};
+    String? newName;
+    for (final entry in controllers.entries) {
+      final original = raw[entry.key];
+      final text = entry.value.text;
+      if (text == original?.toString()) continue;
+      if (entry.key == 'name') {
+        final trimmed = text.trim();
+        if (trimmed.isEmpty || trimmed == proxyName) continue;
+        newName = trimmed;
+        continue;
+      }
+      // 端口这类字段在配置里是数字，写成字符串内核会拒绝。
+      fields[entry.key] = parseField(entry.key, text);
     }
-    // 端口这类字段在配置里是数字，写成字符串内核会拒绝。
-    final asInt = int.tryParse(text);
-    fields[entry.key] = (original is int && asInt != null) ? asInt : text;
-  }
 
-  if (fields.isEmpty && newName == null) return false;
-  if (fields.isNotEmpty) {
-    await NodeOverrideStore.instance.setOverride(profileId, proxyName, fields);
+    if (fields.isEmpty && newName == null) return false;
+    if (fields.isNotEmpty) {
+      await NodeOverrideStore.instance.setOverride(profileId, proxyName, {
+        ...?NodeOverrideStore.instance.overridesFor(profileId, proxyName),
+        ...fields,
+      });
+    }
+    if (newName != null) {
+      await NodeOverrideStore.instance.setRename(profileId, proxyName, newName);
+    }
+    return true;
+  } finally {
+    await dialogRoute?.completed;
+    for (final controller in controllers.values) {
+      controller.dispose();
+    }
   }
-  if (newName != null) {
-    await NodeOverrideStore.instance.setRename(profileId, proxyName, newName);
-  }
-  return true;
 }

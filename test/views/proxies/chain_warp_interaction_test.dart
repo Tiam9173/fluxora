@@ -58,6 +58,33 @@ class _PendingResidentialCheck extends ResidentialIpCheckService {
 class _StoppedCore extends Fake implements ClashHandlerInterface {
   @override
   bool get hasLiveProcess => false;
+
+  @override
+  Future<Result> getConfig(String path, {String? ageSecretKey}) async =>
+      Result.success({
+        'proxies': [
+          {'name': 'Entry A', 'type': 'vless'},
+          {'name': 'Entry B', 'type': 'trojan'},
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Main',
+            'type': 'select',
+            'proxies': ['Entry A', 'Entry B'],
+          },
+        ],
+        'rule': ['MATCH,Main'],
+      });
+}
+
+class _ProfileReadCore extends _StoppedCore {
+  bool failRead = true;
+
+  @override
+  Future<Result> getConfig(String path, {String? ageSecretKey}) async {
+    if (failRead) throw StateError('candidate read failed');
+    return super.getConfig(path, ageSecretKey: ageSecretKey);
+  }
 }
 
 class _VisualBinding extends AutomatedTestWidgetsFlutterBinding {
@@ -76,6 +103,7 @@ class _TestPaths extends Fake
 
 void main() {
   _VisualBinding();
+  const auditOutput = String.fromEnvironment('NODE_AUDIT_OUTPUT');
   late Directory temp;
   late ProviderContainer container;
   late ClashHandlerInterface originalCore;
@@ -88,6 +116,12 @@ void main() {
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    if (auditOutput.isNotEmpty) {
+      await (FontLoader('HarmonyOS_Sans')..addFont(
+            rootBundle.load('assets/fonts/HarmonyOS_Sans_SC_Regular.ttf'),
+          ))
+          .load();
+    }
     temp = await Directory.systemTemp.createTemp('fluxora_chain_warp_ui_');
     ChainProxyManager.configFilePathOverride = '${temp.path}/chain.json';
     ChainProxyManager.fallbackPoolFilePathOverride = '${temp.path}/pool.json';
@@ -411,6 +445,161 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  Future<void> openProfileChain(
+    WidgetTester tester,
+    String id, {
+    String platform = 'windows',
+    Size size = const Size(1000, 900),
+    Brightness brightness = Brightness.dark,
+    double textScale = 1,
+  }) async {
+    await open(
+      tester,
+      Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => ProfileChainDialog.show(
+              context,
+              Profile(id: id, autoUpdateDuration: const Duration(days: 1)),
+            ),
+            child: const Text('编辑配置前置与落地'),
+          ),
+        ),
+      ),
+      platform: platform,
+      size: size,
+      brightness: brightness,
+      textScale: textScale,
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.text('编辑配置前置与落地'));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('profile chain candidate read failure is visible and retryable', (
+    tester,
+  ) async {
+    final previous = clashCore.clashInterface;
+    final core = _ProfileReadCore();
+    clashCore.clashInterface = core;
+    addTearDown(() => clashCore.clashInterface = previous);
+    await openProfileChain(tester, 'read-error-profile');
+    expect(find.textContaining('candidate read failed'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, appLocalizations.saveAndApply),
+          )
+          .onPressed,
+      isNull,
+    );
+    if (auditOutput.isNotEmpty) {
+      await captureFlutterFrame(
+        tester,
+        find.byKey(const ValueKey('chain-warp-capture')),
+        '$auditOutput/profile-chain-read-error.png',
+      );
+    }
+    core.failRead = false;
+    await tester.runAsync(() async {
+      await tester.tap(find.text(appLocalizations.retry));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('candidate read failed'), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, appLocalizations.saveAndApply),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('profile chain custom name changes update the topology', (
+    tester,
+  ) async {
+    await profileChainManager.updateChain(
+      'custom-profile',
+      (_) => const ProfileChainConfig(
+        profileId: 'custom-profile',
+        preProxy: 'Missing Entry',
+      ),
+      save: false,
+      reloadCore: false,
+    );
+    await openProfileChain(tester, 'custom-profile');
+    await tester.enterText(find.byType(TextField), 'Changed Entry');
+    await tester.pump();
+    expect(find.text('Changed Entry'), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final platform in ['windows', 'macos', 'linux', 'android', 'ios']) {
+    for (final brightness in Brightness.values) {
+      testWidgets('profile chain $platform ${brightness.name} layout', (
+        tester,
+      ) async {
+        final id = 'visual-profile-$platform-${brightness.name}';
+        await profileChainManager.updateChain(
+          id,
+          (_) => ProfileChainConfig(
+            profileId: id,
+            preProxy: 'Entry A',
+            landingProxy: 'Entry B',
+          ),
+          save: false,
+          reloadCore: false,
+        );
+        await openProfileChain(
+          tester,
+          id,
+          platform: platform,
+          brightness: brightness,
+          size: platform == 'android' || platform == 'ios'
+              ? const Size(390, 844)
+              : const Size(1000, 900),
+        );
+        expect(find.text('Entry A'), findsNWidgets(2));
+        expect(find.text('Entry B'), findsNWidgets(2));
+        expect(tester.takeException(), isNull);
+        if (auditOutput.isNotEmpty) {
+          await captureFlutterFrame(
+            tester,
+            find.byKey(const ValueKey('chain-warp-capture')),
+            '$auditOutput/profile-chain-$platform-${brightness.name}.png',
+          );
+        }
+        await tester.tap(find.text(appLocalizations.cancel));
+        await tester.pumpAndSettle();
+        expect(find.byType(ProfileChainDialog), findsNothing);
+      });
+    }
+  }
+
+  for (final size in [const Size(320, 740), const Size(800, 1000)]) {
+    testWidgets('profile chain large text at width ${size.width}', (
+      tester,
+    ) async {
+      await openProfileChain(
+        tester,
+        'large-text-profile',
+        platform: 'android',
+        size: size,
+        textScale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text(appLocalizations.cancel));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileChainDialog), findsNothing);
+    });
+  }
 
   for (final platform in ['android', 'windows']) {
     for (final brightness in Brightness.values) {

@@ -6,6 +6,7 @@ import 'package:fluxora/state.dart';
 import 'package:flutter/material.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/views/proxies/chain_hop_picker.dart';
 import 'package:fluxora/views/proxies/notification_switch_card.dart';
 
@@ -35,6 +36,7 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
       _candidateGroups.expand((group) => group.all).map((proxy) => proxy.name);
   bool _isLoading = true;
   bool _isSaving = false;
+  String? _loadError;
 
   @override
   void initState() {
@@ -53,13 +55,17 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
   }
 
   Future<void> _loadCandidates() async {
-    await warpManager.init();
-    final warp = warpManager.config;
-    final candidates = <Proxy>[
-      if (warp.enable && warp.privateKey.isNotEmpty)
-        Proxy(name: warp.proxyName, type: 'wireguard'),
-    ];
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    final candidates = <Proxy>[];
     try {
+      await warpManager.init();
+      final warp = warpManager.config;
+      if (warp.enable && warp.privateKey.isNotEmpty) {
+        candidates.add(Proxy(name: warp.proxyName, type: 'wireguard'));
+      }
       // Gather proxies from current runtime config or profiles
       final currentMap = await globalState.getProfileConfig(widget.profile.id);
       if (currentMap['proxies'] is List) {
@@ -104,7 +110,9 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
               ],
             ),
       ];
-    } catch (_) {}
+    } catch (error) {
+      _loadError = redactDiagnosticText(error.toString());
+    }
 
     if (mounted) {
       setState(() {
@@ -215,6 +223,24 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
                   height: 200,
                   child: Center(child: CircularProgressIndicator()),
                 )
+              : _loadError != null
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(appLocalizations.profileParseErrorDesc),
+                    const SizedBox(height: 8),
+                    Text(
+                      _loadError!,
+                      style: TextStyle(color: colorScheme.error),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: _loadCandidates,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(appLocalizations.retry),
+                    ),
+                  ],
+                )
               : SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -248,12 +274,14 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
                                   color: colorScheme.primary,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  appLocalizations.chainTopologyPreview,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: FluxoraFontSize.compact,
-                                    color: colorScheme.primary,
+                                Flexible(
+                                  child: Text(
+                                    appLocalizations.chainTopologyPreview,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: FluxoraFontSize.compact,
+                                      color: colorScheme.primary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -406,7 +434,9 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
                             border: const OutlineInputBorder(),
                           ),
                           onChanged: (v) {
-                            _config = _config.copyWith(preProxy: v.trim());
+                            setState(() {
+                              _config = _config.copyWith(preProxy: v.trim());
+                            });
                           },
                         ),
                       ],
@@ -474,7 +504,11 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
                             border: const OutlineInputBorder(),
                           ),
                           onChanged: (v) {
-                            _config = _config.copyWith(landingProxy: v.trim());
+                            setState(() {
+                              _config = _config.copyWith(
+                                landingProxy: v.trim(),
+                              );
+                            });
                           },
                         ),
                       ],
@@ -489,7 +523,7 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
           child: Text(appLocalizations.cancel),
         ),
         FilledButton(
-          onPressed: _isSaving
+          onPressed: _isSaving || _isLoading || _loadError != null
               ? null
               : () async {
                   final pre = _customPreCtrl.text.trim();

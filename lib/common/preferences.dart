@@ -18,7 +18,8 @@ class Preferences {
   String? _lastSavedConfig;
   Completer<SharedPreferences?> sharedPreferencesCompleter = Completer();
 
-  Future<bool> get isInit async => await sharedPreferencesCompleter.future != null;
+  Future<bool> get isInit async =>
+      await sharedPreferencesCompleter.future != null;
 
   Preferences._internal() {
     SharedPreferences.getInstance()
@@ -39,7 +40,9 @@ class Preferences {
       final clashConfigMap = json.decode(clashConfigString);
       return _normalizeLegacyDefaults(ClashConfig.fromJson(clashConfigMap));
     } catch (e, stackTrace) {
-      commonPrint.log('Failed to parse clash config from preferences: $e\n$stackTrace');
+      commonPrint.log(
+        'Failed to parse clash config from preferences: $e\n$stackTrace',
+      );
       return null;
     }
   }
@@ -71,8 +74,7 @@ class Preferences {
         dns.fakeIpFilter.contains('*')) {
       result = result.copyWith(
         dns: result.dns.copyWith(
-          fakeIpFilter:
-              result.dns.fakeIpFilter.where((e) => e != '*').toList(),
+          fakeIpFilter: result.dns.fakeIpFilter.where((e) => e != '*').toList(),
         ),
       );
     }
@@ -89,10 +91,10 @@ class Preferences {
     }
 
     final currentDns = result.dns;
-    if (listEquals(
-      currentDns.nameserver,
-      const ['223.5.5.5', '119.29.29.29'],
-    )) {
+    if (listEquals(currentDns.nameserver, const [
+      '223.5.5.5',
+      '119.29.29.29',
+    ])) {
       result = result.copyWith(
         dns: result.dns.copyWith(
           nameserver: const [
@@ -123,7 +125,11 @@ class Preferences {
     return result;
   }
 
-  Future<Config?> getConfig() async {
+  // Reads may persist compatibility migrations. Serialize them with user
+  // writes so a migration of an older snapshot cannot undo a new selection.
+  Future<Config?> getConfig() => _saveConfigLock.synchronized(_getConfig);
+
+  Future<Config?> _getConfig() async {
     final preferences = await sharedPreferencesCompleter.future;
     final configString = preferences?.getString(configKey);
     if (configString == null) return null;
@@ -161,34 +167,38 @@ class Preferences {
         }
       }
 
-      if (configChanged) await saveConfig(config);
+      if (configChanged) await _saveConfig(config);
       return config;
     } catch (e, stackTrace) {
-      commonPrint.log('Failed to parse config from preferences: $e\n$stackTrace');
+      commonPrint.log(
+        'Failed to parse config from preferences: $e\n$stackTrace',
+      );
       return null;
     }
   }
 
   Future<bool> saveConfig(Config config) =>
-      _saveConfigLock.synchronized(() async {
-        final preferences = await sharedPreferencesCompleter.future;
-        if (preferences == null) return false;
-        final encoded = await compute(jsonEncode, config);
-        if (_lastSavedConfig == encoded &&
-            preferences.getString(configKey) == encoded &&
-            preferences.getBool('autoLaunch') == config.appSetting.autoLaunch) {
-          return true;
-        }
-        // The plugin updates its memory cache even when persistence fails.
-        _lastSavedConfig = null;
-        final flagSaved = await preferences.setBool(
-          'autoLaunch',
-          config.appSetting.autoLaunch,
-        );
-        final configSaved = await preferences.setString(configKey, encoded);
-        if (flagSaved && configSaved) _lastSavedConfig = encoded;
-        return flagSaved && configSaved;
-      });
+      _saveConfigLock.synchronized(() => _saveConfig(config));
+
+  Future<bool> _saveConfig(Config config) async {
+    final preferences = await sharedPreferencesCompleter.future;
+    if (preferences == null) return false;
+    final encoded = await compute(jsonEncode, config);
+    if (_lastSavedConfig == encoded &&
+        preferences.getString(configKey) == encoded &&
+        preferences.getBool('autoLaunch') == config.appSetting.autoLaunch) {
+      return true;
+    }
+    // The plugin updates its memory cache even when persistence fails.
+    _lastSavedConfig = null;
+    final flagSaved = await preferences.setBool(
+      'autoLaunch',
+      config.appSetting.autoLaunch,
+    );
+    final configSaved = await preferences.setString(configKey, encoded);
+    if (flagSaved && configSaved) _lastSavedConfig = encoded;
+    return flagSaved && configSaved;
+  }
 
   static const trustedPortalHostsKey = 'trustedPortalHosts';
 
@@ -196,7 +206,9 @@ class Preferences {
     final normalized = host.trim().toLowerCase();
     if (normalized.isEmpty) return false;
     final preferences = await sharedPreferencesCompleter.future;
-    return preferences?.getStringList(trustedPortalHostsKey)?.contains(normalized) ??
+    return preferences
+            ?.getStringList(trustedPortalHostsKey)
+            ?.contains(normalized) ??
         false;
   }
 
