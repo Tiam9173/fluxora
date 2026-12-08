@@ -100,4 +100,20 @@ void main() {
       throwsA(isA<BackupValidationException>()),
     );
   });
+  test(
+    'D05 both corrupted checkpoints stay intact and never become zero history',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('traffic-corrupt-');
+      addTearDown(() => dir.delete(recursive: true));
+      for (final name in ['history.json', 'history.bak.json']) {
+        await File('${dir.path}/$name').writeAsString('{broken');
+      }
+      final result = await readTrafficCheckpoint(dir.path);
+      expect(result.ledger, isNull);
+      expect(result.error, 'storage_unavailable');
+      for (final name in ['history.json', 'history.bak.json']) {
+        expect(await File('${dir.path}/$name').readAsString(), '{broken');
+      }
+    },
+  );
 }

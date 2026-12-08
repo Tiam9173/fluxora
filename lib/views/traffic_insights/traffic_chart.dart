@@ -3,6 +3,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fluxora/models/traffic_insights.dart';
 
+List<TrafficPoint> trafficChartPoints(List<TrafficPoint> source) {
+  if (source.length <= 60) return source;
+  final step = (source.length / 60).ceil();
+  return [
+    for (var start = 0; start < source.length; start += step)
+      TrafficPoint(
+        '${source[start].label} – ${source[math.min(start + step, source.length) - 1].label}',
+        source
+            .skip(start)
+            .take(step)
+            .fold<TrafficBytes?>(
+              null,
+              (sum, p) => p.bytes == null
+                  ? sum
+                  : (sum ?? const TrafficBytes()) + p.bytes!,
+            ),
+        partial: source
+            .skip(start)
+            .take(step)
+            .any((p) => p.partial || p.bytes == null),
+      ),
+  ];
+}
+
 /// Bounded byte chart; no interpolation, generated values or rate integration.
 class TrafficChart extends StatefulWidget {
   final List<TrafficPoint> points;
@@ -25,34 +49,20 @@ class TrafficChart extends StatefulWidget {
 class _TrafficChartState extends State<TrafficChart> {
   int? _selected;
   bool _focused = false;
-  List<TrafficPoint> get points {
-    if (widget.points.length <= 60) return widget.points;
-    final step = (widget.points.length / 60).ceil();
-    return [
-      for (var start = 0; start < widget.points.length; start += step)
-        TrafficPoint(
-          '${widget.points[start].label} – ${widget.points[math.min(start + step, widget.points.length) - 1].label}',
-          widget.points
-              .skip(start)
-              .take(step)
-              .fold<TrafficBytes?>(
-                null,
-                (sum, p) => p.bytes == null
-                    ? sum
-                    : (sum ?? const TrafficBytes()) + p.bytes!,
-              ),
-        ),
-    ];
-  }
+  late List<TrafficPoint> points = trafficChartPoints(widget.points);
 
   @override
   void didUpdateWidget(covariant TrafficChart oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.points != widget.points) _selected = null;
+    if (oldWidget.points != widget.points) {
+      points = trafficChartPoints(widget.points);
+      _selected = null;
+    }
   }
 
   void _choose(double x, double width) {
-    if (points.isEmpty) return;
+    if (points.isEmpty || width <= 0) return;
+    if (Directionality.of(context) == TextDirection.rtl) x = width - x;
     final next = (x / width * points.length).floor().clamp(
       0,
       points.length - 1,
@@ -68,7 +78,7 @@ class _TrafficChartState extends State<TrafficChart> {
         : data[_selected!];
     final label = chosen == null
         ? ''
-        : '${chosen.label}  ↑ ${chosen.bytes == null ? '—' : formatTrafficBytes(chosen.bytes!.up)}  ↓ ${chosen.bytes == null ? '—' : formatTrafficBytes(chosen.bytes!.down)}';
+        : '${chosen.label}  ↑ ${chosen.bytes == null ? '—' : '${formatTrafficBytes(chosen.bytes!.up)} (${chosen.bytes!.up} B)'}  ↓ ${chosen.bytes == null ? '—' : '${formatTrafficBytes(chosen.bytes!.down)} (${chosen.bytes!.down} B)'}${chosen.partial ? (Localizations.localeOf(context).languageCode == 'zh' ? ' · 部分记录' : ' · Partial') : ''}';
     var maximum = 0;
     for (final p in data) {
       maximum = math.max(
@@ -93,12 +103,13 @@ class _TrafficChartState extends State<TrafficChart> {
             if (event is! KeyDownEvent || data.isEmpty) {
               return KeyEventResult.ignored;
             }
-            final d = event.logicalKey == LogicalKeyboardKey.arrowRight
+            var d = event.logicalKey == LogicalKeyboardKey.arrowRight
                 ? 1
                 : event.logicalKey == LogicalKeyboardKey.arrowLeft
                 ? -1
                 : 0;
             if (d == 0) return KeyEventResult.ignored;
+            if (Directionality.of(context) == TextDirection.rtl) d = -d;
             setState(
               () =>
                   _selected = ((_selected ?? -1) + d).clamp(0, data.length - 1),
@@ -106,7 +117,13 @@ class _TrafficChartState extends State<TrafficChart> {
             return KeyEventResult.handled;
           },
           child: Semantics(
-            label: label.isEmpty ? widget.emptyLabel : label,
+            label: label.isEmpty
+                ? (data.any((p) => p.bytes != null)
+                      ? (Localizations.localeOf(context).languageCode == 'zh'
+                            ? '流量趋势，可用左右方向键选择'
+                            : 'Traffic trend. Use left and right arrows to select.')
+                      : widget.emptyLabel)
+                : label,
             liveRegion: chosen != null,
             child: SizedBox(
               height: 154,
@@ -129,6 +146,7 @@ class _TrafficChartState extends State<TrafficChart> {
                           Theme.of(context).colorScheme.outlineVariant,
                           _selected,
                           _focused,
+                          Directionality.of(context) == TextDirection.rtl,
                         ),
                         child: data.any((p) => p.bytes != null)
                             ? null
@@ -143,7 +161,10 @@ class _TrafficChartState extends State<TrafficChart> {
         ),
         const SizedBox(height: 8),
         if (chosen != null)
-          Text(label, style: Theme.of(context).textTheme.bodySmall)
+          Tooltip(
+            message: label,
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          )
         else
           Row(
             children: [
@@ -169,7 +190,7 @@ class _TrafficChartState extends State<TrafficChart> {
 
 class _Bars extends CustomPainter {
   final List<TrafficPoint> data;
-  final bool up, down, focused;
+  final bool up, down, focused, rtl;
   final Color upColor, downColor, lineColor;
   final int? selected;
   _Bars(
@@ -181,6 +202,7 @@ class _Bars extends CustomPainter {
     this.lineColor,
     this.selected,
     this.focused,
+    this.rtl,
   );
   @override
   void paint(Canvas canvas, Size size) {
@@ -211,11 +233,12 @@ class _Bars extends CustomPainter {
     final step = size.width / data.length,
         width = math.min(12.0, size.width / data.length * .28);
     for (var i = 0; i < data.length; i++) {
-      final b = data[i].bytes, x = step * (i + .5);
+      final position = rtl ? data.length - i - 1 : i;
+      final b = data[i].bytes, x = step * (position + .5);
       if (selected == i) {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTWH(i * step, 0, step, baseline),
+            Rect.fromLTWH(position * step, 0, step, baseline),
             const Radius.circular(6),
           ),
           Paint()..color = lineColor.withValues(alpha: .25),
@@ -263,6 +286,7 @@ class _Bars extends CustomPainter {
       old.up != up ||
       old.down != down ||
       old.focused != focused ||
+      old.rtl != rtl ||
       old.upColor != upColor ||
       old.downColor != downColor ||
       old.lineColor != lineColor;

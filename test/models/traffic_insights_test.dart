@@ -3,6 +3,29 @@ import 'package:fluxora/models/traffic_insights.dart';
 import '../support/traffic_fixture.dart';
 
 void main() {
+  test(
+    'V3 ranking shares calendar without changing any byte or coverage result',
+    () {
+      for (final empty in [false, true]) {
+        final ledger = TrafficLedger.fromJson(trafficFixture(empty: empty));
+        for (final period in TrafficPeriod.values) {
+          for (final offset in [0, -1, -400]) {
+            final range = TrafficRange(
+              period,
+              DateTime.now().add(Duration(days: offset)),
+            );
+            for (final row in ledger.appReports(range)) {
+              final full = ledger.report(range, app: row.app);
+              expect(row.report.bytes, full.bytes);
+              expect(row.report.partial, full.partial);
+              expect(row.report.unassigned, full.unassigned);
+              expect(row.report.points, isEmpty);
+            }
+          }
+        }
+      }
+    },
+  );
   test('T08 calendar months and Monday weeks', () {
     for (final year in [2024, 2025, 2026]) {
       for (var month = 1; month <= 12; month++) {

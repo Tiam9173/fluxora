@@ -99,10 +99,12 @@ class App {
   Future<Uint8List?> getPackageIcon(
     String packageName, {
     bool forceRefresh = false,
+    bool defaultIfMissing = true,
   }) async {
     return await methodChannel.invokeMethod<Uint8List>('getPackageIcon', {
       'packageName': packageName,
       'forceRefresh': forceRefresh,
+      'defaultIfMissing': defaultIfMissing,
     });
   }
 
