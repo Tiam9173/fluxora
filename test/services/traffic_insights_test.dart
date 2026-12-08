@@ -7,23 +7,27 @@ import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/common/backup_archive.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/core.dart';
+import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/services/traffic_insights.dart';
 import '../support/traffic_fixture.dart';
 
 class _TrafficBridge extends ClashHandlerInterface {
   final List<Map<String, dynamic>> messages = [];
+  final data = trafficFixture();
   @override
   bool get hasLiveProcess => true;
   @override
   Future<void> sendMessage(String message) async {
     final request = jsonDecode(message) as Map<String, dynamic>;
     messages.add(request);
+    final command = jsonDecode(request['data'] as String) as Map;
+    if (command['action'] == 'recording') data['enabled'] = command['enabled'];
     await handleResult(
       ActionResult.fromJson({
         'id': request['id'],
         'method': 'trafficInsights',
         'code': 0,
-        'data': jsonEncode({'ledger': trafficFixture()}),
+        'data': jsonEncode({'ledger': data}),
       }),
     );
   }
@@ -58,12 +62,17 @@ void main() {
       expect((await repository.read()).online, isTrue);
       await repository.change('apps', enabled: true);
       await repository.change('resetSession');
+      await repository.change('recording', enabled: false);
+      expect(trafficSessionCounter.value, isNull);
+      expect((await repository.read()).ledger!.enabled, isFalse);
+      await repository.change('recording', enabled: true);
+      expect(trafficSessionCounter.value, isNotNull);
       expect(bridge.messages.map((m) => m['method']).toSet(), {
         'trafficInsights',
       });
       expect(
         bridge.messages.map((m) => jsonDecode(m['data'])['action']).toList(),
-        [null, 'apps', 'resetSession'],
+        [null, 'apps', 'resetSession', 'recording', null, 'recording'],
       );
     },
   );

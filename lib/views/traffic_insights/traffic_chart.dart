@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fluxora/models/traffic_insights.dart';
+import 'package:intl/intl.dart' as intl;
 
 List<TrafficPoint> trafficChartPoints(List<TrafficPoint> source) {
   if (source.length <= 60) return source;
@@ -30,9 +31,10 @@ List<TrafficPoint> trafficChartPoints(List<TrafficPoint> source) {
 /// Bounded byte chart; no interpolation, generated values or rate integration.
 class TrafficChart extends StatefulWidget {
   final List<TrafficPoint> points;
-  final bool upload, download;
+  final bool upload, download, stacked;
   final Color upColor, downColor;
   final String emptyLabel;
+  final double plotHeight;
   const TrafficChart({
     super.key,
     required this.points,
@@ -41,6 +43,8 @@ class TrafficChart extends StatefulWidget {
     required this.upColor,
     required this.downColor,
     required this.emptyLabel,
+    this.stacked = false,
+    this.plotHeight = 154,
   });
   @override
   State<TrafficChart> createState() => _TrafficChartState();
@@ -79,21 +83,27 @@ class _TrafficChartState extends State<TrafficChart> {
     final label = chosen == null
         ? ''
         : '${chosen.label}  ↑ ${chosen.bytes == null ? '—' : '${formatTrafficBytes(chosen.bytes!.up)} (${chosen.bytes!.up} B)'}  ↓ ${chosen.bytes == null ? '—' : '${formatTrafficBytes(chosen.bytes!.down)} (${chosen.bytes!.down} B)'}${chosen.partial ? (Localizations.localeOf(context).languageCode == 'zh' ? ' · 部分记录' : ' · Partial') : ''}';
+    final visibleLabel = chosen == null
+        ? ''
+        : '${chosen.label}  ↑ ${chosen.bytes == null ? '—' : formatTrafficBytes(chosen.bytes!.up)}  ↓ ${chosen.bytes == null ? '—' : formatTrafficBytes(chosen.bytes!.down)}${chosen.partial ? (Localizations.localeOf(context).languageCode == 'zh' ? ' · 部分记录' : ' · Partial') : ''}';
     var maximum = 0;
     for (final p in data) {
       maximum = math.max(
         maximum,
-        math.max(
-          widget.upload ? p.bytes?.up ?? 0 : 0,
-          widget.download ? p.bytes?.down ?? 0 : 0,
-        ),
+        widget.stacked
+            ? (widget.upload ? p.bytes?.up ?? 0 : 0) +
+                  (widget.download ? p.bytes?.down ?? 0 : 0)
+            : math.max(
+                widget.upload ? p.bytes?.up ?? 0 : 0,
+                widget.download ? p.bytes?.down ?? 0 : 0,
+              ),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${formatTrafficBytes(maximum)} · ${Localizations.localeOf(context).languageCode == 'zh' ? '用量' : 'bytes'}',
+          formatTrafficBytes(maximum),
           style: Theme.of(context).textTheme.labelSmall,
         ),
         const SizedBox(height: 8),
@@ -126,7 +136,7 @@ class _TrafficChartState extends State<TrafficChart> {
                 : label,
             liveRegion: chosen != null,
             child: SizedBox(
-              height: 154,
+              height: widget.plotHeight,
               child: LayoutBuilder(
                 builder: (context, box) => MouseRegion(
                   onHover: (e) => _choose(e.localPosition.dx, box.maxWidth),
@@ -147,6 +157,7 @@ class _TrafficChartState extends State<TrafficChart> {
                           _selected,
                           _focused,
                           Directionality.of(context) == TextDirection.rtl,
+                          widget.stacked,
                         ),
                         child: data.any((p) => p.bytes != null)
                             ? null
@@ -163,25 +174,49 @@ class _TrafficChartState extends State<TrafficChart> {
         if (chosen != null)
           Tooltip(
             message: label,
-            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+            child: Text(
+              visibleLabel,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           )
         else
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  data.isEmpty ? '—' : data.first.label,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  data.isEmpty ? '—' : data.last.label,
-                  textAlign: TextAlign.end,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, box) {
+              final week =
+                  data.length == 7 &&
+                  data.every((p) => DateTime.tryParse(p.label) != null);
+              final fullWeek =
+                  week &&
+                  box.maxWidth / MediaQuery.textScalerOf(context).scale(1) >=
+                      240;
+              final indices = fullWeek
+                  ? List.generate(7, (i) => i)
+                  : data.length <= 1
+                  ? [0]
+                  : [0, data.length - 1];
+              return Row(
+                children: [
+                  for (final (position, index) in indices.indexed)
+                    Expanded(
+                      child: Text(
+                        data.isEmpty
+                            ? '—'
+                            : fullWeek
+                            ? intl.DateFormat.E(
+                                Localizations.localeOf(context).toString(),
+                              ).format(DateTime.parse(data[index].label))
+                            : data[index].label,
+                        textAlign: fullWeek
+                            ? TextAlign.center
+                            : position == 0
+                            ? TextAlign.start
+                            : TextAlign.end,
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
       ],
     );
@@ -190,7 +225,7 @@ class _TrafficChartState extends State<TrafficChart> {
 
 class _Bars extends CustomPainter {
   final List<TrafficPoint> data;
-  final bool up, down, focused, rtl;
+  final bool up, down, focused, rtl, stacked;
   final Color upColor, downColor, lineColor;
   final int? selected;
   _Bars(
@@ -203,6 +238,7 @@ class _Bars extends CustomPainter {
     this.selected,
     this.focused,
     this.rtl,
+    this.stacked,
   );
   @override
   void paint(Canvas canvas, Size size) {
@@ -227,7 +263,12 @@ class _Bars extends CustomPainter {
     for (final p in data) {
       peak = math.max(
         peak,
-        math.max(up ? p.bytes?.up ?? 0 : 0, down ? p.bytes?.down ?? 0 : 0),
+        stacked
+            ? (up ? p.bytes?.up ?? 0 : 0) + (down ? p.bytes?.down ?? 0 : 0)
+            : math.max(
+                up ? p.bytes?.up ?? 0 : 0,
+                down ? p.bytes?.down ?? 0 : 0,
+              ),
       );
     }
     final step = size.width / data.length,
@@ -250,6 +291,49 @@ class _Bars extends CustomPainter {
           1.5,
           Paint()..color = lineColor,
         );
+        continue;
+      }
+      if (stacked) {
+        final barWidth = math.min(28.0, step * .56);
+        final upHeight = (up ? b.up : 0) / peak * (baseline - 12);
+        final downHeight = (down ? b.down : 0) / peak * (baseline - 12);
+        if (upHeight + downHeight > 0) {
+          canvas.save();
+          canvas.clipRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(
+                x - barWidth / 2,
+                baseline - upHeight - downHeight,
+                barWidth,
+                upHeight + downHeight,
+              ),
+              const Radius.circular(4),
+            ),
+          );
+          if (upHeight > 0) {
+            canvas.drawRect(
+              Rect.fromLTWH(
+                x - barWidth / 2,
+                baseline - upHeight,
+                barWidth,
+                upHeight,
+              ),
+              Paint()..color = upColor,
+            );
+          }
+          if (downHeight > 0) {
+            canvas.drawRect(
+              Rect.fromLTWH(
+                x - barWidth / 2,
+                baseline - upHeight - downHeight,
+                barWidth,
+                downHeight,
+              ),
+              Paint()..color = downColor,
+            );
+          }
+          canvas.restore();
+        }
         continue;
       }
       void bar(int bytes, Color color, double left, bool outlined) {
@@ -287,6 +371,7 @@ class _Bars extends CustomPainter {
       old.down != down ||
       old.focused != focused ||
       old.rtl != rtl ||
+      old.stacked != stacked ||
       old.upColor != upColor ||
       old.downColor != downColor ||
       old.lineColor != lineColor;

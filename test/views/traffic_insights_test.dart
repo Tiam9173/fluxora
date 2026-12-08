@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fluxora/widgets/tab.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,7 +76,7 @@ void main() {
           find.byKey(const ValueKey('phase-capture')),
           'build/traffic_insights_v3/${platform.name}_${brightness.name}_overview.png',
         );
-        await tapVisible(tester, find.text('应用'));
+        await tapVisible(tester, find.text('全部'));
         await tester.pumpAndSettle();
         expect(find.text('DEMO Browser'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -109,7 +110,7 @@ void main() {
         'build/traffic_insights_v3/narrow_${size.width.toInt()}_200.png',
       );
 
-      await tapVisible(tester, find.text('应用'));
+      await tapVisible(tester, find.text('全部'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('DEMO Browser'),
@@ -136,6 +137,8 @@ void main() {
     final repo = FixtureTrafficRepository();
     await pumpPhasePage(tester, page(repo), size: const Size(900, 1000));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byTooltip('统计选项'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('重置本次'),
       300,
@@ -156,8 +159,6 @@ void main() {
     await tapVisible(tester, find.text('确认'));
     await tester.pumpAndSettle();
     expect(repo.actions, ['resetSession']);
-    await tapVisible(tester, find.byTooltip('统计选项'));
-    await tester.pumpAndSettle();
     await tapVisible(tester, find.text('清空统计历史'));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('取消'));
@@ -177,6 +178,9 @@ void main() {
         size: const Size(320, 640),
       );
       await tester.pumpAndSettle();
+      expect(find.text('未连接'), findsOneWidget);
+      await tapVisible(tester, find.byKey(const ValueKey('period-today')));
+      await tester.pumpAndSettle();
       expect(find.text('离线历史'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await captureFlutterFrame(
@@ -194,14 +198,14 @@ void main() {
       final repo = FixtureTrafficRepository(apps: false);
       await pumpPhasePage(tester, page(repo), size: const Size(900, 1100));
       await tester.pumpAndSettle();
-      await tapVisible(tester, find.text('应用'));
+      await tapVisible(tester, find.text('全部'));
       await tester.pumpAndSettle();
       await tapVisible(tester, find.text('开启按应用记录'));
       await tester.pumpAndSettle();
       expect(repo.actions, ['apps']);
       expect(repo.data['appsEnabled'], isTrue);
       repo.data = trafficFixture();
-      await tapVisible(tester, find.text('刷新'));
+      await tapVisible(tester, find.byTooltip('刷新'));
       await tester.pumpAndSettle();
       await tapVisible(tester, find.byKey(const ValueKey('period-month')));
       await tester.pumpAndSettle();
@@ -209,8 +213,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<ChoiceChip>(find.byKey(const ValueKey('period-month')))
-            .selected,
+                .widget<CommonTabBar<TrafficPeriod>>(
+                  find.byType(CommonTabBar<TrafficPeriod>),
+                )
+                .groupValue ==
+            TrafficPeriod.month,
         isTrue,
       );
       expect(find.text('流量趋势'), findsOneWidget);
@@ -223,7 +230,7 @@ void main() {
       await tester.pumpAndSettle();
       await tapVisible(tester, find.byTooltip('统计选项'));
       await tester.pumpAndSettle();
-      await tapVisible(tester, find.byType(SwitchListTile));
+      await tapVisible(tester, find.widgetWithText(SwitchListTile, '按应用记录'));
       await tester.pumpAndSettle();
       expect(repo.data['appsEnabled'], isFalse);
       expect((repo.data['apps'] as Map).length, 3);
@@ -238,9 +245,11 @@ void main() {
     final before = repo.data['global'];
     await pumpPhasePage(tester, page(repo), size: const Size(1040, 1400));
     await tester.pumpAndSettle();
-    await tapVisible(tester, find.text('应用'));
+    await tapVisible(tester, find.text('全部'));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('DEMO Browser'));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('应用信息'));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('清除此应用记录'));
     await tester.pumpAndSettle();
@@ -295,7 +304,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Traffic usage'), findsOneWidget);
+    expect(find.text('Traffic statistics'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await captureFlutterFrame(
       tester,
@@ -359,12 +368,12 @@ void main() {
     final reads = repo.reads;
     await tapVisible(tester, find.byKey(const ValueKey('period-month')));
     await tester.pumpAndSettle();
-    await tapVisible(tester, find.text('应用'));
+    await tapVisible(tester, find.text('全部'));
     await tester.pump(const Duration(milliseconds: 80));
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
     expect(find.text('DEMO Browser'), findsOneWidget);
-    expect(find.text('部分记录'), findsOneWidget);
+    expect(find.byTooltip('部分记录，仅统计已观察到的流量'), findsOneWidget);
     expect(find.text('尚未记录'), findsNothing);
     await tapVisible(tester, find.byTooltip('上一期'));
     await tester.pumpAndSettle();
@@ -378,7 +387,7 @@ void main() {
     final periodLabel = '${previousMonth.year}年${previousMonth.month}月';
     expect(find.text(periodLabel), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('刷新'),
+      find.byTooltip('刷新'),
       250,
       scrollable: find
           .descendant(
@@ -387,7 +396,7 @@ void main() {
           )
           .first,
     );
-    await tapVisible(tester, find.text('刷新'));
+    await tapVisible(tester, find.byTooltip('刷新'));
     await tester.pumpAndSettle();
     expect(repo.reads, reads + 1);
     await tester.scrollUntilVisible(

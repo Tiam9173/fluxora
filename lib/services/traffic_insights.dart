@@ -99,7 +99,9 @@ class CoreTrafficRepository implements TrafficRepository, TrafficAppIconSource {
     if (raw.isEmpty) throw StateError('statistics_unavailable');
     final data = await compute(_decodeResponse, raw);
     final ledger = data.ledger;
-    if (ledger != null) trafficSessionCounter.value = ledger.session;
+    if (ledger != null) {
+      trafficSessionCounter.value = ledger.enabled ? ledger.session : null;
+    }
     return data;
   }
 }

@@ -118,6 +118,7 @@ type Point struct {
 }
 type Ledger struct {
 	Version       int             `json:"version"`
+	Enabled       bool            `json:"enabled"`
 	Since         time.Time       `json:"since"`
 	Updated       time.Time       `json:"updated"`
 	Global        History         `json:"global"`
@@ -223,6 +224,30 @@ func (l *Ledger) SetApps(on bool, now time.Time) {
 		l.AppsSince = now
 	}
 	l.AppsPartial = true
+}
+
+// SetEnabled starts a fresh observation window without deleting recorded bytes.
+// The collector samples a new baseline before recording more traffic, so time
+// spent disabled is never backfilled into either global or application history.
+func (l *Ledger) SetEnabled(on bool, now time.Time) {
+	if l.Enabled == on {
+		return
+	}
+	l.Enabled = on
+	l.last = nil
+	l.connections = map[string]cursor{}
+	l.terminalFloor = now
+	l.Updated = now
+	if on && len(l.Global.Days) == 0 && l.Global.Total == (Bytes{}) {
+		l.Since = now
+		l.SessionSince = now
+	} else {
+		l.Global.Partial = true
+	}
+	l.AppsPartial = true
+	if on && l.AppsEnabled {
+		l.AppsSince = now
+	}
 }
 func (l *Ledger) ClearGlobal(now time.Time) {
 	l.Global = newHistory(true)

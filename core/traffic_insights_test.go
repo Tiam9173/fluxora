@@ -87,6 +87,7 @@ func TestTrafficOwnerCommandsAndReset(t *testing.T) {
 	if first != trafficHistory.ledger {
 		t.Fatal("duplicate owner")
 	}
+	handleTrafficInsights(`{"action":"recording","enabled":true}`)
 	statistic.DefaultManager.PushUploaded(false, 100)
 	handleTrafficInsights(`{"action":"apps","enabled":true}`)
 	statistic.DefaultManager.PushDownloaded(false, 250)
@@ -118,9 +119,30 @@ func TestTrafficOwnerCommandsAndReset(t *testing.T) {
 	}
 }
 
+func TestTrafficRecordingDefaultOffDoesNotCollectOrCheckpoint(t *testing.T) {
+	home := t.TempDir()
+	initTrafficHistory(home)
+	defer stopTrafficHistory()
+	if trafficHistory.stop != nil || trafficHistory.apps.Load() || trafficHistory.queue.Load() != nil {
+		t.Fatal("default-off statistics started background collection")
+	}
+	statistic.DefaultManager.PushUploaded(false, 123)
+	statistic.DefaultManager.PushDownloaded(false, 456)
+	handleTrafficInsights("")
+	checkpointTrafficHistory()
+	trafficSessionBoundary()
+	if trafficHistory.ledger.Global.Total != (trafficinsights.Bytes{}) || trafficSessionBytes() != nil {
+		t.Fatal("disabled statistics recorded traffic")
+	}
+	if _, err := os.Stat(filepath.Join(home, "traffic_insights", "history.json")); !os.IsNotExist(err) {
+		t.Fatal("disabled statistics created a checkpoint", err)
+	}
+}
+
 func TestTrafficConcurrentReadersAndClosedCallback(t *testing.T) {
 	initTrafficHistory(t.TempDir())
 	defer stopTrafficHistory()
+	handleTrafficInsights(`{"action":"recording","enabled":true}`)
 	handleTrafficInsights(`{"action":"apps","enabled":true}`)
 	tracker := insightTracker{info: &statistic.TrackerInfo{Counted: true, Start: time.Now(), UploadTotal: atomic.NewInt64(123), DownloadTotal: atomic.NewInt64(456)}}
 	var group sync.WaitGroup
@@ -149,9 +171,6 @@ func TestTrafficCommandWriteFailureDoesNotPublish(t *testing.T) {
 	initTrafficHistory(home)
 	defer stopTrafficHistory()
 	blocked := filepath.Join(home, "traffic_insights", "history.bak.json")
-	if err := os.Remove(blocked); err != nil {
-		t.Fatal(err)
-	}
 	if err := os.Mkdir(blocked, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -162,5 +181,166 @@ func TestTrafficCommandWriteFailureDoesNotPublish(t *testing.T) {
 	json.Unmarshal([]byte(handleTrafficInsights(`{"action":"apps","enabled":true}`)), &response)
 	if response.Error != "storage_write_failed" || trafficHistory.apps.Load() || trafficHistory.ledger.AppsEnabled {
 		t.Fatal("failed privacy command was published", response.Error)
+	}
+}
+
+func TestTrafficRecordingPauseResumeAndRestart(t *testing.T) {
+	home := t.TempDir()
+	initTrafficHistory(home)
+	defer stopTrafficHistory()
+	statistic.DefaultManager.PushUploaded(false, 500)
+	handleTrafficInsights(`{"action":"recording","enabled":true}`)
+	handleTrafficInsights(`{"action":"apps","enabled":true}`)
+	statistic.DefaultManager.PushUploaded(false, 100)
+	statistic.DefaultManager.PushDownloaded(false, 200)
+	handleTrafficInsights(`{"action":"recording","enabled":false}`)
+	want := trafficinsights.Bytes{Up: 100, Down: 200}
+	if trafficHistory.ledger.Global.Total != want || trafficHistory.stop != nil || trafficHistory.apps.Load() {
+		t.Fatal("pause did not stop collection and preserve the recorded interval")
+	}
+	checkpoint := filepath.Join(home, "traffic_insights", "history.json")
+	before, _ := os.ReadFile(checkpoint)
+	statistic.DefaultManager.PushUploaded(false, 3000)
+	recordClosedTraffic(insightTracker{info: &statistic.TrackerInfo{Counted: true, Start: time.Now(), UploadTotal: atomic.NewInt64(999), DownloadTotal: atomic.NewInt64(999)}})
+	handleTrafficInsights("")
+	checkpointTrafficHistory()
+	trafficSessionBoundary()
+	after, _ := os.ReadFile(checkpoint)
+	if string(before) != string(after) || trafficHistory.ledger.Global.Total != want || len(trafficHistory.ledger.Apps) != 0 {
+		t.Fatal("disabled reads/checkpoints wrote or collected traffic")
+	}
+	stopTrafficHistory()
+	initTrafficHistory(home)
+	if trafficHistory.ledger.Enabled || trafficHistory.stop != nil || trafficHistory.ledger.Global.Total != want {
+		t.Fatal("disabled preference or history was lost on restart")
+	}
+	handleTrafficInsights(`{"action":"recording","enabled":true}`)
+	if trafficHistory.ledger.Global.Total != want || !trafficHistory.apps.Load() {
+		t.Fatal("resume backfilled disabled traffic or forgot app preference")
+	}
+	tracker := insightTracker{info: &statistic.TrackerInfo{Counted: true, Start: time.Now().Add(-time.Hour), UploadTotal: atomic.NewInt64(4000), DownloadTotal: atomic.NewInt64(8000)}}
+	recordClosedTraffic(tracker)
+	statistic.DefaultManager.PushUploaded(false, 7)
+	statistic.DefaultManager.PushDownloaded(false, 11)
+	handleTrafficInsights("")
+	if trafficHistory.ledger.Global.Total != (trafficinsights.Bytes{Up: 107, Down: 211}) || len(trafficHistory.ledger.Apps) != 0 {
+		t.Fatal("resumed samples included traffic from the disabled interval")
+	}
+	stopTrafficHistory()
+	initTrafficHistory(home)
+	if !trafficHistory.ledger.Enabled || trafficHistory.stop == nil || !trafficHistory.apps.Load() {
+		t.Fatal("enabled preference was lost on restart")
+	}
+}
+
+func TestTrafficRecordingWriteFailureKeepsCollectionState(t *testing.T) {
+	home := t.TempDir()
+	initTrafficHistory(home)
+	defer stopTrafficHistory()
+	blocked := filepath.Join(home, "traffic_insights", "history.bak.json")
+	if err := os.Mkdir(blocked, 0700); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Remove(blocked)
+	result := handleTrafficInsights(`{"action":"recording","enabled":true}`)
+	if !strings.Contains(result, "storage_write_failed") || trafficHistory.ledger.Enabled || trafficHistory.stop != nil {
+		t.Fatal("failed enable command was published", result)
+	}
+	if err := os.Remove(blocked); err != nil {
+		t.Fatal(err)
+	}
+	handleTrafficInsights(`{"action":"recording","enabled":true}`)
+	if err := os.Remove(blocked); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(blocked, 0700); err != nil {
+		t.Fatal(err)
+	}
+	result = handleTrafficInsights(`{"action":"recording","enabled":false}`)
+	if !strings.Contains(result, "storage_write_failed") || !trafficHistory.ledger.Enabled || trafficHistory.stop == nil {
+		t.Fatal("failed disable command was published", result)
+	}
+}
+
+func TestTrafficRecordingLegacyCheckpointDefaultsOff(t *testing.T) {
+	home := t.TempDir()
+	initTrafficHistory(home)
+	defer stopTrafficHistory()
+	handleTrafficInsights(`{"action":"recording","enabled":true}`)
+	handleTrafficInsights(`{"action":"apps","enabled":true}`)
+	statistic.DefaultManager.PushUploaded(false, 123)
+	statistic.DefaultManager.PushDownloaded(false, 456)
+	stopTrafficHistory()
+	checkpoint := filepath.Join(home, "traffic_insights", "history.json")
+	data, err := os.ReadFile(checkpoint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var legacy map[string]json.RawMessage
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		t.Fatal(err)
+	}
+	delete(legacy, "enabled")
+	data, err = json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(checkpoint, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	initTrafficHistory(home)
+	if trafficHistory.ledger.Enabled || trafficHistory.stop != nil || trafficHistory.apps.Load() {
+		t.Fatal("legacy checkpoint enabled recording without consent")
+	}
+	if trafficHistory.ledger.Global.Total != (trafficinsights.Bytes{Up: 123, Down: 456}) || !trafficHistory.ledger.AppsEnabled {
+		t.Fatal("migration lost historical bytes or app preference")
+	}
+	checkpointTrafficHistory()
+	after, err := os.ReadFile(checkpoint)
+	if err != nil || string(after) != string(data) {
+		t.Fatal("disabled migration rewrote the checkpoint", err)
+	}
+}
+
+func TestTrafficRecordingRejectsInvalidCommands(t *testing.T) {
+	initTrafficHistory(t.TempDir())
+	defer stopTrafficHistory()
+	for _, command := range []string{
+		`{"action":"recording"}`,
+		`{"action":"recording","enabled":null}`,
+		`{"action":"recording","enabled":"true"}`,
+		`{"action":"apps"}`,
+	} {
+		result := handleTrafficInsights(command)
+		if !strings.Contains(result, "invalid_request") || trafficHistory.ledger.Enabled || trafficHistory.stop != nil {
+			t.Fatal("invalid command changed recording state", command, result)
+		}
+	}
+}
+
+func TestTrafficConcurrentRecordingToggleAndClose(t *testing.T) {
+	initTrafficHistory(t.TempDir())
+	defer stopTrafficHistory()
+	handleTrafficInsights(`{"action":"apps","enabled":true}`)
+	tracker := insightTracker{info: &statistic.TrackerInfo{Counted: true, Start: time.Now().Add(-time.Hour), UploadTotal: atomic.NewInt64(123), DownloadTotal: atomic.NewInt64(456)}}
+	var group sync.WaitGroup
+	group.Add(2)
+	go func() {
+		defer group.Done()
+		for i := 0; i < 20; i++ {
+			handleTrafficInsights(`{"action":"recording","enabled":true}`)
+			handleTrafficInsights(`{"action":"recording","enabled":false}`)
+		}
+	}()
+	go func() {
+		defer group.Done()
+		for i := 0; i < 200; i++ {
+			recordClosedTraffic(tracker)
+			handleTrafficInsights("")
+		}
+	}()
+	group.Wait()
+	if trafficHistory.ledger.Enabled || trafficHistory.stop != nil || trafficHistory.queue.Load() != nil || len(trafficHistory.ledger.Apps) != 0 {
+		t.Fatal("concurrent toggles left recording active or backfilled old connections")
 	}
 }

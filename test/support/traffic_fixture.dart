@@ -56,6 +56,7 @@ Map<String, dynamic> trafficFixture({bool apps = true, bool empty = false}) {
   };
   return {
     'version': 1,
+    'enabled': true,
     'since': start.toIso8601String(),
     'updated': today.toIso8601String(),
     'sessionSince': DateTime(
@@ -129,6 +130,7 @@ class FixtureTrafficRepository implements TrafficRepository {
     String? key,
   }) async {
     actions.add(action);
+    if (action == 'recording') data['enabled'] = enabled;
     if (action == 'apps') data['appsEnabled'] = enabled;
     if (action == 'resetSession') data['session'] = {'up': 0, 'down': 0};
     if (action == 'clearApps') {

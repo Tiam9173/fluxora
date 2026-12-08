@@ -39,7 +39,7 @@ void main() {
         final period = watch.elapsedMicroseconds;
         watch.reset();
         await tester.scrollUntilVisible(
-          find.text('应用'),
+          find.text('全部'),
           200,
           scrollable: find
               .descendant(
@@ -48,7 +48,7 @@ void main() {
               )
               .first,
         );
-        await tester.tap(find.text('应用'));
+        await tester.tap(find.text('全部'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 250));
         final ranking = watch.elapsedMicroseconds;

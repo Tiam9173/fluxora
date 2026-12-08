@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:fluxora/widgets/tab.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -139,8 +140,11 @@ void main() {
         await tap(tester, find.byKey(ValueKey('period-${period.name}')));
         expect(
           tester
-              .widget<ChoiceChip>(find.byKey(ValueKey('period-${period.name}')))
-              .selected,
+                  .widget<CommonTabBar<TrafficPeriod>>(
+                    find.byType(CommonTabBar<TrafficPeriod>),
+                  )
+                  .groupValue ==
+              period,
           true,
         );
         expect(tester.takeException(), isNull);
@@ -148,7 +152,7 @@ void main() {
       expect(repo.reads, 1);
       expect(repo.actions, isEmpty);
       expect(
-        tester.getTopLeft(find.byTooltip('返回')).dy,
+        tester.getTopLeft(find.byTooltip('关闭')).dy,
         greaterThanOrEqualTo(26),
       );
       await captureFlutterFrame(
@@ -182,7 +186,7 @@ void main() {
       };
       await pumpPhasePage(tester, page(repo), size: const Size(1280, 900));
       await tester.pumpAndSettle();
-      await tap(tester, find.text('应用'));
+      await tap(tester, find.text('全部'));
       expect(find.byKey(const ValueKey('traffic-app-demo-254')), findsNothing);
       expect(find.byType(InkWell).evaluate().length, lessThan(40));
       await tap(tester, find.text('上传'));
@@ -211,6 +215,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 / 1 · 1'), findsOneWidget);
       await tap(tester, find.byKey(const ValueKey('traffic-app-demo-254')));
+      await tap(tester, find.text('应用信息'));
       expect(find.textContaining('当前安装状态未核实'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
@@ -230,8 +235,9 @@ void main() {
       shared['name'] = 'UID 10042 (2)';
       await pumpPhasePage(tester, page(repo), size: const Size(1040, 900));
       await tester.pumpAndSettle();
-      await tap(tester, find.text('应用'));
+      await tap(tester, find.text('全部'));
       await tap(tester, find.text('共享 UID 10042 (2)'));
+      await tap(tester, find.text('应用信息'));
       expect(find.textContaining('共享 UID 合并记录'), findsOneWidget);
       await captureFlutterFrame(
         tester,
@@ -240,6 +246,7 @@ void main() {
       );
       await tap(tester, find.byTooltip('返回排行榜'));
       await tap(tester, find.byKey(const ValueKey('traffic-app-unknown')));
+      await tap(tester, find.text('应用信息'));
       expect(find.textContaining('未分摊给其他应用'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
@@ -325,7 +332,7 @@ void main() {
       }
       await pumpPhasePage(tester, page(repo), size: const Size(1040, 1000));
       await tester.pumpAndSettle();
-      await tap(tester, find.text('应用'));
+      await tap(tester, find.text('全部'));
       expect(repo.iconReads, 1);
       if (Platform.isWindows) {
         expect(find.byType(Image), findsOneWidget);
@@ -348,7 +355,7 @@ void main() {
       await tester.pump(const Duration(seconds: 30));
       await tester.pumpAndSettle();
       expect(repo.iconReads, 1);
-      await tap(tester, find.text('刷新'));
+      await tap(tester, find.byTooltip('刷新'));
       expect(repo.iconReads, 2);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
@@ -384,7 +391,7 @@ void main() {
   );
 
   testWidgets(
-    'P2 Android capability gate isolated from desktop and proxy ledger',
+    'Unavailable system statistics entry is absent on every platform',
     (tester) async {
       for (final platform in [
         TargetPlatform.android,
@@ -403,20 +410,8 @@ void main() {
         await tester.pumpAndSettle();
         await tap(tester, find.byTooltip('统计选项'));
         final source = find.text('设备网络用量（系统统计）');
-        if (platform == TargetPlatform.android) {
-          await tap(tester, source);
-          expect(find.text('设备能力尚未验证'), findsOneWidget);
-          expect(find.textContaining('未启用 Android'), findsOneWidget);
-          await captureFlutterFrame(
-            tester,
-            find.byKey(const ValueKey('phase-capture')),
-            'build/traffic_insights_v3/android_system_gate.png',
-          );
-          await tap(tester, find.byTooltip('返回'));
-          expect(find.text('流量设置'), findsOneWidget);
-        } else {
-          expect(source, findsNothing);
-        }
+        expect(source, findsNothing);
+        expect(find.text('流量设置'), findsOneWidget);
         expect(repo.actions, isEmpty);
         await tester.pumpWidget(const SizedBox());
       }
@@ -559,7 +554,7 @@ void main() {
       final rect = tester.getRect(chart);
       await tester.tapAt(Offset(rect.right - 10, rect.center.dy));
       await tester.pumpAndSettle();
-      expect(find.textContaining('12345 B'), findsOneWidget);
+      expect(find.byTooltip(RegExp('12345 B')), findsOneWidget);
       expect(find.textContaining('Partial'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
