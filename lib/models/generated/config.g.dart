@@ -40,7 +40,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
   mediaUnlockColorfulIcons: json['mediaUnlockColorfulIcons'] as bool? ?? true,
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? true,
   autoLaunch: json['autoLaunch'] as bool? ?? false,
-  silentLaunch: json['silentLaunch'] as bool? ?? true,
+  silentLaunch: json['silentLaunch'] as bool? ?? false,
   smartDelayLaunch: json['smartDelayLaunch'] as bool? ?? false,
   autoRun: json['autoRun'] as bool? ?? false,
   openLogs: json['openLogs'] as bool? ?? true,
