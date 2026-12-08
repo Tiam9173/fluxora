@@ -10,6 +10,7 @@ void main() {
       final config = AppSettingProps.fromJson({'autoRun': true});
       expect(config.quickControl.primaryClick, isNull);
       expect(config.quickControl.showMode, isTrue);
+      expect(config.quickControl.tileLongPressQuickControl, isTrue);
       expect(config.autoRun, isTrue);
     },
   );
@@ -20,12 +21,14 @@ void main() {
         'showNode': 'invalid',
         'primaryClick': 'future-value',
         'confirmStop': true,
+        'tileLongPressQuickControl': 'invalid',
       },
     });
     expect(config.quickControl.showMode, isFalse);
     expect(config.quickControl.showNode, isTrue);
     expect(config.quickControl.primaryClick, isNull);
     expect(config.quickControl.confirmStop, isTrue);
+    expect(config.quickControl.tileLongPressQuickControl, isTrue);
     expect(
       QuickControlPreferences.fromJson(42),
       const QuickControlPreferences(),
@@ -38,6 +41,7 @@ void main() {
       quickControl: const QuickControlPreferences(
         showSpeed: false,
         primaryClick: QuickControlClick.controlCenter,
+        tileLongPressQuickControl: false,
       ),
     );
     final restored = AppSettingProps.fromJson(
@@ -49,5 +53,7 @@ void main() {
     );
     expect(reset.autoRun, isTrue);
     expect(reset.testUrl, before.testUrl);
+    expect(restored.quickControl.tileLongPressQuickControl, isFalse);
+    expect(reset.quickControl.tileLongPressQuickControl, isTrue);
   });
 }

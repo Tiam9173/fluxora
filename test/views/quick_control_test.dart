@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:fluxora/application.dart';
 import 'package:fluxora/common/quick_control_window.dart';
 import 'package:fluxora/providers/quick_control.dart';
@@ -23,6 +24,7 @@ import 'package:fluxora/common/brand_icons.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/quick_control.dart';
 import 'package:fluxora/views/dns_queries.dart';
+import 'package:fluxora/widgets/app_brand_icon.dart';
 import '../support/phase_acceptance.dart';
 import '../support/recording_app_controller.dart';
 import '../support/render_capture.dart';
@@ -41,9 +43,24 @@ class _Controller extends RecordingAppController {
   }
 }
 
+class _Settings extends AppSetting {
+  Future<void>? saving;
+  @override
+  Future<void> updateQuickControl(QuickControlPreferences value) =>
+      saving = super.updateQuickControl(value);
+}
+
 void main() {
   PhaseAcceptanceBinding();
   setUpAll(initializePhaseAcceptance);
+  setUpAll(() async {
+    // Complete the singleton before widget tests create their fake-time zones.
+    await preferences.sharedPreferencesCompleter.future;
+    // Pin the desktop singleton before individual tests override the platform.
+    System.platformOverride = 'windows';
+    expect(window, isNotNull);
+    System.platformOverride = null;
+  });
   setUp(resetPhaseAcceptance);
   tearDown(() {
     globalState.cardOnlyMode.value = false;
@@ -54,6 +71,7 @@ void main() {
   late WidgetRef viewRef;
   late _Controller controller;
   QuickControlWindow? floatingWindow;
+  var windowCalls = <MethodCall>[];
 
   Future<void> pump(
     WidgetTester tester, {
@@ -66,6 +84,8 @@ void main() {
     String? error,
     bool settings = false,
     bool floating = false,
+    bool sharedFloating = false,
+    bool mockDesktopWindow = false,
     bool mobileFloating = false,
     VoidCallback? onClose,
     EdgeInsets viewInsets = EdgeInsets.zero,
@@ -75,11 +95,14 @@ void main() {
     Locale locale = const Locale('zh', 'CN'),
   }) async {
     System.platformOverride = platform.toLowerCase();
-    if (floating) {
-      floatingWindow = QuickControlWindow(
-        onForeground: () async {},
-        onBackground: () async {},
-      );
+    if (floating || mockDesktopWindow) {
+      windowCalls = [];
+      floatingWindow = sharedFloating
+          ? quickControlWindow
+          : QuickControlWindow(
+              onForeground: () async {},
+              onBackground: () async {},
+            );
       const windowChannel = MethodChannel('window_manager');
       const trayChannel = MethodChannel('tray_manager');
       const screenChannel = MethodChannel(
@@ -89,6 +112,7 @@ void main() {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         windowChannel,
         (call) async {
+          windowCalls.add(call);
           if (call.method == 'getBounds') {
             return {'x': 100.0, 'y': 80.0, 'width': 1000.0, 'height': 720.0};
           }
@@ -120,7 +144,7 @@ void main() {
       );
       addTearDown(() async {
         await floatingWindow!.dismiss();
-        floatingWindow!.dispose();
+        if (!sharedFloating) floatingWindow!.dispose();
         for (final channel in [
           windowChannel,
           trayChannel,
@@ -162,6 +186,7 @@ void main() {
     var first = true;
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [appSettingProvider.overrideWith(_Settings.new)],
         child: MaterialApp(
           navigatorKey: globalState.navigatorKey,
           locale: locale,
@@ -284,6 +309,21 @@ void main() {
     }
   }
 
+  Future<void> tapPersistedSetting(WidgetTester tester, Finder target) async {
+    // The real persistence implementation encodes in an isolate. Run the tap
+    // and await that operation outside fake time, then render the result.
+    await tester.runAsync(() async {
+      await tester.tap(target);
+      final settings = viewRef.read(appSettingProvider.notifier) as _Settings;
+      try {
+        await settings.saving;
+      } catch (_) {
+        // QuickControlSettings displays save failures; assert that below.
+      }
+    });
+    await tester.pumpAndSettle();
+  }
+
   for (final platform in ['windows', 'macOS', 'linux', 'android', 'iOS']) {
     for (final brightness in Brightness.values) {
       testWidgets('$platform $brightness renders with real Flutter', (
@@ -301,6 +341,308 @@ void main() {
       });
     }
   }
+
+  for (final platform in ['android', 'iOS']) {
+    testWidgets(
+      '$platform brand opens the app without changing its page or VPN',
+      (tester) async {
+        await pump(tester, platform: platform, showPanel: false);
+        final navigator = globalState.navigatorKey.currentState!;
+        final opened = showQuickControl();
+        await tester.pumpAndSettle();
+        // Opening the main UI must remain available during a pending connection.
+        viewRef.read(connectionTargetProvider.notifier).state = true;
+        await tester.pump();
+        await tester.tap(find.text('Fluxora'));
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsNothing);
+        expect(globalState.navigatorKey.currentState, same(navigator));
+        expect(navigator.canPop(), isFalse);
+        expect(controller.starts, 0);
+        expect(viewRef.read(connectionTargetProvider), isTrue);
+        await opened;
+      },
+    );
+  }
+
+  for (final platform in ['windows', 'macOS', 'linux']) {
+    testWidgets('$platform brand restores the main application', (
+      tester,
+    ) async {
+      // Exercise window operations with fake channels, without background Core
+      // refreshes or host network changes.
+      globalState.isExiting = true;
+      addTearDown(() => globalState.isExiting = false);
+      await pump(
+        tester,
+        platform: platform,
+        showPanel: false,
+        mockDesktopWindow: true,
+        floating: platform == 'windows',
+        sharedFloating: platform == 'windows',
+      );
+      final navigator = globalState.navigatorKey.currentState!;
+      Future<void>? opened;
+      if (platform != 'windows') {
+        opened = showQuickControl();
+        await tester.pumpAndSettle();
+      }
+      windowCalls.clear();
+      await tester.tap(find.byType(AppBrandIcon));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuickControlPanel), findsNothing);
+      expect(globalState.navigatorKey.currentState, same(navigator));
+      expect(
+        windowCalls.map((c) => c.method),
+        containsAllInOrder(['show', 'focus']),
+      );
+      if (platform == 'windows') {
+        expect(quickControlWindow.active, isFalse);
+        expect(quickControlWindow.ownsGeometry, isFalse);
+        expect(
+          windowCalls.any(
+            (c) => c.method == 'setBounds' && c.arguments['width'] == 1000,
+          ),
+          isTrue,
+        );
+      }
+      if (platform != 'macOS') {
+        expect(
+          windowCalls
+              .lastWhere((c) => c.method == 'setSkipTaskbar')
+              .arguments['isSkipTaskbar'],
+          isFalse,
+        );
+      }
+      expect(controller.starts, 0);
+      await opened;
+    });
+  }
+
+  testWidgets(
+    'brand entry has a touch target and supports keyboard activation',
+    (tester) async {
+      await pump(tester, showPanel: false);
+      final opened = showQuickControl();
+      await tester.pumpAndSettle();
+      final brand = find.byTooltip(appLocalizations.quickControlApplication);
+      expect(tester.getSize(brand).height, greaterThanOrEqualTo(48));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(controller.starts, 0);
+      await opened;
+    },
+  );
+
+  testWidgets('repeated close animates without popping the underlying page', (
+    tester,
+  ) async {
+    await pump(tester, showPanel: false, reduced: false);
+    final navigator = globalState.navigatorKey.currentState!;
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute(
+          builder: (_) =>
+              const Scaffold(body: Text('Existing application page')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final opened = showQuickControl();
+    await tester.pumpAndSettle();
+    final close = find.byTooltip(appLocalizations.close);
+    final closeAgain = tester
+        .widget<IconButton>(
+          find.widgetWithIcon(IconButton, Icons.close_rounded),
+        )
+        .onPressed!;
+    await tester.tap(close);
+    closeAgain();
+    await tester.pump();
+    expect(find.byType(Dialog), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('Existing application page'), findsOneWidget);
+    expect(navigator.canPop(), isTrue);
+    await opened;
+  });
+
+  testWidgets('Android brand hands off once and waits for the native host', (
+    tester,
+  ) async {
+    await pump(tester, mobileFloating: true);
+    const channel = MethodChannel('vpn');
+    final handoff = Completer<bool>();
+    var launches = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'openApplication') {
+        launches++;
+        return handoff.future;
+      }
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final brand = find.byTooltip(appLocalizations.quickControlApplication);
+    await tester.tap(brand);
+    await tester.tap(brand);
+    await tester.pump();
+    expect(launches, 1);
+    handoff.complete(true);
+    await tester.pumpAndSettle();
+    expect(globalState.cardOnlyMode.value, isTrue);
+    expect(controller.starts, 0);
+    // Only Android's confirmed host change may reveal the main UI.
+    globalState.cardOnlyMode.value = false;
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickControlPanel), findsNothing);
+  });
+
+  testWidgets('Android long-press tile preference defaults to quick control', (
+    tester,
+  ) async {
+    await pump(tester, platform: 'android', settings: true);
+    const channel = MethodChannel('vpn');
+    final saved = <bool>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'setTileLongPressQuickControl') {
+        saved.add(call.arguments as bool);
+        return true;
+      }
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final tileBehavior = find.widgetWithText(
+      SwitchListTile,
+      appLocalizations.quickControlTileLongPress,
+    );
+    expect(tileBehavior, findsOneWidget);
+    expect(tester.widget<SwitchListTile>(tileBehavior).value, isTrue);
+    await tapPersistedSetting(tester, tileBehavior);
+    expect(tester.widget<SwitchListTile>(tileBehavior).value, isFalse);
+    expect(
+      viewRef.read(appSettingProvider).quickControl.tileLongPressQuickControl,
+      isFalse,
+    );
+    expect(saved, [false]);
+    final storage = await tester.runAsync(
+      () => preferences.sharedPreferencesCompleter.future,
+    );
+    expect(
+      Config.fromJson(
+        jsonDecode(storage!.getString(configKey)!),
+      ).appSetting.quickControl.tileLongPressQuickControl,
+      isFalse,
+    );
+    await capture(tester, 'android-tile-settings');
+    final reset = find.widgetWithText(
+      OutlinedButton,
+      appLocalizations.quickControlRestore,
+    );
+    await tester.ensureVisible(reset);
+    await tapPersistedSetting(tester, reset);
+    expect(
+      viewRef.read(appSettingProvider).quickControl.tileLongPressQuickControl,
+      isTrue,
+    );
+    expect(saved, [false, true]);
+    expect(
+      Config.fromJson(
+        jsonDecode(storage.getString(configKey)!),
+      ).appSetting.quickControl.tileLongPressQuickControl,
+      isTrue,
+    );
+  });
+
+  testWidgets('failed tile preference remains unchanged and can be retried', (
+    tester,
+  ) async {
+    await pump(tester, platform: 'android', settings: true);
+    const channel = MethodChannel('vpn');
+    var saved = false;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'setTileLongPressQuickControl') return saved;
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final tileBehavior = find.widgetWithText(
+      SwitchListTile,
+      appLocalizations.quickControlTileLongPress,
+    );
+    await tapPersistedSetting(tester, tileBehavior);
+    expect(
+      viewRef.read(appSettingProvider).quickControl.tileLongPressQuickControl,
+      isTrue,
+    );
+    expect(find.textContaining('Unable to save tile'), findsOneWidget);
+    saved = true;
+    await tapPersistedSetting(tester, tileBehavior);
+    expect(
+      viewRef.read(appSettingProvider).quickControl.tileLongPressQuickControl,
+      isFalse,
+    );
+    expect(find.textContaining('Unable to save tile'), findsNothing);
+    expect(controller.starts, 0);
+  });
+
+  testWidgets('failed brand handoff keeps the card and allows retry', (
+    tester,
+  ) async {
+    await pump(tester, mobileFloating: true, running: true);
+    const channel = MethodChannel('vpn');
+    var succeed = false;
+    var launches = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'openApplication') {
+        launches++;
+        if (!succeed) throw PlatformException(code: 'activity-unavailable');
+        return true;
+      }
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final brand = find.byTooltip(appLocalizations.quickControlApplication);
+    await tester.tap(brand);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('activity-unavailable'), findsOneWidget);
+    expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
+    expect(globalState.cardOnlyMode.value, isTrue);
+    expect(controller.starts, 0);
+    succeed = true;
+    await tester.tap(brand);
+    await tester.pumpAndSettle();
+    expect(launches, 2);
+    expect(find.textContaining('activity-unavailable'), findsNothing);
+  });
 
   testWidgets(
     'floating host hover has an overlay and does not replace content',

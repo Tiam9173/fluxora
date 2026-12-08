@@ -18,6 +18,8 @@ import androidx.core.content.getSystemService
 import io.fluxora.app.FluxoraApplication
 import io.fluxora.app.GlobalState
 import io.fluxora.app.QuickControlActivity
+import io.fluxora.app.QuickControlEntryActivity
+import io.fluxora.app.extensions.getApplicationIntent
 import io.fluxora.app.SessionLifecycle
 import io.fluxora.app.NotificationDetails
 import io.fluxora.app.RunState
@@ -186,6 +188,47 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "setTileLongPressQuickControl" -> {
+                val enabled = call.arguments as? Boolean
+                    ?: return result.error("invalid-argument", "Expected a boolean", null)
+                runCatching {
+                    val prefs = (GlobalState.currentActivity?.applicationContext
+                        ?: FluxoraApplication.getAppContext())
+                        .getSharedPreferences(
+                            QuickControlEntryActivity.PREFERENCES,
+                            Context.MODE_PRIVATE,
+                        )
+                    val key = QuickControlEntryActivity.OPEN_CONTROL_ON_LONG_PRESS
+                    val previous = prefs.getBoolean(key, true)
+                    if (previous == enabled) true else {
+                        val saved = prefs.edit().putBoolean(key, enabled).commit()
+                        // SharedPreferences publishes in memory even if disk I/O
+                        // fails. Keep that failed value from directing the tile.
+                        if (!saved) prefs.edit().putBoolean(key, previous).commit()
+                        saved
+                    }
+                }.fold(
+                    onSuccess = result::success,
+                    onFailure = { result.error("preference-write-failed", it.message, null) },
+                )
+            }
+
+            "openApplication" -> {
+                val activity = GlobalState.currentActivity as? QuickControlActivity
+                if (activity == null || activity.isFinishing || activity.isDestroyed) {
+                    result.success(false)
+                    return
+                }
+                runCatching {
+                    activity.startActivity(activity.getApplicationIntent())
+                }.fold(
+                    onSuccess = { result.success(true) },
+                    onFailure = {
+                        result.error("activity-launch-failed", it.message, null)
+                    },
+                )
+            }
+
             "start" -> {
                 try {
                     val data = call.argument<String>("data")

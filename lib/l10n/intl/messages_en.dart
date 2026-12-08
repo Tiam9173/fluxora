@@ -2190,6 +2190,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickControlStopQuestion": MessageLookupByLibrary.simpleMessage(
       "Stop the current connection?",
     ),
+    "quickControlTileLongPress": MessageLookupByLibrary.simpleMessage(
+      "Open quick control on tile long press",
+    ),
+    "quickControlTileLongPressDescription":
+        MessageLookupByLibrary.simpleMessage(
+          "Off opens the Fluxora app instead.",
+        ),
     "quickControlTitle": MessageLookupByLibrary.simpleMessage("Quick control"),
     "quickControlUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "The system has not confirmed the change. Check connection details.",

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/common/quick_control_window.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/quick_control.dart';
@@ -46,7 +47,9 @@ Future<void> showQuickControl({bool fromTray = false}) async {
     if (fromTray && previous.isCurrent) previous.navigator?.pop();
     return;
   }
-  final route = DialogRoute<void>(
+  var closing = false;
+  late final DialogRoute<void> route;
+  route = DialogRoute<void>(
     context: context,
     animationStyle: AnimationStyle(
       duration: FluxoraMotion.ofContext(context).base,
@@ -62,7 +65,15 @@ Future<void> showQuickControl({bool fromTray = false}) async {
         width: 400,
         height: 660,
         child: QuickControlFloatingPanel(
-          onClose: () => Navigator.of(context).pop(),
+          onClose: () {
+            if (closing || !route.isActive) return;
+            closing = true;
+            if (route.isCurrent) {
+              route.navigator?.pop();
+            } else {
+              route.navigator?.removeRoute(route);
+            }
+          },
         ),
       ),
     ),
@@ -154,15 +165,56 @@ Future<bool> confirmQuickControlStop(BuildContext context) async =>
     ) ??
     false;
 
-class QuickControlPanel extends ConsumerWidget {
-  const QuickControlPanel({super.key, required this.onClose, this.onNavigate});
+class QuickControlPanel extends ConsumerStatefulWidget {
+  const QuickControlPanel({
+    super.key,
+    required this.onClose,
+    this.onNavigate,
+    this.onOpenApplication,
+  });
   final VoidCallback onClose;
   final ValueChanged<QuickControlPage>? onNavigate;
+  final Future<void> Function()? onOpenApplication;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuickControlPanel> createState() => _QuickControlPanelState();
+}
+
+class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
+  bool _openingApplication = false;
+  String? _openApplicationError;
+
+  Future<void> _openApplication() async {
+    if (_openingApplication) return;
+    setState(() {
+      _openingApplication = true;
+      _openApplicationError = null;
+    });
+    try {
+      if (widget.onOpenApplication case final open?) {
+        await open();
+      } else {
+        widget.onClose();
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _openApplicationError =
+              '${appLocalizations.quickControlApplication}: '
+              '${redactDiagnosticText(error.toString())}',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingApplication = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onClose = widget.onClose;
+    final onNavigate = widget.onNavigate;
     void navigate(QuickControlPage page, VoidCallback fallback) =>
-        onNavigate != null ? onNavigate!(page) : fallback();
+        onNavigate != null ? onNavigate(page) : fallback();
     final prefs = ref.watch(appSettingProvider.select((s) => s.quickControl));
     final status = ref.watch(quickControlStatusProvider);
     final activity = ref.watch(quickActionActivityProvider);
@@ -255,15 +307,47 @@ class QuickControlPanel extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const AppBrandIcon(size: 34),
-                        const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            'Fluxora',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                          child: Tooltip(
+                            message: appLocalizations.quickControlApplication,
+                            child: Semantics(
+                              button: true,
+                              label: appLocalizations.quickControlApplication,
+                              enabled: !_openingApplication,
+                              child: InkWell(
+                                onTap: _openingApplication
+                                    ? null
+                                    : _openApplication,
+                                borderRadius: FluxoraRadius.buttonAll,
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: 4,
+                                    end: 8,
+                                    top: 7,
+                                    bottom: 7,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const AppBrandIcon(size: 34),
+                                      const SizedBox(width: 10),
+                                      Flexible(
+                                        child: Text(
+                                          'Fluxora',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleLarge
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                         IconButton(
@@ -281,6 +365,18 @@ class QuickControlPanel extends ConsumerWidget {
                         ),
                       ],
                     ),
+                    if (_openApplicationError case final openError?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            openError,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: colors.error),
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -590,6 +686,24 @@ class _QuickControlFloatingPanelState
     }
   }
 
+  Future<void> openApplication() async {
+    if (system.isAndroid && globalState.cardOnlyMode.value) {
+      final opened = await const MethodChannel(
+        'vpn',
+      ).invokeMethod<bool>('openApplication');
+      if (opened != true) {
+        throw StateError(appLocalizations.retry);
+      }
+      // Android switches the shared engine to the opaque Activity. Only its
+      // host notification may reveal the app, not a frame in the old window.
+      return;
+    }
+    if (system.isDesktop) await window?.show();
+    // Window.show already restores and retires the tray panel under its lock.
+    // Closing it again could hide the application we have just brought back.
+    if (widget.controller == null && mounted) close();
+  }
+
   void back() {
     final navigator = navigatorKey.currentState;
     if (navigator?.canPop() ?? false) {
@@ -602,7 +716,11 @@ class _QuickControlFloatingPanelState
   @override
   Widget build(BuildContext context) {
     final activity = ref.watch(quickActionActivityProvider);
-    final homePanel = QuickControlPanel(onClose: close, onNavigate: navigate);
+    final homePanel = QuickControlPanel(
+      onClose: close,
+      onNavigate: navigate,
+      onOpenApplication: openApplication,
+    );
     void home() => navigate(QuickControlPage.home);
     Widget detail(QuickControlPage page) => switch (page) {
       QuickControlPage.settings => AdaptiveSheetScaffold(
@@ -814,15 +932,39 @@ class _QuickTraffic extends ConsumerWidget {
   }
 }
 
-class QuickControlSettings extends ConsumerWidget {
+class QuickControlSettings extends ConsumerStatefulWidget {
   const QuickControlSettings({super.key, this.onShowControl});
   final VoidCallback? onShowControl;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuickControlSettings> createState() =>
+      _QuickControlSettingsState();
+}
+
+class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
+  bool _saving = false;
+  String? _saveError;
+
+  Future<void> update(QuickControlPreferences value) async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    try {
+      await ref.read(appSettingProvider.notifier).updateQuickControl(value);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _saveError = redactDiagnosticText(error.toString()));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final prefs = ref.watch(appSettingProvider.select((s) => s.quickControl));
-    void update(QuickControlPreferences value) => ref
-        .read(appSettingProvider.notifier)
-        .updateState((s) => s.copyWith(quickControl: value));
     final rows = <(String, String, bool)>[
       ('showMode', appLocalizations.quickControlShowMode, prefs.showMode),
       ('showNode', appLocalizations.quickControlShowNode, prefs.showNode),
@@ -840,6 +982,12 @@ class QuickControlSettings extends ConsumerWidget {
         prefs.showDiagnostics,
       ),
       ('showSpeed', appLocalizations.quickControlShowSpeed, prefs.showSpeed),
+      if (system.isAndroid)
+        (
+          'tileLongPressQuickControl',
+          appLocalizations.quickControlTileLongPress,
+          prefs.tileLongPressQuickControl,
+        ),
       (
         'confirmStop',
         appLocalizations.quickControlConfirmStop,
@@ -850,7 +998,7 @@ class QuickControlSettings extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         FilledButton.tonalIcon(
-          onPressed: onShowControl ?? showQuickControl,
+          onPressed: widget.onShowControl ?? showQuickControl,
           icon: const Icon(Icons.space_dashboard_rounded),
           label: Text(appLocalizations.quickControlTitle),
         ),
@@ -863,15 +1011,33 @@ class QuickControlSettings extends ConsumerWidget {
                   .map(
                     (row) => SwitchListTile.adaptive(
                       title: Text(row.$2),
+                      subtitle: row.$1 == 'tileLongPressQuickControl'
+                          ? Text(
+                              appLocalizations
+                                  .quickControlTileLongPressDescription,
+                            )
+                          : null,
                       value: row.$3,
-                      onChanged: (value) =>
-                          update(prefs.withValue(row.$1, value)),
+                      onChanged: _saving
+                          ? null
+                          : (value) => update(prefs.withValue(row.$1, value)),
                     ),
                   )
                   .toList(),
             ),
           ),
         ),
+        if (_saveError case final error?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ),
         if (system.isDesktop) ...[
           const SizedBox(height: 20),
           if (system.isLinux)
@@ -904,8 +1070,9 @@ class QuickControlSettings extends ConsumerWidget {
                   child: Text(appLocalizations.quickControlTitle),
                 ),
               ],
-              onChanged: (value) =>
-                  update(prefs.withValue('primaryClick', value)),
+              onChanged: _saving
+                  ? null
+                  : (value) => update(prefs.withValue('primaryClick', value)),
             ),
             if (system.isMacOS)
               Padding(
@@ -916,7 +1083,9 @@ class QuickControlSettings extends ConsumerWidget {
         ],
         const SizedBox(height: 24),
         OutlinedButton.icon(
-          onPressed: () => update(const QuickControlPreferences()),
+          onPressed: _saving
+              ? null
+              : () => update(const QuickControlPreferences()),
           icon: const Icon(Icons.restore_rounded),
           label: Text(appLocalizations.quickControlRestore),
         ),

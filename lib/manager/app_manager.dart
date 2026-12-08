@@ -117,6 +117,23 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       }
     });
     if (system.isAndroid) {
+      ref.listenManual(
+        appSettingProvider.select(
+          (setting) => setting.quickControl.tileLongPressQuickControl,
+        ),
+        (_, enabled) {
+          unawaited(
+            Vpn().setTileLongPressQuickControl(enabled).catchError((
+              Object error,
+            ) {
+              commonPrint.log(
+                'Quick control tile preference sync failed: $error',
+              );
+            }),
+          );
+        },
+        fireImmediately: true,
+      );
       ref.listenManual(notificationDetailsProvider, (_, details) {
         unawaited(
           Vpn().setNotificationDetails(
