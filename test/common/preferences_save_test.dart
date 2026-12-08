@@ -1,8 +1,10 @@
 // ignore_for_file: depend_on_referenced_packages
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fluxora/common/constant.dart';
 import 'package:fluxora/common/preferences.dart';
+import 'package:fluxora/common/system.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,9 +14,16 @@ class _Store extends InMemorySharedPreferencesStore {
   _Store() : super.empty();
   final writes = <String>[];
   bool fail = false;
+  Completer<void>? migrationStarted;
+  Completer<void>? releaseMigration;
   @override
   Future<bool> setValue(String type, String key, Object value) async {
     writes.add(key);
+    if (key == 'flutter.silentLaunchAndroidMigrated' &&
+        migrationStarted != null) {
+      migrationStarted!.complete();
+      await releaseMigration!.future;
+    }
     if (fail) return false;
     return super.setValue(type, key, value);
   }
@@ -79,6 +88,33 @@ void main() {
     final restored = (await preferences.getConfig())!;
     expect(restored.profiles.single.label, '订阅 🌐');
     expect(restored.profiles.single.selectedMap['group-11999'], 'node-11999');
+  });
+  test('read migration cannot overwrite a concurrent user save', () async {
+    System.platformOverride = 'android';
+    store.migrationStarted = Completer<void>();
+    store.releaseMigration = Completer<void>();
+    addTearDown(() {
+      System.platformOverride = null;
+      store.migrationStarted = null;
+      store.releaseMigration = null;
+    });
+    await preferences.saveConfig(config.copyWith(currentProfileId: 'old'));
+    final reading = preferences.getConfig();
+    await store.migrationStarted!.future;
+    final saving = preferences.saveConfig(
+      config.copyWith(currentProfileId: 'latest'),
+    );
+    // Let the save race with the suspended migration, without waiting on the
+    // lock the fixed reader owns.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    store.releaseMigration!.complete();
+    await reading;
+    expect(await saving, isTrue);
+    await prefs.reload();
+    expect(
+      jsonDecode(prefs.getString(configKey)!)['currentProfileId'],
+      'latest',
+    );
   });
   test(
     'clearing preferences allows the same config to be saved again',

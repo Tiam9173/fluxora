@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/node_share_link.dart';
 import 'package:fluxora/state.dart';
@@ -100,136 +101,142 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       title: appLocalizations.confirmDelete,
       message: TextSpan(text: appLocalizations.confirmDeleteNodeMsg(proxyName)),
     );
-    if (confirm != true) return;
-
-    final updated = await ManualProxyHelper.deleteProxyFromProfile(
-      _profile,
-      proxyName,
-    );
-    setState(() => _profile = updated);
-    await _loadProxies();
-    if (mounted) {
-      context.showNotifier(appLocalizations.nodeDeleted(proxyName));
-    }
-    // Reload core if active
-    if (globalState.config.currentProfileId == _profile.id) {
-      globalState.appController.applyProfileDebounce(silence: true);
-    }
+    if (confirm != true || !mounted) return;
+    await _deleteNames({proxyName});
   }
 
-  void _showBatchImportDialog() {
+  Future<void> _showBatchImportDialog() async {
     final controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return GlassAlertDialog(
-          title: Row(
-            children: [
-              const Icon(Icons.link_rounded, color: Colors.blueAccent),
-              const SizedBox(width: FluxoraSpacing.sm),
-              // item 4 — unwrapped this dialog title overflowed by 32 px at
-              // 320 dp and 72 px at 280 dp under the 1.4x text scale.
-              Flexible(
-                child: Text(
-                  appLocalizations.batchImportShareLinks,
-                  overflow: TextOverflow.ellipsis,
+    ModalRoute<dynamic>? dialogRoute;
+    try {
+      await showDialog(
+        context: context,
+        builder: (ctx) {
+          dialogRoute = ModalRoute.of(ctx);
+          return GlassAlertDialog(
+            title: Row(
+              children: [
+                const Icon(Icons.link_rounded, color: Colors.blueAccent),
+                const SizedBox(width: FluxoraSpacing.sm),
+                // item 4 — unwrapped this dialog title overflowed by 32 px at
+                // 320 dp and 72 px at 280 dp under the 1.4x text scale.
+                Flexible(
+                  child: Text(
+                    appLocalizations.batchImportShareLinks,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 480,
+              // RC.7: this content is taller than a small window (the protocol
+              // list plus an 8-line input) and `AlertDialog` does not scroll its
+              // content, so it used to overflow by up to 497 px. Same treatment as
+              // `_ManualNodeFormDialog` below.
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${appLocalizations.batchImportSupportHint}\n'
+                      // 只列内核真正支持的协议：trojan-go / awg / juicity / naive
+                      // 是 sing-box 的东西，导入进来也加载不了。
+                      'vmess://, vless://, ss://, ssr://, trojan://, hy2://, hysteria://, tuic://, '
+                      'wireguard://, snell://, mierus://, anytls://, ssh://, shadow-tls://, socks5://, http://, direct://',
+                      style: TextStyle(
+                        fontSize: 12,
+                        // Secondary hint copy: the theme's muted foreground rather
+                        // than a fixed grey that ignores both brightnesses.
+                        color: ctx.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: FluxoraSpacing.md),
+                    TextField(
+                      controller: controller,
+                      maxLines: 8,
+                      decoration: InputDecoration(
+                        hintText: appLocalizations.batchImportPasteHint,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: FluxoraSpacing.sm),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.paste_rounded, size: 16),
+                        label: Text(appLocalizations.pasteFromClipboard),
+                        onPressed: () async {
+                          final data = await Clipboard.getData(
+                            Clipboard.kTextPlain,
+                          );
+                          if (ctx.mounted && data?.text != null) {
+                            controller.text = data!.text!;
+                          }
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-          content: SizedBox(
-            width: 480,
-            // RC.7: this content is taller than a small window (the protocol
-            // list plus an 8-line input) and `AlertDialog` does not scroll its
-            // content, so it used to overflow by up to 497 px. Same treatment as
-            // `_ManualNodeFormDialog` below.
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${appLocalizations.batchImportSupportHint}\n'
-                    // 只列内核真正支持的协议：trojan-go / awg / juicity / naive
-                    // 是 sing-box 的东西，导入进来也加载不了。
-                    'vmess://, vless://, ss://, ssr://, trojan://, hy2://, hysteria://, tuic://, '
-                    'wireguard://, snell://, mierus://, anytls://, ssh://, shadow-tls://, socks5://, http://, direct://',
-                    style: TextStyle(
-                      fontSize: 12,
-                      // Secondary hint copy: the theme's muted foreground rather
-                      // than a fixed grey that ignores both brightnesses.
-                      color: ctx.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: FluxoraSpacing.md),
-                  TextField(
-                    controller: controller,
-                    maxLines: 8,
-                    decoration: InputDecoration(
-                      hintText: appLocalizations.batchImportPasteHint,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: FluxoraSpacing.sm),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      icon: const Icon(Icons.paste_rounded, size: 16),
-                      label: Text(appLocalizations.pasteFromClipboard),
-                      onPressed: () async {
-                        final data = await Clipboard.getData(
-                          Clipboard.kTextPlain,
-                        );
-                        if (data?.text != null) {
-                          controller.text = data!.text!;
-                        }
-                      },
-                    ),
-                  ),
-                ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(appLocalizations.cancel),
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(appLocalizations.cancel),
-            ),
-            FilledButton(
-              onPressed: () async {
-                final text = controller.text.trim();
-                if (text.isEmpty) return;
-                final parsedList = ManualProxyHelper.parseMultipleLinks(text);
-                if (parsedList.isEmpty) {
-                  if (ctx.mounted) {
-                    ctx.showSnackBar(appLocalizations.batchImportParseFailed);
+              FilledButton(
+                onPressed: () async {
+                  if (_isLoading) return;
+                  final text = controller.text.trim();
+                  if (text.isEmpty) return;
+                  final parsedList = ManualProxyHelper.parseMultipleLinks(text);
+                  if (parsedList.isEmpty) {
+                    if (ctx.mounted) {
+                      ctx.showSnackBar(appLocalizations.batchImportParseFailed);
+                    }
+                    return;
                   }
-                  return;
-                }
-                Navigator.of(ctx).pop();
-                setState(() => _isLoading = true);
-                final updated =
-                    await ManualProxyHelper.addOrUpdateProxiesToProfile(
-                      _profile,
-                      parsedList,
-                    );
-                setState(() => _profile = updated);
-                await _loadProxies();
-                if (mounted) {
-                  context.showNotifier(
-                    appLocalizations.batchImportSuccess(parsedList.length),
-                  );
-                }
-                if (globalState.config.currentProfileId == _profile.id) {
-                  globalState.appController.applyProfileDebounce(silence: true);
-                }
-              },
-              child: Text(appLocalizations.confirmImport),
-            ),
-          ],
-        );
-      },
-    );
+                  setState(() => _isLoading = true);
+                  try {
+                    final updated =
+                        await ManualProxyHelper.addOrUpdateProxiesToProfile(
+                          _profile,
+                          parsedList,
+                        );
+                    if (!mounted) return;
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                    setState(() => _profile = updated);
+                    await _loadProxies();
+                    if (mounted) {
+                      context.showNotifier(
+                        appLocalizations.batchImportSuccess(parsedList.length),
+                      );
+                    }
+                    if (globalState.config.currentProfileId == _profile.id) {
+                      globalState.appController.applyProfileDebounce(
+                        silence: true,
+                      );
+                    }
+                  } catch (error) {
+                    if (ctx.mounted) {
+                      ctx.showSnackBar(redactDiagnosticText(error.toString()));
+                    }
+                  } finally {
+                    if (mounted) setState(() => _isLoading = false);
+                  }
+                },
+                child: Text(appLocalizations.confirmImport),
+              ),
+            ],
+          );
+        },
+      );
+    } finally {
+      await dialogRoute?.completed;
+      controller.dispose();
+    }
   }
 
   void _showAddManualNodeDialog() {
@@ -238,6 +245,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       builder: (ctx) => _ManualNodeFormDialog(
         profile: _profile,
         onSaved: (updatedProfile) async {
+          if (!mounted) return;
           setState(() => _profile = updatedProfile);
           await _loadProxies();
           if (globalState.config.currentProfileId == _profile.id) {
@@ -494,30 +502,34 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
 
   Future<void> _deleteNames(Set<String> names) async {
     if (names.isEmpty) return;
-    final result = await ManualProxyHelper.deleteProxiesFromProfile(
-      _profile,
-      names,
-    );
-    if (!mounted) return;
-    setState(() {
-      _profile = result.profile;
-      _delays.removeWhere((name, _) => names.contains(name));
-      _selected.removeWhere(names.contains);
-    });
-    await _loadProxies();
-    if (result.removed == 0) {
-      // 文件没变（YAML 解析失败 / `proxies` 不是列表 / 文件还没落盘）。以前这里
-      // 照样报"已删除 N 个"，用户看到的就是点了没反应、提示却说删了。
-      if (mounted) {
-        context.showNotifier(appLocalizations.nodeDeleteNoChange);
+    try {
+      final result = await ManualProxyHelper.deleteProxiesFromProfile(
+        _profile,
+        names,
+      );
+      if (!mounted) return;
+      setState(() {
+        _profile = result.profile;
+        _delays.removeWhere((name, _) => names.contains(name));
+        _selected.removeWhere(names.contains);
+      });
+      await _loadProxies();
+      if (result.removed == 0) {
+        // 文件没变（YAML 解析失败 / `proxies` 不是列表 / 文件还没落盘）。以前这里
+        // 照样报"已删除 N 个"，用户看到的就是点了没反应、提示却说删了。
+        if (mounted) {
+          context.showNotifier(appLocalizations.nodeDeleteNoChange);
+        }
+        return;
       }
-      return;
-    }
-    if (globalState.config.currentProfileId == _profile.id) {
-      globalState.appController.applyProfileDebounce(silence: true);
-    }
-    if (mounted) {
-      context.showNotifier(appLocalizations.nodeDeletedCount(result.removed));
+      if (globalState.config.currentProfileId == _profile.id) {
+        globalState.appController.applyProfileDebounce(silence: true);
+      }
+      if (mounted) {
+        context.showNotifier(appLocalizations.nodeDeletedCount(result.removed));
+      }
+    } catch (error) {
+      if (mounted) context.showNotifier(redactDiagnosticText(error.toString()));
     }
   }
 
@@ -998,13 +1010,16 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                           horizontal: FluxoraSpacing.lg,
                           vertical: FluxoraSpacing.sm,
                         ),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisSpacing: 10,
-                              crossAxisSpacing: 10,
-                              mainAxisExtent: 132,
-                            ),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          mainAxisExtent:
+                              132 +
+                              (MediaQuery.textScalerOf(context).scale(14) - 14)
+                                      .clamp(0, double.infinity) *
+                                  5,
+                        ),
                         itemCount: visibleProxies.length,
                         itemBuilder: (_, index) => _nodeCard(
                           context,
@@ -1086,7 +1101,8 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
   String _network = 'tcp'; // tcp, ws, grpc, httpupgrade
   String _security = 'reality'; // none, tls, reality
   bool _udp = true;
-  bool _skipCertVerify = true;
+  bool _skipCertVerify = false;
+  bool _saving = false;
   int _snellVersion = 4;
   String _snellMode = 'default';
   bool _snellReuse = false;
@@ -2183,64 +2199,83 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
           child: Text(appLocalizations.cancel),
         ),
         FilledButton(
-          onPressed: () async {
-            if (_protocol != ManualProtocol.custom &&
-                _protocol != ManualProtocol.direct &&
-                _serverCtrl.text.trim().isEmpty) {
-              context.showSnackBar(appLocalizations.serverAddressRequired);
-              return;
-            }
-            if (_protocol == ManualProtocol.snell) {
-              final length = utf8.encode(_uuidPasswordCtrl.text.trim()).length;
-              if (length == 0 ||
-                  (_snellVersion == 6 && (length < 12 || length > 255))) {
-                final chinese =
-                    Localizations.localeOf(context).languageCode == 'zh';
-                context.showSnackBar(
-                  _snellVersion == 6
-                      ? (chinese
-                            ? 'Snell v6 的 PSK 须为 12–255 字节'
-                            : 'Snell v6 PSK must be 12–255 bytes')
-                      : appLocalizations.emptyTip(appLocalizations.pskKey),
-                );
-                return;
-              }
-            }
-            if (_protocol == ManualProtocol.mieru) {
-              if (!ManualProxyHelper.validMieruPort(_portCtrl.text.trim())) {
-                final chinese =
-                    Localizations.localeOf(context).languageCode == 'zh';
-                context.showSnackBar(
-                  chinese ? '请输入有效端口或端口范围' : 'Enter a valid port or port range',
-                );
-                return;
-              }
-              if (_hostCtrl.text.trim().isEmpty ||
-                  _uuidPasswordCtrl.text.trim().isEmpty) {
-                context.showSnackBar(
-                  appLocalizations.emptyTip(
-                    _hostCtrl.text.trim().isEmpty
-                        ? appLocalizations.username
-                        : appLocalizations.password,
-                  ),
-                );
-                return;
-              }
-            }
-            final proxyMap = _buildProxyMap();
-            Navigator.of(context).pop();
-
-            final updated = await ManualProxyHelper.addOrUpdateProxiesToProfile(
-              widget.profile,
-              [proxyMap],
-            );
-            widget.onSaved(updated);
-            if (context.mounted) {
-              context.showNotifier(
-                appLocalizations.nodeAdded(proxyMap['name']),
-              );
-            }
-          },
+          onPressed: _saving
+              ? null
+              : () async {
+                  if (_protocol != ManualProtocol.custom &&
+                      _protocol != ManualProtocol.direct &&
+                      _serverCtrl.text.trim().isEmpty) {
+                    context.showSnackBar(
+                      appLocalizations.serverAddressRequired,
+                    );
+                    return;
+                  }
+                  if (_protocol == ManualProtocol.snell) {
+                    final length = utf8
+                        .encode(_uuidPasswordCtrl.text.trim())
+                        .length;
+                    if (length == 0 ||
+                        (_snellVersion == 6 && (length < 12 || length > 255))) {
+                      final chinese =
+                          Localizations.localeOf(context).languageCode == 'zh';
+                      context.showSnackBar(
+                        _snellVersion == 6
+                            ? (chinese
+                                  ? 'Snell v6 的 PSK 须为 12–255 字节'
+                                  : 'Snell v6 PSK must be 12–255 bytes')
+                            : appLocalizations.emptyTip(
+                                appLocalizations.pskKey,
+                              ),
+                      );
+                      return;
+                    }
+                  }
+                  if (_protocol == ManualProtocol.mieru) {
+                    if (!ManualProxyHelper.validMieruPort(
+                      _portCtrl.text.trim(),
+                    )) {
+                      final chinese =
+                          Localizations.localeOf(context).languageCode == 'zh';
+                      context.showSnackBar(
+                        chinese
+                            ? '请输入有效端口或端口范围'
+                            : 'Enter a valid port or port range',
+                      );
+                      return;
+                    }
+                    if (_hostCtrl.text.trim().isEmpty ||
+                        _uuidPasswordCtrl.text.trim().isEmpty) {
+                      context.showSnackBar(
+                        appLocalizations.emptyTip(
+                          _hostCtrl.text.trim().isEmpty
+                              ? appLocalizations.username
+                              : appLocalizations.password,
+                        ),
+                      );
+                      return;
+                    }
+                  }
+                  final proxyMap = _buildProxyMap();
+                  setState(() => _saving = true);
+                  try {
+                    final updated =
+                        await ManualProxyHelper.addOrUpdateProxiesToProfile(
+                          widget.profile,
+                          [proxyMap],
+                        );
+                    if (!mounted || !context.mounted) return;
+                    widget.onSaved(updated);
+                    Navigator.of(context).pop();
+                  } catch (error) {
+                    if (context.mounted) {
+                      context.showSnackBar(
+                        redactDiagnosticText(error.toString()),
+                      );
+                    }
+                  } finally {
+                    if (mounted) setState(() => _saving = false);
+                  }
+                },
           child: Text(appLocalizations.saveNode),
         ),
       ],

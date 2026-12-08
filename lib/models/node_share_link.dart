@@ -12,7 +12,16 @@ class NodeShareLink {
   /// 和 config.yaml 里 `proxies:` 下的结构一致。
   static String? fromProxy(Map proxy) {
     final type = proxy['type']?.toString().toLowerCase() ?? '';
-    final server = proxy['server']?.toString() ?? '';
+    final rawServer = proxy['server']?.toString() ?? '';
+    // URI authorities require brackets around IPv6 literals; VMess stores JSON.
+    final server =
+        type != 'vmess' &&
+            type != 'ssr' &&
+            type != 'mieru' &&
+            rawServer.contains(':') &&
+            !rawServer.startsWith('[')
+        ? '[$rawServer]'
+        : rawServer;
     final port = proxy['port']?.toString() ?? '';
     final name = proxy['name']?.toString() ?? '$server:$port';
     // `direct` has no address at all, so it has to be answered before the
@@ -120,6 +129,7 @@ class NodeShareLink {
       'host': proxy['ws-opts']?['headers']?['Host']?.toString() ?? '',
       'path': proxy['ws-opts']?['path']?.toString() ?? '',
       'tls': _isTrue(proxy['tls']) ? 'tls' : '',
+      if (_isTrue(proxy['skip-cert-verify'])) 'allowInsecure': true,
       'sni': proxy['servername']?.toString() ?? '',
       'alpn': '',
     };
@@ -170,7 +180,7 @@ class NodeShareLink {
     final query = params.isEmpty
         ? ''
         : '?${params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
-    return 'trojan://$password@$server:$port$query#${Uri.encodeComponent(name)}';
+    return 'trojan://${Uri.encodeComponent(password)}@$server:$port$query#${Uri.encodeComponent(name)}';
   }
 
   /// hysteria v1。注意它和 hysteria2 不是一个协议：认证字段是 `auth`/`auth_str`，
@@ -184,6 +194,7 @@ class NodeShareLink {
         '';
     final params = <String, String>{
       if (auth.isNotEmpty) 'auth': auth,
+      if (_isTrue(proxy['skip-cert-verify'])) 'insecure': '1',
       if (_sni(proxy).isNotEmpty) 'sni': _sni(proxy),
       if (_bandwidth(proxy['up']).isNotEmpty) 'up': _bandwidth(proxy['up']),
       if (_bandwidth(proxy['down']).isNotEmpty)
@@ -205,6 +216,7 @@ class NodeShareLink {
     final password = proxy['password']?.toString() ?? '';
     if (uuid.isEmpty) return '';
     final params = <String, String>{
+      if (_isTrue(proxy['skip-cert-verify'])) 'allowInsecure': '1',
       if (_sni(proxy).isNotEmpty) 'sni': _sni(proxy),
       if (proxy['congestion-controller']?.toString().isNotEmpty == true)
         'congestion_control': proxy['congestion-controller'].toString(),
@@ -215,7 +227,7 @@ class NodeShareLink {
     final query = params.isEmpty
         ? ''
         : '?${params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
-    return 'tuic://$uuid:$password@$server:$port$query'
+    return 'tuic://${Uri.encodeComponent(uuid)}:${Uri.encodeComponent(password)}@$server:$port$query'
         '#${Uri.encodeComponent(name)}';
   }
 
@@ -229,7 +241,7 @@ class NodeShareLink {
     final query = params.isEmpty
         ? ''
         : '?${params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
-    return 'anytls://$password@$server:$port$query'
+    return 'anytls://${Uri.encodeComponent(password)}@$server:$port$query'
         '#${Uri.encodeComponent(name)}';
   }
 
@@ -297,7 +309,7 @@ class NodeShareLink {
     final query = params.isEmpty
         ? ''
         : '?${params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
-    return 'shadow-tls://$password@$server:$port$query'
+    return 'shadow-tls://${Uri.encodeComponent(password)}@$server:$port$query'
         '#${Uri.encodeComponent(name)}';
   }
 
@@ -316,7 +328,7 @@ class NodeShareLink {
     final query = params.isEmpty
         ? ''
         : '?${params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
-    return 'wireguard://$privateKey@$server:$port$query'
+    return 'wireguard://${Uri.encodeComponent(privateKey)}@$server:$port$query'
         '#${Uri.encodeComponent(name)}';
   }
 
@@ -358,7 +370,7 @@ class NodeShareLink {
     final query = params.isEmpty
         ? ''
         : '?${params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&')}';
-    return 'hysteria2://$auth@$server:$port$query#${Uri.encodeComponent(name)}';
+    return 'hysteria2://${Uri.encodeComponent(auth)}@$server:$port$query#${Uri.encodeComponent(name)}';
   }
 
   static String _userPassUri(
