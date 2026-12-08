@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'quick_control_window.dart';
 import 'dart:math' as math;
@@ -60,8 +61,7 @@ class Window {
 
   void updateMacOSBrightness(Brightness brightness) {}
 
-  Future<void> show() async {
-    await quickControlWindow.dismiss();
+  Future<void> show() => quickControlWindow.showApplication(() async {
     globalState.handleForeground();
     render?.resume();
     await windowManager.show();
@@ -69,9 +69,15 @@ class Window {
     if (!system.isMacOS) {
       await windowManager.setSkipTaskbar(false);
     }
-    await globalState.resumeForegroundUpdates();
-    await globalState.appController.syncWakelockIfNeeded();
-  }
+    unawaited(
+      Future<void>(() async {
+        await globalState.resumeForegroundUpdates();
+        await globalState.appController.syncWakelockIfNeeded();
+      }).catchError((Object error) {
+        commonPrint.log('Window foreground refresh failed: $error');
+      }),
+    );
+  });
 
   Future<bool> get isVisible async {
     return await windowManager.isVisible();

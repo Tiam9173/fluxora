@@ -1,5 +1,10 @@
 import 'dart:async';
+import 'package:fluxora/application.dart';
+import 'package:fluxora/common/quick_control_window.dart';
+import 'package:fluxora/providers/quick_control.dart';
+import 'package:fluxora/manager/clash_manager.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +22,7 @@ import 'package:fluxora/plugins/vpn.dart';
 import 'package:fluxora/common/brand_icons.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/quick_control.dart';
+import 'package:fluxora/views/dns_queries.dart';
 import '../support/phase_acceptance.dart';
 import '../support/recording_app_controller.dart';
 import '../support/render_capture.dart';
@@ -25,6 +31,9 @@ class _Controller extends RecordingAppController {
   _Controller(super.context, super.ref);
   Completer<void>? command;
   int starts = 0;
+  int configSchedules = 0;
+  @override
+  void updateClashConfigDebounce() => configSchedules++;
   @override
   Future<void> updateStatus(bool start) {
     starts++;
@@ -37,12 +46,14 @@ void main() {
   setUpAll(initializePhaseAcceptance);
   setUp(resetPhaseAcceptance);
   tearDown(() {
+    globalState.cardOnlyMode.value = false;
     System.platformOverride = null;
     TunReadbackService.instance.lastReadback.value = null;
     SystemProxyReadbackService.instance.lastReadback.value = null;
   });
   late WidgetRef viewRef;
   late _Controller controller;
+  QuickControlWindow? floatingWindow;
 
   Future<void> pump(
     WidgetTester tester, {
@@ -54,11 +65,75 @@ void main() {
     bool hasProfile = true,
     String? error,
     bool settings = false,
+    bool floating = false,
+    bool mobileFloating = false,
+    VoidCallback? onClose,
+    EdgeInsets viewInsets = EdgeInsets.zero,
+    bool liveConfigListener = false,
     bool showPanel = true,
     bool reduced = true,
     Locale locale = const Locale('zh', 'CN'),
   }) async {
     System.platformOverride = platform.toLowerCase();
+    if (floating) {
+      floatingWindow = QuickControlWindow(
+        onForeground: () async {},
+        onBackground: () async {},
+      );
+      const windowChannel = MethodChannel('window_manager');
+      const trayChannel = MethodChannel('tray_manager');
+      const screenChannel = MethodChannel(
+        'dev.leanflutter.plugins/screen_retriever',
+      );
+      const nativeChannel = MethodChannel('fluxora/quick_control_window');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        windowChannel,
+        (call) async {
+          if (call.method == 'getBounds') {
+            return {'x': 100.0, 'y': 80.0, 'width': 1000.0, 'height': 720.0};
+          }
+          if (call.method.startsWith('is')) return call.method == 'isResizable';
+          return null;
+        },
+      );
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        trayChannel,
+        (_) async => {'x': 1800.0, 'y': 1042.0, 'width': 24.0, 'height': 24.0},
+      );
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        screenChannel,
+        (_) async => {
+          'displays': [
+            {
+              'id': 'main',
+              'size': {'width': 1920.0, 'height': 1080.0},
+              'visiblePosition': {'dx': 0.0, 'dy': 0.0},
+              'visibleSize': {'width': 1920.0, 'height': 1040.0},
+              'scaleFactor': 1,
+            },
+          ],
+        },
+      );
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        nativeChannel,
+        (_) async => true,
+      );
+      addTearDown(() async {
+        await floatingWindow!.dismiss();
+        floatingWindow!.dispose();
+        for (final channel in [
+          windowChannel,
+          trayChannel,
+          screenChannel,
+          nativeChannel,
+        ]) {
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            channel,
+            null,
+          );
+        }
+      });
+    }
     globalState.config = globalState.config.copyWith(
       profiles: hasProfile
           ? [
@@ -82,6 +157,8 @@ void main() {
       viewSize: size,
       brightness: brightness,
     );
+    Widget configListener(Widget child) =>
+        liveConfigListener ? ClashManager(child: child) : child;
     var first = true;
     await tester.pumpWidget(
       ProviderScope(
@@ -112,10 +189,21 @@ void main() {
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(scale),
               disableAnimations: reduced,
+              viewInsets: viewInsets,
             ),
             child: RepaintBoundary(
               key: const ValueKey('quick-capture'),
-              child: child!,
+              child: floating
+                  ? QuickControlWindowHost(
+                      controller: floatingWindow,
+                      child: child!,
+                    )
+                  : mobileFloating
+                  ? MobileQuickControlHost(
+                      onClose: onClose ?? () {},
+                      child: child!,
+                    )
+                  : child!,
             ),
           ),
           home: Consumer(
@@ -128,20 +216,22 @@ void main() {
                 globalState.appController = controller;
                 first = false;
               }
-              return Scaffold(
-                body: settings
-                    ? const QuickControlSettings()
-                    : !showPanel
-                    ? const SizedBox.expand()
-                    : Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 400),
-                            child: QuickControlPanel(onClose: () {}),
+              return configListener(
+                Scaffold(
+                  body: settings
+                      ? const QuickControlSettings()
+                      : !showPanel || floating || mobileFloating
+                      ? const SizedBox.expand()
+                      : Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 400),
+                              child: QuickControlPanel(onClose: () {}),
+                            ),
                           ),
                         ),
-                      ),
+                ),
               );
             },
           ),
@@ -176,6 +266,10 @@ void main() {
     viewRef.read(connectionCheckProvider.notifier).state = running
         ? ConnectionCheck.reachable
         : ConnectionCheck.untested;
+    if (floating) {
+      expect(await floatingWindow!.toggle(), isTrue);
+    }
+    if (mobileFloating) globalState.cardOnlyMode.value = true;
     await tester.pumpAndSettle();
   }
 
@@ -207,6 +301,228 @@ void main() {
       });
     }
   }
+
+  testWidgets(
+    'floating host hover has an overlay and does not replace content',
+    (tester) async {
+      await pump(
+        tester,
+        platform: 'windows',
+        floating: true,
+        size: const Size(400, 660),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(
+        tester.getCenter(find.byTooltip(appLocalizations.quickControlSettings)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ErrorWidget), findsNothing);
+      expect(find.byKey(const ValueKey('quick-control-power')), findsOneWidget);
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'stopped desktop controls edit desired modes without a running service',
+    (tester) async {
+      await pump(tester, platform: 'windows', liveConfigListener: true);
+      controller.configSchedules = 0;
+      var observations = 0;
+      SystemProxyReadbackService.processRunOverride = (_, _) async {
+        observations++;
+        throw StateError('Stopped controls must not read the host proxy');
+      };
+      TunReadbackService.listInterfaceNamesOverride = () async {
+        observations++;
+        throw StateError('Stopped controls must not enumerate host TUN');
+      };
+      addTearDown(() {
+        SystemProxyReadbackService.processRunOverride = null;
+        TunReadbackService.listInterfaceNamesOverride = null;
+      });
+      for (final label in [
+        appLocalizations.systemProxy,
+        appLocalizations.tun,
+      ]) {
+        final finder = find.widgetWithText(SwitchListTile, label);
+        expect(tester.widget<SwitchListTile>(finder).onChanged, isNotNull);
+        await tester.ensureVisible(finder);
+        for (final enabled in [true, false]) {
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+          expect(tester.widget<SwitchListTile>(finder).value, enabled);
+          expect(
+            label == appLocalizations.tun
+                ? viewRef.read(patchClashConfigProvider).tun.enable
+                : viewRef.read(networkSettingProvider).systemProxy,
+            enabled,
+          );
+        }
+      }
+      expect(viewRef.read(runTimeProvider), isNull);
+      expect(viewRef.read(quickActionActivityProvider).error, isNull);
+      expect(controller.starts, 0);
+      expect(controller.configSchedules, 0);
+      expect(observations, 0);
+    },
+  );
+
+  testWidgets('idle TUN preference guard preserves other config updates', (
+    tester,
+  ) async {
+    await pump(tester, platform: 'windows', liveConfigListener: true);
+    controller.configSchedules = 0;
+    viewRef
+        .read(patchClashConfigProvider.notifier)
+        .updateState((state) => state.copyWith(mixedPort: state.mixedPort + 1));
+    await tester.pumpAndSettle();
+    expect(controller.configSchedules, 1);
+    viewRef.read(runTimeProvider.notifier).value = 100;
+    await tester.pumpAndSettle();
+    controller.configSchedules = 0;
+    viewRef
+        .read(patchClashConfigProvider.notifier)
+        .updateState((state) => state.copyWith.tun(enable: !state.tun.enable));
+    await tester.pumpAndSettle();
+    expect(controller.configSchedules, 1);
+    expect(controller.starts, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('floating destinations stay in the panel $brightness', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        platform: 'windows',
+        floating: true,
+        brightness: brightness,
+        size: const Size(400, 660),
+      );
+      await capture(tester, 'floating-${brightness.name}-home');
+      await tester.tap(find.byTooltip(appLocalizations.quickControlSettings));
+      await tester.pumpAndSettle();
+      expect(floatingWindow!.active, isTrue);
+      expect(floatingWindow!.page, QuickControlPage.settings);
+      expect(find.byType(QuickControlSettings), findsOneWidget);
+      await capture(tester, 'floating-${brightness.name}-settings');
+      // Dropdowns and tooltips require the same local Overlay as dialogs.
+      await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(floatingWindow!.page, QuickControlPage.home);
+      await tester.tap(find.text(appLocalizations.quickControlDiagnostics));
+      await tester.pumpAndSettle();
+      expect(floatingWindow!.page, QuickControlPage.diagnostics);
+      await capture(tester, 'floating-${brightness.name}-diagnostics');
+      final dns = find.text(appLocalizations.connectionDnsLookup);
+      await tester.ensureVisible(dns);
+      await tester.tap(dns);
+      await tester.pumpAndSettle();
+      expect(find.byType(DnsQueriesView), findsOneWidget);
+      expect(floatingWindow!.active, isTrue);
+      expect(globalState.navigatorKey.currentState!.canPop(), isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(DnsQueriesView), findsNothing);
+      expect(floatingWindow!.page, QuickControlPage.diagnostics);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(floatingWindow!.page, QuickControlPage.home);
+      await tester.tap(find.text(appLocalizations.switchProxy));
+      await tester.pumpAndSettle();
+      expect(floatingWindow!.page, QuickControlPage.nodes);
+      await capture(tester, 'floating-${brightness.name}-nodes');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(floatingWindow!.active, isTrue);
+      expect(floatingWindow!.page, QuickControlPage.home);
+      expect(controller.pages, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('floating stop confirmation stays inside the panel', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      platform: 'windows',
+      floating: true,
+      running: true,
+      size: const Size(400, 660),
+    );
+    viewRef
+        .read(appSettingProvider.notifier)
+        .updateState(
+          (state) => state.copyWith(
+            quickControl: const QuickControlPreferences(confirmStop: true),
+          ),
+        );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quick-control-power')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(globalState.navigatorKey.currentState!.canPop(), isFalse);
+    await tester.tap(find.text(appLocalizations.cancel));
+    await tester.pumpAndSettle();
+    expect(controller.starts, 0);
+    expect(floatingWindow!.active, isTrue);
+    await tester.tap(find.byKey(const ValueKey('quick-control-power')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(appLocalizations.stop),
+      ),
+    );
+    await tester.pump();
+    expect(controller.starts, 1);
+    controller.command!.complete();
+    await tester.pumpAndSettle();
+    expect(floatingWindow!.active, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('short floating window supports large text and long node lists', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      platform: 'windows',
+      floating: true,
+      size: const Size(320, 400),
+      scale: 2,
+    );
+    viewRef.read(groupsProvider.notifier).value = [
+      Group(
+        name: 'Proxy',
+        type: GroupType.Selector,
+        all: List.generate(60, (i) => Proxy(name: 'Node $i', type: 'vless')),
+      ),
+    ];
+    await tester.ensureVisible(find.text(appLocalizations.switchProxy));
+    await tester.tap(find.text(appLocalizations.switchProxy));
+    await tester.pumpAndSettle();
+    expect(floatingWindow!.page, QuickControlPage.nodes);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'floating-short-nodes');
+    await tester.drag(find.text('Node 0'), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(floatingWindow!.page, QuickControlPage.home);
+  });
 
   testWidgets('320px large text long error remains scrollable', (tester) async {
     await pump(
@@ -405,6 +721,134 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'mobile floating destinations return without replacing app $brightness',
+      (tester) async {
+        var closes = 0;
+        await pump(
+          tester,
+          mobileFloating: true,
+          brightness: brightness,
+          onClose: () => closes++,
+        );
+        final mainNavigator = globalState.navigatorKey.currentState;
+        final activeController = globalState.appController;
+        await capture(tester, 'mobile-floating-${brightness.name}-home');
+        await tester.tap(find.byTooltip(appLocalizations.quickControlSettings));
+        await tester.pumpAndSettle();
+        expect(find.byType(QuickControlSettings), findsOneWidget);
+        await capture(tester, 'mobile-floating-${brightness.name}-settings');
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(appLocalizations.quickControlDiagnostics));
+        await tester.pumpAndSettle();
+        await capture(tester, 'mobile-floating-${brightness.name}-diagnostics');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(appLocalizations.switchProxy));
+        await tester.pumpAndSettle();
+        await capture(tester, 'mobile-floating-${brightness.name}-nodes');
+        expect(mobileQuickControlNavigatorKey.currentState!.canPop(), isTrue);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(closes, 0);
+        expect(mobileQuickControlNavigatorKey.currentState!.canPop(), isFalse);
+        expect(globalState.navigatorKey.currentState, same(mainNavigator));
+        expect(mainNavigator!.canPop(), isFalse);
+        expect(globalState.appController, same(activeController));
+        // The transparent area below a compact card is also dismissible.
+        await tester.tapAt(const Offset(200, 720));
+        await tester.pumpAndSettle();
+        expect(closes, 1);
+        globalState.cardOnlyMode.value = false;
+        await tester.pumpAndSettle();
+        expect(find.byType(QuickControlFloatingPanel), findsNothing);
+        expect(globalState.navigatorKey.currentState, same(mainNavigator));
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'mobile Android back returns inside the card before closing its host',
+    (tester) async {
+      await pump(tester, mobileFloating: true);
+      var nativeCloses = 0;
+      const channel = MethodChannel('vpn');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        if (call.method == 'closeCardActivity') nativeCloses++;
+        return true;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+      await tester.tap(find.byTooltip(appLocalizations.quickControlSettings));
+      await tester.pumpAndSettle();
+      final application = ApplicationState();
+      expect(await application.didPopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.byType(QuickControlSettings), findsNothing);
+      expect(nativeCloses, 0);
+      expect(await application.didPopRoute(), isTrue);
+      expect(nativeCloses, 1);
+      // Native finishes the transparent Activity before clearing the mode.
+      expect(globalState.cardOnlyMode.value, isTrue);
+      globalState.cardOnlyMode.value = false;
+      expect(await application.didPopRoute(), isFalse);
+    },
+  );
+
+  testWidgets(
+    'mobile floating controls handle landscape, keyboard and large text',
+    (tester) async {
+      await pump(
+        tester,
+        mobileFloating: true,
+        size: const Size(740, 360),
+        scale: 1.6,
+        viewInsets: const EdgeInsets.only(bottom: 100),
+        error:
+            'Connection failed. Please check the selected subscription and retry.',
+      );
+      final control = find.byType(QuickControlFloatingPanel);
+      expect(tester.getRect(control).bottom, lessThanOrEqualTo(248));
+      await tester.tap(find.byTooltip(appLocalizations.quickControlSettings));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuickControlSettings), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(QuickControlSettings)).bottom,
+        tester.getRect(control).bottom,
+        reason: 'the detail page must not reserve the keyboard height twice',
+      );
+      await capture(tester, 'mobile-floating-landscape-keyboard');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('mobile quick settings stay in the control card and return', (
+    tester,
+  ) async {
+    await pump(tester, platform: 'android', showPanel: false);
+    final opened = showQuickControl();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(appLocalizations.quickControlSettings));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(QuickControlSettings), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quick-control-power')), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await opened;
+  });
+
   testWidgets('reduced motion removes the panel route transition', (
     tester,
   ) async {
@@ -523,14 +967,9 @@ void main() {
     final opened = showQuickControl();
     await tester.pumpAndSettle();
     final oldRoute = ModalRoute.of(tester.element(find.byType(Dialog)))!;
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(Dialog),
-            matching: find.byIcon(Icons.tune_rounded),
-          )
-          .first,
-    );
+    // A standalone settings entry (for example the tray menu) still replaces
+    // the dialog. Navigation from inside the control card stays in that card.
+    unawaited(showQuickControlSettings());
     await tester.pumpAndSettle();
     expect(find.byType(QuickControlSettings), findsOneWidget);
     expect(oldRoute.isActive, isFalse);

@@ -69,6 +69,14 @@ class _ClashContainerState extends ConsumerState<ClashManager>
     });
     ref.listenManual(updateParamsProvider, (prev, next) {
       if (prev != next) {
+        // An idle TUN toggle stores the next-start preference. Do not prompt
+        // for elevation or restart the Core merely to prepare that preference.
+        if (prev != null &&
+            prev.copyWith(tun: next.tun) == next &&
+            !ref.read(runTimeProvider.notifier).isStart &&
+            ref.read(connectionTargetProvider) != true) {
+          return;
+        }
         globalState.appController.updateClashConfigDebounce();
       }
     });

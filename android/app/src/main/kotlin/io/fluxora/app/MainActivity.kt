@@ -25,8 +25,11 @@ import io.flutter.plugins.GeneratedPluginRegistrant
 import io.fluxora.app.services.EXTRA_SHOW_SWITCH_CARD
 import io.fluxora.app.services.EXTRA_NOTIFICATION_ACTION
 import io.fluxora.app.services.notificationControllerAction
+import io.fluxora.app.extensions.getActionIntent
 
-class MainActivity : FlutterActivity() {
+open class MainActivity : FlutterActivity() {
+    protected open val quickControlHost: Boolean = false
+
     companion object {
         private const val MAIN_ENGINE_ID = "fluxora_main_engine"
     }
@@ -42,17 +45,13 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // 窗口始终透明：正常模式下 Flutter 根节点自己画不透明背景，看起来
-        // 和以前完全一样；卡片模式下根节点画透明，桌面就透出来了。
-        //
-        // 之所以不能只在卡片启动时设：窗口属性只能在窗口创建前定，而"App 已
-        // 在后台、点通知切节点"走的是 onNewIntent，那时窗口早就存在了。
-        window.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
-        window.setBackgroundDrawable(
-            android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-        )
+        // A transparent quick-control host and the normal opaque Activity share
+        // one cached engine, Controller and navigation tree.
+        GlobalState.currentActivity = this
         val isEngineCached = FlutterEngineCache.getInstance().contains(MAIN_ENGINE_ID)
-        if (isTvDevice(this) || isEngineCached) {
+        if (quickControlHost) {
+            setTheme(R.style.TranslucentTheme)
+        } else if (isTvDevice(this) || isEngineCached) {
             setTheme(R.style.NormalTheme)
         } else {
             installSplashScreen()
@@ -60,12 +59,13 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         GlobalState.currentActivity = this
         SessionLifecycle.event("activity_created")
+        syncQuickControlHost()
         handleSwitchCardIntent(intent)
     }
 
     override fun onStop() {
         super.onStop()
-        GlobalState.appInBackground = true
+        if (GlobalState.currentActivity === this) GlobalState.appInBackground = true
         SessionLifecycle.event("activity_stopped", "finishing=$isFinishing")
     }
 
@@ -73,6 +73,7 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         GlobalState.appInBackground = false
         GlobalState.currentActivity = this
+        syncQuickControlHost()
         GlobalState.getCurrentAppPlugin()?.restoreRecentTaskVisibility()
         SessionLifecycle.event("activity_resumed")
     }
@@ -83,12 +84,25 @@ class MainActivity : FlutterActivity() {
         handleSwitchCardIntent(intent)
     }
 
-    /// The notification's switch button launches this activity with an extra.
-    /// It is consumed here rather than forwarded from the service, because the
-    /// card needs a live UI — and the service has no way to know whether one
-    /// exists.
+    private fun syncQuickControlHost() {
+        GlobalState.flutterEngine?.dartExecutor?.binaryMessenger?.let {
+            MethodChannel(it, "vpn").invokeMethod("quickControlModeChanged", quickControlHost)
+        }
+    }
+
     private fun handleSwitchCardIntent(intent: Intent?) {
+        if (quickControlHost) return
         val notificationAction = intent?.notificationControllerAction()
+        // Compatibility with old notifications and launcher aliases. New
+        // notification/shortcut intents target QuickControlActivity directly.
+        if (intent?.action == "android.service.quicksettings.action.QS_TILE_PREFERENCES" ||
+            intent?.getBooleanExtra(EXTRA_SHOW_SWITCH_CARD, false) == true ||
+            notificationAction == "quickControl") {
+            intent?.removeExtra(EXTRA_SHOW_SWITCH_CARD)
+            intent?.removeExtra(EXTRA_NOTIFICATION_ACTION)
+            startActivity(getActionIntent("CHANGE"))
+            return
+        }
         if (notificationAction != null) {
             intent.removeExtra(EXTRA_NOTIFICATION_ACTION)
             GlobalState.pendingNotificationAction = notificationAction
@@ -103,34 +117,16 @@ class MainActivity : FlutterActivity() {
             GlobalState.flutterEngine?.dartExecutor?.binaryMessenger?.let {
                 MethodChannel(it, "vpn").invokeMethod("notificationProfiles", null)
             }
-            return
         }
-        if (intent?.getBooleanExtra(EXTRA_SHOW_SWITCH_CARD, false) != true) return
+    }
 
-        // Keep the current activity/engine attached; Dart opens an in-app sheet.
-        intent.removeExtra(EXTRA_SHOW_SWITCH_CARD)
-        // Recorded rather than posted on a timer: on a cold start the engine is
-        // still booting and a fixed delay either fires too early (no handler
-        // yet) or too late (user already navigated). Dart pulls it when ready.
-        GlobalState.pendingNotificationAction = "switch"
-        // 卡片一律浮出，不再判断前后台。
-        //
-        // 之前用 onStop 判断"是否在后台"，但下拉通知栏只会 pause 不会 stop，
-        // 所以 App 明明在后台、通知栏一拉，判断仍然是 false —— 结果卡片被塞进
-        // App 界面里显示，关掉还留在 App 里。
-        //
-        // 通知动作只能从通知栏触发，而通知栏出现时 Activity 必然已 pause，
-        // 因此"收到这个 intent"本身就等价于"用户不在 App 界面里"。
-        // 卡片模式依赖透明窗口，而透明窗口在复用主引擎时并不成立；这里先
-        // 回到"应用内弹卡片"的行为，至少不会黑屏、也不会挡住点击。
-        GlobalState.cardOnlyLaunch = false
-        // When the app is already in the foreground there is no lifecycle
-        // change, so nothing would ever pull the pending action. Push it now;
-        // Dart ignores it if it has no navigator yet and pulls it on resume.
-        GlobalState.flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
-            io.flutter.plugin.common.MethodChannel(messenger, "vpn")
-                .invokeMethod("notificationSwitch", null)
-        }
+    override fun detachFromFlutterEngine() {
+        super.detachFromFlutterEngine()
+        // Flutter does not reattach an evicted Activity on resume. Retiring the
+        // old UI host lets the next launcher request attach a fresh Activity to
+        // the cached engine instead of revealing an empty, unresponsive view.
+        // Activity destruction does not own VPN/Service teardown.
+        finish()
     }
 
     override fun provideFlutterEngine(context: Context): FlutterEngine {
@@ -231,12 +227,19 @@ class MainActivity : FlutterActivity() {
         // engine itself is cached and stays alive on purpose (fast relaunch);
         // only the service engine is torn down, and only when no session is
         // starting or running (see `handleTryDestroy`).
-        if (GlobalState.currentActivity == null || GlobalState.currentActivity === this) {
+        val wasCurrentHost = GlobalState.currentActivity === this
+        val retainedEngine = GlobalState.flutterEngine
+        if (GlobalState.currentActivity == null || wasCurrentHost) {
             GlobalState.currentActivity = null
             if (GlobalState.flutterEngine === flutterEngine) GlobalState.flutterEngine = null
         }
         SessionLifecycle.event("activity_destroyed", "finishing=$isFinishing config=$isChangingConfigurations")
         GlobalState.handleTryDestroy()
         super.onDestroy()
+        if (wasCurrentHost && quickControlHost) {
+            retainedEngine?.dartExecutor?.binaryMessenger?.let {
+                MethodChannel(it, "vpn").invokeMethod("quickControlModeChanged", false)
+            }
+        }
     }
 }

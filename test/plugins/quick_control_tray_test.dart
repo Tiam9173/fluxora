@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/models/quick_control.dart';
 import 'package:fluxora/providers/providers.dart';
+import 'package:fluxora/providers/quick_control.dart';
 import 'package:fluxora/services/tun_readback.dart';
 import '../support/phase_acceptance.dart';
 import '../support/recording_app_controller.dart';
@@ -112,10 +114,63 @@ void main() {
         final proxy = items.firstWhere((e) => e['key'] == 'quick-system-proxy');
         expect(
           proxy['disabled'],
-          isTrue,
-          reason: 'stopped controls cannot write system state',
+          platform != 'windows',
+          reason: 'stopped Windows controls edit the next-start preference',
         );
       }
+      System.platformOverride = 'windows';
+      Future<void> refreshMenu() => source.update(
+        trayState: viewRef.read(trayStateProvider),
+        force: true,
+      );
+      Map item(String key) => entries(menu!).firstWhere((e) => e['key'] == key);
+      Future<void> click(String key) async {
+        final done = Completer<void>();
+        tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          channel.name,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('onTrayMenuItemClick', {'id': item(key)['id']}),
+          ),
+          (_) => done.complete(),
+        );
+        await done.future;
+        await tester.pumpAndSettle();
+      }
+
+      viewRef
+          .read(networkSettingProvider.notifier)
+          .updateState((state) => state.copyWith(systemProxy: false));
+      viewRef
+          .read(patchClashConfigProvider.notifier)
+          .updateState((state) => state.copyWith.tun(enable: false));
+      await refreshMenu();
+      for (final key in ['quick-system-proxy', 'quick-tun']) {
+        expect(item(key)['checked'], isFalse);
+        for (final enabled in [true, false]) {
+          await click(key);
+          expect(
+            key == 'quick-tun'
+                ? viewRef.read(patchClashConfigProvider).tun.enable
+                : viewRef.read(networkSettingProvider).systemProxy,
+            enabled,
+          );
+          expect(viewRef.read(runTimeProvider), isNull);
+          expect(viewRef.read(quickActionActivityProvider).error, isNull);
+          await refreshMenu();
+          expect(item(key)['checked'], enabled);
+        }
+      }
+      viewRef.read(connectionTargetProvider.notifier).state = true;
+      await refreshMenu();
+      for (final key in ['quick-system-proxy', 'quick-tun']) {
+        expect(item(key)['disabled'], isTrue);
+        await click(key);
+        expect(item(key)['checked'], isFalse);
+      }
+      expect(viewRef.read(networkSettingProvider).systemProxy, isFalse);
+      expect(viewRef.read(patchClashConfigProvider).tun.enable, isFalse);
+      viewRef.read(connectionTargetProvider.notifier).state = null;
+      System.platformOverride = 'linux';
       viewRef.read(runTimeProvider.notifier).value = 100;
       viewRef.read(realTunEnableProvider.notifier).value = true;
       TunReadbackService.instance.lastReadback.value = TunReadback.unknown(
