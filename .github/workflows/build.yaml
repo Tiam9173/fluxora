@@ -720,6 +720,14 @@ jobs:
         if: ${{ env.SHOULD_RELEASE == 'true' }}
         uses: softprops/action-gh-release@v3.0.0
         with:
-          files: ./dist/*
+          # Size inventories remain CI artifacts; publish user packages only.
+          files: |
+            ./dist/Fluxora-*.apk
+            ./dist/Fluxora-*.exe
+            ./dist/Fluxora-*.zip
+            ./dist/Fluxora-*.dmg
+            ./dist/Fluxora-*.deb
+            ./dist/Fluxora-*.rpm
+            ./dist/Fluxora-*.AppImage
           body_path: './release.md'
           prerelease: ${{ env.IS_PRERELEASE == 'true' }}
