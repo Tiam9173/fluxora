@@ -2293,6 +2293,7 @@ final globalState = GlobalState();
 class DetectionState {
   static DetectionState? _instance;
   static const _ipPrivacyKey = 'network_detection_hide_ip';
+  static const _foregroundCacheDuration = Duration(minutes: 5);
   bool? _preIsStart;
   int _requestId = 0;
   int _ipPrivacyRevision = 0;
@@ -2354,13 +2355,48 @@ class DetectionState {
     _publish();
   }
 
-  /// Invalidate before debouncing so a late result cannot describe a new route.
-  void invalidate() {
+  void _cancelPending() {
     debouncer.cancel(FunctionTag.checkIp);
     ++_requestId;
     _cancelToken?.cancel();
     _cancelToken = null;
-    state.value = state.value.copyWith(isLoading: false, isStale: true);
+  }
+
+  /// Invalidate before debouncing so a late result cannot describe a new route.
+  void invalidate({bool clearPrevious = false}) {
+    _cancelPending();
+    if (clearPrevious) {
+      _rawIpInfo = null;
+      _ipv4 = null;
+      _ipv6 = null;
+    }
+    final previous = state.value;
+    state.value = previous.copyWith(
+      isLoading: false,
+      isStale: true,
+      ipInfo: clearPrevious ? null : previous.ipInfo,
+      ipv4: clearPrevious ? null : previous.ipv4,
+      ipv6: clearPrevious ? null : previous.ipv6,
+      checkedAt: clearPrevious ? null : previous.checkedAt,
+      errorMessage: clearPrevious ? null : previous.errorMessage,
+    );
+  }
+
+  bool get _hasRecentResult {
+    final snapshot = state.value;
+    final checkedAt = snapshot.checkedAt;
+    if (snapshot.ipInfo == null || checkedAt == null) return false;
+    final age = DateTime.now().difference(checkedAt);
+    return !age.isNegative && age < _foregroundCacheDuration;
+  }
+
+  /// Backgrounding cancels work, but does not itself change the network route.
+  void pause() {
+    _cancelPending();
+    state.value = state.value.copyWith(
+      isLoading: false,
+      isStale: state.value.isStale || !_hasRecentResult,
+    );
   }
 
   void cancel() => invalidate();
@@ -2440,8 +2476,8 @@ class DetectionState {
     bool showLoading = false,
     bool clearPrevious = false,
   }) {
+    invalidate(clearPrevious: clearPrevious);
     if (!globalState.appState.isInit) return;
-    invalidate();
     if (globalState.backgroundMode.value || globalState.isExiting) return;
     if (showLoading || clearPrevious || state.value.ipInfo == null) {
       state.value = state.value.copyWith(isLoading: true, errorMessage: null);
@@ -2457,8 +2493,7 @@ class DetectionState {
   }
 
   void tryStartCheck() {
-    if (!state.value.isLoading &&
-        (state.value.ipInfo == null || state.value.isStale)) {
+    if (!state.value.isLoading && (state.value.isStale || !_hasRecentResult)) {
       startCheck();
     }
   }

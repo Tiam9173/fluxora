@@ -27,6 +27,7 @@ import 'package:fluxora/manager/warp_manager.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/providers/chain_proxy.dart';
 import 'package:fluxora/providers/warp.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/phase_acceptance.dart' show PhaseAcceptanceBinding;
 import '../../support/render_capture.dart';
 
@@ -128,6 +129,10 @@ void main() {
   PhaseAcceptanceBinding();
 
   setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await preferences.sharedPreferencesCompleter.future;
+    detectionState.cancel();
+    await Future<void>.delayed(Duration.zero);
     await AppLocalizations.load(const Locale('zh', 'CN'));
     await (FontLoader('HarmonyOS_Sans')..addFont(
           rootBundle.load('assets/fonts/HarmonyOS_Sans_SC_Regular.ttf'),
@@ -479,7 +484,7 @@ void main() {
     },
   );
 
-  testWidgets('a failed check offers a manual retry without restarting', (
+  testWidgets('a failed check can retry in details without a footer button', (
     tester,
   ) async {
     final controller = await pumpHero(tester);
@@ -488,17 +493,28 @@ void main() {
     ref.read(connectionCheckProvider.notifier).state = ConnectionCheck.limited;
     await tester.pump();
     expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
-    expect(find.byTooltip(appLocalizations.retry), findsOneWidget);
+    expect(find.byKey(const ValueKey('connection-retry')), findsNothing);
     await tester.pumpAndSettle();
     await capture(tester, 'check-failed');
-    await tester.tap(find.byTooltip(appLocalizations.retry));
+    await tester.tap(find.byKey(const ValueKey('connection-details')));
+    await tester.pumpAndSettle();
+    final retry = find.byKey(const ValueKey('details-recheck'));
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
     await tester.pump();
     expect(controller.refreshConnectionCheckCalls, 1);
     expect(controller.lastConnectionCheckWasImmediate, isTrue);
     expect(controller.restartCoreCalls, 0);
-    expect(find.text(appLocalizations.checking), findsOneWidget);
+    expect(find.text(appLocalizations.checking), findsWidgets);
     await tester.pump(const Duration(milliseconds: 120));
-    await capture(tester, 'check-retry');
+    const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
+    if (path.isNotEmpty) {
+      await captureFlutterFrame(
+        tester,
+        find.byKey(const ValueKey('connection-scene')),
+        '$path/check-retry.png',
+      );
+    }
   });
 
   for (final value in [92, -1]) {
@@ -584,17 +600,15 @@ void main() {
     },
   );
 
-  testWidgets('a stop request disables the pending health-check retry', (
-    tester,
-  ) async {
+  testWidgets('a stop request disables the latency retry', (tester) async {
     final controller = await pumpHero(tester);
     final ref = controller.bindingRef;
     ref.read(runTimeProvider.notifier).value = 156000;
     ref.read(connectionCheckProvider.notifier).state = ConnectionCheck.limited;
     ref.read(connectionTargetProvider.notifier).state = false;
     await tester.pump();
-    final retry = tester.widget<IconButton>(
-      find.byKey(const ValueKey('connection-retry')),
+    final retry = tester.widget<TextButton>(
+      find.byKey(const ValueKey('connection-latency')),
     );
     expect(retry.onPressed, isNull);
     expect(controller.refreshConnectionCheckCalls, 0);
@@ -839,7 +853,7 @@ void main() {
         controller.bindingRef.read(connectionCheckProvider.notifier).state =
             ConnectionCheck.limited;
         await tester.pumpAndSettle();
-        expect(find.byTooltip(appLocalizations.retry), findsOneWidget);
+        expect(find.byKey(const ValueKey('connection-retry')), findsNothing);
         expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
         expect(tester.takeException(), isNull);
         if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
@@ -849,22 +863,27 @@ void main() {
             'build/feedback_fixes/screenshots/start-retry-${brightness.name}-${size.width.toInt()}.png',
           );
         }
-        await tester.tap(find.byKey(const ValueKey('connection-retry')));
+        await tester.tap(find.byKey(const ValueKey('connection-details')));
+        await tester.pumpAndSettle();
+        final retry = find.byKey(const ValueKey('details-recheck'));
+        await tester.ensureVisible(retry);
+        await tester.tap(retry);
         await tester.pump();
         expect(controller.connectionRetries, 1);
         expect(
           tester
-              .widget<IconButton>(
-                find.byKey(const ValueKey('connection-retry')),
+              .widget<FilledButton>(
+                find.byKey(const ValueKey('details-recheck')),
               )
               .onPressed,
           isNull,
         );
-        expect(find.text(appLocalizations.checking), findsOneWidget);
+        expect(find.text(appLocalizations.checking), findsWidgets);
         expect(controller.updateStatusCalls, 0);
         expect(controller.restartCoreCalls, 0);
         controller.bindingRef.read(connectionCheckProvider.notifier).state =
             ConnectionCheck.reachable;
+        Navigator.of(tester.element(retry)).pop();
         await tester.pumpAndSettle();
         expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
         expect(find.text(appLocalizations.connectionLimited), findsNothing);
@@ -1153,6 +1172,77 @@ void main() {
     );
   });
 
+  for (final (platform, brightness, size) in [
+    (TargetPlatform.android, Brightness.light, const Size(390, 844)),
+    (TargetPlatform.windows, Brightness.dark, const Size(1100, 900)),
+  ]) {
+    testWidgets('details clear the old route IP while refreshing $platform', (
+      tester,
+    ) async {
+      final controller = await pumpHero(
+        tester,
+        platform: platform,
+        brightness: brightness,
+        size: size,
+        reduceMotion: true,
+      );
+      controller.bindingRef.read(runTimeProvider.notifier).value = 1000;
+      controller.bindingRef.read(initProvider.notifier).value = true;
+      final previous = detectionState.state.value;
+      addTearDown(() {
+        detectionState.cancel();
+        detectionState.state.value = previous;
+      });
+      const ipv4 = IpInfo(ip: '192.0.2.42', countryCode: 'JP', country: '日本');
+      const ipv6 = IpInfo(ip: '2001:db8::42', countryCode: 'JP', country: '日本');
+      detectionState.state.value = NetworkDetectionState(
+        isLoading: false,
+        ipInfo: ipv6,
+        ipv4: ipv4,
+        ipv6: ipv6,
+        checkedAt: DateTime.now(),
+      );
+      await tester.pumpAndSettle();
+      detectionState.pause();
+      detectionState.tryStartCheck();
+      await tester.pumpAndSettle();
+      expect(find.text(ipv6.ip), findsOneWidget);
+      await capture(tester, 'ip-resumed-${platform.name}');
+
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.text(appLocalizations.connectionExit),
+      );
+      await tester.pumpAndSettle();
+      const path = String.fromEnvironment('START_BUTTON_CAPTURE_DIR');
+      if (path.isNotEmpty) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('connection-scene')),
+          '$path/ip-before-switch-${platform.name}.png',
+        );
+      }
+      final ipv4Text = find.text(ipv4.ip);
+      expect(ipv4Text, findsOneWidget);
+      detectionState.startCheck(clearPrevious: true);
+      await tester.pump();
+      expect(ipv4Text, findsNothing);
+      expect(find.text(ipv4.ip), findsNothing);
+      expect(find.text(ipv6.ip), findsNothing);
+      expect(tester.takeException(), isNull);
+      if (path.isNotEmpty) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('connection-scene')),
+          '$path/ip-after-switch-${platform.name}.png',
+        );
+      }
+      detectionState.cancel();
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('details preserve IP tools and mask an open information dialog', (
     tester,
   ) async {
@@ -1396,6 +1486,17 @@ void main() {
             }
           }
           expect(tester.takeException(), isNull);
+          final dns = find.byKey(const ValueKey('details-dns-query'));
+          await tester.ensureVisible(dns);
+          await tester.pumpAndSettle();
+          expect(dns.hitTestable(), findsOneWidget);
+          if (path.isNotEmpty) {
+            await captureFlutterFrame(
+              tester,
+              find.byKey(const ValueKey('connection-scene')),
+              '$path/${platform.name}-${brightness.name}-details-advanced.png',
+            );
+          }
         }
       });
     }
@@ -1739,12 +1840,23 @@ void main() {
         newCards.where((c) => oldCards.any((old) => identical(old, c))).length,
         greaterThanOrEqualTo(4),
       );
-      await tester.ensureVisible(
-        find.text(appLocalizations.connectionDnsLookup),
-      );
-      await tester.tap(find.text(appLocalizations.connectionDnsLookup));
+      expect(find.text(appLocalizations.connectionDns), findsNothing);
+      expect(find.text(appLocalizations.connectionDnsScope), findsNothing);
+      final dns = find.byKey(const ValueKey('details-dns-query'));
+      expect(dns, findsNothing);
+      final advanced = find.byKey(const ValueKey('connection-advanced'));
+      await tester.ensureVisible(advanced);
+      await tester.tap(advanced);
+      await tester.pumpAndSettle();
+      expect(find.text(appLocalizations.connectionDnsConfig), findsOneWidget);
+      await tester.ensureVisible(dns);
+      await tester.tap(dns);
       await tester.pumpAndSettle();
       expect(find.byType(DnsQueriesView), findsOneWidget);
+      Navigator.of(tester.element(find.byType(DnsQueriesView))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(ConnectionDetails), findsOneWidget);
+      expect(dns.hitTestable(), findsOneWidget);
       expect(controller.updateStatusCalls, 0);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));

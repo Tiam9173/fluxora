@@ -766,8 +766,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(floatingWindow!.page, QuickControlPage.diagnostics);
       await capture(tester, 'floating-${brightness.name}-diagnostics');
-      final dns = find.text(appLocalizations.connectionDnsLookup);
+      expect(find.text(appLocalizations.connectionDns), findsNothing);
+      final dns = find.byKey(const ValueKey('details-dns-query'));
+      expect(dns, findsNothing);
+      final advanced = find.byKey(const ValueKey('connection-advanced'));
+      await tester.ensureVisible(advanced);
+      await tester.tap(advanced);
+      await tester.pumpAndSettle();
       await tester.ensureVisible(dns);
+      await tester.pumpAndSettle();
+      await capture(tester, 'floating-${brightness.name}-diagnostics-advanced');
       await tester.tap(dns);
       await tester.pumpAndSettle();
       expect(find.byType(DnsQueriesView), findsOneWidget);

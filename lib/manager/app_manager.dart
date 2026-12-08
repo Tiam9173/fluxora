@@ -103,12 +103,16 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
           ref.read(checkIpProvider).b) {
         detectionState.startCheck(clearPrevious: true);
       } else {
-        detectionState.invalidate();
+        detectionState.invalidate(clearPrevious: true);
       }
     });
     ref.listenManual(checkIpProvider, (prev, next) {
-      if (next.b && (prev?.a != next.a)) {
-        detectionState.startCheck(clearPrevious: true);
+      if (prev?.a != next.a) {
+        if (next.b) {
+          detectionState.startCheck(clearPrevious: true);
+        } else {
+          detectionState.invalidate(clearPrevious: true);
+        }
       }
     });
     ref.listenManual(checkMediaUnlockProvider, (prev, next) {
@@ -277,7 +281,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         (state == AppLifecycleState.inactive && !system.isDesktop);
 
     if (isBackgroundState) {
-      detectionState.invalidate();
+      detectionState.pause();
       mediaUnlockState.invalidate();
       _missedUpdateCheckTimer?.cancel();
       globalState.appController.savePreferences();
