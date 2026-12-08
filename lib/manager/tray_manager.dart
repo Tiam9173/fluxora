@@ -24,6 +24,8 @@ class TrayManager extends ConsumerStatefulWidget {
 }
 
 class _TrayContainerState extends ConsumerState<TrayManager> with TrayListener {
+  bool _showingMenu = false;
+
   @override
   void initState() {
     super.initState();
@@ -68,6 +70,21 @@ class _TrayContainerState extends ConsumerState<TrayManager> with TrayListener {
     return widget.child;
   }
 
+  Future<void> _showTrayMenu() async {
+    if (_showingMenu) return;
+    _showingMenu = true;
+    try {
+      // The native menu activates its owner. Finish hiding/restoring the shared
+      // popup HWND first so menu focus cannot race its blur-driven dismissal.
+      await dismissQuickControl();
+      if (!mounted) return;
+      // ignore: deprecated_member_use
+      await trayManager.popUpContextMenu(bringAppToFront: false);
+    } finally {
+      _showingMenu = false;
+    }
+  }
+
   Future<void> _handleTrayIconClick({required bool isRightClick}) async {
     final selected = ref.read(appSettingProvider).quickControl.primaryClick;
     if (!isRightClick && !system.isLinux && selected != null) {
@@ -77,15 +94,13 @@ class _TrayContainerState extends ConsumerState<TrayManager> with TrayListener {
         case QuickControlClick.application:
           await window?.show();
         case QuickControlClick.menu:
-          // ignore: deprecated_member_use
-          await trayManager.popUpContextMenu(bringAppToFront: false);
+          await _showTrayMenu();
       }
       return;
     }
     if (system.isWindows) {
       if (isRightClick) {
-        // ignore: deprecated_member_use
-        await trayManager.popUpContextMenu(bringAppToFront: false);
+        await _showTrayMenu();
       } else {
         await window?.show();
       }
@@ -102,8 +117,7 @@ class _TrayContainerState extends ConsumerState<TrayManager> with TrayListener {
         ? vpnProps.trayRightClickBehavior
         : vpnProps.trayLeftClickBehavior;
     if (behavior == TrayClickBehavior.showMenu) {
-      // ignore: deprecated_member_use
-      await trayManager.popUpContextMenu(bringAppToFront: false);
+      await _showTrayMenu();
       return;
     }
     await window?.show();

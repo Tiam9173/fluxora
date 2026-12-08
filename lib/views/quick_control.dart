@@ -29,6 +29,11 @@ void _closeQuickControlRoute() {
   _quickControlRoute = null;
 }
 
+Future<void> dismissQuickControl() async {
+  await quickControlWindow.dismiss();
+  _closeQuickControlRoute();
+}
+
 Future<void> showQuickControl({bool fromTray = false}) async {
   if (globalState.isService) return;
   if (fromTray && system.isWindows && await quickControlWindow.toggle()) return;
@@ -75,8 +80,7 @@ Future<void> showQuickControlSettings({bool fromTray = false}) async {
       await quickControlWindow.open(QuickControlPage.settings)) {
     return;
   }
-  await quickControlWindow.dismiss();
-  _closeQuickControlRoute();
+  await dismissQuickControl();
   if (system.isDesktop) await window?.show();
   final context = globalState.navigatorKey.currentContext;
   if (context == null || !context.mounted) return;
@@ -96,8 +100,7 @@ Future<void> showQuickControlDiagnostics({bool fromTray = false}) async {
       await quickControlWindow.open(QuickControlPage.diagnostics)) {
     return;
   }
-  await quickControlWindow.dismiss();
-  _closeQuickControlRoute();
+  await dismissQuickControl();
   if (system.isDesktop) await window?.show();
   final context = globalState.navigatorKey.currentContext;
   if (context == null || !context.mounted) return;
@@ -126,8 +129,7 @@ Future<void> showQuickControlNodes({bool fromTray = false}) async {
       await quickControlWindow.open(QuickControlPage.nodes)) {
     return;
   }
-  await quickControlWindow.dismiss();
-  _closeQuickControlRoute();
+  await dismissQuickControl();
   if (system.isDesktop) await window?.show();
   final context = globalState.navigatorKey.currentContext;
   if (context != null && context.mounted) showNotificationSwitchCard(context);

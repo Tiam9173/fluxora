@@ -16,7 +16,11 @@ HARNESS = r'''
 HWND ownerWindow;
 HWND outsideWindow;
 bool forcedClose = false;
+bool ownerShownDuringMenu = false;
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
+  if (hwnd == ownerWindow && message == WM_SHOWWINDOW && wparam) {
+    ownerShownDuringMenu = true;
+  }
   if (hwnd == ownerWindow && message == WM_INITMENUPOPUP) {
     SetTimer(hwnd, 1, 150, nullptr);
     SetTimer(hwnd, 2, 650, nullptr);
@@ -53,13 +57,14 @@ int main() {
   for (int cycle = 1; cycle <= 2; ++cycle) {
     SetForegroundWindow(outsideWindow);
     forcedClose = false;
+    ownerShownDuringMenu = false;
     Popup(menu);
     KillTimer(ownerWindow, 1);
     KillTimer(ownerWindow, 2);
     const bool stayedHidden = !IsWindowVisible(ownerWindow);
-    std::printf("cycle=%d dismissed_on_deactivation=%d owner_stayed_hidden=%d\n",
-      cycle, !forcedClose, stayedHidden);
-    passed = passed && !forcedClose && stayedHidden;
+    std::printf("cycle=%d dismissed_on_deactivation=%d owner_stayed_hidden=%d owner_shown_during_menu=%d\n",
+      cycle, !forcedClose, stayedHidden, ownerShownDuringMenu);
+    passed = passed && !forcedClose && stayedHidden && !ownerShownDuringMenu;
     MSG message;
     while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
       TranslateMessage(&message);

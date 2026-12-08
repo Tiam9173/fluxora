@@ -960,6 +960,30 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('tray handoff dismisses the in-app panel and preserves home', (
+    tester,
+  ) async {
+    await pump(tester, showPanel: false);
+    final navigator = globalState.navigatorKey.currentState!;
+    final opened = showQuickControl();
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    await dismissQuickControl();
+    await tester.pumpAndSettle();
+    await opened;
+    expect(find.byType(Dialog), findsNothing);
+    expect(globalState.navigatorKey.currentState, same(navigator));
+    expect(navigator.canPop(), isFalse);
+    expect(controller.starts, 0);
+    final reopened = showQuickControl();
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    await dismissQuickControl();
+    await tester.pumpAndSettle();
+    await reopened;
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('opening settings closes the old panel and can open it again', (
     tester,
   ) async {
