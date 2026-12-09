@@ -472,6 +472,14 @@ Future<void> _service(List<String> flags) async {
           clashLibHandler.updateDns(dns);
         },
         onNetworkChanged: () async {
+          try {
+            await clashLibHandler.refreshAndroidPrivateDns();
+          } catch (error) {
+            commonPrint.log('Service: Private DNS refresh failed: $error');
+            await app.tip(
+              'Private DNS could not be updated. Reconnect and retry.',
+            );
+          }
           await checkSmartAutoStop();
         },
       ),
@@ -661,8 +669,21 @@ void _handleMainIpc(ClashLibHandler clashLibHandler) {
 
   _serviceReceiverPort = ReceivePort();
   _serviceReceiverPort!.listen((message) async {
-    final res = await clashLibHandler.invokeAction(message);
-    _safeSend(sendPort, res);
+    try {
+      final res = await clashLibHandler.invokeAction(message);
+      _safeSend(sendPort, res);
+    } catch (error) {
+      final action = jsonDecode(message as String) as Map;
+      _safeSend(
+        sendPort,
+        jsonEncode({
+          'id': action['id'],
+          'method': action['method'],
+          'code': 1,
+          'data': error.toString(),
+        }),
+      );
+    }
   });
   _safeSend(sendPort, _serviceReceiverPort!.sendPort);
 

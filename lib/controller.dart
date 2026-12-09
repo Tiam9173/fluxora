@@ -3354,7 +3354,12 @@ class AppController {
         return;
       }
       try {
-        await _applyProfile();
+        final error = await clashCore.clashInterface.invoke<String>(
+          method: ActionMethod.updateAndroidPrivateDns,
+          data: serverName,
+          timeout: const Duration(seconds: 5),
+        );
+        if (error.isNotEmpty) throw StateError(error);
       } catch (error) {
         globalState.androidPrivateDnsServerName = previous;
         commonPrint.log(

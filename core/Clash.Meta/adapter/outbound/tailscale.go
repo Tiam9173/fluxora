@@ -355,7 +355,7 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 	}
 	v4, v6 := t.server.TailscaleIPs()
 	options := t.DialOptions()
-	options = append(options, dialer.WithResolver(t.dnsResolver))
+	options = append(options, dialer.WithResolver(applicationResolver(t.dnsResolver)))
 	options = append(options, dialer.WithNetDialer(dialer.NetDialerFunc(func(ctx context.Context, network, address string) (net.Conn, error) {
 		dst, err := netip.ParseAddrPort(address) // the dialer will resolve the domain to ip
 		if err != nil {
@@ -406,7 +406,7 @@ func (t *Tailscale) ListenPacketContext(ctx context.Context, metadata *C.Metadat
 
 func (t *Tailscale) ResolveUDP(ctx context.Context, metadata *C.Metadata) error {
 	if metadata.Host != "" {
-		ip, err := resolveIPWithResolver(ctx, metadata.Host, t.prefer, t.dnsResolver)
+		ip, err := resolveIPWithResolver(ctx, metadata.Host, t.prefer, applicationResolver(t.dnsResolver))
 		if err != nil {
 			return fmt.Errorf("can't resolve ip: %w", err)
 		}

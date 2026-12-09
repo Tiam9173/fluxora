@@ -151,153 +151,81 @@ bool matchDomainPattern(String pattern, Iterable<String> domains) {
   });
 }
 
-/// Keeps a strict Android Private DNS endpoint out of the fake-IP pool.
-///
-/// This is separate from the user's filter list because adding a host to a
-/// whitelist has the opposite meaning. The core consumes this field before
-/// applying blacklist, whitelist, or rule semantics.
+/// Android accepts a provider hostname, never a URL, IP literal or rule syntax.
+String? normalizeAndroidPrivateDnsHost(String? value) {
+  if (value == null) return null;
+  final host = value.trim().toLowerCase().replaceFirst(RegExp(r'\.$'), '');
+  if (host.isEmpty ||
+      host.length > 253 ||
+      !host.contains('.') ||
+      InternetAddress.tryParse(host) != null) {
+    return null;
+  }
+  final label = RegExp(r'^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$');
+  return host.split('.').every(label.hasMatch) ? host : null;
+}
+
+/// Keeps the strict provider out of fake-IP in blacklist, whitelist and rule modes.
 void applyPrivateDnsBypass(
   Map<String, dynamic> rawConfig, [
   String? privateDnsServerName,
 ]) {
-  final host = privateDnsServerName?.trim().toLowerCase().replaceFirst(
-    RegExp(r'\.$'),
-    '',
-  );
-  if (host == null ||
-      host.isEmpty ||
-      InternetAddress.tryParse(host) != null ||
-      !host.contains('.') ||
-      !RegExp(r'^[a-z0-9.-]+$').hasMatch(host)) {
-    return;
-  }
+  final host = normalizeAndroidPrivateDnsHost(privateDnsServerName);
+  if (host == null) return;
   final dns = (rawConfig['dns'] as Map?)?.cast<String, dynamic>();
   if (dns == null || dns['enhanced-mode']?.toString() != 'fake-ip') return;
   final current = dns['fake-ip-filter-bypass'];
   final bypass = current is List
       ? current.map((item) => item.toString()).toList()
       : <String>[];
-  if (!bypass.any((item) => item.toLowerCase() == host)) {
+  if (!bypass.any((item) => normalizeAndroidPrivateDnsHost(item) == host)) {
     bypass.add(host);
   }
   dns['fake-ip-filter-bypass'] = bypass;
 }
 
-/// Uses Android's strict Private DNS host as Mihomo's TLS resolver while
-/// keeping the hostname intact for SNI and certificate verification.
+/// Strict means all core queries use the configured authenticated DoT endpoint.
+/// This is a runtime overlay: subscription/script settings remain stored intact.
+/// Only the provider's own hostname uses physical-network DNS for bootstrap.
 void applyAndroidPrivateDnsServer(
   Map<String, dynamic> rawConfig,
   String serverName,
 ) {
-  final host = serverName.trim().toLowerCase().replaceFirst(RegExp(r'\.$'), '');
-  if (host.isEmpty ||
-      InternetAddress.tryParse(host) != null ||
-      !host.contains('.') ||
-      !RegExp(r'^[a-z0-9.-]+$').hasMatch(host)) {
-    return;
-  }
-
-  final endpoint = Uri.tryParse('tls://$host:853');
-  if (endpoint == null || endpoint.host != host || endpoint.hasQuery) return;
-  final dns = (rawConfig['dns'] as Map?)?.cast<String, dynamic>();
-  if (dns == null || dns['enable'] != true) return;
-
-  List<String> servers(Object? value) => switch (value) {
-    String value when value.trim().isNotEmpty => [value.trim()],
-    List value =>
-      value
-          .map((item) => item.toString().trim())
-          .where((item) => item.isNotEmpty)
-          .toList(),
-    _ => const [],
-  };
-
+  final host = normalizeAndroidPrivateDnsHost(serverName);
+  if (host == null) return;
+  final dns = Map<String, dynamic>.from(rawConfig['dns'] as Map? ?? const {});
   final primary = 'tls://$host:853#DIRECT';
-  final seen = {primary.toLowerCase()};
-  final fallback = <String>[];
-  for (final server in [
-    ...servers(dns['nameserver']),
-    ...servers(dns['fallback']),
-  ]) {
-    final endpoint = _dnsEndpoint(stripDnsSuffix(server));
-    if (endpoint == null ||
-        _isSystemDns(endpoint) ||
-        _dnsHost(endpoint).toLowerCase() == host ||
-        !seen.add(server.toLowerCase())) {
-      continue;
-    }
-    fallback.add(server);
-  }
-  if (fallback.isEmpty) {
-    fallback.addAll(const [
-      'https://dns.alidns.com/dns-query#DIRECT',
-      'https://doh.pub/dns-query#DIRECT',
-    ]);
-  }
-
+  dns['enable'] = true;
   dns['nameserver'] = [primary];
-  dns['fallback'] = fallback;
-  dns['fallback-lazy-query'] = true;
-
-  // The resolver's own hostname must use bootstrap DNS, including when a TUN
-  // packet is mapped back to that hostname before a DIRECT dial.
-  final bootstrap = servers(dns['default-nameserver']).where((server) {
-    final endpoint = _dnsEndpoint(server);
-    return endpoint != null && _dnsHost(endpoint).toLowerCase() != host;
-  }).toList();
-  // `system` in the core uses the physical network's DNS addresses, which are
-  // also Android's bootstrap source. Use it only for the resolver hostname.
-  if (bootstrap.isEmpty) bootstrap.add('system');
-  if (bootstrap.isNotEmpty) {
-    dns['nameserver-policy'] = <String, dynamic>{
-      host: bootstrap,
-      for (final entry
-          in ((dns['nameserver-policy'] as Map?)?.cast<String, dynamic>() ??
-                  <String, dynamic>{})
-              .entries)
-        if (entry.key.toLowerCase() != host) entry.key: entry.value,
-    };
-  }
-
-  final policyValue = dns['nameserver-policy'];
-  if (policyValue is Map) {
-    final policy = policyValue.cast<String, dynamic>();
-    bool isSystemResolver(Object? value) {
-      if (value is! String) return false;
-      final endpoint = value.trim().toLowerCase().split('#').first;
-      return const {'system', 'system://', 'dhcp://system'}.contains(endpoint);
-    }
-
-    for (final entry in policy.entries.toList()) {
-      if (entry.key == host && bootstrap.isNotEmpty) continue;
-      final values = entry.value is List
-          ? List<dynamic>.from(entry.value as List)
-          : [entry.value];
-      if (!values.any(isSystemResolver)) continue;
-      final resolved = values
-          .map((value) => isSystemResolver(value) ? primary : value)
-          .toList();
-      policy[entry.key] = entry.value is List ? resolved : resolved.single;
-    }
-  }
+  // Lazy fallback still sends queries elsewhere after failure, filtering or
+  // NODATA. Strict mode must fail visibly instead of changing DNS providers.
+  dns['fallback'] = <String>[];
+  dns.remove('fallback-filter');
+  dns.remove('fallback-lazy-query');
+  dns['respect-rules'] = false;
+  // A subscription default resolver can point back to this provider/listener
+  // or another proxy. Android's system client uses only physical DNS addresses.
+  dns['default-nameserver'] = ['system'];
+  dns['nameserver-policy'] = <String, dynamic>{
+    host: ['system'],
+  };
+  dns['proxy-server-nameserver'] = [primary];
+  dns['proxy-server-nameserver-policy'] = <String, dynamic>{
+    host: ['system'],
+  };
+  dns['direct-nameserver'] = [primary];
+  dns['direct-nameserver-follow-policy'] = true;
+  rawConfig['dns'] = dns;
 }
 
-/// Android's system DoT validation must not depend on the selected proxy.
-/// Restrict the rule to the configured hostname and TCP/853.
+/// This hostname rule covers mapped/sniffed DoT, not IP-only system traffic.
+/// Do not broaden it to all TCP/853: that would change unrelated proxy routes.
 void applyAndroidPrivateDnsRules(
   Map<String, dynamic> config,
   String? serverName,
 ) {
-  final host = serverName?.trim().toLowerCase().replaceFirst(
-    RegExp(r'\.$'),
-    '',
-  );
-  if (host == null ||
-      !host.contains('.') ||
-      InternetAddress.tryParse(host) != null ||
-      !RegExp(r'^[a-z0-9.-]+$').hasMatch(host)) {
-    return;
-  }
+  final host = normalizeAndroidPrivateDnsHost(serverName);
+  if (host == null) return;
   final rule = 'AND,((DOMAIN,$host),(NETWORK,TCP),(DST-PORT,853)),DIRECT';
   final rules = config['rules'] as List? ?? const [];
   config['rules'] = [rule, ...rules.where((item) => item != rule)];

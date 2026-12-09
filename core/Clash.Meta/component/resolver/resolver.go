@@ -32,6 +32,10 @@ var (
 	// requests are being handled, so readers and writers use atomic accessors.
 	DisableIPv6 atomic.Bool
 
+	// AndroidPrivateDNS prevents adapter-local resolvers from bypassing the
+	// authenticated provider selected in Android. Updated with the DNS runtime.
+	AndroidPrivateDNS atomic.Bool
+
 	// DefaultHosts aim to resolve hosts
 	DefaultHosts = NewHosts(trie.New[HostValue]())
 

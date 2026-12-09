@@ -316,6 +316,7 @@ enum ActionMethod {
   stopTun,
   getRunTime,
   updateDns,
+  updateAndroidPrivateDns,
   getAndroidVpnOptions,
   getCurrentProfileName,
 }

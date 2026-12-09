@@ -23,9 +23,7 @@ void main() {
       applyAndroidPrivateDnsRules(config, 'Dns.Private.Example.');
       applyAndroidPrivateDnsRules(config, 'dns.private.example');
       expect(config['dns']['nameserver-policy'], {
-        'geosite:private': ['tls://dns.private.example:853#DIRECT'],
-        '+.internal.example': ['https://office.example/dns-query'],
-        'dns.private.example': bootstrap,
+        'dns.private.example': ['system'],
       });
       expect(
         (config['dns']['nameserver-policy'] as Map).keys.first,
@@ -72,11 +70,8 @@ void main() {
     expect(config['dns']['nameserver'], [
       'tls://dns.private.example:853#DIRECT',
     ]);
-    expect(config['dns']['fallback'], [
-      'https://dns.alidns.com/dns-query#DIRECT',
-      'https://doh.pub/dns-query#DIRECT',
-    ]);
-    expect(config['dns']['fallback-lazy-query'], isTrue);
+    expect(config['dns']['fallback'], isEmpty);
+    expect(config['dns']['fallback-lazy-query'], isNull);
   });
 
   test('bypasses Android Private DNS hostnames from fake-IP', () {
@@ -100,8 +95,8 @@ void main() {
     expect(config['dns']['nameserver'], [
       'tls://resolver.private.example:853#DIRECT',
     ]);
-    expect(config['dns']['fallback'], ['192.0.2.53']);
-    expect(config['dns']['fallback-lazy-query'], isTrue);
+    expect(config['dns']['fallback'], isEmpty);
+    expect(config['dns']['fallback-lazy-query'], isNull);
   });
 
   test('does not add IP addresses and keeps redir-host on Private DNS', () {
@@ -124,7 +119,7 @@ void main() {
     expect(redirHost['dns'].containsKey('fake-ip-filter-bypass'), isFalse);
   });
 
-  test('uses encrypted fallback when Private DNS is the only resolver', () {
+  test('does not add fallback when Private DNS is the only resolver', () {
     final config = <String, dynamic>{
       'dns': {
         'enable': true,
@@ -139,13 +134,10 @@ void main() {
     expect(config['dns']['nameserver'], [
       'tls://resolver.private.example:853#DIRECT',
     ]);
-    expect(config['dns']['fallback'], [
-      'https://dns.alidns.com/dns-query#DIRECT',
-      'https://doh.pub/dns-query#DIRECT',
-    ]);
+    expect(config['dns']['fallback'], isEmpty);
   });
 
-  test('replaces system nameserver policies without rewriting hostnames', () {
+  test('enforces strict policy without rewriting node hostnames', () {
     final config = <String, dynamic>{
       'dns': <String, dynamic>{
         'enable': true,
@@ -166,9 +158,6 @@ void main() {
 
     expect(config['dns']['nameserver-policy'], {
       'resolver.private.example': ['system'],
-      'geosite:private': ['tls://resolver.private.example:853#DIRECT'],
-      'geosite:cn': 'https://resolver.example/dns-query',
-      'internal.example': 'tls://resolver.private.example:853#DIRECT',
     });
     expect(config['proxies'], [
       {'name': 'tls-node', 'server': 'edge.example.test'},

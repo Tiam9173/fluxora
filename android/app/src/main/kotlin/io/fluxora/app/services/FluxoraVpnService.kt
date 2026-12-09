@@ -104,9 +104,14 @@ class FluxoraVpnService : VpnService(), BaseServiceInterface {
             }.onFailure { Log.d("addAddress6", "IPv6 is not supported.") }
         }
 
-        if (options.dnsServerAddress.isNotBlank()) {
-            runCatching { addDnsServer(options.dnsServerAddress) }
-                .onFailure { Log.e(TAG, "Invalid DNS: ${options.dnsServerAddress}") }
+        try {
+            require(options.dnsServerAddress.isNotBlank()) { "VPN DNS is missing" }
+            addDnsServer(options.dnsServerAddress)
+        } catch (error: IllegalArgumentException) {
+            // Establishing without the requested DNS makes Android inherit
+            // another resolver while the app reports a successful DNS setup.
+            Log.e(TAG, "VPN DNS configuration rejected", error)
+            return -1
         }
 
         setMtu(options.mtu.coerceIn(1280..65535).takeIf { it > 0 } ?: 1480)

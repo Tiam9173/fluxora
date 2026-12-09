@@ -1228,14 +1228,25 @@ class Utils {
   Future<String?> getAndroidPrivateDnsServerName() async {
     if (!system.isAndroid) return null;
     try {
-      final value = await const MethodChannel(
-        'service',
-      ).invokeMethod<String>('getPrivateDnsServerName');
+      final value = await const MethodChannel('service')
+          .invokeMethod<String>('getPrivateDnsServerName')
+          .timeout(const Duration(seconds: 2));
       return value?.trim();
     } catch (e) {
       commonPrint.log('Read Android Private DNS provider failed: $e');
       return null;
     }
+  }
+
+  Future<String> requireAndroidPrivateDnsServerName() async {
+    final host = await getAndroidPrivateDnsServerName();
+    if (host == null) {
+      throw StateError(
+        'Android Private DNS is unavailable. Reconnect the network and retry; '
+        'keep Private DNS enabled.',
+      );
+    }
+    return host;
   }
 
   /// `Wi-Fi` · `Ethernet` · `Cellular`, or `''` when the platform cannot say.
