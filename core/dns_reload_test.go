@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,6 +19,14 @@ import (
 )
 
 func TestDNSOnlyReloadKeepsRuleProvider(t *testing.T) {
+	for _, androidMetadata := range []bool{false, true} {
+		t.Run(fmt.Sprintf("android-source=%t", androidMetadata), func(t *testing.T) {
+			testDNSOnlyReloadKeepsRuleProvider(t, androidMetadata)
+		})
+	}
+}
+
+func testDNSOnlyReloadKeepsRuleProvider(t *testing.T, androidMetadata bool) {
 	previousConfig, previousRaw, previousRunning := currentConfig, currentRawConfig, isRunning
 	previousHome := constant.Path.HomeDir()
 	previousTestURL := constant.DefaultTestURL
@@ -70,6 +79,9 @@ rule-providers:
     proxy: DIRECT
 rules: ['RULE-SET,fixture,DIRECT']
 `, ipv6, nameserver, server.URL)
+		if androidMetadata {
+			data += fmt.Sprintf("\nfluxora-android-private-dns:\n  server-name: ''\n  dns: {enable: true, nameserver: %s}\n  rules: ['RULE-SET,fixture,DIRECT']\n", nameserver)
+		}
 		if err := os.WriteFile(filepath.Join(home, constant.Path.Config()), []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -124,6 +136,26 @@ rules: ['RULE-SET,fixture,DIRECT']
 	if resolver.DefaultResolver == originalResolver || currentConfig.DNS.NameServer[0].Addr != "127.0.0.1:15302" {
 		t.Fatal("DNS-only reload did not install the new resolver")
 	}
+	if androidMetadata {
+		configPath := filepath.Join(home, constant.Path.Config())
+		data, err := os.ReadFile(configPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data = []byte(strings.Replace(string(data),
+			"dns: {enable: true, nameserver: [127.0.0.1:15302]}",
+			"dns: {enable: true, nameserver: [127.0.0.1:15304]}", 1))
+		if err := os.WriteFile(configPath, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		liveResolver := resolver.DefaultResolver
+		if err := setupConfig(defaultSetupParams()); err != nil {
+			t.Fatal(err)
+		}
+		if currentConfig.RuleProviders["fixture"] != provider || resolver.DefaultResolver != liveResolver || atomic.LoadInt32(&downloads) != 1 {
+			t.Fatal("updating only Android's saved DNS rebuilt active providers or resolver")
+		}
+	}
 
 	writeConfig("[127.0.0.1:15303]", false)
 	if err := setupConfig(defaultSetupParams()); err != nil {
@@ -144,5 +176,25 @@ rules: ['RULE-SET,fixture,DIRECT']
 	}
 	if currentConfig.General.AllowLan {
 		t.Fatal("setup reused stale state after a hot update")
+	}
+	if androidMetadata {
+		if err := updateConfig(&UpdateParams{AllowLan: &enabled}); err != nil {
+			t.Fatal(err)
+		}
+		if err := updateAndroidPrivateDNS("private.example"); err != nil {
+			t.Fatal(err)
+		}
+		if !currentConfig.DNS.AndroidPrivateDNS || currentConfig.DNS.NameServer[0].Addr != "private.example:853" {
+			t.Fatal("Private DNS change after a runtime update was acknowledged but not applied")
+		}
+		if err := updateAndroidPrivateDNS(""); err != nil {
+			t.Fatal(err)
+		}
+		if err := setupConfig(defaultSetupParams()); err != nil {
+			t.Fatal(err)
+		}
+		if currentConfig.General.AllowLan {
+			t.Fatal("Private DNS refresh made stale runtime settings reusable")
+		}
 	}
 }

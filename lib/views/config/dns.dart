@@ -6,6 +6,76 @@ import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Read-only system state. Empty means no named provider, not necessarily off.
+class AndroidPrivateDnsItem extends StatefulWidget {
+  const AndroidPrivateDnsItem({super.key});
+
+  @override
+  State<AndroidPrivateDnsItem> createState() => _AndroidPrivateDnsItemState();
+}
+
+class _AndroidPrivateDnsItemState extends State<AndroidPrivateDnsItem>
+    with WidgetsBindingObserver {
+  Future<String?>? _provider;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (system.isAndroid) _provider = utils.getAndroidPrivateDnsServerName();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (!system.isAndroid) return;
+    setState(() {
+      _provider = utils.getAndroidPrivateDnsServerName();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!system.isAndroid) return const SizedBox.shrink();
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    return FutureBuilder<String?>(
+      future: _provider,
+      builder: (context, snapshot) {
+        final host = snapshot.data;
+        final loading = snapshot.connectionState != ConnectionState.done;
+        final message = loading
+            ? (zh ? '正在读取系统设置…' : 'Reading system settings…')
+            : host == null
+            ? (zh
+                  ? '暂时无法读取。检查网络后点击重试。'
+                  : 'Unavailable. Check the network and tap to retry.')
+            : host.isEmpty
+            ? (zh
+                  ? '未指定提供商，使用当前配置的 DNS。系统自动模式仍由 Android 管理。'
+                  : 'No named provider. Uses profile DNS; Android manages automatic mode.')
+            : (zh
+                  ? '$host\n应用解析使用此提供商，不启用备用 DNS。仅提供商地址通过当前网络解析；订阅、脚本和 WARP 的其他 DNS 暂停生效，原配置保留。局域网域名可能不可用。此处不表示系统 DoT 已验证。'
+                  : '$host\nApp queries use this provider without fallback. Only its address uses network DNS. Other profile, script and WARP DNS settings are temporarily suspended and preserved. LAN names may be unavailable. System DoT validation is not confirmed here.');
+        return ListItem(
+          leading: const Icon(Icons.dns_rounded),
+          title: Text(zh ? 'Android 私人 DNS' : 'Android Private DNS'),
+          subtitle: Text(message),
+          onTap: loading ? null : _refresh,
+        );
+      },
+    );
+  }
+}
+
 class OverrideItem extends ConsumerWidget {
   const OverrideItem({super.key});
 
@@ -778,9 +848,7 @@ class FallbackConcurrentItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fallbackLazyQuery = ref.watch(
-      patchClashConfigProvider.select(
-        (state) => state.dns.fallbackLazyQuery,
-      ),
+      patchClashConfigProvider.select((state) => state.dns.fallbackLazyQuery),
     );
     final value = !fallbackLazyQuery;
     return ListItem.switchItem(
@@ -877,6 +945,8 @@ class DomainItem extends StatelessWidget {
 }
 
 final dnsItems = <Widget>[
+  if (system.isAndroid)
+    ...generateSection(items: const [AndroidPrivateDnsItem()]),
   ...generateSection(items: const [OverrideItem()]),
   ...generateSection(
     title: appLocalizations.options,

@@ -124,7 +124,7 @@ void main() {
       expect(source, contains('linkProperties.privateDnsServerName?.trim()'));
       expect(
         source,
-        contains('(previous != null || privateDnsServerName.isNotEmpty())'),
+        contains('if (previous != privateDnsServerName)'),
       );
     },
   );

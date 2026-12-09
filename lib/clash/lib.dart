@@ -12,6 +12,7 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/plugins/service.dart';
 import 'package:fluxora/state.dart';
+import 'package:synchronized/synchronized.dart';
 
 import 'generated/clash_ffi.dart';
 import 'interface.dart';
@@ -252,9 +253,12 @@ class ClashLibHandler {
   late final DynamicLibrary lib;
 
   @visibleForTesting
-  ClashLibHandler.withBindings(this.clashFFI);
+  ClashLibHandler.withBindings(
+    this.clashFFI, {
+    Future<String> Function(String, Duration?)? dispatch,
+  }) : _dispatchForTest = dispatch;
 
-  ClashLibHandler._internal() {
+  ClashLibHandler._internal() : _dispatchForTest = null {
     lib = DynamicLibrary.open('libclash.so');
     clashFFI = ClashFFI(lib);
     clashFFI.initNativeApiBridge(NativeApi.initializeApiDLData);
@@ -266,7 +270,40 @@ class ClashLibHandler {
     return _instance!;
   }
 
+  final _dnsConfigLock = Lock();
+  final Future<String> Function(String, Duration?)? _dispatchForTest;
+
   Future<String> invokeAction(String actionParams, {Duration? timeout}) {
+    final action = jsonDecode(actionParams) as Map<String, dynamic>;
+    if (action['method'] == 'setupConfig' ||
+        action['method'] == 'updateAndroidPrivateDns') {
+      return _dnsConfigLock.synchronized(() async {
+        // Serialize UI applies and background updates, and read the provider
+        // inside that queue so a slow earlier request cannot restore an old host.
+        final host = await utils.requireAndroidPrivateDnsServerName();
+        if (action['method'] == 'setupConfig') {
+          final params =
+              jsonDecode(action['data'] as String) as Map<String, dynamic>;
+          params['android-private-dns'] = host;
+          action['data'] = jsonEncode(params);
+        } else {
+          action['data'] = host;
+        }
+        return _invokeAction(
+          jsonEncode(action),
+          timeout:
+              timeout ??
+              Duration(seconds: action['method'] == 'setupConfig' ? 60 : 5),
+        );
+      });
+    }
+    return _invokeAction(actionParams, timeout: timeout);
+  }
+
+  Future<String> _invokeAction(String actionParams, {Duration? timeout}) {
+    if (_dispatchForTest case final dispatch?) {
+      return dispatch(actionParams, timeout);
+    }
     final completer = Completer<String>();
     final receiver = ReceivePort();
     receiver.listen((message) {
@@ -281,6 +318,37 @@ class ClashLibHandler {
     return timeout == null
         ? completer.future
         : completer.future.timeout(timeout).whenComplete(receiver.close);
+  }
+
+  Future<void>? _privateDnsRefresh;
+  bool _privateDnsRefreshPending = false;
+
+  Future<void> refreshAndroidPrivateDns() {
+    _privateDnsRefreshPending = true;
+    return _privateDnsRefresh ??= _refreshAndroidPrivateDns().whenComplete(() {
+      _privateDnsRefresh = null;
+    });
+  }
+
+  Future<void> _refreshAndroidPrivateDns() async {
+    while (_privateDnsRefreshPending) {
+      _privateDnsRefreshPending = false;
+      final response =
+          jsonDecode(
+                await invokeAction(
+                  jsonEncode({
+                    'id': 'private-dns-refresh',
+                    'method': 'updateAndroidPrivateDns',
+                    'data': '', // Read from Android inside the mutation queue.
+                  }),
+                  timeout: const Duration(seconds: 5),
+                ),
+              )
+              as Map;
+      if (response['code'] != 0 || response['data'] != '') {
+        throw StateError('Private DNS update failed: ${response['data']}');
+      }
+    }
   }
 
   /// Same as [invokeAction], but returns the action payload instead of the
@@ -418,34 +486,33 @@ class ClashLibHandler {
     checkStartupCancellation(cancellation);
     final setupParams = await prepareConfig();
     checkStartupCancellation(cancellation);
-    final completer = Completer<String>();
-    final receiver = ReceivePort();
-    receiver.listen((message) {
-      if (!completer.isCompleted) {
-        completer.complete(message);
+    return _dnsConfigLock.synchronized(() async {
+      final params = json.encode({
+        ...setupParams.toJson(),
+        'android-private-dns': await utils.requireAndroidPrivateDnsServerName(),
+      });
+      checkStartupCancellation(cancellation);
+      // Allocate the reply port only after fallible platform reads and cancel
+      // checks. Keep final publication in the same queue as foreground applies.
+      final completer = Completer<String>();
+      final receiver = ReceivePort();
+      receiver.listen((message) {
+        if (!completer.isCompleted) completer.complete(message);
+      });
+      try {
+        using((arena) {
+          clashFFI.quickStart(
+            json.encode(initParams).toNativeUtf8(allocator: arena).cast<Char>(),
+            params.toNativeUtf8(allocator: arena).cast<Char>(),
+            json.encode(state).toNativeUtf8(allocator: arena).cast<Char>(),
+            receiver.sendPort.nativePort,
+          );
+        });
+        return await completer.future.timeout(const Duration(seconds: 60));
+      } finally {
         receiver.close();
       }
     });
-    final params = json.encode(setupParams);
-    final initValue = json.encode(initParams);
-    final stateParams = json.encode(state);
-    final initParamsChar = initValue.toNativeUtf8().cast<Char>();
-    final paramsChar = params.toNativeUtf8().cast<Char>();
-    final stateParamsChar = stateParams.toNativeUtf8().cast<Char>();
-    clashFFI.quickStart(
-      initParamsChar,
-      paramsChar,
-      stateParamsChar,
-      receiver.sendPort.nativePort,
-    );
-    malloc.free(initParamsChar);
-    malloc.free(paramsChar);
-    malloc.free(stateParamsChar);
-    try {
-      return await completer.future.timeout(const Duration(seconds: 60));
-    } finally {
-      receiver.close();
-    }
   }
 }
 

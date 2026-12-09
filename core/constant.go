@@ -33,9 +33,10 @@ type InitParams struct {
 }
 
 type SetupParams struct {
-	SelectedMap     map[string]string `json:"selected-map"`
-	TestURL         string            `json:"test-url"`
-	OverrideTestUrl bool              `json:"override-test-url"`
+	AndroidPrivateDNS *string           `json:"android-private-dns,omitempty"`
+	SelectedMap       map[string]string `json:"selected-map"`
+	TestURL           string            `json:"test-url"`
+	OverrideTestUrl   bool              `json:"override-test-url"`
 }
 
 type UpdateParams struct {

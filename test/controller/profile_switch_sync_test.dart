@@ -69,6 +69,8 @@ class _Core extends Fake
   int externalProviderReads = 0;
   Completer<String>? pendingExternalProviders;
   int proxyReads = 0;
+  final privateDnsUpdates = <String>[];
+  String privateDnsError = '';
   @override
   Future<T> invoke<T>({
     required ActionMethod method,
@@ -77,6 +79,10 @@ class _Core extends Fake
     FutureOr<T> Function()? onTimeout,
     T? defaultValue,
   }) async {
+    if (method == ActionMethod.updateAndroidPrivateDns) {
+      privateDnsUpdates.add(data as String);
+      return privateDnsError as T;
+    }
     if (method != ActionMethod.readProviderNodes) {
       throw StateError('Unexpected action $method');
     }
@@ -404,6 +410,10 @@ void main() {
     core = _Core();
     clashCore.clashInterface = core;
     System.platformOverride = 'android';
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('service'), (call) async {
+          return call.method == 'getPrivateDnsServerName' ? '' : null;
+        });
     await AppLocalizations.load(const Locale('en'));
     SharedPreferences.setMockInitialValues({});
     await preferences.sharedPreferencesCompleter.future;
@@ -443,6 +453,9 @@ rules: ['MATCH,Select']
     globalState.stopUpdateTasks();
     clashCore.clashInterface = original;
     System.platformOverride = null;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('service'), null);
+    globalState.androidPrivateDnsServerName = null;
     globalState.startTime = null;
   });
 
@@ -2155,43 +2168,39 @@ async function main(c) {
           const Duration(seconds: 1),
         );
         await controller.refreshAndroidPrivateDnsOnNetworkChanged();
-        expect(core.setups, ['A-node']);
-        final generated = loadYaml(
-          await File(await appPath.configFilePath).readAsString(),
-        );
-        expect(generated['dns']['nameserver'], [
-          'tls://first.private.example:853#DIRECT',
-        ]);
+        expect(core.privateDnsUpdates, ['first.private.example']);
+        expect(core.setups, isEmpty);
         await controller.refreshAndroidPrivateDnsOnNetworkChanged();
         privateHost = null;
         await controller.refreshAndroidPrivateDnsOnNetworkChanged();
-        expect(core.setups, ['A-node']);
+        expect(core.privateDnsUpdates, ['first.private.example']);
         expect(
           globalState.androidPrivateDnsServerName,
           'first.private.example',
         );
 
         ref.read(currentProfileIdProvider.notifier).value = profiles.last.id;
-        core.rejectB = true;
+        core.privateDnsError = 'invalid DNS configuration';
         privateHost = 'second.private.example';
         await controller.refreshAndroidPrivateDnsOnNetworkChanged();
         expect(
           globalState.androidPrivateDnsServerName,
           'first.private.example',
         );
-        core.rejectB = false;
+        core.privateDnsError = '';
         await controller.refreshAndroidPrivateDnsOnNetworkChanged();
-        expect(core.setups, ['A-node', 'B-node', 'B-node']);
+        expect(core.privateDnsUpdates, [
+          'first.private.example',
+          'second.private.example',
+          'second.private.example',
+        ]);
+        expect(core.setups, isEmpty);
+        expect(core.providerReads, 0);
+        expect(core.node, 'A-node');
         expect(
           globalState.androidPrivateDnsServerName,
           'second.private.example',
         );
-        final updated = loadYaml(
-          await File(await appPath.configFilePath).readAsString(),
-        );
-        expect(updated['dns']['nameserver'], [
-          'tls://second.private.example:853#DIRECT',
-        ]);
       });
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));

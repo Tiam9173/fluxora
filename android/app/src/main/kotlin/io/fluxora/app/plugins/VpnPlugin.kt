@@ -443,10 +443,16 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val cm = connectivity ?: return null
         val active = cm.activeNetwork
         val activeCaps = active?.let { cm.getNetworkCapabilities(it) }
-        if (active != null && activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == false) {
+        if (active != null && activeCaps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) == true &&
+            activeCaps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        ) {
             return active
         }
-        return getActivePhysicalNetworks().maxByOrNull { network ->
+        return getActivePhysicalNetworks().filter { network ->
+            val caps = cm.getNetworkCapabilities(network)
+            caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) == true &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        }.maxByOrNull { network ->
             val caps = cm.getNetworkCapabilities(network) ?: return@maxByOrNull -1
             val index = physicalTransports.indexOfFirst { caps.hasTransport(it.first) }
             var score = if (index < 0) 0 else physicalTransports.size - index
@@ -555,25 +561,14 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     fun getCurrentDns(): String {
-        val dnsSet = when {
-            networkDnsMap.isNotEmpty() -> networkDnsMap.values.flatMap { it }
-            else -> {
-                val cm = connectivity
-                val activeNetwork = cm?.activeNetwork
-                cm?.resolveUnderlyingDns(activeNetwork) ?: emptyList()
-            }
-        }.toSet()
-        return when {
-            dnsSet.isNotEmpty() -> dnsSet.joinToString(",")
-            else -> getAllNetworksDns()
-        }
-    }
-
-    private fun getAllNetworksDns(): String {
+        // Use the same physical network as Private DNS detection. Racing DNS
+        // from every available Wi-Fi/cellular network mixes split-DNS domains
+        // and may bootstrap the provider through an unrelated network.
         return runCatching {
-            connectivity?.allNetworks?.flatMap { network ->
-                connectivity?.resolveUnderlyingDns(network) ?: emptyList()
-            }?.filter { it.isNotBlank() }?.toSet()?.joinToString(",") ?: ""
+            val network = getDefaultPhysicalNetwork() ?: return@runCatching ""
+            val servers = networkDnsMap[network]
+                ?: connectivity?.resolveUnderlyingDns(network).orEmpty()
+            servers.filter { it.isNotBlank() }.distinct().joinToString(",")
         }.getOrElse { "" }
     }
 
@@ -583,6 +578,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             networks.add(network)
+            onUpdateNetwork()
             handleNetworkChange()
             ServicePlugin.notifyNetworkChanged()
             invokeDart("networkChanged")
@@ -605,6 +601,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 return
             }
             networks.add(network)
+            onUpdateNetwork()
             handleNetworkChange()
         }
 
@@ -615,9 +612,9 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             val privateDnsServerName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
                 linkProperties.privateDnsServerName?.trim().orEmpty() else ""
             val previous = networkPrivateDnsMap.put(network, privateDnsServerName)
-            if (previous != privateDnsServerName &&
-                (previous != null || privateDnsServerName.isNotEmpty())
-            ) {
+            // The first readable link also resolves a previous unknown state,
+            // including automatic/off after a failed onAvailable read.
+            if (previous != privateDnsServerName) {
                 ServicePlugin.notifyNetworkChanged()
                 invokeDart("networkChanged")
             }
@@ -630,6 +627,20 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
     }.build()
 
+    // Switching the default does not necessarily change either link's DNS or
+    // transport type. Read only physical links when Android reports our VPN.
+    private val defaultNetworkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = refreshDefaultNetwork()
+        override fun onLost(network: Network) = refreshDefaultNetwork()
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = refreshDefaultNetwork()
+    }
+
+    private fun refreshDefaultNetwork() {
+        onUpdateNetwork()
+        ServicePlugin.notifyNetworkChanged()
+        invokeDart("networkChanged")
+    }
+
     private fun registerNetworkCallback() {
         if (!networkCallbackRegistered.compareAndSet(false, true)) return
         runCatching {
@@ -637,7 +648,10 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             physicalNetworkTypeTracker.reset()
             physicalNetworkTypeTracker.update(readPhysicalNetworkCandidates())
             connectivity?.registerNetworkCallback(request, callback)
+            connectivity?.registerDefaultNetworkCallback(defaultNetworkCallback)
         }.onFailure {
+            runCatching { connectivity?.unregisterNetworkCallback(callback) }
+            runCatching { connectivity?.unregisterNetworkCallback(defaultNetworkCallback) }
             networkCallbackRegistered.set(false)
             physicalNetworkTypeTracker.reset()
             android.util.Log.e("VpnPlugin", "Failed to register network callback: ${it.message}")
@@ -651,6 +665,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }.onFailure {
             android.util.Log.e("VpnPlugin", "Failed to unregister network callback: ${it.message}")
         }.also {
+            runCatching { connectivity?.unregisterNetworkCallback(defaultNetworkCallback) }
             networks.clear()
             networkDnsMap.clear()
             networkPrivateDnsMap.clear()

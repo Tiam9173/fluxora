@@ -1267,16 +1267,14 @@ class GlobalState {
     String? privateDnsHost;
     if (system.isAndroid) {
       final privateDnsServerName = await awaitStartupRead(
-        utils.getAndroidPrivateDnsServerName(),
+        utils.requireAndroidPrivateDnsServerName(),
         cancellation,
       );
-      if (privateDnsServerName != null) {
-        globalState.androidPrivateDnsServerName = privateDnsServerName;
+      if (privateDnsServerName.isNotEmpty &&
+          normalizeAndroidPrivateDnsHost(privateDnsServerName) == null) {
+        throw const FormatException('Invalid Android Private DNS hostname');
       }
-      privateDnsHost =
-          privateDnsServerName ?? globalState.androidPrivateDnsServerName;
-      applyAndroidPrivateDnsServer(rawConfig, privateDnsHost ?? '');
-      applyPrivateDnsBypass(rawConfig, privateDnsHost);
+      privateDnsHost = privateDnsServerName;
     }
 
     if (rawConfig['ntp'] == null) {
@@ -1573,7 +1571,20 @@ class GlobalState {
     }
 
     if (system.isAndroid) {
+      rawConfig['fluxora-android-private-dns'] = {
+        'server-name': privateDnsHost ?? '',
+        'dns': Map<String, dynamic>.from(rawConfig['dns'] as Map? ?? const {}),
+        'rules': List<dynamic>.from(rawConfig['rules'] as List? ?? const []),
+      };
+      // Apply after scripts, DNS overrides, aggregation, Chain and WARP so
+      // their resolver policies cannot silently bypass the system provider.
+      applyAndroidPrivateDnsServer(rawConfig, privateDnsHost ?? '');
+      applyPrivateDnsBypass(rawConfig, privateDnsHost);
       applyAndroidPrivateDnsRules(rawConfig, privateDnsHost);
+    } else {
+      // Runtime Android metadata is app-owned, including when a generated
+      // Android config was imported on a desktop.
+      rawConfig.remove('fluxora-android-private-dns');
     }
 
     // Scripts may rename aggregate nodes (for example, adding a region flag).

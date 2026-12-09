@@ -378,6 +378,12 @@ func setupConfig(params *SetupParams) error {
 	if err != nil {
 		return err
 	}
+	if params.AndroidPrivateDNS != nil {
+		rawCfg, err = withAndroidPrivateDNS(rawCfg, *params.AndroidPrivateDNS)
+		if err != nil {
+			return err
+		}
+	}
 
 	if params.OverrideTestUrl && rawCfg.ProxyGroup != nil {
 		for _, group := range rawCfg.ProxyGroup {
@@ -389,16 +395,24 @@ func setupConfig(params *SetupParams) error {
 	if isRunning && currentRawConfig != nil && currentConfig != nil &&
 		currentRawConfig.DNS.FakeIPRange == rawCfg.DNS.FakeIPRange &&
 		currentRawConfig.DNS.FakeIPRange6 == rawCfg.DNS.FakeIPRange6 &&
-		!reflect.DeepEqual(currentRawConfig.DNS, rawCfg.DNS) {
+		(!reflect.DeepEqual(currentRawConfig.DNS, rawCfg.DNS) ||
+			!reflect.DeepEqual(currentRawConfig.AndroidPrivateDNS, rawCfg.AndroidPrivateDNS)) {
 		previous := *currentRawConfig
 		previous.DNS = rawCfg.DNS
+		// The Android source snapshot follows DNS edits but does not itself
+		// require rebuilding providers. Runtime rules are still compared below.
+		previous.AndroidPrivateDNS = rawCfg.AndroidPrivateDNS
 		if reflect.DeepEqual(&previous, rawCfg) {
 			dnsConfig, err := config.ParseDNS(rawCfg, currentConfig.RuleProviders)
 			if err != nil {
 				return err
 			}
-			executor.ReloadDNS(dnsConfig, currentConfig.General.IPv6)
-			currentConfig.DNS = dnsConfig
+			if !reflect.DeepEqual(currentRawConfig.DNS, rawCfg.DNS) ||
+				currentConfig.DNS.AndroidPrivateDNS != dnsConfig.AndroidPrivateDNS {
+				executor.ReloadDNS(dnsConfig, currentConfig.General.IPv6)
+				currentConfig.DNS = dnsConfig
+			}
+			currentConfig.AndroidPrivateDNS = rawCfg.AndroidPrivateDNS
 			currentRawConfig = rawCfg
 			patchSelectGroup(params.SelectedMap)
 			return nil

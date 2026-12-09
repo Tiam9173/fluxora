@@ -32,6 +32,15 @@ func serializesSocksAddr(metadata *C.Metadata) []byte {
 	return bytes.Join(buf, nil)
 }
 
+// Adapter-owned DNS must honor Android's strict provider for application
+// destinations. Bootstrap/endpoint resolvers keep their separate call paths.
+func applicationResolver(remote resolver.Resolver) resolver.Resolver {
+	if remote != nil && !resolver.AndroidPrivateDNS.Load() {
+		return remote
+	}
+	return resolver.DefaultResolver
+}
+
 func resolveIPWithResolver(ctx context.Context, host string, prefer C.DNSPrefer, r resolver.Resolver) (netip.Addr, error) {
 	switch prefer {
 	case C.IPv4Only:

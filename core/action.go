@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"runtime"
 	"time"
 
 	proxyProvider "github.com/metacubex/mihomo/adapter/provider"
@@ -42,6 +43,20 @@ func (result ActionResult) error(data interface{}) {
 
 func handleAction(action *Action, result ActionResult) {
 	switch action.Method {
+	case "updateAndroidPrivateDns":
+		value, ok := action.Data.(string)
+		if runtime.GOOS != "android" || !ok {
+			result.success("Android Private DNS update is unavailable")
+			return
+		}
+		go func() {
+			if err := updateAndroidPrivateDNS(value); err != nil {
+				result.success(err.Error())
+			} else {
+				result.success("")
+			}
+		}()
+		return
 	case initClashMethod:
 		paramsString := action.Data.(string)
 		result.success(handleInitClash(paramsString))

@@ -1259,10 +1259,7 @@ func (z *ZeroTier) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.C
 	z.stateMu.RUnlock()
 	var conn net.Conn
 	if !metadata.Resolved() || remoteResolver != nil {
-		r := resolver.DefaultResolver
-		if remoteResolver != nil {
-			r = remoteResolver
-		}
+		r := applicationResolver(remoteResolver)
 		options := z.DialOptions()
 		options = append(options, dialer.WithResolver(r))
 		options = append(options, dialer.WithNetDialer(zeroTierNetDialer{zeroTier: z}))
@@ -1315,10 +1312,7 @@ func (z *ZeroTier) ResolveUDP(ctx context.Context, metadata *C.Metadata) error {
 	remoteResolver := z.resolver
 	z.stateMu.RUnlock()
 	if (!metadata.Resolved() || remoteResolver != nil) && metadata.Host != "" {
-		r := resolver.DefaultResolver
-		if remoteResolver != nil {
-			r = remoteResolver
-		}
+		r := applicationResolver(remoteResolver)
 		ip, err := resolveIPWithResolver(ctx, metadata.Host, z.prefer, r)
 		if err != nil {
 			return fmt.Errorf("can't resolve ip: %w", err)

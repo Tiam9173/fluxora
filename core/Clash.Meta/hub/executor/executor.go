@@ -253,6 +253,7 @@ func ReloadDNS(c *config.DNS, generalIPv6 bool) {
 
 func updateDNS(c *config.DNS, generalIPv6 bool) {
 	if !c.Enable {
+		resolver.AndroidPrivateDNS.Store(false)
 		resolver.DefaultResolver = nil
 		resolver.DefaultHostMapper = nil
 		resolver.DefaultService = nil
@@ -298,6 +299,7 @@ func updateDNS(c *config.DNS, generalIPv6 bool) {
 	s := dns.NewService(r, m)
 
 	resolver.DefaultResolver = r
+	resolver.AndroidPrivateDNS.Store(c.AndroidPrivateDNS)
 	resolver.DefaultHostMapper = m
 	resolver.DefaultService = s
 	resolver.UseSystemHosts = c.UseSystemHosts
