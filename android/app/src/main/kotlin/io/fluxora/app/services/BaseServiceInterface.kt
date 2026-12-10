@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import io.fluxora.app.GlobalState
+import io.fluxora.app.AppLocale
 import io.fluxora.app.R
 import io.fluxora.app.RunState
 import io.fluxora.app.extensions.getActionIntent
@@ -64,6 +65,11 @@ fun Service.buildExpandedNotificationViews(
     val views = RemoteViews(packageName, R.layout.notification_expanded)
     views.setTextViewText(R.id.nf_title, title)
     views.setTextViewText(R.id.nf_speed, content)
+    val context = AppLocale.context(this)
+    views.setTextViewText(R.id.nf_stop, context.getString(R.string.action_stop))
+    views.setTextViewText(R.id.nf_switch, context.getString(R.string.action_switch))
+    views.setTextViewText(R.id.nf_reset, context.getString(R.string.action_reset))
+    views.setTextViewText(R.id.nf_speed_test, context.getString(R.string.action_speed_test))
 
     val flags = if (Build.VERSION.SDK_INT >= 31) {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -235,21 +241,24 @@ internal class ForegroundNotification(
             if (suspended || details?.showSpeed != true) speed = null
             val profile = details?.profileName?.takeIf { details.showProfile && it.isNotBlank() }
             val node = details?.nodeName?.takeIf { details.showNode && it.isNotBlank() }
-            val status = service.getString(
+            val localized = AppLocale.context(service)
+            val status = localized.getString(
                 if (pending) R.string.core_connecting
                 else if (suspended) R.string.core_suspended else R.string.core_connected
             )
             val lines = buildList {
                 if (profile != null && (suspended || pending)) add(status)
-                if (node != null && !suspended) add(service.getString(R.string.notification_selected_node, node))
+                if (node != null && !suspended) add(localized.getString(
+                    R.string.notification_selected_node, AppLocale.displayName(service, node)))
                 speed?.takeIf { it.isNotBlank() }?.let(::add)
                 if (isEmpty()) {
-                    add(service.getString(
+                    add(localized.getString(
                         if (suspended) R.string.smart_auto_stop_service_running else R.string.service_running
                     ))
                 }
             }
-            val content = Content(profile ?: status, lines, NotificationIconTheme.smallIcon(service))
+            val content = Content(profile?.let { AppLocale.displayName(service, it) } ?: status,
+                lines, NotificationIconTheme.smallIcon(service))
             if (!force && !channelChanged && content == previous) return
 
             val notification = notificationBuilder
@@ -310,6 +319,7 @@ suspend fun Service.createFluxoraNotificationBuilder(
     isHighPriority: Boolean = GlobalState.isNotificationHighPriority
 ): NotificationCompat.Builder =
     withContext(Dispatchers.IO) {
+        val localized = AppLocale.context(this@createFluxoraNotificationBuilder)
         val flags = if (Build.VERSION.SDK_INT >= 31) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         } else {
@@ -324,7 +334,7 @@ suspend fun Service.createFluxoraNotificationBuilder(
 
         NotificationCompat.Builder(this@createFluxoraNotificationBuilder, channelId).apply {
             setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            setContentTitle(getString(R.string.fluxora))
+            setContentTitle(localized.getString(R.string.fluxora))
             // The body opens the regular app. Only the explicit Switch button
             // starts the transparent quick-control host.
             setContentIntent(buildOpenApplicationIntent(105, flags))
@@ -358,17 +368,17 @@ suspend fun Service.createFluxoraNotificationBuilder(
 
             addAction(
                 android.R.drawable.ic_menu_close_clear_cancel,
-                (GlobalState.notificationLabels?.get("stop") ?: getString(R.string.action_stop)),
+                localized.getString(R.string.action_stop),
                 actionIntent(FluxoraService.ACTION_STOP, 101)
             )
             addAction(
                 android.R.drawable.ic_menu_compass,
-                (GlobalState.notificationLabels?.get("switch") ?: getString(R.string.action_switch)),
+                localized.getString(R.string.action_switch),
                 buildSwitchCardIntent(flags)
             )
             addAction(
                 android.R.drawable.ic_menu_rotate,
-                (GlobalState.notificationLabels?.get("reset") ?: getString(R.string.action_reset)),
+                localized.getString(R.string.action_reset),
                 buildControllerActionIntent("reset", 103, flags)
             )
 
@@ -396,16 +406,16 @@ fun Service.ensureNotificationChannel(
         else -> GlobalState.NOTIFICATION_CHANNEL
     }
     val channel = manager.getNotificationChannel(channelId)
+    val name = AppLocale.text(this, when {
+        isSuspended -> R.string.notification_channel_suspended
+        isHighPriority -> R.string.notification_channel_high
+        else -> R.string.notification_channel_service
+    })
     if (channel == null) {
         val importance = when {
             isSuspended -> NotificationManager.IMPORTANCE_DEFAULT
             isHighPriority -> NotificationManager.IMPORTANCE_HIGH
             else -> NotificationManager.IMPORTANCE_LOW
-        }
-        val name = when {
-            isSuspended -> "Fluxora Suspended Service"
-            isHighPriority -> "Fluxora High Priority Service"
-            else -> "Fluxora Service"
         }
         val newChannel = NotificationChannel(channelId, name, importance).apply {
             setShowBadge(false)
@@ -415,6 +425,22 @@ fun Service.ensureNotificationChannel(
             }
         }
         manager.createNotificationChannel(newChannel)
+    } else if (channel.name.toString() != name) {
+        channel.name = name
+        manager.createNotificationChannel(channel)
+    }
+}
+
+internal fun Context.refreshNotificationChannelNames() {
+    val manager = getSystemService(NotificationManager::class.java) ?: return
+    for ((id, resource) in listOf(
+        GlobalState.NOTIFICATION_CHANNEL to R.string.notification_channel_service,
+        GlobalState.NOTIFICATION_CHANNEL_HIGH to R.string.notification_channel_high,
+        GlobalState.NOTIFICATION_CHANNEL_SUSPENDED to R.string.notification_channel_suspended,
+    )) {
+        val channel = manager.getNotificationChannel(id) ?: continue
+        channel.name = AppLocale.text(this, resource)
+        manager.createNotificationChannel(channel)
     }
 }
 

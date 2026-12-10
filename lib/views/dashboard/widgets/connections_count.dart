@@ -60,7 +60,7 @@ class _ConnectionsCountState extends State<ConnectionsCount> {
     return SizedBox(
       height: getWidgetHeight(1),
       child: FluxoraCard(
-        info: Info(iconData: Icons.ballot, label: appLocalizations.connection),
+        info: Info(iconData: Icons.ballot, label: context.l10n.connection),
         onTap: () {
           showExtend(
             context,
@@ -87,7 +87,7 @@ class _ConnectionsCountState extends State<ConnectionsCount> {
                 ),
                 const SizedBox(width: FluxoraSpacing.xs),
                 Text(
-                  appLocalizations.connections,
+                  context.l10n.connections,
                   style: FluxoraTypography.label.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),

@@ -105,14 +105,13 @@ class _OptionsLoaderState extends State<_OptionsLoader> {
 
   @override
   Widget build(BuildContext context) {
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     return FutureBuilder<Widget>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.hasData) return snapshot.data!;
         return AdaptiveSheetScaffold(
           type: widget.type,
-          title: appLocalizations.custom,
+          title: context.l10n.custom,
           body: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
@@ -126,10 +125,8 @@ class _OptionsLoaderState extends State<_OptionsLoader> {
                   const SizedBox(height: 16),
                   Text(
                     snapshot.hasError
-                        ? (chinese ? '读取选项失败' : 'Unable to load options')
-                        : (chinese
-                              ? '正在读取配置选项'
-                              : 'Loading configuration options'),
+                        ? (context.l10n.uiUnableToLoadOptions)
+                        : (context.l10n.uiLoadingConfigurationOptions),
                   ),
                   if (snapshot.hasError) ...[
                     const SizedBox(height: 8),
@@ -147,7 +144,7 @@ class _OptionsLoaderState extends State<_OptionsLoader> {
                         );
                       }),
                       icon: const Icon(Icons.refresh_rounded),
-                      label: Text(appLocalizations.retry),
+                      label: Text(context.l10n.retry),
                     ),
                   ],
                 ],
@@ -564,17 +561,17 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
         if (currentScript != null && _hasCustomOptions(ref, currentScript))
           IconButton(
             onPressed: () => _handleCustomOptions(currentScript),
-            tooltip: appLocalizations.customScriptOptions,
+            tooltip: context.l10n.customScriptOptions,
             icon: const Icon(Icons.tune),
           ),
         IconButton(
           onPressed: _handleShowScriptSettings,
-          tooltip: appLocalizations.settings,
+          tooltip: context.l10n.settings,
           icon: Icon(Icons.settings),
         ),
       ],
       body: _buildContent(),
-      title: appLocalizations.script,
+      title: context.l10n.script,
     );
   }
 }
@@ -646,11 +643,11 @@ class _ScriptImportProgressDialogState
         ? null
         : (received / total).clamp(0.0, 1.0);
     return CommonDialog(
-      title: appLocalizations.importUrl,
+      title: context.l10n.importUrl,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(appLocalizations.cancel),
+          child: Text(context.l10n.cancel),
         ),
       ],
       child: Padding(
@@ -681,7 +678,7 @@ class _ScriptSettingsSheet extends ConsumerWidget {
     return AdaptiveSheetScaffold(
       type: type,
       body: profiles.isEmpty
-          ? FluxoraEmptyState(title: appLocalizations.nullProfileDesc)
+          ? FluxoraEmptyState(title: context.l10n.nullProfileDesc)
           : ListView.builder(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
               itemCount: profiles.length,
@@ -720,7 +717,7 @@ class _ScriptSettingsSheet extends ConsumerWidget {
                 );
               },
             ),
-      title: appLocalizations.useGlobalScriptOverride,
+      title: context.l10n.useGlobalScriptOverride,
     );
   }
 }
@@ -731,7 +728,7 @@ class _ScriptImportOptionsDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.import,
+      title: context.l10n.import,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       child: Wrap(
         children: [
@@ -740,21 +737,21 @@ class _ScriptImportOptionsDialog extends StatelessWidget {
               Navigator.of(context).pop(ImportOption.code);
             },
             leading: const SectionIcon(Icons.code_rounded),
-            title: Text(appLocalizations.importFromCode),
+            title: Text(context.l10n.importFromCode),
           ),
           ListItem(
             onTap: () {
               Navigator.of(context).pop(ImportOption.url);
             },
             leading: const SectionIcon(Icons.add_link_rounded),
-            title: Text(appLocalizations.importUrl),
+            title: Text(context.l10n.importUrl),
           ),
           ListItem(
             onTap: () {
               Navigator.of(context).pop(ImportOption.file);
             },
             leading: const SectionIcon(Icons.file_open_rounded),
-            title: Text(appLocalizations.importFile),
+            title: Text(context.l10n.importFile),
           ),
         ],
       ),
@@ -842,7 +839,7 @@ class __ScriptCustomOptionsSheetState
       _dirty = false;
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
-      globalState.showNotifier(error.toString());
+      globalState.showNotifier(error.formatError);
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -926,12 +923,12 @@ class __ScriptCustomOptionsSheetState
         absorbing: _isSaving,
         child: AdaptiveSheetScaffold(
           type: widget.type,
-          title: appLocalizations.customScriptOptions,
+          title: context.l10n.customScriptOptions,
           actions: [
             IconButton(
               onPressed: (_dirty && !_isSaving) ? _handleSave : null,
               icon: const Icon(Icons.save),
-              tooltip: appLocalizations.save,
+              tooltip: context.l10n.save,
             ),
           ],
           body: Column(
@@ -944,7 +941,7 @@ class __ScriptCustomOptionsSheetState
               Expanded(
                 child: keys.isEmpty
                     ? FluxoraEmptyState(
-                        title: appLocalizations.noStatusAvailable,
+                        title: context.l10n.noStatusAvailable,
                         compact: true,
                       )
                     : RepaintBoundary(
@@ -967,12 +964,7 @@ class __ScriptCustomOptionsSheetState
                                 Icons.tune_rounded,
                                 color: context.colorScheme.onSurfaceVariant,
                               ),
-                              title: Text(
-                                Localizations.localeOf(context).languageCode ==
-                                        'zh'
-                                    ? '其他规则'
-                                    : 'Other rules',
-                              ),
+                              title: Text(context.l10n.uiOtherRules),
                               shape: const Border(),
                               collapsedShape: const Border(),
                               children: [
@@ -1209,12 +1201,12 @@ class _GroupSwitchOptionsSheetState
         absorbing: _isSaving,
         child: AdaptiveSheetScaffold(
           type: widget.type,
-          title: appLocalizations.customScriptOptions,
+          title: context.l10n.customScriptOptions,
           actions: [
             IconButton(
               onPressed: (_dirty && !_isSaving) ? _handleSave : null,
               icon: const Icon(Icons.save),
-              tooltip: appLocalizations.save,
+              tooltip: context.l10n.save,
             ),
           ],
           body: Column(
@@ -1227,7 +1219,7 @@ class _GroupSwitchOptionsSheetState
               Expanded(
                 child: keys.isEmpty
                     ? FluxoraEmptyState(
-                        title: appLocalizations.noStatusAvailable,
+                        title: context.l10n.noStatusAvailable,
                         compact: true,
                       )
                     : RepaintBoundary(

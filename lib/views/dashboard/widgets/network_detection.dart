@@ -24,9 +24,7 @@ class ConnectionIpLabel extends StatelessWidget {
           final country = info?.flagCountryCode;
           final text = info?.ip ?? '—';
           return Tooltip(
-            message: info == null
-                ? appLocalizations.connectionAwaitingCheck
-                : text,
+            message: info == null ? context.l10n.connectionAwaitingCheck : text,
             child: TextButton(
               key: const ValueKey('connection-ip'),
               onPressed: onTap,
@@ -136,7 +134,7 @@ class _NetworkDetectionActionsState
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: appLocalizations.networkDetection,
+    tooltip: context.l10n.networkDetection,
     onPressed: _showSettings,
     icon: const Icon(Icons.tune_rounded),
   );
@@ -314,11 +312,11 @@ class _NetworkInfoFieldsDialog extends ConsumerWidget {
       appSettingProvider.select((settings) => settings.networkInfoFields),
     );
     final labels = {
-      'country': appLocalizations.countryOrRegion,
-      'region': appLocalizations.provinceAndCity,
-      'isp': appLocalizations.isp,
-      'asn': appLocalizations.operatorOrAsn,
-      'domain': appLocalizations.domain,
+      'country': context.l10n.countryOrRegion,
+      'region': context.l10n.provinceAndCity,
+      'isp': context.l10n.isp,
+      'asn': context.l10n.operatorOrAsn,
+      'domain': context.l10n.domain,
     };
     void save(Set<String> fields) => ref
         .read(appSettingProvider.notifier)
@@ -326,15 +324,15 @@ class _NetworkInfoFieldsDialog extends ConsumerWidget {
           (settings) => settings.copyWith(networkInfoFields: fields),
         );
     return CommonDialog(
-      title: appLocalizations.ipInfoFieldsTitle,
+      title: context.l10n.ipInfoFieldsTitle,
       actions: [
         TextButton(
           onPressed: () => save(defaultAppSettingProps.networkInfoFields),
-          child: Text(appLocalizations.reset),
+          child: Text(context.l10n.reset),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(appLocalizations.confirm),
+          child: Text(context.l10n.confirm),
         ),
       ],
       child: Column(
@@ -371,7 +369,7 @@ class _NetworkDetectionUrlDialog extends ConsumerWidget {
     final isPresetUrl = presetNetworkDetectionUrls.contains(currentUrl);
 
     return CommonDialog(
-      title: appLocalizations.networkDetectionUrl,
+      title: context.l10n.networkDetectionUrl,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -441,18 +439,18 @@ class _NetworkDetectionUrlDialog extends ConsumerWidget {
                 Navigator.of(context, rootNavigator: true).pop();
                 final customUrl = await globalState.showCommonDialog<String>(
                   child: InputDialog(
-                    title: appLocalizations.customUrl,
+                    title: context.l10n.customUrl,
                     value: isPresetUrl ? '' : currentUrl,
                     resetValue: defaultNetworkDetectionUrl,
                     validator: (String? inputValue) {
                       if (inputValue == null || inputValue.isEmpty) {
-                        return appLocalizations.emptyTip(
-                          appLocalizations.networkDetectionUrl,
+                        return context.l10n.emptyTip(
+                          context.l10n.networkDetectionUrl,
                         );
                       }
                       if (!inputValue.isUrl) {
-                        return appLocalizations.urlTip(
-                          appLocalizations.networkDetectionUrl,
+                        return context.l10n.urlTip(
+                          context.l10n.networkDetectionUrl,
                         );
                       }
                       return null;
@@ -487,7 +485,7 @@ class _NetworkDetectionUrlDialog extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        appLocalizations.customUrl,
+                        context.l10n.customUrl,
                         style: context.textTheme.bodyMedium,
                       ),
                     ),
@@ -535,15 +533,15 @@ class _IpRiskFieldsDialogState extends State<_IpRiskFieldsDialog> {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.ipRiskFieldsTitle,
+      title: context.l10n.ipRiskFieldsTitle,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(appLocalizations.cancel),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(_selected),
-          child: Text(appLocalizations.save),
+          child: Text(context.l10n.save),
         ),
       ],
       child: Column(
@@ -685,7 +683,7 @@ class _IpRiskSectionState extends ConsumerState<_IpRiskSection> {
                     child: Semantics(
                       header: true,
                       child: DialogSectionTitle(
-                        appLocalizations.ipRiskIntel,
+                        context.l10n.ipRiskIntel,
                         padding: EdgeInsets.zero,
                       ),
                     ),
@@ -693,11 +691,11 @@ class _IpRiskSectionState extends ConsumerState<_IpRiskSection> {
                   if (enabled)
                     IconButton(
                       onPressed: _pickFields,
-                      tooltip: appLocalizations.ipRiskFieldsTitle,
+                      tooltip: context.l10n.ipRiskFieldsTitle,
                       icon: const Icon(Icons.tune_rounded, size: 20),
                     ),
                   Semantics(
-                    label: appLocalizations.ipRiskEnable,
+                    label: context.l10n.ipRiskEnable,
                     child: Switch.adaptive(
                       value: enabled,
                       onChanged: _setEnabled,
@@ -707,7 +705,7 @@ class _IpRiskSectionState extends ConsumerState<_IpRiskSection> {
               ),
               const SizedBox(height: FluxoraSpacing.sm),
               Text(
-                appLocalizations.ipRiskPrivacyNote,
+                context.l10n.ipRiskPrivacyNote,
                 style: context.textTheme.bodySmall?.copyWith(
                   color: context.colorScheme.onSurfaceVariant,
                 ),

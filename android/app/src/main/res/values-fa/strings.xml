@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fluxora">Fluxora</string>
+    <string name="core_connected">متصل</string>
+    <string name="core_connecting">در حال اتصال</string>
+    <string name="service_running">سرویس در حال اجراست</string>
+    <string name="action_start">شروع</string>
+    <string name="action_stop">توقف</string>
+    <string name="action_switch">تغییر</string>
+    <string name="action_reset">بازنشانی</string>
+    <string name="action_speed_test">آزمون سرعت</string>
+    <string name="core_suspended">معلق</string>
+    <string name="smart_auto_stop_service_running">توقف خودکار فعال است</string>
+    <string name="notification_selected_node">گره انتخاب‌شده: %1$s</string>
+    <string name="notification_channel_service">سرویس Fluxora</string>
+    <string name="notification_channel_high">سرویس Fluxora با اولویت بالا</string>
+    <string name="notification_channel_suspended">سرویس معلق Fluxora</string>
+    <string name="toast_connected">Fluxora متصل شد</string>
+    <string name="toast_suspended">Fluxora معلق شد</string>
+    <string name="switch_card_title">تغییر گره</string>
+    <string name="switch_card_profiles">نمایه‌ها</string>
+    <string name="switch_card_close">بستن</string>
+    <string name="switch_card_loading">در حال بارگیری گره‌ها…</string>
+    <string name="switch_card_open_app">باز کردن برنامه</string>
+    <string name="switch_card_locate">یافتن گره انتخاب‌شده</string>
+    <string name="switch_card_test_latency">آزمون تأخیر</string>
+    <string name="switch_card_restore_auto_failed">بازگردانی انتخاب خودکار ناموفق بود: %1$s</string>
+    <string name="switch_card_open_failed">برنامه باز نشد: %1$s</string>
+    <string name="switch_card_service_unavailable">سرویس پراکسی هنوز آماده نیست</string>
+    <string name="switch_card_service_stopped">سرویس متوقف است. برای انتخاب گره، برنامه را باز کنید.</string>
+    <string name="switch_card_load_failed">گره‌ها بارگیری نشدند: %1$s</string>
+    <string name="switch_card_direct">حالت مستقیم · نیازی به گره پراکسی نیست</string>
+    <string name="switch_card_empty">گرهی برای تغییر در دسترس نیست</string>
+    <string name="switch_card_locked">%1$s · قفل شده. برای بازگردانی انتخاب خودکار بزنید.</string>
+    <string name="switch_card_no_selection">در این گروه گرهی انتخاب نشده است</string>
+    <string name="switch_card_testing">در حال آزمون تأخیر…</string>
+    <string name="switch_card_automatic">هسته، گره‌های این گروه را خودکار انتخاب می‌کند</string>
+    <string name="switch_card_select_failed">گره تغییر نکرد: %1$s</string>
+    <string name="switch_card_unavailable">در دسترس نیست</string>
+    <string name="switch_card_delay">%1$d میلی‌ثانیه</string>
+    <string name="switch_card_selected">انتخاب‌شده: %1$s</string>
+    <string name="error_unknown">خطای ناشناخته</string>
+    <string name="files_root_summary">داده‌های برنامه</string>
+    <plurals name="switch_card_group_nodes">
+        <item quantity="one">%1$s · %2$d گره</item>
+        <item quantity="other">%1$s · %2$d گره</item>
+    </plurals>
+</resources>

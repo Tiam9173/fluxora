@@ -35,9 +35,6 @@ class _DnsEventsViewState extends State<DnsEventsView>
   List<DnsQueryEvent> _events = const [];
   DnsQueryFailure? _failure;
 
-  String tr(String zh, String en) =>
-      Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
-
   @override
   void initState() {
     super.initState();
@@ -158,51 +155,41 @@ class _DnsEventsViewState extends State<DnsEventsView>
   }
 
   String get _errorText => switch (_failure) {
-    DnsQueryFailure.unsupported => tr(
-      '当前内核不支持查询记录，请更新到配套版本。',
-      'Update the core to a version that supports DNS history.',
-    ),
-    DnsQueryFailure.coreNotReady => tr(
-      '请先启动服务，再开始记录。',
-      'Start the service before recording.',
-    ),
-    DnsQueryFailure.unauthorized || DnsQueryFailure.forbidden => tr(
-      '本地控制器鉴权失败，请重新连接服务后重试。',
-      'Controller authentication failed. Reconnect the service and retry.',
-    ),
-    DnsQueryFailure.timeout => tr(
-      '读取超时，记录状态暂不可用，请重试。',
-      'The request timed out. Recording status is unavailable; retry.',
-    ),
-    _ => tr(
-      '无法读取内核记录，状态暂不可用。请检查服务后重试。',
-      'Could not read core history. Check the service and retry.',
-    ),
+    DnsQueryFailure.unsupported =>
+      context.l10n.uiUpdateTheCoreToAVersionThatSupports,
+    DnsQueryFailure.coreNotReady =>
+      context.l10n.uiStartTheServiceBeforeRecording,
+    DnsQueryFailure.unauthorized || DnsQueryFailure.forbidden =>
+      context.l10n.uiControllerAuthenticationFailedReconnectTheServiceAndRetry,
+    DnsQueryFailure.timeout =>
+      context.l10n.uiTheRequestTimedOutRecordingStatusIsUnavailable,
+    _ => context.l10n.uiCouldNotReadCoreHistoryCheckTheService,
   };
 
   String _source(DnsQueryEvent event) => switch (event.mode) {
     'fakeip' => 'Fake-IP',
     'host' => 'Hosts',
-    _ when event.cacheHit == true => tr('缓存', 'Cache'),
-    'raw' => tr('解析器', 'Resolver'),
-    _ => tr('未知来源', 'Unknown source'),
+    _ when event.cacheHit == true => context.l10n.uiCache,
+    'raw' => context.l10n.uiResolver,
+    _ => context.l10n.uiUnknownSource,
   };
 
   String _modeLabel(String mode) => switch (mode) {
-    'raw' => tr('解析器', 'Resolver'),
+    'raw' => context.l10n.uiResolver,
     'fakeip' => 'Fake-IP',
     'host' => 'Hosts',
-    _ => tr('未知来源', 'Unknown source'),
+    _ => context.l10n.uiUnknownSource,
   };
 
   String _statusLabel(DnsQueryEvent event) => switch (event.failure) {
-    'timeout' => tr('超时', 'Timed out'),
-    'cancelled' => tr('已取消', 'Cancelled'),
-    'resolver_error' => tr('解析失败', 'Failed'),
+    'timeout' => context.l10n.chainTimeout,
+    'cancelled' => context.l10n.uiCancelled,
+    'resolver_error' => context.l10n.chainFailed,
     _ => switch (event.rcode) {
-      0 => event.answers == 0 ? tr('无记录', 'No records') : tr('已解析', 'Resolved'),
-      3 => tr('域名不存在', 'Name not found'),
-      5 => tr('拒绝查询', 'Refused'),
+      0 =>
+        event.answers == 0 ? context.l10n.uiNoRecords : context.l10n.uiResolved,
+      3 => context.l10n.uiNameNotFound,
+      5 => context.l10n.uiRefused,
       _ => event.status,
     },
   };
@@ -271,7 +258,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
           '${_source(event)} · ${event.durationMs.toStringAsFixed(1)} ms\n'
           '${event.time.toLocal()}\n${event.addresses.join('\n')}';
       return CommonDialog(
-        title: tr('查询详情', 'Query details'),
+        title: context.l10n.uiQueryDetails,
         maxWidth: 420,
         actions: [
           TextButton.icon(
@@ -286,7 +273,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
               } catch (_) {
                 if (dialogContext.mounted) {
                   dialogContext.showNotifier(
-                    tr('无法复制，请重试', 'Could not copy. Try again.'),
+                    dialogContext.l10n.uiCouldNotCopyTryAgain,
                   );
                 }
               }
@@ -307,23 +294,23 @@ class _DnsEventsViewState extends State<DnsEventsView>
               '${_source(event)} · ${event.durationMs.toStringAsFixed(1)} ms',
             ),
             Text(event.time.toLocal().toString()),
-            Text(tr('答案 ${event.answers}', '${event.answers} answers')),
-            Text(tr('上游 DNS：未提供', 'Upstream DNS: not provided')),
-            Text(tr('发起来源：未提供', 'Initiator: not provided')),
+            Text(context.l10n.uiAnswers(event.answers)),
+            Text(context.l10n.uiUpstreamDNSNotProvided),
+            Text(context.l10n.uiInitiatorNotProvided),
             Text(
-              '${tr('缓存', 'Cache')}: ${switch (event.cacheHit) {
-                true => tr('命中', 'Hit'),
-                false => tr('未命中', 'Miss'),
-                null => tr('未提供', 'Not provided'),
+              '${context.l10n.uiCache}: ${switch (event.cacheHit) {
+                true => context.l10n.uiHit,
+                false => context.l10n.uiMiss,
+                null => context.l10n.uiNotProvided,
               }}',
             ),
             if (event.addresses.isNotEmpty)
               SelectableText(event.addresses.join('\n')),
             if (event.failure != null)
               Text(switch (event.failure) {
-                'timeout' => tr('解析超时', 'Resolution timed out'),
-                'cancelled' => tr('请求已取消', 'Request cancelled'),
-                _ => tr('解析失败', 'Resolution failed'),
+                'timeout' => context.l10n.uiResolutionTimedOut,
+                'cancelled' => context.l10n.uiRequestCancelled,
+                _ => context.l10n.uiResolutionFailed,
               }),
           ],
         ),
@@ -397,7 +384,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
             )
           else
             Text(
-              tr('答案 ${event.answers}', '${event.answers} answers'),
+              context.l10n.uiAnswers(event.answers),
               style: context.textTheme.bodySmall,
             ),
         ],
@@ -441,10 +428,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
                   spacing: 12,
                   children: [
                     Text(
-                      tr(
-                        '开启后持续记录至手动暂停或内核结束。仅保留内核 DNS 最近 10 分钟、最多 300 条；主动查询与应用自带加密 DNS 不计入。',
-                        'Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.',
-                      ),
+                      context.l10n.uiRecordsUntilPausedOrTheCoreStopsKeeps,
                       style: context.textTheme.bodySmall,
                     ),
                     Wrap(
@@ -468,19 +452,19 @@ class _DnsEventsViewState extends State<DnsEventsView>
                           ),
                           label: Text(
                             _enabled == null
-                                ? tr('重试', 'Retry')
+                                ? context.l10n.retry
                                 : _enabled!
-                                ? tr('暂停记录', 'Pause')
-                                : tr('开始记录', 'Start recording'),
+                                ? context.l10n.uiPause
+                                : context.l10n.uiStartRecording,
                           ),
                         ),
                         IconButton(
-                          tooltip: appLocalizations.refresh,
+                          tooltip: context.l10n.refresh,
                           onPressed: _busy ? null : _refresh,
                           icon: const Icon(Icons.refresh_rounded),
                         ),
                         IconButton(
-                          tooltip: appLocalizations.clear,
+                          tooltip: context.l10n.clear,
                           onPressed: _busy ? null : () => _refresh(clear: true),
                           icon: const Icon(Icons.delete_sweep_outlined),
                         ),
@@ -494,8 +478,8 @@ class _DnsEventsViewState extends State<DnsEventsView>
                           ),
                           label: Text(
                             _following
-                                ? tr('暂停刷新', 'Freeze view')
-                                : tr('恢复刷新', 'Resume updates'),
+                                ? context.l10n.uiFreezeView
+                                : context.l10n.uiResumeUpdates,
                           ),
                         ),
                         Text(
@@ -510,7 +494,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
                           setState(() => _search = value.trim().toLowerCase()),
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.search),
-                        hintText: tr('筛选域名', 'Filter domains'),
+                        hintText: context.l10n.uiFilterDomains,
                         border: const OutlineInputBorder(),
                       ),
                     ),
@@ -518,10 +502,10 @@ class _DnsEventsViewState extends State<DnsEventsView>
                       spacing: 8,
                       children: [
                         for (final entry in [
-                          (0, tr('全部', 'All')),
-                          (1, tr('缓存', 'Cached')),
-                          (2, tr('失败', 'Failed')),
-                          (3, tr('成功', 'Successful')),
+                          (0, context.l10n.filterAll),
+                          (1, context.l10n.uiCached),
+                          (2, context.l10n.chainFailed),
+                          (3, context.l10n.uiSuccessful),
                         ])
                           ChoiceChip(
                             label: Text(entry.$2),
@@ -542,7 +526,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
                           items: [
                             DropdownMenuItem(
                               value: -1,
-                              child: Text(tr('全部类型', 'All types')),
+                              child: Text(context.l10n.uiAllTypes),
                             ),
                             for (final type in {
                               ...DnsRecordType.values.map((v) => v.code),
@@ -566,7 +550,7 @@ class _DnsEventsViewState extends State<DnsEventsView>
                           items: [
                             DropdownMenuItem(
                               value: 'all',
-                              child: Text(tr('全部来源', 'All sources')),
+                              child: Text(context.l10n.uiAllSources),
                             ),
                             for (final mode in ['raw', 'host', 'fakeip', ''])
                               DropdownMenuItem(
@@ -583,8 +567,8 @@ class _DnsEventsViewState extends State<DnsEventsView>
                         IconButton(
                           key: const ValueKey('dns-events-order'),
                           tooltip: _newestFirst
-                              ? tr('时间：从新到旧', 'Time: newest first')
-                              : tr('时间：从旧到新', 'Time: oldest first'),
+                              ? context.l10n.uiTimeNewestFirst
+                              : context.l10n.uiTimeOldestFirst,
                           onPressed: () =>
                               setState(() => _newestFirst = !_newestFirst),
                           icon: Icon(
@@ -607,13 +591,12 @@ class _DnsEventsViewState extends State<DnsEventsView>
                     if (!_busy && visible.isEmpty)
                       Text(
                         _events.isNotEmpty
-                            ? tr('没有符合筛选条件的记录。', 'No matching records.')
+                            ? context.l10n.uiNoMatchingRecords
                             : _enabled == true
-                            ? tr('等待 DNS 请求…', 'Waiting for DNS requests…')
-                            : tr(
-                                '暂无记录。开始记录后，正常访问网站即可查看。',
-                                'No records yet. Start recording, then browse normally.',
-                              ),
+                            ? context.l10n.uiWaitingForDNSRequests
+                            : context
+                                  .l10n
+                                  .uiNoRecordsYetStartRecordingThenBrowseNormally,
                         style: context.textTheme.bodyMedium,
                       ),
                   ],
@@ -630,12 +613,12 @@ class _DnsEventsViewState extends State<DnsEventsView>
                   child: DefaultTextStyle.merge(
                     style: context.textTheme.labelMedium,
                     child: _columns([
-                      Text(tr('域名', 'Domain')),
-                      Text(tr('类型', 'Type')),
-                      Text(tr('来源', 'Source')),
-                      Text(tr('结果', 'Result')),
-                      Text(tr('耗时', 'Duration')),
-                      Text(tr('时间', 'Time')),
+                      Text(context.l10n.domainName),
+                      Text(context.l10n.uiType),
+                      Text(context.l10n.connectionSource),
+                      Text(context.l10n.uiResult),
+                      Text(context.l10n.uiDuration),
+                      Text(context.l10n.time),
                     ]),
                   ),
                 ),

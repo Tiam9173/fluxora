@@ -204,16 +204,14 @@ class AboutView extends StatelessWidget {
                         .updateState(
                           (state) => state.copyWith(developerMode: true),
                         );
-                    context.showNotifier(
-                      appLocalizations.developerModeEnableTip,
-                    );
+                    context.showNotifier(context.l10n.developerModeEnableTip);
                   },
                 );
               },
             ),
             const SizedBox(height: 24),
             Text(
-              appLocalizations.desc,
+              context.l10n.desc,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],

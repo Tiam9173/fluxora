@@ -79,93 +79,336 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m27(label) => "Удалить текущий ${label}?";
 
-  static String m28(label) => "${label} не может быть пустым";
+  static String m28(feature) =>
+      "Не удалось полностью восстановить настройки ${feature}. Остановите службу и повторите попытку.";
 
-  static String m29(label) => "${label} уже существует";
+  static String m29(feature) =>
+      "Не удалось применить настройки ${feature}. Предыдущие настройки восстановлены.";
 
-  static String m30(reason) => "Аварийное переключение не удалось: ${reason}";
+  static String m30(feature) =>
+      "Не удалось сохранить настройки ${feature}. Изменения не применены.";
 
-  static String m31(node) =>
+  static String m31(details) => "Ошибка подключения: ${details}";
+
+  static String m32(node) =>
+      "Доля сбоев среди недавних событий узла ${node} превышает 60%.";
+
+  static String m33(result) =>
+      "${result} Прямая проверка не подтверждает работу входной цепочки. Запустите службу, чтобы проверить выбранный узел.";
+
+  static String m34(node) =>
+      "Входной узел ${node} недоступен. Выберите его заново.";
+
+  static String m35(hop) => "Сначала восстановите подключение перехода ${hop}.";
+
+  static String m36(details) =>
+      "Ошибка проверки подключения к Google: ${details}";
+
+  static String m37(name) =>
+      "Группа ${name} содержит статический фильтр исключения. Используйте её как входную группу.";
+
+  static String m38(details, hop) =>
+      "Ошибка перехода ${hop} (${details}) не позволяет подключить последующую цепочку.";
+
+  static String m39(role) => "Выберите узел для ${role}.";
+
+  static String m40(hop, node) =>
+      "Переход ${hop} не может использовать зарезервированное имя системной группы или цепочки: ${node}";
+
+  static String m41(hop, node) =>
+      "Узел ${node} перехода ${hop} отсутствует в списке доступных прокси.";
+
+  static String m42(first, node, second) =>
+      "Переходы ${first} и ${second} не могут использовать один узел: ${node}";
+
+  static String m43(node, role) => "Сбои сильно связаны с ${role}: ${node}";
+
+  static String m44(details) =>
+      "Передача по цепочке работает, но сервис публичного IP недоступен или не ответил вовремя: ${details}";
+
+  static String m45(entry, exit) =>
+      "Входной узел ${entry} для выходного узла ${exit} отсутствует.";
+
+  static String m46(name) =>
+      "Созданное имя конфликтует с существующей конфигурацией: ${name}";
+
+  static String m47(node) =>
+      "Не удалось подключиться к узлу ${node} или пройти аутентификацию.";
+
+  static String m48(node) =>
+      "Не удалось подключиться к узлу ${node} или завершить рукопожатие.";
+
+  static String m49(name) => "Узел прокси не найден: ${name}";
+
+  static String m50(node) => "Время подключения к узлу ${node} истекло.";
+
+  static String m51(details) => "Ошибка проверки: ${details}";
+
+  static String m52(details) => "Некорректная топология цепочки: ${details}";
+
+  static String m53(node, role) =>
+      "Узел ${role} ${node} больше не входит в профиль. Выберите его заново.";
+
+  static String m54(name) => "Провайдер прокси не найден: ${name}";
+
+  static String m55(details) =>
+      "Циклическая зависимость в цепочке прокси: ${details}";
+
+  static String m56(attempt, total) => "Проверка (${attempt}/${total})…";
+
+  static String m57(attempts) =>
+      "Проверка не удалась после ${attempts} попыток.";
+
+  static String m58(attempt, seconds, total) =>
+      "Сеть нестабильна. Повтор через ${seconds} с (${attempt}/${total})…";
+
+  static String m59(targets) =>
+      "Доступ к некоторым ресурсам ограничен (${targets}). Базовое подключение работает; используйте доступные сервисы по необходимости.";
+
+  static String m60(hop) =>
+      "Этот переход не может подключиться из-за сбоя предыдущего перехода ${hop}.";
+
+  static String m61(details) => "Ошибка проверки WARP: ${details}";
+
+  static String m62(node) =>
+      "Входной узел WARP ${node} отсутствует или образует цикл.";
+
+  static String m63(status) =>
+      "Ошибка регистрации Cloudflare (HTTP ${status}).";
+
+  static String m64(label) => "${label} не может быть пустым";
+
+  static String m65(label) => "${label} уже существует";
+
+  static String m66(reason) => "Аварийное переключение не удалось: ${reason}";
+
+  static String m67(node) =>
       "Аварийное переключение выполнено, перешли на [${node}]";
 
-  static String m32(count) =>
+  static String m68(count) =>
       "${Intl.plural(count, one: 'час', few: 'часа', many: 'часов', other: 'часов')}";
 
-  static String m33(count) => "Импортировано узлов прокси выхода: ${count}";
+  static String m69(count) => "Импортировано узлов прокси выхода: ${count}";
 
-  static String m34(count) => "${count}";
+  static String m70(helperServiceName) =>
+      "Старая вспомогательная служба Fluxora зарегистрирована в папке, доступной пользователю для записи. Такая конфигурация небезопасна, поэтому установщик не будет её перезаписывать.\n\nНичего не изменено. Для исправления выполните следующие команды в командной строке от имени администратора, затем повторите установку:\n\n    sc stop ${helperServiceName}\n    sc delete ${helperServiceName}\n\nИсполняемый файл службы:";
 
-  static String m35(count) =>
+  static String m71(displayName) => "Завершение работы ${displayName}…";
+
+  static String m72(count) => "${count}";
+
+  static String m73(count) =>
       "${Intl.plural(count, one: 'минуту', few: 'минуты', many: 'минут', other: 'минут')}";
 
-  static String m36(count) =>
+  static String m74(count) =>
       "${Intl.plural(count, one: 'месяц', few: 'месяца', many: 'месяцев', other: 'месяцев')}";
 
-  static String m37(name) => "Узел добавлен: ${name}";
+  static String m75(name) => "Узел добавлен: ${name}";
 
-  static String m38(count) =>
+  static String m76(count) =>
       "Будет удалено узлов, не прошедших последнюю проверку: ${count}";
 
-  static String m39(name) => "Узел удалён: ${name}";
+  static String m77(name) => "Узел удалён: ${name}";
 
-  static String m40(count) => "Удалено узлов: ${count}";
+  static String m78(count) => "Удалено узлов: ${count}";
 
-  static String m41(name) => "Изменить ${name}";
+  static String m79(name) => "Изменить ${name}";
 
-  static String m42(count) => "Удалить дубликаты узлов: ${count}";
+  static String m80(count) => "Удалить дубликаты узлов: ${count}";
 
-  static String m43(count) => "Найдено групп дубликатов: ${count}";
+  static String m81(count) => "Найдено групп дубликатов: ${count}";
 
-  static String m44(name) => "Управление узлами · ${name}";
+  static String m82(name) => "Управление узлами · ${name}";
 
-  static String m45(proto) => "напр. Гонконг 01 - ${proto}";
+  static String m83(proto) => "напр. Гонконг 01 - ${proto}";
 
-  static String m46(done, total) => "Проверка ${done}/${total}";
+  static String m84(done, total) => "Проверка ${done}/${total}";
 
-  static String m47(label) => "${label} отсутствует";
+  static String m85(label) => "${label} отсутствует";
 
-  static String m48(label) => "${label} должен быть числом";
+  static String m86(label) => "${label} должен быть числом";
 
-  static String m49(from, to) =>
+  static String m87(from, to) =>
       "Порт ${from} занят; в этом сеансе используется ${to}";
 
-  static String m50(label) =>
+  static String m88(label) =>
       "${label} должен быть от 1024 до 49151, 0 для отключения";
 
-  static String m51(name) => "Предпрокси и прокси-выход · ${name}";
+  static String m89(name) => "Предпрокси и прокси-выход · ${name}";
 
-  static String m52(statusCode) =>
+  static String m90(statusCode) =>
       "Не удалось импортировать профиль. Проверьте состояние сети или попробуйте сбросить ссылку подписки ( код ошибки HTTP: ${statusCode} )";
 
-  static String m53(count) => "Выбрано: ${count}";
+  static String m91(count) =>
+      "${Intl.plural(count, one: '${count} день назад', few: '${count} дня назад', many: '${count} дней назад', other: '${count} дня назад')}";
 
-  static String m54(error) => "Проверка не удалась: ${error}";
+  static String m92(count) =>
+      "${Intl.plural(count, one: '${count} час назад', few: '${count} часа назад', many: '${count} часов назад', other: '${count} часа назад')}";
 
-  static String m55(name) => "Используется: ${name}";
+  static String m93(count) =>
+      "${Intl.plural(count, one: '${count} минуту назад', few: '${count} минуты назад', many: '${count} минут назад', other: '${count} минуты назад')}";
 
-  static String m56(label) => "${label} должен быть URL";
+  static String m94(count) =>
+      "${Intl.plural(count, one: '${count} месяц назад', few: '${count} месяца назад', many: '${count} месяцев назад', other: '${count} месяца назад')}";
 
-  static String m57(label) => "Скопировано: ${label}";
+  static String m95(count) =>
+      "${Intl.plural(count, one: '${count} год назад', few: '${count} года назад', many: '${count} лет назад', other: '${count} года назад')}";
 
-  static String m58(colo, ip) =>
+  static String m96(count) => "Выбрано: ${count}";
+
+  static String m97(error) => "Проверка не удалась: ${error}";
+
+  static String m98(name) => "Используется: ${name}";
+
+  static String m99(value0) => "Ответов: ${value0}";
+
+  static String m100(value0) =>
+      "${value0}\nЗапросы приложения используют этого поставщика без резервного DNS. Сетевой DNS используется только для разрешения адреса поставщика. Другие настройки DNS профилей, скриптов и WARP временно приостановлены и сохранены. Имена в локальной сети могут быть недоступны. Проверка DoT системой здесь не подтверждается.";
+
+  static String m101(value0) => "Кэш ${value0}";
+
+  static String m102(name, source) => "${name} (источник: ${source})";
+
+  static String m103(average, best) =>
+      "Задержка ответа: лучшая ${best} мс · средняя ${average} мс";
+
+  static String m104(count, names) => "Обнаружено узлов: ${count} · ${names}";
+
+  static String m105(name, role) =>
+      "Проверка ${role} (${name}) не удалась; этот участок недоступен.";
+
+  static String m106(action) =>
+      "Нажмите «${action}» ниже, чтобы начать проверку.";
+
+  static String m107(value0) => "Изменений: ${value0}";
+
+  static String m108(path) => "Имя узла или группы уже определено в ${path}.";
+
+  static String m109(column, line) => "Строка ${line}, столбец ${column}";
+
+  static String m110(count, outcome) => "${outcome} · Замечаний: ${count}";
+
+  static String m111(value0) =>
+      "Показана только часть изменений; всего: ${value0}.";
+
+  static String m112(feature) =>
+      "Идентификатор ${feature} недействителен или дублируется.";
+
+  static String m113(item, limit) => "${item} превышает ограничение ${limit}.";
+
+  static String m114(limit) =>
+      "Резервная копия превышает ограничение ${limit}.";
+
+  static String m115(feature) => "Метаданные ${feature} недействительны.";
+
+  static String m116(milliseconds) =>
+      "Ядро не стало готово за ${milliseconds} мс.";
+
+  static String m117(details, operation) =>
+      "Ошибка операции WebDAV «${operation}»: ${details}";
+
+  static String m118(attempts) =>
+      "Не удалось подтвердить новую резервную копию на сервере после ${attempts} попыток.";
+
+  static String m119(coreName, appName) =>
+      "Не удалось авторизовать ${coreName}. Если macOS блокирует приложение, выполните команду: xattr -dr com.apple.quarantine /Applications/${appName}.app";
+
+  static String m120(resources, settings) =>
+      "Правила MRS не сохранены в кэше. Подключитесь к Интернету, загрузите MRS в разделе «${settings} > ${resources}» и повторите попытку.";
+
+  static String m121(value0) =>
+      "Исключение узлов опустошит группу ${value0}. Сузьте условие.";
+
+  static String m122(value0) =>
+      "Расход прокси-трафика Fluxora на этом устройстве достиг ${value0}% заданного для напоминаний лимита.";
+
+  static String m123(value0) =>
+      "Не удалось прочитать наборы значков; сохранённые данные не изменены: ${value0}";
+
+  static String m124(value) => "${value} мс";
+
+  static String m125(value0) => "Другие различия (${value0})";
+
+  static String m126(value0) => "Другие проблемы: ${value0}.";
+
+  static String m127(value0) => "Другие профили (${value0})";
+
+  static String m128(value0) => "Не удалось восстановить сеть: ${value0}";
+
+  static String m129(value0) => "Узел · 0${value0}";
+
+  static String m130(value0) => "Наблюдаемый конечный узел: ${value0}";
+
+  static String m131(value0) => "Байт заполнения: ${value0}";
+
+  static String m132(value0) => "Замечаний предварительной проверки: ${value0}";
+
+  static String m133(value0) =>
+      "Не удалось изменить приоритет процесса: ${value0}";
+
+  static String m134(value0, value1) =>
+      "Профили: ${value0} · Скрипты: ${value1}";
+
+  static String m135(value0) =>
+      "Несколько провайдеров содержат [${value0}]. Используйте отдельную группу или префикс узла.";
+
+  static String m136(value0) =>
+      "В выбранном узле есть циклическая зависимость: ${value0}";
+
+  static String m137(value0) =>
+      "Узла [${value0}] больше нет в подписке. Выберите его заново.";
+
+  static String m138(value0) => "Найдено записей: ${value0}";
+
+  static String m139(value0) => "Начало скрипта: ${value0}";
+
+  static String m140(value0) => "Показать ещё (${value0})";
+
+  static String m141(value0) => "Использовать группу ${value0}";
+
+  static String m142(id) =>
+      "Устройство готово (ID: ${id}); нажмите для повторного создания.";
+
+  static String m143(endpoint, mtu, reserved) =>
+      "Адрес: ${endpoint} · MTU: ${mtu} · Reserved: ${reserved}";
+
+  static String m144(license) => "👑 WARP+ (активен): ${license}";
+
+  static String m145(rule) =>
+      "Введите по одному полному правилу Clash на строку, например:\n${rule}";
+
+  static String m146(count) => "Настроено правил: ${count}";
+
+  static String m147(count) => "Сохранено пользовательских правил: ${count}";
+
+  static String m148(done, total) =>
+      "Проверка адресов Cloudflare… ${done}/${total}";
+
+  static String m149(node) => "✈️ Выбранный входной узел: ${node}";
+
+  static String m150(label) => "${label} должен быть URL";
+
+  static String m151(label) => "Скопировано: ${label}";
+
+  static String m152(colo, ip) =>
       "🎉 Диагностика пройдена. WARP работает (узел: ${colo}, выход: ${ip})";
 
-  static String m59(name) => "Диалер: ${name}";
+  static String m153(name) => "Диалер: ${name}";
 
-  static String m60(code) => "Пограничный узел ${code}";
+  static String m154(code) => "Пограничный узел ${code}";
 
-  static String m61(ip) => "Используется самый быстрый узел: ${ip}";
+  static String m155(ip) => "Используется самый быстрый узел: ${ip}";
 
-  static String m62(ip) => "Используется ${ip}";
+  static String m156(ip) => "Используется ${ip}";
 
-  static String m63(ip) =>
+  static String m157(ip) =>
       "Примечание: подключено к выходу ${ip}, но подпись WARP не найдена — проверьте диалер";
 
-  static String m64(loc) => "Регион: ${loc}";
+  static String m158(loc) => "Регион: ${loc}";
 
-  static String m65(label) => "Переключено на ${label}";
+  static String m159(label) => "Переключено на ${label}";
 
-  static String m66(count) =>
+  static String m160(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', many: 'лет', other: 'лет')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -238,6 +481,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ageSecretKeyOptional": MessageLookupByLibrary.simpleMessage(
       "Приватный ключ Age (необязательно)",
+    ),
+    "aggregateAddDescription": MessageLookupByLibrary.simpleMessage(
+      "Добавить узлы других подписок в основной профиль",
     ),
     "aggregateApplyNodeOverrides": MessageLookupByLibrary.simpleMessage(
       "Применять локальные правки узлов",
@@ -747,7 +993,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Предпросмотр топологии цепной маршрутизации",
     ),
     "checkError": MessageLookupByLibrary.simpleMessage("Ошибка проверки"),
-    "checkFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
+    "checkFailed": MessageLookupByLibrary.simpleMessage("Таймаут"),
     "checkOrAddProfile": MessageLookupByLibrary.simpleMessage(
       "Добавьте профиль",
     ),
@@ -814,6 +1060,139 @@ class MessageLookup extends MessageLookupByLibrary {
       "Подтвердите пароль",
     ),
     "connection": MessageLookupByLibrary.simpleMessage("Соединения"),
+    "connectionAdvanced": MessageLookupByLibrary.simpleMessage(
+      "Дополнительные сведения",
+    ),
+    "connectionAwaitingCheck": MessageLookupByLibrary.simpleMessage(
+      "Сеть ещё не проверена",
+    ),
+    "connectionBrowser": MessageLookupByLibrary.simpleMessage(
+      "Окружение браузера",
+    ),
+    "connectionBrowserRequired": MessageLookupByLibrary.simpleMessage(
+      "Требуется браузер · не проверено",
+    ),
+    "connectionCheckScope": MessageLookupByLibrary.simpleMessage(
+      "Задержка и проверка сети относятся только к проверенному маршруту. IP мог быть получен до смены узла.",
+    ),
+    "connectionConnected": MessageLookupByLibrary.simpleMessage("Подключено"),
+    "connectionCurrentNode": MessageLookupByLibrary.simpleMessage(
+      "Текущий узел",
+    ),
+    "connectionDetails": MessageLookupByLibrary.simpleMessage(
+      "Сведения о подключении",
+    ),
+    "connectionDetectedAt": MessageLookupByLibrary.simpleMessage(
+      "Время проверки",
+    ),
+    "connectionDeviceZone": MessageLookupByLibrary.simpleMessage(
+      "Часовой пояс устройства",
+    ),
+    "connectionDirectScope": MessageLookupByLibrary.simpleMessage(
+      "Запрос выполнен напрямую через сеть устройства, а не через прокси.",
+    ),
+    "connectionDisabled": MessageLookupByLibrary.simpleMessage("Выключено"),
+    "connectionDisconnected": MessageLookupByLibrary.simpleMessage("Отключено"),
+    "connectionDns": MessageLookupByLibrary.simpleMessage("Разрешение DNS"),
+    "connectionDnsConfig": MessageLookupByLibrary.simpleMessage(
+      "Сводка переопределения DNS",
+    ),
+    "connectionDnsLookup": MessageLookupByLibrary.simpleMessage("Запрос DNS"),
+    "connectionDnsScope": MessageLookupByLibrary.simpleMessage(
+      "Проверены только это имя, тип записи и резолвер. Это не тест на утечку DNS.",
+    ),
+    "connectionDomesticScope": MessageLookupByLibrary.simpleMessage(
+      "Результат регионального запроса с текущими сетевыми правилами.",
+    ),
+    "connectionDownload": MessageLookupByLibrary.simpleMessage(
+      "Скорость загрузки",
+    ),
+    "connectionDuration": MessageLookupByLibrary.simpleMessage(
+      "Длительность подключения",
+    ),
+    "connectionEnabled": MessageLookupByLibrary.simpleMessage("Включено"),
+    "connectionEnvironment": MessageLookupByLibrary.simpleMessage(
+      "Сетевое окружение",
+    ),
+    "connectionExit": MessageLookupByLibrary.simpleMessage("Выход в сеть"),
+    "connectionExitScope": MessageLookupByLibrary.simpleMessage(
+      "Это выход проверочного запроса. В режиме правил другой трафик может идти иными маршрутами.",
+    ),
+    "connectionExitZone": MessageLookupByLibrary.simpleMessage(
+      "Предполагаемый часовой пояс выхода",
+    ),
+    "connectionHealth": MessageLookupByLibrary.simpleMessage(
+      "Работоспособность подключения",
+    ),
+    "connectionKnownTopology": MessageLookupByLibrary.simpleMessage(
+      "Заданная топология · не проверка маршрута",
+    ),
+    "connectionLastIp": MessageLookupByLibrary.simpleMessage(
+      "IP последней проверки сети",
+    ),
+    "connectionLimited": MessageLookupByLibrary.simpleMessage(
+      "Ограниченное подключение",
+    ),
+    "connectionNoSelection": MessageLookupByLibrary.simpleMessage(
+      "Узел не выбран",
+    ),
+    "connectionNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "Нет снимка рабочего состояния",
+    ),
+    "connectionObserved": MessageLookupByLibrary.simpleMessage(
+      "Результат проверки",
+    ),
+    "connectionOffsetEstimate": MessageLookupByLibrary.simpleMessage(
+      "Оценка по смещению на момент проверки",
+    ),
+    "connectionOpenDetails": MessageLookupByLibrary.simpleMessage(
+      "Подробнее об ошибке",
+    ),
+    "connectionOperationFailed": MessageLookupByLibrary.simpleMessage(
+      "Операция не выполнена",
+    ),
+    "connectionPathVerified": MessageLookupByLibrary.simpleMessage(
+      "Проверенный маршрут доступен",
+    ),
+    "connectionProfileDns": MessageLookupByLibrary.simpleMessage(
+      "Из профиля и скриптов; рабочие настройки DNS не проверены.",
+    ),
+    "connectionProxyPath": MessageLookupByLibrary.simpleMessage(
+      "Маршрут прокси",
+    ),
+    "connectionRefresh": MessageLookupByLibrary.simpleMessage(
+      "Проверить снова",
+    ),
+    "connectionRegion": MessageLookupByLibrary.simpleMessage(
+      "Местоположение выхода",
+    ),
+    "connectionResolvedNode": MessageLookupByLibrary.simpleMessage(
+      "Определённый узел",
+    ),
+    "connectionSameZone": MessageLookupByLibrary.simpleMessage(
+      "Текущее смещение совпадает",
+    ),
+    "connectionSource": MessageLookupByLibrary.simpleMessage("Источник"),
+    "connectionStale": MessageLookupByLibrary.simpleMessage(
+      "Предыдущая проверка · устарела",
+    ),
+    "connectionStatus": MessageLookupByLibrary.simpleMessage(
+      "Состояние подключения",
+    ),
+    "connectionTakeover": MessageLookupByLibrary.simpleMessage(
+      "Перехват системного трафика",
+    ),
+    "connectionUntested": MessageLookupByLibrary.simpleMessage("Не проверено"),
+    "connectionUpload": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
+    "connectionZoneDifference": MessageLookupByLibrary.simpleMessage(
+      "Разница во времени",
+    ),
+    "connectionZoneNote": MessageLookupByLibrary.simpleMessage(
+      "Оценка по геолокации IP. Разница часовых поясов не означает утечку.",
+    ),
+    "connectionZoneUnknown": MessageLookupByLibrary.simpleMessage(
+      "Не определено",
+    ),
     "connections": MessageLookupByLibrary.simpleMessage("Соединения"),
     "connectionsDesc": MessageLookupByLibrary.simpleMessage(
       "Просмотр текущих соединений",
@@ -1004,7 +1383,401 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsMode": MessageLookupByLibrary.simpleMessage("Режим DNS"),
     "doYouWantToPass": MessageLookupByLibrary.simpleMessage("Разрешить"),
     "domain": MessageLookupByLibrary.simpleMessage("Домен"),
+    "domainCancelled": MessageLookupByLibrary.simpleMessage("Отменено"),
+    "domainChainHealthy": MessageLookupByLibrary.simpleMessage(
+      "Вся цепочка готова к работе.",
+    ),
+    "domainChainInterrupted": MessageLookupByLibrary.simpleMessage(
+      "Цепочка прервалась до подключения всех переходов.",
+    ),
+    "domainChainNodeMissing": MessageLookupByLibrary.simpleMessage(
+      "Отсутствует узел ретрансляции или выхода цепочки.",
+    ),
+    "domainChainNotSelected": MessageLookupByLibrary.simpleMessage(
+      "Цепочка прокси не выбрана. Предыдущие настройки восстановлены.",
+    ),
+    "domainCheckEntry": MessageLookupByLibrary.simpleMessage(
+      "Проверка подключения входного узла…",
+    ),
+    "domainCheckExit": MessageLookupByLibrary.simpleMessage(
+      "Проверка подключения выходного узла…",
+    ),
+    "domainCheckFailedHopsHint": MessageLookupByLibrary.simpleMessage(
+      "Проверьте настройки проблемных узлов по подсказкам для каждого перехода.",
+    ),
+    "domainCheckRelay": MessageLookupByLibrary.simpleMessage(
+      "Проверка подключения ретранслятора…",
+    ),
+    "domainChooseRelay": MessageLookupByLibrary.simpleMessage(
+      "Выберите узел ретрансляции.",
+    ),
+    "domainColoAms": MessageLookupByLibrary.simpleMessage(
+      "Амстердам, Нидерланды",
+    ),
+    "domainColoBkk": MessageLookupByLibrary.simpleMessage("Бангкок, Таиланд"),
+    "domainColoCdg": MessageLookupByLibrary.simpleMessage("Париж, Франция"),
+    "domainColoDfw": MessageLookupByLibrary.simpleMessage("Даллас, США"),
+    "domainColoFra": MessageLookupByLibrary.simpleMessage(
+      "Франкфурт, Германия",
+    ),
+    "domainColoHkg": MessageLookupByLibrary.simpleMessage("Гонконг"),
+    "domainColoHnd": MessageLookupByLibrary.simpleMessage(
+      "Токио Ханэда, Япония",
+    ),
+    "domainColoIad": MessageLookupByLibrary.simpleMessage("Вашингтон, США"),
+    "domainColoIcn": MessageLookupByLibrary.simpleMessage(
+      "Сеул Инчхон, Южная Корея",
+    ),
+    "domainColoJfk": MessageLookupByLibrary.simpleMessage("Нью-Йорк, США"),
+    "domainColoKix": MessageLookupByLibrary.simpleMessage("Осака, Япония"),
+    "domainColoKul": MessageLookupByLibrary.simpleMessage(
+      "Куала-Лумпур, Малайзия",
+    ),
+    "domainColoLax": MessageLookupByLibrary.simpleMessage("Лос-Анджелес, США"),
+    "domainColoLhr": MessageLookupByLibrary.simpleMessage(
+      "Лондон, Великобритания",
+    ),
+    "domainColoMel": MessageLookupByLibrary.simpleMessage(
+      "Мельбурн, Австралия",
+    ),
+    "domainColoNrt": MessageLookupByLibrary.simpleMessage(
+      "Токио Нарита, Япония",
+    ),
+    "domainColoOrd": MessageLookupByLibrary.simpleMessage("Чикаго, США"),
+    "domainColoSea": MessageLookupByLibrary.simpleMessage("Сиэтл, США"),
+    "domainColoSfo": MessageLookupByLibrary.simpleMessage("Сан-Франциско, США"),
+    "domainColoSin": MessageLookupByLibrary.simpleMessage("Сингапур"),
+    "domainColoSjc": MessageLookupByLibrary.simpleMessage("Сан-Хосе, США"),
+    "domainColoSyd": MessageLookupByLibrary.simpleMessage("Сидней, Австралия"),
+    "domainColoTpe": MessageLookupByLibrary.simpleMessage("Тайбэй, Тайвань"),
+    "domainConfigRestoreIncomplete": m28,
+    "domainConfigRestored": m29,
+    "domainConfigSaveFailed": m30,
+    "domainConnectionFailed": m31,
+    "domainDecisionMonitor": MessageLookupByLibrary.simpleMessage(
+      "Внимательно наблюдать",
+    ),
+    "domainDecisionMonitorHint": MessageLookupByLibrary.simpleMessage(
+      "В цепочке наблюдаются скачки задержки или отдельные сбои. Конкретный узел пока не выявлен.",
+    ),
+    "domainDecisionNodeHint": m32,
+    "domainDecisionOptimal": MessageLookupByLibrary.simpleMessage(
+      "Работа стабильна",
+    ),
+    "domainDecisionOptimalHint": MessageLookupByLibrary.simpleMessage(
+      "Цепочка прокси работает стабильно.",
+    ),
+    "domainDecisionPause": MessageLookupByLibrary.simpleMessage(
+      "Приостановить цепочку прокси",
+    ),
+    "domainDecisionPauseHint": MessageLookupByLibrary.simpleMessage(
+      "Цепочка крайне нестабильна. Рассмотрите её приостановку для восстановления базового подключения.",
+    ),
+    "domainDecisionReplaceEntry": MessageLookupByLibrary.simpleMessage(
+      "Заменить входной узел",
+    ),
+    "domainDecisionReplaceExit": MessageLookupByLibrary.simpleMessage(
+      "Заменить выходной узел",
+    ),
+    "domainDecisionReplaceRelay": MessageLookupByLibrary.simpleMessage(
+      "Заменить ретранслятор",
+    ),
+    "domainDirectProbeCaveat": m33,
+    "domainDuplicateNode": MessageLookupByLibrary.simpleMessage(
+      "В одной цепочке нельзя использовать один узел повторно.",
+    ),
+    "domainDynamicExitUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Динамический набор узлов пока нельзя использовать как группу выходов. Выберите конкретный узел.",
+    ),
+    "domainEntryCheckHint": MessageLookupByLibrary.simpleMessage(
+      "Проверьте входной сервер и подключение к локальной сети.",
+    ),
+    "domainEntryGroupCoversAll": MessageLookupByLibrary.simpleMessage(
+      "Входная группа включает все узлы. Выберите отдельную входную группу или вход цепочки прокси.",
+    ),
+    "domainEntryHealthy": MessageLookupByLibrary.simpleMessage(
+      "Входной узел доступен.",
+    ),
+    "domainEntryIpHidden": MessageLookupByLibrary.simpleMessage(
+      "Вход передаёт дальнейший трафик через зашифрованный туннель. Его выходной трафик здесь не расшифровывается и не наблюдается.",
+    ),
+    "domainEntryRole": MessageLookupByLibrary.simpleMessage("Входной узел"),
+    "domainEntryUnavailable": m34,
+    "domainExitCheckHint": MessageLookupByLibrary.simpleMessage(
+      "Проверьте выходной узел и учётные данные или выберите другой выход.",
+    ),
+    "domainExitFailed": MessageLookupByLibrary.simpleMessage(
+      "Выходной узел не работает; цепочка не может подключиться к интернету.",
+    ),
+    "domainExitGroupOverlaps": MessageLookupByLibrary.simpleMessage(
+      "Выходная группа пересекается с входными узлами. Выберите отдельную выходную группу или один узел.",
+    ),
+    "domainExitHealthy": MessageLookupByLibrary.simpleMessage(
+      "Выходной узел доступен.",
+    ),
+    "domainExitIpSeeFinal": MessageLookupByLibrary.simpleMessage(
+      "Это последний переход. Его публичный IP указан ниже в результате наблюдения выхода всей цепочки.",
+    ),
+    "domainExitRole": MessageLookupByLibrary.simpleMessage("Выходной узел"),
+    "domainExplicitHops": MessageLookupByLibrary.simpleMessage(
+      "Выберите конкретный узел для каждого перехода цепочки.",
+    ),
+    "domainFinalExit": MessageLookupByLibrary.simpleMessage(
+      "Конечный выход цепочки",
+    ),
+    "domainFixUpstream": m35,
+    "domainGoogleCheckFailed": m36,
+    "domainGoogleConnected": MessageLookupByLibrary.simpleMessage(
+      "Google доступен.",
+    ),
+    "domainGoogleRedirect": MessageLookupByLibrary.simpleMessage(
+      "Google вернул перенаправление.",
+    ),
+    "domainGoogleRegionalRedirect": MessageLookupByLibrary.simpleMessage(
+      "Google вернул региональное перенаправление.",
+    ),
+    "domainGroupStaticFilter": m37,
+    "domainHealthChecking": MessageLookupByLibrary.simpleMessage(
+      "Проверяется доступность сервисов.",
+    ),
+    "domainHealthHealthy": MessageLookupByLibrary.simpleMessage(
+      "Все проверенные сервисы доступны.",
+    ),
+    "domainHealthLimited": MessageLookupByLibrary.simpleMessage(
+      "Базовое подключение работает; некоторые сервисы не ответили вовремя.",
+    ),
+    "domainHealthUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Ошибка подключения или аутентификации.",
+    ),
+    "domainHealthUntested": MessageLookupByLibrary.simpleMessage(
+      "Доступность ещё не проверена.",
+    ),
+    "domainHop1Entry": MessageLookupByLibrary.simpleMessage(
+      "Переход 1 (вход / ретранслятор)",
+    ),
+    "domainHop2Exit": MessageLookupByLibrary.simpleMessage("Переход 2 (выход)"),
+    "domainHop2Relay": MessageLookupByLibrary.simpleMessage(
+      "Переход 2 (ретранслятор)",
+    ),
+    "domainHop3Exit": MessageLookupByLibrary.simpleMessage("Переход 3 (выход)"),
+    "domainHopBlockedChain": m38,
+    "domainHopRequired": m39,
+    "domainHopReserved": m40,
+    "domainHopUnavailable": m41,
+    "domainHopsDuplicate": m42,
+    "domainIndependentProbeRequired": MessageLookupByLibrary.simpleMessage(
+      "Независимое определение не поддерживается (нужен отдельный loopback-зонд)",
+    ),
+    "domainInsightBoth": MessageLookupByLibrary.simpleMessage(
+      "Обнаружены резкий рост задержки и серия сбоев.",
+    ),
+    "domainInsightFailures": MessageLookupByLibrary.simpleMessage(
+      "Обнаружена внезапная серия сбоев.",
+    ),
+    "domainInsightInsufficient": MessageLookupByLibrary.simpleMessage(
+      "Недостаточно данных для анализа корреляции",
+    ),
+    "domainInsightLatency": MessageLookupByLibrary.simpleMessage(
+      "Обнаружено резкое ухудшение задержки.",
+    ),
+    "domainInsightNoCorrelation": MessageLookupByLibrary.simpleMessage(
+      "Выраженной корреляции сбоев не обнаружено.",
+    ),
+    "domainInsightNodeCorrelation": m43,
+    "domainInternalTunnel": MessageLookupByLibrary.simpleMessage(
+      "Прямое наблюдение невозможно (передача внутри туннеля)",
+    ),
+    "domainIpBlockedByChain": MessageLookupByLibrary.simpleMessage(
+      "Цепочка прервана; проверить выходной IP нельзя.",
+    ),
+    "domainIpNoData": MessageLookupByLibrary.simpleMessage(
+      "Сервис публичного IP не вернул корректные данные.",
+    ),
+    "domainIpNotProbed": MessageLookupByLibrary.simpleMessage(
+      "Публичный IP не проверялся.",
+    ),
+    "domainIpObserved": MessageLookupByLibrary.simpleMessage(
+      "Публичный выходной IP определён через туннель всей цепочки.",
+    ),
+    "domainIpUnavailableReason": MessageLookupByLibrary.simpleMessage(
+      "Передача по цепочке работает, но источник публичного IP не вернул корректные данные.",
+    ),
+    "domainIpUnavailableTransportOk": m44,
+    "domainLandingEntryMissing": m45,
+    "domainLegacyChainIncomplete": MessageLookupByLibrary.simpleMessage(
+      "Старая конфигурация из трёх переходов неполна и сохранена без изменений. Проверьте вход, ретранслятор и выход.",
+    ),
+    "domainLegacyChainMigrationFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось преобразовать старую цепочку. Исходные настройки сохранены.",
+    ),
     "domainName": MessageLookupByLibrary.simpleMessage("Домен"),
+    "domainNameCollision": m46,
+    "domainNoEntryDirectFallback": MessageLookupByLibrary.simpleMessage(
+      "Список входных узлов пуст. Автоматический переход на прямое подключение запрещён.",
+    ),
+    "domainNoExit": MessageLookupByLibrary.simpleMessage(
+      "Выходной узел не настроен.",
+    ),
+    "domainNoExitRelayWorks": MessageLookupByLibrary.simpleMessage(
+      "Выходной узел не настроен. Цепочка работает до ретранслятора.",
+    ),
+    "domainNodeAuthFailed": m47,
+    "domainNodeHandshakeFailed": m48,
+    "domainNodeMissing": m49,
+    "domainNodeTimeout": m50,
+    "domainNotTested": MessageLookupByLibrary.simpleMessage("Не проверено"),
+    "domainObserved": MessageLookupByLibrary.simpleMessage("Наблюдается"),
+    "domainProbeCancelled": MessageLookupByLibrary.simpleMessage(
+      "Проверка отменена.",
+    ),
+    "domainProbeCompleted": MessageLookupByLibrary.simpleMessage(
+      "Проверка завершена",
+    ),
+    "domainProbeException": m51,
+    "domainProbeTopologyInvalid": m52,
+    "domainProfileNoNodes": MessageLookupByLibrary.simpleMessage(
+      "В профиле нет доступных узлов; применить цепочку нельзя.",
+    ),
+    "domainProfileNodeMissing": m53,
+    "domainProviderMissing": m54,
+    "domainProxyCycle": m55,
+    "domainRelayCheckHint": MessageLookupByLibrary.simpleMessage(
+      "Проверьте узел ретрансляции и его настройки или выберите другой.",
+    ),
+    "domainRelayHealthy": MessageLookupByLibrary.simpleMessage(
+      "Ретранслятор доступен.",
+    ),
+    "domainRelayIpHidden": MessageLookupByLibrary.simpleMessage(
+      "Трафик ретранслятора остаётся внутри туннеля, поэтому его выходной IP нельзя наблюдать отдельно.",
+    ),
+    "domainRelayRole": MessageLookupByLibrary.simpleMessage(
+      "Узел ретрансляции",
+    ),
+    "domainRequestNoResponse": MessageLookupByLibrary.simpleMessage(
+      "Время ожидания запроса истекло или ответ не получен.",
+    ),
+    "domainResidentialAuthFailed": MessageLookupByLibrary.simpleMessage(
+      "Прокси отклонил аутентификацию. Проверьте учётные данные и разрешения провайдера.",
+    ),
+    "domainResidentialCertificateError": MessageLookupByLibrary.simpleMessage(
+      "Ошибка рукопожатия TLS или проверки сертификата.",
+    ),
+    "domainResidentialHosted": MessageLookupByLibrary.simpleMessage(
+      "Прокси работает; источник данных относит выходной IP к дата-центру или прокси.",
+    ),
+    "domainResidentialInvalidInput": MessageLookupByLibrary.simpleMessage(
+      "Некорректный адрес, порт или учётные данные. Имя и пароль SOCKS5 должны занимать по 1–255 байт UTF-8.",
+    ),
+    "domainResidentialInvalidResponse": MessageLookupByLibrary.simpleMessage(
+      "Сервис определения выходного IP вернул некорректный ответ. Повторите попытку позже.",
+    ),
+    "domainResidentialMismatch": MessageLookupByLibrary.simpleMessage(
+      "Прокси работает, но выходной IP отличается от ожидаемого.",
+    ),
+    "domainResidentialProtocolError": MessageLookupByLibrary.simpleMessage(
+      "Некорректный ответ протокола прокси. Проверьте протокол и порт.",
+    ),
+    "domainResidentialTargetFailed": MessageLookupByLibrary.simpleMessage(
+      "Прокси не удалось подключиться к тестовому ресурсу.",
+    ),
+    "domainResidentialTimeout": MessageLookupByLibrary.simpleMessage(
+      "Время проверки истекло. Проверьте сеть или повторите попытку позже.",
+    ),
+    "domainResidentialUnreachable": MessageLookupByLibrary.simpleMessage(
+      "Соединение не установлено или закрыто другой стороной. Проверка не завершена.",
+    ),
+    "domainResidentialUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Проверка поддерживает SOCKS5 и HTTP Basic. Для других протоколов используйте проверку узлов ядром.",
+    ),
+    "domainResidentialUsable": MessageLookupByLibrary.simpleMessage(
+      "Прокси работает; выходной IP получен по HTTPS.",
+    ),
+    "domainRetryAttempt": m56,
+    "domainRetryFailed": m57,
+    "domainRetryWait": m58,
+    "domainTargetAmazon": MessageLookupByLibrary.simpleMessage(
+      "Международные покупки и платежи",
+    ),
+    "domainTargetCloudflare": MessageLookupByLibrary.simpleMessage(
+      "Базовая сеть и подключение к CDN",
+    ),
+    "domainTargetGoogle": MessageLookupByLibrary.simpleMessage(
+      "Поиск Google и основные сервисы",
+    ),
+    "domainTargetOpenai": MessageLookupByLibrary.simpleMessage(
+      "ChatGPT и языковые модели",
+    ),
+    "domainTargetTiktok": MessageLookupByLibrary.simpleMessage(
+      "Короткие видео и социальные сети",
+    ),
+    "domainTargetYoutube": MessageLookupByLibrary.simpleMessage(
+      "Стриминг 4K и передача аудио и видео",
+    ),
+    "domainTargetsLimited": m59,
+    "domainTargetsReachable": MessageLookupByLibrary.simpleMessage(
+      "Тестовые ресурсы доступны. Доступ к аккаунтам и принадлежность IP к домашней сети нужно проверить отдельно.",
+    ),
+    "domainTargetsUnreachable": MessageLookupByLibrary.simpleMessage(
+      "Ни один тестовый ресурс недоступен. Проверьте входной и выходной прокси; аккаунт и выход можно проверить в редакторе.",
+    ),
+    "domainThreeHop": MessageLookupByLibrary.simpleMessage(
+      "Режим трёх переходов",
+    ),
+    "domainTooManyChains": MessageLookupByLibrary.simpleMessage(
+      "Выходная группа создаст слишком много цепочек. Уменьшите группу или выберите один узел.",
+    ),
+    "domainTopologyValid": MessageLookupByLibrary.simpleMessage(
+      "Топология цепочки корректна.",
+    ),
+    "domainTransportOkHint": MessageLookupByLibrary.simpleMessage(
+      "Передача через прокси работает. Для просмотра публичного IP проверьте доступ к сервису определения IP.",
+    ),
+    "domainTwoHop": MessageLookupByLibrary.simpleMessage(
+      "Режим двух переходов",
+    ),
+    "domainUnavailable": MessageLookupByLibrary.simpleMessage("Недоступно"),
+    "domainUnconfigured": MessageLookupByLibrary.simpleMessage("Не настроено"),
+    "domainUpstreamFailed": MessageLookupByLibrary.simpleMessage(
+      "Предыдущий переход не работает; сквозное подключение невозможно.",
+    ),
+    "domainUpstreamInterrupted": m60,
+    "domainWaitUpstream": MessageLookupByLibrary.simpleMessage(
+      "Ожидание проверки предыдущих переходов…",
+    ),
+    "domainWarning": MessageLookupByLibrary.simpleMessage("Предупреждение"),
+    "domainWarpApplyFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось применить настройки WARP. Повторите попытку.",
+    ),
+    "domainWarpCheckFailed": m61,
+    "domainWarpDirectHint": MessageLookupByLibrary.simpleMessage(
+      "Подключение к WARP напрямую из текущей сети, без входного прокси.",
+    ),
+    "domainWarpEntryEmpty": MessageLookupByLibrary.simpleMessage(
+      "Список входных узлов WARP пуст.",
+    ),
+    "domainWarpEntryInvalid": m62,
+    "domainWarpNameConflict": MessageLookupByLibrary.simpleMessage(
+      "Созданное имя WARP конфликтует с существующей конфигурацией.",
+    ),
+    "domainWarpNeedConfig": MessageLookupByLibrary.simpleMessage(
+      "Сначала создайте конфигурацию WARP.",
+    ),
+    "domainWarpRegistrationHttp": m63,
+    "domainWarpRegistrationInvalid": MessageLookupByLibrary.simpleMessage(
+      "Ответ регистрации WARP неполон. Исходные настройки сохранены.",
+    ),
+    "domainWarpRegistrationTimeout": MessageLookupByLibrary.simpleMessage(
+      "Время регистрации WARP истекло. Проверьте сеть и повторите попытку.",
+    ),
+    "domainWarpServiceRequired": MessageLookupByLibrary.simpleMessage(
+      "Запустите службу перед проверкой WARP.",
+    ),
+    "domainWarpStartFirst": MessageLookupByLibrary.simpleMessage(
+      "Сначала запустите службу и включите WARP.",
+    ),
+    "domainWarpTunnelFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подключить туннель WARP.",
+    ),
     "doubleBounce": MessageLookupByLibrary.simpleMessage("Двойной отскок"),
     "downLabel": MessageLookupByLibrary.simpleMessage("Вниз"),
     "download": MessageLookupByLibrary.simpleMessage("Загрузка"),
@@ -1025,7 +1798,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyLandingTip": MessageLookupByLibrary.simpleMessage(
       "Резидентных узлов выхода пока нет. Вставьте распространённые форматы основных провайдеров резидентных IP (IPRoyal, LunaProxy, Oxylabs и другие) для импорта в один клик.",
     ),
-    "emptyTip": m28,
+    "emptyTip": m64,
     "enableChainProxy": MessageLookupByLibrary.simpleMessage(
       "Включить цепочку прокси",
     ),
@@ -1076,7 +1849,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "excludeDesc": MessageLookupByLibrary.simpleMessage(
       "Скрыть приложение из недавних задач",
     ),
-    "existsTip": m29,
+    "existsTip": m65,
     "exit": MessageLookupByLibrary.simpleMessage("Выход"),
     "expand": MessageLookupByLibrary.simpleMessage("Максимальная"),
     "experimental": MessageLookupByLibrary.simpleMessage("Экспериментальное"),
@@ -1100,13 +1873,65 @@ class MessageLookup extends MessageLookupByLibrary {
     "externalResources": MessageLookupByLibrary.simpleMessage(
       "Внешние ресурсы",
     ),
+    "extraBackupInvalidProfile": MessageLookupByLibrary.simpleMessage(
+      "Профиль не прошёл предварительную проверку конфигурации.",
+    ),
+    "extraBackupInvalidSettingsSchema": MessageLookupByLibrary.simpleMessage(
+      "Сохранённые настройки не соответствуют поддерживаемому формату.",
+    ),
+    "extraBackupMissingAggregateSource": MessageLookupByLibrary.simpleMessage(
+      "Отсутствует исходный профиль агрегированной конфигурации.",
+    ),
+    "extraBackupMissingBackground": MessageLookupByLibrary.simpleMessage(
+      "Отсутствует пользовательский фон страницы.",
+    ),
+    "extraBackupMissingChainProfile": MessageLookupByLibrary.simpleMessage(
+      "Цепочка ссылается на отсутствующий профиль.",
+    ),
+    "extraBackupMissingCurrentAggregate": MessageLookupByLibrary.simpleMessage(
+      "Выбранная агрегированная конфигурация отсутствует.",
+    ),
+    "extraBackupMissingCurrentProfile": MessageLookupByLibrary.simpleMessage(
+      "Выбранного профиля нет в этой резервной копии.",
+    ),
+    "extraBackupMissingCurrentScript": MessageLookupByLibrary.simpleMessage(
+      "Выбранный скрипт отсутствует.",
+    ),
+    "extraBackupMissingDecryptionKey": MessageLookupByLibrary.simpleMessage(
+      "Для зашифрованного профиля нет сохранённого ключа расшифровки.",
+    ),
+    "extraBackupMissingLocalProvider": MessageLookupByLibrary.simpleMessage(
+      "Локальный файловый поставщик отсутствует по требуемому пути.",
+    ),
+    "extraBackupMissingOverrideProfile": MessageLookupByLibrary.simpleMessage(
+      "Локальные переопределения узлов ссылаются на отсутствующий профиль.",
+    ),
+    "extraBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
+      "Отсутствует содержимое профиля.",
+    ),
+    "extraBackupMissingScript": MessageLookupByLibrary.simpleMessage(
+      "Отсутствует содержимое скрипта; полное восстановление невозможно.",
+    ),
+    "extraBrandAqua": MessageLookupByLibrary.simpleMessage("Аква"),
+    "extraBrandBlueNight": MessageLookupByLibrary.simpleMessage("Синяя ночь"),
+    "extraBrandClassic": MessageLookupByLibrary.simpleMessage("Классический"),
+    "extraBrandMinimalF": MessageLookupByLibrary.simpleMessage(
+      "Минималистичная F",
+    ),
+    "extraBrandOfficial": MessageLookupByLibrary.simpleMessage("Официальный"),
+    "extraBrandOrbitF": MessageLookupByLibrary.simpleMessage("Орбита F"),
+    "extraBrandOutlineF": MessageLookupByLibrary.simpleMessage("Контурная F"),
+    "extraBrandPremium": MessageLookupByLibrary.simpleMessage("Премиум"),
+    "extraBrandSky": MessageLookupByLibrary.simpleMessage("Небо"),
+    "extraBrandSpeed": MessageLookupByLibrary.simpleMessage("Скорость"),
+    "extraBrandSunset": MessageLookupByLibrary.simpleMessage("Закат"),
     "fadingCircle": MessageLookupByLibrary.simpleMessage("Затухающий круг"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("Затухающие точки"),
     "failover": MessageLookupByLibrary.simpleMessage("Аварийное переключение"),
     "failoverEnableFirst": MessageLookupByLibrary.simpleMessage(
       "Сначала включите цепочку прокси",
     ),
-    "failoverFailed": m30,
+    "failoverFailed": m66,
     "failoverInProgress": MessageLookupByLibrary.simpleMessage(
       "Выполняется аварийное переключение...",
     ),
@@ -1119,7 +1944,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "failoverNoCandidatesAdvice": MessageLookupByLibrary.simpleMessage(
       "Добавьте резервного кандидата хотя бы для одной роли выше и повторите попытку",
     ),
-    "failoverSuccess": m31,
+    "failoverSuccess": m67,
     "failoverTrigger": MessageLookupByLibrary.simpleMessage(
       "Переключить сейчас",
     ),
@@ -1195,10 +2020,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "fontFamily": MessageLookupByLibrary.simpleMessage("Шрифт"),
     "forceDnsMapping": MessageLookupByLibrary.simpleMessage(
-      "Принудительное DNS-отображение",
+      "Принудительное сопоставление DNS",
     ),
     "forceDnsMappingDesc": MessageLookupByLibrary.simpleMessage(
-      "Принудительно отображать результаты DNS на соединение",
+      "Принудительно сопоставлять результаты DNS-запросов с соединениями",
     ),
     "forceDomain": MessageLookupByLibrary.simpleMessage(
       "Принудительный сниффинг доменов",
@@ -1268,7 +2093,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "healthUntested": MessageLookupByLibrary.simpleMessage("Не проверено"),
     "healthWarning": MessageLookupByLibrary.simpleMessage("Частично ограничен"),
-    "heapObjects": MessageLookupByLibrary.simpleMessage("Objects"),
+    "heapObjects": MessageLookupByLibrary.simpleMessage("Объекты в куче"),
     "hideTimeoutProxies": MessageLookupByLibrary.simpleMessage(
       "Скрыть узлы с тайм-аутом",
     ),
@@ -1299,7 +2124,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hotkeyManagementDesc": MessageLookupByLibrary.simpleMessage(
       "Управление приложением с клавиатуры",
     ),
-    "hours": m32,
+    "hours": m68,
     "httpPortSniffer": MessageLookupByLibrary.simpleMessage(
       "HTTP порты сниффера",
     ),
@@ -1320,7 +2145,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "importShareLinks": MessageLookupByLibrary.simpleMessage(
       "Импортировать ссылки",
     ),
-    "importSuccessCount": m33,
+    "importSuccessCount": m69,
     "importUrl": MessageLookupByLibrary.simpleMessage("Импорт по URL"),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("Бессрочно"),
     "inheritDefaultDialer": MessageLookupByLibrary.simpleMessage(
@@ -1337,6 +2162,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "Разрешите Fluxora устанавливать приложения в системных настройках и повторите попытку",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("Время установки"),
+    "installerHelperStateUnknown": MessageLookupByLibrary.simpleMessage(
+      "Установка остановлена: не удалось прочитать конфигурацию существующей вспомогательной службы Fluxora. Файлы не были скопированы.",
+    ),
+    "installerLegacyHelperDetected": m70,
+    "installerManagedHelperDetected": MessageLookupByLibrary.simpleMessage(
+      "Установщик не может обновить существующую защищённую вспомогательную службу Fluxora. Установка остановлена до копирования файлов.\n\nИсполняемый файл службы:",
+    ),
+    "installerRemoveUserDataPrompt": MessageLookupByLibrary.simpleMessage(
+      "Удалить все пользовательские данные?\n\nБудут удалены:\n• Файлы конфигурации\n• Профили и подписки\n• Настройки и предпочтения\n• Записи реестра\n\nЭто действие нельзя отменить.",
+    ),
+    "installerShuttingDownRunningApp": m71,
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("Умный выбор"),
     "internet": MessageLookupByLibrary.simpleMessage("Интернет"),
     "interval": MessageLookupByLibrary.simpleMessage("Интервал"),
@@ -1423,7 +2259,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Разрешить входящие IPv6",
     ),
     "isp": MessageLookupByLibrary.simpleMessage("Провайдер"),
-    "itemsCount": m34,
+    "itemsCount": m72,
     "jcLabel": MessageLookupByLibrary.simpleMessage(
       "Jc (число мусорных пакетов)",
     ),
@@ -1471,6 +2307,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "localFile": MessageLookupByLibrary.simpleMessage("Локальный файл"),
     "localIpLabel": MessageLookupByLibrary.simpleMessage("Локальный IP"),
+    "localProxyOnly": MessageLookupByLibrary.simpleMessage(
+      "Только локальный прокси",
+    ),
     "localRecoveryDesc": MessageLookupByLibrary.simpleMessage(
       "Восстановление из файла",
     ),
@@ -1544,11 +2383,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "minimizeOnExitDesc": MessageLookupByLibrary.simpleMessage(
       "Изменить поведение при выходе",
     ),
-    "minutes": m35,
+    "minutes": m73,
     "mixedPort": MessageLookupByLibrary.simpleMessage("Смешанный порт"),
     "mode": MessageLookupByLibrary.simpleMessage("Режим"),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Монохром"),
-    "months": m36,
+    "months": m74,
     "more": MessageLookupByLibrary.simpleMessage("Подробности"),
     "moreIpInfo": MessageLookupByLibrary.simpleMessage(
       "Подробная информация об IP",
@@ -1563,6 +2402,91 @@ class MessageLookup extends MessageLookupByLibrary {
     "nameserverPolicyDesc": MessageLookupByLibrary.simpleMessage(
       "Указать политику DNS для конкретных доменов",
     ),
+    "nativeAbout": MessageLookupByLibrary.simpleMessage("О Fluxora"),
+    "nativeBringAllFront": MessageLookupByLibrary.simpleMessage(
+      "Все окна на передний план",
+    ),
+    "nativeCapitalize": MessageLookupByLibrary.simpleMessage(
+      "Первые буквы прописные",
+    ),
+    "nativeCheckDocument": MessageLookupByLibrary.simpleMessage(
+      "Проверить документ сейчас",
+    ),
+    "nativeCheckGrammar": MessageLookupByLibrary.simpleMessage(
+      "Проверять грамматику с правописанием",
+    ),
+    "nativeCheckTyping": MessageLookupByLibrary.simpleMessage(
+      "Проверять правописание при вводе",
+    ),
+    "nativeCloseWindow": MessageLookupByLibrary.simpleMessage("Закрыть окно"),
+    "nativeCorrectSpelling": MessageLookupByLibrary.simpleMessage(
+      "Исправлять правописание автоматически",
+    ),
+    "nativeDataDetectors": MessageLookupByLibrary.simpleMessage(
+      "Детекторы данных",
+    ),
+    "nativeFind": MessageLookupByLibrary.simpleMessage("Поиск"),
+    "nativeFindNext": MessageLookupByLibrary.simpleMessage("Найти следующее"),
+    "nativeFindPrevious": MessageLookupByLibrary.simpleMessage(
+      "Найти предыдущее",
+    ),
+    "nativeFindReplace": MessageLookupByLibrary.simpleMessage(
+      "Найти и заменить…",
+    ),
+    "nativeFindSelection": MessageLookupByLibrary.simpleMessage(
+      "Искать выделенное",
+    ),
+    "nativeFullScreen": MessageLookupByLibrary.simpleMessage(
+      "Войти в полноэкранный режим",
+    ),
+    "nativeHelp": MessageLookupByLibrary.simpleMessage("Справка"),
+    "nativeHide": MessageLookupByLibrary.simpleMessage("Скрыть Fluxora"),
+    "nativeHideOthers": MessageLookupByLibrary.simpleMessage(
+      "Скрыть остальные",
+    ),
+    "nativeJumpSelection": MessageLookupByLibrary.simpleMessage(
+      "Перейти к выделенному",
+    ),
+    "nativeLowerCase": MessageLookupByLibrary.simpleMessage("Строчные буквы"),
+    "nativePasteMatch": MessageLookupByLibrary.simpleMessage(
+      "Вставить с сохранением стиля",
+    ),
+    "nativeQuit": MessageLookupByLibrary.simpleMessage("Завершить Fluxora"),
+    "nativeServices": MessageLookupByLibrary.simpleMessage("Службы"),
+    "nativeShowAll": MessageLookupByLibrary.simpleMessage("Показать все"),
+    "nativeShowSpelling": MessageLookupByLibrary.simpleMessage(
+      "Показать правописание и грамматику",
+    ),
+    "nativeShowSubstitutions": MessageLookupByLibrary.simpleMessage(
+      "Показать замены",
+    ),
+    "nativeSmartCopy": MessageLookupByLibrary.simpleMessage(
+      "Смарт-копирование и вставка",
+    ),
+    "nativeSmartDashes": MessageLookupByLibrary.simpleMessage("Смарт-тире"),
+    "nativeSmartLinks": MessageLookupByLibrary.simpleMessage("Смарт-ссылки"),
+    "nativeSmartQuotes": MessageLookupByLibrary.simpleMessage("Смарт-кавычки"),
+    "nativeSpeech": MessageLookupByLibrary.simpleMessage("Речь"),
+    "nativeSpelling": MessageLookupByLibrary.simpleMessage("Правописание"),
+    "nativeSpellingGrammar": MessageLookupByLibrary.simpleMessage(
+      "Правописание и грамматика",
+    ),
+    "nativeStartSpeaking": MessageLookupByLibrary.simpleMessage(
+      "Начать произнесение",
+    ),
+    "nativeStopSpeaking": MessageLookupByLibrary.simpleMessage(
+      "Остановить произнесение",
+    ),
+    "nativeSubstitutions": MessageLookupByLibrary.simpleMessage("Замены"),
+    "nativeTextReplacement": MessageLookupByLibrary.simpleMessage(
+      "Замена текста",
+    ),
+    "nativeTransformations": MessageLookupByLibrary.simpleMessage(
+      "Преобразования",
+    ),
+    "nativeUpperCase": MessageLookupByLibrary.simpleMessage("Прописные буквы"),
+    "nativeView": MessageLookupByLibrary.simpleMessage("Вид"),
+    "nativeWindow": MessageLookupByLibrary.simpleMessage("Окно"),
     "navBarHapticFeedback": MessageLookupByLibrary.simpleMessage(
       "Тактильная отдача",
     ),
@@ -1633,12 +2557,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Статус недоступен",
     ),
     "noUsageData": MessageLookupByLibrary.simpleMessage("Нет статистики"),
-    "nodeAdded": m37,
+    "nodeAdded": m75,
     "nodeAllProtocols": MessageLookupByLibrary.simpleMessage("Все протоколы"),
     "nodeCleanUnavailable": MessageLookupByLibrary.simpleMessage(
       "Очистить недоступные конфигурации",
     ),
-    "nodeCleanUnavailableConfirm": m38,
+    "nodeCleanUnavailableConfirm": m76,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "Нет неудачных узлов для очистки",
     ),
@@ -1651,8 +2575,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeDeleteNoChange": MessageLookupByLibrary.simpleMessage(
       "Ни один узел не удалён (файл профиля не изменился)",
     ),
-    "nodeDeleted": m39,
-    "nodeDeletedCount": m40,
+    "nodeDeleted": m77,
+    "nodeDeletedCount": m78,
     "nodeDetailCancel": MessageLookupByLibrary.simpleMessage("Отмена"),
     "nodeDetailClose": MessageLookupByLibrary.simpleMessage("Закрыть"),
     "nodeDetailCopied": MessageLookupByLibrary.simpleMessage("Скопировано"),
@@ -1660,7 +2584,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Копировать конфиг",
     ),
     "nodeDetailEdit": MessageLookupByLibrary.simpleMessage("Изменить"),
-    "nodeDetailEditTitle": m41,
+    "nodeDetailEditTitle": m79,
     "nodeDetailMissing": MessageLookupByLibrary.simpleMessage(
       "Исходный конфиг узла не найден — возможно, он из группы или заменён обновлением",
     ),
@@ -1675,8 +2599,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeDetailSaved": MessageLookupByLibrary.simpleMessage(
       "Сохранено; перезапустите ядро",
     ),
-    "nodeDuplicatesDelete": m42,
-    "nodeDuplicatesFound": m43,
+    "nodeDuplicatesDelete": m80,
+    "nodeDuplicatesFound": m81,
     "nodeDuplicatesNone": MessageLookupByLibrary.simpleMessage(
       "Дубликатов серверов нет",
     ),
@@ -1695,9 +2619,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeExportTitle": MessageLookupByLibrary.simpleMessage(
       "Экспортированные ссылки",
     ),
-    "nodeManagement": m44,
+    "nodeManagement": m82,
     "nodeName": MessageLookupByLibrary.simpleMessage("Имя узла"),
-    "nodeNameHint": m45,
+    "nodeNameHint": m83,
     "nodeNameLabel": MessageLookupByLibrary.simpleMessage("Имя узла"),
     "nodeNoMatches": MessageLookupByLibrary.simpleMessage(
       "Нет подходящих узлов",
@@ -1717,7 +2641,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "Сначала примените эту подписку для URL-теста",
     ),
-    "nodeTestingProgress": m46,
+    "nodeTestingProgress": m84,
     "nodeUpdateSubscription": MessageLookupByLibrary.simpleMessage(
       "Обновить текущую подписку",
     ),
@@ -1750,8 +2674,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullProfileDesc": MessageLookupByLibrary.simpleMessage(
       "Нет профиля, добавьте его",
     ),
-    "nullTip": m47,
-    "numberTip": m48,
+    "nullTip": m85,
+    "numberTip": m86,
     "obfsModeLabel": MessageLookupByLibrary.simpleMessage("Режим обфускации"),
     "obfsNoneOff": MessageLookupByLibrary.simpleMessage("Нет (выкл.)"),
     "officialCommunity": MessageLookupByLibrary.simpleMessage(
@@ -1905,7 +2829,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "portFallbackDesc": MessageLookupByLibrary.simpleMessage(
       "Использовать другой порт, если заданный уже занят",
     ),
-    "portFallbackNotice": m49,
+    "portFallbackNotice": m87,
     "portFallbackNoticeSwitch": MessageLookupByLibrary.simpleMessage(
       "Уведомлять о смене порта",
     ),
@@ -1913,7 +2837,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Сообщать, когда занятый порт заменён другим на время сеанса",
     ),
     "portLabel": MessageLookupByLibrary.simpleMessage("Порт"),
-    "portTip": m50,
+    "portTip": m88,
     "powerSwitch": MessageLookupByLibrary.simpleMessage("Запуск"),
     "preProxyOptionCustom": MessageLookupByLibrary.simpleMessage(
       "✏️ Ввести имя узла предпрокси вручную...",
@@ -1951,6 +2875,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Частный / локальный IP-адрес",
     ),
     "privateKey": MessageLookupByLibrary.simpleMessage("Приватный ключ"),
+    "processNamesHint": MessageLookupByLibrary.simpleMessage(
+      "Одно имя пакета или процесса в строке",
+    ),
+    "processNamesInvalid": MessageLookupByLibrary.simpleMessage(
+      "Введите по одному имени пакета или процесса в строке, без запятых и управляющих символов.",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("Профиль"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage(
       "Профиль и правила",
@@ -1961,12 +2891,75 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "profileAutoUpdateIntervalNullValidationDesc":
         MessageLookupByLibrary.simpleMessage("Введите интервал автообновления"),
-    "profileChainDialogTitle": m51,
+    "profileChainChoose": MessageLookupByLibrary.simpleMessage("Выбрать узел"),
+    "profileChainDeferredNode": MessageLookupByLibrary.simpleMessage(
+      "Динамическая конфигурация; проверка при применении",
+    ),
+    "profileChainDialogTitle": m89,
+    "profileChainDisabledHint": MessageLookupByLibrary.simpleMessage(
+      "Выбор сохранён; цепочка не включается",
+    ),
+    "profileChainDraftPreview": MessageLookupByLibrary.simpleMessage(
+      "Черновик маршрута",
+    ),
+    "profileChainEditorTitle": MessageLookupByLibrary.simpleMessage(
+      "Настройки цепочки прокси",
+    ),
+    "profileChainEmpty": MessageLookupByLibrary.simpleMessage(
+      "В профиле нет узлов. Сначала проверьте конфигурацию.",
+    ),
+    "profileChainEnableHint": MessageLookupByLibrary.simpleMessage(
+      "Использовать выбранные вход и выход",
+    ),
+    "profileChainEnableTitle": MessageLookupByLibrary.simpleMessage(
+      "Включить цепочку профиля",
+    ),
+    "profileChainGlobalOverride": MessageLookupByLibrary.simpleMessage(
+      "Глобальная цепочка включена; настройки профиля сохраняются",
+    ),
+    "profileChainInactive": MessageLookupByLibrary.simpleMessage("Выключено"),
+    "profileChainInvalidPath": MessageLookupByLibrary.simpleMessage(
+      "В маршруте конфликтующие ссылки. Проверьте выбранные узлы.",
+    ),
+    "profileChainLandingRole": MessageLookupByLibrary.simpleMessage(
+      "Выходной прокси",
+    ),
+    "profileChainLoading": MessageLookupByLibrary.simpleMessage(
+      "Чтение узлов профиля…",
+    ),
+    "profileChainMissingNode": MessageLookupByLibrary.simpleMessage(
+      "Узла больше нет в профиле. Выберите другой.",
+    ),
+    "profileChainPolicy": MessageLookupByLibrary.simpleMessage(
+      "Группа политик",
+    ),
+    "profileChainPreRole": MessageLookupByLibrary.simpleMessage(
+      "Входной прокси",
+    ),
     "profileChainProxies": MessageLookupByLibrary.simpleMessage(
       "Прокси входа и выхода",
     ),
     "profileChainSaved": MessageLookupByLibrary.simpleMessage(
       "Настройки предпрокси и прокси-выхода сохранены",
+    ),
+    "profileChainSaving": MessageLookupByLibrary.simpleMessage(
+      "Сохранение и применение…",
+    ),
+    "profileChainUnsaved": MessageLookupByLibrary.simpleMessage("Не сохранено"),
+    "profileChainWarpEntry": MessageLookupByLibrary.simpleMessage(
+      "Вход через WARP",
+    ),
+    "profileChainWarpExit": MessageLookupByLibrary.simpleMessage(
+      "Выход через WARP",
+    ),
+    "profileChainWarpMissing": MessageLookupByLibrary.simpleMessage(
+      "Сначала настройте ключ WARP",
+    ),
+    "profileDragSort": MessageLookupByLibrary.simpleMessage(
+      "Сортировать перетаскиванием",
+    ),
+    "profileDragSortHint": MessageLookupByLibrary.simpleMessage(
+      "Удерживайте и перетаскивайте карточку. Изменения сохраняются автоматически.",
     ),
     "profileFallbackFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось восстановить и предыдущую конфигурацию",
@@ -1974,7 +2967,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileHasUpdate": MessageLookupByLibrary.simpleMessage(
       "Конфигурация изменена. Отключить автообновление?",
     ),
-    "profileImportFailed": m52,
+    "profileImportFailed": m90,
     "profileManageNodes": MessageLookupByLibrary.simpleMessage(
       "Узлы: управление и добавление",
     ),
@@ -1984,11 +2977,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileParseErrorDesc": MessageLookupByLibrary.simpleMessage(
       "Ошибка чтения профиля",
     ),
+    "profileSkipCertVerifyHint": MessageLookupByLibrary.simpleMessage(
+      "Только для загрузки этой подписки. Соединение может быть небезопасным.",
+    ),
+    "profileSortDone": MessageLookupByLibrary.simpleMessage("Готово"),
     "profileUrlInvalidValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Введите корректный URL профиля",
     ),
     "profileUrlNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Введите URL профиля",
+    ),
+    "profileUserAgent": MessageLookupByLibrary.simpleMessage(
+      "User-Agent подписки",
+    ),
+    "profileUserAgentHint": MessageLookupByLibrary.simpleMessage(
+      "По умолчанию (Fluxora)",
+    ),
+    "profileUserAgentInvalid": MessageLookupByLibrary.simpleMessage(
+      "Введите одну строку печатных символов ASCII.",
     ),
     "profiles": MessageLookupByLibrary.simpleMessage("Профили"),
     "profilesSort": MessageLookupByLibrary.simpleMessage("Сортировка профилей"),
@@ -2003,6 +3009,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxiesCount": MessageLookupByLibrary.simpleMessage("Прокси"),
     "proxiesSetting": MessageLookupByLibrary.simpleMessage("Настройки прокси"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("Цепочка прокси"),
+    "proxyCheckAuthNotRequired": MessageLookupByLibrary.simpleMessage(
+      "Авторизация не требуется; пароль не проверен",
+    ),
+    "proxyCheckAuthRejected": MessageLookupByLibrary.simpleMessage(
+      "Авторизация отклонена",
+    ),
+    "proxyCheckAuthUnknown": MessageLookupByLibrary.simpleMessage(
+      "Авторизация не проверена",
+    ),
+    "proxyCheckAuthVerified": MessageLookupByLibrary.simpleMessage(
+      "Авторизация: данные приняты",
+    ),
+    "proxyCheckCurrentRoute": MessageLookupByLibrary.simpleMessage(
+      "Текущее подключение",
+    ),
+    "proxyCheckCurrentRouteHint": MessageLookupByLibrary.simpleMessage(
+      "Подключается к прокси по действующим правилам и проверяет учётные данные и выход HTTPS. Отдельные звенья цепочки не проверяются.",
+    ),
+    "proxyCheckDirect": MessageLookupByLibrary.simpleMessage(
+      "Прямое подключение",
+    ),
+    "proxyCheckDirectHint": MessageLookupByLibrary.simpleMessage(
+      "Проверяет учётные данные и выход HTTPS напрямую, без входного узла.",
+    ),
+    "proxyCheckExit": MessageLookupByLibrary.simpleMessage("Выходной IP"),
+    "proxyCheckInvalidAddress": MessageLookupByLibrary.simpleMessage(
+      "Введите корректный сервер и порт (1–65535).",
+    ),
+    "proxyCheckResidentialUnknown": MessageLookupByLibrary.simpleMessage(
+      "Принадлежность домашней сети: источник IP не подтвердил",
+    ),
+    "proxyCheckStartService": MessageLookupByLibrary.simpleMessage(
+      "Запустите службу перед проверкой через текущее подключение.",
+    ),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("Группа прокси"),
     "proxyGroupsCount": MessageLookupByLibrary.simpleMessage("Группы"),
     "proxyNameserver": MessageLookupByLibrary.simpleMessage("DNS для прокси"),
@@ -2040,6 +3080,77 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "quicPortSniffer": MessageLookupByLibrary.simpleMessage(
       "QUIC порты сниффера",
+    ),
+    "quickControlApplication": MessageLookupByLibrary.simpleMessage(
+      "Открыть Fluxora",
+    ),
+    "quickControlCancelStart": MessageLookupByLibrary.simpleMessage(
+      "Отменить подключение",
+    ),
+    "quickControlConfirmStop": MessageLookupByLibrary.simpleMessage(
+      "Подтверждать остановку",
+    ),
+    "quickControlDiagnostics": MessageLookupByLibrary.simpleMessage(
+      "Диагностика",
+    ),
+    "quickControlInApp": MessageLookupByLibrary.simpleMessage(
+      "На этой платформе открывается внутри Fluxora.",
+    ),
+    "quickControlLegacyClick": MessageLookupByLibrary.simpleMessage(
+      "Сохранить прежнее поведение",
+    ),
+    "quickControlLinuxMenu": MessageLookupByLibrary.simpleMessage(
+      "Клики по значку определяет среда рабочего стола. Откройте панель через меню или эту страницу.",
+    ),
+    "quickControlMenu": MessageLookupByLibrary.simpleMessage("Системное меню"),
+    "quickControlMoreNodes": MessageLookupByLibrary.simpleMessage(
+      "Другие узлы…",
+    ),
+    "quickControlProxyUnavailable": MessageLookupByLibrary.simpleMessage(
+      "На этой платформе переключение системного прокси недоступно.",
+    ),
+    "quickControlRestore": MessageLookupByLibrary.simpleMessage(
+      "Сбросить настройки панели",
+    ),
+    "quickControlSettings": MessageLookupByLibrary.simpleMessage(
+      "Настройки быстрого управления",
+    ),
+    "quickControlShowDiagnostics": MessageLookupByLibrary.simpleMessage(
+      "Показывать диагностику",
+    ),
+    "quickControlShowMode": MessageLookupByLibrary.simpleMessage(
+      "Показывать режим прокси",
+    ),
+    "quickControlShowNode": MessageLookupByLibrary.simpleMessage(
+      "Показывать выбор узла",
+    ),
+    "quickControlShowProxy": MessageLookupByLibrary.simpleMessage(
+      "Показывать системный прокси",
+    ),
+    "quickControlShowSpeed": MessageLookupByLibrary.simpleMessage(
+      "Показывать текущий трафик",
+    ),
+    "quickControlShowTun": MessageLookupByLibrary.simpleMessage(
+      "Показывать переключатель TUN",
+    ),
+    "quickControlStopQuestion": MessageLookupByLibrary.simpleMessage(
+      "Остановить текущее подключение?",
+    ),
+    "quickControlTileLongPress": MessageLookupByLibrary.simpleMessage(
+      "Открывать панель при удержании плитки",
+    ),
+    "quickControlTileLongPressDescription":
+        MessageLookupByLibrary.simpleMessage(
+          "Если выключено, открывается приложение Fluxora.",
+        ),
+    "quickControlTitle": MessageLookupByLibrary.simpleMessage(
+      "Быстрое управление",
+    ),
+    "quickControlUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "Система не подтвердила изменение. Проверьте сведения о подключении.",
+    ),
+    "quickControlUnknown": MessageLookupByLibrary.simpleMessage(
+      "Не подтверждено",
     ),
     "quickImport": MessageLookupByLibrary.simpleMessage("Умный быстрый импорт"),
     "quickImportDesc": MessageLookupByLibrary.simpleMessage(
@@ -2081,6 +3192,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Обновить список приложений?",
     ),
     "regExp": MessageLookupByLibrary.simpleMessage("Регулярное выражение"),
+    "relativeDaysAgo": m91,
+    "relativeHoursAgo": m92,
+    "relativeMinutesAgo": m93,
+    "relativeMonthsAgo": m94,
+    "relativeYearsAgo": m95,
     "remote": MessageLookupByLibrary.simpleMessage("Удалённый сервер"),
     "remoteBackupDesc": MessageLookupByLibrary.simpleMessage(
       "Резервное копирование на WebDAV",
@@ -2188,7 +3304,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Выберите версию резервной копии",
     ),
     "selected": MessageLookupByLibrary.simpleMessage("Выбрано"),
-    "selectedCountTitle": m53,
+    "selectedCountTitle": m96,
     "serverAddress": MessageLookupByLibrary.simpleMessage("Адрес сервера"),
     "serverAddressHint": MessageLookupByLibrary.simpleMessage("IP или домен"),
     "serverAddressLabel": MessageLookupByLibrary.simpleMessage("Адрес сервера"),
@@ -2243,7 +3359,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartAutoStopServiceRunning": MessageLookupByLibrary.simpleMessage(
       "Служба умной остановки работает",
     ),
-    "smartCheckFailed": m54,
+    "smartCheckFailed": m97,
     "smartCheckNow": MessageLookupByLibrary.simpleMessage("Проверить"),
     "smartChecking": MessageLookupByLibrary.simpleMessage("Проверка…"),
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("Умная задержка"),
@@ -2321,7 +3437,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "statusDesc": MessageLookupByLibrary.simpleMessage(
       "Использовать системный DNS при выключении",
     ),
-    "stillUsingProfile": m55,
+    "stillUsingProfile": m98,
     "stop": MessageLookupByLibrary.simpleMessage("Остановка"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Остановка VPN"),
     "storeFix": MessageLookupByLibrary.simpleMessage("Исправление Google Play"),
@@ -2377,6 +3493,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Быстрая ссылка",
     ),
     "success": MessageLookupByLibrary.simpleMessage("Успех"),
+    "switchCard": MessageLookupByLibrary.simpleMessage("Панель переключения"),
     "switchLabel": MessageLookupByLibrary.simpleMessage("Переключатель"),
     "switchProfileFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось переключить подписку",
@@ -2577,6 +3694,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tvConfigName": MessageLookupByLibrary.simpleMessage(
       "Имя конфигурации (необязательно)",
     ),
+    "tvInvalidRequest": MessageLookupByLibrary.simpleMessage(
+      "Не удалось обработать запрос.",
+    ),
     "tvLocalFile": MessageLookupByLibrary.simpleMessage("Локальный файл"),
     "tvNameHint": MessageLookupByLibrary.simpleMessage(
       "Если пусто — определится автоматически",
@@ -2598,6 +3718,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "✅ Файл конфигурации отправлен на ТВ",
     ),
     "tvPushFailed": MessageLookupByLibrary.simpleMessage("❌ Ошибка:"),
+    "tvPushSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Отправка конфигурации на Android TV",
+    ),
     "tvPushTitle": MessageLookupByLibrary.simpleMessage(
       "Отправка конфигурации Fluxora",
     ),
@@ -2644,6 +3767,1775 @@ class MessageLookup extends MessageLookupByLibrary {
     "udpForwardingDesc": MessageLookupByLibrary.simpleMessage(
       "Отключите, если резидентный IP не поддерживает UDP и возникают ошибки",
     ),
+    "uiAConfigCouldNotBeParsedAReliable": MessageLookupByLibrary.simpleMessage(
+      "Не удалось разобрать конфигурацию; достоверное сравнение недоступно.",
+    ),
+    "uiAISearch": MessageLookupByLibrary.simpleMessage("Поиск с ИИ"),
+    "uiASetWithThisNameAlreadyExists": MessageLookupByLibrary.simpleMessage(
+      "Набор с таким именем уже существует. Сначала удалите старый набор",
+    ),
+    "uiAddHomeScreenShortcut": MessageLookupByLibrary.simpleMessage(
+      "Добавить ярлык на главный экран",
+    ),
+    "uiAdvancedCapabilities": MessageLookupByLibrary.simpleMessage(
+      "Расширенные возможности",
+    ),
+    "uiAggregateSourceUnreadable": MessageLookupByLibrary.simpleMessage(
+      "Не удалось прочитать исходную подписку",
+    ),
+    "uiAliasTarget": MessageLookupByLibrary.simpleMessage("Цель псевдонима"),
+    "uiAllSources": MessageLookupByLibrary.simpleMessage("Все источники"),
+    "uiAllTypes": MessageLookupByLibrary.simpleMessage("Все типы"),
+    "uiAndroidPrivateDNS": MessageLookupByLibrary.simpleMessage(
+      "Частный DNS Android",
+    ),
+    "uiAnswers": m99,
+    "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("Любой протокол"),
+    "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
+      "Доля распознанного трафика приложений за период",
+    ),
+    "uiAppIcons": MessageLookupByLibrary.simpleMessage("Значки приложения"),
+    "uiAppIdentitySuppliedByCoreCurrentInstallationIs":
+        MessageLookupByLibrary.simpleMessage(
+          "Идентификатор приложения предоставлен Core; текущий статус установки не проверен.",
+        ),
+    "uiAppInformation": MessageLookupByLibrary.simpleMessage(
+      "Сведения о приложении",
+    ),
+    "uiAppQueriesUseThisProviderWithoutFallbackOnly": m100,
+    "uiAppRanking": MessageLookupByLibrary.simpleMessage(
+      "Рейтинг приложений по трафику",
+    ),
+    "uiAppUsage": MessageLookupByLibrary.simpleMessage("Трафик приложений"),
+    "uiAppearanceControls": MessageLookupByLibrary.simpleMessage(
+      "Оформление и управление",
+    ),
+    "uiAppearancePreview": MessageLookupByLibrary.simpleMessage(
+      "Предпросмотр оформления",
+    ),
+    "uiApplicationData": MessageLookupByLibrary.simpleMessage(
+      "Приложение и данные",
+    ),
+    "uiApplicationSource": MessageLookupByLibrary.simpleMessage(
+      "Приложение / источник",
+    ),
+    "uiApplyChangesTheLauncherIconYourLauncherMay":
+        MessageLookupByLibrary.simpleMessage(
+          "После применения значок в программе запуска изменится. Он может обновиться с задержкой.",
+        ),
+    "uiApplyIcon": MessageLookupByLibrary.simpleMessage("Применить значок"),
+    "uiApplyingConfiguration": MessageLookupByLibrary.simpleMessage(
+      "Применение конфигурации",
+    ),
+    "uiAutoHideNavigationBar": MessageLookupByLibrary.simpleMessage(
+      "Автоматически скрывать панель навигации",
+    ),
+    "uiAutomaticLockCurrentNode": MessageLookupByLibrary.simpleMessage(
+      "Автоматически · закрепить текущий узел",
+    ),
+    "uiAutomaticallySelected": MessageLookupByLibrary.simpleMessage(
+      "Выбрано автоматически",
+    ),
+    "uiAvailable": MessageLookupByLibrary.simpleMessage("Доступно"),
+    "uiAvailableRecords": MessageLookupByLibrary.simpleMessage(
+      "Доступные записи",
+    ),
+    "uiBackToRanking": MessageLookupByLibrary.simpleMessage(
+      "Вернуться к рейтингу",
+    ),
+    "uiBackgroundBlur": MessageLookupByLibrary.simpleMessage("Размытие фона"),
+    "uiBackgroundLensingAndEdgeDepth": MessageLookupByLibrary.simpleMessage(
+      "Преломление фона и глубина краёв",
+    ),
+    "uiBackgroundShade": MessageLookupByLibrary.simpleMessage(
+      "Затемнение фона",
+    ),
+    "uiBackupContents": MessageLookupByLibrary.simpleMessage(
+      "Содержимое резервной копии",
+    ),
+    "uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep":
+        MessageLookupByLibrary.simpleMessage(
+          "Резервные копии содержат данные авторизации подписок, пароли и скрипты. Храните их в тайне; утраченный пароль восстановить нельзя.",
+        ),
+    "uiBlurTintAndHighlights": MessageLookupByLibrary.simpleMessage(
+      "Размытие, оттенок и блики",
+    ),
+    "uiBrandIdentity": MessageLookupByLibrary.simpleMessage("Фирменный стиль"),
+    "uiBuiltInIconSets": MessageLookupByLibrary.simpleMessage(
+      "Встроенные наборы значков",
+    ),
+    "uiBuiltInServices": MessageLookupByLibrary.simpleMessage(
+      "Встроенные службы",
+    ),
+    "uiCache": MessageLookupByLibrary.simpleMessage("Кэш"),
+    "uiCache2": m101,
+    "uiCacheLifetimeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Срок хранения в кэше не указан",
+    ),
+    "uiCached": MessageLookupByLibrary.simpleMessage("Из кэша"),
+    "uiCameraError": MessageLookupByLibrary.simpleMessage("Ошибка камеры"),
+    "uiCameraUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Не удалось инициализировать камеру.",
+    ),
+    "uiCancelled": MessageLookupByLibrary.simpleMessage("Отменено"),
+    "uiCandidate": MessageLookupByLibrary.simpleMessage("Вариант"),
+    "uiCannotReadSavedConfiguration": MessageLookupByLibrary.simpleMessage(
+      "Не удалось прочитать сохранённую конфигурацию",
+    ),
+    "uiCardOpacity": MessageLookupByLibrary.simpleMessage(
+      "Непрозрачность карточек",
+    ),
+    "uiCardPreview": MessageLookupByLibrary.simpleMessage(
+      "Предпросмотр карточки",
+    ),
+    "uiCategory": MessageLookupByLibrary.simpleMessage("Категория"),
+    "uiChainDefault204": MessageLookupByLibrary.simpleMessage(
+      "Стандартный адрес 204",
+    ),
+    "uiChainExitSource": m102,
+    "uiChainFailedHop": MessageLookupByLibrary.simpleMessage("Сбой на узле"),
+    "uiChainIpUnavailable": MessageLookupByLibrary.simpleMessage("Не получен"),
+    "uiChainLandingHelp": MessageLookupByLibrary.simpleMessage(
+      "• Выходной узел: устанавливает соединение после промежуточных узлов. Целевой сервер видит сетевые характеристики этого выходного узла.",
+    ),
+    "uiChainLandingList": MessageLookupByLibrary.simpleMessage(
+      "Список выходных узлов",
+    ),
+    "uiChainLatencySummary": m103,
+    "uiChainParsedNodes": m104,
+    "uiChainProbeTarget": MessageLookupByLibrary.simpleMessage("Цель проверки"),
+    "uiChainSegmentFailed": m105,
+    "uiChainStartHealthCheck": m106,
+    "uiChainThreeHopMode": MessageLookupByLibrary.simpleMessage(
+      "Режим трёх узлов",
+    ),
+    "uiChainTwoHopMode": MessageLookupByLibrary.simpleMessage(
+      "Режим двух узлов",
+    ),
+    "uiChangeGroupIcon": MessageLookupByLibrary.simpleMessage(
+      "Изменить значок группы",
+    ),
+    "uiChangeImage": MessageLookupByLibrary.simpleMessage(
+      "Изменить изображение",
+    ),
+    "uiChanges": m107,
+    "uiChanges2": MessageLookupByLibrary.simpleMessage("Различия"),
+    "uiCheckThatTheFileExistsIsReadableAnd":
+        MessageLookupByLibrary.simpleMessage(
+          "Убедитесь, что файл существует, доступен для чтения и не превышает 16 МиБ.",
+        ),
+    "uiCheckedWhenThisTrafficPageRefreshesInThe":
+        MessageLookupByLibrary.simpleMessage(
+          "Проверка выполняется при обновлении страницы трафика на переднем плане. Напоминания отображаются в приложении. Своевременная доставка в фоне, при выключенном экране или недоступных системных уведомлениях не гарантируется. При неполных записях предупреждения о лимите не отправляются.",
+        ),
+    "uiCheckingConnection": MessageLookupByLibrary.simpleMessage(
+      "Проверка подключения…",
+    ),
+    "uiChooseImage": MessageLookupByLibrary.simpleMessage(
+      "Выбрать изображение",
+    ),
+    "uiClarity": MessageLookupByLibrary.simpleMessage("Прозрачность"),
+    "uiClassic": MessageLookupByLibrary.simpleMessage("Классический"),
+    "uiClearAppRecords": MessageLookupByLibrary.simpleMessage(
+      "Очистить записи приложений",
+    ),
+    "uiClearCustomIcons": MessageLookupByLibrary.simpleMessage(
+      "Очистить пользовательские значки",
+    ),
+    "uiClearSearch": MessageLookupByLibrary.simpleMessage("Очистить поиск"),
+    "uiClearThisApp": MessageLookupByLibrary.simpleMessage(
+      "Очистить записи этого приложения",
+    ),
+    "uiClearTrafficHistory": MessageLookupByLibrary.simpleMessage(
+      "Очистить историю трафика",
+    ),
+    "uiClearsDayWeekMonthAndAllTimeHistory":
+        MessageLookupByLibrary.simpleMessage(
+          "Удаляется история за день, неделю, месяц и всё время. Счётчики сессии, записи приложений и подключение остаются без изменений.",
+        ),
+    "uiClearsReminderSettingsAndDeliveryMarkersAndTurns":
+        MessageLookupByLibrary.simpleMessage(
+          "Удаляет настройки напоминаний и отметки об отправке, затем отключает напоминания. История трафика сохраняется.",
+        ),
+    "uiCloseConnection": MessageLookupByLibrary.simpleMessage(
+      "Закрыть соединение",
+    ),
+    "uiCloseTestContinues": MessageLookupByLibrary.simpleMessage(
+      "Закрыть; тест продолжится",
+    ),
+    "uiClosed": MessageLookupByLibrary.simpleMessage("Закрыто"),
+    "uiCollapseNavigation": MessageLookupByLibrary.simpleMessage(
+      "Свернуть навигацию",
+    ),
+    "uiColourStudio": MessageLookupByLibrary.simpleMessage("Настройка цветов"),
+    "uiCompatibleLensOnThisDevice": MessageLookupByLibrary.simpleMessage(
+      "На этом устройстве используется совместимый эффект линзы",
+    ),
+    "uiCompleteWithinTheIncludedScope": MessageLookupByLibrary.simpleMessage(
+      "Полное восстановление в пределах включённых данных",
+    ),
+    "uiConfigBuiltinNameAdvice": MessageLookupByLibrary.simpleMessage(
+      "Используйте другое имя, чтобы избежать неоднозначных ссылок на политики.",
+    ),
+    "uiConfigBuiltinNameMessage": MessageLookupByLibrary.simpleMessage(
+      "Это имя совпадает со встроенной политикой.",
+    ),
+    "uiConfigDnsEnableTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Используйте true или false без кавычек.",
+    ),
+    "uiConfigDnsEnableTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "Поле включения DNS должно быть логическим значением.",
+    ),
+    "uiConfigDnsListEntryAdvice": MessageLookupByLibrary.simpleMessage(
+      "Проверьте каждый адрес резолвера или элемент фильтра.",
+    ),
+    "uiConfigDnsListEntryMessage": MessageLookupByLibrary.simpleMessage(
+      "Элементы списка DNS должны быть непустым текстом.",
+    ),
+    "uiConfigDnsNameserverEmptyAdvice": MessageLookupByLibrary.simpleMessage(
+      "Перед применением проверьте переопределения DNS и настройки Core по умолчанию.",
+    ),
+    "uiConfigDnsNameserverEmptyMessage": MessageLookupByLibrary.simpleMessage(
+      "DNS включён без явно заданного сервера имён.",
+    ),
+    "uiConfigDuplicateNameAdvice": MessageLookupByLibrary.simpleMessage(
+      "Используйте уникальные имена узлов и групп и обновите ссылки на них.",
+    ),
+    "uiConfigDuplicateNameAt": m108,
+    "uiConfigDuplicateNameMessage": MessageLookupByLibrary.simpleMessage(
+      "Имя узла или группы уже определено.",
+    ),
+    "uiConfigDynamicMembersAdvice": MessageLookupByLibrary.simpleMessage(
+      "Проверьте фактический состав после применения конфигурации.",
+    ),
+    "uiConfigDynamicMembersMessage": MessageLookupByLibrary.simpleMessage(
+      "Итоговый состав зависит от развёртывания и фильтров при запуске.",
+    ),
+    "uiConfigEffectiveConfigPartialAdvice": MessageLookupByLibrary.simpleMessage(
+      "Проверьте эти настройки отдельно; это не итоговая конфигурация Core.",
+    ),
+    "uiConfigEffectiveConfigPartialMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "Конфигурация не включает изменения времени выполнения, объединения и платформы.",
+        ),
+    "uiConfigEmptyConfigAdvice": MessageLookupByLibrary.simpleMessage(
+      "Перед применением убедитесь, что это сделано намеренно.",
+    ),
+    "uiConfigEmptyConfigMessage": MessageLookupByLibrary.simpleMessage(
+      "Конфигурация пуста.",
+    ),
+    "uiConfigEmptyGroupAdvice": MessageLookupByLibrary.simpleMessage(
+      "Добавьте в группу узлы, группы или провайдер.",
+    ),
+    "uiConfigEmptyGroupMessage": MessageLookupByLibrary.simpleMessage(
+      "У группы прокси нет источника участников.",
+    ),
+    "uiConfigEncryptedInputAdvice": MessageLookupByLibrary.simpleMessage(
+      "Сохраните ключ расшифровки вместе с резервной копией; для проверки структуры нужна расшифрованная конфигурация.",
+    ),
+    "uiConfigEncryptedInputMessage": MessageLookupByLibrary.simpleMessage(
+      "Сохранённый профиль зашифрован и не расшифровывался при проверке.",
+    ),
+    "uiConfigEntryMappingAdvice": MessageLookupByLibrary.simpleMessage(
+      "Укажите имя, тип и настройки элемента.",
+    ),
+    "uiConfigEntryMappingMessage": MessageLookupByLibrary.simpleMessage(
+      "Элемент должен быть отображением.",
+    ),
+    "uiConfigGroupTypeUnknownAdvice": MessageLookupByLibrary.simpleMessage(
+      "Убедитесь, что установленный Core поддерживает этот тип.",
+    ),
+    "uiConfigGroupTypeUnknownMessage": MessageLookupByLibrary.simpleMessage(
+      "Этот тип группы прокси не поддерживается локальной проверкой.",
+    ),
+    "uiConfigInputLimitAdvice": MessageLookupByLibrary.simpleMessage(
+      "Разделите конфигурацию или уменьшите её размер перед проверкой.",
+    ),
+    "uiConfigInputLimitMessage": MessageLookupByLibrary.simpleMessage(
+      "Конфигурация превышает лимит проверки 16 MiB.",
+    ),
+    "uiConfigIssuePosition": m109,
+    "uiConfigLanWithoutAuthAdvice": MessageLookupByLibrary.simpleMessage(
+      "Проверьте адрес прослушивания и настройки аутентификации.",
+    ),
+    "uiConfigLanWithoutAuthMessage": MessageLookupByLibrary.simpleMessage(
+      "Доступ из локальной сети включён без аутентификации прокси.",
+    ),
+    "uiConfigListTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Замените значение списком YAML или удалите необязательное поле.",
+    ),
+    "uiConfigListTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "Это поле должно быть списком.",
+    ),
+    "uiConfigMappingTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Используйте именованные элементы с их настройками.",
+    ),
+    "uiConfigMappingTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "Это поле должно быть отображением.",
+    ),
+    "uiConfigMissingProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "Добавьте определение провайдера или удалите эту ссылку.",
+    ),
+    "uiConfigMissingProviderMessage": MessageLookupByLibrary.simpleMessage(
+      "Указанный провайдер прокси не определён.",
+    ),
+    "uiConfigMissingReferenceAdvice": MessageLookupByLibrary.simpleMessage(
+      "Проверьте написание имени или добавьте отсутствующий объект.",
+    ),
+    "uiConfigMissingReferenceMessage": MessageLookupByLibrary.simpleMessage(
+      "Указанный узел или группа не определены.",
+    ),
+    "uiConfigMissingRuleProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "Добавьте определение провайдера правил или исправьте ссылку.",
+    ),
+    "uiConfigMissingRuleProviderMessage": MessageLookupByLibrary.simpleMessage(
+      "Указанный провайдер правил не определён.",
+    ),
+    "uiConfigMissingSubRuleAdvice": MessageLookupByLibrary.simpleMessage(
+      "Добавьте определение подправила или исправьте ссылку.",
+    ),
+    "uiConfigMissingSubRuleMessage": MessageLookupByLibrary.simpleMessage(
+      "Указанное подправило не определено.",
+    ),
+    "uiConfigPortRangeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Укажите допустимый порт сервера.",
+    ),
+    "uiConfigPortRangeMessage": MessageLookupByLibrary.simpleMessage(
+      "Порт должен быть целым числом от 1 до 65535.",
+    ),
+    "uiConfigProviderMappingAdvice": MessageLookupByLibrary.simpleMessage(
+      "Укажите тип провайдера и его источник.",
+    ),
+    "uiConfigProviderMappingMessage": MessageLookupByLibrary.simpleMessage(
+      "Провайдер должен быть отображением.",
+    ),
+    "uiConfigProviderReferenceUnknownAdvice":
+        MessageLookupByLibrary.simpleMessage(
+          "Проверьте имя и содержимое провайдера; пока нельзя считать ссылку недействительной.",
+        ),
+    "uiConfigProviderReferenceUnknownMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "Ссылка отсутствует локально и может указывать на объект провайдера.",
+        ),
+    "uiConfigProviderUnloadedAdvice": MessageLookupByLibrary.simpleMessage(
+      "Проверьте содержимое провайдера отдельно; эта проверка его не скачивает.",
+    ),
+    "uiConfigProviderUnloadedMessage": MessageLookupByLibrary.simpleMessage(
+      "Содержимое провайдера и развёртывание узлов при запуске не загружались.",
+    ),
+    "uiConfigReferenceCycleAdvice": MessageLookupByLibrary.simpleMessage(
+      "Удалите одну из ссылок, чтобы разорвать цикл.",
+    ),
+    "uiConfigReferenceCycleMessage": MessageLookupByLibrary.simpleMessage(
+      "Ссылки на узлы, группы или подправила образуют цикл.",
+    ),
+    "uiConfigReferenceTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Выберите существующий узел, группу или встроенную политику.",
+    ),
+    "uiConfigReferenceTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "Ссылка на политику должна быть непустым текстом.",
+    ),
+    "uiConfigRelayProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "Перед использованием проверьте фактическую цепочку.",
+    ),
+    "uiConfigRelayProviderMessage": MessageLookupByLibrary.simpleMessage(
+      "Обновления провайдера могут изменить число и порядок промежуточных узлов.",
+    ),
+    "uiConfigRequiredTextAdvice": MessageLookupByLibrary.simpleMessage(
+      "Укажите непустое текстовое значение.",
+    ),
+    "uiConfigRequiredTextMessage": MessageLookupByLibrary.simpleMessage(
+      "Обязательное текстовое поле отсутствует или пусто.",
+    ),
+    "uiConfigReview": MessageLookupByLibrary.simpleMessage(
+      "Проверка и сравнение конфигурации",
+    ),
+    "uiConfigReviewSummary": m110,
+    "uiConfigRootMappingAdvice": MessageLookupByLibrary.simpleMessage(
+      "Используйте отображение YAML или объект JSON в корне документа.",
+    ),
+    "uiConfigRootMappingMessage": MessageLookupByLibrary.simpleMessage(
+      "Корень конфигурации должен быть отображением с текстовыми ключами.",
+    ),
+    "uiConfigRuleActionUnknownAdvice": MessageLookupByLibrary.simpleMessage(
+      "Проверьте поддержку в Core; целевой объект правила не определялся.",
+    ),
+    "uiConfigRuleActionUnknownMessage": MessageLookupByLibrary.simpleMessage(
+      "Локальный парсер не распознаёт это действие правила.",
+    ),
+    "uiConfigRuleAliasConflictAdvice": MessageLookupByLibrary.simpleMessage(
+      "Оставьте одно поле rules, чтобы источник правил был однозначным.",
+    ),
+    "uiConfigRuleAliasConflictMessage": MessageLookupByLibrary.simpleMessage(
+      "Одновременно присутствуют старое и новое поля правил.",
+    ),
+    "uiConfigRuleProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "Укажите тип, поведение и источник провайдера правил.",
+    ),
+    "uiConfigRuleTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Укажите поддерживаемое действие, значение для сопоставления и целевой объект.",
+    ),
+    "uiConfigRuleTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "Правило должно быть непустым текстом.",
+    ),
+    "uiConfigRuleValueAdvice": MessageLookupByLibrary.simpleMessage(
+      "Укажите домен, сеть, условие или провайдер, необходимые для этого правила.",
+    ),
+    "uiConfigRuleValueMessage": MessageLookupByLibrary.simpleMessage(
+      "В правиле отсутствует значение для сопоставления.",
+    ),
+    "uiConfigRuntimeNotVerifiedAdvice": MessageLookupByLibrary.simpleMessage(
+      "После явного применения конфигурации проверьте фактическое поведение Core и провайдеров.",
+    ),
+    "uiConfigRuntimeNotVerifiedMessage": MessageLookupByLibrary.simpleMessage(
+      "Предварительная проверка без изменений не подтверждает успешную работу.",
+    ),
+    "uiConfigScriptNotExecutedAdvice": MessageLookupByLibrary.simpleMessage(
+      "Конфигурация неполная; итоговый вывод скрипта не проверен.",
+    ),
+    "uiConfigScriptNotExecutedMessage": MessageLookupByLibrary.simpleMessage(
+      "Активный скрипт не выполнялся при проверке.",
+    ),
+    "uiConfigScriptReferenceUnknownAdvice": MessageLookupByLibrary.simpleMessage(
+      "Проверьте вывод скрипта, прежде чем подтверждать корректность ссылки.",
+    ),
+    "uiConfigScriptReferenceUnknownMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "Ссылка может вести к объекту, создаваемому активным скриптом, который не запускался.",
+        ),
+    "uiConfigSelfReferenceAdvice": MessageLookupByLibrary.simpleMessage(
+      "Удалите ссылку на саму себя.",
+    ),
+    "uiConfigSelfReferenceMessage": MessageLookupByLibrary.simpleMessage(
+      "Политика ссылается сама на себя.",
+    ),
+    "uiConfigSubRuleListAdvice": MessageLookupByLibrary.simpleMessage(
+      "Замените это значение списком правил.",
+    ),
+    "uiConfigSubRuleListMessage": MessageLookupByLibrary.simpleMessage(
+      "Подправило должно содержать список правил.",
+    ),
+    "uiConfigSyntaxAdvice": MessageLookupByLibrary.simpleMessage(
+      "Проверьте отступы, кавычки, скобки и повторяющиеся ключи.",
+    ),
+    "uiConfigSyntaxMessage": MessageLookupByLibrary.simpleMessage(
+      "Не удалось разобрать документ YAML или JSON.",
+    ),
+    "uiConfigTlsVerificationDisabledAdvice":
+        MessageLookupByLibrary.simpleMessage(
+          "Включите проверку сертификата, если сервер её поддерживает.",
+        ),
+    "uiConfigTlsVerificationDisabledMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "Проверка сертификата TLS отключена.",
+        ),
+    "uiConfigUnsupportedDocumentAdvice": MessageLookupByLibrary.simpleMessage(
+      "Используйте обычные отображения, списки и скалярные значения без рекурсивных псевдонимов.",
+    ),
+    "uiConfigUnsupportedDocumentMessage": MessageLookupByLibrary.simpleMessage(
+      "Документ содержит неподдерживаемые или рекурсивные значения.",
+    ),
+    "uiConfigurationQueued": MessageLookupByLibrary.simpleMessage(
+      "Конфигурация ожидает применения",
+    ),
+    "uiConfirmRestore": MessageLookupByLibrary.simpleMessage(
+      "Подтвердить восстановление",
+    ),
+    "uiConfirmingWritesLocalConfiguration":
+        MessageLookupByLibrary.simpleMessage(
+          "После подтверждения локальная конфигурация будет записана.",
+        ),
+    "uiConnectOverThisNetworkWithoutAProxyHop":
+        MessageLookupByLibrary.simpleMessage(
+          "Подключение через текущую сеть без промежуточного прокси",
+        ),
+    "uiConnectionActiveStatus": MessageLookupByLibrary.simpleMessage("Активно"),
+    "uiConnectionBasics": MessageLookupByLibrary.simpleMessage(
+      "Основные параметры подключения",
+    ),
+    "uiConnectionPath": MessageLookupByLibrary.simpleMessage(
+      "Маршрут соединения",
+    ),
+    "uiConnectionRouting": MessageLookupByLibrary.simpleMessage(
+      "Подключение и маршрутизация",
+    ),
+    "uiConnectionsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Данные о соединениях недоступны",
+    ),
+    "uiControllerAccessWasDenied": MessageLookupByLibrary.simpleMessage(
+      "Доступ к контроллеру запрещён (403).",
+    ),
+    "uiControllerAuthenticationFailedCheckTheActiveControllerSecret":
+        MessageLookupByLibrary.simpleMessage(
+          "Аутентификация контроллера не удалась (401). Проверьте секретный ключ активного контроллера.",
+        ),
+    "uiControllerAuthenticationFailedReconnectTheServiceAndRetry":
+        MessageLookupByLibrary.simpleMessage(
+          "Не удалось выполнить аутентификацию контроллера. Переподключите службу и повторите попытку.",
+        ),
+    "uiCopyAllResults": MessageLookupByLibrary.simpleMessage(
+      "Скопировать все результаты",
+    ),
+    "uiCoreRouting": MessageLookupByLibrary.simpleMessage("Маршрутизация ядра"),
+    "uiCouldNotCopyTryAgain": MessageLookupByLibrary.simpleMessage(
+      "Не удалось скопировать. Повторите попытку.",
+    ),
+    "uiCouldNotImportTheIcon": MessageLookupByLibrary.simpleMessage(
+      "Не удалось импортировать значок",
+    ),
+    "uiCouldNotLoadQureIconSet": MessageLookupByLibrary.simpleMessage(
+      "Не удалось загрузить набор значков Qure",
+    ),
+    "uiCouldNotLoadRulesRetry": MessageLookupByLibrary.simpleMessage(
+      "Не удалось загрузить правила · Повторить",
+    ),
+    "uiCouldNotReachTheControllerCheckThatThe":
+        MessageLookupByLibrary.simpleMessage(
+          "Не удалось связаться с контроллером. Убедитесь, что ядро всё ещё работает.",
+        ),
+    "uiCouldNotReadCoreHistoryCheckTheService":
+        MessageLookupByLibrary.simpleMessage(
+          "Не удалось прочитать историю ядра. Проверьте службу и повторите попытку.",
+        ),
+    "uiCouldNotRemoveSet": MessageLookupByLibrary.simpleMessage(
+      "Не удалось удалить набор",
+    ),
+    "uiCouldNotSavePleaseRetry": MessageLookupByLibrary.simpleMessage(
+      "Не удалось сохранить. Повторите попытку.",
+    ),
+    "uiCouldNotUseTheImageOrSaveSettings": MessageLookupByLibrary.simpleMessage(
+      "Не удалось использовать изображение или сохранить настройки. Выберите изображение размером менее 20 MB и проверьте свободное место.",
+    ),
+    "uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis":
+        MessageLookupByLibrary.simpleMessage(
+          "Учитывается только трафик, проходящий через Fluxora, включая прямые подключения. Это не расход всего устройства, не счёт оператора и не остаток подписки.\n\nДоли приложений рассчитываются по наблюдаемому трафику приложений. Неопознанный трафик остаётся неизвестным, а общие идентификаторы учитываются вместе. Приостановки записи, неожиданные завершения и изменения даты могут приводить к неполным записям.\n\nДанные хранятся локально без адресов назначения и не включаются в резервные копии конфигурации. Записи группируются по местной дате: ежедневные хранятся 13 месяцев, почасовые — 45 дней. Итоги за всё время сохраняются.",
+        ),
+    "uiCoverageAccuracy": MessageLookupByLibrary.simpleMessage(
+      "Охват и точность",
+    ),
+    "uiCropIcon": MessageLookupByLibrary.simpleMessage("Обрезать значок"),
+    "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("Текущий профиль"),
+    "uiCustomIcon": MessageLookupByLibrary.simpleMessage("Свой значок"),
+    "uiDNSIsDisabledInTheCurrentCoreConfiguration":
+        MessageLookupByLibrary.simpleMessage(
+          "DNS отключён в текущей конфигурации ядра.",
+        ),
+    "uiDNSLookup": MessageLookupByLibrary.simpleMessage("DNS-запрос"),
+    "uiDNSOverride": MessageLookupByLibrary.simpleMessage(
+      "Переопределение DNS",
+    ),
+    "uiDNSQuery": MessageLookupByLibrary.simpleMessage("DNS-запрос"),
+    "uiDNSRespondedWithNoRecordsOfThisType":
+        MessageLookupByLibrary.simpleMessage(
+          "DNS ответил, но записей этого типа нет. Попробуйте IPv4, IPv6 или другой тип записи.",
+        ),
+    "uiDNSResponseError": MessageLookupByLibrary.simpleMessage(
+      "Ошибка ответа DNS",
+    ),
+    "uiDNSServer": MessageLookupByLibrary.simpleMessage("DNS-сервер"),
+    "uiDailyUsage": MessageLookupByLibrary.simpleMessage("Ежедневный расход"),
+    "uiDay": MessageLookupByLibrary.simpleMessage("День"),
+    "uiDaysThisMonth": MessageLookupByLibrary.simpleMessage(
+      "Дни текущего месяца",
+    ),
+    "uiDedicatedMonochromeFControlledByTraySettings":
+        MessageLookupByLibrary.simpleMessage(
+          "Отдельная одноцветная буква F, вид которой определяется настройками трея.",
+        ),
+    "uiDefaultProfile": MessageLookupByLibrary.simpleMessage(
+      "Профиль по умолчанию",
+    ),
+    "uiDefaultSize": MessageLookupByLibrary.simpleMessage(
+      "Размер по умолчанию",
+    ),
+    "uiDepth": MessageLookupByLibrary.simpleMessage("Глубина"),
+    "uiDevelopmentPreview": MessageLookupByLibrary.simpleMessage(
+      "Предварительная версия для разработки",
+    ),
+    "uiDirectWARP": MessageLookupByLibrary.simpleMessage(
+      "Прямое подключение WARP",
+    ),
+    "uiDisplayFilters": MessageLookupByLibrary.simpleMessage(
+      "Отображение и фильтры",
+    ),
+    "uiDisplayIsLimitedTotalChanges": m111,
+    "uiDisplayMaterial": MessageLookupByLibrary.simpleMessage(
+      "Отображение и материалы",
+    ),
+    "uiDownloadShare": MessageLookupByLibrary.simpleMessage("Доля загрузок"),
+    "uiDragToPreview": MessageLookupByLibrary.simpleMessage(
+      "Перетащите для предпросмотра",
+    ),
+    "uiDuration": MessageLookupByLibrary.simpleMessage("Длительность"),
+    "uiEDNSOptions": MessageLookupByLibrary.simpleMessage("Параметры EDNS"),
+    "uiEditorDraft": MessageLookupByLibrary.simpleMessage("Черновик редактора"),
+    "uiEnableAppRecording": MessageLookupByLibrary.simpleMessage(
+      "Включить запись по приложениям",
+    ),
+    "uiEnableReminder": MessageLookupByLibrary.simpleMessage(
+      "Включить напоминание",
+    ),
+    "uiEnableToSeeUsageByApp": MessageLookupByLibrary.simpleMessage(
+      "Включите, чтобы видеть расход по приложениям",
+    ),
+    "uiEnableTrafficStatistics": MessageLookupByLibrary.simpleMessage(
+      "Включить статистику трафика",
+    ),
+    "uiEnterAPositiveQuotaAStartDayFrom": MessageLookupByLibrary.simpleMessage(
+      "Укажите положительный лимит, день начала от 1 до 31 и хотя бы один порог уведомления.",
+    ),
+    "uiEnterAUDPTCPDoHDoTOrDoQ": MessageLookupByLibrary.simpleMessage(
+      "Введите резолвер UDP, TCP, DoH, DoT или DoQ без учётных данных, параметров запроса и фрагментов конфигурации.",
+    ),
+    "uiEnterAValidDomainNameIncludingIDNOr":
+        MessageLookupByLibrary.simpleMessage(
+          "Введите допустимое доменное имя, включая IDN или Punycode.",
+        ),
+    "uiEnterAValidHTTPSURL": MessageLookupByLibrary.simpleMessage(
+      "Введите допустимый URL HTTP(S)",
+    ),
+    "uiEnterAValidPortOrPortRange": MessageLookupByLibrary.simpleMessage(
+      "Введите допустимый порт или диапазон портов",
+    ),
+    "uiError": MessageLookupByLibrary.simpleMessage("Ошибка"),
+    "uiErrorAgeKeyGeneration": MessageLookupByLibrary.simpleMessage(
+      "Не удалось создать пару ключей AGE.",
+    ),
+    "uiErrorAndroidStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "Android не подтвердил остановку VPN-сервиса.",
+    ),
+    "uiErrorBackupAmbiguousEntry": MessageLookupByLibrary.simpleMessage(
+      "Резервная копия содержит неоднозначную или неподдерживаемую запись ZIP.",
+    ),
+    "uiErrorBackupChecksum": MessageLookupByLibrary.simpleMessage(
+      "Проверка контрольной суммы файла резервной копии не пройдена.",
+    ),
+    "uiErrorBackupContentsLimit": MessageLookupByLibrary.simpleMessage(
+      "Содержимое резервной копии превышает допустимый размер.",
+    ),
+    "uiErrorBackupDamaged": MessageLookupByLibrary.simpleMessage(
+      "Резервная копия повреждена или имеет недопустимую структуру.",
+    ),
+    "uiErrorBackupEmptyOrTooLarge": MessageLookupByLibrary.simpleMessage(
+      "Резервная копия пуста или превышает 128 МиБ.",
+    ),
+    "uiErrorBackupEntryCount": MessageLookupByLibrary.simpleMessage(
+      "Резервная копия содержит недопустимое число записей.",
+    ),
+    "uiErrorBackupEntrySize": MessageLookupByLibrary.simpleMessage(
+      "Запись резервной копии превышает заявленный размер.",
+    ),
+    "uiErrorBackupExpandedLimit": MessageLookupByLibrary.simpleMessage(
+      "Распакованная резервная копия превышает допустимые размеры.",
+    ),
+    "uiErrorBackupIdentity": m112,
+    "uiErrorBackupIncomplete": MessageLookupByLibrary.simpleMessage(
+      "Резервная копия неполна или содержит недопустимые ссылки. Ничего не восстановлено.",
+    ),
+    "uiErrorBackupIntegrity": MessageLookupByLibrary.simpleMessage(
+      "Проверка целостности резервной копии не пройдена.",
+    ),
+    "uiErrorBackupInvalidScriptList": MessageLookupByLibrary.simpleMessage(
+      "Список скриптов в резервной копии недействителен.",
+    ),
+    "uiErrorBackupInvalidZipEntry": MessageLookupByLibrary.simpleMessage(
+      "Резервная копия содержит недопустимую запись ZIP.",
+    ),
+    "uiErrorBackupItemLimit": m113,
+    "uiErrorBackupLimit": m114,
+    "uiErrorBackupManifest": MessageLookupByLibrary.simpleMessage(
+      "Манифест резервной копии не соответствует файлам.",
+    ),
+    "uiErrorBackupMetadata": m115,
+    "uiErrorBackupMissingConfig": MessageLookupByLibrary.simpleMessage(
+      "В резервной копии отсутствует config.json.",
+    ),
+    "uiErrorBackupMultipleProfiles": MessageLookupByLibrary.simpleMessage(
+      "В резервной копии найдено несколько файлов содержимого одного профиля.",
+    ),
+    "uiErrorBackupRequiredScript": MessageLookupByLibrary.simpleMessage(
+      "Отсутствует содержимое обязательного скрипта.",
+    ),
+    "uiErrorBackupSettingsObject": MessageLookupByLibrary.simpleMessage(
+      "Настройки резервной копии должны быть объектом JSON.",
+    ),
+    "uiErrorBackupUnsafePath": MessageLookupByLibrary.simpleMessage(
+      "Эта резервная копия содержит небезопасный путь.",
+    ),
+    "uiErrorBackupUnsupportedFormat": MessageLookupByLibrary.simpleMessage(
+      "Формат или версия схемы резервной копии не поддерживается.",
+    ),
+    "uiErrorChangeLauncherIcon": MessageLookupByLibrary.simpleMessage(
+      "Не удалось изменить значок приложения.",
+    ),
+    "uiErrorCompressedResponse": MessageLookupByLibrary.simpleMessage(
+      "Сжатый ответ повреждён или неполон.",
+    ),
+    "uiErrorControllerEndpoint": MessageLookupByLibrary.simpleMessage(
+      "Адрес локального контроллера недействителен. Проверьте настройки контроллера.",
+    ),
+    "uiErrorCoreConfigNotApplied": MessageLookupByLibrary.simpleMessage(
+      "Конфигурация ядра не применена.",
+    ),
+    "uiErrorCoreConfigSetup": MessageLookupByLibrary.simpleMessage(
+      "Ядро не подтвердило настройку конфигурации.",
+    ),
+    "uiErrorCoreConfigUpdate": MessageLookupByLibrary.simpleMessage(
+      "Ядро не подтвердило обновление конфигурации.",
+    ),
+    "uiErrorCoreDestroyed": MessageLookupByLibrary.simpleMessage(
+      "Сервис ядра уже уничтожен.",
+    ),
+    "uiErrorCoreGroupsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Группы прокси ядра недоступны.",
+    ),
+    "uiErrorCoreInitUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "Ядро не подтвердило инициализацию.",
+    ),
+    "uiErrorCoreListenerStop": MessageLookupByLibrary.simpleMessage(
+      "Ядро не подтвердило остановку слушателя.",
+    ),
+    "uiErrorCoreNodeSelection": MessageLookupByLibrary.simpleMessage(
+      "Ядро не подтвердило выбор узла.",
+    ),
+    "uiErrorCoreReadyTimeout": m116,
+    "uiErrorCoreStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "Ядро не подтвердило завершение работы.",
+    ),
+    "uiErrorCoreSubscriptionRead": MessageLookupByLibrary.simpleMessage(
+      "Ядро не вернуло конфигурацию подписки.",
+    ),
+    "uiErrorCoreSyncUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "Ядро не подтвердило синхронизацию состояния.",
+    ),
+    "uiErrorCoreTransportDisconnected": MessageLookupByLibrary.simpleMessage(
+      "Транспорт ядра отключён.",
+    ),
+    "uiErrorCoreTransportStopping": MessageLookupByLibrary.simpleMessage(
+      "Транспорт ядра завершает работу.",
+    ),
+    "uiErrorDavAuthentication": MessageLookupByLibrary.simpleMessage(
+      "Ошибка аутентификации. Проверьте имя пользователя и пароль.",
+    ),
+    "uiErrorDavMissingBackup": MessageLookupByLibrary.simpleMessage(
+      "Файл резервной копии не найден на сервере.",
+    ),
+    "uiErrorDavNetwork": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подключиться к сети. Проверьте подключение к Интернету и адрес сервера WebDAV.",
+    ),
+    "uiErrorDavOperation": m117,
+    "uiErrorDavPermission": MessageLookupByLibrary.simpleMessage(
+      "Доступ запрещён. Проверьте права учётной записи.",
+    ),
+    "uiErrorDavStorage": MessageLookupByLibrary.simpleMessage(
+      "Хранилище сервера заполнено. Освободите место на сервере WebDAV.",
+    ),
+    "uiErrorDavStoreUnconfirmed": m118,
+    "uiErrorDavTimeout": MessageLookupByLibrary.simpleMessage(
+      "Истекло время ожидания операции. Проверьте подключение к сети или повторите попытку позже.",
+    ),
+    "uiErrorDelayEmpty": MessageLookupByLibrary.simpleMessage(
+      "Ядро вернуло пустой ответ о задержке.",
+    ),
+    "uiErrorIconCollectionCount": MessageLookupByLibrary.simpleMessage(
+      "Можно импортировать не более 8 наборов значков.",
+    ),
+    "uiErrorIconCollectionFormat": MessageLookupByLibrary.simpleMessage(
+      "Набор значков должен содержать название и список icons с полями name и url.",
+    ),
+    "uiErrorIconCollectionStorage": MessageLookupByLibrary.simpleMessage(
+      "Перед импортом другого набора значков устраните ошибку сохранённого набора.",
+    ),
+    "uiErrorIconCollectionTooLarge": MessageLookupByLibrary.simpleMessage(
+      "Размер набора значков не должен превышать 2 МиБ.",
+    ),
+    "uiErrorIconCollectionTotal": MessageLookupByLibrary.simpleMessage(
+      "Общий размер импортированных наборов значков не должен превышать 8 MiB.",
+    ),
+    "uiErrorIconCount": MessageLookupByLibrary.simpleMessage(
+      "Набор должен содержать от 1 до 10 000 значков.",
+    ),
+    "uiErrorIconEntry": MessageLookupByLibrary.simpleMessage(
+      "Каждому значку нужны допустимое имя и адрес HTTP(S).",
+    ),
+    "uiErrorIconUrl": MessageLookupByLibrary.simpleMessage(
+      "Введите адрес HTTP или HTTPS без встроенных учётных данных.",
+    ),
+    "uiErrorLauncherIconResponse": MessageLookupByLibrary.simpleMessage(
+      "Система вернула некорректные данные значка приложения.",
+    ),
+    "uiErrorLegacyBackupMetadata": MessageLookupByLibrary.simpleMessage(
+      "Не удалось прочитать метаданные базы данных старой копии.",
+    ),
+    "uiErrorLegacyBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
+      "В старой резервной копии отсутствует обязательный профиль.",
+    ),
+    "uiErrorMacCoreAuthorization": m119,
+    "uiErrorMrsNotCached": m120,
+    "uiErrorNodeOverrides": MessageLookupByLibrary.simpleMessage(
+      "Локальные переопределения узлов недействительны.",
+    ),
+    "uiErrorPreviousCoreRunning": MessageLookupByLibrary.simpleMessage(
+      "Остановка предыдущего экземпляра ядра не подтверждена. Новый экземпляр не запущен.",
+    ),
+    "uiErrorPrivateDnsHostnameInvalid": MessageLookupByLibrary.simpleMessage(
+      "Android Private DNS передал недопустимое имя узла. Проверьте его настройки и повторите попытку.",
+    ),
+    "uiErrorPrivateDnsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Частный DNS Android недоступен. Подключитесь к сети заново и повторите попытку, оставив частный DNS включённым.",
+    ),
+    "uiErrorProfileYaml": MessageLookupByLibrary.simpleMessage(
+      "Текущий профиль не содержит корректную конфигурацию YAML. Узлы не сохранены.",
+    ),
+    "uiErrorProviderReadTimeout": MessageLookupByLibrary.simpleMessage(
+      "Истекло время ожидания чтения узлов провайдера.",
+    ),
+    "uiErrorResponseEmpty": MessageLookupByLibrary.simpleMessage(
+      "Сервер вернул пустой ответ.",
+    ),
+    "uiErrorResponseTooLarge": MessageLookupByLibrary.simpleMessage(
+      "Размер ответа превышает ограничение в 64 MiB.",
+    ),
+    "uiErrorRestoreFailed": MessageLookupByLibrary.simpleMessage(
+      "Восстановление резервной копии не удалось. Непроверенные технические сведения скрыты.",
+    ),
+    "uiErrorRestoreIconSettings": MessageLookupByLibrary.simpleMessage(
+      "Не удалось восстановить предыдущие настройки значка.",
+    ),
+    "uiErrorRestoreNotDirectory": MessageLookupByLibrary.simpleMessage(
+      "Место восстановления не является каталогом.",
+    ),
+    "uiErrorRestoreOutsideRoot": MessageLookupByLibrary.simpleMessage(
+      "Путь восстановления выходит за пределы каталога данных.",
+    ),
+    "uiErrorRestorePreviewFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подготовить надёжный просмотр восстановления. Проверьте формат копии и локальное хранилище.",
+    ),
+    "uiErrorRestorePreviewStale": MessageLookupByLibrary.simpleMessage(
+      "Настройки изменились во время просмотра. Снова просмотрите резервную копию.",
+    ),
+    "uiErrorRestoreRedirectedPath": MessageLookupByLibrary.simpleMessage(
+      "Место восстановления содержит перенаправленный путь.",
+    ),
+    "uiErrorRestoreRollbackIncomplete": MessageLookupByLibrary.simpleMessage(
+      "Восстановление не удалось, и откат не завершён. Снимок восстановления сохранён в каталоге данных.",
+    ),
+    "uiErrorRestoreRolledBack": MessageLookupByLibrary.simpleMessage(
+      "Восстановление не удалось. Предыдущие файлы и настройки восстановлены.",
+    ),
+    "uiErrorRestoreSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось сохранить восстановленные настройки.",
+    ),
+    "uiErrorRestoreSnapshotLimit": MessageLookupByLibrary.simpleMessage(
+      "Локальный снимок восстановления превышает 256 МиБ.",
+    ),
+    "uiErrorRestoreSymbolicLink": MessageLookupByLibrary.simpleMessage(
+      "Место восстановления содержит символическую ссылку.",
+    ),
+    "uiErrorRollbackSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось сохранить состояние отката.",
+    ),
+    "uiErrorSaveIconSettings": MessageLookupByLibrary.simpleMessage(
+      "Не удалось сохранить настройки значка.",
+    ),
+    "uiErrorSaveNodeOverrides": MessageLookupByLibrary.simpleMessage(
+      "Не удалось сохранить локальные переопределения узлов. Повторите попытку.",
+    ),
+    "uiErrorSpeedTestStartService": MessageLookupByLibrary.simpleMessage(
+      "Перед проверкой скорости запустите сервис.",
+    ),
+    "uiErrorSpeedTestUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Проверка скорости недоступна.",
+    ),
+    "uiErrorUpdateNotificationIcon": MessageLookupByLibrary.simpleMessage(
+      "Не удалось обновить значок уведомления.",
+    ),
+    "uiErrorWarpProbeTimeout": MessageLookupByLibrary.simpleMessage(
+      "Истекло время ожидания проверки WARP.",
+    ),
+    "uiErrorWarpProbeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Проверка WARP недоступна.",
+    ),
+    "uiErrorsFound": MessageLookupByLibrary.simpleMessage("Обнаружены ошибки"),
+    "uiEveryday": MessageLookupByLibrary.simpleMessage("Повседневная сеть"),
+    "uiExactByteDetails": MessageLookupByLibrary.simpleMessage(
+      "Точные значения в байтах",
+    ),
+    "uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared":
+        MessageLookupByLibrary.simpleMessage(
+          "Не включает учётные записи WARP, данные авторизации вспомогательной службы, историю работы, общие кэши правил, геоданные и состояние сети системы. Внешним поставщикам всё ещё может требоваться доступ к сети.",
+        ),
+    "uiExclusionEmptyGroup": m121,
+    "uiExpandNavigation": MessageLookupByLibrary.simpleMessage(
+      "Развернуть навигацию",
+    ),
+    "uiExportBackup": MessageLookupByLibrary.simpleMessage(
+      "Экспортировать резервную копию",
+    ),
+    "uiExportIncompleteBackup": MessageLookupByLibrary.simpleMessage(
+      "Экспортировать неполную резервную копию",
+    ),
+    "uiFallbackGroup": MessageLookupByLibrary.simpleMessage("Резервная группа"),
+    "uiFileIntegrityVerified": MessageLookupByLibrary.simpleMessage(
+      "Целостность файлов подтверждена",
+    ),
+    "uiFilterDomains": MessageLookupByLibrary.simpleMessage("Фильтр доменов"),
+    "uiFluid": MessageLookupByLibrary.simpleMessage("Плавность"),
+    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m122,
+    "uiFontSize": MessageLookupByLibrary.simpleMessage("Размер шрифта"),
+    "uiFormattingOnly": MessageLookupByLibrary.simpleMessage(
+      "Только форматирование",
+    ),
+    "uiFreezeView": MessageLookupByLibrary.simpleMessage(
+      "Зафиксировать представление",
+    ),
+    "uiFrostStrength": MessageLookupByLibrary.simpleMessage("Сила матирования"),
+    "uiFrostedGlass": MessageLookupByLibrary.simpleMessage("Матовое стекло"),
+    "uiGroupsMatchingCurrentDefinitions": MessageLookupByLibrary.simpleMessage(
+      "Группы, соответствующие текущим определениям",
+    ),
+    "uiH": MessageLookupByLibrary.simpleMessage("ч"),
+    "uiHTTPSService": MessageLookupByLibrary.simpleMessage("Служба HTTPS"),
+    "uiHaveFun": MessageLookupByLibrary.simpleMessage(
+      "Приятной работы с Fluxora",
+    ),
+    "uiHighLatency": MessageLookupByLibrary.simpleMessage("Высокая задержка"),
+    "uiHistory": MessageLookupByLibrary.simpleMessage("История запросов"),
+    "uiHistoryIsReadOnlyOfflineConnectTheService":
+        MessageLookupByLibrary.simpleMessage(
+          "В офлайне история доступна только для чтения. Подключитесь к сервису, чтобы изменить настройки.",
+        ),
+    "uiHit": MessageLookupByLibrary.simpleMessage("Попадание"),
+    "uiHorizontalPosition": MessageLookupByLibrary.simpleMessage(
+      "Положение по горизонтали",
+    ),
+    "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("Почасовой расход"),
+    "uiIConfirmExportingSecretsInPlaintext":
+        MessageLookupByLibrary.simpleMessage(
+          "Я подтверждаю экспорт секретных данных в открытом виде",
+        ),
+    "uiIPInformation": MessageLookupByLibrary.simpleMessage("Сведения об IP"),
+    "uiIPv4Address": MessageLookupByLibrary.simpleMessage("Адрес IPv4"),
+    "uiIPv4IPv6UseSystemResolutionWithoutStartingThe":
+        MessageLookupByLibrary.simpleMessage(
+          "IPv4 / IPv6 разрешаются системой без запуска службы. Для других типов требуется ядро. На результаты могут влиять системный DNS, hosts или VPN.",
+        ),
+    "uiIPv6Address": MessageLookupByLibrary.simpleMessage("Адрес IPv6"),
+    "uiIconImageInvalid": MessageLookupByLibrary.simpleMessage(
+      "Выберите доступное изображение размером до 2 МБ",
+    ),
+    "uiIconLibrary": MessageLookupByLibrary.simpleMessage("Библиотека значков"),
+    "uiIconSetURL": MessageLookupByLibrary.simpleMessage("URL набора значков"),
+    "uiIconSetsCouldNotBeRead": MessageLookupByLibrary.simpleMessage(
+      "Не удалось прочитать наборы значков",
+    ),
+    "uiIconSetsCouldNotBeReadSavedData": m123,
+    "uiIconSettingFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось установить значок",
+    ),
+    "uiIdentifiedOnly": MessageLookupByLibrary.simpleMessage(
+      "Только распознанные",
+    ),
+    "uiImportFile": MessageLookupByLibrary.simpleMessage("Импорт файла"),
+    "uiImportIconSetFromURL": MessageLookupByLibrary.simpleMessage(
+      "Импорт набора значков по URL",
+    ),
+    "uiImportImage": MessageLookupByLibrary.simpleMessage(
+      "Импортировать изображение",
+    ),
+    "uiImportURL": MessageLookupByLibrary.simpleMessage("Импорт по URL"),
+    "uiIncludedAndExcludedData": MessageLookupByLibrary.simpleMessage(
+      "Включённые и исключённые данные",
+    ),
+    "uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches":
+        MessageLookupByLibrary.simpleMessage(
+          "Включает настройки, содержимое профилей, загруженные кэши поставщиков прокси, скрипты, настройки цепочек, переопределения узлов и наборы значков.",
+        ),
+    "uiIncompleteBackupOrInvalidConfiguration":
+        MessageLookupByLibrary.simpleMessage(
+          "Неполная резервная копия или недопустимая конфигурация",
+        ),
+    "uiIncompleteRecordsQuotaAlertsAreSuppressed":
+        MessageLookupByLibrary.simpleMessage(
+          "Записи неполные; предупреждения о лимите отключены.",
+        ),
+    "uiInitiatorNotProvided": MessageLookupByLibrary.simpleMessage(
+      "Инициатор: не предоставлен",
+    ),
+    "uiInterfaceMaterial": MessageLookupByLibrary.simpleMessage(
+      "Материал интерфейса",
+    ),
+    "uiInvalidRegularExpression": MessageLookupByLibrary.simpleMessage(
+      "Недопустимое регулярное выражение",
+    ),
+    "uiIpSourcesUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Ни один сервис публичного IP не вернул корректные данные.",
+    ),
+    "uiItems": MessageLookupByLibrary.simpleMessage("элементов"),
+    "uiKeepsGlobalHistory": MessageLookupByLibrary.simpleMessage(
+      "Общая история сохраняется",
+    ),
+    "uiKeepsSessionCountersAndAppRecords": MessageLookupByLibrary.simpleMessage(
+      "Счётчики сессии и записи приложений сохраняются",
+    ),
+    "uiLastObservation": MessageLookupByLibrary.simpleMessage(
+      "Последнее наблюдение",
+    ),
+    "uiLastSaved": MessageLookupByLibrary.simpleMessage("Последнее сохранение"),
+    "uiLatencyNotTested": MessageLookupByLibrary.simpleMessage(
+      "Задержка не проверена",
+    ),
+    "uiLatencyTestFailed": MessageLookupByLibrary.simpleMessage(
+      "Проверка задержки не удалась",
+    ),
+    "uiLaunchAnimation": MessageLookupByLibrary.simpleMessage(
+      "Анимация запуска",
+    ),
+    "uiLegacyBackupsFromOtherClientsImportProfilesOnly":
+        MessageLookupByLibrary.simpleMessage(
+          "Из резервных копий других клиентов в старом формате импортируются только профили.",
+        ),
+    "uiLegacyFormatNoIntegrityManifest": MessageLookupByLibrary.simpleMessage(
+      "Старый формат: нет манифеста целостности",
+    ),
+    "uiLensStrength": MessageLookupByLibrary.simpleMessage(
+      "Сила эффекта линзы",
+    ),
+    "uiLifetimeTraffic": MessageLookupByLibrary.simpleMessage(
+      "Трафик за всё время",
+    ),
+    "uiLightIcon": MessageLookupByLibrary.simpleMessage("Светлый значок"),
+    "uiLine": MessageLookupByLibrary.simpleMessage("строка"),
+    "uiLiquidGlass": MessageLookupByLibrary.simpleMessage("Жидкое стекло"),
+    "uiLive": MessageLookupByLibrary.simpleMessage("В реальном времени"),
+    "uiLiveSpeed": MessageLookupByLibrary.simpleMessage("Текущая скорость"),
+    "uiLoadingConfigurationOptions": MessageLookupByLibrary.simpleMessage(
+      "Загрузка параметров конфигурации",
+    ),
+    "uiLoadingConnections": MessageLookupByLibrary.simpleMessage(
+      "Загрузка соединений…",
+    ),
+    "uiLocateCurrentNode": MessageLookupByLibrary.simpleMessage(
+      "Найти текущий узел",
+    ),
+    "uiLockedResumeAutomaticSelection": MessageLookupByLibrary.simpleMessage(
+      "Закреплено · вернуться к автоматическому выбору",
+    ),
+    "uiLockedTapAgainToResumeAutomaticSelection":
+        MessageLookupByLibrary.simpleMessage(
+          "Закреплено · нажмите ещё раз для автоматического выбора",
+        ),
+    "uiLookingUp": MessageLookupByLibrary.simpleMessage("Поиск…"),
+    "uiLookup": MessageLookupByLibrary.simpleMessage("Ручной запрос"),
+    "uiLookupCancelled": MessageLookupByLibrary.simpleMessage("Поиск отменён."),
+    "uiLookupComplete": MessageLookupByLibrary.simpleMessage("Поиск завершён"),
+    "uiMailServer": MessageLookupByLibrary.simpleMessage("Почтовый сервер"),
+    "uiManualLockResumeAutomatic": MessageLookupByLibrary.simpleMessage(
+      "Закреплено вручную · вернуться к автоматическому выбору",
+    ),
+    "uiMatchIconByName": MessageLookupByLibrary.simpleMessage(
+      "Подбор значка по имени",
+    ),
+    "uiMatchedRule": MessageLookupByLibrary.simpleMessage(
+      "Сработавшее правило",
+    ),
+    "uiMilliseconds": m124,
+    "uiMiss": MessageLookupByLibrary.simpleMessage("Промах"),
+    "uiMissingOrInvalidContentsBlockRestore":
+        MessageLookupByLibrary.simpleMessage(
+          "Восстановление невозможно: содержимое отсутствует или недопустимо.",
+        ),
+    "uiMonochromeFTintedByTheSystem": MessageLookupByLibrary.simpleMessage(
+      "Одноцветная буква F, цвет которой задаёт система.",
+    ),
+    "uiMonth": MessageLookupByLibrary.simpleMessage("Месяц"),
+    "uiMonthlyHistory": MessageLookupByLibrary.simpleMessage(
+      "История по месяцам",
+    ),
+    "uiMonthlyStartDay": MessageLookupByLibrary.simpleMessage(
+      "День начала месяца (1–31)",
+    ),
+    "uiMoreDifferences": m125,
+    "uiMoreIssues": m126,
+    "uiMoreProfiles": m127,
+    "uiMotion": MessageLookupByLibrary.simpleMessage("Анимация"),
+    "uiMotionIntensity": MessageLookupByLibrary.simpleMessage(
+      "Интенсивность анимации",
+    ),
+    "uiMtuRange": MessageLookupByLibrary.simpleMessage(
+      "MTU должен быть от 1280 до 65535",
+    ),
+    "uiNTPOverride": MessageLookupByLibrary.simpleMessage(
+      "Переопределение NTP",
+    ),
+    "uiNXDOMAINTheDomainDoesNotExist": MessageLookupByLibrary.simpleMessage(
+      "NXDOMAIN · Домен не существует.",
+    ),
+    "uiNameNotFound": MessageLookupByLibrary.simpleMessage("Домен не найден"),
+    "uiNetworkFixFailed": m128,
+    "uiNextPage": MessageLookupByLibrary.simpleMessage("Следующая страница"),
+    "uiNextPeriod": MessageLookupByLibrary.simpleMessage("Следующий период"),
+    "uiNoAppRecords": MessageLookupByLibrary.simpleMessage(
+      "Нет записей о приложениях",
+    ),
+    "uiNoConfirmedErrors": MessageLookupByLibrary.simpleMessage(
+      "Подтверждённых ошибок нет",
+    ),
+    "uiNoDestinationsSavedHistoryIsKeptWhenOff":
+        MessageLookupByLibrary.simpleMessage(
+          "Адреса назначения не сохраняются. При отключении история сохраняется.",
+        ),
+    "uiNoIconsFound": MessageLookupByLibrary.simpleMessage("Значки не найдены"),
+    "uiNoLiveTraffic": MessageLookupByLibrary.simpleMessage(
+      "Нет текущего трафика",
+    ),
+    "uiNoMatchingRecords": MessageLookupByLibrary.simpleMessage(
+      "Подходящих записей нет.",
+    ),
+    "uiNoNamedProviderUsesProfileDNSAndroidManages":
+        MessageLookupByLibrary.simpleMessage(
+          "Поставщик не указан. Используется DNS профиля; автоматическим режимом управляет Android.",
+        ),
+    "uiNoRecords": MessageLookupByLibrary.simpleMessage("Нет записей"),
+    "uiNoRecordsOfThisType": MessageLookupByLibrary.simpleMessage(
+      "Записей этого типа нет",
+    ),
+    "uiNoRecordsYet": MessageLookupByLibrary.simpleMessage("Записей пока нет"),
+    "uiNoRecordsYetStartRecordingThenBrowseNormally":
+        MessageLookupByLibrary.simpleMessage(
+          "Записей пока нет. Начните запись и просматривайте сайты как обычно.",
+        ),
+    "uiNoSettings": MessageLookupByLibrary.simpleMessage(
+      "Нет доступных настроек",
+    ),
+    "uiNoTrendRecorded": MessageLookupByLibrary.simpleMessage(
+      "Нет данных о динамике",
+    ),
+    "uiNode": m129,
+    "uiNodePath": MessageLookupByLibrary.simpleMessage("Путь"),
+    "uiNodesAndProviders": MessageLookupByLibrary.simpleMessage(
+      "Узлы и провайдеры",
+    ),
+    "uiNotAvailableFromOS": MessageLookupByLibrary.simpleMessage(
+      "ОС не предоставляет эти данные",
+    ),
+    "uiNotCached": MessageLookupByLibrary.simpleMessage("Не кэшируется"),
+    "uiNotProvided": MessageLookupByLibrary.simpleMessage("Не предоставлено"),
+    "uiNotRecorded": MessageLookupByLibrary.simpleMessage("Не записано"),
+    "uiNotificationSmallIcon": MessageLookupByLibrary.simpleMessage(
+      "Малый значок уведомления",
+    ),
+    "uiNotifiedThisCycle": MessageLookupByLibrary.simpleMessage(
+      "В этом периоде уже уведомлено",
+    ),
+    "uiNow": MessageLookupByLibrary.simpleMessage("Сейчас"),
+    "uiObservedPath": MessageLookupByLibrary.simpleMessage(
+      "Наблюдаемый маршрут",
+    ),
+    "uiObservedTerminal": m130,
+    "uiOffLiveSpeedIsUnaffected": MessageLookupByLibrary.simpleMessage(
+      "Выключено · текущая скорость не затрагивается",
+    ),
+    "uiOffThisDeviceOnly": MessageLookupByLibrary.simpleMessage(
+      "Выключено · только на этом устройстве",
+    ),
+    "uiOfflineHistory": MessageLookupByLibrary.simpleMessage("История офлайн"),
+    "uiOmitSecretsAndSubscriptionURLs": MessageLookupByLibrary.simpleMessage(
+      "Не вставляйте секреты и URL подписок",
+    ),
+    "uiOnlyAppAttributionIsClearedGlobalHistoryIs":
+        MessageLookupByLibrary.simpleMessage(
+          "Удаляется только локальная история распределения трафика по приложениям. Общая история сохраняется.",
+        ),
+    "uiOnlyFluxoraProxyTrafficOnThisDeviceNot":
+        MessageLookupByLibrary.simpleMessage(
+          "Учитывается только прокси-трафик Fluxora на этом устройстве. Это не тариф оператора и не остаток подписки.",
+        ),
+    "uiOnlyFormattingCommentsOrMappingKeyOrderChanged":
+        MessageLookupByLibrary.simpleMessage(
+          "Изменились только форматирование, комментарии или порядок ключей; разобранное содержимое идентично.",
+        ),
+    "uiOnlyThisAppSHistoryAndSessionCounters":
+        MessageLookupByLibrary.simpleMessage(
+          "Удаляются только история и счётчики текущей сессии этого приложения. Общая история сохраняется.",
+        ),
+    "uiOrderMayAffectBehavior": MessageLookupByLibrary.simpleMessage(
+      " · Порядок может повлиять на поведение",
+    ),
+    "uiOtherRules": MessageLookupByLibrary.simpleMessage("Другие правила"),
+    "uiOtherSettings": MessageLookupByLibrary.simpleMessage("Другие настройки"),
+    "uiOverrideCandidatePartial": MessageLookupByLibrary.simpleMessage(
+      "Вариант с переопределениями (частичный)",
+    ),
+    "uiPREPreview": MessageLookupByLibrary.simpleMessage(
+      "PRE · Предварительная версия",
+    ),
+    "uiPaddingBytes": m131,
+    "uiPageBackground": MessageLookupByLibrary.simpleMessage("Фон страницы"),
+    "uiPagePreview": MessageLookupByLibrary.simpleMessage(
+      "Предпросмотр страницы",
+    ),
+    "uiPartial": MessageLookupByLibrary.simpleMessage(" · Неполные данные"),
+    "uiPartialRecordsObservedTrafficOnly": MessageLookupByLibrary.simpleMessage(
+      "Неполные записи: только наблюдаемый трафик",
+    ),
+    "uiPathUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Маршрут недоступен",
+    ),
+    "uiPause": MessageLookupByLibrary.simpleMessage("Приостановить запись"),
+    "uiPeakDay": MessageLookupByLibrary.simpleMessage(
+      "День с наибольшим расходом",
+    ),
+    "uiPeakHour": MessageLookupByLibrary.simpleMessage("Час пик"),
+    "uiPeakMonth": MessageLookupByLibrary.simpleMessage(
+      "Месяц с наибольшим расходом",
+    ),
+    "uiPerRecordedDay": MessageLookupByLibrary.simpleMessage(
+      "В среднем за записанный день",
+    ),
+    "uiPerRecordedHour": MessageLookupByLibrary.simpleMessage(
+      "В среднем за записанный час",
+    ),
+    "uiPerRecordedMonth": MessageLookupByLibrary.simpleMessage(
+      "В среднем за записанный месяц",
+    ),
+    "uiPreflightFindings": m132,
+    "uiPreviewLaunch": MessageLookupByLibrary.simpleMessage(
+      "Предпросмотр запуска",
+    ),
+    "uiPreviewOnlyNotApplied": MessageLookupByLibrary.simpleMessage(
+      "Только предпросмотр · не применено",
+    ),
+    "uiPreviewOnlyNothingApplied": MessageLookupByLibrary.simpleMessage(
+      "Только предпросмотр — изменения не применены",
+    ),
+    "uiPreviewRestore": MessageLookupByLibrary.simpleMessage(
+      "Предпросмотр восстановления",
+    ),
+    "uiPreviewShortenedCopyTheFullResultsToInspect":
+        MessageLookupByLibrary.simpleMessage(
+          "Предпросмотр сокращён. Скопируйте полный результат для проверки.",
+        ),
+    "uiPreviousPage": MessageLookupByLibrary.simpleMessage(
+      "Предыдущая страница",
+    ),
+    "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage(
+      "Предыдущий период",
+    ),
+    "uiPriorityFailed": m133,
+    "uiPrivateNetwork": MessageLookupByLibrary.simpleMessage(
+      "Локальная / частная сеть",
+    ),
+    "uiProbeResponded": MessageLookupByLibrary.simpleMessage(
+      "Получен ответ на проверку задержки",
+    ),
+    "uiProcessPath": MessageLookupByLibrary.simpleMessage("Путь к процессу"),
+    "uiProcessingBackupOperation": MessageLookupByLibrary.simpleMessage(
+      "Выполняется операция с резервной копией",
+    ),
+    "uiProfilesScripts": m134,
+    "uiProtocolDetails": MessageLookupByLibrary.simpleMessage(
+      "Подробности протокола",
+    ),
+    "uiProviderInvalid": MessageLookupByLibrary.simpleMessage(
+      "Недопустимая конфигурация провайдера прокси",
+    ),
+    "uiProviderNodeAmbiguous": m135,
+    "uiProviderNodeCycle": m136,
+    "uiProviderNodeMissing": m137,
+    "uiProxyService": MessageLookupByLibrary.simpleMessage("Служба прокси"),
+    "uiProxyUsageReminder": MessageLookupByLibrary.simpleMessage(
+      "Напоминание о расходе прокси-трафика",
+    ),
+    "uiQuery": MessageLookupByLibrary.simpleMessage("Запрос"),
+    "uiQueryDetails": MessageLookupByLibrary.simpleMessage(
+      "Подробности запроса",
+    ),
+    "uiQuerySentToGoogle": MessageLookupByLibrary.simpleMessage(
+      "Запрос для отправки в Google",
+    ),
+    "uiQueryThisDomain": MessageLookupByLibrary.simpleMessage(
+      "Запросить DNS для этого домена",
+    ),
+    "uiQuickSettings": MessageLookupByLibrary.simpleMessage(
+      "Быстрые настройки",
+    ),
+    "uiREFUSEDTheDNSServerRefusedTheQuery":
+        MessageLookupByLibrary.simpleMessage(
+          "REFUSED · DNS-сервер отклонил запрос.",
+        ),
+    "uiReading": MessageLookupByLibrary.simpleMessage("Удобство чтения"),
+    "uiReadingSystemSettings": MessageLookupByLibrary.simpleMessage(
+      "Чтение системных настроек…",
+    ),
+    "uiRecordAppTraffic": MessageLookupByLibrary.simpleMessage(
+      "Записывать трафик приложений",
+    ),
+    "uiRecordType": MessageLookupByLibrary.simpleMessage("Тип записи"),
+    "uiRecordedByCoreForThisConnectionNotA":
+        MessageLookupByLibrary.simpleMessage(
+          "Записано ядром для этого соединения; это не полный физический маршрут и не точка выхода в публичную сеть.",
+        ),
+    "uiRecording": MessageLookupByLibrary.simpleMessage("Запись"),
+    "uiRecordingPaused": MessageLookupByLibrary.simpleMessage(
+      "Запись приостановлена",
+    ),
+    "uiRecordingSince": MessageLookupByLibrary.simpleMessage("Начало записи"),
+    "uiRecordsFound": m138,
+    "uiRecordsUntilPausedOrTheCoreStopsKeeps":
+        MessageLookupByLibrary.simpleMessage(
+          "Записывает запросы до паузы или остановки ядра. В памяти хранится до 300 DNS-запросов ядра за последние 10 минут. Ручные запросы и зашифрованный DNS самих приложений не учитываются.",
+        ),
+    "uiReducedEffects": MessageLookupByLibrary.simpleMessage(
+      "Меньше эффектов · без размытия",
+    ),
+    "uiRefreshFailedShowingTheLastSnapshot":
+        MessageLookupByLibrary.simpleMessage(
+          "Не удалось обновить данные. Показан последний снимок состояния.",
+        ),
+    "uiRefused": MessageLookupByLibrary.simpleMessage("Запрос отклонён"),
+    "uiRegularExpression": MessageLookupByLibrary.simpleMessage(
+      "Регулярное выражение",
+    ),
+    "uiReminderQuotaGiB": MessageLookupByLibrary.simpleMessage(
+      "Лимит для напоминаний (GiB)",
+    ),
+    "uiReminderSettingsCouldNotBeReadOrSaved":
+        MessageLookupByLibrary.simpleMessage(
+          "Не удалось прочитать или сохранить настройки напоминаний. Повторите попытку.",
+        ),
+    "uiRemoveCurrentSet": MessageLookupByLibrary.simpleMessage(
+      "Удалить текущий набор",
+    ),
+    "uiRemoveIconFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось удалить значок",
+    ),
+    "uiReordered": MessageLookupByLibrary.simpleMessage("Порядок изменён"),
+    "uiReplaceImage": MessageLookupByLibrary.simpleMessage(
+      "Заменить изображение",
+    ),
+    "uiRequestCancelled": MessageLookupByLibrary.simpleMessage(
+      "Запрос отменён",
+    ),
+    "uiRequired": MessageLookupByLibrary.simpleMessage("Обязательное поле"),
+    "uiResetBackground": MessageLookupByLibrary.simpleMessage("Сбросить фон"),
+    "uiResetLocalReminder": MessageLookupByLibrary.simpleMessage(
+      "Сбросить локальные напоминания",
+    ),
+    "uiResetSession": MessageLookupByLibrary.simpleMessage("Сбросить сессию"),
+    "uiResolutionFailed": MessageLookupByLibrary.simpleMessage(
+      "Ошибка разрешения",
+    ),
+    "uiResolutionInspection": MessageLookupByLibrary.simpleMessage(
+      "Разрешение имён и распознавание",
+    ),
+    "uiResolutionTimedOut": MessageLookupByLibrary.simpleMessage(
+      "Истекло время разрешения",
+    ),
+    "uiResolved": MessageLookupByLibrary.simpleMessage("Имя разрешено"),
+    "uiResolvedRecords": MessageLookupByLibrary.simpleMessage(
+      "Полученные записи",
+    ),
+    "uiResolver": MessageLookupByLibrary.simpleMessage("Резолвер"),
+    "uiResponseCodeAuthorityAndEDNSOptions":
+        MessageLookupByLibrary.simpleMessage(
+          "Код ответа, записи авторитетных серверов и параметры EDNS",
+        ),
+    "uiRestorePreview": MessageLookupByLibrary.simpleMessage(
+      "Предпросмотр восстановления",
+    ),
+    "uiResult": MessageLookupByLibrary.simpleMessage("Результат"),
+    "uiResumeUpdates": MessageLookupByLibrary.simpleMessage(
+      "Возобновить обновления",
+    ),
+    "uiRetryReadingSystemIcon": MessageLookupByLibrary.simpleMessage(
+      "Повторить чтение системного значка",
+    ),
+    "uiReuseConnections": MessageLookupByLibrary.simpleMessage(
+      "Повторное использование соединений",
+    ),
+    "uiReviewingConfiguration": MessageLookupByLibrary.simpleMessage(
+      "Проверка конфигурации",
+    ),
+    "uiRoutingModeChanged": MessageLookupByLibrary.simpleMessage(
+      "Режим маршрутизации изменился. Откройте карточку переключения заново.",
+    ),
+    "uiRoutingTools": MessageLookupByLibrary.simpleMessage(
+      "Инструменты маршрутизации",
+    ),
+    "uiRuleUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Правило недоступно",
+    ),
+    "uiRulesAndProviders": MessageLookupByLibrary.simpleMessage(
+      "Правила и провайдеры",
+    ),
+    "uiSAgo": MessageLookupByLibrary.simpleMessage("60 с назад"),
+    "uiSaveInAppIcon": MessageLookupByLibrary.simpleMessage(
+      "Сохранить значок в приложении",
+    ),
+    "uiSavedColours": MessageLookupByLibrary.simpleMessage("Сохранённые цвета"),
+    "uiSavedLocallyHistoryIsKeptWhenOff": MessageLookupByLibrary.simpleMessage(
+      "Сохраняется локально. При отключении история сохраняется.",
+    ),
+    "uiSavedRaw": MessageLookupByLibrary.simpleMessage(
+      "Сохранённая исходная конфигурация",
+    ),
+    "uiSavedRawConfigurationEditorDraftOverridesAndRuntime":
+        MessageLookupByLibrary.simpleMessage(
+          "Сохранённая исходная конфигурация → черновик редактора. Переопределения и проверка во время выполнения ещё не выполнялись.",
+        ),
+    "uiSavedRawConfigurationLocalOverrideCandidateIncludesNode":
+        MessageLookupByLibrary.simpleMessage(
+          "Сохранённая исходная конфигурация → локальный вариант с переопределениями. Включает переопределения узлов, правил и включённые переопределения DNS; скрипты, объединение и исправления для платформы ещё не выполнялись.",
+        ),
+    "uiSavesTheInAppIconDynamicInstalledApp":
+        MessageLookupByLibrary.simpleMessage(
+          "Сохраняет значок внутри приложения. На этой платформе динамическая смена системного значка установленного приложения недоступна.",
+        ),
+    "uiScanForUpToSecondsCancelAnytimeOnly":
+        MessageLookupByLibrary.simpleMessage(
+          "Сканирование длится до 90 секунд. Его можно отменить в любой момент. Показываются только проверенные в текущей сети выходные узлы WARP.",
+        ),
+    "uiScanUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Сканирование на этом устройстве не поддерживается.",
+    ),
+    "uiSchema": MessageLookupByLibrary.simpleMessage("Версия формата"),
+    "uiScriptExcerpt": m139,
+    "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage(
+      "Поиск по названию или ID приложения",
+    ),
+    "uiSearchIcons": MessageLookupByLibrary.simpleMessage("Поиск значков"),
+    "uiSecretChangedHidden": MessageLookupByLibrary.simpleMessage(
+      " · Секретные данные изменены (скрыто)",
+    ),
+    "uiSecretChangedValuesAreHidden": MessageLookupByLibrary.simpleMessage(
+      "Секретные данные изменены; значения скрыты.",
+    ),
+    "uiSelectThisProfileToTestLatency": MessageLookupByLibrary.simpleMessage(
+      "Выберите этот профиль для проверки задержки",
+    ),
+    "uiSelectedConfirmedByCore": MessageLookupByLibrary.simpleMessage(
+      "Выбрано · подтверждено Core",
+    ),
+    "uiSelectedNotConfirmedByARunningCore":
+        MessageLookupByLibrary.simpleMessage(
+          "Выбрано · работающий Core ещё не подтвердил",
+        ),
+    "uiService": MessageLookupByLibrary.simpleMessage("Служба"),
+    "uiServiceIcons": MessageLookupByLibrary.simpleMessage("Значки сервисов"),
+    "uiServiceLocation": MessageLookupByLibrary.simpleMessage(
+      "Расположение службы",
+    ),
+    "uiSession": MessageLookupByLibrary.simpleMessage("Сессия"),
+    "uiSessionAppUsage": MessageLookupByLibrary.simpleMessage(
+      "Трафик приложений за сессию",
+    ),
+    "uiSessionTotal": MessageLookupByLibrary.simpleMessage(
+      "Сеанс · общий трафик",
+    ),
+    "uiSessionTotal2": MessageLookupByLibrary.simpleMessage("Всего за сессию"),
+    "uiSettingsAndReferences": MessageLookupByLibrary.simpleMessage(
+      "Настройки и ссылки",
+    ),
+    "uiSettingsCouldNotBeSavedPleaseRetry":
+        MessageLookupByLibrary.simpleMessage(
+          "Не удалось сохранить настройки. Повторите попытку.",
+        ),
+    "uiShareOfObservedAppTraffic": MessageLookupByLibrary.simpleMessage(
+      "Доля наблюдаемого трафика приложений",
+    ),
+    "uiShared": MessageLookupByLibrary.simpleMessage("Общий"),
+    "uiSharedAcrossHomeProxiesProfilesAndSettings":
+        MessageLookupByLibrary.simpleMessage(
+          "Общий фон для главной страницы, прокси, профилей и настроек",
+        ),
+    "uiSharedUIDRecordedAsAGroupIndividualApps":
+        MessageLookupByLibrary.simpleMessage(
+          "Приложения с общим UID записываются вместе и не разделяются; текущий статус установки не проверен.",
+        ),
+    "uiShowMore": MessageLookupByLibrary.simpleMessage("Показать ещё"),
+    "uiShowMore2": m140,
+    "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
+      "Показывать выбранный узел в уведомлении",
+    ),
+    "uiShowSubscriptionInNotification": MessageLookupByLibrary.simpleMessage(
+      "Показывать подписку в уведомлении",
+    ),
+    "uiShowingTheFirstFindings": MessageLookupByLibrary.simpleMessage(
+      "Показаны первые 20 замечаний.",
+    ),
+    "uiShownInAboutThemePreviewsAndTheDesktop":
+        MessageLookupByLibrary.simpleMessage(
+          "Отображается в разделе «О приложении», при просмотре тем и на боковой панели настольной версии.",
+        ),
+    "uiShownInTheAppAndAvailableAsA": MessageLookupByLibrary.simpleMessage(
+      "Отображается в приложении и доступен для ярлыка на главном экране.",
+    ),
+    "uiSince": MessageLookupByLibrary.simpleMessage("Начиная с"),
+    "uiSnellV6Mode": MessageLookupByLibrary.simpleMessage("Режим Snell v6"),
+    "uiSnellV6PSKMustBeBytes": MessageLookupByLibrary.simpleMessage(
+      "PSK для Snell v6 должен содержать 12–255 байт",
+    ),
+    "uiSomeSubscriptionSourcesHaveNoNodesYet":
+        MessageLookupByLibrary.simpleMessage(
+          "В некоторых источниках подписок ещё нет узлов",
+        ),
+    "uiSourceAndLicense": MessageLookupByLibrary.simpleMessage(
+      "Источник и лицензия",
+    ),
+    "uiSources": MessageLookupByLibrary.simpleMessage("3 источника"),
+    "uiSpeedTest": MessageLookupByLibrary.simpleMessage("Тест скорости"),
+    "uiSpeedTestUnanswered": MessageLookupByLibrary.simpleMessage(
+      "Ядро не ответило на запрос проверки скорости.",
+    ),
+    "uiSpeedTrend": MessageLookupByLibrary.simpleMessage("Динамика скорости"),
+    "uiStartRecording": MessageLookupByLibrary.simpleMessage("Начать запись"),
+    "uiStartTheServiceBeforeRecording": MessageLookupByLibrary.simpleMessage(
+      "Запустите службу перед началом записи.",
+    ),
+    "uiStartsANewSessionDisplayBaselineHistoryAnd":
+        MessageLookupByLibrary.simpleMessage(
+          "Счётчики текущей сессии начинают отображаться заново с этого момента. История и подключение сохраняются.",
+        ),
+    "uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease":
+        MessageLookupByLibrary.simpleMessage(
+          "Статистика недоступна или восстановлена лишь частично. Повторите попытку.",
+        ),
+    "uiStatisticsOptions": MessageLookupByLibrary.simpleMessage(
+      "Параметры статистики",
+    ),
+    "uiStatisticsUnavailableShowingSavedRecords":
+        MessageLookupByLibrary.simpleMessage(
+          "Статистика недоступна. Показаны сохранённые записи.",
+        ),
+    "uiStatusUnknown": MessageLookupByLibrary.simpleMessage(
+      "Статус неизвестен",
+    ),
+    "uiSuccessful": MessageLookupByLibrary.simpleMessage("Успешно"),
+    "uiSupportAbout": MessageLookupByLibrary.simpleMessage(
+      "Поддержка и сведения",
+    ),
+    "uiSwipeUpToHideDownToShow": MessageLookupByLibrary.simpleMessage(
+      "Свайп вверх — скрыть, вниз — показать",
+    ),
+    "uiTerminalNodeUnknown": MessageLookupByLibrary.simpleMessage(
+      "Конечный узел неизвестен",
+    ),
+    "uiTestingLatency": MessageLookupByLibrary.simpleMessage(
+      "Проверка задержки",
+    ),
+    "uiTextRecord": MessageLookupByLibrary.simpleMessage("Текстовая запись"),
+    "uiTheControllerReturnedAnInvalidDNSResponse":
+        MessageLookupByLibrary.simpleMessage(
+          "Контроллер вернул недопустимый ответ DNS.",
+        ),
+    "uiTheCoreCouldNotCompleteTheLookupCheck":
+        MessageLookupByLibrary.simpleMessage(
+          "Ядру не удалось завершить поиск. Проверьте конфигурацию DNS и повторите попытку.",
+        ),
+    "uiTheCoreIsUnavailableLookUpIPv4IPv6":
+        MessageLookupByLibrary.simpleMessage(
+          "Ядро недоступно. Найдите адреса IPv4 / IPv6 через системный резолвер или запустите службу для получения результатов ядра.",
+        ),
+    "uiTheDNSServerFailedToResolveTheName":
+        MessageLookupByLibrary.simpleMessage(
+          "DNS-сервер не смог разрешить имя (SERVFAIL). Сравните с другим резолвером.",
+        ),
+    "uiTheDisplayLimitWasReachedChecksStillCovered":
+        MessageLookupByLibrary.simpleMessage(
+          "Достигнут предел отображения; проверка всё равно охватила всю конфигурацию.",
+        ),
+    "uiTheLauncherDeclinedTheShortcutRequest":
+        MessageLookupByLibrary.simpleMessage(
+          "Программа запуска отклонила запрос на создание ярлыка",
+        ),
+    "uiTheLocalControllerIsUnavailableOrItsActive":
+        MessageLookupByLibrary.simpleMessage(
+          "Локальный контроллер недоступен либо его активная конечная точка и данные авторизации не готовы.",
+        ),
+    "uiTheLookupTimedOutRetryOrCheckThe": MessageLookupByLibrary.simpleMessage(
+      "Время поиска истекло. Повторите попытку или проверьте текущую конфигурацию DNS.",
+    ),
+    "uiTheOperationDidNotFinishCheckTheFile":
+        MessageLookupByLibrary.simpleMessage(
+          "Операция не завершена. Проверьте файл и права доступа к хранилищу, затем повторите попытку.",
+        ),
+    "uiTheRequestTimedOutRecordingStatusIsUnavailable":
+        MessageLookupByLibrary.simpleMessage(
+          "Время ожидания запроса истекло. Статус записи недоступен; повторите попытку.",
+        ),
+    "uiTheResponseHasTheTCFlagAnswersMay": MessageLookupByLibrary.simpleMessage(
+      "В ответе установлен флаг TC; ответы могут быть неполными.",
+    ),
+    "uiTheSourceIsTheAggregateBaseSubscriptionThe":
+        MessageLookupByLibrary.simpleMessage(
+          "Источник — базовая подписка для объединения; полный результат объединения неизвестен.",
+        ),
+    "uiTheSystemCouldNotResolveThisAddressCheck":
+        MessageLookupByLibrary.simpleMessage(
+          "Системе не удалось разрешить этот адрес. Проверьте сеть, попробуйте другой тип адреса или запустите службу для сравнения DNS-резолверов.",
+        ),
+    "uiThisCoreDoesNotProvideTheDNSQuery": MessageLookupByLibrary.simpleMessage(
+      "Это ядро не предоставляет API DNS-запросов.",
+    ),
+    "uiThisCoreDoesNotSupportThisRecordType":
+        MessageLookupByLibrary.simpleMessage(
+          "Это ядро не поддерживает данный тип записи.",
+        ),
+    "uiTimeNewestFirst": MessageLookupByLibrary.simpleMessage(
+      "Время: сначала новые",
+    ),
+    "uiTimeOldestFirst": MessageLookupByLibrary.simpleMessage(
+      "Время: сначала старые",
+    ),
+    "uiToolsResources": MessageLookupByLibrary.simpleMessage(
+      "Инструменты и ресурсы",
+    ),
+    "uiTotal": MessageLookupByLibrary.simpleMessage("Всего"),
+    "uiTraffic": MessageLookupByLibrary.simpleMessage("Трафик"),
+    "uiTrafficSettings": MessageLookupByLibrary.simpleMessage(
+      "Настройки трафика",
+    ),
+    "uiTrafficTrend": MessageLookupByLibrary.simpleMessage("Динамика трафика"),
+    "uiTrafficTrendUseLeftAndRightArrowsTo":
+        MessageLookupByLibrary.simpleMessage(
+          "Динамика трафика. Для выбора используйте стрелки влево и вправо.",
+        ),
+    "uiTrayIcon": MessageLookupByLibrary.simpleMessage("Значок в трее"),
+    "uiType": MessageLookupByLibrary.simpleMessage("Тип"),
+    "uiUnableToLoadOptions": MessageLookupByLibrary.simpleMessage(
+      "Не удалось загрузить параметры",
+    ),
+    "uiUnableToStartTheProbeCheckThatThe": MessageLookupByLibrary.simpleMessage(
+      "Не удалось начать проверку. Убедитесь, что сервис запущен и сеть доступна.",
+    ),
+    "uiUnassignedDateAllTime": MessageLookupByLibrary.simpleMessage(
+      "Без даты (за всё время)",
+    ),
+    "uiUnavailableCheckTheNetworkAndTapToRetry":
+        MessageLookupByLibrary.simpleMessage(
+          "Недоступно. Проверьте сеть и нажмите, чтобы повторить попытку.",
+        ),
+    "uiUnidentifiedTrafficIsNotAssignedToOtherApps":
+        MessageLookupByLibrary.simpleMessage(
+          "Неопознанный трафик не распределяется между другими приложениями.",
+        ),
+    "uiUnknownHelperError": MessageLookupByLibrary.simpleMessage(
+      "Неизвестная ошибка вспомогательной службы",
+    ),
+    "uiUnknownSource": MessageLookupByLibrary.simpleMessage(
+      "Неизвестный источник",
+    ),
+    "uiUnlimitedTraffic": MessageLookupByLibrary.simpleMessage(
+      "Без ограничений",
+    ),
+    "uiUnofficialQureStyleSVGSetByAaANDkkReference":
+        MessageLookupByLibrary.simpleMessage(
+          "Неофициальный набор Qure Style SVG от aaANDkk. Заимствованные и перерисованные значки предназначены для обучения, а не для коммерческого использования; сторонние материалы сохраняют свои лицензии.",
+        ),
+    "uiUnshaped": MessageLookupByLibrary.simpleMessage(
+      "Без формирования трафика",
+    ),
+    "uiUpdateTheCoreToAVersionThatSupports":
+        MessageLookupByLibrary.simpleMessage(
+          "Обновите ядро до версии с поддержкой истории DNS.",
+        ),
+    "uiUpdating": MessageLookupByLibrary.simpleMessage("Обновление"),
+    "uiUpstreamDNSNotProvided": MessageLookupByLibrary.simpleMessage(
+      "Вышестоящий DNS: не предоставлен",
+    ),
+    "uiUrlTestGroup": MessageLookupByLibrary.simpleMessage(
+      "Автовыбор по задержке",
+    ),
+    "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage(
+      "Использовать автоматический подбор",
+    ),
+    "uiUseGroup": m141,
+    "uiUsePreset": MessageLookupByLibrary.simpleMessage(
+      "Использовать готовый вариант",
+    ),
+    "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage(
+      "Использовать системный поиск адресов",
+    ),
+    "uiUsesTheCoreDNSCacheAndPoliciesSee": MessageLookupByLibrary.simpleMessage(
+      "Использует кэш DNS и политики ядра. Ответы Fake-IP смотрите в истории.",
+    ),
+    "uiUsesTheLastDayOfShorterMonthsCalendar":
+        MessageLookupByLibrary.simpleMessage(
+          "Если в месяце нет указанной даты, используется его последний день. Статистика календарных месяцев не меняется.",
+        ),
+    "uiUsesThisResolverForOneLookupWithoutChanging":
+        MessageLookupByLibrary.simpleMessage(
+          "Использует этот резолвер для одного поиска без изменения профиля. Требуется служба ядра.",
+        ),
+    "uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere":
+        MessageLookupByLibrary.simpleMessage(
+          "Проверка не гарантирует успешную работу. Скрипты не выполнялись; восстанавливайте только доверенные резервные копии.",
+        ),
+    "uiVerticalPosition": MessageLookupByLibrary.simpleMessage(
+      "Положение по вертикали",
+    ),
+    "uiViewBackup": MessageLookupByLibrary.simpleMessage(
+      "Просмотреть резервную копию",
+    ),
+    "uiViewBackups": MessageLookupByLibrary.simpleMessage(
+      "Просмотреть резервные копии",
+    ),
+    "uiWaitingForDNSRequests": MessageLookupByLibrary.simpleMessage(
+      "Ожидание DNS-запросов…",
+    ),
+    "uiWaitingForSamples": MessageLookupByLibrary.simpleMessage(
+      "Ожидание замеров",
+    ),
+    "uiWakeLock": MessageLookupByLibrary.simpleMessage(
+      "Не переходить в спящий режим",
+    ),
+    "uiWarning": MessageLookupByLibrary.simpleMessage("Предупреждение"),
+    "uiWarpActive": MessageLookupByLibrary.simpleMessage(
+      "WARP активен (warp=on)",
+    ),
+    "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Узел Anycast"),
+    "uiWarpDeviceReady": m142,
+    "uiWarpEndpointDetails": m143,
+    "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
+      "• Проверка соединения: запросы к Cloudflare Trace и тестовому адресу Google через текущий выход WARP показывают состояние WARP, выходной IP и результат доступа. Это не означает, что все приложения используют WARP.",
+    ),
+    "uiWarpGuideDirect": MessageLookupByLibrary.simpleMessage(
+      "• Прямое подключение WARP: через текущую сеть; требуется доступ к адресу WireGuard по UDP.",
+    ),
+    "uiWarpGuideEndpoints": MessageLookupByLibrary.simpleMessage(
+      "• Предпочтительный адрес: выберите доступный адрес WireGuard и проверьте соединение. Низкая задержка не подтверждает успешное рукопожатие WARP или доступ к сайту.",
+    ),
+    "uiWarpGuideOverProxy": MessageLookupByLibrary.simpleMessage(
+      "• WARP через прокси: сначала выбранный прокси, затем WARP. Входной прокси должен поддерживать передачу UDP. Выходом будет WARP; проверки сайта и региональные ограничения определяет сам сайт.",
+    ),
+    "uiWarpGuideProxyOver": MessageLookupByLibrary.simpleMessage(
+      "• Прокси через WARP: сначала WARP, затем прокси; конечным выходом остаётся прокси. Режим применяется к обычным узлам без входного прокси и сохраняет существующие цепочки. Доступность зависит от сети и узла.",
+    ),
+    "uiWarpHandshakeCompatibility": MessageLookupByLibrary.simpleMessage(
+      "Совместимость рукопожатия",
+    ),
+    "uiWarpHandshakeCompatibilityHint": MessageLookupByLibrary.simpleMessage(
+      "Может помочь при тайм-аутах рукопожатия в некоторых сетях.",
+    ),
+    "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
+      "Введите лицензионный ключ WARP+.",
+    ),
+    "uiWarpPlusActive": m144,
+    "uiWarpRuleExample": m145,
+    "uiWarpRulesConfigured": m146,
+    "uiWarpRulesSaved": m147,
+    "uiWarpScanningEndpoints": m148,
+    "uiWarpSelectedEntry": m149,
+    "uiWeek": MessageLookupByLibrary.simpleMessage("Неделя"),
+    "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
+      "Увеличьте ширину окна, чтобы развернуть навигацию",
+    ),
+    "uiWidgetSize": MessageLookupByLibrary.simpleMessage("Размер виджета"),
+    "uiZoneInformation": MessageLookupByLibrary.simpleMessage(
+      "Сведения о зоне",
+    ),
+    "uiZoom": MessageLookupByLibrary.simpleMessage("Масштаб"),
     "unableToUpdateCurrentProfileDesc": MessageLookupByLibrary.simpleMessage(
       "Невозможно обновить текущий профиль",
     ),
@@ -2669,7 +5561,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("Отправка"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Получить профиль по URL"),
-    "urlTip": m56,
+    "urlTip": m150,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "Глобальное переопределение",
     ),
@@ -2712,12 +5604,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "Эта функция не требует специальных разрешений, так как использует только блокировку пробуждения экрана, а не CPU. Приложение остаётся активным в фоне, экран не гаснет автоматически, что полезно в некоторых сценариях.",
     ),
-    "warpCopied": m57,
-    "warpDiagOk": m58,
-    "warpDialerSet": m59,
-    "warpEdgeNode": m60,
-    "warpFastestChosen": m61,
-    "warpIpChosen": m62,
+    "warpCopied": m151,
+    "warpDiagOk": m152,
+    "warpDialerSet": m153,
+    "warpEdgeNode": m154,
+    "warpFastestChosen": m155,
+    "warpIpChosen": m156,
     "warpModeAll": MessageLookupByLibrary.simpleMessage(
       "Весь трафик через WARP",
     ),
@@ -2739,8 +5631,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpModeTitle": MessageLookupByLibrary.simpleMessage(
       "Режим маршрутизации",
     ),
-    "warpNoSignature": m63,
-    "warpRegion": m64,
+    "warpNoSignature": m157,
+    "warpRegion": m158,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "Прокси через WARP",
     ),
@@ -2993,7 +5885,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "warpStr98": MessageLookupByLibrary.simpleMessage("Выберите WARP-диалер"),
     "warpStr99": MessageLookupByLibrary.simpleMessage("Выберите MTU WireGuard"),
-    "warpSwitchedTo": m65,
+    "warpSwitchedTo": m159,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage("Неизвестный узел"),
     "wave": MessageLookupByLibrary.simpleMessage("Волна"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
@@ -3010,6 +5902,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage(
       "Неверный пароль или резервная копия изменена",
     ),
-    "years": m66,
+    "years": m160,
   };
 }

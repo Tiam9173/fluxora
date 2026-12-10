@@ -10,6 +10,7 @@ import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/dashboard/widgets/memory_info.dart';
+import '../../support/test_localizations.dart';
 
 class _MemoryCore extends Fake implements ClashHandlerInterface {
   final result = Completer<String>();
@@ -43,6 +44,9 @@ void main() {
   });
   tearDown(() => clashCore.clashInterface = previous);
   Widget scene(bool enabled) => MaterialApp(
+    locale: testLocale,
+    supportedLocales: testSupportedLocales,
+    localizationsDelegates: testLocalizationsDelegates,
     home: Builder(
       builder: (context) {
         globalState.theme = CommonTheme.of(context, 1);

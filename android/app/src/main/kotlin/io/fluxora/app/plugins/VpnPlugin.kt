@@ -16,6 +16,8 @@ import android.os.SystemClock
 import android.widget.Toast
 import androidx.core.content.getSystemService
 import io.fluxora.app.FluxoraApplication
+import io.fluxora.app.AppLocale
+import io.fluxora.app.R
 import io.fluxora.app.GlobalState
 import io.fluxora.app.QuickControlActivity
 import io.fluxora.app.QuickControlEntryActivity
@@ -337,8 +339,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
 
             "setNotificationLabels" -> {
-                GlobalState.notificationLabels =
-                    call.argument<Map<String, String>>("labels")
+                // Compatibility with older Dart callers. Native resources use
+                // the persisted selection, including during a cold service start.
                 result.success(true)
             }
         "status" -> {
@@ -1094,7 +1096,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             Core.suspended(true)
             scope.launch { startForeground() }
             scope.launch(Dispatchers.Main) {
-                Toast.makeText(FluxoraApplication.getAppContext(), "Fluxora Suspended", Toast.LENGTH_SHORT).show()
+                val context = FluxoraApplication.getAppContext()
+                Toast.makeText(context, AppLocale.text(context, R.string.toast_suspended), Toast.LENGTH_SHORT).show()
             }
             ServicePlugin.notifyNetworkChanged()
         }
@@ -1120,7 +1123,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 Core.suspended(false)
                 if (!performStartCore(options, retry = false)) return@launch
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(FluxoraApplication.getAppContext(), "Fluxora Connected", Toast.LENGTH_SHORT).show()
+                    val context = FluxoraApplication.getAppContext()
+                    Toast.makeText(context, AppLocale.text(context, R.string.toast_connected), Toast.LENGTH_SHORT).show()
                 }
                 ServicePlugin.notifyNetworkChanged()
             } catch (error: Exception) {

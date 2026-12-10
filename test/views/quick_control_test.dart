@@ -596,14 +596,20 @@ void main() {
       viewRef.read(appSettingProvider).quickControl.tileLongPressQuickControl,
       isTrue,
     );
-    expect(find.textContaining('Unable to save tile'), findsOneWidget);
+    expect(
+      find.text(appLocalizations.uiSettingsCouldNotBeSavedPleaseRetry),
+      findsOneWidget,
+    );
     saved = true;
     await tapPersistedSetting(tester, tileBehavior);
     expect(
       viewRef.read(appSettingProvider).quickControl.tileLongPressQuickControl,
       isFalse,
     );
-    expect(find.textContaining('Unable to save tile'), findsNothing);
+    expect(
+      find.text(appLocalizations.uiSettingsCouldNotBeSavedPleaseRetry),
+      findsNothing,
+    );
     expect(controller.starts, 0);
   });
 

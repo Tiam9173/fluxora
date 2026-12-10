@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -276,7 +277,9 @@ class PublicIpService {
       }
     }
 
-    return Result.error(lastErrorMessage ?? '所有公网 IP 查询源均未响应有效数据');
+    return Result.error(
+      lastErrorMessage ?? appLocalizations.uiIpSourcesUnavailable,
+    );
   }
 }
 

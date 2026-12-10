@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:fluxora/common/quick_control_window.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
+import 'package:fluxora/common/native_localizations.dart';
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/cupertino.dart';
@@ -8,7 +9,6 @@ import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/external_control.dart';
 import 'package:fluxora/common/theme.dart';
-import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/manager/hotkey_manager.dart';
 import 'package:fluxora/manager/manager.dart';
 import 'package:fluxora/plugins/app.dart';
@@ -68,6 +68,33 @@ Future<void> _closeCardOnlyMode() async {
   }
 }
 
+class _LocaleIntegrationSync extends StatefulWidget {
+  const _LocaleIntegrationSync({required this.child, required this.onChanged});
+  final Widget child;
+  final VoidCallback onChanged;
+
+  @override
+  State<_LocaleIntegrationSync> createState() => _LocaleIntegrationSyncState();
+}
+
+class _LocaleIntegrationSyncState extends State<_LocaleIntegrationSync> {
+  Locale? _locale;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final locale = Localizations.localeOf(context);
+    if (_locale == locale) return;
+    _locale = locale;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _locale == locale) widget.onChanged();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class Application extends ConsumerStatefulWidget {
   const Application({super.key});
 
@@ -79,6 +106,7 @@ class ApplicationState extends ConsumerState<Application>
     with WidgetsBindingObserver {
   Timer? _autoUpdateGroupTaskTimer;
   Timer? _autoUpdateProfilesTaskTimer;
+  Future<void> _localeSync = Future<void>.value();
 
   final _pageTransitionsTheme = const PageTransitionsTheme(
     builders: <TargetPlatform, PageTransitionsBuilder>{
@@ -103,6 +131,15 @@ class ApplicationState extends ConsumerState<Application>
     globalState.backgroundMode.addListener(_syncAutoUpdateTasks);
     _syncAutoUpdateTasks();
     globalState.appController = AppController(context, ref);
+    ref.listenManual(appSettingProvider.select((s) => s.locale), (_, locale) {
+      // Serialize native requests: rapid language changes must finish in order.
+      _localeSync = _localeSync.then(
+        (_) => runDetachedTask(() async {
+          await app.setAppLocale(locale);
+          if (mounted) setState(() {});
+        }, label: 'native locale sync'),
+      );
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_initApp());
     });
@@ -180,6 +217,14 @@ class ApplicationState extends ConsumerState<Application>
       await _closeCardOnlyMode();
     }
     return true;
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    final selected = ref.read(appSettingProvider).locale;
+    if (selected == null || selected == systemLocaleValue) {
+      setState(() {});
+    }
   }
 
   @override
@@ -402,16 +447,29 @@ class ApplicationState extends ConsumerState<Application>
               color: Colors.transparent,
               navigatorKey: globalState.navigatorKey,
               localizationsDelegates: const [
-                AppLocalizations.delegate,
+                FluxoraLocalizationDelegate(),
                 GlobalMaterialLocalizations.delegate,
                 GlobalCupertinoLocalizations.delegate,
                 GlobalWidgetsLocalizations.delegate,
               ],
-              builder: (_, child) {
+              builder: (localizedContext, child) {
                 return MobileQuickControlHost(
                   onClose: _closeCardOnlyMode,
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
+                  child: _LocaleIntegrationSync(
+                    onChanged: () {
+                      unawaited(
+                        runDetachedTask(
+                          () => syncNativeMenuLabels(appLocalizations),
+                          label: 'native menu locale',
+                        ),
+                      );
+                      // These providers cache presentation strings above the
+                      // MaterialApp. Refresh only after its delegate is loaded.
+                      ref.invalidate(navigationItemsStateProvider);
+                      if (system.isDesktop && ref.read(initProvider)) {
+                        globalState.appController.updateTray();
+                      }
+                    },
                     child: ValueListenableBuilder<bool>(
                       valueListenable: globalState.animationEnabled,
                       builder: (_, enabled, _) {
@@ -436,9 +494,10 @@ class ApplicationState extends ConsumerState<Application>
               },
               scrollBehavior: BaseScrollBehavior(),
               title: appName,
-              locale:
-                  utils.getLocaleForString(locale) ?? utils.getSystemLocale(),
-              supportedLocales: AppLocalizations.delegate.supportedLocales,
+              locale: materialLocale(
+                utils.getLocaleForString(locale) ?? utils.getSystemLocale(),
+              ),
+              supportedLocales: FluxoraLocalizationDelegate.supportedLocales,
               themeMode: themeProps.themeMode,
               theme: fluxoraMaterialTheme(
                 ThemeData(

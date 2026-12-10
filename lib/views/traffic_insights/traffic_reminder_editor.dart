@@ -1,9 +1,9 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:fluxora/models/traffic_reminder.dart';
 import 'package:fluxora/services/traffic_reminder.dart';
 
-String _t(BuildContext c, String zh, String en) =>
-    Localizations.localeOf(c).languageCode == 'zh' ? zh : en;
+enum _ReminderEditorFailure { invalidSettings, saveFailed }
 
 class TrafficReminderEditor extends StatefulWidget {
   final TrafficReminderSettings initial;
@@ -29,7 +29,7 @@ class _TrafficReminderEditorState extends State<TrafficReminderEditor> {
       _near = widget.initial.nearLimit,
       _at = widget.initial.atLimit;
   bool _saving = false;
-  String? _error;
+  _ReminderEditorFailure? _failure;
   @override
   void dispose() {
     _quota.dispose();
@@ -53,18 +53,12 @@ class _TrafficReminderEditorState extends State<TrafficReminderEditor> {
       atLimit: _at,
     );
     if (!settings.valid || (_quota.text.isNotEmpty && limit == null)) {
-      setState(
-        () => _error = _t(
-          context,
-          '请输入正数额度、1–31 的起算日，并至少选择一个提醒阈值。',
-          'Enter a positive quota, a start day from 1–31 and at least one threshold.',
-        ),
-      );
+      setState(() => _failure = _ReminderEditorFailure.invalidSettings);
       return;
     }
     setState(() {
       _saving = true;
-      _error = null;
+      _failure = null;
     });
     try {
       await widget.store.save(settings);
@@ -73,11 +67,7 @@ class _TrafficReminderEditorState extends State<TrafficReminderEditor> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = _t(
-            context,
-            '设置未保存，请重试。',
-            'Settings could not be saved. Please retry.',
-          );
+          _failure = _ReminderEditorFailure.saveFailed;
         });
       }
     }
@@ -85,7 +75,7 @@ class _TrafficReminderEditorState extends State<TrafficReminderEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(_t(context, '代理用量提醒', 'Proxy usage reminder')),
+    title: Text(context.l10n.uiProxyUsageReminder),
     content: SizedBox(
       width: 440,
       child: SingleChildScrollView(
@@ -93,16 +83,10 @@ class _TrafficReminderEditorState extends State<TrafficReminderEditor> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              _t(
-                context,
-                '仅统计本设备的 Fluxora 代理流量，不是运营商套餐或订阅余额。',
-                'Only Fluxora proxy traffic on this device. Not a carrier plan or subscription balance.',
-              ),
-            ),
+            Text(context.l10n.uiOnlyFluxoraProxyTrafficOnThisDeviceNot),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: Text(_t(context, '启用提醒', 'Enable reminder')),
+              title: Text(context.l10n.uiEnableReminder),
               value: _enabled,
               onChanged: _saving ? null : (v) => setState(() => _enabled = v),
             ),
@@ -115,7 +99,7 @@ class _TrafficReminderEditorState extends State<TrafficReminderEditor> {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: _t(context, '提醒额度（GiB）', 'Reminder quota (GiB)'),
+                labelText: context.l10n.uiReminderQuotaGiB,
                 helperText: '1 GiB = 1,073,741,824 B',
               ),
             ),
@@ -126,17 +110,10 @@ class _TrafficReminderEditorState extends State<TrafficReminderEditor> {
               enabled: !_saving,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: _t(
-                  context,
-                  '每月起算日（1–31）',
-                  'Monthly start day (1–31)',
-                ),
+                labelText: context.l10n.uiMonthlyStartDay,
                 helperMaxLines: 3,
-                helperText: _t(
-                  context,
-                  '当月没有该日期时，取当月最后一天。自然月统计不变。',
-                  'Uses the last day of shorter months. Calendar-month statistics stay unchanged.',
-                ),
+                helperText:
+                    context.l10n.uiUsesTheLastDayOfShorterMonthsCalendar,
               ),
             ),
             const SizedBox(height: 12),
@@ -153,18 +130,16 @@ class _TrafficReminderEditorState extends State<TrafficReminderEditor> {
               onChanged: _saving ? null : (v) => setState(() => _at = v!),
             ),
             Text(
-              _t(
-                context,
-                '在流量页面前台刷新时检查，可在应用内查看提醒。后台、息屏或系统通知不可用时不保证及时提醒；记录不完整时不发送超额告警。',
-                'Checked when this traffic page refreshes in the foreground. Reminders appear in the app. No timely background or screen-off delivery is promised. Incomplete records suppress quota alerts.',
-              ),
+              context.l10n.uiCheckedWhenThisTrafficPageRefreshesInThe,
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            if (_error != null)
+            if (_failure != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
-                  _error!,
+                  _failure == _ReminderEditorFailure.invalidSettings
+                      ? context.l10n.uiEnterAPositiveQuotaAStartDayFrom
+                      : context.l10n.uiSettingsCouldNotBeSavedPleaseRetry,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
@@ -175,11 +150,11 @@ class _TrafficReminderEditorState extends State<TrafficReminderEditor> {
     actions: [
       TextButton(
         onPressed: _saving ? null : () => Navigator.pop(context),
-        child: Text(_t(context, '取消', 'Cancel')),
+        child: Text(context.l10n.nodeDetailCancel),
       ),
       FilledButton(
         onPressed: _saving ? null : _save,
-        child: Text(_t(context, '保存', 'Save')),
+        child: Text(context.l10n.nodeDetailSave),
       ),
     ],
   );

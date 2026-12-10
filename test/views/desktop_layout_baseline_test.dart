@@ -11,6 +11,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import '../support/test_localizations.dart';
 
 /// Desktop content alignment with a 68px narrow or 208px expanded shell.
 /// The floating surface has an 8px inset on each side inside that shell.
@@ -58,6 +59,9 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: Builder(
             builder: (ctx) {
               globalState.theme = CommonTheme.of(ctx, 1.0);

@@ -21,7 +21,7 @@ class DeveloperView extends ConsumerWidget {
       ...generateSection(
         items: [
           ListItem.switchItem(
-            title: Text(appLocalizations.developerMode),
+            title: Text(context.l10n.developerMode),
             delegate: SwitchDelegate(
               value: enable,
               onChanged: (value) {
@@ -36,13 +36,13 @@ class DeveloperView extends ConsumerWidget {
         ],
       ),
       ...generateSection(
-        title: appLocalizations.options,
+        title: context.l10n.options,
         items: [
           // 端口避让本身是静默修好的行为，弹提示只在排查「LAN 分享地址连不上」
           // 时有用，所以放在开发者选项里、默认关。
           ListItem.switchItem(
-            title: Text(appLocalizations.portFallbackNoticeSwitch),
-            subtitle: Text(appLocalizations.portFallbackNoticeSwitchDesc),
+            title: Text(context.l10n.portFallbackNoticeSwitch),
+            subtitle: Text(context.l10n.portFallbackNoticeSwitchDesc),
             delegate: SwitchDelegate(
               value: portFallbackNotice,
               onChanged: (value) {
@@ -55,13 +55,13 @@ class DeveloperView extends ConsumerWidget {
             ),
           ),
           ListItem(
-            title: Text(appLocalizations.messageTest),
+            title: Text(context.l10n.messageTest),
             onTap: () {
-              context.showNotifier(appLocalizations.messageTestTip);
+              context.showNotifier(context.l10n.messageTestTip);
             },
           ),
           ListItem(
-            title: Text(appLocalizations.logsTest),
+            title: Text(context.l10n.logsTest),
             onTap: () {
               for (int i = 0; i < 100; i++) {
                 globalState.appController.addLog(
@@ -73,13 +73,11 @@ class DeveloperView extends ConsumerWidget {
             },
           ),
           ListItem(
-            title: Text(appLocalizations.clearData),
+            title: Text(context.l10n.clearData),
             onTap: () async {
               final res = await globalState.showMessage(
-                title: appLocalizations.clearDataTipTitle,
-                message: TextSpan(
-                  text: appLocalizations.clearDataTipDesc,
-                ),
+                title: context.l10n.clearDataTipTitle,
+                message: TextSpan(text: context.l10n.clearDataTipDesc),
               );
               if (res != true) return;
               await globalState.appController.handleClear();

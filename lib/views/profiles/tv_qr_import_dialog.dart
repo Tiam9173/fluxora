@@ -14,6 +14,8 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:intl/intl.dart';
+import 'package:fluxora/l10n/intl/messages_all.dart';
 
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/models.dart';
@@ -24,7 +26,12 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 /// What a phone just pushed. [isFile] distinguishes "whole YAML content"
 /// from "subscription URL" — the TV adds them by different APIs.
-typedef TvUploadPayload = ({bool isFile, String url, String name, String content});
+typedef TvUploadPayload = ({
+  bool isFile,
+  String url,
+  String name,
+  String content,
+});
 
 /// Outcome of interpreting one upload body: either a payload, or the message
 /// the phone should show.
@@ -159,13 +166,7 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
       );
       request.response.headers.add('Pragma', 'no-cache');
       request.response.headers.add('Expires', '0');
-      final acceptLang =
-          request.headers
-              .value(HttpHeaders.acceptLanguageHeader)
-              ?.toLowerCase() ??
-          '';
-      final isZh = acceptLang.contains('zh');
-      request.response.write(_getHtml(isZh: isZh));
+      request.response.write(await buildTvImportHtml());
       await request.response.close();
       return;
     }
@@ -524,10 +525,49 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
       ],
     );
   }
+}
 
-  static String _getHtml({required bool isZh}) =>
-      '''<!DOCTYPE html>
-<html lang="${isZh ? 'zh-CN' : 'en'}">
+/// Builds the existing LAN import page without opening a network listener.
+Future<String> buildTvImportHtml() async {
+  final selected = Intl.getCurrentLocale();
+  final translations = <String, Map<String, String>>{};
+  for (final tag in ['en', 'zh_CN', 'zh_TC', 'ja', 'ko', 'ru', 'fa']) {
+    await initializeMessages(tag);
+    translations[tag] = Intl.withLocale(
+      tag,
+      () => {
+        'title': appLocalizations.tvPushTitle,
+        'subtitle': appLocalizations.tvPushSubtitle,
+        'tabUrl': appLocalizations.tvSubscriptionUrl,
+        'tabFile': appLocalizations.tvLocalFile,
+        'labelUrl': appLocalizations.tvSubscriptionUrlLabel,
+        'placeholderUrl': appLocalizations.tvUrlHint,
+        'labelName': appLocalizations.tvConfigName,
+        'placeholderName': appLocalizations.tvNameHint,
+        'btnPushUrl': appLocalizations.tvPushToTv,
+        'uploadText': appLocalizations.tvPickFile,
+        'btnPushFile': appLocalizations.tvPushConfig,
+        'pushing': appLocalizations.tvPushing,
+        'readingAndPushing': appLocalizations.tvReadingPushing,
+        'errEmptyUrl': appLocalizations.tvNeedUrl,
+        'successUrl': appLocalizations.tvPushDoneAuto,
+        'successFile': appLocalizations.tvPushDoneFile,
+        'errReadFile': appLocalizations.tvReadFailed,
+        'errPushFailed': appLocalizations.tvPushFailed,
+        'errCannotConnect': appLocalizations.tvPushConnectFailed,
+        'language': appLocalizations.language,
+        'errInvalidUrl': appLocalizations.profileUrlInvalidValidationDesc,
+        'errEmptyContent': appLocalizations.uiConfigEmptyConfigMessage,
+        'errInvalidRequest': appLocalizations.tvInvalidRequest,
+      },
+    );
+  }
+  final locale = translations.containsKey(selected) ? selected : 'en';
+  final t = translations[locale]!;
+  String html(String key) => const HtmlEscape().convert(t[key]!);
+  final encoded = jsonEncode(translations).replaceAll('<', r'\u003c');
+  return '''<!DOCTYPE html>
+<html lang="${locale == 'zh_TC' ? 'zh-TW' : locale.replaceAll('_', '-')}" dir="${locale == 'fa' ? 'rtl' : 'ltr'}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -881,99 +921,59 @@ textarea {
 <body>
 <div class="container">
   <div class="header-bar">
-    <button type="button" class="lang-btn" id="lang-btn" onclick="toggleLang()">English</button>
+    <select class="lang-btn" id="lang-btn" aria-label="${html('language')}" onchange="selectLang(this.value)">
+      <option value="en">English</option><option value="zh_CN">简体中文</option><option value="zh_TC">繁體中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ru">Русский</option><option value="fa">فارسی</option>
+    </select>
   </div>
   <div class="header">
     <h1>📺 Fluxora</h1>
-    <p id="t-subtitle">推送配置至 Android TV 电视端</p>
+    <p id="t-subtitle">${html('subtitle')}</p>
   </div>
   <div class="tabs">
-    <button class="tab-btn active" id="t-tab-url" onclick="switchTab('url')">订阅链接</button>
-    <button class="tab-btn" id="t-tab-file" onclick="switchTab('file')">本地配置文件</button>
+    <button class="tab-btn active" id="t-tab-url" onclick="switchTab('url')">${html('tabUrl')}</button>
+    <button class="tab-btn" id="t-tab-file" onclick="switchTab('file')">${html('tabFile')}</button>
   </div>
   <div id="tab-url" class="tab-content active">
     <div class="form-group">
-      <label id="t-label-url">订阅链接 (URL)</label>
-      <textarea id="url-input" placeholder="在此粘贴 Clash Meta 订阅链接 (https://...)"></textarea>
+      <label id="t-label-url">${html('labelUrl')}</label>
+      <textarea id="url-input" placeholder="${html('placeholderUrl')}"></textarea>
     </div>
     <div class="form-group">
-      <label id="t-label-name">配置名称（可选）</label>
-      <input type="text" id="name-input" placeholder="未填写则自动识别">
+      <label id="t-label-name">${html('labelName')}</label>
+      <input type="text" id="name-input" placeholder="${html('placeholderName')}">
     </div>
-    <button class="btn" id="btn-submit-url" onclick="submitUrl()">🚀 推送至电视</button>
+    <button class="btn" id="btn-submit-url" onclick="submitUrl()">${html('btnPushUrl')}</button>
   </div>
   <div id="tab-file" class="tab-content">
     <div class="file-upload" onclick="document.getElementById('file-input').click()">
       <div class="file-upload-icon-wrapper">
         <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
       </div>
-      <div class="file-upload-text" id="t-upload-text">点击选择 .yaml / .yml 配置文件</div>
+      <div class="file-upload-text" id="t-upload-text">${html('uploadText')}</div>
       <div class="file-name" id="selected-file-name"></div>
       <input type="file" id="file-input" accept=".yaml,.yml,.txt" onchange="onFileSelected(this)">
     </div>
-    <button class="btn" id="btn-submit-file" onclick="submitFile()" disabled>🚀 推送配置文件</button>
+    <button class="btn" id="btn-submit-file" onclick="submitFile()" disabled>${html('btnPushFile')}</button>
   </div>
   <div class="alert" id="status-alert"></div>
 </div>
 <script>
-const I18N = {
-  zh: {
-    title: appLocalizations.tvPushTitle,
-    subtitle: '推送配置至 Android TV 电视端',
-    tabUrl: appLocalizations.tvSubscriptionUrl,
-    tabFile: appLocalizations.tvLocalFile,
-    labelUrl: appLocalizations.tvSubscriptionUrlLabel,
-    placeholderUrl: appLocalizations.tvUrlHint,
-    labelName: appLocalizations.tvConfigName,
-    placeholderName: appLocalizations.tvNameHint,
-    btnPushUrl: appLocalizations.tvPushToTv,
-    uploadText: appLocalizations.tvPickFile,
-    btnPushFile: appLocalizations.tvPushConfig,
-    pushing: appLocalizations.tvPushing,
-    readingAndPushing: appLocalizations.tvReadingPushing,
-    errEmptyUrl: appLocalizations.tvNeedUrl,
-    successUrl: appLocalizations.tvPushDoneAuto,
-    successFile: appLocalizations.tvPushDoneFile,
-    errReadFile: appLocalizations.tvReadFailed,
-    errPushFailed: appLocalizations.tvPushFailed,
-    errCannotConnect: appLocalizations.tvPushConnectFailed,
-    langToggle: 'English'
-  },
-  en: {
-    title: 'Fluxora Profile Push',
-    subtitle: 'Push profile to Android TV',
-    tabUrl: 'Subscription URL',
-    tabFile: 'Local File',
-    labelUrl: 'Subscription URL',
-    placeholderUrl: 'Paste Clash Meta subscription URL here (https://...)',
-    labelName: 'Profile Name (Optional)',
-    placeholderName: 'Auto-detected if left empty',
-    btnPushUrl: '🚀 Push to TV',
-    uploadText: 'Tap to select .yaml / .yml profile',
-    btnPushFile: '🚀 Push Profile',
-    pushing: 'Pushing...',
-    readingAndPushing: 'Reading & pushing...',
-    errEmptyUrl: 'Please enter subscription URL first',
-    successUrl: '✅ Pushed to TV successfully! Importing profile...',
-    successFile: '✅ Profile pushed to TV successfully!',
-    errReadFile: '❌ Failed to read file',
-    errPushFailed: '❌ Push failed: ',
-    errCannotConnect: '❌ Push failed, unable to connect to TV: ',
-    langToggle: '中文'
-  }
-};
+const I18N = $encoded;
 
-let currentLang = ${isZh ? "'zh'" : "'en'"};
+let currentLang = ${jsonEncode(locale)};
 
-function toggleLang() {
-  const next = currentLang === 'zh' ? 'en' : 'zh';
-  try { localStorage.setItem('fluxora_tv_lang', next); } catch (_) {}
-  applyLang(next);
+function selectLang(lang) {
+  if (!I18N[lang]) return;
+  try { localStorage.setItem('fluxora_tv_lang', lang); } catch (_) {}
+  applyLang(lang);
 }
 
 function applyLang(lang) {
+  if (!I18N[lang]) return;
   currentLang = lang;
-  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.documentElement.lang = lang === 'zh_TC' ? 'zh-TW' : lang.replace('_', '-');
+  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+  document.getElementById('lang-btn').value = lang;
   const t = I18N[lang];
   if (!t) return;
   document.title = t.title;
@@ -994,10 +994,10 @@ function applyLang(lang) {
   setHolder('url-input', t.placeholderUrl);
   setTxt('t-label-name', t.labelName);
   setHolder('name-input', t.placeholderName);
-  setTxt('btn-submit-url', t.btnPushUrl);
+  setTxt('btn-submit-url', I18N[currentLang].btnPushUrl);
   setTxt('t-upload-text', t.uploadText);
-  setTxt('btn-submit-file', t.btnPushFile);
-  setTxt('lang-btn', t.langToggle);
+  setTxt('btn-submit-file', I18N[currentLang].btnPushFile);
+  document.getElementById('lang-btn').setAttribute('aria-label', t.language);
 }
 
 
@@ -1029,9 +1029,16 @@ function hideAlert() {
 function onFileSelected(input) {
   if (input.files && input.files[0]) {
     selectedFile = input.files[0];
-    document.getElementById('selected-file-name').textContent = selectedFile.name + ' (' + (selectedFile.size / 1024).toFixed(1) + ' KB)';
+    document.getElementById('selected-file-name').textContent = selectedFile.name + ' (' + (selectedFile.size / 1024).toLocaleString(document.documentElement.lang, {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' KB)';
     document.getElementById('btn-submit-file').disabled = false;
   }
+}
+function responseError(message) {
+  const t = I18N[currentLang];
+  if (message === 'Invalid URL') return t.errInvalidUrl;
+  if (message === 'Content is empty') return t.errEmptyContent;
+  if (message === 'Invalid request') return t.errInvalidRequest;
+  return t.errPushFailed + (message ? ' ' + message : '');
 }
 async function submitUrl() {
   const t = I18N[currentLang];
@@ -1053,16 +1060,16 @@ async function submitUrl() {
     });
     const data = await res.json();
     if (res.ok && data.success) {
-      showAlert(t.successUrl, true);
+      showAlert(I18N[currentLang].successUrl, true);
       document.getElementById('url-input').value = '';
     } else {
-      showAlert(t.errPushFailed + (data.message || 'Error'), false);
+      showAlert(responseError(data.message), false);
     }
   } catch (e) {
-    showAlert(t.errCannotConnect + e, false);
+    showAlert(I18N[currentLang].errCannotConnect + e, false);
   } finally {
     btn.disabled = false;
-    btn.textContent = t.btnPushUrl;
+    btn.textContent = I18N[currentLang].btnPushUrl;
   }
 }
 async function submitFile() {
@@ -1083,31 +1090,32 @@ async function submitFile() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        showAlert(t.successFile, true);
+        showAlert(I18N[currentLang].successFile, true);
         selectedFile = null;
         document.getElementById('selected-file-name').textContent = '';
         document.getElementById('file-input').value = '';
       } else {
-        showAlert(t.errPushFailed + (data.message || 'Error'), false);
+        showAlert(responseError(data.message), false);
       }
     } catch (err) {
-      showAlert(t.errCannotConnect + err, false);
+      showAlert(I18N[currentLang].errCannotConnect + err, false);
     } finally {
       btn.disabled = selectedFile === null;
-      btn.textContent = t.btnPushFile;
+      btn.textContent = I18N[currentLang].btnPushFile;
     }
   };
   reader.onerror = function() {
-    showAlert(t.errReadFile, false);
+    showAlert(I18N[currentLang].errReadFile, false);
     btn.disabled = false;
-    btn.textContent = t.btnPushFile;
+    btn.textContent = I18N[currentLang].btnPushFile;
   };
   reader.readAsText(selectedFile);
 }
 
 try {
-  const saved = localStorage.getItem('fluxora_tv_lang');
-  if (saved === 'zh' || saved === 'en') {
+  let saved = localStorage.getItem('fluxora_tv_lang');
+  if (saved === 'zh') saved = 'zh_CN';
+  if (I18N[saved]) {
     currentLang = saved;
   }
 } catch (_) {}

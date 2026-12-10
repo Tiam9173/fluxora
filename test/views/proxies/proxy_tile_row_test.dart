@@ -8,6 +8,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/common.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import '../../support/test_localizations.dart';
 
 /// The proxy row at a **fixed** height.
 ///
@@ -33,48 +34,58 @@ import 'package:fluxora/widgets/widgets.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final cases = <({String label, Size size, double scale, String protocol, int? delay, ProxyCardType type})>[
-    (
-      label: 'long protocol at 2.0x',
-      size: const Size(320, 700),
-      scale: 2.0,
-      protocol: 'VLESS-Reality-Vision',
-      delay: 4200,
-      type: ProxyCardType.shrink,
-    ),
-    (
-      label: 'long protocol at 3.0x',
-      size: const Size(320, 700),
-      scale: 3.0,
-      protocol: 'Shadowsocks-2022',
-      delay: -1,
-      type: ProxyCardType.shrink,
-    ),
-    (
-      label: 'min card at 2.0x',
-      size: const Size(320, 700),
-      scale: 2.0,
-      protocol: 'Hysteria2-Obfs',
-      delay: 42,
-      type: ProxyCardType.min,
-    ),
-    (
-      label: 'nominal phone row',
-      size: const Size(390, 844),
-      scale: 1.0,
-      protocol: 'Trojan',
-      delay: 42,
-      type: ProxyCardType.shrink,
-    ),
-    (
-      label: 'expand card with a hop description',
-      size: const Size(390, 844),
-      scale: 2.0,
-      protocol: 'Trojan',
-      delay: null,
-      type: ProxyCardType.expand,
-    ),
-  ];
+  final cases =
+      <
+        ({
+          String label,
+          Size size,
+          double scale,
+          String protocol,
+          int? delay,
+          ProxyCardType type,
+        })
+      >[
+        (
+          label: 'long protocol at 2.0x',
+          size: const Size(320, 700),
+          scale: 2.0,
+          protocol: 'VLESS-Reality-Vision',
+          delay: 4200,
+          type: ProxyCardType.shrink,
+        ),
+        (
+          label: 'long protocol at 3.0x',
+          size: const Size(320, 700),
+          scale: 3.0,
+          protocol: 'Shadowsocks-2022',
+          delay: -1,
+          type: ProxyCardType.shrink,
+        ),
+        (
+          label: 'min card at 2.0x',
+          size: const Size(320, 700),
+          scale: 2.0,
+          protocol: 'Hysteria2-Obfs',
+          delay: 42,
+          type: ProxyCardType.min,
+        ),
+        (
+          label: 'nominal phone row',
+          size: const Size(390, 844),
+          scale: 1.0,
+          protocol: 'Trojan',
+          delay: 42,
+          type: ProxyCardType.shrink,
+        ),
+        (
+          label: 'expand card with a hop description',
+          size: const Size(390, 844),
+          scale: 2.0,
+          protocol: 'Trojan',
+          delay: null,
+          type: ProxyCardType.expand,
+        ),
+      ];
 
   Future<double> pumpRow(
     WidgetTester tester, {
@@ -105,6 +116,9 @@ void main() {
     var itemHeight = 0.0;
     await tester.pumpWidget(
       MaterialApp(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(
@@ -119,9 +133,9 @@ void main() {
             globalState.measure = Measure.of(ctx, scale);
             itemHeight = getItemHeight(type);
             return MediaQuery(
-              data: MediaQuery.of(ctx).copyWith(
-                textScaler: TextScaler.linear(scale),
-              ),
+              data: MediaQuery.of(
+                ctx,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
               child: Scaffold(
                 body: ListView(
                   children: [

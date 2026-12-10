@@ -1,4 +1,19 @@
 {
+  "uiErrorAgeKeyGeneration": "AGE キーペアを生成できませんでした。",
+  "uiErrorPrivateDnsHostnameInvalid": "Android のプライベート DNS で無効なホスト名が指定されています。設定を確認して再試行してください。",
+  "uiErrorProfileYaml": "既存のプロファイルは有効な YAML 設定ではありません。ノードは保存されませんでした。",
+  "uiErrorNodeOverrides": "ローカルのノード上書き設定が無効です。",
+  "uiErrorSaveNodeOverrides": "ローカルのノード上書き設定を保存できませんでした。再試行してください。",
+  "uiErrorResponseTooLarge": "応答がサイズ上限の 64 MiB を超えています。",
+  "uiErrorResponseEmpty": "サーバーから空の応答が返されました。",
+  "uiErrorCompressedResponse": "圧縮された応答が無効または不完全です。",
+  "uiErrorControllerEndpoint": "ローカルコントローラーのアドレスが無効です。コントローラーの設定を確認してください。",
+  "uiErrorIconCollectionFormat": "アイコンセットには名前と、name および url フィールドを持つ icons リストが必要です。",
+  "uiErrorIconCount": "アイコンセットには 1～10,000 個のアイコンが必要です。",
+  "uiErrorIconEntry": "各アイコンには有効な名前と HTTP(S) URL が必要です。",
+  "uiErrorIconUrl": "認証情報を含まない HTTP または HTTPS URL を入力してください。",
+  "uiErrorIconCollectionCount": "インポートできるアイコンセットは最大 8 個です。",
+  "uiErrorIconCollectionTotal": "インポートするアイコンセットの合計サイズは 8 MiB 以下にしてください。",
   "rule": "ルール",
   "global": "グローバル",
   "direct": "ダイレクト",
@@ -679,6 +694,21 @@
   "wakelock": "画面常時点灯",
   "wakelockDescription": "画面の自動消灯を防ぐ画面ウェイクロックを有効にします（CPUウェイクは使用しません）。バックグラウンド処理を維持したい場合に便利です。",
   "tunEnableRequireAdmin": "TUN仮想NIC機能の有効化には管理者（ROOT）権限が必要です",
+  "uiErrorMacCoreAuthorization": "{coreName}を承認できませんでした。macOSがアプリをブロックしている場合は、次を実行してください: xattr -dr com.apple.quarantine /Applications/{appName}.app",
+  "@uiErrorMacCoreAuthorization": {
+    "description": "Fluxora UI: macOSコア承認の復旧案内",
+    "placeholders": {
+      "coreName": { "type": "Object" },
+      "appName": { "type": "Object" }
+    }
+  },
+  "uiErrorLauncherIconResponse": "システムから無効なランチャーアイコン情報が返されました。",
+  "uiErrorSaveIconSettings": "アイコン設定を保存できませんでした。",
+  "uiErrorRestoreIconSettings": "以前のアイコン設定を復元できませんでした。",
+  "uiErrorUpdateNotificationIcon": "通知アイコンを更新できませんでした。",
+  "uiErrorChangeLauncherIcon": "ランチャーアイコンを変更できませんでした。",
+  "uiErrorIconCollectionTooLarge": "アイコンセットは 2 MiB 以下にしてください。",
+  "uiErrorIconCollectionStorage": "別のアイコンセットを読み込む前に、保存済みセットのエラーを解決してください。",
   "restartTip": "TUNの再起動後に有効化されます",
   "restart": "再起動",
   "restartCoreTitle": "カーネル再起動",
@@ -751,7 +781,7 @@
   "allocatedMemory": "割当済",
   "reclaimableMemory": "回収可能",
   "activeGoroutines": "Goroutines",
-  "heapObjects": "Objects",
+  "heapObjects": "ヒープオブジェクト",
   "profileAndRules": "プロファイルとルール",
   "rulesCount": "ルーティング規則",
   "proxiesCount": "プロキシノード",
@@ -781,7 +811,7 @@
   "mediaUnlocked": "ロック解除済み",
   "limitedUnlock": "自作のみ",
   "notUnlocked": "未解除",
-  "checkFailed": "Timeout",
+  "checkFailed": "タイムアウト",
   "testing": "検出中",
   "flagged": "フラグ付き",
   "chainProbeNow": "チェーンを検査",
@@ -797,26 +827,26 @@
   "chainHopExitNode": "第3ホップ（出口ノード）",
   "chainHopIncomplete": "スリーホップチェーンが不完全です：中継ノードと出口ノードを選択してください",
   "chainHopMode": "チェーンホップ数",
-  "chainHopModeDesc": "ツーホップは「前置跳板 → ランディング出口」；スリーホップは中継ノードを追加挿入します",
+  "chainHopModeDesc": "2 ホップは入口ノードから出口ノードへ接続します。3 ホップでは途中に中継ノードを追加します。",
   "chainHopNotSelected": "未選択",
   "chainHopRelayNode": "第2ホップ（中継ノード）",
   "chainHopUnavailable": "利用可能なノード一覧を読み取れなかったため、ノードの可用性を検証できませんでした",
   "chainProxy": "チェーンプロキシ",
-  "chainProxyDesc": "前置跳板と静的住宅IPランディングプロキシを設定します",
+  "chainProxyDesc": "入口ノードと固定の住宅 IP を持つ出口プロキシを設定します",
   "cipher": "暗号化方式",
   "clearInvalidProxies": "利用不可ノードをクリア",
   "clearedInvalidCount": "{count} 個の無効ノードを削除しました",
   "confirmClearInvalid": "チェックで利用不可と判定された住宅IPをすべてクリアしますか？",
   "dedicatedGroup": "専用チェーンプロキシグループを作成",
   "dedicatedGroupDesc": "プロキシページに「🔗 チェーンプロキシ」の独立したポリシーグループカードを生成します",
-  "defaultDialerProxy": "既定の前置跳板",
-  "defaultDialerProxyDesc": "ランディングプロキシが既定で使用する前置ノードまたはポリシーグループ（ノード選択グループの設定を推奨）",
+  "defaultDialerProxy": "既定の入口ノード",
+  "defaultDialerProxyDesc": "出口プロキシが既定で使用する入口ノードまたはポリシーグループです。ノード選択グループを推奨します。",
   "descending": "降順",
   "diagnosticAdvice": "スマート診断の提案",
-  "directConnection": "DIRECT（跳板なしの直結）",
+  "directConnection": "DIRECT（入口ノードを経由しない）",
   "emptyLandingTip": "ランディング住宅ノードがありません。主要な住宅IPプロバイダ（IPRoyal、LunaProxy、Oxylabs など）の一般的な形式をワンクリックで貼り付けてインポートできます。",
   "enableChainProxy": "チェーンプロキシを有効化",
-  "enableChainProxyDesc": "前置ノード経由で中継してランディングプロキシに接続し、ネットワーク制限を回避しつつ実際の住宅出口を維持します",
+  "enableChainProxyDesc": "入口ノードを経由して出口プロキシに接続し、ネットワーク制限を回避しながら住宅 IP の出口を維持します",
   "failover": "フェイルオーバー",
   "failoverEnableFirst": "先にチェーンプロキシを有効にしてください",
   "failoverFailed": "フェイルオーバーに失敗しました：{reason}",
@@ -838,10 +868,10 @@
   "healthReport": "住宅IP接続性レポート",
   "healthUntested": "未チェック",
   "healthWarning": "一部制限あり",
-  "hop": "跳板",
+  "hop": "入口ノード",
   "importSuccessCount": "{count} 個のランディングプロキシノードをインポートしました",
   "duplicateNodeSkipped": "重複するノード名をスキップしました（名前は一意である必要があります）",
-  "inheritDefaultDialer": "グローバル既定の跳板を継承",
+  "inheritDefaultDialer": "全体設定の既定の入口ノードを使用",
   "inputProxyTextHint": "住宅IP情報を貼り付けてください。例：\n198.51.100.1:8000:username:password\nまたは socks5://user:pass@198.51.100.1:8000\n複数行の一括貼り付けに対応",
   "landingProxies": "ランディング住宅ノード",
   "noInvalidProxies": "現在、利用不可の無効ノードはありません",
@@ -855,10 +885,10 @@
   "quickImportDesc": "IP:ポート:ユーザー名:パスワード、リンクなどの形式をワンクリックでインポート",
   "retest": "再チェック",
   "roleEntry": "入口ノード",
-  "roleExit": "ランディング出口",
+  "roleExit": "出口ノード",
   "roleRelay": "中継ノード",
   "serverAddress": "サーバーアドレス",
-  "specificDialerProxy": "専用跳板を指定",
+  "specificDialerProxy": "専用の入口ノードを指定",
   "systemProxyActualOff": "システムの実際のプロキシはオフです",
   "systemProxyActualOn": "システムの実際のプロキシはオンです",
   "systemProxyActualStatus": "システムの実際の状態",
@@ -871,7 +901,7 @@
   "testCurrentProxy": "可用性をテスト",
   "testingHealth": "検出中...",
   "topologyClient": "ローカルクライアント",
-  "topologyHop": "前置跳板",
+  "topologyHop": "入口ノード",
   "topologyLanding": "住宅ランディング",
   "topologyRelay": "中継ノード",
   "topologyTarget": "対象サービス",
@@ -1123,7 +1153,7 @@
   "warpStr54": "メイン選択に追従に設定しました",
   "warpStr55": "Curve25519 鍵ペアを再生成しました",
   "warpStr56": "既定の「プロキシ経由で WARP」に戻しました",
-  "warpStr57": "「プロキシ経由で WARP」モード：すべてのプロバイダノードが WARP トンネル経由で接続され、GFW に遮断されたノードを復活させます。ダイヤラーの選択は不要です。",
+  "warpStr57": "「WARP 経由でプロキシ」モード：すべてのプロバイダーノードを WARP トンネル経由で接続し、GFW に遮断されたノードへの接続を可能にします。入口ノードの選択は不要です。",
   "warpStr58": "未確認",
   "warpStr59": "最も正確な値が必要なら、スキャン前にプロキシを切ってください。",
   "warpStr60": "注意：プロキシ有効時の遅延にはトンネルのオーバーヘッドが含まれます。",
@@ -1166,8 +1196,8 @@
   "warpStr97": "接続未完了または確認がタイムアウト",
   "warpStr98": "WARP ダイヤラーを選択",
   "warpStr99": "WireGuard MTU を選択",
-  "warpStr100": "プロキシ経由で WARP",
-  "warpStr101": "WARP 経由でプロキシ",
+  "warpStr100": "WARP 経由でプロキシに接続",
+  "warpStr101": "プロキシ経由で WARP に接続",
   "warpStr102": "鍵を再生成",
   "warpStr103": "リセット",
   "warpStr104": "既定設定に戻す",
@@ -1429,5 +1459,4484 @@
   "optionalMrsDescription": "任意のオフラインルール。事前にダウンロードすると、接続なしでバンドル内のルールを使用できます。",
   "optionalDashboardDescription": "Webパネルを初めて開くときにダウンロードします。保存後はオフラインで利用できます。",
   "optionalResourceReady": "ダウンロード済み · オフライン利用可能",
-  "optionalResourceFailed": "ダウンロードに失敗しました。接続を確認して再試行してください。"
+  "optionalResourceFailed": "ダウンロードに失敗しました。接続を確認して再試行してください。",
+  "localProxyOnly": "ローカルプロキシのみ",
+  "switchCard": "切り替えパネル",
+  "aggregateAddDescription": "基本プロファイルに他のサブスクリプションのノードを追加します",
+  "profileDragSort": "カードをドラッグして並べ替え",
+  "profileDragSortHint": "カードを長押しして移動します。変更は自動保存されます。",
+  "profileSortDone": "完了",
+  "profileUserAgent": "サブスクリプションの User-Agent",
+  "profileUserAgentHint": "既定（Fluxora）",
+  "profileUserAgentInvalid": "印字可能な ASCII 文字を1行で入力してください。",
+  "profileSkipCertVerifyHint": "このサブスクリプションのダウンロードにのみ適用します。接続の安全性が低下します。",
+  "connectionStatus": "接続状態",
+  "connectionDisconnected": "未接続",
+  "connectionConnected": "接続済み",
+  "connectionAwaitingCheck": "ネットワークは未確認です",
+  "connectionPathVerified": "検査した経路に接続できます",
+  "connectionLimited": "接続が制限されています",
+  "connectionNoSelection": "ノードが未選択です",
+  "connectionOperationFailed": "操作に失敗しました",
+  "connectionOpenDetails": "詳細でエラーを確認",
+  "connectionResolvedNode": "解決されたノード",
+  "connectionLastIp": "前回のネットワーク検査 IP",
+  "connectionCheckScope": "遅延とネットワーク検査は検査した経路のみを示します。IP の結果はノード変更前のものの場合があります。",
+  "connectionEnabled": "有効",
+  "connectionDisabled": "無効",
+  "connectionDetails": "接続の詳細",
+  "connectionExit": "ネットワーク出口",
+  "connectionEnvironment": "ネットワーク環境",
+  "connectionHealth": "接続の健全性",
+  "connectionAdvanced": "接続の詳細情報",
+  "connectionDeviceZone": "端末のタイムゾーン",
+  "connectionExitZone": "出口の推定タイムゾーン",
+  "connectionZoneDifference": "時差",
+  "connectionZoneNote": "IP の位置情報による推定です。時差があっても情報漏えいを意味しません。",
+  "connectionOffsetEstimate": "検査時の時差から推定",
+  "connectionZoneUnknown": "判定できません",
+  "connectionUntested": "未検査",
+  "connectionStale": "前回の検査・期限切れ",
+  "connectionObserved": "検査結果",
+  "connectionExitScope": "この IP は検査リクエストの出口です。ルールモードでは他の通信が別の経路を使う場合があります。",
+  "connectionDirectScope": "この検査は端末のネットワークに直接接続しました。プロキシの出口ではありません。",
+  "connectionDomesticScope": "現在のネットワークルールを使用した国内向け検査結果です。",
+  "connectionBrowser": "ブラウザー環境",
+  "connectionBrowserRequired": "ブラウザーが必要・未検査",
+  "connectionTakeover": "システム通信の取り込み",
+  "connectionProxyPath": "プロキシ経路",
+  "connectionDns": "DNS 名前解決",
+  "connectionDnsLookup": "DNS を照会",
+  "connectionRefresh": "再検査",
+  "connectionRegion": "出口の所在地",
+  "connectionDetectedAt": "検査日時",
+  "connectionSource": "情報源",
+  "connectionDownload": "ダウンロード速度",
+  "connectionUpload": "アップロード速度",
+  "connectionDnsConfig": "DNS 上書きの概要",
+  "connectionProfileDns": "プロファイルとスクリプトに従います。実行中の DNS は未確認です。",
+  "connectionKnownTopology": "設定済みの構成・経路の検証ではありません",
+  "connectionNoSnapshot": "実行状態の情報がありません",
+  "connectionDnsScope": "このドメイン、レコード種別、リゾルバーのみを検査しました。DNS 漏えい検査ではありません。",
+  "connectionSameZone": "現在の時差は同じです",
+  "connectionCurrentNode": "現在のノード",
+  "connectionDuration": "接続時間",
+  "proxyCheckInvalidAddress": "有効なサーバーとポート（1～65535）を入力してください。",
+  "proxyCheckStartService": "現在の接続で検査する前にサービスを開始してください。",
+  "proxyCheckDirect": "直接接続",
+  "proxyCheckCurrentRoute": "現在の接続",
+  "proxyCheckDirectHint": "入口ノードを使わず、認証情報と HTTPS 出口を直接検証します。",
+  "proxyCheckCurrentRouteHint": "実行中のルールでこのプロキシに接続し、認証情報と HTTPS 出口を検証します。設定した全ホップの検査ではありません。",
+  "proxyCheckAuthVerified": "認証：認証情報が受理されました",
+  "proxyCheckAuthNotRequired": "認証：不要。パスワードは未検証です",
+  "proxyCheckAuthRejected": "認証：拒否されました",
+  "proxyCheckAuthUnknown": "認証：未検証",
+  "proxyCheckExit": "出口 IP",
+  "proxyCheckResidentialUnknown": "住宅回線の判定：IP 情報源では未確認",
+  "processNamesHint": "パッケージ名またはプロセス名を1行に1つ入力",
+  "processNamesInvalid": "カンマや制御文字を含めず、パッケージ名またはプロセス名を1行に1つ入力してください。",
+  "quickControlTitle": "クイック操作",
+  "quickControlSettings": "クイック操作の設定",
+  "quickControlShowMode": "プロキシモードを表示",
+  "quickControlShowNode": "ノード切り替えを表示",
+  "quickControlShowProxy": "システムプロキシを表示",
+  "quickControlShowTun": "TUN スイッチを表示",
+  "quickControlShowDiagnostics": "接続診断を表示",
+  "quickControlShowSpeed": "リアルタイム通信量を表示",
+  "quickControlTileLongPress": "タイルの長押しでクイック操作を開く",
+  "quickControlTileLongPressDescription": "オフの場合は Fluxora を開きます。",
+  "quickControlConfirmStop": "停止前に確認",
+  "quickControlStopQuestion": "現在の接続を停止しますか？",
+  "quickControlLegacyClick": "現在の動作を維持",
+  "quickControlApplication": "Fluxora を開く",
+  "quickControlMenu": "システムメニュー",
+  "quickControlRestore": "クイック操作の設定をリセット",
+  "quickControlUnconfirmed": "システムが変更を確認していません。接続の詳細を確認してください。",
+  "quickControlInApp": "このプラットフォームでは Fluxora 内で開きます。",
+  "quickControlLinuxMenu": "トレイのクリック動作はデスクトップ環境が管理します。メニューまたはこのページからクイック操作を開いてください。",
+  "quickControlMoreNodes": "他のノード…",
+  "quickControlDiagnostics": "接続診断",
+  "quickControlUnknown": "未確認",
+  "quickControlCancelStart": "接続をキャンセル",
+  "quickControlProxyUnavailable": "このプラットフォームではシステムプロキシを切り替えられません。",
+  "profileChainEditorTitle": "プロキシチェーン設定",
+  "profileChainDraftPreview": "経路の下書き",
+  "profileChainUnsaved": "未保存",
+  "profileChainInactive": "オフ",
+  "profileChainEnableTitle": "このプロファイルのチェーンを有効にする",
+  "profileChainEnableHint": "選択した入口と出口を使用",
+  "profileChainDisabledHint": "選択は保持されます。チェーンは有効になりません",
+  "profileChainPreRole": "入口プロキシ",
+  "profileChainLandingRole": "出口プロキシ",
+  "profileChainChoose": "ノードを選択",
+  "profileChainMissingNode": "このノードはプロファイルに存在しません。選び直してください。",
+  "profileChainDeferredNode": "動的構成：適用時に検証",
+  "profileChainEmpty": "このプロファイルにノードがありません。設定を確認してください。",
+  "profileChainInvalidPath": "経路の参照が競合しています。選択したノードを確認してください。",
+  "profileChainWarpMissing": "先に WARP キーを設定してください",
+  "profileChainLoading": "プロファイルのノードを読み込み中…",
+  "profileChainSaving": "保存して適用中…",
+  "profileChainPolicy": "ポリシーグループ",
+  "profileChainGlobalOverride": "全体のチェーンが有効です。このプロファイルの設定は保持されます",
+  "profileChainWarpEntry": "WARP 入口",
+  "profileChainWarpExit": "WARP 出口",
+  "uiWidenTheWindowToExpandNavigation": "ウィンドウの幅を広げるとナビゲーションを展開できます",
+  "@uiWidenTheWindowToExpandNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiCollapseNavigation": "ナビゲーションを折りたたむ",
+  "@uiCollapseNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiExpandNavigation": "ナビゲーションを展開",
+  "@uiExpandNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiCouldNotImportTheIcon": "アイコンをインポートできませんでした",
+  "@uiCouldNotImportTheIcon": {
+    "description": "Fluxora UI: lib/manager/window_manager.dart"
+  },
+  "uiFontSize": "文字サイズ",
+  "@uiFontSize": {
+    "description": "Fluxora UI: lib/pages/editor.dart"
+  },
+  "uiTheLauncherDeclinedTheShortcutRequest": "ランチャーがショートカットの作成要求を拒否しました",
+  "@uiTheLauncherDeclinedTheShortcutRequest": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiCustomIcon": "カスタムアイコン",
+  "@uiCustomIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiShownInTheAppAndAvailableAsA": "アプリ内に表示され、ホーム画面のショートカットにも使えます。",
+  "@uiShownInTheAppAndAvailableAsA": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiShownInAboutThemePreviewsAndTheDesktop": "アプリ情報、テーマのプレビュー、デスクトップ版のサイドバーに表示されます。",
+  "@uiShownInAboutThemePreviewsAndTheDesktop": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiReplaceImage": "画像を置き換える",
+  "@uiReplaceImage": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiImportImage": "画像をインポート",
+  "@uiImportImage": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiUsePreset": "プリセットを使う",
+  "@uiUsePreset": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiAddHomeScreenShortcut": "ホーム画面にショートカットを追加",
+  "@uiAddHomeScreenShortcut": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiLastSaved": "最終保存",
+  "@uiLastSaved": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiLightIcon": "ライトアイコン",
+  "@uiLightIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiApplyChangesTheLauncherIconYourLauncherMay": "適用するとランチャーのアイコンが変わります。反映に時間がかかる場合があります。",
+  "@uiApplyChangesTheLauncherIconYourLauncherMay": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiSavesTheInAppIconDynamicInstalledApp": "アプリ内のアイコンを保存します。このプラットフォームでは、インストール済みアプリのアイコンを動的に変更できません。",
+  "@uiSavesTheInAppIconDynamicInstalledApp": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiApplyIcon": "アイコンを適用",
+  "@uiApplyIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiSaveInAppIcon": "アプリ内アイコンを保存",
+  "@uiSaveInAppIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiIconSettingFailed": "アイコンの設定に失敗しました",
+  "@uiIconSettingFailed": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiRetryReadingSystemIcon": "システムアイコンの読み取りを再試行",
+  "@uiRetryReadingSystemIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiQuickSettings": "クイック設定",
+  "@uiQuickSettings": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiTrayIcon": "トレイアイコン",
+  "@uiTrayIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiMonochromeFTintedByTheSystem": "単色の F。色はシステムが設定します。",
+  "@uiMonochromeFTintedByTheSystem": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiDedicatedMonochromeFControlledByTraySettings": "トレイ専用の単色 F。外観はトレイ設定で調整します。",
+  "@uiDedicatedMonochromeFControlledByTraySettings": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiNotificationSmallIcon": "通知用の小さいアイコン",
+  "@uiNotificationSmallIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiCouldNotUseTheImageOrSaveSettings": "画像の使用または設定の保存ができませんでした。20 MB 未満の画像を選び、ストレージの空き容量を確認してください。",
+  "@uiCouldNotUseTheImageOrSaveSettings": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiSharedAcrossHomeProxiesProfilesAndSettings": "ホーム、プロキシ、プロファイル、設定で共通の背景を使用",
+  "@uiSharedAcrossHomeProxiesProfilesAndSettings": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiPagePreview": "ページのプレビュー",
+  "@uiPagePreview": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiChangeImage": "画像を変更",
+  "@uiChangeImage": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiChooseImage": "画像を選択",
+  "@uiChooseImage": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiResetBackground": "背景をリセット",
+  "@uiResetBackground": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiBackgroundBlur": "背景のぼかし",
+  "@uiBackgroundBlur": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiBackgroundShade": "背景の暗さ",
+  "@uiBackgroundShade": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiCardOpacity": "カードの不透明度",
+  "@uiCardOpacity": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiTheOperationDidNotFinishCheckTheFile": "操作が完了しませんでした。ファイルとストレージの権限を確認して、再試行してください。",
+  "@uiTheOperationDidNotFinishCheckTheFile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiProcessingBackupOperation": "バックアップ操作を処理中",
+  "@uiProcessingBackupOperation": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiCheckingConnection": "接続を確認中…",
+  "@uiCheckingConnection": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiViewBackups": "バックアップを表示",
+  "@uiViewBackups": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiPreviewRestore": "復元内容をプレビュー",
+  "@uiPreviewRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiViewBackup": "バックアップを表示",
+  "@uiViewBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiBackupContents": "バックアップの内容",
+  "@uiBackupContents": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExportBackup": "バックアップをエクスポート",
+  "@uiExportBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExportIncompleteBackup": "不完全なバックアップをエクスポート",
+  "@uiExportIncompleteBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiFileIntegrityVerified": "ファイルの整合性を確認済み",
+  "@uiFileIntegrityVerified": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiLegacyFormatNoIntegrityManifest": "旧形式：整合性検証用のマニフェストなし",
+  "@uiLegacyFormatNoIntegrityManifest": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiSchema": "形式バージョン",
+  "@uiSchema": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiProfilesScripts": "プロファイル {value0} 件 · スクリプト {value1} 件",
+  "@uiProfilesScripts": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      },
+      "value1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCompleteWithinTheIncludedScope": "含まれる範囲では完全に復元可能",
+  "@uiCompleteWithinTheIncludedScope": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncompleteBackupOrInvalidConfiguration": "バックアップが不完全、または設定が無効です",
+  "@uiIncompleteBackupOrInvalidConfiguration": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncludedAndExcludedData": "含まれるデータと除外されるデータ",
+  "@uiIncludedAndExcludedData": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches": "設定、プロファイル本体、ダウンロード済みのプロキシプロバイダーのキャッシュ、スクリプト、チェーン設定、ノードの上書き設定、アイコン集が含まれます。",
+  "@uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared": "WARP アカウント、ヘルパーの認証情報、実行履歴、共有ルールのキャッシュ、地理データ、システムのネットワーク状態は含まれません。外部プロバイダーには引き続きネットワーク接続が必要な場合があります。",
+  "@uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiLegacyBackupsFromOtherClientsImportProfilesOnly": "他のクライアントの旧形式バックアップからは、プロファイルのみをインポートします。",
+  "@uiLegacyBackupsFromOtherClientsImportProfilesOnly": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere": "検証に通っても正常に動作するとは限りません。スクリプトは実行していません。信頼できるバックアップのみを復元してください。",
+  "@uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreIssues": "ほかに {value0} 件の問題があります。",
+  "@uiMoreIssues": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPreflightFindings": "事前チェックの指摘 {value0} 件",
+  "@uiPreflightFindings": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiShowingTheFirstFindings": "最初の 20 件の指摘を表示しています。",
+  "@uiShowingTheFirstFindings": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreProfiles": "その他のプロファイル（{value0}）",
+  "@uiMoreProfiles": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRestorePreview": "復元のプレビュー",
+  "@uiRestorePreview": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConfirmRestore": "復元を確認",
+  "@uiConfirmRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiPreviewOnlyNothingApplied": "プレビューのみ — まだ適用されていません",
+  "@uiPreviewOnlyNothingApplied": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConfirmingWritesLocalConfiguration": "確認するとローカル設定に書き込みます。",
+  "@uiConfirmingWritesLocalConfiguration": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMissingOrInvalidContentsBlockRestore": "内容が不足しているか無効なため、復元できません。",
+  "@uiMissingOrInvalidContentsBlockRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiSettingsAndReferences": "設定と参照",
+  "@uiSettingsAndReferences": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreDifferences": "その他の差分（{value0}）",
+  "@uiMoreDifferences": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChanges": "変更 {value0} 件",
+  "@uiChanges": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiSecretChangedValuesAreHidden": "機密情報が変更されています。値は非表示です。",
+  "@uiSecretChangedValuesAreHidden": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiShowMore": "さらに表示",
+  "@uiShowMore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiDisplayIsLimitedTotalChanges": "表示件数を制限しています。変更は合計 {value0} 件です。",
+  "@uiDisplayIsLimitedTotalChanges": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": "バックアップには購読の認証情報、パスワード、スクリプトが含まれます。他人に開示しないでください。紛失したパスワードは復元できません。",
+  "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIConfirmExportingSecretsInPlaintext": "機密情報を平文でエクスポートすることに同意します",
+  "@uiIConfirmExportingSecretsInPlaintext": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConnectionBasics": "接続の基本設定",
+  "@uiConnectionBasics": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiResolutionInspection": "名前解決と識別",
+  "@uiResolutionInspection": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiAdvancedCapabilities": "高度な機能",
+  "@uiAdvancedCapabilities": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiReadingSystemSettings": "システム設定を読み込み中…",
+  "@uiReadingSystemSettings": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiUnavailableCheckTheNetworkAndTapToRetry": "読み取れません。ネットワークを確認し、タップして再試行してください。",
+  "@uiUnavailableCheckTheNetworkAndTapToRetry": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiNoNamedProviderUsesProfileDNSAndroidManages": "プロバイダーが指定されていません。プロファイルの DNS を使用します。自動モードは Android が管理します。",
+  "@uiNoNamedProviderUsesProfileDNSAndroidManages": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiAppQueriesUseThisProviderWithoutFallbackOnly": "{value0}\nアプリのクエリはこのプロバイダーを使用し、代替 DNS には切り替わりません。プロバイダーのアドレスの解決にのみネットワークの DNS を使います。プロファイル、スクリプト、WARP の他の DNS 設定は一時停止され、設定内容は保持されます。LAN 内の名前を解決できない場合があります。システムの DoT 検証の成功を示すものではありません。",
+  "@uiAppQueriesUseThisProviderWithoutFallbackOnly": {
+    "description": "Fluxora UI: lib/views/config/dns.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiAndroidPrivateDNS": "Android のプライベート DNS",
+  "@uiAndroidPrivateDNS": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiCloseConnection": "接続を閉じる",
+  "@uiCloseConnection": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiAnyProtocol": "すべてのプロトコル",
+  "@uiAnyProtocol": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiRefreshFailedShowingTheLastSnapshot": "更新に失敗しました。前回の状態を表示しています。",
+  "@uiRefreshFailedShowingTheLastSnapshot": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiLoadingConnections": "接続を読み込み中…",
+  "@uiLoadingConnections": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiConnectionsUnavailable": "接続情報を取得できません",
+  "@uiConnectionsUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiRuleUnavailable": "ルール情報なし",
+  "@uiRuleUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiPathUnavailable": "経路情報なし",
+  "@uiPathUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiNotProvided": "情報なし",
+  "@uiNotProvided": {
+    "description": "Fluxora UI: lib/views/connection/item.dart, lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiClosed": "終了",
+  "@uiClosed": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiStatusUnknown": "状態不明",
+  "@uiStatusUnknown": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiQueryThisDomain": "このドメインの DNS を照会",
+  "@uiQueryThisDomain": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiDNSQuery": "DNS クエリ",
+  "@uiDNSQuery": {
+    "description": "Fluxora UI: lib/views/connection/item.dart, lib/views/tools.dart"
+  },
+  "uiProcessPath": "プロセスのパス",
+  "@uiProcessPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiApplicationSource": "アプリ / 送信元",
+  "@uiApplicationSource": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiMatchedRule": "一致したルール",
+  "@uiMatchedRule": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiGroupsMatchingCurrentDefinitions": "現在の定義に一致するグループ",
+  "@uiGroupsMatchingCurrentDefinitions": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiObservedPath": "観測された経路",
+  "@uiObservedPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiConnectionPath": "接続経路",
+  "@uiConnectionPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiTerminalNodeUnknown": "終端ノード不明",
+  "@uiTerminalNodeUnknown": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiObservedTerminal": "観測された終端：{value0}",
+  "@uiObservedTerminal": {
+    "description": "Fluxora UI: lib/views/connection/item.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRecordedByCoreForThisConnectionNotA": "この接続についてコアが記録した情報です。完全な物理経路やパブリックネットワークへの出口を示すものではありません。",
+  "@uiRecordedByCoreForThisConnectionNotA": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiCoreRouting": "コアのルーティング",
+  "@uiCoreRouting": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiSpeedTest": "速度テスト",
+  "@uiSpeedTest": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiCloseTestContinues": "閉じる（テストは継続）",
+  "@uiCloseTestContinues": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiSessionTotal": "今回 · 総通信量",
+  "@uiSessionTotal": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/traffic_usage.dart"
+  },
+  "uiWidgetSize": "ウィジェットのサイズ",
+  "@uiWidgetSize": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_layout_menu.dart"
+  },
+  "uiDefaultSize": "標準サイズ",
+  "@uiDefaultSize": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_layout_menu.dart"
+  },
+  "uiEveryday": "日常のネットワーク",
+  "@uiEveryday": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiProxyService": "プロキシサービス",
+  "@uiProxyService": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiWakeLock": "スリープを防止",
+  "@uiWakeLock": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiDNSOverride": "DNS の上書き",
+  "@uiDNSOverride": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiNTPOverride": "NTP の上書き",
+  "@uiNTPOverride": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiService": "サービス",
+  "@uiService": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiAvailable": "利用可能",
+  "@uiAvailable": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiDefaultProfile": "既定のプロファイル",
+  "@uiDefaultProfile": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiSources": "3 件の購読",
+  "@uiSources": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiTraffic": "通信量",
+  "@uiTraffic": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiCurrentProfile": "現在のプロファイル",
+  "@uiCurrentProfile": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiUpdateTheCoreToAVersionThatSupports": "DNS 履歴に対応したバージョンにコアを更新してください。",
+  "@uiUpdateTheCoreToAVersionThatSupports": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiStartTheServiceBeforeRecording": "記録を始める前にサービスを起動してください。",
+  "@uiStartTheServiceBeforeRecording": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiControllerAuthenticationFailedReconnectTheServiceAndRetry": "コントローラーの認証に失敗しました。サービスに再接続して再試行してください。",
+  "@uiControllerAuthenticationFailedReconnectTheServiceAndRetry": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTheRequestTimedOutRecordingStatusIsUnavailable": "リクエストがタイムアウトしました。記録状態を取得できません。再試行してください。",
+  "@uiTheRequestTimedOutRecordingStatusIsUnavailable": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCouldNotReadCoreHistoryCheckTheService": "コアの履歴を読み取れませんでした。サービスを確認して再試行してください。",
+  "@uiCouldNotReadCoreHistoryCheckTheService": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCache": "キャッシュ",
+  "@uiCache": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolver": "リゾルバー",
+  "@uiResolver": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiUnknownSource": "不明な送信元",
+  "@uiUnknownSource": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCancelled": "キャンセル済み",
+  "@uiCancelled": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiNoRecords": "記録なし",
+  "@uiNoRecords": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolved": "名前解決済み",
+  "@uiResolved": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNameNotFound": "ドメインが存在しません",
+  "@uiNameNotFound": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRefused": "クエリ拒否",
+  "@uiRefused": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiQueryDetails": "クエリの詳細",
+  "@uiQueryDetails": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCouldNotCopyTryAgain": "コピーできませんでした。もう一度お試しください。",
+  "@uiCouldNotCopyTryAgain": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiAnswers": "回答 {value0} 件",
+  "@uiAnswers": {
+    "description": "Fluxora UI: lib/views/dns_events.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiUpstreamDNSNotProvided": "上流 DNS：情報なし",
+  "@uiUpstreamDNSNotProvided": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiInitiatorNotProvided": "開始元：情報なし",
+  "@uiInitiatorNotProvided": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiHit": "ヒット",
+  "@uiHit": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiMiss": "ミス",
+  "@uiMiss": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolutionTimedOut": "名前解決がタイムアウトしました",
+  "@uiResolutionTimedOut": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRequestCancelled": "リクエストをキャンセルしました",
+  "@uiRequestCancelled": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolutionFailed": "名前解決に失敗しました",
+  "@uiResolutionFailed": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRecordsUntilPausedOrTheCoreStopsKeeps": "一時停止するかコアが停止するまで記録します。コアへの DNS リクエストは最大 300 件、直近 10 分間をメモリに保持します。手動照会とアプリ独自の暗号化 DNS は対象外です。",
+  "@uiRecordsUntilPausedOrTheCoreStopsKeeps": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiPause": "記録を一時停止",
+  "@uiPause": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiStartRecording": "記録を開始",
+  "@uiStartRecording": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiFreezeView": "表示を固定",
+  "@uiFreezeView": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResumeUpdates": "更新を再開",
+  "@uiResumeUpdates": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiFilterDomains": "ドメインを絞り込む",
+  "@uiFilterDomains": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCached": "キャッシュ済み",
+  "@uiCached": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiSuccessful": "成功",
+  "@uiSuccessful": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiAllTypes": "すべての種類",
+  "@uiAllTypes": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiAllSources": "すべての送信元",
+  "@uiAllSources": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTimeNewestFirst": "時刻：新しい順",
+  "@uiTimeNewestFirst": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTimeOldestFirst": "時刻：古い順",
+  "@uiTimeOldestFirst": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNoMatchingRecords": "一致する記録はありません。",
+  "@uiNoMatchingRecords": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiWaitingForDNSRequests": "DNS リクエストを待機中…",
+  "@uiWaitingForDNSRequests": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNoRecordsYetStartRecordingThenBrowseNormally": "まだ記録がありません。記録を開始してから通常どおり閲覧してください。",
+  "@uiNoRecordsYetStartRecordingThenBrowseNormally": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiType": "種類",
+  "@uiType": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResult": "結果",
+  "@uiResult": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiDuration": "所要時間",
+  "@uiDuration": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiDNSLookup": "DNS ルックアップ",
+  "@uiDNSLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEnterAUDPTCPDoHDoTOrDoQ": "認証情報、クエリパラメーター、設定の断片を含めず、UDP、TCP、DoH、DoT、DoQ のいずれかのリゾルバーを入力してください。",
+  "@uiEnterAUDPTCPDoHDoTOrDoQ": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEnterAValidDomainNameIncludingIDNOr": "IDN や Punycode を含む有効なドメイン名を入力してください。",
+  "@uiEnterAValidDomainNameIncludingIDNOr": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiThisCoreDoesNotSupportThisRecordType": "このコアはこのレコード種別に対応していません。",
+  "@uiThisCoreDoesNotSupportThisRecordType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheCoreIsUnavailableLookUpIPv4IPv6": "コアを利用できません。システムのリゾルバーで IPv4 / IPv6 アドレスを検索するか、サービスを起動してコアの結果を取得してください。",
+  "@uiTheCoreIsUnavailableLookUpIPv4IPv6": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheSystemCouldNotResolveThisAddressCheck": "システムでこのアドレスを解決できませんでした。ネットワークを確認するか、別のアドレス種別を試すか、サービスを起動して DNS リゾルバーを比較してください。",
+  "@uiTheSystemCouldNotResolveThisAddressCheck": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheLocalControllerIsUnavailableOrItsActive": "ローカルコントローラーを利用できないか、有効なエンドポイントと認証情報が準備されていません。",
+  "@uiTheLocalControllerIsUnavailableOrItsActive": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSIsDisabledInTheCurrentCoreConfiguration": "現在のコア設定では DNS が無効です。",
+  "@uiDNSIsDisabledInTheCurrentCoreConfiguration": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiControllerAuthenticationFailedCheckTheActiveControllerSecret": "コントローラーの認証に失敗しました（401）。現在有効なコントローラーの認証キーを確認してください。",
+  "@uiControllerAuthenticationFailedCheckTheActiveControllerSecret": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiControllerAccessWasDenied": "コントローラーへのアクセスが拒否されました（403）。",
+  "@uiControllerAccessWasDenied": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheLookupTimedOutRetryOrCheckThe": "検索がタイムアウトしました。再試行するか、現在の DNS 設定を確認してください。",
+  "@uiTheLookupTimedOutRetryOrCheckThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookupCancelled": "検索をキャンセルしました。",
+  "@uiLookupCancelled": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiThisCoreDoesNotProvideTheDNSQuery": "このコアは DNS クエリ API を提供していません。",
+  "@uiThisCoreDoesNotProvideTheDNSQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCouldNotReachTheControllerCheckThatThe": "コントローラーに接続できませんでした。コアがまだ実行中か確認してください。",
+  "@uiCouldNotReachTheControllerCheckThatThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheControllerReturnedAnInvalidDNSResponse": "コントローラーから無効な DNS 応答が返されました。",
+  "@uiTheControllerReturnedAnInvalidDNSResponse": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheCoreCouldNotCompleteTheLookupCheck": "コアで検索を完了できませんでした。DNS 設定を確認して再試行してください。",
+  "@uiTheCoreCouldNotCompleteTheLookupCheck": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUsesTheCoreDNSCacheAndPoliciesSee": "コアの DNS キャッシュとポリシーを使用します。Fake-IP の応答は履歴で確認してください。",
+  "@uiUsesTheCoreDNSCacheAndPoliciesSee": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv4IPv6UseSystemResolutionWithoutStartingThe": "IPv4 / IPv6 はサービスを起動せずにシステムで解決します。その他の種類にはコアが必要です。結果はシステム DNS、hosts、VPN の影響を受ける場合があります。",
+  "@uiIPv4IPv6UseSystemResolutionWithoutStartingThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUsesThisResolverForOneLookupWithoutChanging": "プロファイルを変更せず、このリゾルバーを 1 回の検索に使用します。コアサービスが必要です。",
+  "@uiUsesThisResolverForOneLookupWithoutChanging": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSRespondedWithNoRecordsOfThisType": "DNS から応答がありましたが、この種類のレコードはありません。IPv4、IPv6、または別のレコード種別を試してください。",
+  "@uiDNSRespondedWithNoRecordsOfThisType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiRecordsFound": "レコードが {value0} 件見つかりました",
+  "@uiRecordsFound": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiTheDNSServerFailedToResolveTheName": "DNS サーバーが名前を解決できませんでした（SERVFAIL）。別のリゾルバーと比較してください。",
+  "@uiTheDNSServerFailedToResolveTheName": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNXDOMAINTheDomainDoesNotExist": "NXDOMAIN · ドメインが存在しません。",
+  "@uiNXDOMAINTheDomainDoesNotExist": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiREFUSEDTheDNSServerRefusedTheQuery": "REFUSED · DNS サーバーがクエリを拒否しました。",
+  "@uiREFUSEDTheDNSServerRefusedTheQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv4Address": "IPv4 アドレス",
+  "@uiIPv4Address": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv6Address": "IPv6 アドレス",
+  "@uiIPv6Address": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiAliasTarget": "エイリアスのターゲット",
+  "@uiAliasTarget": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiMailServer": "メールサーバー",
+  "@uiMailServer": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTextRecord": "テキストレコード",
+  "@uiTextRecord": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiHTTPSService": "HTTPS サービス",
+  "@uiHTTPSService": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiServiceLocation": "サービスの場所",
+  "@uiServiceLocation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiZoneInformation": "ゾーン情報",
+  "@uiZoneInformation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEDNSOptions": "EDNS オプション",
+  "@uiEDNSOptions": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCacheLifetimeUnavailable": "キャッシュの有効期間は不明です",
+  "@uiCacheLifetimeUnavailable": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNotCached": "キャッシュしません",
+  "@uiNotCached": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiH": "時間",
+  "@uiH": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCache2": "キャッシュ {value0}",
+  "@uiCache2": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDNSServer": "DNS サーバー",
+  "@uiDNSServer": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiRecordType": "レコード種別",
+  "@uiRecordType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiQuery": "クエリ",
+  "@uiQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookingUp": "検索中…",
+  "@uiLookingUp": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPInformation": "IP 情報",
+  "@uiIPInformation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiProtocolDetails": "プロトコルの詳細",
+  "@uiProtocolDetails": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiResponseCodeAuthorityAndEDNSOptions": "応答コード、権威レコード、EDNS オプション",
+  "@uiResponseCodeAuthorityAndEDNSOptions": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNotAvailableFromOS": "OS から提供されていません",
+  "@uiNotAvailableFromOS": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiPaddingBytes": "パディング {value0} バイト",
+  "@uiPaddingBytes": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPreviewShortenedCopyTheFullResultsToInspect": "プレビューを短縮しました。確認するには完全な結果をコピーしてください。",
+  "@uiPreviewShortenedCopyTheFullResultsToInspect": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookup": "手動照会",
+  "@uiLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiHistory": "クエリ履歴",
+  "@uiHistory": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUseSystemAddressLookup": "システムでアドレスを検索",
+  "@uiUseSystemAddressLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNoRecordsOfThisType": "この種類のレコードはありません",
+  "@uiNoRecordsOfThisType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookupComplete": "検索完了",
+  "@uiLookupComplete": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSResponseError": "DNS 応答エラー",
+  "@uiDNSResponseError": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheResponseHasTheTCFlagAnswersMay": "応答に TC フラグがあります。回答が不完全な場合があります。",
+  "@uiTheResponseHasTheTCFlagAnswersMay": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCopyAllResults": "すべての結果をコピー",
+  "@uiCopyAllResults": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiResolvedRecords": "取得したレコード",
+  "@uiResolvedRecords": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiAISearch": "AI 検索",
+  "@uiAISearch": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiQuerySentToGoogle": "Google に送信するクエリ",
+  "@uiQuerySentToGoogle": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiOmitSecretsAndSubscriptionURLs": "秘密情報と購読 URL は含めないでください",
+  "@uiOmitSecretsAndSubscriptionURLs": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiShowSubscriptionInNotification": "通知に購読を表示",
+  "@uiShowSubscriptionInNotification": {
+    "description": "Fluxora UI: lib/views/other_setting.dart"
+  },
+  "uiShowSelectedNodeInNotification": "通知に選択したノードを表示",
+  "@uiShowSelectedNodeInNotification": {
+    "description": "Fluxora UI: lib/views/other_setting.dart"
+  },
+  "uiConfigReview": "設定の確認と差分",
+  "@uiConfigReview": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiReviewingConfiguration": "設定を確認中",
+  "@uiReviewingConfiguration": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCannotReadSavedConfiguration": "保存済みの設定を読み取れません",
+  "@uiCannotReadSavedConfiguration": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCheckThatTheFileExistsIsReadableAnd": "ファイルが存在し、読み取り可能で、16 MiB 以下であることを確認してください。",
+  "@uiCheckThatTheFileExistsIsReadableAnd": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiNodesAndProviders": "ノードとプロバイダー",
+  "@uiNodesAndProviders": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOtherSettings": "その他の設定",
+  "@uiOtherSettings": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiReordered": "順序の変更",
+  "@uiReordered": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiFormattingOnly": "書式のみの変更",
+  "@uiFormattingOnly": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiPreviewOnlyNotApplied": "プレビューのみ · 未適用",
+  "@uiPreviewOnlyNotApplied": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRawConfigurationEditorDraftOverridesAndRuntime": "保存済みの元の設定 → エディターの下書き。上書き処理と実行時検証は未実行です。",
+  "@uiSavedRawConfigurationEditorDraftOverridesAndRuntime": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRawConfigurationLocalOverrideCandidateIncludesNode": "保存済みの元の設定 → ローカルの上書き候補。ノード、ルール、有効な DNS の上書きを含みます。スクリプト、集約、プラットフォーム別の修正は未実行です。",
+  "@uiSavedRawConfigurationLocalOverrideCandidateIncludesNode": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiTheSourceIsTheAggregateBaseSubscriptionThe": "元の設定は集約のベースとなるサブスクリプションです。完全な集約結果は不明です。",
+  "@uiTheSourceIsTheAggregateBaseSubscriptionThe": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRaw": "保存済みの元の設定",
+  "@uiSavedRaw": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiEditorDraft": "エディターの下書き",
+  "@uiEditorDraft": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOverrideCandidatePartial": "上書き候補（一部）",
+  "@uiOverrideCandidatePartial": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiChanges2": "差分",
+  "@uiChanges2": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCategory": "分類",
+  "@uiCategory": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiAConfigCouldNotBeParsedAReliable": "設定を解析できないため、信頼できる差分を表示できません。",
+  "@uiAConfigCouldNotBeParsedAReliable": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOnlyFormattingCommentsOrMappingKeyOrderChanged": "書式、コメント、またはマッピングキーの順序のみが変更されています。解析後の内容は同一です。",
+  "@uiOnlyFormattingCommentsOrMappingKeyOrderChanged": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiShowMore2": "さらに表示（{value0}）",
+  "@uiShowMore2": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiTheDisplayLimitWasReachedChecksStillCovered": "表示上限に達しましたが、設定全体の検証は行われています。",
+  "@uiTheDisplayLimitWasReachedChecksStillCovered": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiError": "エラー",
+  "@uiError": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiWarning": "警告",
+  "@uiWarning": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiErrorsFound": "エラーが見つかりました",
+  "@uiErrorsFound": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiNoConfirmedErrors": "確定したエラーはありません",
+  "@uiNoConfirmedErrors": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiItems": "件",
+  "@uiItems": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiLine": "行",
+  "@uiLine": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSecretChangedHidden": " · 機密情報が変更されました（非表示）",
+  "@uiSecretChangedHidden": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOrderMayAffectBehavior": " · 順序が動作に影響する場合があります",
+  "@uiOrderMayAffectBehavior": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCandidate": "候補",
+  "@uiCandidate": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCouldNotLoadRulesRetry": "ルールを読み込めませんでした · 再試行",
+  "@uiCouldNotLoadRulesRetry": {
+    "description": "Fluxora UI: lib/views/profiles/override_profile.dart"
+  },
+  "uiConfigurationQueued": "設定の適用待ち",
+  "@uiConfigurationQueued": {
+    "description": "Fluxora UI: lib/views/profiles/profiles.dart"
+  },
+  "uiUpdating": "更新中",
+  "@uiUpdating": {
+    "description": "Fluxora UI: lib/views/profiles/profiles.dart"
+  },
+  "uiSnellV6Mode": "Snell v6 モード",
+  "@uiSnellV6Mode": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiReuseConnections": "接続を再利用",
+  "@uiReuseConnections": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiSnellV6PSKMustBeBytes": "Snell v6 の PSK は 12～255 バイトで指定してください",
+  "@uiSnellV6PSKMustBeBytes": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiEnterAValidPortOrPortRange": "有効なポートまたはポート範囲を入力してください",
+  "@uiEnterAValidPortOrPortRange": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiUnableToLoadOptions": "オプションを読み込めません",
+  "@uiUnableToLoadOptions": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiLoadingConfigurationOptions": "設定オプションを読み込み中",
+  "@uiLoadingConfigurationOptions": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiOtherRules": "その他のルール",
+  "@uiOtherRules": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiLockedTapAgainToResumeAutomaticSelection": "固定中 · もう一度タップすると自動選択に戻ります",
+  "@uiLockedTapAgainToResumeAutomaticSelection": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiAutomaticallySelected": "自動選択済み",
+  "@uiAutomaticallySelected": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiSelectedConfirmedByCore": "選択済み · Core が確認済み",
+  "@uiSelectedConfirmedByCore": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiSelectedNotConfirmedByARunningCore": "選択済み · 実行中の Core による確認は未完了",
+  "@uiSelectedNotConfirmedByARunningCore": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiLockedResumeAutomaticSelection": "固定中 · 自動選択に戻す",
+  "@uiLockedResumeAutomaticSelection": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiAutomaticLockCurrentNode": "自動選択 · 現在のノードを固定",
+  "@uiAutomaticLockCurrentNode": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiIconLibrary": "アイコンライブラリ",
+  "@uiIconLibrary": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart, lib/views/proxies/proxies.dart"
+  },
+  "uiIconSetsCouldNotBeRead": "アイコンセットを読み取れませんでした",
+  "@uiIconSetsCouldNotBeRead": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiIconSetsCouldNotBeReadSavedData": "アイコンセットを読み取れませんでした。保存済みデータは変更されていません：{value0}",
+  "@uiIconSetsCouldNotBeReadSavedData": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCouldNotLoadQureIconSet": "Qure アイコンセットを読み込めませんでした",
+  "@uiCouldNotLoadQureIconSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportIconSetFromURL": "URL からアイコンセットをインポート",
+  "@uiImportIconSetFromURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiIconSetURL": "アイコンセットの URL",
+  "@uiIconSetURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiEnterAValidHTTPSURL": "有効な HTTP(S) URL を入力してください",
+  "@uiEnterAValidHTTPSURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiASetWithThisNameAlreadyExists": "同じ名前のセットが既に存在します。先に既存のセットを削除してください",
+  "@uiASetWithThisNameAlreadyExists": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiCouldNotRemoveSet": "セットを削除できませんでした",
+  "@uiCouldNotRemoveSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiMatchIconByName": "名前でアイコンを照合",
+  "@uiMatchIconByName": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRegularExpression": "正規表現",
+  "@uiRegularExpression": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRequired": "必須",
+  "@uiRequired": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiInvalidRegularExpression": "無効な正規表現",
+  "@uiInvalidRegularExpression": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRemoveCurrentSet": "現在のセットを削除",
+  "@uiRemoveCurrentSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiSearchIcons": "アイコンを検索",
+  "@uiSearchIcons": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiClearSearch": "検索をクリア",
+  "@uiClearSearch": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportFile": "ファイルをインポート",
+  "@uiImportFile": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportURL": "URL からインポート",
+  "@uiImportURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiUnofficialQureStyleSVGSetByAaANDkkReference": "aaANDkk による非公式の Qure Style SVG セットです。参考・描き直しアイコンは学習用であり、商用利用はできません。第三者の素材にはそれぞれのライセンスが適用されます。",
+  "@uiUnofficialQureStyleSVGSetByAaANDkkReference": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiNoIconsFound": "アイコンが見つかりません",
+  "@uiNoIconsFound": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiUseAutomaticMatch": "自動照合に戻す",
+  "@uiUseAutomaticMatch": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiSourceAndLicense": "出典とライセンス",
+  "@uiSourceAndLicense": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiChangeGroupIcon": "グループアイコンを変更",
+  "@uiChangeGroupIcon": {
+    "description": "Fluxora UI: lib/views/proxies/list.dart"
+  },
+  "uiLocateCurrentNode": "現在のノードへ移動",
+  "@uiLocateCurrentNode": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiSelectThisProfileToTestLatency": "このプロファイルを選択すると遅延をテストできます",
+  "@uiSelectThisProfileToTestLatency": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiManualLockResumeAutomatic": "手動で固定中 · 自動選択に戻す",
+  "@uiManualLockResumeAutomatic": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiUseGroup": "グループ {value0} を使用",
+  "@uiUseGroup": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDisplayFilters": "表示とフィルター",
+  "@uiDisplayFilters": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiRoutingTools": "ルーティングツール",
+  "@uiRoutingTools": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiApplyingConfiguration": "設定を適用中",
+  "@uiApplyingConfiguration": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiSomeSubscriptionSourcesHaveNoNodesYet": "一部のサブスクリプションソースにはまだノードがありません",
+  "@uiSomeSubscriptionSourcesHaveNoNodesYet": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiBuiltInIconSets": "内蔵アイコンセット",
+  "@uiBuiltInIconSets": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiServiceIcons": "サービスアイコン",
+  "@uiServiceIcons": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiClearCustomIcons": "カスタムアイコンをクリア",
+  "@uiClearCustomIcons": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiCardPreview": "カードのプレビュー",
+  "@uiCardPreview": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiNode": "ノード · 0{value0}",
+  "@uiNode": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDirectWARP": "WARP に直接接続",
+  "@uiDirectWARP": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiConnectOverThisNetworkWithoutAProxyHop": "プロキシを経由せず、現在のネットワークで接続します",
+  "@uiConnectOverThisNetworkWithoutAProxyHop": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiUnableToStartTheProbeCheckThatThe": "検査を開始できません。サービスが起動しており、ネットワークが利用可能か確認してください。",
+  "@uiUnableToStartTheProbeCheckThatThe": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiScanForUpToSecondsCancelAnytimeOnly": "スキャンは最大 90 秒で、いつでもキャンセルできます。現在のネットワークで検証済みの WARP 出口のみを表示します。",
+  "@uiScanForUpToSecondsCancelAnytimeOnly": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiDisplayMaterial": "表示と質感",
+  "@uiDisplayMaterial": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAutoHideNavigationBar": "ナビゲーションバーを自動で隠す",
+  "@uiAutoHideNavigationBar": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiSwipeUpToHideDownToShow": "上にスワイプして隠し、下にスワイプして表示",
+  "@uiSwipeUpToHideDownToShow": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiColourStudio": "カラー設定",
+  "@uiColourStudio": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiPageBackground": "ページの背景",
+  "@uiPageBackground": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBrandIdentity": "ブランドの識別要素",
+  "@uiBrandIdentity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiReading": "読みやすさ",
+  "@uiReading": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLensStrength": "レンズ効果の強さ",
+  "@uiLensStrength": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFrostStrength": "すりガラス効果の強さ",
+  "@uiFrostStrength": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBackgroundLensingAndEdgeDepth": "背景の屈折と縁の奥行きを調整",
+  "@uiBackgroundLensingAndEdgeDepth": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBlurTintAndHighlights": "ぼかし、色合い、ハイライトを調整",
+  "@uiBlurTintAndHighlights": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiCompatibleLensOnThisDevice": "このデバイスでは互換レンズ効果を使用",
+  "@uiCompatibleLensOnThisDevice": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiClarity": "透明感",
+  "@uiClarity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiMotion": "アニメーション",
+  "@uiMotion": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFluid": "滑らか",
+  "@uiFluid": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiDepth": "奥行き",
+  "@uiDepth": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiMotionIntensity": "アニメーションの強さ",
+  "@uiMotionIntensity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLaunchAnimation": "起動時のアニメーション",
+  "@uiLaunchAnimation": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiPreviewLaunch": "起動画面をプレビュー",
+  "@uiPreviewLaunch": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiDragToPreview": "ドラッグしてプレビュー",
+  "@uiDragToPreview": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAppearancePreview": "外観のプレビュー",
+  "@uiAppearancePreview": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiClassic": "クラシック",
+  "@uiClassic": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFrostedGlass": "すりガラス",
+  "@uiFrostedGlass": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLiquidGlass": "リキッドガラス",
+  "@uiLiquidGlass": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiReducedEffects": "効果を抑制 · ぼかしなし",
+  "@uiReducedEffects": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiInterfaceMaterial": "インターフェースの質感",
+  "@uiInterfaceMaterial": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiSavedColours": "保存済みの配色",
+  "@uiSavedColours": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAppearanceControls": "外観と操作",
+  "@uiAppearanceControls": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiConnectionRouting": "接続とルーティング",
+  "@uiConnectionRouting": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiApplicationData": "アプリとデータ",
+  "@uiApplicationData": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiToolsResources": "ツールとリソース",
+  "@uiToolsResources": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiSupportAbout": "サポートとアプリ情報",
+  "@uiSupportAbout": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiPartial": " · 一部の記録のみ",
+  "@uiPartial": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_chart.dart"
+  },
+  "uiTrafficTrendUseLeftAndRightArrowsTo": "通信量の推移。左右の矢印キーで選択できます。",
+  "@uiTrafficTrendUseLeftAndRightArrowsTo": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_chart.dart"
+  },
+  "uiTotal": "合計",
+  "@uiTotal": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart, lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDownloadShare": "ダウンロードの割合",
+  "@uiDownloadShare": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart"
+  },
+  "uiLifetimeTraffic": "累計通信量",
+  "@uiLifetimeTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart"
+  },
+  "uiFluxoraProxyUsageOnThisDeviceReachedOf": "このデバイスの Fluxora プロキシ通信量が、通知用に設定した容量の {value0}% に達しました。",
+  "@uiFluxoraProxyUsageOnThisDeviceReachedOf": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiResetLocalReminder": "ローカルの通知設定をリセット",
+  "@uiResetLocalReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearsReminderSettingsAndDeliveryMarkersAndTurns": "通知設定と送信済みの記録を消去し、通知をオフにします。通信量の履歴は保持されます。",
+  "@uiClearsReminderSettingsAndDeliveryMarkersAndTurns": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSession": "今回",
+  "@uiSession": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiLive": "リアルタイム",
+  "@uiLive": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDay": "日",
+  "@uiDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiWeek": "週",
+  "@uiWeek": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiMonth": "月",
+  "@uiMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoRecordsYet": "まだ記録がありません",
+  "@uiNoRecordsYet": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSince": "開始",
+  "@uiSince": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiTrafficSettings": "通信量の設定",
+  "@uiTrafficSettings": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppUsage": "アプリの通信量",
+  "@uiAppUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiBackToRanking": "ランキングに戻る",
+  "@uiBackToRanking": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiStatisticsOptions": "統計オプション",
+  "@uiStatisticsOptions": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCouldNotSavePleaseRetry": "保存できませんでした。もう一度お試しください。",
+  "@uiCouldNotSavePleaseRetry": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiStatisticsUnavailableShowingSavedRecords": "統計を利用できません。保存済みの記録を表示しています。",
+  "@uiStatisticsUnavailableShowingSavedRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppInformation": "アプリ情報",
+  "@uiAppInformation": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordingSince": "記録開始",
+  "@uiRecordingSince": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearThisApp": "このアプリの記録を消去",
+  "@uiClearThisApp": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOnlyThisAppSHistoryAndSessionCounters": "このアプリの履歴と今回のカウントのみを消去します。全体の履歴は保持されます。",
+  "@uiOnlyThisAppSHistoryAndSessionCounters": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPreviousPage": "前のページ",
+  "@uiPreviousPage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNextPage": "次のページ",
+  "@uiNextPage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPreviousPeriod": "前の期間",
+  "@uiPreviousPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOfflineHistory": "オフラインの履歴",
+  "@uiOfflineHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPartialRecordsObservedTrafficOnly": "一部の記録のみ：観測済みの通信量が対象です",
+  "@uiPartialRecordsObservedTrafficOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNextPeriod": "次の期間",
+  "@uiNextPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSessionAppUsage": "今回のアプリ通信量",
+  "@uiSessionAppUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppRanking": "アプリ通信量ランキング",
+  "@uiAppRanking": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoAppRecords": "アプリの記録はありません",
+  "@uiNoAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNotRecorded": "未記録",
+  "@uiNotRecorded": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiTrafficTrend": "通信量の推移",
+  "@uiTrafficTrend": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiHourlyUsage": "時間帯別の通信量",
+  "@uiHourlyUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDailyUsage": "日別の通信量",
+  "@uiDailyUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDaysThisMonth": "今月の日別推移",
+  "@uiDaysThisMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiMonthlyHistory": "月別の履歴",
+  "@uiMonthlyHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoTrendRecorded": "推移の記録はありません",
+  "@uiNoTrendRecorded": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakHour": "ピーク時間帯",
+  "@uiPeakHour": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakMonth": "最大通信量の月",
+  "@uiPeakMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakDay": "最大通信量の日",
+  "@uiPeakDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedHour": "記録済み時間帯の平均",
+  "@uiPerRecordedHour": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedMonth": "記録済み月の平均",
+  "@uiPerRecordedMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedDay": "記録済み日の平均",
+  "@uiPerRecordedDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiShared": "共有",
+  "@uiShared": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUnidentifiedTrafficIsNotAssignedToOtherApps": "識別できない通信量は、他のアプリに割り当てません。",
+  "@uiUnidentifiedTrafficIsNotAssignedToOtherApps": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSharedUIDRecordedAsAGroupIndividualApps": "共有 UID はまとめて記録されるため、個々のアプリに分けられません。現在のインストール状況は未確認です。",
+  "@uiSharedUIDRecordedAsAGroupIndividualApps": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppIdentitySuppliedByCoreCurrentInstallationIs": "アプリの識別情報は Core が提供しています。現在のインストール状況は未確認です。",
+  "@uiAppIdentitySuppliedByCoreCurrentInstallationIs": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableToSeeUsageByApp": "有効にするとアプリ別の通信量を確認できます",
+  "@uiEnableToSeeUsageByApp": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableAppRecording": "アプリ別の記録を有効にする",
+  "@uiEnableAppRecording": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecording": "記録中",
+  "@uiRecording": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordingPaused": "記録を一時停止中",
+  "@uiRecordingPaused": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSearchAppNameOrID": "アプリ名または ID を検索",
+  "@uiSearchAppNameOrID": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiIdentifiedOnly": "識別済みのみ",
+  "@uiIdentifiedOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiShareOfObservedAppTraffic": "観測済みアプリ通信量に占める割合",
+  "@uiShareOfObservedAppTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiResetSession": "今回のカウントをリセット",
+  "@uiResetSession": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiStartsANewSessionDisplayBaselineHistoryAnd": "現在の時点を基準に今回の表示カウントを再開します。履歴と接続は保持されます。",
+  "@uiStartsANewSessionDisplayBaselineHistoryAnd": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiProxyUsageReminder": "プロキシ通信量の通知",
+  "@uiProxyUsageReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiOffThisDeviceOnly": "オフ · このデバイスのみ",
+  "@uiOffThisDeviceOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiIncompleteRecordsQuotaAlertsAreSuppressed": "記録が不完全なため、容量の警告を停止しています。",
+  "@uiIncompleteRecordsQuotaAlertsAreSuppressed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAvailableRecords": "利用可能な記録",
+  "@uiAvailableRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNotifiedThisCycle": "今期は通知済み",
+  "@uiNotifiedThisCycle": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiReminderSettingsCouldNotBeReadOrSaved": "通知設定を読み取りまたは保存できませんでした。もう一度お試しください。",
+  "@uiReminderSettingsCouldNotBeReadOrSaved": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableTrafficStatistics": "通信量の統計を有効にする",
+  "@uiEnableTrafficStatistics": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSavedLocallyHistoryIsKeptWhenOff": "ローカルに保存します。オフにしても履歴は保持されます。",
+  "@uiSavedLocallyHistoryIsKeptWhenOff": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOffLiveSpeedIsUnaffected": "オフ · リアルタイム速度には影響しません",
+  "@uiOffLiveSpeedIsUnaffected": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSettingsCouldNotBeSavedPleaseRetry": "設定を保存できませんでした。もう一度お試しください。",
+  "@uiSettingsCouldNotBeSavedPleaseRetry": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease": "統計が利用できないか、一部のみ復元されています。もう一度お試しください。",
+  "@uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordAppTraffic": "アプリの通信量を記録",
+  "@uiRecordAppTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoDestinationsSavedHistoryIsKeptWhenOff": "接続先は保存しません。オフにしても履歴は保持されます。",
+  "@uiNoDestinationsSavedHistoryIsKeptWhenOff": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearTrafficHistory": "通信量の履歴を消去",
+  "@uiClearTrafficHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiKeepsSessionCountersAndAppRecords": "今回のカウントとアプリの記録を保持",
+  "@uiKeepsSessionCountersAndAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearsDayWeekMonthAndAllTimeHistory": "日、週、月、累計の履歴を消去します。今回のカウント、アプリの記録、接続は変更されません。",
+  "@uiClearsDayWeekMonthAndAllTimeHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearAppRecords": "アプリの記録を消去",
+  "@uiClearAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiKeepsGlobalHistory": "全体の履歴を保持",
+  "@uiKeepsGlobalHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOnlyAppAttributionIsClearedGlobalHistoryIs": "ローカルのアプリ別の内訳のみを消去します。全体の履歴は保持されます。",
+  "@uiOnlyAppAttributionIsClearedGlobalHistoryIs": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiHistoryIsReadOnlyOfflineConnectTheService": "オフラインでは履歴の閲覧のみ可能です。設定を変更するにはサービスに接続してください。",
+  "@uiHistoryIsReadOnlyOfflineConnectTheService": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCoverageAccuracy": "集計範囲と精度",
+  "@uiCoverageAccuracy": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis": "直接接続を含め、Fluxora を経由する通信量のみを集計します。デバイス全体の使用量、通信事業者の請求額、サブスクリプションの残量を示すものではありません。\n\nアプリごとの割合は、観測されたアプリ通信量を基準に計算します。識別できない通信量は「不明」のままとし、共有の識別情報はまとめて記録します。記録の一時停止、予期しない終了、日付の変更により、記録が一部欠ける場合があります。\n\n記録はローカルにのみ保存され、接続先は含まず、設定のバックアップ対象にもなりません。現地の日付で集計し、日別の記録は 13 か月、時間別の記録は 45 日間保持します。累計値は引き続き保持されます。",
+  "@uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUnassignedDateAllTime": "日付未割り当て（累計）",
+  "@uiUnassignedDateAllTime": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiLastObservation": "最終観測",
+  "@uiLastObservation": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppAttributionThisPeriod": "この期間のアプリ識別率",
+  "@uiAppAttributionThisPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiExactByteDetails": "正確なバイト数の詳細",
+  "@uiExactByteDetails": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiWaitingForSamples": "サンプルを待機中",
+  "@uiWaitingForSamples": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiLiveSpeed": "リアルタイム速度",
+  "@uiLiveSpeed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSpeedTrend": "速度の推移",
+  "@uiSpeedTrend": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiNoLiveTraffic": "現在の通信はありません",
+  "@uiNoLiveTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSessionTotal2": "今回の合計",
+  "@uiSessionTotal2": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSAgo": "60 秒前",
+  "@uiSAgo": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiNow": "現在",
+  "@uiNow": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiEnterAPositiveQuotaAStartDayFrom": "正の容量、1～31 の開始日、少なくとも 1 つの通知しきい値を指定してください。",
+  "@uiEnterAPositiveQuotaAStartDayFrom": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiOnlyFluxoraProxyTrafficOnThisDeviceNot": "このデバイスの Fluxora プロキシ通信量のみが対象です。通信事業者のプランやサブスクリプションの残量ではありません。",
+  "@uiOnlyFluxoraProxyTrafficOnThisDeviceNot": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiEnableReminder": "通知を有効にする",
+  "@uiEnableReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiReminderQuotaGiB": "通知用の容量（GiB）",
+  "@uiReminderQuotaGiB": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiMonthlyStartDay": "毎月の開始日（1～31）",
+  "@uiMonthlyStartDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiUsesTheLastDayOfShorterMonthsCalendar": "その日付がない月は月末日を使用します。暦月の統計は変更されません。",
+  "@uiUsesTheLastDayOfShorterMonthsCalendar": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiCheckedWhenThisTrafficPageRefreshesInThe": "通信量ページが前面で更新される際に確認し、アプリ内に通知を表示します。バックグラウンド、画面オフ、またはシステム通知が利用できない場合の即時通知は保証されません。記録が不完全な場合、容量の警告は行いません。",
+  "@uiCheckedWhenThisTrafficPageRefreshesInThe": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiCropIcon": "アイコンを切り抜く",
+  "@uiCropIcon": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiZoom": "ズーム",
+  "@uiZoom": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiHorizontalPosition": "水平方向の位置",
+  "@uiHorizontalPosition": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiVerticalPosition": "垂直方向の位置",
+  "@uiVerticalPosition": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiProbeResponded": "遅延テストの応答あり",
+  "@uiProbeResponded": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiTestingLatency": "遅延をテスト中",
+  "@uiTestingLatency": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiLatencyTestFailed": "遅延テストに失敗しました",
+  "@uiLatencyTestFailed": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiHighLatency": "遅延が大きい",
+  "@uiHighLatency": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiLatencyNotTested": "遅延は未テスト",
+  "@uiLatencyNotTested": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiDevelopmentPreview": "開発プレビュー版",
+  "@uiDevelopmentPreview": {
+    "description": "Fluxora UI: lib/widgets/preview_badge.dart"
+  },
+  "uiPREPreview": "PRE · プレビュー",
+  "@uiPREPreview": {
+    "description": "Fluxora UI: lib/widgets/preview_badge.dart"
+  },
+  "extraBackupMissingProfile": "プロファイルの内容がありません。",
+  "@extraBackupMissingProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:513, lib/common/backup_archive.dart:326"
+  },
+  "extraBackupMissingBackground": "カスタム背景画像がありません。",
+  "@extraBackupMissingBackground": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:514, lib/common/backup_archive.dart:268"
+  },
+  "extraBackupMissingDecryptionKey": "暗号化されたプロファイルの復号キーが保存されていません。",
+  "@extraBackupMissingDecryptionKey": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:515, lib/common/backup_archive.dart:362"
+  },
+  "extraBackupInvalidProfile": "プロファイルが設定の事前チェックに失敗しました。",
+  "@extraBackupInvalidProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:516, lib/common/backup_archive.dart:369"
+  },
+  "extraBackupMissingScript": "スクリプトの内容がないため、完全に復元できません。",
+  "@extraBackupMissingScript": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:517, lib/common/backup_archive.dart:462"
+  },
+  "extraBackupMissingCurrentScript": "選択したスクリプトがありません。",
+  "@extraBackupMissingCurrentScript": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:518, lib/common/backup_archive.dart:469"
+  },
+  "extraBackupMissingCurrentProfile": "選択したプロファイルがこのバックアップにありません。",
+  "@extraBackupMissingCurrentProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:519, lib/common/backup_archive.dart:403"
+  },
+  "extraBackupMissingAggregateSource": "集約元のプロファイルがありません。",
+  "@extraBackupMissingAggregateSource": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:520, lib/common/backup_archive.dart:425"
+  },
+  "extraBackupMissingCurrentAggregate": "選択した集約設定がありません。",
+  "@extraBackupMissingCurrentAggregate": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:521, lib/common/backup_archive.dart:435"
+  },
+  "extraBackupMissingChainProfile": "チェーンが参照するプロファイルがありません。",
+  "@extraBackupMissingChainProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:522, lib/common/backup_archive.dart:480"
+  },
+  "extraBackupMissingLocalProvider": "ローカルファイルのプロバイダーが必要なパスに含まれていません。",
+  "@extraBackupMissingLocalProvider": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:523, lib/common/backup_archive.dart:392"
+  },
+  "extraBackupInvalidSettingsSchema": "保存された設定が対応する形式と一致しません。",
+  "@extraBackupInvalidSettingsSchema": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:527, lib/common/backup_archive.dart:495"
+  },
+  "extraBackupMissingOverrideProfile": "ローカルノードの上書き設定が参照するプロファイルがありません。",
+  "@extraBackupMissingOverrideProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:528, lib/common/backup_archive.dart:337"
+  },
+  "extraBrandOfficial": "公式",
+  "@extraBrandOfficial": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:4"
+  },
+  "extraBrandClassic": "クラシック",
+  "@extraBrandClassic": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:5"
+  },
+  "extraBrandAqua": "アクア",
+  "@extraBrandAqua": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:6"
+  },
+  "extraBrandPremium": "プレミアム",
+  "@extraBrandPremium": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:7"
+  },
+  "extraBrandSpeed": "スピード",
+  "@extraBrandSpeed": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:8"
+  },
+  "extraBrandSky": "空",
+  "@extraBrandSky": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:9"
+  },
+  "extraBrandSunset": "夕日",
+  "@extraBrandSunset": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:10"
+  },
+  "extraBrandBlueNight": "青い夜",
+  "@extraBrandBlueNight": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:11"
+  },
+  "extraBrandOrbitF": "オービット F",
+  "@extraBrandOrbitF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:27"
+  },
+  "extraBrandMinimalF": "ミニマル F",
+  "@extraBrandMinimalF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:28"
+  },
+  "extraBrandOutlineF": "アウトライン F",
+  "@extraBrandOutlineF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:29"
+  },
+  "@global": {
+    "description": "Fluxora UI: arb/intl_fa.arb:3"
+  },
+  "@success": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:566, arb/intl_zh_TC.arb:563"
+  },
+  "@heapObjects": {
+    "description": "Fluxora UI: arb/intl_en.arb:758, arb/intl_zh_CN.arb:759, arb/intl_zh_TC.arb:755, arb/intl_ja.arb:754, arb/intl_ko.arb:754, arb/intl_ru.arb:754, arb/intl_fa.arb:754"
+  },
+  "@checkFailed": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:789, arb/intl_zh_TC.arb:785, arb/intl_ja.arb:784, arb/intl_ko.arb:784, arb/intl_ru.arb:784, arb/intl_fa.arb:784"
+  },
+  "@experimental": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:444, arb/intl_zh_TC.arb:441"
+  },
+  "@sniffer": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:405, arb/intl_zh_TC.arb:402"
+  },
+  "@tunnel": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:428, arb/intl_zh_TC.arb:425"
+  },
+  "@defaultNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:466, arb/intl_fa.arb:466"
+  },
+  "@nameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:468, arb/intl_fa.arb:468"
+  },
+  "@proxyNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:474, arb/intl_fa.arb:474"
+  },
+  "@directNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:476, arb/intl_fa.arb:476"
+  },
+  "@forceDnsMapping": {
+    "description": "Fluxora UI: arb/intl_ru.arb:407"
+  },
+  "@forceDnsMappingDesc": {
+    "description": "Fluxora UI: arb/intl_ru.arb:408"
+  },
+  "@ipRiskStale": {
+    "description": "Fluxora UI: arb/intl_fa.arb:1002"
+  },
+  "@chainHopModeDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:800, arb/intl_ko.arb:800, arb/intl_fa.arb:800"
+  },
+  "@chainProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:805, arb/intl_ko.arb:805, arb/intl_fa.arb:805"
+  },
+  "@defaultDialerProxy": {
+    "description": "Fluxora UI: arb/intl_ja.arb:812, arb/intl_ko.arb:812"
+  },
+  "@defaultDialerProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:813, arb/intl_ko.arb:813"
+  },
+  "@directConnection": {
+    "description": "Fluxora UI: arb/intl_ja.arb:816, arb/intl_ko.arb:816"
+  },
+  "@enableChainProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:819, arb/intl_ko.arb:819"
+  },
+  "@hop": {
+    "description": "Fluxora UI: arb/intl_ja.arb:841, arb/intl_ko.arb:841"
+  },
+  "@inheritDefaultDialer": {
+    "description": "Fluxora UI: arb/intl_ja.arb:844, arb/intl_ko.arb:844"
+  },
+  "@specificDialerProxy": {
+    "description": "Fluxora UI: arb/intl_ja.arb:861, arb/intl_ko.arb:861"
+  },
+  "@topologyHop": {
+    "description": "Fluxora UI: arb/intl_ja.arb:874, arb/intl_ko.arb:874"
+  },
+  "@roleExit": {
+    "description": "Fluxora UI: arb/intl_ja.arb:858, arb/intl_ko.arb:858, arb/intl_fa.arb:858"
+  },
+  "@warpStr1": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1071"
+  },
+  "@warpStr3": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1073"
+  },
+  "@warpStr4": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1074"
+  },
+  "@warpStr5": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1075"
+  },
+  "@warpStr7": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1077"
+  },
+  "@warpStr8": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1078"
+  },
+  "@warpStr10": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1080"
+  },
+  "@warpStr18": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1088"
+  },
+  "@warpStr20": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1090"
+  },
+  "@warpStr22": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1092"
+  },
+  "@warpStr25": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1095"
+  },
+  "@warpStr26": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1096"
+  },
+  "@warpStr27": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1097"
+  },
+  "@warpStr28": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1098"
+  },
+  "@warpStr34": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1104"
+  },
+  "@warpStr39": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1109"
+  },
+  "@warpStr53": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1123"
+  },
+  "@warpStr55": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1125"
+  },
+  "@warpStr57": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1127, arb/intl_ja.arb:1126, arb/intl_ko.arb:1126, arb/intl_fa.arb:1126"
+  },
+  "@warpStr59": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1129"
+  },
+  "@warpStr60": {
+    "description": "Fluxora UI: arb/intl_fa.arb:1129"
+  },
+  "@warpStr67": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1137"
+  },
+  "@warpStr70": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1140"
+  },
+  "@warpStr76": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1146"
+  },
+  "@warpStr85": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1155"
+  },
+  "@warpStr92": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1162"
+  },
+  "@warpStr100": {
+    "description": "Fluxora UI: arb/intl_ja.arb:1169, arb/intl_ko.arb:1169, arb/intl_fa.arb:1169"
+  },
+  "@warpStr101": {
+    "description": "Fluxora UI: arb/intl_ja.arb:1170, arb/intl_ko.arb:1170, arb/intl_fa.arb:1170"
+  },
+  "@warpStr105": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1175"
+  },
+  "uiAppIcons": "アプリアイコン",
+  "@uiAppIcons": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiBuiltInServices": "組み込みサービス",
+  "@uiBuiltInServices": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiRulesAndProviders": "ルールとプロバイダー",
+  "@uiRulesAndProviders": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiPrivateNetwork": "LAN／プライベートネットワーク",
+  "@uiPrivateNetwork": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiCameraUnavailable": "カメラを初期化できませんでした。",
+  "@uiCameraUnavailable": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiCameraError": "カメラエラー",
+  "@uiCameraError": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiScanUnsupported": "このデバイスはスキャンに対応していません。",
+  "@uiScanUnsupported": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNoSettings": "設定項目はありません",
+  "@uiNoSettings": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNetworkFixFailed": "ネットワークの修復に失敗しました：{value0}",
+  "@uiNetworkFixFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPriorityFailed": "プロセスの優先度を変更できません：{value0}",
+  "@uiPriorityFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRoutingModeChanged": "ルーティングモードが変更されました。切り替えカードを開き直してください。",
+  "@uiRoutingModeChanged": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUnknownHelperError": "補助サービスで不明なエラーが発生しました",
+  "@uiUnknownHelperError": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNodePath": "パス",
+  "@uiNodePath": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUnshaped": "整形なし",
+  "@uiUnshaped": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiHaveFun": "Fluxora をお楽しみください",
+  "@uiHaveFun": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeServices": "サービス",
+  "@nativeServices": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHide": "Fluxora を隠す",
+  "@nativeHide": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHideOthers": "ほかを隠す",
+  "@nativeHideOthers": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowAll": "すべてを表示",
+  "@nativeShowAll": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeQuit": "Fluxora を終了",
+  "@nativeQuit": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeAbout": "Fluxora について",
+  "@nativeAbout": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativePasteMatch": "ペーストしてスタイルを合わせる",
+  "@nativePasteMatch": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFind": "検索",
+  "@nativeFind": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindReplace": "検索と置換…",
+  "@nativeFindReplace": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindNext": "次を検索",
+  "@nativeFindNext": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindPrevious": "前を検索",
+  "@nativeFindPrevious": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindSelection": "選択部分を検索に使用",
+  "@nativeFindSelection": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeJumpSelection": "選択部分に移動",
+  "@nativeJumpSelection": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpellingGrammar": "スペルと文法",
+  "@nativeSpellingGrammar": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpelling": "スペル",
+  "@nativeSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowSpelling": "スペルと文法を表示",
+  "@nativeShowSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckDocument": "書類を今すぐチェック",
+  "@nativeCheckDocument": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckTyping": "入力中にスペルチェック",
+  "@nativeCheckTyping": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckGrammar": "スペルと一緒に文法をチェック",
+  "@nativeCheckGrammar": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCorrectSpelling": "スペルを自動修正",
+  "@nativeCorrectSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSubstitutions": "自動置換",
+  "@nativeSubstitutions": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowSubstitutions": "自動置換を表示",
+  "@nativeShowSubstitutions": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartCopy": "スマートコピー／ペースト",
+  "@nativeSmartCopy": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartQuotes": "スマート引用符",
+  "@nativeSmartQuotes": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartDashes": "スマートダッシュ",
+  "@nativeSmartDashes": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartLinks": "スマートリンク",
+  "@nativeSmartLinks": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeDataDetectors": "データ検出",
+  "@nativeDataDetectors": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeTextReplacement": "テキスト置換",
+  "@nativeTextReplacement": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeTransformations": "変換",
+  "@nativeTransformations": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeUpperCase": "大文字にする",
+  "@nativeUpperCase": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeLowerCase": "小文字にする",
+  "@nativeLowerCase": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCapitalize": "語頭を大文字にする",
+  "@nativeCapitalize": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpeech": "スピーチ",
+  "@nativeSpeech": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeStartSpeaking": "読み上げを開始",
+  "@nativeStartSpeaking": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeStopSpeaking": "読み上げを停止",
+  "@nativeStopSpeaking": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeView": "表示",
+  "@nativeView": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFullScreen": "フルスクリーンにする",
+  "@nativeFullScreen": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeWindow": "ウインドウ",
+  "@nativeWindow": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCloseWindow": "ウインドウを閉じる",
+  "@nativeCloseWindow": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeBringAllFront": "すべてを手前に移動",
+  "@nativeBringAllFront": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHelp": "ヘルプ",
+  "@nativeHelp": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "relativeYearsAgo": "{count, plural, other{{count}年前}}",
+  "@relativeYearsAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeMonthsAgo": "{count, plural, other{{count}か月前}}",
+  "@relativeMonthsAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeDaysAgo": "{count, plural, other{{count}日前}}",
+  "@relativeDaysAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeHoursAgo": "{count, plural, other{{count}時間前}}",
+  "@relativeHoursAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeMinutesAgo": "{count, plural, other{{count}分前}}",
+  "@relativeMinutesAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "uiRemoveIconFailed": "アイコンを削除できませんでした",
+  "@uiRemoveIconFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiIconImageInvalid": "読み取れる 2 MB 未満の画像を選択してください",
+  "@uiIconImageInvalid": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiProviderInvalid": "プロキシプロバイダーの設定が無効です",
+  "@uiProviderInvalid": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiProviderNodeMissing": "ノード [{value0}] はサブスクリプションにありません。選択し直してください。",
+  "@uiProviderNodeMissing": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiProviderNodeAmbiguous": "複数のプロバイダーに [{value0}] があります。専用グループまたはノードの接頭辞を使用してください。",
+  "@uiProviderNodeAmbiguous": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiProviderNodeCycle": "選択したノードに循環依存があります：{value0}",
+  "@uiProviderNodeCycle": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiExclusionEmptyGroup": "ノードの除外でグループ {value0} が空になります。条件を絞ってください。",
+  "@uiExclusionEmptyGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiIpSourcesUnavailable": "どの公開 IP サービスからも有効なデータが返されませんでした。",
+  "@uiIpSourcesUnavailable": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiSpeedTestUnanswered": "コアが速度テストに応答しませんでした。",
+  "@uiSpeedTestUnanswered": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiScriptExcerpt": "スクリプトの冒頭：{value0}",
+  "@uiScriptExcerpt": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "tvPushSubtitle": "Android TV に設定を送信",
+  "@tvPushSubtitle": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiConfigScriptReferenceUnknownMessage": "参照先は有効なスクリプトで生成される可能性がありますが、今回は実行していません。",
+  "@uiConfigScriptReferenceUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptReferenceUnknownAdvice": "スクリプトの出力を確認してから参照の有効性を判断してください。",
+  "@uiConfigScriptReferenceUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEncryptedInputMessage": "保存されたプロファイルは暗号化されており、今回は復号していません。",
+  "@uiConfigEncryptedInputMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEncryptedInputAdvice": "復号キーをバックアップとともに保管してください。構造のチェックには復号済みの候補が必要です。",
+  "@uiConfigEncryptedInputAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyConfigMessage": "設定が空です。",
+  "@uiConfigEmptyConfigMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyConfigAdvice": "意図した状態であることを確認してから適用してください。",
+  "@uiConfigEmptyConfigAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigInputLimitMessage": "設定がチェックの上限である 16 MiB を超えています。",
+  "@uiConfigInputLimitMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigInputLimitAdvice": "設定を分割するか、サイズを小さくしてから確認してください。",
+  "@uiConfigInputLimitAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRootMappingMessage": "設定のルートは文字列キーを持つマッピングである必要があります。",
+  "@uiConfigRootMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRootMappingAdvice": "文書のルートに YAML マッピングまたは JSON オブジェクトを使用してください。",
+  "@uiConfigRootMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSyntaxMessage": "YAML または JSON 文書を解析できません。",
+  "@uiConfigSyntaxMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSyntaxAdvice": "インデント、引用符、括弧、キーの重複を確認してください。",
+  "@uiConfigSyntaxAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigUnsupportedDocumentMessage": "文書に未対応の値または循環参照が含まれています。",
+  "@uiConfigUnsupportedDocumentMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigUnsupportedDocumentAdvice": "通常のマッピング、リスト、スカラーを使い、循環するエイリアスを削除してください。",
+  "@uiConfigUnsupportedDocumentAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigListTypeMessage": "このフィールドはリストである必要があります。",
+  "@uiConfigListTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigListTypeAdvice": "YAML リストに置き換えるか、任意のフィールドを削除してください。",
+  "@uiConfigListTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMappingTypeMessage": "このフィールドはマッピングである必要があります。",
+  "@uiConfigMappingTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMappingTypeAdvice": "名前と設定を持つ項目を使用してください。",
+  "@uiConfigMappingTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEntryMappingMessage": "項目はマッピングである必要があります。",
+  "@uiConfigEntryMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEntryMappingAdvice": "名前、種類、対応する設定を指定してください。",
+  "@uiConfigEntryMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRequiredTextMessage": "必須のテキストフィールドがないか、空です。",
+  "@uiConfigRequiredTextMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRequiredTextAdvice": "空でないテキストを指定してください。",
+  "@uiConfigRequiredTextAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameMessage": "このノード名またはグループ名はすでに定義されています。",
+  "@uiConfigDuplicateNameMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameAdvice": "各ノードとグループに一意の名前を付け、参照も更新してください。",
+  "@uiConfigDuplicateNameAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigBuiltinNameMessage": "この名前は組み込みポリシーと重複しています。",
+  "@uiConfigBuiltinNameMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigBuiltinNameAdvice": "参照が曖昧にならないよう、別の名前を使用してください。",
+  "@uiConfigBuiltinNameAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderMappingMessage": "プロバイダーはマッピングである必要があります。",
+  "@uiConfigProviderMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderMappingAdvice": "種類と取得元を指定してください。",
+  "@uiConfigProviderMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderUnloadedMessage": "プロバイダーの内容と実行時のノード展開は読み込まれていません。",
+  "@uiConfigProviderUnloadedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderUnloadedAdvice": "プロバイダーの内容は別途確認してください。このチェックではダウンロードしません。",
+  "@uiConfigProviderUnloadedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceTypeMessage": "ポリシーの参照は空でないテキストである必要があります。",
+  "@uiConfigReferenceTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceTypeAdvice": "既存のノード、グループ、組み込みポリシーを選択してください。",
+  "@uiConfigReferenceTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSelfReferenceMessage": "このポリシーは自身を参照しています。",
+  "@uiConfigSelfReferenceMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSelfReferenceAdvice": "自己参照を削除してください。",
+  "@uiConfigSelfReferenceAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingReferenceMessage": "参照先のノードまたはグループが定義されていません。",
+  "@uiConfigMissingReferenceMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingReferenceAdvice": "名前の綴りを確認するか、参照先を追加してください。",
+  "@uiConfigMissingReferenceAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderReferenceUnknownMessage": "参照先はローカルになく、プロバイダーから取得される可能性があります。",
+  "@uiConfigProviderReferenceUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderReferenceUnknownAdvice": "名前とプロバイダーの内容を確認してください。現時点では無効と判断できません。",
+  "@uiConfigProviderReferenceUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigPortRangeMessage": "ポートは 1 から 65535 の整数である必要があります。",
+  "@uiConfigPortRangeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigPortRangeAdvice": "有効なポート番号を指定してください。",
+  "@uiConfigPortRangeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigTlsVerificationDisabledMessage": "TLS 証明書の検証が無効です。",
+  "@uiConfigTlsVerificationDisabledMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigTlsVerificationDisabledAdvice": "サーバーが対応している場合は証明書の検証を有効にしてください。",
+  "@uiConfigTlsVerificationDisabledAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingProviderMessage": "参照先のプロキシプロバイダーが定義されていません。",
+  "@uiConfigMissingProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingProviderAdvice": "プロバイダーの定義を追加するか、この参照を削除してください。",
+  "@uiConfigMissingProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigGroupTypeUnknownMessage": "このプロキシグループの種類はローカルチェックの対象外です。",
+  "@uiConfigGroupTypeUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigGroupTypeUnknownAdvice": "使用中の Core がこの種類に対応しているか確認してください。",
+  "@uiConfigGroupTypeUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyGroupMessage": "プロキシグループにメンバーの取得元がありません。",
+  "@uiConfigEmptyGroupMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyGroupAdvice": "ノード、グループ、プロバイダーを追加してください。",
+  "@uiConfigEmptyGroupAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDynamicMembersMessage": "最終的なメンバーは実行時の展開とフィルターによって決まります。",
+  "@uiConfigDynamicMembersMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDynamicMembersAdvice": "設定を適用してから、実際のメンバーを確認してください。",
+  "@uiConfigDynamicMembersAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRelayProviderMessage": "プロバイダーの更新で中継ホップの数や順序が変わる可能性があります。",
+  "@uiConfigRelayProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRelayProviderAdvice": "使用前に実際のチェーンを確認してください。",
+  "@uiConfigRelayProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceCycleMessage": "ノード、グループ、サブルールの参照が循環しています。",
+  "@uiConfigReferenceCycleMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceCycleAdvice": "いずれかの参照を削除して循環を解消してください。",
+  "@uiConfigReferenceCycleAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleTypeMessage": "ルールは空でないテキストである必要があります。",
+  "@uiConfigRuleTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleTypeAdvice": "対応するアクション、照合する値、参照先を指定してください。",
+  "@uiConfigRuleTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleActionUnknownMessage": "ローカルパーサーはこのルールアクションを認識できません。",
+  "@uiConfigRuleActionUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleActionUnknownAdvice": "Core の対応を確認してください。このルールの参照先は推定していません。",
+  "@uiConfigRuleActionUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingSubRuleMessage": "参照先のサブルールが定義されていません。",
+  "@uiConfigMissingSubRuleMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingSubRuleAdvice": "サブルールの定義を追加するか、参照を修正してください。",
+  "@uiConfigMissingSubRuleAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleValueMessage": "ルールに照合する値がありません。",
+  "@uiConfigRuleValueMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleValueAdvice": "このルールに必要なドメイン、ネットワーク、条件、プロバイダーを指定してください。",
+  "@uiConfigRuleValueAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingRuleProviderMessage": "参照先のルールプロバイダーが定義されていません。",
+  "@uiConfigMissingRuleProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingRuleProviderAdvice": "定義を追加するか、参照を修正してください。",
+  "@uiConfigMissingRuleProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSubRuleListMessage": "サブルールにはルールのリストが必要です。",
+  "@uiConfigSubRuleListMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSubRuleListAdvice": "この値をルールのリストに置き換えてください。",
+  "@uiConfigSubRuleListAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleAliasConflictMessage": "旧形式と現行形式のルールフィールドが両方存在します。",
+  "@uiConfigRuleAliasConflictMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleAliasConflictAdvice": "ルールの取得元が曖昧にならないよう、rules フィールドを 1 つにしてください。",
+  "@uiConfigRuleAliasConflictAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsEnableTypeMessage": "DNS の有効化フィールドは真偽値である必要があります。",
+  "@uiConfigDnsEnableTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsEnableTypeAdvice": "引用符なしの true または false を使用してください。",
+  "@uiConfigDnsEnableTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsListEntryMessage": "DNS リストの各項目は空でないテキストである必要があります。",
+  "@uiConfigDnsListEntryMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsListEntryAdvice": "各リゾルバーのアドレスまたはフィルター項目を確認してください。",
+  "@uiConfigDnsListEntryAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsNameserverEmptyMessage": "DNS が有効ですが、ネームサーバーが明示されていません。",
+  "@uiConfigDnsNameserverEmptyMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsNameserverEmptyAdvice": "適用前に DNS の上書きと Core の既定動作を確認してください。",
+  "@uiConfigDnsNameserverEmptyAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigLanWithoutAuthMessage": "LAN アクセスが有効ですが、プロキシ認証が設定されていません。",
+  "@uiConfigLanWithoutAuthMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigLanWithoutAuthAdvice": "待受アドレスと認証設定を確認してください。",
+  "@uiConfigLanWithoutAuthAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptNotExecutedMessage": "有効なスクリプトをこのチェックでは実行していません。",
+  "@uiConfigScriptNotExecutedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptNotExecutedAdvice": "候補は不完全です。スクリプトの最終出力は未検証です。",
+  "@uiConfigScriptNotExecutedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEffectiveConfigPartialMessage": "この候補には実行時、集約、プラットフォームの変更が含まれていません。",
+  "@uiConfigEffectiveConfigPartialMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEffectiveConfigPartialAdvice": "それらの設定を別途確認してください。これは Core の最終設定ではありません。",
+  "@uiConfigEffectiveConfigPartialAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuntimeNotVerifiedMessage": "読み取り専用の事前チェックでは実行時の成功は保証できません。",
+  "@uiConfigRuntimeNotVerifiedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuntimeNotVerifiedAdvice": "明示的に設定を適用してから、Core とプロバイダーの実際の動作を確認してください。",
+  "@uiConfigRuntimeNotVerifiedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameAt": "このノード名またはグループ名は {path} ですでに定義されています。",
+  "@uiConfigDuplicateNameAt": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConfigRuleProviderAdvice": "ルールプロバイダーの種類、動作、取得元を指定してください。",
+  "@uiConfigRuleProviderAdvice": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiConfigReviewSummary": "{outcome} · 検出件数：{count}",
+  "@uiConfigReviewSummary": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "outcome": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConfigIssuePosition": "{line} 行、{column} 列",
+  "@uiConfigIssuePosition": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "column": {
+        "type": "Object"
+      },
+      "line": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLandingList": "出口ノード一覧",
+  "@uiChainLandingList": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainTwoHopMode": "2 ホップモード",
+  "@uiChainTwoHopMode": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainThreeHopMode": "3 ホップモード",
+  "@uiChainThreeHopMode": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainExitSource": "{name}（取得元：{source}）",
+  "@uiChainExitSource": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainProbeTarget": "チェック先",
+  "@uiChainProbeTarget": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainDefault204": "既定の 204 エンドポイント",
+  "@uiChainDefault204": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainIpUnavailable": "未取得",
+  "@uiChainIpUnavailable": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainFailedHop": "失敗したホップ",
+  "@uiChainFailedHop": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainSegmentFailed": "{role}（{name}）のチェックに失敗しました。この区間は使用できません。",
+  "@uiChainSegmentFailed": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLandingHelp": "• 出口ノード：中継ホップを経た後に接続を開始するノードです。接続先にはこの出口ノードのネットワーク特性が見えます。",
+  "@uiChainLandingHelp": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainParsedNodes": "検出したノード：{count} · {names}",
+  "@uiChainParsedNodes": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainStartHealthCheck": "下の「{action}」を押してヘルスチェックを開始します。",
+  "@uiChainStartHealthCheck": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "action": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLatencySummary": "応答遅延：最短 {best} ms · 平均 {average} ms",
+  "@uiChainLatencySummary": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "average": {
+        "type": "Object"
+      },
+      "best": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiMilliseconds": "{value} ms",
+  "@uiMilliseconds": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpScanningEndpoints": "Cloudflare エンドポイントを確認中… {done}/{total}",
+  "@uiWarpScanningEndpoints": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpLicensePrompt": "WARP+ のライセンスキーを入力してください。",
+  "@uiWarpLicensePrompt": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideDirect": "• WARP に直接接続：現在のネットワークから接続します。WireGuard UDP エンドポイントへのアクセスが必要です。",
+  "@uiWarpGuideDirect": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideOverProxy": "• プロキシ経由の WARP：選択したプロキシから WARP に接続します。入口プロキシには UDP 転送が必要です。出口は WARP ですが、サイトの認証や地域制限は接続先が決めます。",
+  "@uiWarpGuideOverProxy": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideProxyOver": "• WARP 経由のプロキシ：WARP からプロキシに接続し、最終出口はプロキシのままです。入口プロキシが未設定の通常ノードに適用し、既存のチェーンは維持します。接続の可否はネットワークとノードによります。",
+  "@uiWarpGuideProxyOver": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideEndpoints": "• 優先エンドポイント：利用可能な WireGuard エンドポイントを選び、接続を確認します。遅延が短くても、WARP のハンドシェイクやサイトへのアクセスが成功するとは限りません。",
+  "@uiWarpGuideEndpoints": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideCheck": "• 接続チェック：現在の WARP アウトバウンドから Cloudflare Trace と Google のテスト先にアクセスし、WARP の状態、出口 IP、アクセス結果を表示します。すべてのアプリが WARP を使っていることを示すものではありません。",
+  "@uiWarpGuideCheck": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpActive": "WARP が有効です（warp=on）",
+  "@uiWarpActive": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpAnycastNode": "Anycast ノード",
+  "@uiWarpAnycastNode": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpDeviceReady": "デバイスの準備完了（ID：{id}）。押すと再生成します。",
+  "@uiWarpDeviceReady": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpHandshakeCompatibility": "ハンドシェイク互換性",
+  "@uiWarpHandshakeCompatibility": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpHandshakeCompatibilityHint": "一部のネットワークでハンドシェイクのタイムアウトを改善する場合があります。",
+  "@uiWarpHandshakeCompatibilityHint": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpPlusActive": "👑 WARP+（有効）：{license}",
+  "@uiWarpPlusActive": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "license": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRulesConfigured": "設定済みのルール：{count}",
+  "@uiWarpRulesConfigured": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRuleExample": "1 行に 1 つの完全な Clash ルールを入力してください。例：\n{rule}",
+  "@uiWarpRuleExample": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "rule": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRulesSaved": "カスタムルールを保存しました：{count}",
+  "@uiWarpRulesSaved": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpSelectedEntry": "✈️ 選択した入口ノード：{node}",
+  "@uiWarpSelectedEntry": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpEndpointDetails": "エンドポイント：{endpoint} · MTU：{mtu} · Reserved：{reserved}",
+  "@uiWarpEndpointDetails": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "endpoint": {
+        "type": "Object"
+      },
+      "mtu": {
+        "type": "Object"
+      },
+      "reserved": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigSaveFailed": "{feature} の設定を保存できませんでした。変更は適用されていません。",
+  "@domainConfigSaveFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:497, lib/manager/profile_chain_manager.dart:152, lib/manager/profile_chain_manager.dart:225, lib/manager/warp_manager.dart:116, lib/manager/warp_manager.dart:123",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigRestored": "{feature} の設定を適用できませんでした。以前の設定に戻しました。",
+  "@domainConfigRestored": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:524, lib/manager/profile_chain_manager.dart:244, lib/manager/warp_manager.dart:192",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigRestoreIncomplete": "{feature} の設定を完全に復元できませんでした。サービスを停止して再試行してください。",
+  "@domainConfigRestoreIncomplete": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:526, lib/manager/profile_chain_manager.dart:246, lib/manager/warp_manager.dart:194",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainLegacyChainIncomplete": "旧形式の 3 ホップ設定が不完全です。元の設定は保持されています。入口・中継・出口を確認してください。",
+  "@domainLegacyChainIncomplete": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:322"
+  },
+  "domainLegacyChainMigrationFailed": "旧形式のチェーンを変換できませんでした。元の設定は保持されています。",
+  "@domainLegacyChainMigrationFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:333"
+  },
+  "domainChainNotSelected": "チェーンプロキシが選択されていません。以前の設定に戻しました。",
+  "@domainChainNotSelected": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:516"
+  },
+  "domainRequestNoResponse": "リクエストがタイムアウトしたか、応答がありません。",
+  "@domainRequestNoResponse": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:872, lib/services/chain_probe_service.dart:1255"
+  },
+  "domainConnectionFailed": "接続に失敗しました：{details}",
+  "@domainConnectionFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:879",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTargetsReachable": "検査先には接続できます。サービスのアカウントと住宅 IP 属性は別途確認が必要です。",
+  "@domainTargetsReachable": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:901"
+  },
+  "domainTargetsLimited": "一部のサービスに制限があります（{targets}）。基本接続は正常です。利用可能なサービスを選んでください。",
+  "@domainTargetsLimited": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:909",
+    "placeholders": {
+      "targets": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTargetsUnreachable": "すべての検査先に接続できません。入口・出口プロキシを確認し、編集画面でアカウントと出口を検査してください。",
+  "@domainTargetsUnreachable": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:913"
+  },
+  "domainDirectProbeCaveat": "{result} 直接接続の検査では前段チェーンを確認できません。サービス起動後に選択したノードを検査できます。",
+  "@domainDirectProbeCaveat": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:940",
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProbeException": "検査に失敗しました：{details}",
+  "@domainProbeException": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:966",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDuplicateNode": "同じチェーンで同一ノードを複数回使用することはできません。",
+  "@domainDuplicateNode": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1312, lib/models/chain_proxy.dart:1281"
+  },
+  "domainChooseRelay": "中継ノードを選択してください。",
+  "@domainChooseRelay": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1325"
+  },
+  "domainExplicitHops": "マルチホップチェーンの各ホップに具体的なノードを選択してください。",
+  "@domainExplicitHops": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1341"
+  },
+  "domainProfileNoNodes": "プロファイルに利用可能なノードがないため、チェーン設定を適用できません。",
+  "@domainProfileNoNodes": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:316"
+  },
+  "domainProfileNodeMissing": "{role}ノード {node} はこのプロファイルにありません。選び直してください。",
+  "@domainProfileNodeMissing": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:335",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNameCollision": "生成された名前が既存の設定と競合しています：{name}",
+  "@domainNameCollision": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:350, lib/manager/profile_chain_manager.dart:483, lib/models/chain_proxy.dart:195, lib/models/chain_proxy.dart:1303, lib/models/chain_proxy.dart:1316, lib/models/chain_proxy.dart:1322",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryGroupCoversAll": "入口グループがすべてのノードを含んでいます。独立した入口グループかチェーンプロキシの入口を選択してください。",
+  "@domainEntryGroupCoversAll": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:380"
+  },
+  "domainEntryUnavailable": "入口ノード {node} は利用できません。選び直してください。",
+  "@domainEntryUnavailable": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:391",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDynamicExitUnsupported": "動的プロバイダーノードを一括で出口にすることはできません。具体的なノードを選択してください。",
+  "@domainDynamicExitUnsupported": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:438"
+  },
+  "domainExitGroupOverlaps": "出口グループが入口ノードと重複しています。独立した出口グループか単一ノードを選択してください。",
+  "@domainExitGroupOverlaps": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:444"
+  },
+  "domainTooManyChains": "出口グループから生成されるチェーンが多すぎます。小さなグループか単一ノードを選択してください。",
+  "@domainTooManyChains": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:447"
+  },
+  "domainWarpRegistrationTimeout": "WARP の登録がタイムアウトしました。ネットワークを確認して再試行してください。",
+  "@domainWarpRegistrationTimeout": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:477"
+  },
+  "domainWarpRegistrationInvalid": "WARP の登録応答が不完全です。元の設定は保持されています。",
+  "@domainWarpRegistrationInvalid": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:481"
+  },
+  "domainWarpApplyFailed": "WARP の設定を適用できませんでした。再試行してください。",
+  "@domainWarpApplyFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:482"
+  },
+  "domainWarpNeedConfig": "先に WARP 設定を生成してください。",
+  "@domainWarpNeedConfig": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:522"
+  },
+  "domainWarpTunnelFailed": "WARP トンネルに接続できませんでした。",
+  "@domainWarpTunnelFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:551"
+  },
+  "domainWarpStartFirst": "先にサービスを起動して WARP を有効にしてください。",
+  "@domainWarpStartFirst": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:562"
+  },
+  "domainWarpServiceRequired": "WARP を検査する前にサービスを起動してください。",
+  "@domainWarpServiceRequired": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:514"
+  },
+  "domainWarpCheckFailed": "WARP の検査に失敗しました：{details}",
+  "@domainWarpCheckFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:575",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNotTested": "未検査",
+  "@domainNotTested": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:548, lib/manager/warp_manager.dart:570, lib/services/chain_probe_service.dart:42"
+  },
+  "domainResidentialUsable": "プロキシは利用可能です。HTTPS で出口 IP を取得しました。",
+  "@domainResidentialUsable": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:306"
+  },
+  "domainResidentialHosted": "プロキシは利用可能です。IP 情報では出口がデータセンターまたはプロキシと分類されています。",
+  "@domainResidentialHosted": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:307"
+  },
+  "domainResidentialMismatch": "プロキシは利用可能ですが、出口 IP が期待値と異なります。",
+  "@domainResidentialMismatch": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:308"
+  },
+  "domainResidentialAuthFailed": "プロキシが認証を拒否しました。認証情報とプロバイダーのアクセス権を確認してください。",
+  "@domainResidentialAuthFailed": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:309"
+  },
+  "domainResidentialUnreachable": "接続に失敗したか相手側で切断されたため、検査を完了できませんでした。",
+  "@domainResidentialUnreachable": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:310"
+  },
+  "domainResidentialTimeout": "検査がタイムアウトしました。ネットワークを確認するか、後で再試行してください。",
+  "@domainResidentialTimeout": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:311"
+  },
+  "domainResidentialTargetFailed": "プロキシから検査先に接続できませんでした。",
+  "@domainResidentialTargetFailed": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:312"
+  },
+  "domainResidentialProtocolError": "プロキシのプロトコル応答が無効です。プロトコルとポートを確認してください。",
+  "@domainResidentialProtocolError": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:313"
+  },
+  "domainResidentialUnsupported": "この検査は SOCKS5 と HTTP Basic に対応しています。他のプロトコルにはコアのノード検査を使用してください。",
+  "@domainResidentialUnsupported": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:315"
+  },
+  "domainProbeCancelled": "検査をキャンセルしました。",
+  "@domainProbeCancelled": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:316, lib/models/chain_retry.dart:160, lib/services/chain_probe_service.dart:372"
+  },
+  "domainResidentialInvalidInput": "アドレス、ポート、認証情報が無効です。SOCKS5 のユーザー名とパスワードはそれぞれ UTF-8 で 1～255 バイトが必要です。",
+  "@domainResidentialInvalidInput": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:318"
+  },
+  "domainResidentialInvalidResponse": "出口 IP サービスの応答が無効です。後で再試行してください。",
+  "@domainResidentialInvalidResponse": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:319"
+  },
+  "domainResidentialCertificateError": "TLS ハンドシェイクまたは証明書の検証に失敗しました。",
+  "@domainResidentialCertificateError": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:320"
+  },
+  "domainProxyCycle": "プロキシチェーンに循環依存があります：{details}",
+  "@domainProxyCycle": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:189, lib/models/chain_proxy.dart:806",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainGroupStaticFilter": "ポリシーグループ {name} には静的除外フィルターがあります。入口グループとして使用してください。",
+  "@domainGroupStaticFilter": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:206",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProviderMissing": "プロキシプロバイダーが見つかりません：{name}",
+  "@domainProviderMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:242",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeMissing": "プロキシノードが見つかりません：{name}",
+  "@domainNodeMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:278, lib/models/chain_proxy.dart:1227, lib/models/chain_proxy.dart:1268",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainChainNodeMissing": "チェーンの中継ノードまたは出口ノードがありません。",
+  "@domainChainNodeMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1231"
+  },
+  "domainNoEntryDirectFallback": "入口ノード一覧が空です。直接接続への自動切り替えは許可されていません。",
+  "@domainNoEntryDirectFallback": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1431"
+  },
+  "domainLandingEntryMissing": "出口ノード {exit} の入口ノード {entry} がありません。",
+  "@domainLandingEntryMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1635",
+    "placeholders": {
+      "entry": {
+        "type": "Object"
+      },
+      "exit": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTwoHop": "2 ホップモード",
+  "@domainTwoHop": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:557"
+  },
+  "domainThreeHop": "3 ホップモード",
+  "@domainThreeHop": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:558"
+  },
+  "domainTopologyValid": "チェーンのトポロジーは有効です。",
+  "@domainTopologyValid": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:593"
+  },
+  "domainHopRequired": "{role}のノードを選択してください。",
+  "@domainHopRequired": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:645, lib/models/chain_proxy.dart:654, lib/models/chain_proxy.dart:655, lib/models/chain_proxy.dart:663",
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopReserved": "ホップ {hop} にシステム予約名またはチェーングループ名は使用できません：{node}",
+  "@domainHopReserved": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:680, lib/models/chain_proxy.dart:687, lib/models/chain_proxy.dart:694",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopsDuplicate": "ホップ {first} と {second} で同じノードは使用できません：{node}",
+  "@domainHopsDuplicate": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:703, lib/models/chain_proxy.dart:712, lib/models/chain_proxy.dart:719",
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopUnavailable": "ホップ {hop} のノード {node} は利用可能なプロキシ一覧にありません。",
+  "@domainHopUnavailable": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:731, lib/models/chain_proxy.dart:738, lib/models/chain_proxy.dart:745",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHop1Entry": "ホップ 1（入口／中継）",
+  "@domainHop1Entry": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:645, lib/services/chain_probe_service.dart:20"
+  },
+  "domainHop2Relay": "ホップ 2（中継）",
+  "@domainHop2Relay": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:654, lib/services/chain_probe_service.dart:21"
+  },
+  "domainHop2Exit": "ホップ 2（出口）",
+  "@domainHop2Exit": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:655, lib/services/chain_probe_service.dart:22"
+  },
+  "domainHop3Exit": "ホップ 3（出口）",
+  "@domainHop3Exit": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:663, lib/services/chain_probe_service.dart:23"
+  },
+  "domainFinalExit": "チェーン全体の最終出口",
+  "@domainFinalExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:24"
+  },
+  "domainUnconfigured": "未設定",
+  "@domainUnconfigured": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:49, lib/services/chain_probe_service.dart:100"
+  },
+  "domainObserved": "観測済み",
+  "@domainObserved": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:130"
+  },
+  "domainInternalTunnel": "直接観測できません（トンネル内部の転送）",
+  "@domainInternalTunnel": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:131"
+  },
+  "domainIndependentProbeRequired": "個別取得は未対応です（独立したループバックプローブが必要）",
+  "@domainIndependentProbeRequired": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:132"
+  },
+  "domainEntryRole": "入口ノード",
+  "@domainEntryRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:23"
+  },
+  "domainRelayRole": "中継ノード",
+  "@domainRelayRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:24"
+  },
+  "domainExitRole": "出口ノード",
+  "@domainExitRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:25"
+  },
+  "domainRetryAttempt": "検査中（{attempt}/{total}）…",
+  "@domainRetryAttempt": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:155",
+    "placeholders": {
+      "attempt": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainRetryWait": "ネットワークが不安定です。{seconds} 秒後に再試行します（{attempt}/{total}）…",
+  "@domainRetryWait": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:157",
+    "placeholders": {
+      "attempt": {
+        "type": "Object"
+      },
+      "seconds": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainRetryFailed": "{attempts} 回試行しましたが検査に失敗しました。",
+  "@domainRetryFailed": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:159",
+    "placeholders": {
+      "attempts": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProbeCompleted": "検査完了",
+  "@domainProbeCompleted": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:158"
+  },
+  "domainTargetCloudflare": "基本ネットワークと CDN の接続",
+  "@domainTargetCloudflare": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1985"
+  },
+  "domainTargetGoogle": "Google 検索と基本サービス",
+  "@domainTargetGoogle": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1986"
+  },
+  "domainTargetOpenai": "ChatGPT と言語モデルサービス",
+  "@domainTargetOpenai": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1987"
+  },
+  "domainTargetTiktok": "ショート動画とソーシャルメディア",
+  "@domainTargetTiktok": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1988"
+  },
+  "domainTargetAmazon": "海外ショッピングと決済",
+  "@domainTargetAmazon": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1989"
+  },
+  "domainTargetYoutube": "4K ストリーミングと音声・映像転送",
+  "@domainTargetYoutube": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1990"
+  },
+  "domainHealthHealthy": "すべての検査対象サービスに接続できます。",
+  "@domainHealthHealthy": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2043"
+  },
+  "domainHealthLimited": "基本接続は利用できますが、一部の検査先がタイムアウトしました。",
+  "@domainHealthLimited": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2044"
+  },
+  "domainHealthUnavailable": "接続または認証に失敗しました。",
+  "@domainHealthUnavailable": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2045"
+  },
+  "domainHealthChecking": "対象サービスへの接続を検査しています。",
+  "@domainHealthChecking": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2046"
+  },
+  "domainHealthUntested": "利用可否はまだ検査されていません。",
+  "@domainHealthUntested": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2047"
+  },
+  "domainProbeTopologyInvalid": "チェーンのトポロジーが無効です：{details}",
+  "@domainProbeTopologyInvalid": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:585",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryIpHidden": "入口は後続の通信を暗号化トンネルで転送します。ここでは出口の通信を復号・観測していません。",
+  "@domainEntryIpHidden": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:643"
+  },
+  "domainRelayIpHidden": "中継の通信はトンネル内部にあるため、その出口 IP を個別に観測できません。",
+  "@domainRelayIpHidden": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:644"
+  },
+  "domainExitIpSeeFinal": "ここが最終ホップです。公開 IP は下のチェーン全体の出口観測結果を確認してください。",
+  "@domainExitIpSeeFinal": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:658"
+  },
+  "domainCheckEntry": "入口ノードの接続を検査中…",
+  "@domainCheckEntry": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:645"
+  },
+  "domainWaitUpstream": "前段ホップの検査を待機中…",
+  "@domainWaitUpstream": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:645, lib/services/chain_probe_service.dart:659"
+  },
+  "domainNodeTimeout": "ノード {node} への接続がタイムアウトしました。",
+  "@domainNodeTimeout": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:820, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:979, lib/services/chain_probe_service.dart:982, lib/services/chain_probe_service.dart:1005, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1118, lib/services/chain_probe_service.dart:1132",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeHandshakeFailed": "ノード {node} への接続またはハンドシェイクに失敗しました。",
+  "@domainNodeHandshakeFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:821, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:980, lib/services/chain_probe_service.dart:983, lib/services/chain_probe_service.dart:1006, lib/services/chain_probe_service.dart:1009",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeAuthFailed": "ノード {node} に接続または認証できませんでした。",
+  "@domainNodeAuthFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1119, lib/services/chain_probe_service.dart:1133",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryHealthy": "入口への接続は正常です。",
+  "@domainEntryHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:714"
+  },
+  "domainEntryCheckHint": "入口サーバーとローカルネットワークの接続を確認してください。",
+  "@domainEntryCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:714"
+  },
+  "domainHopBlockedChain": "ホップ {hop} が失敗しました（{details}）。後続のチェーンを接続できません。",
+  "@domainHopBlockedChain": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1009, lib/services/chain_probe_service.dart:1132, lib/services/chain_probe_service.dart:1133",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      },
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainUpstreamInterrupted": "前段のホップ {hop} が失敗したため、このホップを接続できません。",
+  "@domainUpstreamInterrupted": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:732, lib/services/chain_probe_service.dart:844",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainFixUpstream": "先にホップ {hop} の接続を復旧してください。",
+  "@domainFixUpstream": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:734, lib/services/chain_probe_service.dart:846",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainUpstreamFailed": "前段ホップの障害により、エンドツーエンド接続を確立できません。",
+  "@domainUpstreamFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:751, lib/services/chain_probe_service.dart:861"
+  },
+  "domainRelayHealthy": "中継への接続は正常です。",
+  "@domainRelayHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:994"
+  },
+  "domainRelayCheckHint": "中継ノードと設定を確認するか、別の中継を選択してください。",
+  "@domainRelayCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:996"
+  },
+  "domainCheckRelay": "中継ノードの接続を検査中…",
+  "@domainCheckRelay": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:902"
+  },
+  "domainCheckExit": "出口ノードの接続を検査中…",
+  "@domainCheckExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:903, lib/services/chain_probe_service.dart:1067"
+  },
+  "domainNoExitRelayWorks": "出口ノードが未設定です。中継までのチェーンは接続できます。",
+  "@domainNoExitRelayWorks": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:927"
+  },
+  "domainNoExit": "出口ノードが未設定です。",
+  "@domainNoExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:927, lib/services/chain_probe_service.dart:938"
+  },
+  "domainExitHealthy": "出口への接続は正常です。",
+  "@domainExitHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:994, lib/services/chain_probe_service.dart:1125"
+  },
+  "domainExitCheckHint": "出口ノードと認証情報を確認するか、別の出口を選択してください。",
+  "@domainExitCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:997, lib/services/chain_probe_service.dart:1125"
+  },
+  "domainExitFailed": "出口ノードに障害があり、チェーンからインターネットに接続できません。",
+  "@domainExitFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1024, lib/services/chain_probe_service.dart:1146"
+  },
+  "domainIpNoData": "公開 IP サービスから有効なデータが返されませんでした。",
+  "@domainIpNoData": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1211"
+  },
+  "domainIpObserved": "チェーン全体のトンネルを通して公開出口 IP を観測しました。",
+  "@domainIpObserved": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1250"
+  },
+  "domainIpUnavailableTransportOk": "チェーンの転送は正常ですが、公開 IP サービスがタイムアウトしたか利用できません：{details}",
+  "@domainIpUnavailableTransportOk": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1255",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainIpUnavailableReason": "チェーンの転送は正常ですが、公開 IP の取得先から有効なデータがありません。",
+  "@domainIpUnavailableReason": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1259"
+  },
+  "domainIpNotProbed": "公開 IP は検査していません。",
+  "@domainIpNotProbed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1267"
+  },
+  "domainChainInterrupted": "全ホップが接続する前にチェーンが中断しました。",
+  "@domainChainInterrupted": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1272"
+  },
+  "domainIpBlockedByChain": "チェーンが中断しているため出口 IP を検査できません。",
+  "@domainIpBlockedByChain": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1276"
+  },
+  "domainChainHealthy": "チェーン全体が正常に利用可能です。",
+  "@domainChainHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1295"
+  },
+  "domainTransportOkHint": "プロキシの転送は正常です。公開 IP を表示するには、IP 取得サービスへの接続を確認してください。",
+  "@domainTransportOkHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1297"
+  },
+  "domainCheckFailedHopsHint": "各ホップの障害のヒントに従って、該当ノードの設定を確認してください。",
+  "@domainCheckFailedHopsHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1298"
+  },
+  "domainUnavailable": "利用不可",
+  "@domainUnavailable": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:47, lib/services/chain_probe_service.dart:98"
+  },
+  "domainWarning": "警告",
+  "@domainWarning": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:94"
+  },
+  "domainCancelled": "キャンセル済み",
+  "@domainCancelled": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:48, lib/services/chain_probe_service.dart:99"
+  },
+  "domainWarpDirectHint": "現在のネットワークから入口プロキシを使わず WARP に直接接続します。",
+  "@domainWarpDirectHint": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:44"
+  },
+  "domainWarpNameConflict": "生成された WARP 名が既存の設定と競合しています。",
+  "@domainWarpNameConflict": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:587"
+  },
+  "domainWarpEntryInvalid": "WARP 入口ノード {node} がないか、循環を形成しています。",
+  "@domainWarpEntryInvalid": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:681",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainWarpEntryEmpty": "WARP の入口ノード一覧が空です。",
+  "@domainWarpEntryEmpty": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:687"
+  },
+  "domainWarpRegistrationHttp": "Cloudflare の登録に失敗しました（HTTP {status}）。",
+  "@domainWarpRegistrationHttp": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:355",
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainGoogleConnected": "Google に接続できます。",
+  "@domainGoogleConnected": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:863"
+  },
+  "domainGoogleRedirect": "Google がリダイレクトを返しました。",
+  "@domainGoogleRedirect": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:864"
+  },
+  "domainGoogleRegionalRedirect": "Google が地域リダイレクトを返しました。",
+  "@domainGoogleRegionalRedirect": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:865"
+  },
+  "domainGoogleCheckFailed": "Google の接続検査に失敗しました：{details}",
+  "@domainGoogleCheckFailed": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:867",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainInsightInsufficient": "相関分析に必要なデータが不足しています",
+  "@domainInsightInsufficient": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:66"
+  },
+  "domainInsightBoth": "重大な遅延の急増と障害の集中を検出しました。",
+  "@domainInsightBoth": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:148"
+  },
+  "domainInsightLatency": "遅延の急激な悪化を検出しました。",
+  "@domainInsightLatency": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:150"
+  },
+  "domainInsightFailures": "障害の急増を検出しました。",
+  "@domainInsightFailures": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:152"
+  },
+  "domainInsightNoCorrelation": "障害との強い相関は見つかりませんでした。",
+  "@domainInsightNoCorrelation": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:173"
+  },
+  "domainInsightNodeCorrelation": "障害は{role}と強く相関しています：{node}",
+  "@domainInsightNodeCorrelation": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:193",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDecisionPause": "チェーンプロキシを一時停止",
+  "@domainDecisionPause": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:49, lib/models/chain_decision.dart:51"
+  },
+  "domainDecisionPauseHint": "チェーンが非常に不安定です。基本接続を復旧するため一時停止を検討してください。",
+  "@domainDecisionPauseHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:51"
+  },
+  "domainDecisionReplaceEntry": "入口ノードを変更",
+  "@domainDecisionReplaceEntry": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:74"
+  },
+  "domainDecisionReplaceRelay": "中継ノードを変更",
+  "@domainDecisionReplaceRelay": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:75"
+  },
+  "domainDecisionReplaceExit": "出口ノードを変更",
+  "@domainDecisionReplaceExit": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:76"
+  },
+  "domainDecisionNodeHint": "ノード {node} の最近のイベントでは失敗率が 60% を超えています。",
+  "@domainDecisionNodeHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:78",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDecisionMonitor": "注意して監視",
+  "@domainDecisionMonitor": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:91, lib/models/chain_decision.dart:93"
+  },
+  "domainDecisionMonitorHint": "チェーンで遅延の急増や散発的な障害が発生しています。原因のノードは特定できていません。",
+  "@domainDecisionMonitorHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:93"
+  },
+  "domainDecisionOptimal": "正常に動作中",
+  "@domainDecisionOptimal": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:103, lib/models/chain_decision.dart:104"
+  },
+  "domainDecisionOptimalHint": "チェーンプロキシは正常に動作しています。",
+  "@domainDecisionOptimalHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:104"
+  },
+  "domainColoHkg": "香港",
+  "@domainColoHkg": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:892"
+  },
+  "domainColoTpe": "台北、台湾",
+  "@domainColoTpe": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:893"
+  },
+  "domainColoNrt": "東京・成田、日本",
+  "@domainColoNrt": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:894"
+  },
+  "domainColoHnd": "東京・羽田、日本",
+  "@domainColoHnd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:895"
+  },
+  "domainColoKix": "大阪、日本",
+  "@domainColoKix": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:896"
+  },
+  "domainColoIcn": "ソウル・仁川、韓国",
+  "@domainColoIcn": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:897"
+  },
+  "domainColoSin": "シンガポール",
+  "@domainColoSin": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:898"
+  },
+  "domainColoBkk": "バンコク、タイ",
+  "@domainColoBkk": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:899"
+  },
+  "domainColoKul": "クアラルンプール、マレーシア",
+  "@domainColoKul": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:900"
+  },
+  "domainColoSjc": "サンノゼ、米国",
+  "@domainColoSjc": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:901"
+  },
+  "domainColoLax": "ロサンゼルス、米国",
+  "@domainColoLax": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:902"
+  },
+  "domainColoSfo": "サンフランシスコ、米国",
+  "@domainColoSfo": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:903"
+  },
+  "domainColoSea": "シアトル、米国",
+  "@domainColoSea": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:904"
+  },
+  "domainColoOrd": "シカゴ、米国",
+  "@domainColoOrd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:905"
+  },
+  "domainColoDfw": "ダラス、米国",
+  "@domainColoDfw": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:906"
+  },
+  "domainColoJfk": "ニューヨーク、米国",
+  "@domainColoJfk": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:907"
+  },
+  "domainColoIad": "ワシントン、米国",
+  "@domainColoIad": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:908"
+  },
+  "domainColoFra": "フランクフルト、ドイツ",
+  "@domainColoFra": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:909"
+  },
+  "domainColoLhr": "ロンドン、英国",
+  "@domainColoLhr": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:910"
+  },
+  "domainColoAms": "アムステルダム、オランダ",
+  "@domainColoAms": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:911"
+  },
+  "domainColoCdg": "パリ、フランス",
+  "@domainColoCdg": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:912"
+  },
+  "domainColoSyd": "シドニー、オーストラリア",
+  "@domainColoSyd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:913"
+  },
+  "domainColoMel": "メルボルン、オーストラリア",
+  "@domainColoMel": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:914"
+  },
+  "uiFallbackGroup": "フォールバックグループ",
+  "@uiFallbackGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUrlTestGroup": "遅延による自動選択",
+  "@uiUrlTestGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiMtuRange": "MTU は 1280～65535 の範囲で入力してください",
+  "@uiMtuRange": {
+    "description": "Fluxora UI: lib/views/config/network.dart"
+  },
+  "uiErrorBackupUnsafePath": "このバックアップには安全でないパスが含まれています。",
+  "@uiErrorBackupUnsafePath": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupEmptyOrTooLarge": "バックアップが空、または 128 MiB を超えています。",
+  "@uiErrorBackupEmptyOrTooLarge": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupEntryCount": "バックアップのエントリ数が正しくありません。",
+  "@uiErrorBackupEntryCount": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupInvalidZipEntry": "バックアップに無効な ZIP エントリが含まれています。",
+  "@uiErrorBackupInvalidZipEntry": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupAmbiguousEntry": "バックアップに曖昧または未対応の ZIP エントリが含まれています。",
+  "@uiErrorBackupAmbiguousEntry": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupExpandedLimit": "展開後のバックアップが対応するサイズ制限を超えています。",
+  "@uiErrorBackupExpandedLimit": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupChecksum": "バックアップファイルのチェックサム検証に失敗しました。",
+  "@uiErrorBackupChecksum": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupMissingConfig": "バックアップに config.json がありません。",
+  "@uiErrorBackupMissingConfig": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart"
+  },
+  "uiErrorBackupSettingsObject": "バックアップ設定は JSON オブジェクトである必要があります。",
+  "@uiErrorBackupSettingsObject": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupUnsupportedFormat": "このバックアップ形式またはスキーマバージョンには対応していません。",
+  "@uiErrorBackupUnsupportedFormat": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupManifest": "バックアップマニフェストがファイルと一致しません。",
+  "@uiErrorBackupManifest": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupIntegrity": "バックアップの整合性検証に失敗しました。",
+  "@uiErrorBackupIntegrity": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupMetadata": "{feature} のメタデータが無効です。",
+  "@uiErrorBackupMetadata": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupIdentity": "{feature} の識別子が無効または重複しています。",
+  "@uiErrorBackupIdentity": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupMultipleProfiles": "1つのプロファイルに複数の本文があります。",
+  "@uiErrorBackupMultipleProfiles": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupInvalidScriptList": "バックアップのスクリプト一覧が無効です。",
+  "@uiErrorBackupInvalidScriptList": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupDamaged": "バックアップが破損しているか、構造が無効です。",
+  "@uiErrorBackupDamaged": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart"
+  },
+  "uiErrorBackupEntrySize": "バックアップのエントリが宣言されたサイズを超えています。",
+  "@uiErrorBackupEntrySize": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorRestoreOutsideRoot": "復元先のパスがデータディレクトリの外にあります。",
+  "@uiErrorRestoreOutsideRoot": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreSymbolicLink": "復元先にシンボリックリンクが含まれています。",
+  "@uiErrorRestoreSymbolicLink": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRedirectedPath": "復元先にリダイレクトされたパスが含まれています。",
+  "@uiErrorRestoreRedirectedPath": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreNotDirectory": "復元先がディレクトリではありません。",
+  "@uiErrorRestoreNotDirectory": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreSnapshotLimit": "ローカル復元スナップショットが 256 MiB を超えています。",
+  "@uiErrorRestoreSnapshotLimit": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRollbackIncomplete": "復元に失敗し、ロールバックを完了できませんでした。データディレクトリに復旧スナップショットを保持しています。",
+  "@uiErrorRestoreRollbackIncomplete": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRolledBack": "復元に失敗しました。以前のファイルと設定を復元しました。",
+  "@uiErrorRestoreRolledBack": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorBackupContentsLimit": "バックアップ内容が対応するサイズ制限を超えています。",
+  "@uiErrorBackupContentsLimit": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupItemLimit": "{item} が {limit} の上限を超えています。",
+  "@uiErrorBackupItemLimit": {
+    "description": "Fluxora UI: lib/controller.dart",
+    "placeholders": {
+      "item": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupLimit": "バックアップが {limit} の上限を超えています。",
+  "@uiErrorBackupLimit": {
+    "description": "Fluxora UI: lib/controller.dart",
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorRestorePreviewFailed": "信頼できる復元プレビューを準備できませんでした。バックアップ形式とローカルストレージを確認してください。",
+  "@uiErrorRestorePreviewFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestorePreviewStale": "プレビューを開いている間に設定が変更されました。バックアップをもう一度プレビューしてください。",
+  "@uiErrorRestorePreviewStale": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupIncomplete": "バックアップが不完全か、無効な参照を含んでいます。何も復元されませんでした。",
+  "@uiErrorBackupIncomplete": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestoreFailed": "バックアップの復元に失敗しました。未検証の技術詳細は表示していません。",
+  "@uiErrorRestoreFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupRequiredScript": "必要なスクリプト本文がありません。",
+  "@uiErrorBackupRequiredScript": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestoreSaveFailed": "復元した設定を保存できませんでした。",
+  "@uiErrorRestoreSaveFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRollbackSaveFailed": "ロールバック状態を保存できませんでした。",
+  "@uiErrorRollbackSaveFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorLegacyBackupMetadata": "従来のバックアップデータベースのメタデータを読み取れませんでした。",
+  "@uiErrorLegacyBackupMetadata": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorLegacyBackupMissingProfile": "従来のバックアップに必要なプロファイルがありません。",
+  "@uiErrorLegacyBackupMissingProfile": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorPrivateDnsUnavailable": "Android のプライベート DNS を利用できません。プライベート DNS を有効にしたままネットワークに再接続して再試行してください。",
+  "@uiErrorPrivateDnsUnavailable": {
+    "description": "Fluxora UI: lib/common/utils.dart"
+  },
+  "uiErrorCoreConfigNotApplied": "コア設定が適用されませんでした。",
+  "@uiErrorCoreConfigNotApplied": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreGroupsUnavailable": "コアのプロキシグループを利用できません。",
+  "@uiErrorCoreGroupsUnavailable": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorAndroidStopUnconfirmed": "Android が VPN サービスの停止を確認しませんでした。",
+  "@uiErrorAndroidStopUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreInitUnconfirmed": "コアが初期化を確認しませんでした。",
+  "@uiErrorCoreInitUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreSyncUnconfirmed": "コアが状態同期を確認しませんでした。",
+  "@uiErrorCoreSyncUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorPreviousCoreRunning": "以前のコアインスタンスの停止を確認できていません。新しいインスタンスは起動しませんでした。",
+  "@uiErrorPreviousCoreRunning": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreDestroyed": "コアサービスはすでに破棄されています。",
+  "@uiErrorCoreDestroyed": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreTransportStopping": "コア通信が終了処理中です。",
+  "@uiErrorCoreTransportStopping": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreTransportDisconnected": "コア通信が切断されています。",
+  "@uiErrorCoreTransportDisconnected": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreStopUnconfirmed": "コアが終了を確認しませんでした。",
+  "@uiErrorCoreStopUnconfirmed": {
+    "description": "Fluxora UI: lib/clash/service.dart, lib/clash/core.dart"
+  },
+  "uiErrorCoreListenerStop": "コアがリスナーの終了を確認しませんでした。",
+  "@uiErrorCoreListenerStop": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorCoreConfigUpdate": "コアが設定更新を確認しませんでした。",
+  "@uiErrorCoreConfigUpdate": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreSubscriptionRead": "コアがサブスクリプション設定を返しませんでした。",
+  "@uiErrorCoreSubscriptionRead": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreConfigSetup": "コアが設定のセットアップを確認しませんでした。",
+  "@uiErrorCoreConfigSetup": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreNodeSelection": "コアがノード選択を確認しませんでした。",
+  "@uiErrorCoreNodeSelection": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorProviderReadTimeout": "プロバイダーノードの読み取りがタイムアウトしました。",
+  "@uiErrorProviderReadTimeout": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorWarpProbeTimeout": "WARP プローブがタイムアウトしました。",
+  "@uiErrorWarpProbeTimeout": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorWarpProbeUnavailable": "WARP プローブを利用できません。",
+  "@uiErrorWarpProbeUnavailable": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorDelayEmpty": "コアが空の遅延応答を返しました。",
+  "@uiErrorDelayEmpty": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorSpeedTestStartService": "速度テストを実行する前にサービスを起動してください。",
+  "@uiErrorSpeedTestStartService": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorSpeedTestUnavailable": "速度テストを利用できません。",
+  "@uiErrorSpeedTestUnavailable": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorCoreReadyTimeout": "コアは {milliseconds} ミリ秒以内に準備完了しませんでした。",
+  "@uiErrorCoreReadyTimeout": {
+    "description": "Fluxora UI: lib/clash/service.dart",
+    "placeholders": {
+      "milliseconds": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConnectionActiveStatus": "接続中",
+  "@uiConnectionActiveStatus": {
+    "description": "Fluxora UI: lib/views/connection/item.dart active connection status"
+  },
+  "tvInvalidRequest": "リクエストを処理できませんでした。",
+  "@tvInvalidRequest": {
+    "description": "Fluxora UI: lib/views/profiles/tv_qr_import_dialog.dart phone-side upload error"
+  },
+  "uiErrorDavOperation": "WebDAV の{operation}に失敗しました：{details}",
+  "@uiErrorDavOperation":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      },
+      "operation": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorDavNetwork": "ネットワーク接続に失敗しました。インターネット接続と WebDAV サーバーのアドレスを確認してください。",
+  "@uiErrorDavNetwork":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavAuthentication": "認証に失敗しました。ユーザー名とパスワードを確認してください。",
+  "@uiErrorDavAuthentication":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavPermission": "アクセスが拒否されました。アカウントの権限を確認してください。",
+  "@uiErrorDavPermission":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavMissingBackup": "サーバーにバックアップファイルが見つかりません。",
+  "@uiErrorDavMissingBackup":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavTimeout": "操作がタイムアウトしました。ネットワーク接続を確認するか、後でもう一度お試しください。",
+  "@uiErrorDavTimeout":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavStorage": "サーバーのストレージがいっぱいです。WebDAV サーバーの空き容量を増やしてください。",
+  "@uiErrorDavStorage":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavStoreUnconfirmed": "{attempts} 回試行しましたが、サーバーに新しいバックアップを確認できませんでした。",
+  "@uiErrorDavStoreUnconfirmed":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart",
+    "placeholders": {
+      "attempts": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorMrsNotCached": "MRS ルールがキャッシュされていません。インターネットに接続して「{settings} > {resources}」から MRS をダウンロードし、再試行してください。",
+  "@uiErrorMrsNotCached":   {
+    "description": "Fluxora UI: lib/common/optional_resources.dart:285, lib/common/localized_error.dart",
+    "placeholders": {
+      "resources": {
+        "type": "Object"
+      },
+      "settings": {
+        "type": "Object"
+      }
+    }
+  },
+  "installerShuttingDownRunningApp": "実行中の {displayName} を終了しています…",
+  "@installerShuttingDownRunningApp": {
+    "description": "Windows installer message; generated from ARB during packaging.",
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "installerManagedHelperDetected": "このインストーラーでは、既存の保護された Fluxora ヘルパーサービスを更新できません。ファイルをコピーする前にインストールを停止しました。\n\n既存のサービス実行ファイル：",
+  "@installerManagedHelperDetected": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  },
+  "installerHelperStateUnknown": "既存の Fluxora ヘルパーサービスの設定を読み取れないため、インストールを停止しました。ファイルはコピーされていません。",
+  "@installerHelperStateUnknown": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  },
+  "installerLegacyHelperDetected": "旧バージョンの Fluxora ヘルパーサービスが、ユーザーの書き込み可能なフォルダーに登録されています。この構成は安全でないため、上書きしません。\n\n変更は行われていません。修復するには、管理者権限のコマンドプロンプトで以下を実行し、再インストールしてください：\n\n    sc stop {helperServiceName}\n    sc delete {helperServiceName}\n\n既存のサービス実行ファイル：",
+  "@installerLegacyHelperDetected": {
+    "description": "Windows installer message; generated from ARB during packaging.",
+    "placeholders": {
+      "helperServiceName": {
+        "type": "String"
+      }
+    }
+  },
+  "uiAggregateSourceUnreadable": "ソースのサブスクリプションを読み取れません",
+  "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
+  "uiUnlimitedTraffic": "通信量無制限",
+  "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "installerRemoveUserDataPrompt": "すべてのユーザーデータを削除しますか？\n\n以下が削除されます：\n• 設定ファイル\n• プロファイルとサブスクリプション\n• 設定と環境設定\n• レジストリの項目\n\nこの操作は取り消せません。",
+  "@installerRemoveUserDataPrompt": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  }
 }

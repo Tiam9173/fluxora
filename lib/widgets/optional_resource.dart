@@ -65,14 +65,14 @@ class _OptionalResourceControlsState extends State<OptionalResourceControls> {
         children: [
           Text(
             widget.resource == OptionalResource.mrs
-                ? appLocalizations.optionalMrsDescription
-                : appLocalizations.optionalDashboardDescription,
+                ? context.l10n.optionalMrsDescription
+                : context.l10n.optionalDashboardDescription,
           ),
           const SizedBox(height: 12),
           if (state.working) ...[
             LinearProgressIndicator(
               value: state.total > 0 ? state.received / state.total : null,
-              semanticsLabel: appLocalizations.download,
+              semanticsLabel: context.l10n.download,
             ),
             const SizedBox(height: 8),
             Text(
@@ -82,7 +82,7 @@ class _OptionalResourceControlsState extends State<OptionalResourceControls> {
             TextButton.icon(
               onPressed: () => manager.cancel(widget.resource),
               icon: const Icon(Icons.close_rounded),
-              label: Text(appLocalizations.cancel),
+              label: Text(context.l10n.cancel),
             ),
           ] else if (state.available) ...[
             Row(
@@ -93,7 +93,7 @@ class _OptionalResourceControlsState extends State<OptionalResourceControls> {
                   color: Theme.of(context).colorScheme.primary,
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(appLocalizations.optionalResourceReady)),
+                Expanded(child: Text(context.l10n.optionalResourceReady)),
               ],
             ),
           ] else ...[
@@ -101,7 +101,7 @@ class _OptionalResourceControlsState extends State<OptionalResourceControls> {
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  appLocalizations.optionalResourceFailed,
+                  context.l10n.optionalResourceFailed,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
@@ -114,7 +114,7 @@ class _OptionalResourceControlsState extends State<OptionalResourceControls> {
                     : Icons.refresh_rounded,
               ),
               label:
-                  '${state.error == null ? appLocalizations.download : appLocalizations.retry}'
+                  '${state.error == null ? context.l10n.download : context.l10n.retry}'
                   ' · ${TrafficValue(value: asset.size).show}',
               onPressed: _download,
             ),
@@ -129,7 +129,7 @@ class _DashboardDownloadDialog extends StatelessWidget {
   const _DashboardDownloadDialog();
   @override
   Widget build(BuildContext context) => CommonDialog(
-    title: appLocalizations.onlinePanel,
+    title: context.l10n.onlinePanel,
     maxWidth: 440,
     actions: [
       TextButton(
@@ -137,7 +137,7 @@ class _DashboardDownloadDialog extends StatelessWidget {
           optionalResources.cancel(OptionalResource.dashboard);
           Navigator.of(context).pop(false);
         },
-        child: Text(appLocalizations.cancel),
+        child: Text(context.l10n.cancel),
       ),
     ],
     child: OptionalResourceControls(

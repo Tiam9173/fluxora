@@ -75,7 +75,7 @@ class DnsOverride extends StatelessWidget {
                 flex: 1,
                 child: TooltipText(
                   text: Text(
-                    appLocalizations.override,
+                    context.l10n.override,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(

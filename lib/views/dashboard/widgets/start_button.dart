@@ -363,7 +363,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  appLocalizations.connectionStatus,
+                                  context.l10n.connectionStatus,
                                   style: context.textTheme.labelMedium
                                       ?.copyWith(
                                         color: scheme.onSurfaceVariant,
@@ -428,14 +428,14 @@ class _StartButtonState extends ConsumerState<StartButton> {
                               busy: busy,
                               status: hero.kind,
                               tooltip: cancel
-                                  ? appLocalizations.cancel
+                                  ? context.l10n.cancel
                                   : initializationFailed
-                                  ? appLocalizations.retry
+                                  ? context.l10n.retry
                                   : !state.hasProfile && state.isInit
-                                  ? appLocalizations.checkOrAddProfile
+                                  ? context.l10n.checkOrAddProfile
                                   : running
-                                  ? appLocalizations.stop
-                                  : appLocalizations.start,
+                                  ? context.l10n.stop
+                                  : context.l10n.start,
                               icon: cancel
                                   ? Icons.close_rounded
                                   : initializationFailed
@@ -549,7 +549,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
                           ],
                           const SizedBox(width: 4),
                           IconButton(
-                            tooltip: appLocalizations.switchProxy,
+                            tooltip: context.l10n.switchProxy,
                             onPressed: busy
                                 ? null
                                 : !state.hasProfile
@@ -579,7 +579,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
                           children: [
                             Tooltip(
                               message:
-                                  '${appLocalizations.delay} · ${appLocalizations.startTest}',
+                                  '${context.l10n.delay} · ${context.l10n.startTest}',
                               child: TextButton(
                                 key: const ValueKey('connection-latency'),
                                 onPressed:
@@ -634,7 +634,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                   horizontal: 6,
                                 ),
                               ),
-                              label: Text(appLocalizations.details),
+                              label: Text(context.l10n.details),
                             ),
                           ],
                         ),

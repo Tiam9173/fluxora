@@ -91,7 +91,8 @@ class SwitchShortcutTest {
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_open_app).visibility)
         assertFalse(activity.findViewById<View>(R.id.btn_test).isEnabled)
         assertFalse(activity.findViewById<View>(R.id.btn_locate).isEnabled)
-        assertTrue(activity.findViewById<TextView>(R.id.card_status).text.contains("服务未启动"))
+        assertEquals(activity.getString(R.string.switch_card_service_stopped),
+            activity.findViewById<TextView>(R.id.card_status).text.toString())
         assertEquals(RunState.STOP, GlobalState.currentRunState)
         assertFalse(GlobalState.isServiceEngineRunning())
         assertNull(shadowOf(context).nextStartedService)

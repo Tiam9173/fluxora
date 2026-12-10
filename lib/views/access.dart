@@ -401,20 +401,20 @@ class _AccessViewState extends ConsumerState<AccessView>
     }
     ref.read(vpnSettingProvider.notifier).updateState((state) {
       final currentManualList = state.accessControl.manualList;
-      final newManualList = value == false &&
-              currentManualList.contains(package.packageName)
+      final newManualList =
+          value == false && currentManualList.contains(package.packageName)
           ? currentManualList.where((e) => e != package.packageName).toList()
           : currentManualList;
       return switch (state.accessControl.mode ==
           AccessControlMode.acceptSelected) {
         true => state.copyWith.accessControl(
-            acceptList: valueList,
-            manualList: newManualList,
-          ),
+          acceptList: valueList,
+          manualList: newManualList,
+        ),
         false => state.copyWith.accessControl(
-            rejectList: valueList,
-            manualList: newManualList,
-          ),
+          rejectList: valueList,
+          manualList: newManualList,
+        ),
       };
     });
   }
@@ -433,8 +433,8 @@ class _AccessViewState extends ConsumerState<AccessView>
     final packageNameList = packages.map((e) => e.packageName).toList();
     final valueList = currentList.intersection(packageNameList);
     final describe = accessControlMode == AccessControlMode.acceptSelected
-        ? '${appLocalizations.accessControlAllowDesc} (${appLocalizations.whitelistMode})'
-        : '${appLocalizations.accessControlNotAllowDesc} (${appLocalizations.blacklistMode})';
+        ? '${context.l10n.accessControlAllowDesc} (${context.l10n.whitelistMode})'
+        : '${context.l10n.accessControlNotAllowDesc} (${context.l10n.blacklistMode})';
 
     return Column(
       mainAxisSize: MainAxisSize.max,
@@ -446,7 +446,7 @@ class _AccessViewState extends ConsumerState<AccessView>
             child: CommonCard(
               type: CommonCardType.filled,
               child: ListItem.switchItem(
-                title: Text(appLocalizations.appAccessControl),
+                title: Text(context.l10n.appAccessControl),
                 trailing: accessControl.enable ? _buildRefreshButton() : null,
                 delegate: SwitchDelegate(
                   value: accessControl.enable,
@@ -500,7 +500,7 @@ class _AccessViewState extends ConsumerState<AccessView>
                                         children: [
                                           Flexible(
                                             child: Text(
-                                              appLocalizations.selected,
+                                              context.l10n.selected,
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .labelLarge
@@ -574,7 +574,7 @@ class _AccessViewState extends ConsumerState<AccessView>
                         return _buildPackageListPermissionDeniedView();
                       }
                       return packages.isEmpty
-                          ? FluxoraEmptyState(title: appLocalizations.noData)
+                          ? FluxoraEmptyState(title: context.l10n.noData)
                           : CommonScrollBar(
                               controller: _controller,
                               child: ListView.separated(
@@ -660,7 +660,7 @@ class PackageListItem extends ConsumerWidget {
       onLongPress: () {
         Clipboard.setData(ClipboardData(text: package.packageName));
         globalState.showNotifier(
-          '${appLocalizations.copiedPackageName}: ${package.packageName}',
+          '${context.l10n.copiedPackageName}: ${package.packageName}',
         );
       },
       child: ActivateBox(
@@ -775,20 +775,20 @@ class AccessControlSearchDelegate extends SearchDelegate {
     }
     ref.read(vpnSettingProvider.notifier).updateState((state) {
       final currentManualList = state.accessControl.manualList;
-      final newManualList = value == false &&
-              currentManualList.contains(package.packageName)
+      final newManualList =
+          value == false && currentManualList.contains(package.packageName)
           ? currentManualList.where((e) => e != package.packageName).toList()
           : currentManualList;
       return switch (state.accessControl.mode ==
           AccessControlMode.acceptSelected) {
         true => state.copyWith.accessControl(
-            acceptList: valueList,
-            manualList: newManualList,
-          ),
+          acceptList: valueList,
+          manualList: newManualList,
+        ),
         false => state.copyWith.accessControl(
-            rejectList: valueList,
-            manualList: newManualList,
-          ),
+          rejectList: valueList,
+          manualList: newManualList,
+        ),
       };
     });
   }
@@ -1066,10 +1066,14 @@ class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
 
         final currentState = ref.read(vpnSettingProvider).accessControl;
         final isAccept = currentState.mode == AccessControlMode.acceptSelected;
-        final currentList =
-            isAccept ? currentState.acceptList : currentState.rejectList;
+        final currentList = isAccept
+            ? currentState.acceptList
+            : currentState.rejectList;
         final newList = {...currentList, ...packages}.toList();
-        final newManualList = {...currentState.manualList, ...packages}.toList();
+        final newManualList = {
+          ...currentState.manualList,
+          ...packages,
+        }.toList();
 
         newAccessControl = currentState.copyWith(
           acceptList: isAccept ? newList : currentState.acceptList,
@@ -1078,7 +1082,9 @@ class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
         );
       }
 
-      ref.read(vpnSettingProvider.notifier).updateState(
+      ref
+          .read(vpnSettingProvider.notifier)
+          .updateState(
             (state) => state.copyWith(accessControl: newAccessControl),
           );
     });

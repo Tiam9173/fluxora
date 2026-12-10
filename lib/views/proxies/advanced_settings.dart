@@ -53,8 +53,8 @@ class _NodeExclusionWithInverseItem extends ConsumerWidget {
 
     return ListItem(
       leading: const SectionIcon(Icons.filter_alt_rounded),
-      title: Text(appLocalizations.nodeExclusion),
-      subtitle: Text(appLocalizations.nodeExclusionDesc),
+      title: Text(context.l10n.nodeExclusion),
+      subtitle: Text(context.l10n.nodeExclusionDesc),
       onTap: () async {
         await globalState.showCommonDialog(
           child: _NodeExclusionDialog(
@@ -130,11 +130,11 @@ class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog> {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.nodeExclusion,
+      title: context.l10n.nodeExclusion,
       actions: [
         TextButton(
           onPressed: _applying ? null : _handleSubmit,
-          child: Text(appLocalizations.submit),
+          child: Text(context.l10n.submit),
         ),
       ],
       child: Form(
@@ -149,9 +149,9 @@ class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog> {
               enabled: !_applying,
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
-                labelText: appLocalizations.nodeExclusion,
-                hintText: appLocalizations.nodeExclusionPlaceholder,
-                helperText: appLocalizations.nodeExclusionDesc,
+                labelText: context.l10n.nodeExclusion,
+                hintText: context.l10n.nodeExclusionPlaceholder,
+                helperText: context.l10n.nodeExclusionDesc,
                 helperMaxLines: 4,
                 errorText: _error,
               ),
@@ -178,10 +178,10 @@ class _ConcurrencyLimitItem extends ConsumerWidget {
 
     return ListItem<int>.options(
       leading: const SectionIcon(Icons.speed_rounded),
-      title: Text(appLocalizations.concurrencyLimit),
-      subtitle: Text(appLocalizations.concurrencyLimitDesc),
+      title: Text(context.l10n.concurrencyLimit),
+      subtitle: Text(context.l10n.concurrencyLimitDesc),
       delegate: OptionsDelegate(
-        title: appLocalizations.concurrencyLimit,
+        title: context.l10n.concurrencyLimit,
         options: _options,
         value: concurrencyLimit.clamp(1, maxConcurrentDelayTests),
         textBuilder: (value) => '$value',
@@ -214,10 +214,10 @@ class _HealthCheckTimeoutItem extends ConsumerWidget {
 
     return ListItem<int>.options(
       leading: const SectionIcon(Icons.timer_rounded),
-      title: Text(appLocalizations.healthCheckTimeout),
-      subtitle: Text(appLocalizations.healthCheckTimeoutDesc),
+      title: Text(context.l10n.healthCheckTimeout),
+      subtitle: Text(context.l10n.healthCheckTimeoutDesc),
       delegate: OptionsDelegate(
-        title: appLocalizations.healthCheckTimeout,
+        title: context.l10n.healthCheckTimeout,
         options: _options,
         value: timeout,
         textBuilder: _getDisplayText,
@@ -245,8 +245,8 @@ class _SyncDelayAnimationItem extends ConsumerWidget {
 
     return ListItem.switchItem(
       leading: const SectionIcon(Icons.sync_rounded),
-      title: Text(appLocalizations.syncDelayAnimation),
-      subtitle: Text(appLocalizations.delayAnimationDesc),
+      title: Text(context.l10n.syncDelayAnimation),
+      subtitle: Text(context.l10n.delayAnimationDesc),
       delegate: SwitchDelegate(
         value: syncDelayAnimation,
         onChanged: (bool value) async {
@@ -312,17 +312,17 @@ class _DelayAnimationItem extends ConsumerWidget {
             MediaQuery.textScalerOf(context).scale(14) > 18;
         return ListItem(
           leading: const SectionIcon(Icons.animation_rounded),
-          title: Text(appLocalizations.delayAnimation),
+          title: Text(context.l10n.delayAnimation),
           subtitle: compact
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(appLocalizations.delayAnimationDesc),
+                    Text(context.l10n.delayAnimationDesc),
                     const SizedBox(height: 8),
                     preview,
                   ],
                 )
-              : Text(appLocalizations.delayAnimationDesc),
+              : Text(context.l10n.delayAnimationDesc),
           onTap: () => showDelayAnimationPreview(context),
           trailing: compact ? null : preview,
         );

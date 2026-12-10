@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'provider_script.dart';
 
 /// Excludes matching node names without deleting subscription definitions.
@@ -54,7 +55,9 @@ void applyNodeExclusion(Map<String, dynamic> config, String pattern) {
           )
           .toList();
       if (kept.isEmpty && !dynamicMembers && nodes.isNotEmpty) {
-        throw FormatException('节点排除会清空策略组 ${group['name']}，请缩小匹配范围');
+        throw FormatException(
+          appLocalizations.uiExclusionEmptyGroup(group['name'] ?? ''),
+        );
       }
       replacements[group] = kept;
     }

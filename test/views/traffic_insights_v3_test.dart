@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/common/system.dart';
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:fluxora/common/process_icon.dart';
 import 'package:fluxora/services/traffic_app_icons.dart';
 import 'package:fluxora/models/traffic_reminder.dart';
@@ -21,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/phase_acceptance.dart';
 import '../support/render_capture.dart';
 import '../support/traffic_fixture.dart';
+import '../support/test_localizations.dart';
 
 class _HeldRepository extends FixtureTrafficRepository {
   Completer<TrafficSnapshot>? held;
@@ -186,10 +188,13 @@ void main() {
       };
       await pumpPhasePage(tester, page(repo), size: const Size(1280, 900));
       await tester.pumpAndSettle();
-      await tap(tester, find.text('全部'));
+      await tap(tester, find.text(appLocalizations.allApps));
       expect(find.byKey(const ValueKey('traffic-app-demo-254')), findsNothing);
       expect(find.byType(InkWell).evaluate().length, lessThan(40));
-      await tap(tester, find.text('上传'));
+      await tap(
+        tester,
+        find.widgetWithText(ChoiceChip, appLocalizations.upload),
+      );
       expect(
         find.byKey(const ValueKey('traffic-app-demo-254')),
         findsOneWidget,
@@ -235,7 +240,7 @@ void main() {
       shared['name'] = 'UID 10042 (2)';
       await pumpPhasePage(tester, page(repo), size: const Size(1040, 900));
       await tester.pumpAndSettle();
-      await tap(tester, find.text('全部'));
+      await tap(tester, find.text(appLocalizations.allApps));
       await tap(tester, find.text('共享 UID 10042 (2)'));
       await tap(tester, find.text('应用信息'));
       expect(find.textContaining('共享 UID 合并记录'), findsOneWidget);
@@ -278,6 +283,9 @@ void main() {
       );
       Future<void> show(String name, String status) => tester.pumpWidget(
         MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: TrafficAppIcon(
             app: TrafficApp.fromJson({
               ...((trafficFixture()['apps'] as Map)['demo-browser']
@@ -332,7 +340,7 @@ void main() {
       }
       await pumpPhasePage(tester, page(repo), size: const Size(1040, 1000));
       await tester.pumpAndSettle();
-      await tap(tester, find.text('全部'));
+      await tap(tester, find.text(appLocalizations.allApps));
       expect(repo.iconReads, 1);
       if (Platform.isWindows) {
         expect(find.byType(Image), findsOneWidget);
@@ -525,8 +533,12 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          supportedLocales: testSupportedLocales,
           locale: const Locale('en'),
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: [
+            ...GlobalMaterialLocalizations.delegates,
+            ...testLocalizationsDelegates,
+          ],
           home: Directionality(
             textDirection: TextDirection.rtl,
             child: Scaffold(

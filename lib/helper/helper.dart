@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -105,7 +106,7 @@ class HelperResponseError {
   factory HelperResponseError.fromJson(Map<String, dynamic> json) {
     return HelperResponseError(
       code: json['code'] as String? ?? 'UNKNOWN',
-      message: json['message'] as String? ?? 'Unknown helper error',
+      message: json['message'] as String? ?? appLocalizations.uiUnknownHelperError,
     );
   }
 }
@@ -234,7 +235,7 @@ class HelperClient {
       final error = response.error;
       throw HelperRpcException(
         error?.code ?? 'HELPER_ERROR',
-        error?.message ?? 'Unknown helper error',
+        error?.message ?? appLocalizations.uiUnknownHelperError,
       );
     }
     return response;

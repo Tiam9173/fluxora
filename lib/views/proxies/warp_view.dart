@@ -7,7 +7,6 @@ import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/providers/warp.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/manager/warp_clean_ip_scanner.dart';
@@ -21,18 +20,8 @@ String _modeLabel(WarpMode m, AppLocalizations l) => switch (m) {
   WarpMode.custom => l.warpModeCustom,
 };
 
-String _coloCityLabel(WarpStatusReport report) {
-  final city = report.coloCityName;
-  if (city.startsWith('边缘节点 ')) {
-    return appLocalizations.warpEdgeNode(report.colo);
-  }
-  if (city == '未知边缘节点') return appLocalizations.warpUnknownColo;
-  return city;
-}
-
 String _routingLabel(WarpRoutingMode m, AppLocalizations l) => switch (m) {
-  WarpRoutingMode.direct =>
-    Intl.getCurrentLocale().startsWith('zh') ? '直连 WARP' : 'Direct WARP',
+  WarpRoutingMode.direct => l.uiDirectWARP,
   WarpRoutingMode.warpOverProxy => l.warpRouteWarpOverProxy,
   WarpRoutingMode.proxyOverWarp => l.warpRouteProxyOverWarp,
 };
@@ -56,13 +45,13 @@ class _WarpViewState extends ConsumerState<WarpView> {
 
   Future<void> _applyChange(
     Future<void> Function() change,
-    String message, {
+    String Function(AppLocalizations) message, {
     BuildContext? dialog,
   }) async {
     try {
       await change();
       if (dialog != null && dialog.mounted) Navigator.of(dialog).pop();
-      if (mounted) context.showSnackBar(message);
+      if (mounted) context.showSnackBar(message(context.l10n));
     } catch (_) {
       if (mounted) {
         context.showSnackBar(
@@ -131,15 +120,9 @@ class _WarpViewState extends ConsumerState<WarpView> {
                   children: [
                     RadioListTile<WarpRoutingMode>(
                       value: WarpRoutingMode.direct,
-                      title: Text(
-                        Localizations.localeOf(context).languageCode == 'zh'
-                            ? '直连 WARP'
-                            : 'Direct WARP',
-                      ),
+                      title: Text(context.l10n.uiDirectWARP),
                       subtitle: Text(
-                        Localizations.localeOf(context).languageCode == 'zh'
-                            ? '使用当前网络连接，无需代理跳板'
-                            : 'Connect over this network without a proxy hop',
+                        context.l10n.uiConnectOverThisNetworkWithoutAProxyHop,
                       ),
                     ),
                     RadioListTile<WarpRoutingMode>(
@@ -161,7 +144,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                     () => warpManager.setRoutingMode(
                       WarpRoutingMode.warpOverProxy,
                     ),
-                    appLocalizations.warpStr56,
+                    (l10n) => l10n.warpStr56,
                     dialog: ctx,
                   ),
                   child: Text(appLocalizations.warpStr103),
@@ -173,9 +156,8 @@ class _WarpViewState extends ConsumerState<WarpView> {
                 FilledButton(
                   onPressed: () => _applyChange(
                     () => warpManager.setRoutingMode(selected),
-                    appLocalizations.warpSwitchedTo(
-                      _routingLabel(selected, appLocalizations),
-                    ),
+                    (l10n) =>
+                        l10n.warpSwitchedTo(_routingLabel(selected, l10n)),
                     dialog: ctx,
                   ),
                   child: Text(appLocalizations.warpStr78),
@@ -271,9 +253,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                     if (!ctx.mounted) return;
                     setDialogState(() {
                       scanError =
-                          Localizations.localeOf(context).languageCode == 'zh'
-                          ? '无法开始检测，请确认服务已启动且网络正常'
-                          : 'Unable to start the probe. Check that the service is running and the network is available.';
+                          context.l10n.uiUnableToStartTheProbeCheckThatThe;
                       scanning = false;
                     });
                   });
@@ -292,9 +272,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                     Padding(
                       padding: EdgeInsets.only(bottom: 10),
                       child: Text(
-                        Localizations.localeOf(context).languageCode == 'zh'
-                            ? '检测最多 90 秒，可随时取消。仅显示当前网络下已验证的 WARP 出口。'
-                            : 'Scan for up to 90 seconds. Cancel anytime. Only verified WARP exits are shown.',
+                        context.l10n.uiScanForUpToSecondsCancelAnytimeOnly,
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ),
@@ -303,7 +281,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '正在探测 Cloudflare 节点… $done/$total',
+                            context.l10n.uiWarpScanningEndpoints(done, total),
                             style: const TextStyle(fontSize: 13),
                           ),
                           const SizedBox(height: 10),
@@ -332,7 +310,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                                     style: const TextStyle(fontSize: 13),
                                   ),
                                   trailing: Text(
-                                    '${r.latencyMs} ms',
+                                    context.l10n.uiMilliseconds(r.latencyMs!),
                                     style: TextStyle(
                                       fontSize: FluxoraFontSize.compact,
                                       fontWeight: FontWeight.w600,
@@ -379,7 +357,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
       context: context,
       builder: (ctx) {
         return GlassAlertDialog(
-          title: const Text('优选 IP (Clean IP)'),
+          title: Text(context.l10n.warpStr29),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,7 +407,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
             TextButton(
               onPressed: () => _applyChange(
                 () => warpManager.setCleanIp('auto'),
-                appLocalizations.warpStr32,
+                (l10n) => l10n.warpStr32,
                 dialog: ctx,
               ),
               child: Text(appLocalizations.warpStr103),
@@ -450,7 +428,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                 final val = ctrl.text.trim();
                 _applyChange(
                   () => warpManager.setCleanIp(val.isEmpty ? 'auto' : val),
-                  appLocalizations.warpStr31,
+                  (l10n) => l10n.warpStr31,
                   dialog: ctx,
                 );
               },
@@ -521,7 +499,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
               onPressed: () {
                 _applyChange(
                   () => warpManager.setPort(0),
-                  appLocalizations.warpStr83,
+                  (l10n) => l10n.warpStr83,
                   dialog: ctx,
                 );
               },
@@ -536,7 +514,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                 final p = int.tryParse(ctrl.text.trim()) ?? 0;
                 _applyChange(
                   () => warpManager.setPort(p),
-                  appLocalizations.warpStr82,
+                  (l10n) => l10n.warpStr82,
                   dialog: ctx,
                 );
               },
@@ -558,15 +536,16 @@ class _WarpViewState extends ConsumerState<WarpView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '输入您的 24 位 WARP+ License 密钥（例如通过 1.1.1.1 机器人、促销或购买获得）：',
-              style: TextStyle(fontSize: 13),
+            Text(
+              context.l10n.uiWarpLicensePrompt,
+              style: const TextStyle(fontSize: 13),
             ),
             const SizedBox(height: FluxoraSpacing.md),
             TextField(
               controller: ctrl,
-              decoration: const InputDecoration(
-                labelText: 'License Key (24 位字符)',
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(
+                labelText: context.l10n.warpStr92,
                 hintText: 'xxxx-xxxx-xxxx-xxxx',
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.vpn_key),
@@ -584,7 +563,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
               onPressed: () {
                 _applyChange(
                   () => warpManager.setLicenseKey(''),
-                  appLocalizations.warpStr53,
+                  (l10n) => l10n.warpStr53,
                   dialog: ctx,
                 );
               },
@@ -732,10 +711,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
         tooltip: appLocalizations.warpStr104,
         icon: const Icon(Icons.restart_alt),
         onPressed: () async {
-          await _applyChange(
-            warpManager.resetConfig,
-            appLocalizations.warpStr12,
-          );
+          await _applyChange(warpManager.resetConfig, (l10n) => l10n.warpStr12);
         },
       ),
       IconButton(
@@ -828,24 +804,31 @@ class _WarpViewState extends ConsumerState<WarpView> {
                   size: 20,
                 ),
                 const SizedBox(width: FluxoraSpacing.sm),
-                Text(
-                  appLocalizations.warpStr108,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: colorScheme.primary,
+                Flexible(
+                  child: Text(
+                    appLocalizations.warpStr108,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: colorScheme.primary,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: FluxoraSpacing.sm),
-            const Text(
-              '• 直连 WARP：当前网络直接连接 WARP，需要能够访问其 WireGuard UDP 端点。\n'
-              '• 通过代理路由 WARP：先连接所选代理，再接入 WARP；前置代理需要支持 UDP 转发。经此路径访问时使用 WARP 出口，网站验证和地区限制仍由目标网站决定。\n'
-              '• 通过 WARP 路由代理：先连接 WARP，再连接代理节点；最终出口仍是代理节点。此模式作用于未设置前置的普通节点，保留已有链路；能否连接取决于当前网络和节点。\n'
-              '• 优选端点：选择可用的 WireGuard 端点并检测连接；低延迟不等于 WARP 握手或目标网站访问成功。\n'
-              '• 连接检测：通过当前 WARP 出站请求 Cloudflare Trace 和 Google 测试地址，显示本次检测的 WARP 状态、出口 IP 和访问结果；不代表所有应用都已通过 WARP 联网。',
-              style: TextStyle(fontSize: FluxoraFontSize.compact, height: 1.5),
+            Text(
+              [
+                context.l10n.uiWarpGuideDirect,
+                context.l10n.uiWarpGuideOverProxy,
+                context.l10n.uiWarpGuideProxyOver,
+                context.l10n.uiWarpGuideEndpoints,
+                context.l10n.uiWarpGuideCheck,
+              ].join('\n'),
+              style: const TextStyle(
+                fontSize: FluxoraFontSize.compact,
+                height: 1.5,
+              ),
             ),
           ],
         ),
@@ -866,7 +849,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
         : (report?.isSuccess == true ? Colors.blue : Colors.grey);
 
     final statusText = isWarp
-        ? (isPlus ? appLocalizations.warpStr14 : 'WARP 正常接管保护中 (warp=on)')
+        ? (isPlus ? appLocalizations.warpStr14 : context.l10n.uiWarpActive)
         : (report == null
               ? appLocalizations.warpStr48
               : (report.isSuccess
@@ -893,10 +876,13 @@ class _WarpViewState extends ConsumerState<WarpView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Status Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: FluxoraSpacing.md,
+              runSpacing: FluxoraSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
                       width: 14,
@@ -914,12 +900,14 @@ class _WarpViewState extends ConsumerState<WarpView> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      statusText,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: isWarp ? badgeColor : colorScheme.onSurface,
+                    Flexible(
+                      child: Text(
+                        statusText,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: isWarp ? badgeColor : colorScheme.onSurface,
+                        ),
                       ),
                     ),
                   ],
@@ -935,7 +923,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                       borderRadius: BorderRadius.circular(FluxoraRadius.md),
                     ),
                     child: Text(
-                      '${report!.latencyMs} ms',
+                      context.l10n.uiMilliseconds(report!.latencyMs!),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         color: Colors.green,
@@ -968,14 +956,12 @@ class _WarpViewState extends ConsumerState<WarpView> {
                 Expanded(
                   child: _buildMetricTile(
                     title: appLocalizations.warpStr96,
-                    // 城市名保留模型里的中英对照；只有"未知/边缘节点"这种
-                    // 兜底文案需要跟随语言。
                     value: report?.colo.isNotEmpty == true
-                        ? '${report!.colo} (${_coloCityLabel(report)})'
+                        ? '${report!.colo} (${report.coloCityName})'
                         : appLocalizations.warpStr58,
                     subtitle: report?.loc.isNotEmpty == true
                         ? appLocalizations.warpRegion(report!.loc)
-                        : 'Anycast 节点',
+                        : context.l10n.uiWarpAnycastNode,
                     icon: Icons.business,
                   ),
                 ),
@@ -1099,7 +1085,6 @@ class _WarpViewState extends ConsumerState<WarpView> {
                 child: Text(
                   title,
                   style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (onCopy != null)
@@ -1120,8 +1105,6 @@ class _WarpViewState extends ConsumerState<WarpView> {
               fontSize: FluxoraFontSize.compact,
               color: valueColor,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           Text(
             subtitle,
@@ -1129,8 +1112,6 @@ class _WarpViewState extends ConsumerState<WarpView> {
               fontSize: FluxoraFontSize.micro,
               color: Colors.grey,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -1208,7 +1189,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                   )
                 : Text(
                     config.accountId.isNotEmpty
-                        ? '设备已就绪 (ID: ${config.accountId})，点击可重新生成'
+                        ? context.l10n.uiWarpDeviceReady(config.accountId)
                         : appLocalizations.warpStr25,
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
@@ -1258,15 +1239,9 @@ class _WarpViewState extends ConsumerState<WarpView> {
               Icons.network_check_rounded,
               color: colorScheme.primary,
             ),
-            title: Text(
-              Intl.getCurrentLocale().startsWith('zh')
-                  ? '握手兼容'
-                  : 'Handshake compatibility',
-            ),
+            title: Text(context.l10n.uiWarpHandshakeCompatibility),
             subtitle: Text(
-              Intl.getCurrentLocale().startsWith('zh')
-                  ? '改善部分网络的握手超时'
-                  : 'May help with handshake timeouts.',
+              context.l10n.uiWarpHandshakeCompatibilityHint,
               style: TextStyle(
                 fontSize: 12,
                 color: colorScheme.onSurfaceVariant,
@@ -1279,7 +1254,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                     () => warpManager.updateConfig(
                       (c) => c.copyWith(handshakeCompatibility: value),
                     ),
-                    appLocalizations.warpStr12,
+                    (l10n) => l10n.warpStr12,
                   ),
           ),
           const Divider(height: 1),
@@ -1291,7 +1266,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
               config.licenseKey.isEmpty
                   ? appLocalizations.warpStr62
                   : (config.accountType == 'plus'
-                        ? '👑 WARP+ (已激活): ${config.licenseKey}'
+                        ? context.l10n.uiWarpPlusActive(config.licenseKey)
                         : config.licenseKey),
               style: TextStyle(
                 fontSize: 12,
@@ -1315,7 +1290,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
             ),
             title: Text(appLocalizations.warpStr29),
             subtitle: Text(
-              config.cleanIp.isEmpty ? 'auto' : config.cleanIp,
+              config.cleanIp.isEmpty ? context.l10n.warpStr16 : config.cleanIp,
               style: TextStyle(fontSize: 12, color: colorScheme.primary),
             ),
             trailing: const Icon(Icons.arrow_forward_ios, size: 14),
@@ -1386,11 +1361,13 @@ class _WarpViewState extends ConsumerState<WarpView> {
               children: [
                 Icon(Icons.tune, color: colorScheme.primary, size: 20),
                 const SizedBox(width: FluxoraSpacing.sm),
-                Text(
-                  appLocalizations.warpModeTitle,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: FluxoraFontSize.section,
+                Flexible(
+                  child: Text(
+                    appLocalizations.warpModeTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: FluxoraFontSize.section,
+                    ),
                   ),
                 ),
               ],
@@ -1402,9 +1379,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                 if (val != null) {
                   _applyChange(
                     () => warpManager.setMode(val),
-                    appLocalizations.warpSwitchedTo(
-                      _modeLabel(val, appLocalizations),
-                    ),
+                    (l10n) => l10n.warpSwitchedTo(_modeLabel(val, l10n)),
                   );
                 }
               },
@@ -1441,7 +1416,9 @@ class _WarpViewState extends ConsumerState<WarpView> {
                 subtitle: Text(
                   config.customRules.isEmpty
                       ? appLocalizations.warpStr47
-                      : '已配置 ${config.customRules.length} 条规则',
+                      : context.l10n.uiWarpRulesConfigured(
+                          config.customRules.length,
+                        ),
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 14),
@@ -1473,13 +1450,15 @@ class _WarpViewState extends ConsumerState<WarpView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '每行一条完整 Clash 规则，例如：\n'
-                  'DOMAIN-SUFFIX,openai.com,$group',
+                  context.l10n.uiWarpRuleExample(
+                    'DOMAIN-SUFFIX,openai.com,$group',
+                  ),
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 const SizedBox(height: FluxoraSpacing.md),
                 TextField(
                   controller: ctrl,
+                  textDirection: TextDirection.ltr,
                   minLines: 5,
                   maxLines: 10,
                   decoration: InputDecoration(
@@ -1504,7 +1483,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                     .toList();
                 _applyChange(
                   () => warpManager.setCustomRules(lines),
-                  '已保存 ${lines.length} 条自定义规则',
+                  (l10n) => l10n.uiWarpRulesSaved(lines.length),
                   dialog: ctx,
                 );
               },
@@ -1521,7 +1500,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
         ? appLocalizations.warpStr21
         : (config.defaultDialerProxy == 'DIRECT'
               ? appLocalizations.warpStr6
-              : '✈️ 指定前置节点: ${config.defaultDialerProxy}');
+              : context.l10n.uiWarpSelectedEntry(config.defaultDialerProxy));
 
     return Card(
       elevation: 0,
@@ -1624,7 +1603,11 @@ class _WarpViewState extends ConsumerState<WarpView> {
             ),
             const SizedBox(height: FluxoraSpacing.sm),
             Text(
-              '端点: ${config.effectiveServer}:${config.effectivePort} | MTU: ${config.mtu} | Reserved: ${config.reserved}',
+              context.l10n.uiWarpEndpointDetails(
+                '${config.effectiveServer}:${config.effectivePort}',
+                config.mtu,
+                config.reserved,
+              ),
               style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: FluxoraSpacing.md),
@@ -1650,7 +1633,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                             onPressed: () {
                               _applyChange(
                                 () => warpManager.setMtu(1280),
-                                appLocalizations.warpStr8,
+                                (l10n) => l10n.warpStr8,
                                 dialog: ctx,
                               );
                             },
@@ -1660,7 +1643,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                             onPressed: () {
                               _applyChange(
                                 () => warpManager.setMtu(1360),
-                                appLocalizations.warpStr9,
+                                (l10n) => l10n.warpStr9,
                                 dialog: ctx,
                               );
                             },
@@ -1670,7 +1653,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                             onPressed: () {
                               _applyChange(
                                 () => warpManager.setMtu(1420),
-                                appLocalizations.warpStr10,
+                                (l10n) => l10n.warpStr10,
                                 dialog: ctx,
                               );
                             },

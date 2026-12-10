@@ -4,6 +4,7 @@ import 'package:fluxora/views/profiles/profiles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../support/test_localizations.dart';
 
 void main() {
   setUpAll(() async {
@@ -23,6 +24,9 @@ void main() {
 
   Widget tree(Profile value) => ProviderScope(
     child: MaterialApp(
+      locale: testLocale,
+      supportedLocales: testSupportedLocales,
+      localizationsDelegates: testLocalizationsDelegates,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
           context,

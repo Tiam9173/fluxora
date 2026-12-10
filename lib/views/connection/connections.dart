@@ -227,37 +227,37 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       backgroundColor: FluxoraMaterial.of(context).enabled
           ? context.colorScheme.surface
           : null,
-      title: appLocalizations.connections,
+      title: context.l10n.connections,
       onKeywordsUpdate: _onKeywordsUpdate,
       searchState: AppBarSearchState(onSearch: _onSearch),
       actions: [
         if (_scope == _ConnectionScope.closed) ...[
           IconButton(
             onPressed: ref.read(requestsProvider.notifier).clearRequests,
-            tooltip: appLocalizations.clear,
+            tooltip: context.l10n.clear,
             icon: const Icon(Icons.delete_sweep_outlined),
           ),
           IconButton(
             isSelected: _autoScrollToEnd,
             onPressed: () =>
                 setState(() => _autoScrollToEnd = !_autoScrollToEnd),
-            tooltip: appLocalizations.autoScroll,
+            tooltip: context.l10n.autoScroll,
             icon: const Icon(Icons.vertical_align_top_outlined),
           ),
         ] else ...[
           IconButton(
             onPressed: _handleCloseAll,
-            tooltip: appLocalizations.closeAll,
+            tooltip: context.l10n.closeAll,
             icon: const Icon(Icons.delete_sweep_outlined),
           ),
           IconButton(
-            tooltip: appLocalizations.connectionsSort,
+            tooltip: context.l10n.connectionsSort,
             onPressed: () async {
               final currentSortType = ref.read(connectionsSortProvider);
               final selectedSortType = await globalState
                   .showCommonDialog<ConnectionsSortType>(
                     child: OptionsDialog<ConnectionsSortType>(
-                      title: appLocalizations.connectionsSort,
+                      title: context.l10n.connectionsSort,
                       options: ConnectionsSortType.values
                           .where(
                             (sortType) =>
@@ -268,13 +268,13 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                       textBuilder: (sortType) {
                         return switch (sortType) {
                           ConnectionsSortType.defaultSort =>
-                            appLocalizations.defaultSort,
+                            context.l10n.defaultSort,
                           ConnectionsSortType.realTimeSpeed =>
-                            appLocalizations.realTimeSpeed,
+                            context.l10n.realTimeSpeed,
                           ConnectionsSortType.totalTraffic =>
-                            appLocalizations.totalTraffic,
+                            context.l10n.totalTraffic,
                           ConnectionsSortType.creationTime =>
-                            appLocalizations.creationTime,
+                            context.l10n.creationTime,
                         };
                       },
                     ),
@@ -291,7 +291,6 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       ],
       body: Consumer(
         builder: (_, ref, _) {
-          final chinese = Localizations.localeOf(context).languageCode == 'zh';
           final live = ref.watch(filteredConnectionsProvider);
           final history = ref.watch(filteredConnectionHistoryProvider);
           // The close event can arrive a frame before the next live snapshot.
@@ -337,7 +336,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                   },
                   trailing: active
                       ? IconButton(
-                          tooltip: chinese ? '关闭此连接' : 'Close connection',
+                          tooltip: context.l10n.uiCloseConnection,
                           constraints: const BoxConstraints(
                             minWidth: 48,
                             minHeight: 48,
@@ -348,11 +347,11 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                         )
                       : _scope == _ConnectionScope.all
                       ? Tooltip(
-                          message: chinese ? '已关闭' : 'Closed',
+                          message: context.l10n.connectionDisabled,
                           child: const Icon(Icons.history, size: 18),
                         )
                       : null,
-                  detailTitle: appLocalizations.details,
+                  detailTitle: context.l10n.details,
                 );
               },
               itemExtentBuilder: (index, _) {
@@ -370,9 +369,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                   for (final scope in _ConnectionScope.values)
                     CategoryFilterChip(
                       label: switch (scope) {
-                        _ConnectionScope.active => chinese ? '活跃' : 'Active',
-                        _ConnectionScope.closed => chinese ? '已关闭' : 'Closed',
-                        _ConnectionScope.all => appLocalizations.filterAll,
+                        _ConnectionScope.active => context.l10n.connection,
+                        _ConnectionScope.closed =>
+                          context.l10n.connectionDisabled,
+                        _ConnectionScope.all => context.l10n.filterAll,
                       },
                       selected: _scope == scope,
                       onSelected: (_) => _changeScope(scope),
@@ -381,7 +381,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                   for (final network in ['all', 'tcp', 'udp'])
                     CategoryFilterChip(
                       label: network == 'all'
-                          ? (chinese ? '不限协议' : 'Any protocol')
+                          ? (context.l10n.uiAnyProtocol)
                           : network.toUpperCase(),
                       selected: _network == network,
                       onSelected: (selected) =>
@@ -408,14 +408,12 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            chinese
-                                ? '连接刷新失败，保留上次记录。'
-                                : 'Refresh failed. Showing the last snapshot.',
+                            context.l10n.uiRefreshFailedShowingTheLastSnapshot,
                           ),
                         ),
                         TextButton(
                           onPressed: _updateConnections,
-                          child: Text(chinese ? '重试' : 'Retry'),
+                          child: Text(context.l10n.retry),
                         ),
                       ],
                     ),
@@ -429,12 +427,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                             ? Icons.history
                             : Icons.swap_calls_outlined,
                         title: _loading
-                            ? (chinese ? '正在读取连接…' : 'Loading connections…')
+                            ? (context.l10n.uiLoadingConnections)
                             : _refreshFailed
-                            ? (chinese ? '暂时无法读取连接' : 'Connections unavailable')
-                            : appLocalizations.nullTip(
-                                appLocalizations.connections,
-                              ),
+                            ? (context.l10n.uiConnectionsUnavailable)
+                            : context.l10n.nullTip(context.l10n.connections),
                       )
                     : ScrollToEndBox(
                         controller: _scrollController,

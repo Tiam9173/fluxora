@@ -1,4 +1,19 @@
 {
+  "uiErrorAgeKeyGeneration": "Could not generate the AGE key pair.",
+  "uiErrorPrivateDnsHostnameInvalid": "Android Private DNS supplied an invalid hostname. Check the Private DNS setting and retry.",
+  "uiErrorProfileYaml": "The existing profile is not a valid YAML configuration. No nodes were saved.",
+  "uiErrorNodeOverrides": "The local node overrides are invalid.",
+  "uiErrorSaveNodeOverrides": "Could not save the local node overrides. Please retry.",
+  "uiErrorResponseTooLarge": "The response exceeds the 64 MiB size limit.",
+  "uiErrorResponseEmpty": "The server returned an empty response.",
+  "uiErrorCompressedResponse": "The compressed response is invalid or incomplete.",
+  "uiErrorControllerEndpoint": "The local controller address is invalid. Check the controller settings.",
+  "uiErrorIconCollectionFormat": "The icon collection needs a name and an icons list with name and url fields.",
+  "uiErrorIconCount": "An icon collection must contain 1–10,000 icons.",
+  "uiErrorIconEntry": "Each icon needs a valid name and an HTTP(S) URL.",
+  "uiErrorIconUrl": "Enter an HTTP or HTTPS URL without embedded credentials.",
+  "uiErrorIconCollectionCount": "You can import up to 8 icon collections.",
+  "uiErrorIconCollectionTotal": "Imported icon collections must total 8 MiB or less.",
   "rule": "Rule",
   "global": "Global",
   "direct": "Direct",
@@ -683,6 +698,21 @@
   "wakelock": "Wakelock",
   "wakelockDescription": "Keeps the screen on and app active in the background without requiring special CPU wakelock permissions.",
   "tunEnableRequireAdmin": "Enabling the TUN virtual network adapter requires Administrator or ROOT privileges.",
+  "uiErrorMacCoreAuthorization": "Unable to authorize {coreName}. If macOS blocks the app, run: xattr -dr com.apple.quarantine /Applications/{appName}.app",
+  "@uiErrorMacCoreAuthorization": {
+    "description": "Fluxora UI: macOS core authorization recovery hint",
+    "placeholders": {
+      "coreName": { "type": "Object" },
+      "appName": { "type": "Object" }
+    }
+  },
+  "uiErrorLauncherIconResponse": "The system returned an invalid launcher icon response.",
+  "uiErrorSaveIconSettings": "Could not save the icon settings.",
+  "uiErrorRestoreIconSettings": "Could not restore the previous icon settings.",
+  "uiErrorUpdateNotificationIcon": "Could not update the notification icon.",
+  "uiErrorChangeLauncherIcon": "Could not change the launcher icon.",
+  "uiErrorIconCollectionTooLarge": "Icon collections must be 2 MiB or smaller.",
+  "uiErrorIconCollectionStorage": "Resolve the saved icon collection error before importing another collection.",
   "restartTip": "Restart TUN for changes to take effect",
   "restart": "Restart",
   "restartCoreTitle": "Restart Core",
@@ -755,7 +785,7 @@
   "allocatedMemory": "Allocated",
   "reclaimableMemory": "Reclaimable",
   "activeGoroutines": "Goroutines",
-  "heapObjects": "Objects",
+  "heapObjects": "Heap objects",
   "profileAndRules": "Profile & Rules",
   "rulesCount": "Rules",
   "proxiesCount": "Proxies",
@@ -1996,5 +2026,4668 @@
   "profileChainPolicy": "Policy group",
   "profileChainGlobalOverride": "Global chain is enabled; these profile settings will be retained",
   "profileChainWarpEntry": "WARP entry",
-  "profileChainWarpExit": "WARP exit"
+  "profileChainWarpExit": "WARP exit",
+  "uiWidenTheWindowToExpandNavigation": "Widen the window to expand navigation",
+  "@uiWidenTheWindowToExpandNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiCollapseNavigation": "Collapse navigation",
+  "@uiCollapseNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiExpandNavigation": "Expand navigation",
+  "@uiExpandNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiCouldNotImportTheIcon": "Could not import the icon",
+  "@uiCouldNotImportTheIcon": {
+    "description": "Fluxora UI: lib/manager/window_manager.dart"
+  },
+  "uiFontSize": "Font size",
+  "@uiFontSize": {
+    "description": "Fluxora UI: lib/pages/editor.dart"
+  },
+  "uiTheLauncherDeclinedTheShortcutRequest": "The launcher declined the shortcut request",
+  "@uiTheLauncherDeclinedTheShortcutRequest": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiCustomIcon": "Custom icon",
+  "@uiCustomIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiShownInTheAppAndAvailableAsA": "Shown in the app and available as a home screen shortcut.",
+  "@uiShownInTheAppAndAvailableAsA": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiShownInAboutThemePreviewsAndTheDesktop": "Shown in About, theme previews and the desktop sidebar.",
+  "@uiShownInAboutThemePreviewsAndTheDesktop": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiReplaceImage": "Replace image",
+  "@uiReplaceImage": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiImportImage": "Import image",
+  "@uiImportImage": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiUsePreset": "Use preset",
+  "@uiUsePreset": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiAddHomeScreenShortcut": "Add home screen shortcut",
+  "@uiAddHomeScreenShortcut": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiLastSaved": "Last saved",
+  "@uiLastSaved": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiLightIcon": "Light icon",
+  "@uiLightIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiApplyChangesTheLauncherIconYourLauncherMay": "Apply changes the launcher icon. Your launcher may refresh later.",
+  "@uiApplyChangesTheLauncherIconYourLauncherMay": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiSavesTheInAppIconDynamicInstalledApp": "Saves the in-app icon. Dynamic installed app icons are unavailable on this platform.",
+  "@uiSavesTheInAppIconDynamicInstalledApp": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiApplyIcon": "Apply icon",
+  "@uiApplyIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiSaveInAppIcon": "Save in-app icon",
+  "@uiSaveInAppIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiIconSettingFailed": "Icon setting failed",
+  "@uiIconSettingFailed": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiRetryReadingSystemIcon": "Retry reading system icon",
+  "@uiRetryReadingSystemIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiQuickSettings": "Quick Settings",
+  "@uiQuickSettings": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiTrayIcon": "Tray icon",
+  "@uiTrayIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiMonochromeFTintedByTheSystem": "Monochrome F, tinted by the system.",
+  "@uiMonochromeFTintedByTheSystem": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiDedicatedMonochromeFControlledByTraySettings": "Dedicated monochrome F, controlled by tray settings.",
+  "@uiDedicatedMonochromeFControlledByTraySettings": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiNotificationSmallIcon": "Notification small icon",
+  "@uiNotificationSmallIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiCouldNotUseTheImageOrSaveSettings": "Could not use the image or save settings. Choose an image under 20 MB and check available storage.",
+  "@uiCouldNotUseTheImageOrSaveSettings": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiSharedAcrossHomeProxiesProfilesAndSettings": "Shared across Home, Proxies, Profiles and Settings",
+  "@uiSharedAcrossHomeProxiesProfilesAndSettings": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiPagePreview": "Page preview",
+  "@uiPagePreview": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiChangeImage": "Change image",
+  "@uiChangeImage": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiChooseImage": "Choose image",
+  "@uiChooseImage": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiResetBackground": "Reset background",
+  "@uiResetBackground": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiBackgroundBlur": "Background blur",
+  "@uiBackgroundBlur": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiBackgroundShade": "Background shade",
+  "@uiBackgroundShade": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiCardOpacity": "Card opacity",
+  "@uiCardOpacity": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiTheOperationDidNotFinishCheckTheFile": "The operation did not finish. Check the file and storage permissions, then retry.",
+  "@uiTheOperationDidNotFinishCheckTheFile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiProcessingBackupOperation": "Processing backup operation",
+  "@uiProcessingBackupOperation": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiCheckingConnection": "Checking connection…",
+  "@uiCheckingConnection": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiViewBackups": "View backups",
+  "@uiViewBackups": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiPreviewRestore": "Preview restore",
+  "@uiPreviewRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiViewBackup": "View backup",
+  "@uiViewBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiBackupContents": "Backup contents",
+  "@uiBackupContents": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExportBackup": "Export backup",
+  "@uiExportBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExportIncompleteBackup": "Export incomplete backup",
+  "@uiExportIncompleteBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiFileIntegrityVerified": "File integrity verified",
+  "@uiFileIntegrityVerified": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiLegacyFormatNoIntegrityManifest": "Legacy format: no integrity manifest",
+  "@uiLegacyFormatNoIntegrityManifest": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiSchema": "Schema",
+  "@uiSchema": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiProfilesScripts": "{value0} profiles · {value1} scripts",
+  "@uiProfilesScripts": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      },
+      "value1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCompleteWithinTheIncludedScope": "Complete within the included scope",
+  "@uiCompleteWithinTheIncludedScope": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncompleteBackupOrInvalidConfiguration": "Incomplete backup or invalid configuration",
+  "@uiIncompleteBackupOrInvalidConfiguration": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncludedAndExcludedData": "Included and excluded data",
+  "@uiIncludedAndExcludedData": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches": "Includes settings, profile bodies, downloaded proxy-provider caches, scripts, chain settings, node overrides and icon collections.",
+  "@uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared": "Excludes WARP accounts, helper credentials, runtime history, shared rule caches, geodata and system network state. External providers may still need network access.",
+  "@uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiLegacyBackupsFromOtherClientsImportProfilesOnly": "Legacy backups from other clients import profiles only.",
+  "@uiLegacyBackupsFromOtherClientsImportProfilesOnly": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere": "Validation does not guarantee runtime success. Scripts were not executed; restore only trusted backups.",
+  "@uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreIssues": "{value0} more issues.",
+  "@uiMoreIssues": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPreflightFindings": "{value0} preflight findings",
+  "@uiPreflightFindings": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiShowingTheFirstFindings": "Showing the first 20 findings.",
+  "@uiShowingTheFirstFindings": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreProfiles": "More profiles ({value0})",
+  "@uiMoreProfiles": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRestorePreview": "Restore preview",
+  "@uiRestorePreview": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConfirmRestore": "Confirm restore",
+  "@uiConfirmRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiPreviewOnlyNothingApplied": "Preview only — nothing applied",
+  "@uiPreviewOnlyNothingApplied": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConfirmingWritesLocalConfiguration": "Confirming writes local configuration.",
+  "@uiConfirmingWritesLocalConfiguration": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMissingOrInvalidContentsBlockRestore": "Missing or invalid contents block restore.",
+  "@uiMissingOrInvalidContentsBlockRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiSettingsAndReferences": "Settings and references",
+  "@uiSettingsAndReferences": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreDifferences": "More differences ({value0})",
+  "@uiMoreDifferences": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChanges": "{value0} changes",
+  "@uiChanges": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiSecretChangedValuesAreHidden": "Secret changed; values are hidden.",
+  "@uiSecretChangedValuesAreHidden": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiShowMore": "Show more",
+  "@uiShowMore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiDisplayIsLimitedTotalChanges": "Display is limited; {value0} total changes.",
+  "@uiDisplayIsLimitedTotalChanges": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": "Backups contain subscription credentials, passwords and scripts. Keep them private; a lost password cannot be recovered.",
+  "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIConfirmExportingSecretsInPlaintext": "I confirm exporting secrets in plaintext",
+  "@uiIConfirmExportingSecretsInPlaintext": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConnectionBasics": "Connection basics",
+  "@uiConnectionBasics": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiResolutionInspection": "Resolution & inspection",
+  "@uiResolutionInspection": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiAdvancedCapabilities": "Advanced capabilities",
+  "@uiAdvancedCapabilities": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiReadingSystemSettings": "Reading system settings…",
+  "@uiReadingSystemSettings": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiUnavailableCheckTheNetworkAndTapToRetry": "Unavailable. Check the network and tap to retry.",
+  "@uiUnavailableCheckTheNetworkAndTapToRetry": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiNoNamedProviderUsesProfileDNSAndroidManages": "No named provider. Uses profile DNS; Android manages automatic mode.",
+  "@uiNoNamedProviderUsesProfileDNSAndroidManages": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiAppQueriesUseThisProviderWithoutFallbackOnly": "{value0}\nApp queries use this provider without fallback. Only its address uses network DNS. Other profile, script and WARP DNS settings are temporarily suspended and preserved. LAN names may be unavailable. System DoT validation is not confirmed here.",
+  "@uiAppQueriesUseThisProviderWithoutFallbackOnly": {
+    "description": "Fluxora UI: lib/views/config/dns.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiAndroidPrivateDNS": "Android Private DNS",
+  "@uiAndroidPrivateDNS": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiCloseConnection": "Close connection",
+  "@uiCloseConnection": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiAnyProtocol": "Any protocol",
+  "@uiAnyProtocol": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiRefreshFailedShowingTheLastSnapshot": "Refresh failed. Showing the last snapshot.",
+  "@uiRefreshFailedShowingTheLastSnapshot": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiLoadingConnections": "Loading connections…",
+  "@uiLoadingConnections": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiConnectionsUnavailable": "Connections unavailable",
+  "@uiConnectionsUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiRuleUnavailable": "Rule unavailable",
+  "@uiRuleUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiPathUnavailable": "Path unavailable",
+  "@uiPathUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiNotProvided": "Not provided",
+  "@uiNotProvided": {
+    "description": "Fluxora UI: lib/views/connection/item.dart, lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiClosed": "Closed",
+  "@uiClosed": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiStatusUnknown": "Status unknown",
+  "@uiStatusUnknown": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiQueryThisDomain": "Query this domain",
+  "@uiQueryThisDomain": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiDNSQuery": "DNS query",
+  "@uiDNSQuery": {
+    "description": "Fluxora UI: lib/views/connection/item.dart, lib/views/tools.dart"
+  },
+  "uiProcessPath": "Process path",
+  "@uiProcessPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiApplicationSource": "Application / source",
+  "@uiApplicationSource": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiMatchedRule": "Matched rule",
+  "@uiMatchedRule": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiGroupsMatchingCurrentDefinitions": "Groups matching current definitions",
+  "@uiGroupsMatchingCurrentDefinitions": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiObservedPath": "Observed path",
+  "@uiObservedPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiConnectionPath": "Connection path",
+  "@uiConnectionPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiTerminalNodeUnknown": "Terminal node unknown",
+  "@uiTerminalNodeUnknown": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiObservedTerminal": "Observed terminal: {value0}",
+  "@uiObservedTerminal": {
+    "description": "Fluxora UI: lib/views/connection/item.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRecordedByCoreForThisConnectionNotA": "Recorded by Core for this connection; not a full physical route or public egress.",
+  "@uiRecordedByCoreForThisConnectionNotA": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiCoreRouting": "Core routing",
+  "@uiCoreRouting": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiSpeedTest": "Speed test",
+  "@uiSpeedTest": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiCloseTestContinues": "Close; test continues",
+  "@uiCloseTestContinues": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiSessionTotal": "Session · total",
+  "@uiSessionTotal": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/traffic_usage.dart"
+  },
+  "uiWidgetSize": "Widget size",
+  "@uiWidgetSize": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_layout_menu.dart"
+  },
+  "uiDefaultSize": "Default size",
+  "@uiDefaultSize": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_layout_menu.dart"
+  },
+  "uiEveryday": "Everyday",
+  "@uiEveryday": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiProxyService": "Proxy service",
+  "@uiProxyService": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiWakeLock": "Wake lock",
+  "@uiWakeLock": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiDNSOverride": "DNS override",
+  "@uiDNSOverride": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiNTPOverride": "NTP override",
+  "@uiNTPOverride": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiService": "Service",
+  "@uiService": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiAvailable": "Available",
+  "@uiAvailable": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiDefaultProfile": "Default profile",
+  "@uiDefaultProfile": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiSources": "3 sources",
+  "@uiSources": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiTraffic": "Traffic",
+  "@uiTraffic": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiCurrentProfile": "Current profile",
+  "@uiCurrentProfile": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiUpdateTheCoreToAVersionThatSupports": "Update the core to a version that supports DNS history.",
+  "@uiUpdateTheCoreToAVersionThatSupports": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiStartTheServiceBeforeRecording": "Start the service before recording.",
+  "@uiStartTheServiceBeforeRecording": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiControllerAuthenticationFailedReconnectTheServiceAndRetry": "Controller authentication failed. Reconnect the service and retry.",
+  "@uiControllerAuthenticationFailedReconnectTheServiceAndRetry": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTheRequestTimedOutRecordingStatusIsUnavailable": "The request timed out. Recording status is unavailable; retry.",
+  "@uiTheRequestTimedOutRecordingStatusIsUnavailable": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCouldNotReadCoreHistoryCheckTheService": "Could not read core history. Check the service and retry.",
+  "@uiCouldNotReadCoreHistoryCheckTheService": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCache": "Cache",
+  "@uiCache": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolver": "Resolver",
+  "@uiResolver": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiUnknownSource": "Unknown source",
+  "@uiUnknownSource": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCancelled": "Cancelled",
+  "@uiCancelled": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiNoRecords": "No records",
+  "@uiNoRecords": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolved": "Resolved",
+  "@uiResolved": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNameNotFound": "Name not found",
+  "@uiNameNotFound": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRefused": "Refused",
+  "@uiRefused": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiQueryDetails": "Query details",
+  "@uiQueryDetails": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCouldNotCopyTryAgain": "Could not copy. Try again.",
+  "@uiCouldNotCopyTryAgain": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiAnswers": "{value0} answers",
+  "@uiAnswers": {
+    "description": "Fluxora UI: lib/views/dns_events.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiUpstreamDNSNotProvided": "Upstream DNS: not provided",
+  "@uiUpstreamDNSNotProvided": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiInitiatorNotProvided": "Initiator: not provided",
+  "@uiInitiatorNotProvided": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiHit": "Hit",
+  "@uiHit": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiMiss": "Miss",
+  "@uiMiss": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolutionTimedOut": "Resolution timed out",
+  "@uiResolutionTimedOut": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRequestCancelled": "Request cancelled",
+  "@uiRequestCancelled": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolutionFailed": "Resolution failed",
+  "@uiResolutionFailed": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRecordsUntilPausedOrTheCoreStopsKeeps": "Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.",
+  "@uiRecordsUntilPausedOrTheCoreStopsKeeps": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiPause": "Pause",
+  "@uiPause": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiStartRecording": "Start recording",
+  "@uiStartRecording": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiFreezeView": "Freeze view",
+  "@uiFreezeView": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResumeUpdates": "Resume updates",
+  "@uiResumeUpdates": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiFilterDomains": "Filter domains",
+  "@uiFilterDomains": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCached": "Cached",
+  "@uiCached": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiSuccessful": "Successful",
+  "@uiSuccessful": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiAllTypes": "All types",
+  "@uiAllTypes": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiAllSources": "All sources",
+  "@uiAllSources": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTimeNewestFirst": "Time: newest first",
+  "@uiTimeNewestFirst": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTimeOldestFirst": "Time: oldest first",
+  "@uiTimeOldestFirst": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNoMatchingRecords": "No matching records.",
+  "@uiNoMatchingRecords": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiWaitingForDNSRequests": "Waiting for DNS requests…",
+  "@uiWaitingForDNSRequests": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNoRecordsYetStartRecordingThenBrowseNormally": "No records yet. Start recording, then browse normally.",
+  "@uiNoRecordsYetStartRecordingThenBrowseNormally": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiType": "Type",
+  "@uiType": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResult": "Result",
+  "@uiResult": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiDuration": "Duration",
+  "@uiDuration": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiDNSLookup": "DNS lookup",
+  "@uiDNSLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEnterAUDPTCPDoHDoTOrDoQ": "Enter a UDP, TCP, DoH, DoT or DoQ resolver, without credentials, query parameters or configuration fragments.",
+  "@uiEnterAUDPTCPDoHDoTOrDoQ": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEnterAValidDomainNameIncludingIDNOr": "Enter a valid domain name, including IDN or Punycode.",
+  "@uiEnterAValidDomainNameIncludingIDNOr": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiThisCoreDoesNotSupportThisRecordType": "This core does not support this record type.",
+  "@uiThisCoreDoesNotSupportThisRecordType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheCoreIsUnavailableLookUpIPv4IPv6": "The core is unavailable. Look up IPv4 / IPv6 addresses with the system resolver, or start the service for core results.",
+  "@uiTheCoreIsUnavailableLookUpIPv4IPv6": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheSystemCouldNotResolveThisAddressCheck": "The system could not resolve this address. Check the network, try another address type, or start the service to compare DNS resolvers.",
+  "@uiTheSystemCouldNotResolveThisAddressCheck": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheLocalControllerIsUnavailableOrItsActive": "The local controller is unavailable or its active endpoint and credentials are not ready.",
+  "@uiTheLocalControllerIsUnavailableOrItsActive": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSIsDisabledInTheCurrentCoreConfiguration": "DNS is disabled in the current core configuration.",
+  "@uiDNSIsDisabledInTheCurrentCoreConfiguration": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiControllerAuthenticationFailedCheckTheActiveControllerSecret": "Controller authentication failed (401). Check the active controller secret.",
+  "@uiControllerAuthenticationFailedCheckTheActiveControllerSecret": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiControllerAccessWasDenied": "Controller access was denied (403).",
+  "@uiControllerAccessWasDenied": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheLookupTimedOutRetryOrCheckThe": "The lookup timed out. Retry or check the current DNS configuration.",
+  "@uiTheLookupTimedOutRetryOrCheckThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookupCancelled": "Lookup cancelled.",
+  "@uiLookupCancelled": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiThisCoreDoesNotProvideTheDNSQuery": "This core does not provide the DNS query API.",
+  "@uiThisCoreDoesNotProvideTheDNSQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCouldNotReachTheControllerCheckThatThe": "Could not reach the controller. Check that the core is still running.",
+  "@uiCouldNotReachTheControllerCheckThatThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheControllerReturnedAnInvalidDNSResponse": "The controller returned an invalid DNS response.",
+  "@uiTheControllerReturnedAnInvalidDNSResponse": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheCoreCouldNotCompleteTheLookupCheck": "The core could not complete the lookup. Check the DNS configuration and retry.",
+  "@uiTheCoreCouldNotCompleteTheLookupCheck": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUsesTheCoreDNSCacheAndPoliciesSee": "Uses the core DNS cache and policies. See History for Fake-IP replies.",
+  "@uiUsesTheCoreDNSCacheAndPoliciesSee": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv4IPv6UseSystemResolutionWithoutStartingThe": "IPv4 / IPv6 use system resolution without starting the service. Other types require the core. System DNS, hosts or VPN may affect results.",
+  "@uiIPv4IPv6UseSystemResolutionWithoutStartingThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUsesThisResolverForOneLookupWithoutChanging": "Uses this resolver for one lookup without changing the profile. Requires the core service.",
+  "@uiUsesThisResolverForOneLookupWithoutChanging": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSRespondedWithNoRecordsOfThisType": "DNS responded with no records of this type. Try IPv4, IPv6 or another record type.",
+  "@uiDNSRespondedWithNoRecordsOfThisType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiRecordsFound": "{value0} records found",
+  "@uiRecordsFound": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiTheDNSServerFailedToResolveTheName": "The DNS server failed to resolve the name (SERVFAIL). Compare with another resolver.",
+  "@uiTheDNSServerFailedToResolveTheName": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNXDOMAINTheDomainDoesNotExist": "NXDOMAIN · The domain does not exist.",
+  "@uiNXDOMAINTheDomainDoesNotExist": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiREFUSEDTheDNSServerRefusedTheQuery": "REFUSED · The DNS server refused the query.",
+  "@uiREFUSEDTheDNSServerRefusedTheQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv4Address": "IPv4 address",
+  "@uiIPv4Address": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv6Address": "IPv6 address",
+  "@uiIPv6Address": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiAliasTarget": "Alias target",
+  "@uiAliasTarget": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiMailServer": "Mail server",
+  "@uiMailServer": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTextRecord": "Text record",
+  "@uiTextRecord": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiHTTPSService": "HTTPS service",
+  "@uiHTTPSService": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiServiceLocation": "Service location",
+  "@uiServiceLocation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiZoneInformation": "Zone information",
+  "@uiZoneInformation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEDNSOptions": "EDNS options",
+  "@uiEDNSOptions": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCacheLifetimeUnavailable": "Cache lifetime unavailable",
+  "@uiCacheLifetimeUnavailable": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNotCached": "Not cached",
+  "@uiNotCached": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiH": "h",
+  "@uiH": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCache2": "Cache {value0}",
+  "@uiCache2": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDNSServer": "DNS server",
+  "@uiDNSServer": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiRecordType": "Record type",
+  "@uiRecordType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiQuery": "Query",
+  "@uiQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookingUp": "Looking up…",
+  "@uiLookingUp": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPInformation": "IP information",
+  "@uiIPInformation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiProtocolDetails": "Protocol details",
+  "@uiProtocolDetails": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiResponseCodeAuthorityAndEDNSOptions": "Response code, authority and EDNS options",
+  "@uiResponseCodeAuthorityAndEDNSOptions": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNotAvailableFromOS": "Not available from OS",
+  "@uiNotAvailableFromOS": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiPaddingBytes": "{value0} padding bytes",
+  "@uiPaddingBytes": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPreviewShortenedCopyTheFullResultsToInspect": "Preview shortened. Copy the full results to inspect.",
+  "@uiPreviewShortenedCopyTheFullResultsToInspect": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookup": "Lookup",
+  "@uiLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiHistory": "History",
+  "@uiHistory": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUseSystemAddressLookup": "Use system address lookup",
+  "@uiUseSystemAddressLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNoRecordsOfThisType": "No records of this type",
+  "@uiNoRecordsOfThisType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookupComplete": "Lookup complete",
+  "@uiLookupComplete": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSResponseError": "DNS response error",
+  "@uiDNSResponseError": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheResponseHasTheTCFlagAnswersMay": "The response has the TC flag; answers may be incomplete.",
+  "@uiTheResponseHasTheTCFlagAnswersMay": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCopyAllResults": "Copy all results",
+  "@uiCopyAllResults": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiResolvedRecords": "Resolved records",
+  "@uiResolvedRecords": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiAISearch": "AI search",
+  "@uiAISearch": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiQuerySentToGoogle": "Query sent to Google",
+  "@uiQuerySentToGoogle": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiOmitSecretsAndSubscriptionURLs": "Omit secrets and subscription URLs",
+  "@uiOmitSecretsAndSubscriptionURLs": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiShowSubscriptionInNotification": "Show subscription in notification",
+  "@uiShowSubscriptionInNotification": {
+    "description": "Fluxora UI: lib/views/other_setting.dart"
+  },
+  "uiShowSelectedNodeInNotification": "Show selected node in notification",
+  "@uiShowSelectedNodeInNotification": {
+    "description": "Fluxora UI: lib/views/other_setting.dart"
+  },
+  "uiConfigReview": "Config review",
+  "@uiConfigReview": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiReviewingConfiguration": "Reviewing configuration",
+  "@uiReviewingConfiguration": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCannotReadSavedConfiguration": "Cannot read saved configuration",
+  "@uiCannotReadSavedConfiguration": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCheckThatTheFileExistsIsReadableAnd": "Check that the file exists, is readable and is no larger than 16 MiB.",
+  "@uiCheckThatTheFileExistsIsReadableAnd": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiNodesAndProviders": "Nodes and providers",
+  "@uiNodesAndProviders": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOtherSettings": "Other settings",
+  "@uiOtherSettings": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiReordered": "Reordered",
+  "@uiReordered": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiFormattingOnly": "Formatting only",
+  "@uiFormattingOnly": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiPreviewOnlyNotApplied": "Preview only · not applied",
+  "@uiPreviewOnlyNotApplied": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRawConfigurationEditorDraftOverridesAndRuntime": "Saved raw configuration → editor draft. Overrides and runtime validation have not run.",
+  "@uiSavedRawConfigurationEditorDraftOverridesAndRuntime": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRawConfigurationLocalOverrideCandidateIncludesNode": "Saved raw configuration → local override candidate. Includes node, rule and enabled DNS overrides; scripts, aggregation and platform patches have not run.",
+  "@uiSavedRawConfigurationLocalOverrideCandidateIncludesNode": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiTheSourceIsTheAggregateBaseSubscriptionThe": "The source is the aggregate base subscription; the complete aggregate output is unknown.",
+  "@uiTheSourceIsTheAggregateBaseSubscriptionThe": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRaw": "Saved raw",
+  "@uiSavedRaw": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiEditorDraft": "Editor draft",
+  "@uiEditorDraft": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOverrideCandidatePartial": "Override candidate (partial)",
+  "@uiOverrideCandidatePartial": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiChanges2": "Changes",
+  "@uiChanges2": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCategory": "Category",
+  "@uiCategory": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiAConfigCouldNotBeParsedAReliable": "A config could not be parsed; a reliable diff is unavailable.",
+  "@uiAConfigCouldNotBeParsedAReliable": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOnlyFormattingCommentsOrMappingKeyOrderChanged": "Only formatting, comments or mapping key order changed; parsed content is identical.",
+  "@uiOnlyFormattingCommentsOrMappingKeyOrderChanged": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiShowMore2": "Show more ({value0})",
+  "@uiShowMore2": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiTheDisplayLimitWasReachedChecksStillCovered": "The display limit was reached; checks still covered the full configuration.",
+  "@uiTheDisplayLimitWasReachedChecksStillCovered": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiError": "Error",
+  "@uiError": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiWarning": "Warning",
+  "@uiWarning": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiErrorsFound": "Errors found",
+  "@uiErrorsFound": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiNoConfirmedErrors": "No confirmed errors",
+  "@uiNoConfirmedErrors": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiItems": "items",
+  "@uiItems": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiLine": "line",
+  "@uiLine": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSecretChangedHidden": " · Secret changed (hidden)",
+  "@uiSecretChangedHidden": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOrderMayAffectBehavior": " · Order may affect behavior",
+  "@uiOrderMayAffectBehavior": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCandidate": "Candidate",
+  "@uiCandidate": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCouldNotLoadRulesRetry": "Could not load rules · Retry",
+  "@uiCouldNotLoadRulesRetry": {
+    "description": "Fluxora UI: lib/views/profiles/override_profile.dart"
+  },
+  "uiConfigurationQueued": "Configuration queued",
+  "@uiConfigurationQueued": {
+    "description": "Fluxora UI: lib/views/profiles/profiles.dart"
+  },
+  "uiUpdating": "Updating",
+  "@uiUpdating": {
+    "description": "Fluxora UI: lib/views/profiles/profiles.dart"
+  },
+  "uiSnellV6Mode": "Snell v6 mode",
+  "@uiSnellV6Mode": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiReuseConnections": "Reuse connections",
+  "@uiReuseConnections": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiSnellV6PSKMustBeBytes": "Snell v6 PSK must be 12–255 bytes",
+  "@uiSnellV6PSKMustBeBytes": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiEnterAValidPortOrPortRange": "Enter a valid port or port range",
+  "@uiEnterAValidPortOrPortRange": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiUnableToLoadOptions": "Unable to load options",
+  "@uiUnableToLoadOptions": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiLoadingConfigurationOptions": "Loading configuration options",
+  "@uiLoadingConfigurationOptions": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiOtherRules": "Other rules",
+  "@uiOtherRules": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiLockedTapAgainToResumeAutomaticSelection": "Locked · tap again to resume automatic selection",
+  "@uiLockedTapAgainToResumeAutomaticSelection": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiAutomaticallySelected": "Automatically selected",
+  "@uiAutomaticallySelected": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiSelectedConfirmedByCore": "Selected · confirmed by Core",
+  "@uiSelectedConfirmedByCore": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiSelectedNotConfirmedByARunningCore": "Selected · not confirmed by a running Core",
+  "@uiSelectedNotConfirmedByARunningCore": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiLockedResumeAutomaticSelection": "Locked · resume automatic selection",
+  "@uiLockedResumeAutomaticSelection": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiAutomaticLockCurrentNode": "Automatic · lock current node",
+  "@uiAutomaticLockCurrentNode": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiIconLibrary": "Icon library",
+  "@uiIconLibrary": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart, lib/views/proxies/proxies.dart"
+  },
+  "uiIconSetsCouldNotBeRead": "Icon sets could not be read",
+  "@uiIconSetsCouldNotBeRead": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiIconSetsCouldNotBeReadSavedData": "Icon sets could not be read; saved data was left untouched: {value0}",
+  "@uiIconSetsCouldNotBeReadSavedData": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCouldNotLoadQureIconSet": "Could not load Qure icon set",
+  "@uiCouldNotLoadQureIconSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportIconSetFromURL": "Import icon set from URL",
+  "@uiImportIconSetFromURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiIconSetURL": "Icon set URL",
+  "@uiIconSetURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiEnterAValidHTTPSURL": "Enter a valid HTTP(S) URL",
+  "@uiEnterAValidHTTPSURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiASetWithThisNameAlreadyExists": "A set with this name already exists",
+  "@uiASetWithThisNameAlreadyExists": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiCouldNotRemoveSet": "Could not remove set",
+  "@uiCouldNotRemoveSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiMatchIconByName": "Match icon by name",
+  "@uiMatchIconByName": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRegularExpression": "Regular expression",
+  "@uiRegularExpression": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRequired": "Required",
+  "@uiRequired": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiInvalidRegularExpression": "Invalid regular expression",
+  "@uiInvalidRegularExpression": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRemoveCurrentSet": "Remove current set",
+  "@uiRemoveCurrentSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiSearchIcons": "Search icons",
+  "@uiSearchIcons": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiClearSearch": "Clear search",
+  "@uiClearSearch": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportFile": "Import file",
+  "@uiImportFile": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportURL": "Import URL",
+  "@uiImportURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiUnofficialQureStyleSVGSetByAaANDkkReference": "Unofficial Qure Style SVG set by aaANDkk. Reference/redrawn icons are for learning, not commercial use; third-party assets retain their own licenses.",
+  "@uiUnofficialQureStyleSVGSetByAaANDkkReference": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiNoIconsFound": "No icons found",
+  "@uiNoIconsFound": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiUseAutomaticMatch": "Use automatic match",
+  "@uiUseAutomaticMatch": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiSourceAndLicense": "Source and license",
+  "@uiSourceAndLicense": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiChangeGroupIcon": "Change group icon",
+  "@uiChangeGroupIcon": {
+    "description": "Fluxora UI: lib/views/proxies/list.dart"
+  },
+  "uiLocateCurrentNode": "Locate current node",
+  "@uiLocateCurrentNode": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiSelectThisProfileToTestLatency": "Select this profile to test latency",
+  "@uiSelectThisProfileToTestLatency": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiManualLockResumeAutomatic": "Manual lock · resume automatic",
+  "@uiManualLockResumeAutomatic": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiUseGroup": "Use group {value0}",
+  "@uiUseGroup": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDisplayFilters": "Display & filters",
+  "@uiDisplayFilters": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiRoutingTools": "Routing tools",
+  "@uiRoutingTools": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiApplyingConfiguration": "Applying configuration",
+  "@uiApplyingConfiguration": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiSomeSubscriptionSourcesHaveNoNodesYet": "Some subscription sources have no nodes yet",
+  "@uiSomeSubscriptionSourcesHaveNoNodesYet": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiBuiltInIconSets": "Built-in icon sets",
+  "@uiBuiltInIconSets": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiServiceIcons": "Service icons",
+  "@uiServiceIcons": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiClearCustomIcons": "Clear custom icons",
+  "@uiClearCustomIcons": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiCardPreview": "Card preview",
+  "@uiCardPreview": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiNode": "Node · 0{value0}",
+  "@uiNode": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDirectWARP": "Direct WARP",
+  "@uiDirectWARP": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiConnectOverThisNetworkWithoutAProxyHop": "Connect over this network without a proxy hop",
+  "@uiConnectOverThisNetworkWithoutAProxyHop": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiUnableToStartTheProbeCheckThatThe": "Unable to start the probe. Check that the service is running and the network is available.",
+  "@uiUnableToStartTheProbeCheckThatThe": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiScanForUpToSecondsCancelAnytimeOnly": "Scan for up to 90 seconds. Cancel anytime. Only verified WARP exits are shown.",
+  "@uiScanForUpToSecondsCancelAnytimeOnly": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiDisplayMaterial": "Display & material",
+  "@uiDisplayMaterial": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAutoHideNavigationBar": "Auto-hide navigation bar",
+  "@uiAutoHideNavigationBar": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiSwipeUpToHideDownToShow": "Swipe up to hide, down to show",
+  "@uiSwipeUpToHideDownToShow": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiColourStudio": "Colour studio",
+  "@uiColourStudio": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiPageBackground": "Page background",
+  "@uiPageBackground": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBrandIdentity": "Brand identity",
+  "@uiBrandIdentity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiReading": "Reading",
+  "@uiReading": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLensStrength": "Lens strength",
+  "@uiLensStrength": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFrostStrength": "Frost strength",
+  "@uiFrostStrength": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBackgroundLensingAndEdgeDepth": "Background lensing and edge depth",
+  "@uiBackgroundLensingAndEdgeDepth": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBlurTintAndHighlights": "Blur, tint and highlights",
+  "@uiBlurTintAndHighlights": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiCompatibleLensOnThisDevice": "Compatible lens on this device",
+  "@uiCompatibleLensOnThisDevice": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiClarity": "Clarity",
+  "@uiClarity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiMotion": "Motion",
+  "@uiMotion": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFluid": "Fluid",
+  "@uiFluid": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiDepth": "Depth",
+  "@uiDepth": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiMotionIntensity": "Motion intensity",
+  "@uiMotionIntensity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLaunchAnimation": "Launch animation",
+  "@uiLaunchAnimation": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiPreviewLaunch": "Preview launch",
+  "@uiPreviewLaunch": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiDragToPreview": "Drag to preview",
+  "@uiDragToPreview": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAppearancePreview": "Appearance preview",
+  "@uiAppearancePreview": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiClassic": "Classic",
+  "@uiClassic": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFrostedGlass": "Frosted glass",
+  "@uiFrostedGlass": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLiquidGlass": "Liquid glass",
+  "@uiLiquidGlass": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiReducedEffects": "Reduced effects",
+  "@uiReducedEffects": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiInterfaceMaterial": "Interface material",
+  "@uiInterfaceMaterial": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiSavedColours": "Saved colours",
+  "@uiSavedColours": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAppearanceControls": "Appearance & controls",
+  "@uiAppearanceControls": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiConnectionRouting": "Connection & routing",
+  "@uiConnectionRouting": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiApplicationData": "Application & data",
+  "@uiApplicationData": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiToolsResources": "Tools & resources",
+  "@uiToolsResources": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiSupportAbout": "Support & about",
+  "@uiSupportAbout": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiPartial": " · Partial",
+  "@uiPartial": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_chart.dart"
+  },
+  "uiTrafficTrendUseLeftAndRightArrowsTo": "Traffic trend. Use left and right arrows to select.",
+  "@uiTrafficTrendUseLeftAndRightArrowsTo": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_chart.dart"
+  },
+  "uiTotal": "Total",
+  "@uiTotal": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart, lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDownloadShare": "Download share",
+  "@uiDownloadShare": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart"
+  },
+  "uiLifetimeTraffic": "Lifetime traffic",
+  "@uiLifetimeTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart"
+  },
+  "uiFluxoraProxyUsageOnThisDeviceReachedOf": "Fluxora proxy usage on this device reached {value0}% of your reminder quota.",
+  "@uiFluxoraProxyUsageOnThisDeviceReachedOf": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiResetLocalReminder": "Reset local reminder",
+  "@uiResetLocalReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearsReminderSettingsAndDeliveryMarkersAndTurns": "Clears reminder settings and delivery markers, and turns reminders off. Traffic history is kept.",
+  "@uiClearsReminderSettingsAndDeliveryMarkersAndTurns": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSession": "Session",
+  "@uiSession": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiLive": "Live",
+  "@uiLive": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDay": "Day",
+  "@uiDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiWeek": "Week",
+  "@uiWeek": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiMonth": "Month",
+  "@uiMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoRecordsYet": "No records yet",
+  "@uiNoRecordsYet": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSince": "Since",
+  "@uiSince": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiTrafficSettings": "Traffic settings",
+  "@uiTrafficSettings": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppUsage": "App usage",
+  "@uiAppUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiBackToRanking": "Back to ranking",
+  "@uiBackToRanking": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiStatisticsOptions": "Statistics options",
+  "@uiStatisticsOptions": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCouldNotSavePleaseRetry": "Could not save. Please retry.",
+  "@uiCouldNotSavePleaseRetry": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiStatisticsUnavailableShowingSavedRecords": "Statistics unavailable. Showing saved records.",
+  "@uiStatisticsUnavailableShowingSavedRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppInformation": "App information",
+  "@uiAppInformation": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordingSince": "Recording since",
+  "@uiRecordingSince": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearThisApp": "Clear this app",
+  "@uiClearThisApp": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOnlyThisAppSHistoryAndSessionCounters": "Only this app’s history and session counters are cleared. Global history is kept.",
+  "@uiOnlyThisAppSHistoryAndSessionCounters": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPreviousPage": "Previous page",
+  "@uiPreviousPage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNextPage": "Next page",
+  "@uiNextPage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPreviousPeriod": "Previous period",
+  "@uiPreviousPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOfflineHistory": "Offline history",
+  "@uiOfflineHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPartialRecordsObservedTrafficOnly": "Partial records: observed traffic only",
+  "@uiPartialRecordsObservedTrafficOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNextPeriod": "Next period",
+  "@uiNextPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSessionAppUsage": "Session app usage",
+  "@uiSessionAppUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppRanking": "App ranking",
+  "@uiAppRanking": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoAppRecords": "No app records",
+  "@uiNoAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNotRecorded": "Not recorded",
+  "@uiNotRecorded": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiTrafficTrend": "Traffic trend",
+  "@uiTrafficTrend": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiHourlyUsage": "Hourly usage",
+  "@uiHourlyUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDailyUsage": "Daily usage",
+  "@uiDailyUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDaysThisMonth": "Days this month",
+  "@uiDaysThisMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiMonthlyHistory": "Monthly history",
+  "@uiMonthlyHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoTrendRecorded": "No trend recorded",
+  "@uiNoTrendRecorded": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakHour": "Peak hour",
+  "@uiPeakHour": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakMonth": "Peak month",
+  "@uiPeakMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakDay": "Peak day",
+  "@uiPeakDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedHour": "Per recorded hour",
+  "@uiPerRecordedHour": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedMonth": "Per recorded month",
+  "@uiPerRecordedMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedDay": "Per recorded day",
+  "@uiPerRecordedDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiShared": "Shared",
+  "@uiShared": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUnidentifiedTrafficIsNotAssignedToOtherApps": "Unidentified traffic is not assigned to other apps.",
+  "@uiUnidentifiedTrafficIsNotAssignedToOtherApps": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSharedUIDRecordedAsAGroupIndividualApps": "Shared UID recorded as a group; individual apps and current installation are not verified.",
+  "@uiSharedUIDRecordedAsAGroupIndividualApps": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppIdentitySuppliedByCoreCurrentInstallationIs": "App identity supplied by Core; current installation is not verified.",
+  "@uiAppIdentitySuppliedByCoreCurrentInstallationIs": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableToSeeUsageByApp": "Enable to see usage by app",
+  "@uiEnableToSeeUsageByApp": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableAppRecording": "Enable app recording",
+  "@uiEnableAppRecording": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecording": "Recording",
+  "@uiRecording": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordingPaused": "Recording paused",
+  "@uiRecordingPaused": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSearchAppNameOrID": "Search app name or ID",
+  "@uiSearchAppNameOrID": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiIdentifiedOnly": "Identified only",
+  "@uiIdentifiedOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiShareOfObservedAppTraffic": "Share of observed app traffic",
+  "@uiShareOfObservedAppTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiResetSession": "Reset session",
+  "@uiResetSession": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiStartsANewSessionDisplayBaselineHistoryAnd": "Starts a new session display baseline. History and your connection are kept.",
+  "@uiStartsANewSessionDisplayBaselineHistoryAnd": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiProxyUsageReminder": "Proxy usage reminder",
+  "@uiProxyUsageReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiOffThisDeviceOnly": "Off · this device only",
+  "@uiOffThisDeviceOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiIncompleteRecordsQuotaAlertsAreSuppressed": "Incomplete records; quota alerts are suppressed.",
+  "@uiIncompleteRecordsQuotaAlertsAreSuppressed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAvailableRecords": "Available records",
+  "@uiAvailableRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNotifiedThisCycle": "Notified this cycle",
+  "@uiNotifiedThisCycle": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiReminderSettingsCouldNotBeReadOrSaved": "Reminder settings could not be read or saved. Retry.",
+  "@uiReminderSettingsCouldNotBeReadOrSaved": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableTrafficStatistics": "Enable traffic statistics",
+  "@uiEnableTrafficStatistics": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSavedLocallyHistoryIsKeptWhenOff": "Saved locally. History is kept when off.",
+  "@uiSavedLocallyHistoryIsKeptWhenOff": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOffLiveSpeedIsUnaffected": "Off · live speed is unaffected",
+  "@uiOffLiveSpeedIsUnaffected": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSettingsCouldNotBeSavedPleaseRetry": "Settings could not be saved. Please retry.",
+  "@uiSettingsCouldNotBeSavedPleaseRetry": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease": "Statistics are unavailable or only partly recovered. Please retry.",
+  "@uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordAppTraffic": "Record app traffic",
+  "@uiRecordAppTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoDestinationsSavedHistoryIsKeptWhenOff": "No destinations saved. History is kept when off.",
+  "@uiNoDestinationsSavedHistoryIsKeptWhenOff": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearTrafficHistory": "Clear traffic history",
+  "@uiClearTrafficHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiKeepsSessionCountersAndAppRecords": "Keeps session counters and app records",
+  "@uiKeepsSessionCountersAndAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearsDayWeekMonthAndAllTimeHistory": "Clears day, week, month and all-time history. Session counters, app records and the connection stay unchanged.",
+  "@uiClearsDayWeekMonthAndAllTimeHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearAppRecords": "Clear app records",
+  "@uiClearAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiKeepsGlobalHistory": "Keeps global history",
+  "@uiKeepsGlobalHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOnlyAppAttributionIsClearedGlobalHistoryIs": "Only app attribution is cleared. Global history is kept.",
+  "@uiOnlyAppAttributionIsClearedGlobalHistoryIs": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiHistoryIsReadOnlyOfflineConnectTheService": "History is read-only offline. Connect the service to change settings.",
+  "@uiHistoryIsReadOnlyOfflineConnectTheService": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCoverageAccuracy": "Coverage & accuracy",
+  "@uiCoverageAccuracy": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis": "Counts traffic through Fluxora, including direct connections. This is not device-wide usage, carrier billing or subscription balance.\n\nApp shares use observed app traffic. Unidentified traffic stays unknown; shared identities are grouped. Pauses, unexpected exits and date changes can leave partial records.\n\nStored locally without destinations and excluded from configuration backups. Local daily records are kept for 13 months, hourly records for 45 days, and all-time totals are retained.",
+  "@uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUnassignedDateAllTime": "Unassigned date (all time)",
+  "@uiUnassignedDateAllTime": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiLastObservation": "Last observation",
+  "@uiLastObservation": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppAttributionThisPeriod": "App attribution this period",
+  "@uiAppAttributionThisPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiExactByteDetails": "Exact byte details",
+  "@uiExactByteDetails": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiWaitingForSamples": "Waiting for samples",
+  "@uiWaitingForSamples": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiLiveSpeed": "Live speed",
+  "@uiLiveSpeed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSpeedTrend": "Speed trend",
+  "@uiSpeedTrend": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiNoLiveTraffic": "No live traffic",
+  "@uiNoLiveTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSessionTotal2": "Session total",
+  "@uiSessionTotal2": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSAgo": "60s ago",
+  "@uiSAgo": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiNow": "Now",
+  "@uiNow": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiEnterAPositiveQuotaAStartDayFrom": "Enter a positive quota, a start day from 1–31 and at least one threshold.",
+  "@uiEnterAPositiveQuotaAStartDayFrom": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiOnlyFluxoraProxyTrafficOnThisDeviceNot": "Only Fluxora proxy traffic on this device. Not a carrier plan or subscription balance.",
+  "@uiOnlyFluxoraProxyTrafficOnThisDeviceNot": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiEnableReminder": "Enable reminder",
+  "@uiEnableReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiReminderQuotaGiB": "Reminder quota (GiB)",
+  "@uiReminderQuotaGiB": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiMonthlyStartDay": "Monthly start day (1–31)",
+  "@uiMonthlyStartDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiUsesTheLastDayOfShorterMonthsCalendar": "Uses the last day of shorter months. Calendar-month statistics stay unchanged.",
+  "@uiUsesTheLastDayOfShorterMonthsCalendar": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiCheckedWhenThisTrafficPageRefreshesInThe": "Checked when this traffic page refreshes in the foreground. Reminders appear in the app. No timely background or screen-off delivery is promised. Incomplete records suppress quota alerts.",
+  "@uiCheckedWhenThisTrafficPageRefreshesInThe": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiCropIcon": "Crop icon",
+  "@uiCropIcon": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiZoom": "Zoom",
+  "@uiZoom": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiHorizontalPosition": "Horizontal position",
+  "@uiHorizontalPosition": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiVerticalPosition": "Vertical position",
+  "@uiVerticalPosition": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiProbeResponded": "Probe responded",
+  "@uiProbeResponded": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiTestingLatency": "Testing latency",
+  "@uiTestingLatency": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiLatencyTestFailed": "Latency test failed",
+  "@uiLatencyTestFailed": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiHighLatency": "High latency",
+  "@uiHighLatency": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiLatencyNotTested": "Latency not tested",
+  "@uiLatencyNotTested": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiDevelopmentPreview": "Development preview",
+  "@uiDevelopmentPreview": {
+    "description": "Fluxora UI: lib/widgets/preview_badge.dart"
+  },
+  "uiPREPreview": "PRE · Preview",
+  "@uiPREPreview": {
+    "description": "Fluxora UI: lib/widgets/preview_badge.dart"
+  },
+  "extraBackupMissingProfile": "A profile body is missing.",
+  "@extraBackupMissingProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:513, lib/common/backup_archive.dart:326"
+  },
+  "extraBackupMissingBackground": "The custom page background is missing.",
+  "@extraBackupMissingBackground": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:514, lib/common/backup_archive.dart:268"
+  },
+  "extraBackupMissingDecryptionKey": "An encrypted profile has no saved decryption key.",
+  "@extraBackupMissingDecryptionKey": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:515, lib/common/backup_archive.dart:362"
+  },
+  "extraBackupInvalidProfile": "A profile failed configuration preflight.",
+  "@extraBackupInvalidProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:516, lib/common/backup_archive.dart:369"
+  },
+  "extraBackupMissingScript": "A script body is missing; full restore is unavailable.",
+  "@extraBackupMissingScript": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:517, lib/common/backup_archive.dart:462"
+  },
+  "extraBackupMissingCurrentScript": "The selected script is missing.",
+  "@extraBackupMissingCurrentScript": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:518, lib/common/backup_archive.dart:469"
+  },
+  "extraBackupMissingCurrentProfile": "The selected profile is not in this backup.",
+  "@extraBackupMissingCurrentProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:519, lib/common/backup_archive.dart:403"
+  },
+  "extraBackupMissingAggregateSource": "An aggregate source profile is missing.",
+  "@extraBackupMissingAggregateSource": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:520, lib/common/backup_archive.dart:425"
+  },
+  "extraBackupMissingCurrentAggregate": "The selected aggregate is missing.",
+  "@extraBackupMissingCurrentAggregate": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:521, lib/common/backup_archive.dart:435"
+  },
+  "extraBackupMissingChainProfile": "A chain refers to a missing profile.",
+  "@extraBackupMissingChainProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:522, lib/common/backup_archive.dart:480"
+  },
+  "extraBackupMissingLocalProvider": "A local file provider is not included at its required path.",
+  "@extraBackupMissingLocalProvider": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:523, lib/common/backup_archive.dart:392"
+  },
+  "extraBackupInvalidSettingsSchema": "Saved settings do not match a supported schema.",
+  "@extraBackupInvalidSettingsSchema": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:527, lib/common/backup_archive.dart:495"
+  },
+  "extraBackupMissingOverrideProfile": "Local node overrides refer to a missing profile.",
+  "@extraBackupMissingOverrideProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:528, lib/common/backup_archive.dart:337"
+  },
+  "extraBrandOfficial": "Official",
+  "@extraBrandOfficial": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:4"
+  },
+  "extraBrandClassic": "Classic",
+  "@extraBrandClassic": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:5"
+  },
+  "extraBrandAqua": "Aqua",
+  "@extraBrandAqua": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:6"
+  },
+  "extraBrandPremium": "Premium",
+  "@extraBrandPremium": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:7"
+  },
+  "extraBrandSpeed": "Speed",
+  "@extraBrandSpeed": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:8"
+  },
+  "extraBrandSky": "Sky",
+  "@extraBrandSky": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:9"
+  },
+  "extraBrandSunset": "Sunset",
+  "@extraBrandSunset": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:10"
+  },
+  "extraBrandBlueNight": "Blue night",
+  "@extraBrandBlueNight": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:11"
+  },
+  "extraBrandOrbitF": "Orbit F",
+  "@extraBrandOrbitF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:27"
+  },
+  "extraBrandMinimalF": "Minimal F",
+  "@extraBrandMinimalF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:28"
+  },
+  "extraBrandOutlineF": "Outline F",
+  "@extraBrandOutlineF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:29"
+  },
+  "@global": {
+    "description": "Fluxora UI: arb/intl_fa.arb:3"
+  },
+  "@success": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:566, arb/intl_zh_TC.arb:563"
+  },
+  "@heapObjects": {
+    "description": "Fluxora UI: arb/intl_en.arb:758, arb/intl_zh_CN.arb:759, arb/intl_zh_TC.arb:755, arb/intl_ja.arb:754, arb/intl_ko.arb:754, arb/intl_ru.arb:754, arb/intl_fa.arb:754"
+  },
+  "@checkFailed": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:789, arb/intl_zh_TC.arb:785, arb/intl_ja.arb:784, arb/intl_ko.arb:784, arb/intl_ru.arb:784, arb/intl_fa.arb:784"
+  },
+  "@experimental": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:444, arb/intl_zh_TC.arb:441"
+  },
+  "@sniffer": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:405, arb/intl_zh_TC.arb:402"
+  },
+  "@tunnel": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:428, arb/intl_zh_TC.arb:425"
+  },
+  "@defaultNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:466, arb/intl_fa.arb:466"
+  },
+  "@nameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:468, arb/intl_fa.arb:468"
+  },
+  "@proxyNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:474, arb/intl_fa.arb:474"
+  },
+  "@directNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:476, arb/intl_fa.arb:476"
+  },
+  "@forceDnsMapping": {
+    "description": "Fluxora UI: arb/intl_ru.arb:407"
+  },
+  "@forceDnsMappingDesc": {
+    "description": "Fluxora UI: arb/intl_ru.arb:408"
+  },
+  "@ipRiskStale": {
+    "description": "Fluxora UI: arb/intl_fa.arb:1002"
+  },
+  "@chainHopModeDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:800, arb/intl_ko.arb:800, arb/intl_fa.arb:800"
+  },
+  "@chainProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:805, arb/intl_ko.arb:805, arb/intl_fa.arb:805"
+  },
+  "@defaultDialerProxy": {
+    "description": "Fluxora UI: arb/intl_ja.arb:812, arb/intl_ko.arb:812"
+  },
+  "@defaultDialerProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:813, arb/intl_ko.arb:813"
+  },
+  "@directConnection": {
+    "description": "Fluxora UI: arb/intl_ja.arb:816, arb/intl_ko.arb:816"
+  },
+  "@enableChainProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:819, arb/intl_ko.arb:819"
+  },
+  "@hop": {
+    "description": "Fluxora UI: arb/intl_ja.arb:841, arb/intl_ko.arb:841"
+  },
+  "@inheritDefaultDialer": {
+    "description": "Fluxora UI: arb/intl_ja.arb:844, arb/intl_ko.arb:844"
+  },
+  "@specificDialerProxy": {
+    "description": "Fluxora UI: arb/intl_ja.arb:861, arb/intl_ko.arb:861"
+  },
+  "@topologyHop": {
+    "description": "Fluxora UI: arb/intl_ja.arb:874, arb/intl_ko.arb:874"
+  },
+  "@roleExit": {
+    "description": "Fluxora UI: arb/intl_ja.arb:858, arb/intl_ko.arb:858, arb/intl_fa.arb:858"
+  },
+  "@years": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@months": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@hours": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@days": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@minutes": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@portFallbackNotice": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "@selectedCountTitle": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@emptyTip": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "@urlTip": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "@numberTip": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "@existsTip": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "@deleteTip": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "@deleteMultipTip": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nullTip": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "@portTip": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "@stillUsingProfile": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "@profileImportFailed": {
+    "placeholders": {
+      "statusCode": {
+        "type": "Object"
+      }
+    }
+  },
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@addRoleCandidate": {
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "@addRoleFallbackCandidate": {
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "@batchCheckingProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "@clearedInvalidCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@failoverFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
+  },
+  "@failoverSuccess": {
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "@importSuccessCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createGroupSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createGroupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "@profileChainDialogTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "@confirmDeleteNodeMsg": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nodeDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "@batchImportSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nodeManagement": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nodeDuplicatesFound": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nodeDuplicatesDelete": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nodeCleanUnavailableConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nodeDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nodeTestingProgress": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nodeNameHint": {
+    "placeholders": {
+      "proto": {
+        "type": "Object"
+      }
+    }
+  },
+  "@nodeAdded": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateGroupRenamed": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateDroppedRules": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateDroppedProxies": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateSkippedProviders": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateDiffNodes": {
+    "placeholders": {
+      "added": {
+        "type": "Object"
+      },
+      "removed": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateDiffGroups": {
+    "placeholders": {
+      "added": {
+        "type": "Object"
+      },
+      "removed": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateDiffRules": {
+    "placeholders": {
+      "added": {
+        "type": "Object"
+      },
+      "removed": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateStats": {
+    "placeholders": {
+      "nodes": {
+        "type": "Object"
+      },
+      "groups": {
+        "type": "Object"
+      },
+      "rules": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateScriptSees": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateLastUpdated": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateMemberGroup": {
+    "placeholders": {
+      "alias": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateMemberAuto": {
+    "placeholders": {
+      "alias": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aggregateSourceInUse": {
+    "placeholders": {
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiAppIcons": "App icons",
+  "@uiAppIcons": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiBuiltInServices": "Built-in services",
+  "@uiBuiltInServices": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiRulesAndProviders": "Rules & providers",
+  "@uiRulesAndProviders": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiPrivateNetwork": "LAN / Private network",
+  "@uiPrivateNetwork": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiCameraUnavailable": "The camera could not be initialized.",
+  "@uiCameraUnavailable": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiCameraError": "Camera error",
+  "@uiCameraError": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiScanUnsupported": "Scanning is not supported on this device.",
+  "@uiScanUnsupported": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNoSettings": "No settings available",
+  "@uiNoSettings": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNetworkFixFailed": "Network repair failed: {value0}",
+  "@uiNetworkFixFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPriorityFailed": "Could not change process priority: {value0}",
+  "@uiPriorityFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRoutingModeChanged": "The routing mode changed. Reopen the switch card.",
+  "@uiRoutingModeChanged": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUnknownHelperError": "Unknown helper error",
+  "@uiUnknownHelperError": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNodePath": "Path",
+  "@uiNodePath": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUnshaped": "Unshaped",
+  "@uiUnshaped": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiHaveFun": "Enjoy Fluxora",
+  "@uiHaveFun": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeServices": "Services",
+  "@nativeServices": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHide": "Hide Fluxora",
+  "@nativeHide": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHideOthers": "Hide Others",
+  "@nativeHideOthers": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowAll": "Show All",
+  "@nativeShowAll": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeQuit": "Quit Fluxora",
+  "@nativeQuit": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeAbout": "About Fluxora",
+  "@nativeAbout": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativePasteMatch": "Paste and Match Style",
+  "@nativePasteMatch": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFind": "Find",
+  "@nativeFind": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindReplace": "Find and Replace…",
+  "@nativeFindReplace": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindNext": "Find Next",
+  "@nativeFindNext": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindPrevious": "Find Previous",
+  "@nativeFindPrevious": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindSelection": "Use Selection for Find",
+  "@nativeFindSelection": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeJumpSelection": "Jump to Selection",
+  "@nativeJumpSelection": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpellingGrammar": "Spelling and Grammar",
+  "@nativeSpellingGrammar": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpelling": "Spelling",
+  "@nativeSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowSpelling": "Show Spelling and Grammar",
+  "@nativeShowSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckDocument": "Check Document Now",
+  "@nativeCheckDocument": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckTyping": "Check Spelling While Typing",
+  "@nativeCheckTyping": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckGrammar": "Check Grammar With Spelling",
+  "@nativeCheckGrammar": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCorrectSpelling": "Correct Spelling Automatically",
+  "@nativeCorrectSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSubstitutions": "Substitutions",
+  "@nativeSubstitutions": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowSubstitutions": "Show Substitutions",
+  "@nativeShowSubstitutions": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartCopy": "Smart Copy/Paste",
+  "@nativeSmartCopy": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartQuotes": "Smart Quotes",
+  "@nativeSmartQuotes": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartDashes": "Smart Dashes",
+  "@nativeSmartDashes": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartLinks": "Smart Links",
+  "@nativeSmartLinks": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeDataDetectors": "Data Detectors",
+  "@nativeDataDetectors": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeTextReplacement": "Text Replacement",
+  "@nativeTextReplacement": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeTransformations": "Transformations",
+  "@nativeTransformations": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeUpperCase": "Make Upper Case",
+  "@nativeUpperCase": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeLowerCase": "Make Lower Case",
+  "@nativeLowerCase": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCapitalize": "Capitalize",
+  "@nativeCapitalize": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpeech": "Speech",
+  "@nativeSpeech": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeStartSpeaking": "Start Speaking",
+  "@nativeStartSpeaking": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeStopSpeaking": "Stop Speaking",
+  "@nativeStopSpeaking": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeView": "View",
+  "@nativeView": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFullScreen": "Enter Full Screen",
+  "@nativeFullScreen": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeWindow": "Window",
+  "@nativeWindow": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCloseWindow": "Close Window",
+  "@nativeCloseWindow": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeBringAllFront": "Bring All to Front",
+  "@nativeBringAllFront": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHelp": "Help",
+  "@nativeHelp": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "relativeYearsAgo": "{count, plural, one{{count} year ago} other{{count} years ago}}",
+  "@relativeYearsAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeMonthsAgo": "{count, plural, one{{count} month ago} other{{count} months ago}}",
+  "@relativeMonthsAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeDaysAgo": "{count, plural, one{{count} day ago} other{{count} days ago}}",
+  "@relativeDaysAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeHoursAgo": "{count, plural, one{{count} hour ago} other{{count} hours ago}}",
+  "@relativeHoursAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeMinutesAgo": "{count, plural, one{{count} minute ago} other{{count} minutes ago}}",
+  "@relativeMinutesAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "uiRemoveIconFailed": "Could not remove the icon",
+  "@uiRemoveIconFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiIconImageInvalid": "Choose a readable image under 2 MB",
+  "@uiIconImageInvalid": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiProviderInvalid": "Invalid proxy provider configuration",
+  "@uiProviderInvalid": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiProviderNodeMissing": "Node [{value0}] is no longer in the subscription. Select it again.",
+  "@uiProviderNodeMissing": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiProviderNodeAmbiguous": "Multiple providers contain [{value0}]. Use a separate group or add a node prefix.",
+  "@uiProviderNodeAmbiguous": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiProviderNodeCycle": "The selected node has a dependency cycle: {value0}",
+  "@uiProviderNodeCycle": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiExclusionEmptyGroup": "Node exclusions would empty group {value0}. Narrow the match.",
+  "@uiExclusionEmptyGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiIpSourcesUnavailable": "No public IP service returned valid data.",
+  "@uiIpSourcesUnavailable": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiSpeedTestUnanswered": "The core did not respond to the speed test.",
+  "@uiSpeedTestUnanswered": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiScriptExcerpt": "Script excerpt: {value0}",
+  "@uiScriptExcerpt": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "tvPushSubtitle": "Send a configuration to Android TV",
+  "@tvPushSubtitle": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiConfigScriptReferenceUnknownMessage": "The reference may be generated by an active script that was not run.",
+  "@uiConfigScriptReferenceUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptReferenceUnknownAdvice": "Check the script output before confirming this reference.",
+  "@uiConfigScriptReferenceUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEncryptedInputMessage": "This saved profile is encrypted and was not decrypted during review.",
+  "@uiConfigEncryptedInputMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEncryptedInputAdvice": "Keep the decryption key with the backup; structural checks need a decrypted candidate.",
+  "@uiConfigEncryptedInputAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyConfigMessage": "The configuration is empty.",
+  "@uiConfigEmptyConfigMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyConfigAdvice": "Confirm that this is intentional before applying it.",
+  "@uiConfigEmptyConfigAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigInputLimitMessage": "The configuration exceeds the 16 MiB review limit.",
+  "@uiConfigInputLimitMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigInputLimitAdvice": "Split the configuration or reduce its size before review.",
+  "@uiConfigInputLimitAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRootMappingMessage": "The configuration root must be a mapping with text keys.",
+  "@uiConfigRootMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRootMappingAdvice": "Use a YAML mapping or a JSON object at the document root.",
+  "@uiConfigRootMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSyntaxMessage": "The YAML or JSON document could not be parsed.",
+  "@uiConfigSyntaxMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSyntaxAdvice": "Check indentation, quotes, brackets and duplicate mapping keys.",
+  "@uiConfigSyntaxAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigUnsupportedDocumentMessage": "The document contains unsupported or recursive values.",
+  "@uiConfigUnsupportedDocumentMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigUnsupportedDocumentAdvice": "Use plain mappings, lists and scalar values without recursive aliases.",
+  "@uiConfigUnsupportedDocumentAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigListTypeMessage": "This field must be a list.",
+  "@uiConfigListTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigListTypeAdvice": "Replace the value with a YAML list or remove the optional field.",
+  "@uiConfigListTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMappingTypeMessage": "This field must be a mapping.",
+  "@uiConfigMappingTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMappingTypeAdvice": "Use named entries with their settings.",
+  "@uiConfigMappingTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEntryMappingMessage": "An entry must be a mapping.",
+  "@uiConfigEntryMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEntryMappingAdvice": "Provide a name, type and settings for this entry.",
+  "@uiConfigEntryMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRequiredTextMessage": "A required text field is missing or empty.",
+  "@uiConfigRequiredTextMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRequiredTextAdvice": "Supply a non-empty text value.",
+  "@uiConfigRequiredTextAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameMessage": "This node or group name is already defined.",
+  "@uiConfigDuplicateNameMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameAdvice": "Use a unique name for each node and group, and update its references.",
+  "@uiConfigDuplicateNameAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigBuiltinNameMessage": "This name overlaps a built-in policy.",
+  "@uiConfigBuiltinNameMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigBuiltinNameAdvice": "Use a distinct name to avoid ambiguous policy references.",
+  "@uiConfigBuiltinNameAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderMappingMessage": "A provider must be a mapping.",
+  "@uiConfigProviderMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderMappingAdvice": "Provide a provider type and its source.",
+  "@uiConfigProviderMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderUnloadedMessage": "Provider contents and runtime node expansion were not loaded.",
+  "@uiConfigProviderUnloadedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderUnloadedAdvice": "Check the provider contents separately; this review does not download them.",
+  "@uiConfigProviderUnloadedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceTypeMessage": "A policy reference must be non-empty text.",
+  "@uiConfigReferenceTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceTypeAdvice": "Select an existing node, group or built-in policy.",
+  "@uiConfigReferenceTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSelfReferenceMessage": "This policy references itself.",
+  "@uiConfigSelfReferenceMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSelfReferenceAdvice": "Remove the self-reference.",
+  "@uiConfigSelfReferenceAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingReferenceMessage": "The referenced node or group is not defined.",
+  "@uiConfigMissingReferenceMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingReferenceAdvice": "Check the name spelling or add the missing target.",
+  "@uiConfigMissingReferenceAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderReferenceUnknownMessage": "This reference is absent locally and may come from a provider.",
+  "@uiConfigProviderReferenceUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderReferenceUnknownAdvice": "Check the name and provider contents; the reference cannot yet be marked invalid.",
+  "@uiConfigProviderReferenceUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigPortRangeMessage": "The port must be an integer from 1 to 65535.",
+  "@uiConfigPortRangeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigPortRangeAdvice": "Set a valid endpoint port.",
+  "@uiConfigPortRangeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigTlsVerificationDisabledMessage": "TLS certificate verification is disabled.",
+  "@uiConfigTlsVerificationDisabledMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigTlsVerificationDisabledAdvice": "Enable certificate verification when the server supports it.",
+  "@uiConfigTlsVerificationDisabledAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingProviderMessage": "The referenced proxy provider is not defined.",
+  "@uiConfigMissingProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingProviderAdvice": "Add the provider definition or remove this reference.",
+  "@uiConfigMissingProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigGroupTypeUnknownMessage": "This proxy group type is not covered by local checks.",
+  "@uiConfigGroupTypeUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigGroupTypeUnknownAdvice": "Confirm that the installed Core supports this type.",
+  "@uiConfigGroupTypeUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyGroupMessage": "The proxy group has no member source.",
+  "@uiConfigEmptyGroupMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyGroupAdvice": "Add nodes, groups or a provider to the group.",
+  "@uiConfigEmptyGroupAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDynamicMembersMessage": "The final members depend on runtime expansion and filters.",
+  "@uiConfigDynamicMembersMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDynamicMembersAdvice": "Check the actual members after applying the configuration.",
+  "@uiConfigDynamicMembersAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRelayProviderMessage": "Provider updates may change the number and order of relay hops.",
+  "@uiConfigRelayProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRelayProviderAdvice": "Review the actual chain before use.",
+  "@uiConfigRelayProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceCycleMessage": "Node, group or sub-rule references form a cycle.",
+  "@uiConfigReferenceCycleMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceCycleAdvice": "Remove one of the references to break the cycle.",
+  "@uiConfigReferenceCycleAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleTypeMessage": "A rule must be non-empty text.",
+  "@uiConfigRuleTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleTypeAdvice": "Provide a supported rule action, matching value and target.",
+  "@uiConfigRuleTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleActionUnknownMessage": "The local parser does not recognize this rule action.",
+  "@uiConfigRuleActionUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleActionUnknownAdvice": "Confirm Core support; no target was inferred for this rule.",
+  "@uiConfigRuleActionUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingSubRuleMessage": "The referenced sub-rule is not defined.",
+  "@uiConfigMissingSubRuleMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingSubRuleAdvice": "Add the sub-rule definition or correct the reference.",
+  "@uiConfigMissingSubRuleAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleValueMessage": "The rule is missing its matching value.",
+  "@uiConfigRuleValueMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleValueAdvice": "Supply the domain, network, condition or provider required by this rule.",
+  "@uiConfigRuleValueAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingRuleProviderMessage": "The referenced rule provider is not defined.",
+  "@uiConfigMissingRuleProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingRuleProviderAdvice": "Add the rule provider definition or correct the reference.",
+  "@uiConfigMissingRuleProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSubRuleListMessage": "A sub-rule must contain a list of rules.",
+  "@uiConfigSubRuleListMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSubRuleListAdvice": "Replace this value with a rule list.",
+  "@uiConfigSubRuleListAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleAliasConflictMessage": "Both legacy and current rule fields are present.",
+  "@uiConfigRuleAliasConflictMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleAliasConflictAdvice": "Keep one rules field so the rule source is unambiguous.",
+  "@uiConfigRuleAliasConflictAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsEnableTypeMessage": "The DNS enable field must be a boolean.",
+  "@uiConfigDnsEnableTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsEnableTypeAdvice": "Use true or false without quotes.",
+  "@uiConfigDnsEnableTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsListEntryMessage": "DNS list entries must be non-empty text.",
+  "@uiConfigDnsListEntryMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsListEntryAdvice": "Check each resolver address or filter entry.",
+  "@uiConfigDnsListEntryAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsNameserverEmptyMessage": "DNS is enabled without an explicit nameserver.",
+  "@uiConfigDnsNameserverEmptyMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsNameserverEmptyAdvice": "Review the DNS overrides and Core defaults before applying.",
+  "@uiConfigDnsNameserverEmptyAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigLanWithoutAuthMessage": "LAN access is enabled without proxy authentication.",
+  "@uiConfigLanWithoutAuthMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigLanWithoutAuthAdvice": "Review the bind address and authentication settings.",
+  "@uiConfigLanWithoutAuthAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptNotExecutedMessage": "An active script was not executed during review.",
+  "@uiConfigScriptNotExecutedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptNotExecutedAdvice": "This candidate is partial; the final script output has not been verified.",
+  "@uiConfigScriptNotExecutedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEffectiveConfigPartialMessage": "This candidate excludes runtime, aggregate and platform patches.",
+  "@uiConfigEffectiveConfigPartialMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEffectiveConfigPartialAdvice": "Review those settings separately; this is not the final Core configuration.",
+  "@uiConfigEffectiveConfigPartialAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuntimeNotVerifiedMessage": "Read-only preflight does not prove runtime success.",
+  "@uiConfigRuntimeNotVerifiedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuntimeNotVerifiedAdvice": "After explicitly applying the configuration, verify the actual Core and provider behavior.",
+  "@uiConfigRuntimeNotVerifiedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameAt": "This node or group name is already defined at {path}.",
+  "@uiConfigDuplicateNameAt": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConfigRuleProviderAdvice": "Provide the rule provider type, behavior and source.",
+  "@uiConfigRuleProviderAdvice": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiConfigReviewSummary": "{outcome} · Findings: {count}",
+  "@uiConfigReviewSummary": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "outcome": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConfigIssuePosition": "Line {line}, column {column}",
+  "@uiConfigIssuePosition": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "column": {
+        "type": "Object"
+      },
+      "line": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLandingList": "Landing node list",
+  "@uiChainLandingList": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainTwoHopMode": "Two-hop mode",
+  "@uiChainTwoHopMode": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainThreeHopMode": "Three-hop mode",
+  "@uiChainThreeHopMode": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainExitSource": "{name} (source: {source})",
+  "@uiChainExitSource": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainProbeTarget": "Probe target",
+  "@uiChainProbeTarget": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainDefault204": "Default 204 endpoint",
+  "@uiChainDefault204": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainIpUnavailable": "Not obtained",
+  "@uiChainIpUnavailable": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainFailedHop": "Failed hop",
+  "@uiChainFailedHop": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainSegmentFailed": "Probe failed for {role} ({name}); this segment is unavailable.",
+  "@uiChainSegmentFailed": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLandingHelp": "• Landing node: the exit that opens the connection after the relay hops. The destination sees this exit node’s network characteristics.",
+  "@uiChainLandingHelp": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainParsedNodes": "Nodes detected: {count} · {names}",
+  "@uiChainParsedNodes": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainStartHealthCheck": "Tap “{action}” below to start the health check.",
+  "@uiChainStartHealthCheck": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "action": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLatencySummary": "Response latency: best {best} ms · average {average} ms",
+  "@uiChainLatencySummary": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "average": {
+        "type": "Object"
+      },
+      "best": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiMilliseconds": "{value} ms",
+  "@uiMilliseconds": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpScanningEndpoints": "Probing Cloudflare endpoints… {done}/{total}",
+  "@uiWarpScanningEndpoints": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpLicensePrompt": "Enter your WARP+ license key.",
+  "@uiWarpLicensePrompt": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideDirect": "• Direct WARP: connects over the current network and requires access to the WireGuard UDP endpoint.",
+  "@uiWarpGuideDirect": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideOverProxy": "• WARP over proxy: connects to the selected proxy, then to WARP. The entry proxy must support UDP forwarding. This route uses the WARP exit; website verification and region restrictions still depend on the destination.",
+  "@uiWarpGuideOverProxy": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideProxyOver": "• Proxy over WARP: connects to WARP, then to the proxy; the final exit remains the proxy node. This applies to ordinary nodes without an entry proxy and preserves existing chains. Connectivity depends on the network and node.",
+  "@uiWarpGuideProxyOver": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideEndpoints": "• Preferred endpoint: choose an available WireGuard endpoint and test the connection. Low latency does not prove a successful WARP handshake or access to a website.",
+  "@uiWarpGuideEndpoints": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideCheck": "• Connection check: requests Cloudflare Trace and the Google test address through the current WARP outbound, showing its WARP status, exit IP and access result. This does not prove that all apps use WARP.",
+  "@uiWarpGuideCheck": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpActive": "WARP is active (warp=on)",
+  "@uiWarpActive": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpAnycastNode": "Anycast node",
+  "@uiWarpAnycastNode": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpDeviceReady": "Device ready (ID: {id}); tap to regenerate.",
+  "@uiWarpDeviceReady": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpHandshakeCompatibility": "Handshake compatibility",
+  "@uiWarpHandshakeCompatibility": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpHandshakeCompatibilityHint": "May help with handshake timeouts on some networks.",
+  "@uiWarpHandshakeCompatibilityHint": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpPlusActive": "👑 WARP+ (active): {license}",
+  "@uiWarpPlusActive": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "license": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRulesConfigured": "Configured rules: {count}",
+  "@uiWarpRulesConfigured": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRuleExample": "Enter one complete Clash rule per line, for example:\n{rule}",
+  "@uiWarpRuleExample": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "rule": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRulesSaved": "Custom rules saved: {count}",
+  "@uiWarpRulesSaved": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpSelectedEntry": "✈️ Selected entry node: {node}",
+  "@uiWarpSelectedEntry": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpEndpointDetails": "Endpoint: {endpoint} · MTU: {mtu} · Reserved: {reserved}",
+  "@uiWarpEndpointDetails": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "endpoint": {
+        "type": "Object"
+      },
+      "mtu": {
+        "type": "Object"
+      },
+      "reserved": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigSaveFailed": "Could not save {feature} configuration. Changes were not applied.",
+  "@domainConfigSaveFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:497, lib/manager/profile_chain_manager.dart:152, lib/manager/profile_chain_manager.dart:225, lib/manager/warp_manager.dart:116, lib/manager/warp_manager.dart:123",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigRestored": "Could not apply {feature} configuration. The previous configuration was restored.",
+  "@domainConfigRestored": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:524, lib/manager/profile_chain_manager.dart:244, lib/manager/warp_manager.dart:192",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigRestoreIncomplete": "Could not fully restore {feature} configuration. Stop the service and retry.",
+  "@domainConfigRestoreIncomplete": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:526, lib/manager/profile_chain_manager.dart:246, lib/manager/warp_manager.dart:194",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainLegacyChainIncomplete": "The legacy three-hop configuration is incomplete. It was kept unchanged; check the entry, relay, and exit.",
+  "@domainLegacyChainIncomplete": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:322"
+  },
+  "domainLegacyChainMigrationFailed": "Could not convert the legacy chain. The original configuration was kept.",
+  "@domainLegacyChainMigrationFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:333"
+  },
+  "domainChainNotSelected": "The chain proxy was not selected. The previous configuration was restored.",
+  "@domainChainNotSelected": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:516"
+  },
+  "domainRequestNoResponse": "The request timed out or received no response.",
+  "@domainRequestNoResponse": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:872, lib/services/chain_probe_service.dart:1255"
+  },
+  "domainConnectionFailed": "Connection failed: {details}",
+  "@domainConnectionFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:879",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTargetsReachable": "The test targets are reachable. Account access and residential IP attribution still need separate checks.",
+  "@domainTargetsReachable": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:901"
+  },
+  "domainTargetsLimited": "Some targets are restricted ({targets}). Basic connectivity works; use the available services as needed.",
+  "@domainTargetsLimited": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:909",
+    "placeholders": {
+      "targets": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTargetsUnreachable": "None of the targets are reachable. Check the entry and exit proxies; test the account and exit in the editor.",
+  "@domainTargetsUnreachable": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:913"
+  },
+  "domainDirectProbeCaveat": "{result} A direct test does not verify the upstream chain. Start the service to test the selected node.",
+  "@domainDirectProbeCaveat": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:940",
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProbeException": "The check failed: {details}",
+  "@domainProbeException": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:966",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDuplicateNode": "A chain cannot use the same node more than once.",
+  "@domainDuplicateNode": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1312, lib/models/chain_proxy.dart:1281"
+  },
+  "domainChooseRelay": "Select a relay node.",
+  "@domainChooseRelay": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1325"
+  },
+  "domainExplicitHops": "Select a specific node for every hop in a multi-hop chain.",
+  "@domainExplicitHops": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1341"
+  },
+  "domainProfileNoNodes": "The profile has no usable nodes, so its chain cannot be applied.",
+  "@domainProfileNoNodes": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:316"
+  },
+  "domainProfileNodeMissing": "{role} node {node} is no longer in this profile. Select it again.",
+  "@domainProfileNodeMissing": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:335",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNameCollision": "The generated name conflicts with the existing configuration: {name}",
+  "@domainNameCollision": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:350, lib/manager/profile_chain_manager.dart:483, lib/models/chain_proxy.dart:195, lib/models/chain_proxy.dart:1303, lib/models/chain_proxy.dart:1316, lib/models/chain_proxy.dart:1322",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryGroupCoversAll": "The entry group includes every node. Select a separate entry group or use the chain proxy entry.",
+  "@domainEntryGroupCoversAll": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:380"
+  },
+  "domainEntryUnavailable": "Entry node {node} is unavailable. Select it again.",
+  "@domainEntryUnavailable": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:391",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDynamicExitUnsupported": "Dynamic provider nodes cannot be used as batch exits yet. Select a specific node.",
+  "@domainDynamicExitUnsupported": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:438"
+  },
+  "domainExitGroupOverlaps": "The exit group overlaps with entry nodes. Select a separate exit group or a single node.",
+  "@domainExitGroupOverlaps": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:444"
+  },
+  "domainTooManyChains": "The exit group would generate too many chains. Use a smaller group or a single node.",
+  "@domainTooManyChains": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:447"
+  },
+  "domainWarpRegistrationTimeout": "WARP registration timed out. Check the network and retry.",
+  "@domainWarpRegistrationTimeout": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:477"
+  },
+  "domainWarpRegistrationInvalid": "The WARP registration response was incomplete. The original configuration was kept.",
+  "@domainWarpRegistrationInvalid": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:481"
+  },
+  "domainWarpApplyFailed": "Could not apply the WARP configuration. Retry.",
+  "@domainWarpApplyFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:482"
+  },
+  "domainWarpNeedConfig": "Generate a WARP configuration first.",
+  "@domainWarpNeedConfig": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:522"
+  },
+  "domainWarpTunnelFailed": "The WARP tunnel could not connect.",
+  "@domainWarpTunnelFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:551"
+  },
+  "domainWarpStartFirst": "Start the service and enable WARP first.",
+  "@domainWarpStartFirst": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:562"
+  },
+  "domainWarpServiceRequired": "Start the service before probing WARP.",
+  "@domainWarpServiceRequired": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:514"
+  },
+  "domainWarpCheckFailed": "WARP check failed: {details}",
+  "@domainWarpCheckFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:575",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNotTested": "Not tested",
+  "@domainNotTested": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:548, lib/manager/warp_manager.dart:570, lib/services/chain_probe_service.dart:42"
+  },
+  "domainResidentialUsable": "The proxy works; its exit IP was retrieved over HTTPS.",
+  "@domainResidentialUsable": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:306"
+  },
+  "domainResidentialHosted": "The proxy works; the IP data source classifies its exit as a data center or proxy.",
+  "@domainResidentialHosted": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:307"
+  },
+  "domainResidentialMismatch": "The proxy works, but the exit IP differs from the expected IP.",
+  "@domainResidentialMismatch": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:308"
+  },
+  "domainResidentialAuthFailed": "The proxy rejected authentication. Check the credentials and provider access permissions.",
+  "@domainResidentialAuthFailed": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:309"
+  },
+  "domainResidentialUnreachable": "The connection failed or was closed by the peer. The check could not finish.",
+  "@domainResidentialUnreachable": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:310"
+  },
+  "domainResidentialTimeout": "The check timed out. Check the network or try again later.",
+  "@domainResidentialTimeout": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:311"
+  },
+  "domainResidentialTargetFailed": "The proxy could not connect to the test target.",
+  "@domainResidentialTargetFailed": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:312"
+  },
+  "domainResidentialProtocolError": "The proxy returned an invalid protocol response. Check the protocol and port.",
+  "@domainResidentialProtocolError": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:313"
+  },
+  "domainResidentialUnsupported": "This check supports SOCKS5 and HTTP Basic. Use the core node test for other protocols.",
+  "@domainResidentialUnsupported": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:315"
+  },
+  "domainProbeCancelled": "The check was cancelled.",
+  "@domainProbeCancelled": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:316, lib/models/chain_retry.dart:160, lib/services/chain_probe_service.dart:372"
+  },
+  "domainResidentialInvalidInput": "Invalid address, port, or credentials. SOCKS5 usernames and passwords must each contain 1–255 UTF-8 bytes.",
+  "@domainResidentialInvalidInput": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:318"
+  },
+  "domainResidentialInvalidResponse": "The exit IP service returned an invalid response. Try again later.",
+  "@domainResidentialInvalidResponse": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:319"
+  },
+  "domainResidentialCertificateError": "TLS handshake or certificate verification failed.",
+  "@domainResidentialCertificateError": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:320"
+  },
+  "domainProxyCycle": "The proxy chain contains a dependency cycle: {details}",
+  "@domainProxyCycle": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:189, lib/models/chain_proxy.dart:806",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainGroupStaticFilter": "Policy group {name} has a static exclusion filter. Use it as the entry group.",
+  "@domainGroupStaticFilter": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:206",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProviderMissing": "Proxy provider not found: {name}",
+  "@domainProviderMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:242",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeMissing": "Proxy node not found: {name}",
+  "@domainNodeMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:278, lib/models/chain_proxy.dart:1227, lib/models/chain_proxy.dart:1268",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainChainNodeMissing": "A relay or exit node in the chain is missing.",
+  "@domainChainNodeMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1231"
+  },
+  "domainNoEntryDirectFallback": "The entry node list is empty. Automatic fallback to a direct connection is not allowed.",
+  "@domainNoEntryDirectFallback": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1431"
+  },
+  "domainLandingEntryMissing": "The entry node {entry} for exit node {exit} is missing.",
+  "@domainLandingEntryMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1635",
+    "placeholders": {
+      "entry": {
+        "type": "Object"
+      },
+      "exit": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTwoHop": "Two-hop mode",
+  "@domainTwoHop": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:557"
+  },
+  "domainThreeHop": "Three-hop mode",
+  "@domainThreeHop": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:558"
+  },
+  "domainTopologyValid": "The chain topology is valid.",
+  "@domainTopologyValid": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:593"
+  },
+  "domainHopRequired": "Select the node for {role}.",
+  "@domainHopRequired": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:645, lib/models/chain_proxy.dart:654, lib/models/chain_proxy.dart:655, lib/models/chain_proxy.dart:663",
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopReserved": "Hop {hop} cannot use a reserved system or chain group name: {node}",
+  "@domainHopReserved": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:680, lib/models/chain_proxy.dart:687, lib/models/chain_proxy.dart:694",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopsDuplicate": "Hops {first} and {second} cannot use the same node: {node}",
+  "@domainHopsDuplicate": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:703, lib/models/chain_proxy.dart:712, lib/models/chain_proxy.dart:719",
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopUnavailable": "Hop {hop} node {node} is not in the available proxy list.",
+  "@domainHopUnavailable": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:731, lib/models/chain_proxy.dart:738, lib/models/chain_proxy.dart:745",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHop1Entry": "Hop 1 (entry / relay)",
+  "@domainHop1Entry": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:645, lib/services/chain_probe_service.dart:20"
+  },
+  "domainHop2Relay": "Hop 2 (relay)",
+  "@domainHop2Relay": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:654, lib/services/chain_probe_service.dart:21"
+  },
+  "domainHop2Exit": "Hop 2 (exit)",
+  "@domainHop2Exit": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:655, lib/services/chain_probe_service.dart:22"
+  },
+  "domainHop3Exit": "Hop 3 (exit)",
+  "@domainHop3Exit": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:663, lib/services/chain_probe_service.dart:23"
+  },
+  "domainFinalExit": "Final chain exit",
+  "@domainFinalExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:24"
+  },
+  "domainUnconfigured": "Not configured",
+  "@domainUnconfigured": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:49, lib/services/chain_probe_service.dart:100"
+  },
+  "domainObserved": "Observed",
+  "@domainObserved": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:130"
+  },
+  "domainInternalTunnel": "Not directly observable (internal tunnel transport)",
+  "@domainInternalTunnel": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:131"
+  },
+  "domainIndependentProbeRequired": "Independent extraction is unsupported (a separate loopback probe is required)",
+  "@domainIndependentProbeRequired": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:132"
+  },
+  "domainEntryRole": "Entry node",
+  "@domainEntryRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:23"
+  },
+  "domainRelayRole": "Relay node",
+  "@domainRelayRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:24"
+  },
+  "domainExitRole": "Exit node",
+  "@domainExitRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:25"
+  },
+  "domainRetryAttempt": "Checking ({attempt}/{total})…",
+  "@domainRetryAttempt": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:155",
+    "placeholders": {
+      "attempt": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainRetryWait": "Network instability. Retrying in {seconds} s ({attempt}/{total})…",
+  "@domainRetryWait": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:157",
+    "placeholders": {
+      "attempt": {
+        "type": "Object"
+      },
+      "seconds": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainRetryFailed": "The check failed after {attempts} attempts.",
+  "@domainRetryFailed": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:159",
+    "placeholders": {
+      "attempts": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProbeCompleted": "Check completed",
+  "@domainProbeCompleted": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:158"
+  },
+  "domainTargetCloudflare": "Basic network and CDN connectivity",
+  "@domainTargetCloudflare": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1985"
+  },
+  "domainTargetGoogle": "Google Search and core services",
+  "@domainTargetGoogle": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1986"
+  },
+  "domainTargetOpenai": "ChatGPT and language model services",
+  "@domainTargetOpenai": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1987"
+  },
+  "domainTargetTiktok": "Short videos and social media",
+  "@domainTargetTiktok": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1988"
+  },
+  "domainTargetAmazon": "International shopping and payments",
+  "@domainTargetAmazon": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1989"
+  },
+  "domainTargetYoutube": "4K streaming and audio/video transport",
+  "@domainTargetYoutube": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1990"
+  },
+  "domainHealthHealthy": "All tested services are reachable.",
+  "@domainHealthHealthy": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2043"
+  },
+  "domainHealthLimited": "Basic connectivity works; some targets timed out.",
+  "@domainHealthLimited": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2044"
+  },
+  "domainHealthUnavailable": "Connection or authentication failed.",
+  "@domainHealthUnavailable": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2045"
+  },
+  "domainHealthChecking": "Checking connectivity to the target services.",
+  "@domainHealthChecking": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2046"
+  },
+  "domainHealthUntested": "Availability has not been checked.",
+  "@domainHealthUntested": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2047"
+  },
+  "domainProbeTopologyInvalid": "The chain topology is invalid: {details}",
+  "@domainProbeTopologyInvalid": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:585",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryIpHidden": "The entry forwards later traffic through an encrypted tunnel. Its exit traffic is not decrypted or observed here.",
+  "@domainEntryIpHidden": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:643"
+  },
+  "domainRelayIpHidden": "Relay traffic stays inside the tunnel, so its exit IP cannot be observed separately.",
+  "@domainRelayIpHidden": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:644"
+  },
+  "domainExitIpSeeFinal": "This is the last hop. See the final chain exit observation below for its public IP.",
+  "@domainExitIpSeeFinal": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:658"
+  },
+  "domainCheckEntry": "Checking entry node connectivity…",
+  "@domainCheckEntry": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:645"
+  },
+  "domainWaitUpstream": "Waiting for upstream checks…",
+  "@domainWaitUpstream": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:645, lib/services/chain_probe_service.dart:659"
+  },
+  "domainNodeTimeout": "Node {node} timed out.",
+  "@domainNodeTimeout": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:820, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:979, lib/services/chain_probe_service.dart:982, lib/services/chain_probe_service.dart:1005, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1118, lib/services/chain_probe_service.dart:1132",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeHandshakeFailed": "Node {node} failed to connect or complete its handshake.",
+  "@domainNodeHandshakeFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:821, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:980, lib/services/chain_probe_service.dart:983, lib/services/chain_probe_service.dart:1006, lib/services/chain_probe_service.dart:1009",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeAuthFailed": "Node {node} could not connect or authenticate.",
+  "@domainNodeAuthFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1119, lib/services/chain_probe_service.dart:1133",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryHealthy": "The entry is reachable.",
+  "@domainEntryHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:714"
+  },
+  "domainEntryCheckHint": "Check the entry server and your local network connection.",
+  "@domainEntryCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:714"
+  },
+  "domainHopBlockedChain": "Hop {hop} failed ({details}), preventing the downstream chain from connecting.",
+  "@domainHopBlockedChain": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1009, lib/services/chain_probe_service.dart:1132, lib/services/chain_probe_service.dart:1133",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      },
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainUpstreamInterrupted": "This hop cannot connect because upstream hop {hop} failed.",
+  "@domainUpstreamInterrupted": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:732, lib/services/chain_probe_service.dart:844",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainFixUpstream": "Restore connectivity at hop {hop} first.",
+  "@domainFixUpstream": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:734, lib/services/chain_probe_service.dart:846",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainUpstreamFailed": "An upstream hop failed, so an end-to-end connection cannot be established.",
+  "@domainUpstreamFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:751, lib/services/chain_probe_service.dart:861"
+  },
+  "domainRelayHealthy": "The relay is reachable.",
+  "@domainRelayHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:994"
+  },
+  "domainRelayCheckHint": "Check the relay node and its configuration, or select another relay.",
+  "@domainRelayCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:996"
+  },
+  "domainCheckRelay": "Checking relay connectivity…",
+  "@domainCheckRelay": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:902"
+  },
+  "domainCheckExit": "Checking exit node connectivity…",
+  "@domainCheckExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:903, lib/services/chain_probe_service.dart:1067"
+  },
+  "domainNoExitRelayWorks": "No exit node is configured. The chain is reachable up to the relay.",
+  "@domainNoExitRelayWorks": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:927"
+  },
+  "domainNoExit": "No exit node is configured.",
+  "@domainNoExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:927, lib/services/chain_probe_service.dart:938"
+  },
+  "domainExitHealthy": "The exit is reachable.",
+  "@domainExitHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:994, lib/services/chain_probe_service.dart:1125"
+  },
+  "domainExitCheckHint": "Check the exit node and account credentials, or select another exit.",
+  "@domainExitCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:997, lib/services/chain_probe_service.dart:1125"
+  },
+  "domainExitFailed": "The exit node failed; the chain cannot reach the internet.",
+  "@domainExitFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1024, lib/services/chain_probe_service.dart:1146"
+  },
+  "domainIpNoData": "The public IP service returned no valid data.",
+  "@domainIpNoData": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1211"
+  },
+  "domainIpObserved": "The public exit IP was observed through the complete chain tunnel.",
+  "@domainIpObserved": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1250"
+  },
+  "domainIpUnavailableTransportOk": "The chain transport works, but the public IP service timed out or is unavailable: {details}",
+  "@domainIpUnavailableTransportOk": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1255",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainIpUnavailableReason": "The chain transport works, but the public IP source did not return valid data.",
+  "@domainIpUnavailableReason": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1259"
+  },
+  "domainIpNotProbed": "The public IP was not probed.",
+  "@domainIpNotProbed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1267"
+  },
+  "domainChainInterrupted": "The chain was interrupted before all hops connected.",
+  "@domainChainInterrupted": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1272"
+  },
+  "domainIpBlockedByChain": "The chain is interrupted; the exit IP cannot be probed.",
+  "@domainIpBlockedByChain": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1276"
+  },
+  "domainChainHealthy": "The whole chain is ready.",
+  "@domainChainHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1295"
+  },
+  "domainTransportOkHint": "Proxy transport works. To view the public IP, check access to the IP lookup service.",
+  "@domainTransportOkHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1297"
+  },
+  "domainCheckFailedHopsHint": "Check the affected nodes using the troubleshooting hints for each hop.",
+  "@domainCheckFailedHopsHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1298"
+  },
+  "domainUnavailable": "Unavailable",
+  "@domainUnavailable": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:47, lib/services/chain_probe_service.dart:98"
+  },
+  "domainWarning": "Warning",
+  "@domainWarning": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:94"
+  },
+  "domainCancelled": "Cancelled",
+  "@domainCancelled": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:48, lib/services/chain_probe_service.dart:99"
+  },
+  "domainWarpDirectHint": "Connect to WARP directly from the current network, without an entry proxy.",
+  "@domainWarpDirectHint": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:44"
+  },
+  "domainWarpNameConflict": "A generated WARP name conflicts with the existing configuration.",
+  "@domainWarpNameConflict": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:587"
+  },
+  "domainWarpEntryInvalid": "WARP entry node {node} is missing or creates a cycle.",
+  "@domainWarpEntryInvalid": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:681",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainWarpEntryEmpty": "The WARP entry node list is empty.",
+  "@domainWarpEntryEmpty": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:687"
+  },
+  "domainWarpRegistrationHttp": "Cloudflare registration failed (HTTP {status}).",
+  "@domainWarpRegistrationHttp": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:355",
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainGoogleConnected": "Google is reachable.",
+  "@domainGoogleConnected": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:863"
+  },
+  "domainGoogleRedirect": "Google returned a redirect.",
+  "@domainGoogleRedirect": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:864"
+  },
+  "domainGoogleRegionalRedirect": "Google returned a regional redirect.",
+  "@domainGoogleRegionalRedirect": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:865"
+  },
+  "domainGoogleCheckFailed": "Google connectivity check failed: {details}",
+  "@domainGoogleCheckFailed": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:867",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainInsightInsufficient": "Insufficient data for correlation",
+  "@domainInsightInsufficient": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:66"
+  },
+  "domainInsightBoth": "Critical latency spike and failure burst detected.",
+  "@domainInsightBoth": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:148"
+  },
+  "domainInsightLatency": "Sudden latency degradation detected.",
+  "@domainInsightLatency": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:150"
+  },
+  "domainInsightFailures": "Sudden burst of failures detected.",
+  "@domainInsightFailures": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:152"
+  },
+  "domainInsightNoCorrelation": "No strong failure correlations found.",
+  "@domainInsightNoCorrelation": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:173"
+  },
+  "domainInsightNodeCorrelation": "Failures are highly correlated with {role}: {node}",
+  "@domainInsightNodeCorrelation": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:193",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDecisionPause": "Pause Chain Proxy",
+  "@domainDecisionPause": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:49, lib/models/chain_decision.dart:51"
+  },
+  "domainDecisionPauseHint": "The chain is experiencing critical instability. Consider pausing it to restore basic connectivity.",
+  "@domainDecisionPauseHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:51"
+  },
+  "domainDecisionReplaceEntry": "Replace entry node",
+  "@domainDecisionReplaceEntry": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:74"
+  },
+  "domainDecisionReplaceRelay": "Replace relay node",
+  "@domainDecisionReplaceRelay": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:75"
+  },
+  "domainDecisionReplaceExit": "Replace exit node",
+  "@domainDecisionReplaceExit": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:76"
+  },
+  "domainDecisionNodeHint": "Node {node} is associated with a failure rate above 60% in its recent events.",
+  "@domainDecisionNodeHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:78",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDecisionMonitor": "Monitor Closely",
+  "@domainDecisionMonitor": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:91, lib/models/chain_decision.dart:93"
+  },
+  "domainDecisionMonitorHint": "The chain has latency spikes or scattered failures. No single affected node has been identified.",
+  "@domainDecisionMonitorHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:93"
+  },
+  "domainDecisionOptimal": "System Optimal",
+  "@domainDecisionOptimal": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:103, lib/models/chain_decision.dart:104"
+  },
+  "domainDecisionOptimalHint": "The chain proxy is operating smoothly.",
+  "@domainDecisionOptimalHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:104"
+  },
+  "domainColoHkg": "Hong Kong",
+  "@domainColoHkg": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:892"
+  },
+  "domainColoTpe": "Taipei, Taiwan",
+  "@domainColoTpe": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:893"
+  },
+  "domainColoNrt": "Tokyo Narita, Japan",
+  "@domainColoNrt": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:894"
+  },
+  "domainColoHnd": "Tokyo Haneda, Japan",
+  "@domainColoHnd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:895"
+  },
+  "domainColoKix": "Osaka, Japan",
+  "@domainColoKix": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:896"
+  },
+  "domainColoIcn": "Seoul Incheon, South Korea",
+  "@domainColoIcn": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:897"
+  },
+  "domainColoSin": "Singapore",
+  "@domainColoSin": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:898"
+  },
+  "domainColoBkk": "Bangkok, Thailand",
+  "@domainColoBkk": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:899"
+  },
+  "domainColoKul": "Kuala Lumpur, Malaysia",
+  "@domainColoKul": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:900"
+  },
+  "domainColoSjc": "San Jose, United States",
+  "@domainColoSjc": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:901"
+  },
+  "domainColoLax": "Los Angeles, United States",
+  "@domainColoLax": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:902"
+  },
+  "domainColoSfo": "San Francisco, United States",
+  "@domainColoSfo": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:903"
+  },
+  "domainColoSea": "Seattle, United States",
+  "@domainColoSea": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:904"
+  },
+  "domainColoOrd": "Chicago, United States",
+  "@domainColoOrd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:905"
+  },
+  "domainColoDfw": "Dallas, United States",
+  "@domainColoDfw": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:906"
+  },
+  "domainColoJfk": "New York, United States",
+  "@domainColoJfk": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:907"
+  },
+  "domainColoIad": "Washington, United States",
+  "@domainColoIad": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:908"
+  },
+  "domainColoFra": "Frankfurt, Germany",
+  "@domainColoFra": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:909"
+  },
+  "domainColoLhr": "London, United Kingdom",
+  "@domainColoLhr": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:910"
+  },
+  "domainColoAms": "Amsterdam, Netherlands",
+  "@domainColoAms": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:911"
+  },
+  "domainColoCdg": "Paris, France",
+  "@domainColoCdg": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:912"
+  },
+  "domainColoSyd": "Sydney, Australia",
+  "@domainColoSyd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:913"
+  },
+  "domainColoMel": "Melbourne, Australia",
+  "@domainColoMel": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:914"
+  },
+  "uiFallbackGroup": "Fallback group",
+  "@uiFallbackGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUrlTestGroup": "Automatic latency selection",
+  "@uiUrlTestGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiMtuRange": "MTU must be between 1280 and 65535",
+  "@uiMtuRange": {
+    "description": "Fluxora UI: lib/views/config/network.dart"
+  },
+  "uiErrorBackupUnsafePath": "This backup contains an unsafe path.",
+  "@uiErrorBackupUnsafePath": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupEmptyOrTooLarge": "The backup is empty or exceeds 128 MiB.",
+  "@uiErrorBackupEmptyOrTooLarge": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupEntryCount": "The backup contains an invalid number of entries.",
+  "@uiErrorBackupEntryCount": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupInvalidZipEntry": "The backup contains an invalid ZIP entry.",
+  "@uiErrorBackupInvalidZipEntry": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupAmbiguousEntry": "The backup contains an ambiguous or unsupported ZIP entry.",
+  "@uiErrorBackupAmbiguousEntry": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupExpandedLimit": "The expanded backup exceeds the supported size limits.",
+  "@uiErrorBackupExpandedLimit": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupChecksum": "A backup file failed its checksum check.",
+  "@uiErrorBackupChecksum": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupMissingConfig": "The backup is missing config.json.",
+  "@uiErrorBackupMissingConfig": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart"
+  },
+  "uiErrorBackupSettingsObject": "Backup settings must be a JSON object.",
+  "@uiErrorBackupSettingsObject": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupUnsupportedFormat": "The backup format or schema version is not supported.",
+  "@uiErrorBackupUnsupportedFormat": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupManifest": "The backup manifest does not match its files.",
+  "@uiErrorBackupManifest": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupIntegrity": "Backup integrity verification failed.",
+  "@uiErrorBackupIntegrity": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupMetadata": "{feature} metadata is invalid.",
+  "@uiErrorBackupMetadata": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupIdentity": "{feature} identity is invalid or duplicated.",
+  "@uiErrorBackupIdentity": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupMultipleProfiles": "A profile has more than one body.",
+  "@uiErrorBackupMultipleProfiles": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupInvalidScriptList": "The backup script list is invalid.",
+  "@uiErrorBackupInvalidScriptList": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupDamaged": "The backup is damaged or has an invalid structure.",
+  "@uiErrorBackupDamaged": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart"
+  },
+  "uiErrorBackupEntrySize": "A backup entry exceeds its declared size.",
+  "@uiErrorBackupEntrySize": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorRestoreOutsideRoot": "The restore path leaves the data directory.",
+  "@uiErrorRestoreOutsideRoot": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreSymbolicLink": "The restore destination contains a symbolic link.",
+  "@uiErrorRestoreSymbolicLink": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRedirectedPath": "The restore destination contains a redirected path.",
+  "@uiErrorRestoreRedirectedPath": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreNotDirectory": "The restore destination is not a directory.",
+  "@uiErrorRestoreNotDirectory": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreSnapshotLimit": "The local restore snapshot exceeds 256 MiB.",
+  "@uiErrorRestoreSnapshotLimit": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRollbackIncomplete": "Restore failed and rollback could not finish. A recovery snapshot was kept in the data directory.",
+  "@uiErrorRestoreRollbackIncomplete": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRolledBack": "Restore failed. Previous files and settings were restored.",
+  "@uiErrorRestoreRolledBack": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorBackupContentsLimit": "Backup contents exceed the supported size limit.",
+  "@uiErrorBackupContentsLimit": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupItemLimit": "{item} exceeds the {limit} limit.",
+  "@uiErrorBackupItemLimit": {
+    "description": "Fluxora UI: lib/controller.dart",
+    "placeholders": {
+      "item": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupLimit": "The backup exceeds the {limit} limit.",
+  "@uiErrorBackupLimit": {
+    "description": "Fluxora UI: lib/controller.dart",
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorRestorePreviewFailed": "A reliable restore preview could not be prepared. Check the backup format and local storage.",
+  "@uiErrorRestorePreviewFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestorePreviewStale": "Settings changed while the preview was open. Preview the backup again.",
+  "@uiErrorRestorePreviewStale": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupIncomplete": "The backup is incomplete or contains invalid references. Nothing was restored.",
+  "@uiErrorBackupIncomplete": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestoreFailed": "Backup restore failed. Unverified technical details are hidden.",
+  "@uiErrorRestoreFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupRequiredScript": "A required script body is missing.",
+  "@uiErrorBackupRequiredScript": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestoreSaveFailed": "Restored settings could not be saved.",
+  "@uiErrorRestoreSaveFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRollbackSaveFailed": "The rollback state could not be saved.",
+  "@uiErrorRollbackSaveFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorLegacyBackupMetadata": "Legacy backup database metadata could not be read.",
+  "@uiErrorLegacyBackupMetadata": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorLegacyBackupMissingProfile": "The legacy backup is missing a required profile.",
+  "@uiErrorLegacyBackupMissingProfile": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorPrivateDnsUnavailable": "Android Private DNS is unavailable. Reconnect the network and retry while keeping Private DNS enabled.",
+  "@uiErrorPrivateDnsUnavailable": {
+    "description": "Fluxora UI: lib/common/utils.dart"
+  },
+  "uiErrorCoreConfigNotApplied": "The core configuration was not applied.",
+  "@uiErrorCoreConfigNotApplied": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreGroupsUnavailable": "Core proxy groups are unavailable.",
+  "@uiErrorCoreGroupsUnavailable": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorAndroidStopUnconfirmed": "Android did not confirm that the VPN service stopped.",
+  "@uiErrorAndroidStopUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreInitUnconfirmed": "The core did not acknowledge initialization.",
+  "@uiErrorCoreInitUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreSyncUnconfirmed": "The core did not acknowledge state synchronization.",
+  "@uiErrorCoreSyncUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorPreviousCoreRunning": "The previous core instance has not been confirmed stopped. A new instance was not started.",
+  "@uiErrorPreviousCoreRunning": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreDestroyed": "The core service has already been destroyed.",
+  "@uiErrorCoreDestroyed": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreTransportStopping": "The core transport is shutting down.",
+  "@uiErrorCoreTransportStopping": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreTransportDisconnected": "The core transport is disconnected.",
+  "@uiErrorCoreTransportDisconnected": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreStopUnconfirmed": "The core did not confirm shutdown.",
+  "@uiErrorCoreStopUnconfirmed": {
+    "description": "Fluxora UI: lib/clash/service.dart, lib/clash/core.dart"
+  },
+  "uiErrorCoreListenerStop": "The core did not confirm listener shutdown.",
+  "@uiErrorCoreListenerStop": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorCoreConfigUpdate": "The core did not confirm the configuration update.",
+  "@uiErrorCoreConfigUpdate": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreSubscriptionRead": "The core did not return the subscription configuration.",
+  "@uiErrorCoreSubscriptionRead": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreConfigSetup": "The core did not confirm configuration setup.",
+  "@uiErrorCoreConfigSetup": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreNodeSelection": "The core did not confirm node selection.",
+  "@uiErrorCoreNodeSelection": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorProviderReadTimeout": "Reading provider nodes timed out.",
+  "@uiErrorProviderReadTimeout": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorWarpProbeTimeout": "The WARP probe timed out.",
+  "@uiErrorWarpProbeTimeout": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorWarpProbeUnavailable": "The WARP probe is unavailable.",
+  "@uiErrorWarpProbeUnavailable": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorDelayEmpty": "The core returned an empty delay response.",
+  "@uiErrorDelayEmpty": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorSpeedTestStartService": "Start the service before running a speed test.",
+  "@uiErrorSpeedTestStartService": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorSpeedTestUnavailable": "The speed test is unavailable.",
+  "@uiErrorSpeedTestUnavailable": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorCoreReadyTimeout": "The core did not become ready within {milliseconds} ms.",
+  "@uiErrorCoreReadyTimeout": {
+    "description": "Fluxora UI: lib/clash/service.dart",
+    "placeholders": {
+      "milliseconds": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConnectionActiveStatus": "Active",
+  "@uiConnectionActiveStatus": {
+    "description": "Fluxora UI: lib/views/connection/item.dart active connection status"
+  },
+  "tvInvalidRequest": "The request could not be processed.",
+  "@tvInvalidRequest": {
+    "description": "Fluxora UI: lib/views/profiles/tv_qr_import_dialog.dart phone-side upload error"
+  },
+  "uiErrorDavOperation": "WebDAV {operation} failed: {details}",
+  "@uiErrorDavOperation":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      },
+      "operation": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorDavNetwork": "Network connection failed. Check your Internet connection and WebDAV server address.",
+  "@uiErrorDavNetwork":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavAuthentication": "Authentication failed. Check your username and password.",
+  "@uiErrorDavAuthentication":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavPermission": "Access denied. Check your account permissions.",
+  "@uiErrorDavPermission":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavMissingBackup": "The backup file was not found on the server.",
+  "@uiErrorDavMissingBackup":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavTimeout": "The operation timed out. Check your network connection or try again later.",
+  "@uiErrorDavTimeout":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavStorage": "Server storage is full. Free up space on your WebDAV server.",
+  "@uiErrorDavStorage":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavStoreUnconfirmed": "A new backup could not be confirmed on the server after {attempts} attempts.",
+  "@uiErrorDavStoreUnconfirmed":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart",
+    "placeholders": {
+      "attempts": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorMrsNotCached": "MRS rules are not cached. Connect to the Internet and download MRS in {settings} > {resources}, then retry.",
+  "@uiErrorMrsNotCached":   {
+    "description": "Fluxora UI: lib/common/optional_resources.dart:285, lib/common/localized_error.dart",
+    "placeholders": {
+      "resources": {
+        "type": "Object"
+      },
+      "settings": {
+        "type": "Object"
+      }
+    }
+  },
+  "installerShuttingDownRunningApp": "Shutting down running {displayName}…",
+  "@installerShuttingDownRunningApp": {
+    "description": "Windows installer message; generated from ARB during packaging.",
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "installerManagedHelperDetected": "This installer cannot upgrade the existing protected Fluxora helper service. Setup stopped before copying files.\n\nExisting service binary:",
+  "@installerManagedHelperDetected": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  },
+  "installerHelperStateUnknown": "Setup stopped because it could not read the existing Fluxora helper service configuration. No files were copied.",
+  "@installerHelperStateUnknown": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  },
+  "installerLegacyHelperDetected": "An older Fluxora helper service is registered against a user-writable directory. That layout is unsafe and this installer will not overwrite it.\n\nNothing was changed. To repair it, run these commands in an administrator prompt, then install again:\n\n    sc stop {helperServiceName}\n    sc delete {helperServiceName}\n\nExisting service binary:",
+  "@installerLegacyHelperDetected": {
+    "description": "Windows installer message; generated from ARB during packaging.",
+    "placeholders": {
+      "helperServiceName": {
+        "type": "String"
+      }
+    }
+  },
+  "uiAggregateSourceUnreadable": "Could not read this source subscription",
+  "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
+  "uiUnlimitedTraffic": "Unlimited",
+  "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "installerRemoveUserDataPrompt": "Do you want to remove all user data?\n\nThis will remove:\n• Configuration files\n• Profiles and subscriptions\n• Settings and preferences\n• Registry entries\n\nThis action cannot be undone.",
+  "@installerRemoveUserDataPrompt": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  }
 }

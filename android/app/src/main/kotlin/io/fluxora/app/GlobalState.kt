@@ -295,8 +295,7 @@ object GlobalState {
     /// 所以那时读到的仍是"点通知前"的状态——用它判断该不该浮出卡片。
     var appInBackground: Boolean = false
 
-    /// Notification button labels pushed from Dart so they follow the in-app
-    /// language rather than the system one.
+    /// Legacy field retained for callers; native UI uses AppLocale resources.
     @Volatile
     var notificationLabels: Map<String, String>? = null
 
@@ -311,7 +310,8 @@ object GlobalState {
     ) {
         val messenger = serviceEngine?.dartExecutor?.binaryMessenger
         if (messenger == null) {
-            result.error("SERVICE_UNAVAILABLE", "代理服务尚未就绪", null)
+            result.error("SERVICE_UNAVAILABLE", AppLocale.text(
+                FluxoraApplication.getAppContext(), R.string.switch_card_service_unavailable), null)
             return
         }
         MethodChannel(messenger, "switch_card").invokeMethod(method, arguments, result)

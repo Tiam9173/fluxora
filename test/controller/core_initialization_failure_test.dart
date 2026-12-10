@@ -159,7 +159,11 @@ void main() {
       expect(globalState.appState.isInit, isFalse);
       expect(
         controller.ref.read(connectionOperationErrorProvider),
-        contains('Core did not acknowledge $stage'),
+        contains(
+          stage == 'initialization'
+              ? appLocalizations.uiErrorCoreInitUnconfirmed
+              : appLocalizations.uiErrorCoreSyncUnconfirmed,
+        ),
       );
 
       // A later explicit retry reuses the same controller and configuration.

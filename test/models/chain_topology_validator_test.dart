@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:fluxora/models/chain_proxy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,7 +51,7 @@ void main() {
       expect(res.isValid, isFalse);
       expect(res.errorCode, 'DUPLICATE_HOP');
       expect(res.affectedHop, 2);
-      expect(res.message, contains('第一跳与第二跳不能使用同一个节点'));
+      expect(res.message, appLocalizations.domainHopsDuplicate(1, 'HK-01', 2));
     });
 
     test('4. Hop1 == Hop3 拒绝并返回 DUPLICATE_HOP', () {
@@ -65,7 +66,7 @@ void main() {
       expect(res.isValid, isFalse);
       expect(res.errorCode, 'DUPLICATE_HOP');
       expect(res.affectedHop, 3);
-      expect(res.message, contains('第一跳与第三跳不能使用同一个节点'));
+      expect(res.message, appLocalizations.domainHopsDuplicate(1, 'HK-01', 3));
     });
 
     test('5. Hop2 == Hop3 拒绝并返回 DUPLICATE_HOP', () {
@@ -80,7 +81,7 @@ void main() {
       expect(res.isValid, isFalse);
       expect(res.errorCode, 'DUPLICATE_HOP');
       expect(res.affectedHop, 3);
-      expect(res.message, contains('第二跳与第三跳不能使用同一个节点'));
+      expect(res.message, appLocalizations.domainHopsDuplicate(2, 'JP-01', 3));
     });
 
     test('6. 空节点拒绝并指示相应 Hop', () {
@@ -124,7 +125,10 @@ void main() {
       expect(res.isValid, isFalse);
       expect(res.errorCode, 'NODE_NOT_FOUND');
       expect(res.affectedHop, 1);
-      expect(res.message, contains('不存在于当前可用代理列表'));
+      expect(
+        res.message,
+        appLocalizations.domainHopUnavailable(1, 'NON_EXISTENT_NODE'),
+      );
     });
 
     test('8. 引用自身链式组或系统保留组 (Self-Reference)', () {
@@ -162,7 +166,10 @@ void main() {
 
       expect(res.isValid, isFalse);
       expect(res.errorCode, 'CIRCULAR_DEPENDENCY');
-      expect(res.message, contains('检测到循环代理依赖'));
+      expect(
+        res.message,
+        appLocalizations.domainProxyCycle('JP-01 ➜ HK-01 ➜ JP-01'),
+      );
     });
 
     test('10. 旧配置兼容性测试 (Legacy Config Compatibility)', () {

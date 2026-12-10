@@ -14,6 +14,7 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 
 import '../support/recording_app_controller.dart';
+import '../support/test_localizations.dart';
 
 /// K4 — the desktop rail's contract, driven by the **production** item list.
 ///
@@ -124,6 +125,9 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xFF29D6C7),
@@ -746,6 +750,9 @@ void main() {
             ),
           ],
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             home: Builder(
               builder: (ctx) {
                 globalState.theme = CommonTheme.of(ctx, 1.0);

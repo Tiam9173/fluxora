@@ -22,7 +22,7 @@ class OutboundMode extends StatelessWidget {
           );
           return CommonCard(
             info: Info(
-              label: appLocalizations.outboundMode,
+              label: context.l10n.outboundMode,
               iconData: Icons.call_split_sharp,
             ),
             child: Padding(

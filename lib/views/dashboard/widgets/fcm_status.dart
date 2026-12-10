@@ -170,7 +170,7 @@ class _FcmStatusState extends State<FcmStatus> {
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                ' Minutes',
+                                context.l10n.minutes(status.minutes!),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.textTheme.bodyMedium?.toLight
@@ -181,7 +181,7 @@ class _FcmStatusState extends State<FcmStatus> {
                         );
                       } else {
                         return Text(
-                          appLocalizations.noStatusAvailable,
+                          context.l10n.noStatusAvailable,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.textTheme.bodyMedium?.toLight

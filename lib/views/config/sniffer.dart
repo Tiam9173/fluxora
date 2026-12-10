@@ -13,8 +13,8 @@ class OverrideSnifferItem extends ConsumerWidget {
   Widget build(BuildContext context, ref) {
     final override = ref.watch(overrideSnifferProvider);
     return ListItem.switchItem(
-      title: Text(appLocalizations.overrideSniffer),
-      subtitle: Text(appLocalizations.overrideSnifferDesc),
+      title: Text(context.l10n.overrideSniffer),
+      subtitle: Text(context.l10n.overrideSnifferDesc),
       delegate: SwitchDelegate(
         value: override,
         onChanged: (bool value) async {
@@ -34,8 +34,8 @@ class SnifferStatusItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.sniffer.enable),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.snifferStatus),
-      subtitle: Text(appLocalizations.snifferStatusDesc),
+      title: Text(context.l10n.snifferStatus),
+      subtitle: Text(context.l10n.snifferStatusDesc),
       delegate: SwitchDelegate(
         value: enable,
         onChanged: (bool value) async {
@@ -57,7 +57,7 @@ class ForceDnsMappingItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.sniffer.forceDnsMapping),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.forceDnsMapping),
+      title: Text(context.l10n.forceDnsMapping),
       delegate: SwitchDelegate(
         value: forceDnsMapping,
         onChanged: (bool value) async {
@@ -81,7 +81,7 @@ class ParsePureIpItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.sniffer.parsePureIp),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.parsePureIp),
+      title: Text(context.l10n.parsePureIp),
       delegate: SwitchDelegate(
         value: parsePureIp,
         onChanged: (bool value) async {
@@ -105,7 +105,7 @@ class OverrideDestinationItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.sniffer.overrideDest),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.overrideDestination),
+      title: Text(context.l10n.overrideDestination),
       delegate: SwitchDelegate(
         value: overrideDest,
         onChanged: (bool value) async {
@@ -131,7 +131,7 @@ class HttpPortSnifferItem extends ConsumerWidget {
     final ports = httpConfig?.ports.join(', ') ?? '';
 
     return ListItem(
-      title: Text(appLocalizations.httpPortSniffer),
+      title: Text(context.l10n.httpPortSniffer),
       subtitle: Text(ports.isEmpty ? '80, 8080-8880' : ports),
       onTap: () => _showHttpDialog(context, ref, httpConfig),
     );
@@ -183,7 +183,7 @@ class TlsPortSnifferItem extends ConsumerWidget {
     final ports = tlsConfig?.ports.join(', ') ?? '';
 
     return ListItem(
-      title: Text(appLocalizations.tlsPortSniffer),
+      title: Text(context.l10n.tlsPortSniffer),
       subtitle: Text(ports.isEmpty ? '443, 8443' : ports),
       onTap: () => _showTlsDialog(context, ref, tlsConfig),
     );
@@ -235,7 +235,7 @@ class QuicPortSnifferItem extends ConsumerWidget {
     final ports = quicConfig?.ports.join(', ') ?? '';
 
     return ListItem(
-      title: Text(appLocalizations.quicPortSniffer),
+      title: Text(context.l10n.quicPortSniffer),
       subtitle: Text(ports.isEmpty ? '443, 8443' : ports),
       onTap: () => _showQuicDialog(context, ref, quicConfig),
     );
@@ -317,14 +317,14 @@ class _SnifferPortDialogState extends State<_SnifferPortDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(appLocalizations.cancel),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () {
             widget.onSave(_portsController.text, _overrideDest);
             Navigator.of(context).pop();
           },
-          child: Text(appLocalizations.save),
+          child: Text(context.l10n.save),
         ),
       ],
       child: SizedBox(
@@ -336,7 +336,7 @@ class _SnifferPortDialogState extends State<_SnifferPortDialog> {
               controller: _portsController,
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
-                labelText: appLocalizations.snifferPorts,
+                labelText: context.l10n.snifferPorts,
                 hintText: '443, 8443',
               ),
             ),
@@ -344,7 +344,7 @@ class _SnifferPortDialogState extends State<_SnifferPortDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(appLocalizations.overrideDestination),
+                Text(context.l10n.overrideDestination),
                 Switch(
                   value: _overrideDest,
                   onChanged: (value) {
@@ -368,10 +368,10 @@ class ForceDomainWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, ref) {
     return ListItem.next(
-      title: Text(appLocalizations.forceDomain),
+      title: Text(context.l10n.forceDomain),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.forceDomain,
+        title: context.l10n.forceDomain,
         widget: Consumer(
           builder: (_, ref, _) {
             final forceDomain = ref.watch(
@@ -380,7 +380,7 @@ class ForceDomainWidget extends ConsumerWidget {
               ),
             );
             return ListInputPage(
-              title: appLocalizations.forceDomain,
+              title: context.l10n.forceDomain,
               items: forceDomain,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -405,10 +405,10 @@ class SkipDomainWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, ref) {
     return ListItem.next(
-      title: Text(appLocalizations.skipDomain),
+      title: Text(context.l10n.skipDomain),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.skipDomain,
+        title: context.l10n.skipDomain,
         widget: Consumer(
           builder: (_, ref, _) {
             final skipDomain = ref.watch(
@@ -417,7 +417,7 @@ class SkipDomainWidget extends ConsumerWidget {
               ),
             );
             return ListInputPage(
-              title: appLocalizations.skipDomain,
+              title: context.l10n.skipDomain,
               items: skipDomain,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -442,10 +442,10 @@ class SkipSrcAddressWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, ref) {
     return ListItem.next(
-      title: Text(appLocalizations.skipSrcAddress),
+      title: Text(context.l10n.skipSrcAddress),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.skipSrcAddress,
+        title: context.l10n.skipSrcAddress,
         widget: Consumer(
           builder: (_, ref, _) {
             final skipSrcAddress = ref.watch(
@@ -454,7 +454,7 @@ class SkipSrcAddressWidget extends ConsumerWidget {
               ),
             );
             return ListInputPage(
-              title: appLocalizations.skipSrcAddress,
+              title: context.l10n.skipSrcAddress,
               items: skipSrcAddress,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -480,10 +480,10 @@ class SkipDstAddressWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, ref) {
     return ListItem.next(
-      title: Text(appLocalizations.skipDstAddress),
+      title: Text(context.l10n.skipDstAddress),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.skipDstAddress,
+        title: context.l10n.skipDstAddress,
         widget: Consumer(
           builder: (_, ref, _) {
             final skipDstAddress = ref.watch(
@@ -492,7 +492,7 @@ class SkipDstAddressWidget extends ConsumerWidget {
               ),
             );
             return ListInputPage(
-              title: appLocalizations.skipDstAddress,
+              title: context.l10n.skipDstAddress,
               items: skipDstAddress,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -512,10 +512,10 @@ class SkipDstAddressWidget extends ConsumerWidget {
   }
 }
 
-final snifferItems = <Widget>[
+List<Widget> _snifferItems(BuildContext context) => <Widget>[
   ...generateSection(items: const [OverrideSnifferItem()]),
   ...generateSection(
-    title: appLocalizations.options,
+    title: context.l10n.options,
     items: const [
       SnifferStatusItem(),
       ForceDnsMappingItem(),
@@ -537,6 +537,6 @@ class SnifferListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    return generateListView(snifferItems);
+    return generateListView(_snifferItems(context));
   }
 }

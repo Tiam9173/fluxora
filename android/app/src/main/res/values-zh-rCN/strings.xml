@@ -1,9 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fluxora">Fluxora</string>
     <string name="core_connected">已连接</string>
     <string name="core_connecting">正在连接</string>
-    <string name="service_running">服务正在运行中</string>
+    <string name="service_running">服务正在运行</string>
+    <string name="action_start">启动</string>
+    <string name="action_stop">停止</string>
+    <string name="action_switch">切换</string>
+    <string name="action_reset">重置</string>
+    <string name="action_speed_test">测速</string>
     <string name="core_suspended">已挂起</string>
     <string name="smart_auto_stop_service_running">智能启停运行中</string>
     <string name="notification_selected_node">已选节点：%1$s</string>
+    <string name="notification_channel_service">Fluxora 服务</string>
+    <string name="notification_channel_high">Fluxora 高优先级服务</string>
+    <string name="notification_channel_suspended">Fluxora 已挂起服务</string>
+    <string name="toast_connected">Fluxora 已连接</string>
+    <string name="toast_suspended">Fluxora 已挂起</string>
+    <string name="switch_card_title">切换节点</string>
+    <string name="switch_card_profiles">订阅</string>
+    <string name="switch_card_close">关闭</string>
+    <string name="switch_card_loading">正在读取节点…</string>
+    <string name="switch_card_open_app">打开应用</string>
+    <string name="switch_card_locate">定位当前节点</string>
+    <string name="switch_card_test_latency">测延迟</string>
+    <string name="switch_card_restore_auto_failed">恢复自动选择失败：%1$s</string>
+    <string name="switch_card_open_failed">无法打开应用：%1$s</string>
+    <string name="switch_card_service_unavailable">代理服务尚未就绪</string>
+    <string name="switch_card_service_stopped">服务未启动，可打开应用选择节点</string>
+    <string name="switch_card_load_failed">读取节点失败：%1$s</string>
+    <string name="switch_card_direct">直连模式 · 无需选择代理节点</string>
+    <string name="switch_card_empty">没有可切换的节点</string>
+    <string name="switch_card_locked">%1$s · 已锁定，点击恢复自动选择</string>
+    <string name="switch_card_no_selection">当前分组暂无选中节点</string>
+    <string name="switch_card_testing">正在测延迟…</string>
+    <string name="switch_card_automatic">该策略组由内核自动分配节点</string>
+    <string name="switch_card_select_failed">切换节点失败：%1$s</string>
+    <string name="switch_card_unavailable">不可用</string>
+    <string name="switch_card_delay">%1$d 毫秒</string>
+    <string name="switch_card_selected">已选：%1$s</string>
+    <string name="error_unknown">未知错误</string>
+    <string name="files_root_summary">应用数据</string>
+    <plurals name="switch_card_group_nodes">
+        <item quantity="other">%1$s · %2$d 个节点</item>
+    </plurals>
 </resources>

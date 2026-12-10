@@ -28,7 +28,7 @@ class _AggregateMemberStats {
   final int groups;
   final int rules;
   final bool failed;
-  final String? error;
+  final _AggregateMemberError? error;
 
   const _AggregateMemberStats({
     required this.nodes,
@@ -38,6 +38,8 @@ class _AggregateMemberStats {
     this.error,
   });
 }
+
+enum _AggregateMemberError { missing, unreadable, invalidConfig }
 
 class _AggregateViewState extends State<AggregateView> {
   late List<Profile> profiles;
@@ -85,17 +87,31 @@ class _AggregateViewState extends State<AggregateView> {
           groups: groups is List ? groups.length : 0,
           rules: rules is List ? rules.length : 0,
         );
-      } catch (e) {
+      } on FileSystemException catch (e) {
         next[profile.id] = _AggregateMemberStats(
           nodes: 0,
           groups: 0,
           rules: 0,
           failed: true,
-          error: e is FileSystemException
-              ? appLocalizations.aggregateSourceMissing
-              : e is FormatException
-              ? appLocalizations.profileParseErrorDesc
-              : e.toString(),
+          error: e.osError?.errorCode == 2
+              ? _AggregateMemberError.missing
+              : _AggregateMemberError.unreadable,
+        );
+      } on FormatException {
+        next[profile.id] = const _AggregateMemberStats(
+          nodes: 0,
+          groups: 0,
+          rules: 0,
+          failed: true,
+          error: _AggregateMemberError.invalidConfig,
+        );
+      } catch (_) {
+        next[profile.id] = const _AggregateMemberStats(
+          nodes: 0,
+          groups: 0,
+          rules: 0,
+          failed: true,
+          error: _AggregateMemberError.unreadable,
         );
       }
     }
@@ -557,7 +573,7 @@ class _AggregateViewState extends State<AggregateView> {
           );
     final subtitle = updated == null
         ? statsText
-        : '$statsText · ${appLocalizations.aggregateLastUpdated(updated.show)}';
+        : '$statsText · ${appLocalizations.aggregateLastUpdated(updated.displayDate)}';
     return Padding(
       key: ValueKey(profile.id),
       padding: const EdgeInsets.only(bottom: 8),
@@ -595,7 +611,14 @@ class _AggregateViewState extends State<AggregateView> {
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
-                            stats!.error!,
+                            switch (stats!.error!) {
+                              _AggregateMemberError.missing =>
+                                context.l10n.aggregateSourceMissing,
+                              _AggregateMemberError.unreadable =>
+                                context.l10n.uiAggregateSourceUnreadable,
+                              _AggregateMemberError.invalidConfig =>
+                                context.l10n.profileParseErrorDesc,
+                            },
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: context.textTheme.labelSmall?.toLight
@@ -1168,7 +1191,7 @@ class _AggregateViewState extends State<AggregateView> {
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(context, appLocalizations.aggregateProfiles),
+        _sectionTitle(context, context.l10n.aggregateProfiles),
         Row(
           children: [
             Expanded(
@@ -1183,7 +1206,7 @@ class _AggregateViewState extends State<AggregateView> {
                 items: [
                   DropdownMenuItem(
                     value: '',
-                    child: Text(appLocalizations.aggregateDefault),
+                    child: Text(context.l10n.aggregateDefault),
                   ),
                   for (final aggregate in globalState.config.aggregates)
                     DropdownMenuItem(
@@ -1199,18 +1222,18 @@ class _AggregateViewState extends State<AggregateView> {
               ),
             ),
             IconButton(
-              tooltip: appLocalizations.aggregateNew,
+              tooltip: context.l10n.aggregateNew,
               onPressed: () => _editAggregateName(),
               icon: const Icon(Icons.add),
             ),
             if (activeAggregate != null) ...[
               IconButton(
-                tooltip: appLocalizations.aggregateRename,
+                tooltip: context.l10n.aggregateRename,
                 onPressed: () => _editAggregateName(aggregate: activeAggregate),
                 icon: const Icon(Icons.edit_outlined),
               ),
               IconButton(
-                tooltip: appLocalizations.aggregateDelete,
+                tooltip: context.l10n.aggregateDelete,
                 onPressed: _deleteAggregate,
                 icon: const Icon(Icons.delete_outline),
               ),
@@ -1227,11 +1250,11 @@ class _AggregateViewState extends State<AggregateView> {
                 : null,
             isExpanded: true,
             decoration: InputDecoration(
-              labelText: appLocalizations.aggregateBaseProfile,
+              labelText: context.l10n.aggregateBaseProfile,
               border: const OutlineInputBorder(),
               errorText: profiles.any((p) => p.id == currentProfileId)
                   ? null
-                  : appLocalizations.aggregateSourceMissing,
+                  : context.l10n.aggregateSourceMissing,
             ),
             items: [
               for (final profile in profiles)
@@ -1253,25 +1276,25 @@ class _AggregateViewState extends State<AggregateView> {
             },
           ),
         ],
-        _sectionTitle(context, appLocalizations.aggregateMode),
+        _sectionTitle(context, context.l10n.aggregateMode),
         _modeCard(
           context,
           mode: AggregateMode.nodePool,
           icon: Icons.hub_outlined,
-          title: appLocalizations.aggregateNodePool,
-          description: appLocalizations.aggregateNodePoolDesc,
+          title: context.l10n.aggregateNodePool,
+          description: context.l10n.aggregateNodePoolDesc,
         ),
         _modeCard(
           context,
           mode: AggregateMode.custom,
           icon: Icons.tune,
-          title: appLocalizations.aggregateCustom,
-          description: appLocalizations.aggregateCustomDesc,
+          title: context.l10n.aggregateCustom,
+          description: context.l10n.aggregateCustomDesc,
         ),
         if (_settings.effectiveAggregateMode == AggregateMode.custom) ...[
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: Text(appLocalizations.aggregateMergeNodes),
+            title: Text(context.l10n.aggregateMergeNodes),
             value: _settings.effectiveMergeNodes,
             onChanged: (value) => _setCustomOption(nodes: value),
           ),
@@ -1279,31 +1302,31 @@ class _AggregateViewState extends State<AggregateView> {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
-                appLocalizations.aggregateNodesOffHint,
+                context.l10n.aggregateNodesOffHint,
                 style: context.textTheme.labelSmall?.toLight,
               ),
             ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: Text(appLocalizations.aggregateMergeGroups),
+            title: Text(context.l10n.aggregateMergeGroups),
             value: _settings.effectiveMergeGroups,
             onChanged: (value) => _setCustomOption(groups: value),
           ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: Text(appLocalizations.aggregateMergeRules),
+            title: Text(context.l10n.aggregateMergeRules),
             value: _settings.effectiveMergeRules,
             onChanged: (value) => _setCustomOption(rules: value),
           ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: Text(appLocalizations.aggregateMergeRuleProviders),
+            title: Text(context.l10n.aggregateMergeRuleProviders),
             value: _settings.effectiveMergeRuleProviders,
             onChanged: (value) => _setCustomOption(ruleProviders: value),
           ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: Text(appLocalizations.aggregateApplyNodeOverrides),
+            title: Text(context.l10n.aggregateApplyNodeOverrides),
             value: _settings.effectiveApplyNodeOverrides,
             onChanged: (value) => _setCustomOption(nodeOverrides: value),
           ),
@@ -1311,8 +1334,8 @@ class _AggregateViewState extends State<AggregateView> {
         const SizedBox(height: 12),
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
-          title: Text(appLocalizations.aggregateOverride),
-          subtitle: Text(appLocalizations.aggregateOverrideHint),
+          title: Text(context.l10n.aggregateOverride),
+          subtitle: Text(context.l10n.aggregateOverrideHint),
           value: _settings.effectiveAggregateOverride.enable,
           onChanged: (value) => _setAggregateOverride(enable: value),
         ),
@@ -1322,7 +1345,7 @@ class _AggregateViewState extends State<AggregateView> {
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: Text(appLocalizations.overrideOriginRules),
+                label: Text(context.l10n.overrideOriginRules),
                 selected:
                     _settings.effectiveAggregateOverride.rule.type ==
                     OverrideRuleType.override,
@@ -1330,7 +1353,7 @@ class _AggregateViewState extends State<AggregateView> {
                     _setAggregateOverride(type: OverrideRuleType.override),
               ),
               ChoiceChip(
-                label: Text(appLocalizations.addedOriginRules),
+                label: Text(context.l10n.addedOriginRules),
                 selected:
                     _settings.effectiveAggregateOverride.rule.type ==
                     OverrideRuleType.added,
@@ -1346,7 +1369,7 @@ class _AggregateViewState extends State<AggregateView> {
               onPressed: _editAggregateOverrideRules,
               icon: const Icon(Icons.edit_note),
               label: Text(
-                '${appLocalizations.rule} (${_settings.effectiveAggregateOverride.rule.rules.length})',
+                '${context.l10n.rule} (${_settings.effectiveAggregateOverride.rule.rules.length})',
               ),
             ),
           ),
@@ -1354,10 +1377,10 @@ class _AggregateViewState extends State<AggregateView> {
         Row(
           children: [
             Expanded(
-              child: _sectionTitle(context, appLocalizations.aggregateMembers),
+              child: _sectionTitle(context, context.l10n.aggregateMembers),
             ),
             IconButton(
-              tooltip: appLocalizations.refresh,
+              tooltip: context.l10n.refresh,
               onPressed: _loadingStats ? null : _loadStats,
               icon: _loadingStats
                   ? const SizedBox(
@@ -1376,9 +1399,9 @@ class _AggregateViewState extends State<AggregateView> {
                 Icons.warning_amber_rounded,
                 color: context.colorScheme.error,
               ),
-              title: Text(appLocalizations.aggregateSourceMissing),
+              title: Text(context.l10n.aggregateSourceMissing),
               trailing: IconButton(
-                tooltip: appLocalizations.delete,
+                tooltip: context.l10n.delete,
                 icon: const Icon(Icons.remove_circle_outline),
                 onPressed: () async {
                   await globalState.appController.saveAggregate(
@@ -1398,7 +1421,7 @@ class _AggregateViewState extends State<AggregateView> {
             child: TextButton.icon(
               onPressed: () => _fixDuplicateAliases(currentProfileId),
               icon: const Icon(Icons.build_outlined),
-              label: Text(appLocalizations.aggregateFixAliases),
+              label: Text(context.l10n.aggregateFixAliases),
             ),
           ),
       ],
@@ -1410,7 +1433,7 @@ class _AggregateViewState extends State<AggregateView> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              appLocalizations.aggregateNoMembers,
+              context.l10n.aggregateNoMembers,
               style: context.textTheme.bodyMedium?.toLight,
             ),
           ),
@@ -1421,11 +1444,11 @@ class _AggregateViewState extends State<AggregateView> {
             style: context.textTheme.labelSmall?.toLight,
           ),
         ],
-        _sectionTitle(context, appLocalizations.aggregateTitle),
+        _sectionTitle(context, context.l10n.aggregateTitle),
         _card(context, _preview(context, currentProfileId)),
         const SizedBox(height: 10),
         Text(
-          appLocalizations.aggregatePreviewNote,
+          context.l10n.aggregatePreviewNote,
           style: context.textTheme.labelSmall?.toLight,
         ),
         const SizedBox(height: 12),
@@ -1440,7 +1463,7 @@ class _AggregateViewState extends State<AggregateView> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.description_outlined),
-            label: Text(appLocalizations.aggregatePreviewTitle),
+            label: Text(context.l10n.aggregatePreviewTitle),
           ),
         ),
         if (globalState.config.profiles.getProfile(activeAggregate?.profileId)
@@ -1450,7 +1473,7 @@ class _AggregateViewState extends State<AggregateView> {
             child: OutlinedButton.icon(
               onPressed: () => exportProfileFile(context, profile),
               icon: const Icon(Icons.ios_share_rounded),
-              label: Text(appLocalizations.export),
+              label: Text(context.l10n.export),
             ),
           ),
       ],

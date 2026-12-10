@@ -1,3 +1,4 @@
+import 'package:fluxora/common/localized_format.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -39,8 +40,8 @@ String formatTrafficBytes(int bytes) {
     index++;
   }
   return index == 0
-      ? '$bytes B'
-      : '${(bytes / divisor).toStringAsFixed(2)} ${units[index]}';
+      ? '${localizedDecimal(bytes)} B'
+      : '${localizedDecimal(bytes / divisor, decimals: 2)} ${units[index]}';
 }
 
 Map<String, dynamic> _map(dynamic value) =>

@@ -104,7 +104,7 @@ class FluxoraProxyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
     final nameStyle = FluxoraTypography.body.copyWith(
       height: 1.3,
       fontWeight: FontWeight.w500,
@@ -182,15 +182,14 @@ class FluxoraProxyTile extends StatelessWidget {
                                 dotSize: 6,
                                 semanticLabel: switch (status) {
                                   FluxoraStatusKind.connected =>
-                                    chinese ? '延迟测试已响应' : 'Probe responded',
+                                    context.l10n.uiProbeResponded,
                                   FluxoraStatusKind.connecting =>
-                                    chinese ? '正在测试延迟' : 'Testing latency',
+                                    context.l10n.uiTestingLatency,
                                   FluxoraStatusKind.error =>
-                                    chinese ? '延迟测试失败' : 'Latency test failed',
+                                    context.l10n.uiLatencyTestFailed,
                                   FluxoraStatusKind.warning =>
-                                    chinese ? '延迟较高' : 'High latency',
-                                  _ =>
-                                    chinese ? '尚未测试延迟' : 'Latency not tested',
+                                    context.l10n.uiHighLatency,
+                                  _ => context.l10n.uiLatencyNotTested,
                                 },
                               ),
                               const SizedBox(width: 4),

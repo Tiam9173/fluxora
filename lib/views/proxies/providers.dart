@@ -103,20 +103,28 @@ class _ProvidersBodyState extends ConsumerState<ProvidersBody> {
     final ruleProviders = providers
         .where((item) => item.type == 'Rule')
         .toList();
-    final sections = <({String title, List<ExternalProvider> providers, VoidCallback onSync})>[
-      if (proxyProviders.isNotEmpty)
-        (
-          title: appLocalizations.proxyProviders,
-          providers: proxyProviders,
-          onSync: () => updateExternalProviders(ref, context, type: 'Proxy'),
-        ),
-      if (ruleProviders.isNotEmpty)
-        (
-          title: appLocalizations.ruleProviders,
-          providers: ruleProviders,
-          onSync: () => updateExternalProviders(ref, context, type: 'Rule'),
-        ),
-    ];
+    final sections =
+        <
+          ({
+            String title,
+            List<ExternalProvider> providers,
+            VoidCallback onSync,
+          })
+        >[
+          if (proxyProviders.isNotEmpty)
+            (
+              title: context.l10n.proxyProviders,
+              providers: proxyProviders,
+              onSync: () =>
+                  updateExternalProviders(ref, context, type: 'Proxy'),
+            ),
+          if (ruleProviders.isNotEmpty)
+            (
+              title: context.l10n.ruleProviders,
+              providers: ruleProviders,
+              onSync: () => updateExternalProviders(ref, context, type: 'Rule'),
+            ),
+        ];
 
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final itemCount = sections.fold<int>(
@@ -133,17 +141,12 @@ class _ProvidersBodyState extends ConsumerState<ProvidersBody> {
             return ListHeader(
               title: section.title,
               padding: current == 0
-                  ? const EdgeInsets.only(
-                      left: 16,
-                      right: 8,
-                      top: 4,
-                      bottom: 8,
-                    )
+                  ? const EdgeInsets.only(left: 16, right: 8, top: 4, bottom: 8)
                   : null,
               actions: [
                 IconButton(
                   onPressed: section.onSync,
-                  tooltip: appLocalizations.update,
+                  tooltip: context.l10n.update,
                   icon: const Icon(Icons.sync),
                   iconSize: 20,
                   splashRadius: 20,
@@ -191,7 +194,7 @@ class _ProvidersViewState extends ConsumerState<ProvidersView> {
         actions: [
           IconButton(
             onPressed: () => updateExternalProviders(ref, context),
-            tooltip: appLocalizations.update,
+            tooltip: context.l10n.update,
             icon: const Icon(Icons.sync),
           ),
         ],
@@ -199,7 +202,7 @@ class _ProvidersViewState extends ConsumerState<ProvidersView> {
         // The list itself lives in ProvidersBody, which also triggers the
         // post-frame refresh — so this class no longer needs its own initState.
         body: const ProvidersBody(),
-        title: appLocalizations.providers,
+        title: context.l10n.providers,
       ),
     );
   }
@@ -301,10 +304,7 @@ class ProviderItem extends StatelessWidget {
         ),
         if (subtitleText != null && subtitleText.isNotEmpty) ...[
           const SizedBox(width: 6),
-          Text(
-            '·',
-            style: context.textTheme.labelMedium?.toLight,
-          ),
+          Text('·', style: context.textTheme.labelMedium?.toLight),
           const SizedBox(width: 6),
           // P1: Flexible so a long expire descriptor ellipsises instead of
           // overflowing the row on a narrow phone.
@@ -326,8 +326,7 @@ class ProviderItem extends StatelessWidget {
     final subInfo = provider.subscriptionInfo;
     final trafficText = _buildTrafficInfoText(subInfo);
     final count = provider.count;
-    final countText =
-        count == 0 ? null : '$count${appLocalizations.entries}';
+    final countText = count == 0 ? null : '$count${appLocalizations.entries}';
 
     final parts = [
       if (trafficText != null && trafficText.isNotEmpty) trafficText,
@@ -377,12 +376,12 @@ class ProviderItem extends StatelessWidget {
             children: [
               CommonChip(
                 avatar: const Icon(Icons.upload),
-                label: appLocalizations.upload,
+                label: context.l10n.upload,
                 onPressed: _handleSideLoadProvider,
               ),
               CommonChip(
                 avatar: const Icon(Icons.visibility),
-                label: appLocalizations.view,
+                label: context.l10n.view,
                 onPressed: () => _handleViewProviderContent(context),
               ),
               if (provider.vehicleType == 'HTTP')
@@ -400,7 +399,7 @@ class ProviderItem extends StatelessWidget {
                       )
                     : CommonChip(
                         avatar: const Icon(Icons.sync),
-                        label: appLocalizations.sync,
+                        label: context.l10n.sync,
                         onPressed: _handleUpdateProvider,
                       ),
             ],

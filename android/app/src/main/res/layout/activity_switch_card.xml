@@ -22,9 +22,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="切换节点"
-            android:maxLines="1"
-            android:ellipsize="end"
+            android:text="@string/switch_card_title"
             android:textColor="@color/switch_card_text"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -40,7 +38,8 @@
             android:paddingEnd="10dp"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
-            android:text="订阅"
+            android:text="@string/switch_card_profiles"
+            android:focusable="true"
             android:textColor="@color/switch_card_sub"
             android:textSize="12sp" />
 
@@ -55,7 +54,8 @@
             android:paddingEnd="10dp"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
-            android:text="关闭"
+            android:text="@string/switch_card_close"
+            android:focusable="true"
             android:textColor="@color/switch_card_sub"
             android:textSize="12sp" />
     </LinearLayout>
@@ -69,9 +69,9 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingBottom="8dp"
-        android:text="正在读取节点…"
-        android:maxLines="2"
-        android:ellipsize="end"
+        android:text="@string/switch_card_loading"
+        android:focusable="true"
+        android:accessibilityLiveRegion="polite"
         android:textColor="@color/switch_card_sub"
         android:textSize="12sp" />
 
@@ -104,11 +104,13 @@
     <TextView
         android:id="@+id/btn_open_app"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:layout_marginHorizontal="16dp"
         android:gravity="center"
         android:background="@drawable/bg_chip_selected"
-        android:text="打开应用"
+        android:text="@string/switch_card_open_app"
+        android:focusable="true"
         android:textColor="@color/switch_card_text"
         android:textSize="14sp"
         android:visibility="gone" />
@@ -122,20 +124,24 @@
             android:id="@+id/btn_locate"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:gravity="center"
             android:background="?android:attr/selectableItemBackground"
-            android:text="定位当前节点"
+            android:text="@string/switch_card_locate"
+            android:focusable="true"
             android:textColor="@color/switch_card_text"
             android:textSize="14sp" />
         <TextView
             android:id="@+id/btn_test"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:gravity="center"
             android:background="?android:attr/selectableItemBackground"
-            android:text="测延迟"
+            android:text="@string/switch_card_test_latency"
+            android:focusable="true"
             android:textColor="@color/switch_card_text"
             android:textSize="14sp" />
     </LinearLayout>

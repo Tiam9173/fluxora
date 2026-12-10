@@ -19,9 +19,7 @@ void showIpDetailDialog(BuildContext context, String rawIp) {
 
   if (cleanIp.isEmpty) return;
 
-  globalState.showCommonDialog(
-    child: _IpDetailDialog(ip: cleanIp),
-  );
+  globalState.showCommonDialog(child: _IpDetailDialog(ip: cleanIp));
 }
 
 class _IpDetailDialog extends StatefulWidget {
@@ -35,7 +33,7 @@ class _IpDetailDialog extends StatefulWidget {
 
 class _IpDetailDialogState extends State<_IpDetailDialog> {
   bool _isLoading = true;
-  String? _errorMessage;
+  bool _requestFailed = false;
   IpCategory? _category;
   IpInfo? _ipInfo;
 
@@ -69,7 +67,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
         });
       } else {
         setState(() {
-          _errorMessage = appLocalizations.networkErrorRetryLater;
+          _requestFailed = true;
           _isLoading = false;
         });
       }
@@ -121,12 +119,12 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
                 ipInfo.asName != ipInfo.isp &&
                 ipInfo.asName != ipInfo.asDomain)
               ipInfo.asName,
-            if (ipInfo.asn != null && ipInfo.asn!.isNotEmpty)
-              ipInfo.asn,
+            if (ipInfo.asn != null && ipInfo.asn!.isNotEmpty) ipInfo.asn,
           ].join(' · ')
         : '';
 
-    final domainText = (ipInfo?.asDomain != null && ipInfo!.asDomain!.isNotEmpty)
+    final domainText =
+        (ipInfo?.asDomain != null && ipInfo!.asDomain!.isNotEmpty)
         ? ipInfo.asDomain!
         : '';
 
@@ -135,10 +133,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
       content = Container(
         height: 120,
         alignment: Alignment.center,
-        child: SpinKitThreeBounce(
-          color: context.colorScheme.primary,
-          size: 24,
-        ),
+        child: SpinKitThreeBounce(color: context.colorScheme.primary, size: 24),
       );
     } else if (_category == IpCategory.tun) {
       content = Column(
@@ -148,9 +143,10 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.location_on_outlined),
-            title: Text(appLocalizations.ipAddress),
+            title: Text(context.l10n.ipAddress),
             subtitle: SelectableText(
               widget.ip,
+              textDirection: TextDirection.ltr,
               style: context.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -160,7 +156,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
             // page; ippure only ever shows the visitor's own address.
             trailing: IconButton(
               icon: const Icon(Icons.open_in_new, size: 18),
-              tooltip: appLocalizations.viewDetailedIpData,
+              tooltip: context.l10n.viewDetailedIpData,
               onPressed: () {
                 Navigator.of(context, rootNavigator: true).pop();
                 globalState.openUrl('https://www.ip2location.com/${widget.ip}');
@@ -170,9 +166,9 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.stacked_line_chart),
-            title: Text(appLocalizations.tunVirtualAddress),
+            title: Text(context.l10n.tunVirtualAddress),
             subtitle: Text(
-              'TUN Virtual Network Adapter',
+              context.l10n.tunVirtualAddress,
               style: context.textTheme.bodyMedium?.copyWith(
                 color: context.colorScheme.onSurfaceVariant,
               ),
@@ -188,9 +184,10 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.location_on_outlined),
-            title: Text(appLocalizations.ipAddress),
+            title: Text(context.l10n.ipAddress),
             subtitle: SelectableText(
               widget.ip,
+              textDirection: TextDirection.ltr,
               style: context.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -200,7 +197,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
             // page; ippure only ever shows the visitor's own address.
             trailing: IconButton(
               icon: const Icon(Icons.open_in_new, size: 18),
-              tooltip: appLocalizations.viewDetailedIpData,
+              tooltip: context.l10n.viewDetailedIpData,
               onPressed: () {
                 Navigator.of(context, rootNavigator: true).pop();
                 globalState.openUrl('https://www.ip2location.com/${widget.ip}');
@@ -210,9 +207,9 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.shuffle),
-            title: Text(appLocalizations.privateIp),
+            title: Text(context.l10n.privateIp),
             subtitle: Text(
-              'LAN / Private Network',
+              context.l10n.uiPrivateNetwork,
               style: context.textTheme.bodyMedium?.copyWith(
                 color: context.colorScheme.onSurfaceVariant,
               ),
@@ -220,7 +217,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
           ),
         ],
       );
-    } else if (_errorMessage != null) {
+    } else if (_requestFailed) {
       content = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,9 +225,10 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.location_on_outlined),
-            title: Text(appLocalizations.ipAddress),
+            title: Text(context.l10n.ipAddress),
             subtitle: SelectableText(
               widget.ip,
+              textDirection: TextDirection.ltr,
               style: context.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -240,7 +238,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
             // page; ippure only ever shows the visitor's own address.
             trailing: IconButton(
               icon: const Icon(Icons.open_in_new, size: 18),
-              tooltip: appLocalizations.viewDetailedIpData,
+              tooltip: context.l10n.viewDetailedIpData,
               onPressed: () {
                 Navigator.of(context, rootNavigator: true).pop();
                 globalState.openUrl('https://www.ip2location.com/${widget.ip}');
@@ -254,7 +252,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
               color: context.colorScheme.error,
             ),
             title: Text(
-              _errorMessage!,
+              context.l10n.networkErrorRetryLater,
               style: context.textTheme.bodyMedium?.copyWith(
                 color: context.colorScheme.error,
               ),
@@ -271,9 +269,10 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.location_on_outlined),
-            title: Text(appLocalizations.ipAddress),
+            title: Text(context.l10n.ipAddress),
             subtitle: SelectableText(
               widget.ip,
+              textDirection: TextDirection.ltr,
               style: context.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -283,7 +282,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
             // page; ippure only ever shows the visitor's own address.
             trailing: IconButton(
               icon: const Icon(Icons.open_in_new, size: 18),
-              tooltip: appLocalizations.viewDetailedIpData,
+              tooltip: context.l10n.viewDetailedIpData,
               onPressed: () {
                 Navigator.of(context, rootNavigator: true).pop();
                 globalState.openUrl('https://www.ip2location.com/${widget.ip}');
@@ -295,7 +294,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.flag_outlined),
-              title: Text(appLocalizations.countryOrRegion),
+              title: Text(context.l10n.countryOrRegion),
               subtitle: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -304,9 +303,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
                       flagEmoji,
                       style: TextStyle(
                         fontFamily: FontFamily.twEmoji.value,
-                        fontFamilyFallback: [
-                          FontFamily.twEmoji.value,
-                        ],
+                        fontFamilyFallback: [FontFamily.twEmoji.value],
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -325,7 +322,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.location_city_outlined),
-              title: Text(appLocalizations.provinceAndCity),
+              title: Text(context.l10n.provinceAndCity),
               subtitle: Text(provinceCity),
             ),
           // 4. 归属 / ASN
@@ -333,7 +330,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.business_outlined),
-              title: Text(appLocalizations.operatorOrAsn),
+              title: Text(context.l10n.operatorOrAsn),
               subtitle: Text(operatorText),
             ),
           // 5. 运营商（单独一行放到下方）
@@ -341,7 +338,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.router_outlined),
-              title: Text(appLocalizations.isp),
+              title: Text(context.l10n.isp),
               subtitle: Text(ispText),
             ),
           // 6. 组织 / 域名（非空才展示）
@@ -349,7 +346,7 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.link_outlined),
-              title: Text(appLocalizations.domain),
+              title: Text(context.l10n.domain),
               subtitle: Text(domainText),
             ),
         ],
@@ -357,13 +354,13 @@ class _IpDetailDialogState extends State<_IpDetailDialog> {
     }
 
     return CommonDialog(
-      title: appLocalizations.moreIpInfo,
+      title: context.l10n.moreIpInfo,
       actions: [
         TextButton(
           onPressed: () {
             Navigator.of(context, rootNavigator: true).pop();
           },
-          child: Text(appLocalizations.confirm),
+          child: Text(context.l10n.confirm),
         ),
       ],
       child: content,

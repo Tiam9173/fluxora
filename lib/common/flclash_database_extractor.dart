@@ -39,7 +39,7 @@ class FlClashDatabaseExtractor {
   /// 将数据库行转换为 Profile 对象
   static Profile _convertRowToProfile(Map<String, dynamic> row) {
     final id = row['id'].toString();
-    final label = (row['label'] as String?) ?? 'Subscription $id';
+    final label = (row['label'] as String?) ?? '${appLocalizations.profile} $id';
     final url = (row['url'] as String?) ?? '';
     final currentGroupName = row['current_group_name'] as String?;
 
@@ -57,7 +57,8 @@ class FlClashDatabaseExtractor {
 
     final autoUpdateRaw = row['auto_update'];
     final autoUpdate = autoUpdateRaw == 1 || autoUpdateRaw == true;
-    final autoUpdateDurationMillis = (row['auto_update_duration_millis'] as int?) ?? 0;
+    final autoUpdateDurationMillis =
+        (row['auto_update_duration_millis'] as int?) ?? 0;
     final autoUpdateDuration = Duration(milliseconds: autoUpdateDurationMillis);
 
     final subscriptionInfo = _parseSubscriptionInfo(row['subscription_info']);
@@ -90,7 +91,9 @@ class FlClashDatabaseExtractor {
   static SubscriptionInfo? _parseSubscriptionInfo(dynamic jsonStr) {
     if (jsonStr == null || jsonStr is! String || jsonStr.isEmpty) return null;
     try {
-      return SubscriptionInfo.fromJson(json.decode(jsonStr) as Map<String, dynamic>);
+      return SubscriptionInfo.fromJson(
+        json.decode(jsonStr) as Map<String, dynamic>,
+      );
     } catch (e) {
       commonPrint.log('Failed to parse subscription_info: $e');
       return null;
@@ -118,6 +121,8 @@ class FlClashDatabaseExtractor {
   }
 
   static OverrideRuleType _parseOverwriteType(String? typeStr) {
-    return typeStr == 'script' ? OverrideRuleType.override : OverrideRuleType.added;
+    return typeStr == 'script'
+        ? OverrideRuleType.override
+        : OverrideRuleType.added;
   }
 }

@@ -55,7 +55,7 @@ class NetworkSpeed extends ConsumerWidget {
           showDialog(context: context, builder: (_) => const SpeedTestCard());
         },
         info: Info(
-          label: appLocalizations.networkSpeed,
+          label: context.l10n.networkSpeed,
           iconData: Icons.speed_sharp,
         ),
         child: RepaintBoundary(

@@ -13,7 +13,7 @@ class SnifferOverride extends StatelessWidget {
     return SizedBox(
       height: getWidgetHeight(1),
       child: CommonCard(
-        info: Info(label: 'Sniffer', iconData: Icons.radar),
+        info: Info(label: context.l10n.sniffer, iconData: Icons.radar),
         onPressed: () {
           // Open Sniffer settings
           showExtend(
@@ -21,7 +21,7 @@ class SnifferOverride extends StatelessWidget {
             builder: (_, type) {
               return AdaptiveSheetScaffold(
                 type: type,
-                title: appLocalizations.sniffer,
+                title: context.l10n.sniffer,
                 body: const SnifferListView(),
               );
             },
@@ -38,7 +38,7 @@ class SnifferOverride extends StatelessWidget {
                 flex: 1,
                 child: TooltipText(
                   text: Text(
-                    appLocalizations.override,
+                    context.l10n.override,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(

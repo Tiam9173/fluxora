@@ -221,7 +221,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                     }
                   } catch (error) {
                     if (ctx.mounted) {
-                      ctx.showSnackBar(redactDiagnosticText(error.toString()));
+                      ctx.showSnackBar(redactDiagnosticText(error.formatError));
                     }
                   } finally {
                     if (mounted) setState(() => _isLoading = false);
@@ -529,7 +529,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         context.showNotifier(appLocalizations.nodeDeletedCount(result.removed));
       }
     } catch (error) {
-      if (mounted) context.showNotifier(redactDiagnosticText(error.toString()));
+      if (mounted) context.showNotifier(redactDiagnosticText(error.formatError));
     }
   }
 
@@ -677,7 +677,8 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   }) {
     final colorScheme = context.colorScheme;
     final name = proxy['name']?.toString() ?? appLocalizations.unnamedNode;
-    final type = proxy['type']?.toString().toUpperCase() ?? 'PROXY';
+    final type =
+        proxy['type']?.toString().toUpperCase() ?? appLocalizations.proxies;
     final server = proxy['server']?.toString() ?? '';
     final port = proxy['port']?.toString() ?? '';
     final protoColor = _getProtocolColor(type);
@@ -856,23 +857,23 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       titleWidget: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: EmojiText(
-          appLocalizations.nodeManagement(_profile.label ?? _profile.id),
+          context.l10n.nodeManagement(_profile.label ?? _profile.id),
         ),
       ),
       actions: [
         IconButton(
           icon: const Icon(Icons.link_rounded),
-          tooltip: appLocalizations.batchImportLinks,
+          tooltip: context.l10n.batchImportLinks,
           onPressed: _showBatchImportDialog,
         ),
         IconButton(
           icon: const Icon(Icons.refresh_rounded),
-          tooltip: appLocalizations.refresh,
+          tooltip: context.l10n.refresh,
           onPressed: _loadProxies,
         ),
         PopupMenuButton<Object>(
           icon: const Icon(Icons.more_vert),
-          tooltip: appLocalizations.more,
+          tooltip: context.l10n.more,
           onSelected: (value) {
             if (value is _NodeSortMode) {
               setState(() => _sortMode = value);
@@ -892,58 +893,58 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
             PopupMenuItem(
               value: 'update',
               enabled: _profile.url.isNotEmpty,
-              child: Text(appLocalizations.nodeUpdateSubscription),
+              child: Text(context.l10n.nodeUpdateSubscription),
             ),
             PopupMenuItem(
               value: 'duplicates',
-              child: Text(appLocalizations.nodeDeleteDuplicates),
+              child: Text(context.l10n.nodeDeleteDuplicates),
             ),
             PopupMenuItem(
               value: 'clean',
-              child: Text(appLocalizations.nodeCleanUnavailable),
+              child: Text(context.l10n.nodeCleanUnavailable),
             ),
             const PopupMenuDivider(),
             PopupMenuItem(
               value: 'test',
               child: Text(
                 _batchTesting
-                    ? appLocalizations.nodeTestCancel
-                    : appLocalizations.nodeTestAll,
+                    ? context.l10n.nodeTestCancel
+                    : context.l10n.nodeTestAll,
               ),
             ),
             const PopupMenuDivider(),
             CheckedPopupMenuItem(
               value: _NodeSortMode.original,
               checked: _sortMode == _NodeSortMode.original,
-              child: Text(appLocalizations.nodeSortDefault),
+              child: Text(context.l10n.nodeSortDefault),
             ),
             CheckedPopupMenuItem(
               value: _NodeSortMode.name,
               checked: _sortMode == _NodeSortMode.name,
-              child: Text(appLocalizations.nodeSortName),
+              child: Text(context.l10n.nodeSortName),
             ),
             CheckedPopupMenuItem(
               value: _NodeSortMode.protocol,
               checked: _sortMode == _NodeSortMode.protocol,
-              child: Text(appLocalizations.nodeSortProtocol),
+              child: Text(context.l10n.nodeSortProtocol),
             ),
             CheckedPopupMenuItem(
               value: _NodeSortMode.delay,
               checked: _sortMode == _NodeSortMode.delay,
-              child: Text(appLocalizations.nodeSortDelay),
+              child: Text(context.l10n.nodeSortDelay),
             ),
             const PopupMenuDivider(),
             PopupMenuItem(
               value: 'clear',
               enabled: _delays.isNotEmpty,
-              child: Text(appLocalizations.nodeClearResults),
+              child: Text(context.l10n.nodeClearResults),
             ),
           ],
         ),
         if (_exportMode) ...[
           IconButton(
             icon: const Icon(Icons.select_all_rounded),
-            tooltip: appLocalizations.nodeSelectAll,
+            tooltip: context.l10n.nodeSelectAll,
             onPressed: () {
               setState(() {
                 _selected
@@ -954,12 +955,12 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
           ),
           IconButton(
             icon: const Icon(Icons.check_rounded),
-            tooltip: appLocalizations.nodeExport,
+            tooltip: context.l10n.nodeExport,
             onPressed: _exportSelected,
           ),
           IconButton(
             icon: const Icon(Icons.close_rounded),
-            tooltip: appLocalizations.cancel,
+            tooltip: context.l10n.cancel,
             onPressed: () => setState(() {
               _exportMode = false;
               _selected.clear();
@@ -968,7 +969,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         ] else
           IconButton(
             icon: const Icon(Icons.ios_share_rounded),
-            tooltip: appLocalizations.nodeExport,
+            tooltip: context.l10n.nodeExport,
             onPressed: () => setState(() => _exportMode = true),
           ),
       ],
@@ -976,7 +977,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         heroTag: null,
         onPressed: _showAddManualNodeDialog,
         icon: const Icon(Icons.add_rounded),
-        label: Text(appLocalizations.manualAddNode),
+        label: Text(context.l10n.manualAddNode),
       ),
       body: Column(
         children: [
@@ -990,9 +991,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                 : LayoutBuilder(
                     builder: (ctx, constraints) {
                       if (visibleProxies.isEmpty) {
-                        return Center(
-                          child: Text(appLocalizations.nodeNoMatches),
-                        );
+                        return Center(child: Text(context.l10n.nodeNoMatches));
                       }
                       if (constraints.maxWidth < 700) {
                         return ListView.builder(
@@ -1517,7 +1516,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
           // under the 1.4x text scale.
           Flexible(
             child: Text(
-              appLocalizations.manualAddNode,
+              context.l10n.manualAddNode,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -1542,7 +1541,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                 isExpanded: true,
                 initialValue: _protocol,
                 decoration: InputDecoration(
-                  labelText: appLocalizations.nodeProtocol,
+                  labelText: context.l10n.nodeProtocol,
                   border: const OutlineInputBorder(),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: FluxoraSpacing.md,
@@ -1586,7 +1585,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
 
               if (_protocol == ManualProtocol.custom) ...[
                 Text(
-                  appLocalizations.customConfigHintText,
+                  context.l10n.customConfigHintText,
                   style: TextStyle(
                     fontSize: 12,
                     color: context.colorScheme.onSurfaceVariant,
@@ -1597,7 +1596,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   controller: _customConfigCtrl,
                   maxLines: 10,
                   decoration: InputDecoration(
-                    labelText: appLocalizations.customConfigLabel,
+                    labelText: context.l10n.customConfigLabel,
                     hintText:
                         'name: Custom_01\ntype: wireguard\nserver: 1.2.3.4\n...',
                     border: const OutlineInputBorder(),
@@ -1607,7 +1606,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                 TextField(
                   controller: _nameCtrl,
                   decoration: InputDecoration(
-                    labelText: appLocalizations.nodeNameLabel,
+                    labelText: context.l10n.nodeNameLabel,
                     hintText: 'DIRECT_NODE',
                     border: const OutlineInputBorder(),
                   ),
@@ -1617,47 +1616,57 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                 TextField(
                   controller: _nameCtrl,
                   decoration: InputDecoration(
-                    labelText: appLocalizations.nodeNameLabel,
-                    hintText: appLocalizations.nodeNameHint(
-                      _protocol.displayName,
-                    ),
+                    labelText: context.l10n.nodeNameLabel,
+                    hintText: context.l10n.nodeNameHint(_protocol.displayName),
                     border: const OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: FluxoraSpacing.md),
 
-                // Server & Port
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: TextField(
-                        controller: _serverCtrl,
-                        decoration: InputDecoration(
-                          labelText: appLocalizations.serverAddressLabel,
-                          hintText: appLocalizations.serverAddressHint,
-                          border: const OutlineInputBorder(),
-                        ),
+                // Keep the port field wide enough for localized labels and
+                // large text on phones; retain the compact row on desktop.
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final serverField = TextField(
+                      controller: _serverCtrl,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.serverAddressLabel,
+                        hintText: context.l10n.serverAddressHint,
+                        border: const OutlineInputBorder(),
                       ),
-                    ),
-                    const SizedBox(width: FluxoraSpacing.sm),
-                    Expanded(
-                      flex: 1,
-                      child: TextField(
-                        controller: _portCtrl,
-                        keyboardType: _protocol == ManualProtocol.mieru
-                            ? TextInputType.text
-                            : TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: appLocalizations.portLabel,
-                          hintText: _protocol == ManualProtocol.mieru
-                              ? '2090-2099'
-                              : null,
-                          border: const OutlineInputBorder(),
-                        ),
+                    );
+                    final portField = TextField(
+                      controller: _portCtrl,
+                      keyboardType: _protocol == ManualProtocol.mieru
+                          ? TextInputType.text
+                          : TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.portLabel,
+                        hintText: _protocol == ManualProtocol.mieru
+                            ? '2090-2099'
+                            : null,
+                        border: const OutlineInputBorder(),
                       ),
-                    ),
-                  ],
+                    );
+                    if (MediaQuery.sizeOf(context).width < 600 ||
+                        constraints.maxWidth < 400) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          serverField,
+                          const SizedBox(height: FluxoraSpacing.md),
+                          portField,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(flex: 3, child: serverField),
+                        const SizedBox(width: FluxoraSpacing.sm),
+                        Expanded(flex: 1, child: portField),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: FluxoraSpacing.md),
 
@@ -1669,9 +1678,9 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                       labelText: switch (_protocol) {
                         ManualProtocol.vless || ManualProtocol.vmess => 'UUID',
                         ManualProtocol.wireguard ||
-                        ManualProtocol.amneziaWg => appLocalizations.privateKey,
-                        ManualProtocol.snell => appLocalizations.pskKey,
-                        _ => appLocalizations.passwordAuth,
+                        ManualProtocol.amneziaWg => context.l10n.privateKey,
+                        ManualProtocol.snell => context.l10n.pskKey,
+                        _ => context.l10n.passwordAuth,
                       },
                       border: const OutlineInputBorder(),
                     ),
@@ -1690,10 +1699,9 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                     controller: _hostCtrl,
                     decoration: InputDecoration(
                       labelText: switch (_protocol) {
-                        ManualProtocol.juicity =>
-                          appLocalizations.juicityPassword,
-                        ManualProtocol.mieru => appLocalizations.username,
-                        _ => appLocalizations.usernameOptional,
+                        ManualProtocol.juicity => context.l10n.juicityPassword,
+                        ManualProtocol.mieru => context.l10n.username,
+                        _ => context.l10n.usernameOptional,
                       },
                       border: const OutlineInputBorder(),
                     ),
@@ -1705,7 +1713,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   DropdownButtonFormField<String>(
                     initialValue: _mieruTransport,
                     decoration: InputDecoration(
-                      labelText: appLocalizations.networkLabel,
+                      labelText: context.l10n.networkLabel,
                       border: const OutlineInputBorder(),
                     ),
                     items: const [
@@ -1729,7 +1737,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                           isExpanded: true,
                           initialValue: _network,
                           decoration: InputDecoration(
-                            labelText: appLocalizations.networkLabel,
+                            labelText: context.l10n.networkLabel,
                             border: const OutlineInputBorder(),
                           ),
                           items: const [
@@ -1759,13 +1767,13 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                           isExpanded: true,
                           initialValue: _security,
                           decoration: InputDecoration(
-                            labelText: appLocalizations.securityLabel,
+                            labelText: context.l10n.securityLabel,
                             border: const OutlineInputBorder(),
                           ),
                           items: [
                             DropdownMenuItem(
                               value: 'none',
-                              child: Text(appLocalizations.securityNonePlain),
+                              child: Text(context.l10n.securityNonePlain),
                             ),
                             const DropdownMenuItem(
                               value: 'tls',
@@ -1797,13 +1805,13 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                             isExpanded: true,
                             initialValue: _security,
                             decoration: InputDecoration(
-                              labelText: appLocalizations.obfsModeLabel,
+                              labelText: context.l10n.obfsModeLabel,
                               border: const OutlineInputBorder(),
                             ),
                             items: [
                               DropdownMenuItem(
                                 value: 'none',
-                                child: Text(appLocalizations.obfsNoneOff),
+                                child: Text(context.l10n.obfsNoneOff),
                               ),
                               DropdownMenuItem(
                                 value: 'http',
@@ -1825,7 +1833,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                           isExpanded: true,
                           initialValue: _snellVersion,
                           decoration: InputDecoration(
-                            labelText: appLocalizations.snellVersion,
+                            labelText: context.l10n.snellVersion,
                             border: const OutlineInputBorder(),
                           ),
                           items: [
@@ -1849,20 +1857,17 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                     DropdownButtonFormField<String>(
                       initialValue: _snellMode,
                       decoration: InputDecoration(
-                        labelText:
-                            Localizations.localeOf(context).languageCode == 'zh'
-                            ? 'Snell v6 模式'
-                            : 'Snell v6 mode',
+                        labelText: context.l10n.uiSnellV6Mode,
                         border: const OutlineInputBorder(),
                       ),
-                      items: const [
+                      items: [
                         DropdownMenuItem(
                           value: 'default',
-                          child: Text('Default'),
+                          child: Text(context.l10n.defaultText),
                         ),
                         DropdownMenuItem(
                           value: 'unshaped',
-                          child: Text('Unshaped'),
+                          child: Text(context.l10n.uiUnshaped),
                         ),
                       ],
                       onChanged: (mode) {
@@ -1873,11 +1878,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   if (_snellVersion >= 4)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        Localizations.localeOf(context).languageCode == 'zh'
-                            ? '复用连接'
-                            : 'Reuse connections',
-                      ),
+                      title: Text(context.l10n.uiReuseConnections),
                       value: _snellReuse,
                       onChanged: (value) => setState(() => _snellReuse = value),
                     ),
@@ -1890,7 +1891,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   TextField(
                     controller: _pbkCtrl,
                     decoration: InputDecoration(
-                      labelText: appLocalizations.realityPublicKey,
+                      labelText: context.l10n.realityPublicKey,
                       border: const OutlineInputBorder(),
                     ),
                   ),
@@ -1940,8 +1941,8 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   TextField(
                     controller: _sniCtrl,
                     decoration: InputDecoration(
-                      labelText: appLocalizations.sniLabel,
-                      hintText: appLocalizations.sniHint,
+                      labelText: context.l10n.sniLabel,
+                      hintText: context.l10n.sniHint,
                       border: const OutlineInputBorder(),
                     ),
                   ),
@@ -1957,10 +1958,10 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                       Expanded(
                         child: TextField(
                           controller: _pathCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Path',
+                          decoration: InputDecoration(
+                            labelText: context.l10n.uiNodePath,
                             hintText: '/ws',
-                            border: OutlineInputBorder(),
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -1968,9 +1969,9 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                       Expanded(
                         child: TextField(
                           controller: _hostCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'Host',
-                            border: OutlineInputBorder(),
+                          decoration: InputDecoration(
+                            labelText: context.l10n.host,
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -1985,7 +1986,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   TextField(
                     controller: _cipherCtrl,
                     decoration: InputDecoration(
-                      labelText: appLocalizations.cipherLabel,
+                      labelText: context.l10n.cipherLabel,
                       hintText: 'aes-256-gcm / chacha20-poly1305',
                       border: const OutlineInputBorder(),
                     ),
@@ -2001,7 +2002,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                         child: TextField(
                           controller: _flowCtrl,
                           decoration: InputDecoration(
-                            labelText: appLocalizations.upLabel,
+                            labelText: context.l10n.upLabel,
                             hintText: '30 Mbps',
                             border: const OutlineInputBorder(),
                           ),
@@ -2012,7 +2013,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                         child: TextField(
                           controller: _cipherCtrl,
                           decoration: InputDecoration(
-                            labelText: appLocalizations.downLabel,
+                            labelText: context.l10n.downLabel,
                             hintText: '100 Mbps',
                             border: const OutlineInputBorder(),
                           ),
@@ -2029,7 +2030,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   TextField(
                     controller: _pbkCtrl,
                     decoration: InputDecoration(
-                      labelText: appLocalizations.peerPublicKey,
+                      labelText: context.l10n.peerPublicKey,
                       border: const OutlineInputBorder(),
                     ),
                   ),
@@ -2037,7 +2038,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   TextField(
                     controller: _pathCtrl,
                     decoration: InputDecoration(
-                      labelText: appLocalizations.localIpLabel,
+                      labelText: context.l10n.localIpLabel,
                       hintText: '10.0.0.2',
                       border: const OutlineInputBorder(),
                     ),
@@ -2048,7 +2049,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                 // AmneziaWG 2/3 Obfuscation Parameters
                 if (_protocol == ManualProtocol.amneziaWg) ...[
                   Text(
-                    appLocalizations.amneziaObfsParams,
+                    context.l10n.amneziaObfsParams,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: FluxoraFontSize.compact,
@@ -2061,7 +2062,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                         child: TextField(
                           controller: _jcCtrl,
                           decoration: InputDecoration(
-                            labelText: appLocalizations.jcLabel,
+                            labelText: context.l10n.jcLabel,
                             hintText: '4',
                             border: const OutlineInputBorder(),
                           ),
@@ -2172,7 +2173,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                 if (_protocol != ManualProtocol.snell || _snellVersion >= 3)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(appLocalizations.enableUdpForwarding),
+                    title: Text(context.l10n.enableUdpForwarding),
                     value: _udp,
                     onChanged: (v) => setState(() => _udp = v),
                   ),
@@ -2180,9 +2181,9 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                     _protocol != ManualProtocol.mieru)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(appLocalizations.skipCertVerify),
+                    title: Text(context.l10n.skipCertVerify),
                     subtitle: Text(
-                      appLocalizations.skipCertVerifyDesc,
+                      context.l10n.skipCertVerifyDesc,
                       style: const TextStyle(fontSize: 11),
                     ),
                     value: _skipCertVerify,
@@ -2196,7 +2197,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(appLocalizations.cancel),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: _saving
@@ -2205,9 +2206,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   if (_protocol != ManualProtocol.custom &&
                       _protocol != ManualProtocol.direct &&
                       _serverCtrl.text.trim().isEmpty) {
-                    context.showSnackBar(
-                      appLocalizations.serverAddressRequired,
-                    );
+                    context.showSnackBar(context.l10n.serverAddressRequired);
                     return;
                   }
                   if (_protocol == ManualProtocol.snell) {
@@ -2216,16 +2215,10 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                         .length;
                     if (length == 0 ||
                         (_snellVersion == 6 && (length < 12 || length > 255))) {
-                      final chinese =
-                          Localizations.localeOf(context).languageCode == 'zh';
                       context.showSnackBar(
                         _snellVersion == 6
-                            ? (chinese
-                                  ? 'Snell v6 的 PSK 须为 12–255 字节'
-                                  : 'Snell v6 PSK must be 12–255 bytes')
-                            : appLocalizations.emptyTip(
-                                appLocalizations.pskKey,
-                              ),
+                            ? (context.l10n.uiSnellV6PSKMustBeBytes)
+                            : context.l10n.emptyTip(context.l10n.pskKey),
                       );
                       return;
                     }
@@ -2234,22 +2227,18 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                     if (!ManualProxyHelper.validMieruPort(
                       _portCtrl.text.trim(),
                     )) {
-                      final chinese =
-                          Localizations.localeOf(context).languageCode == 'zh';
                       context.showSnackBar(
-                        chinese
-                            ? '请输入有效端口或端口范围'
-                            : 'Enter a valid port or port range',
+                        context.l10n.uiEnterAValidPortOrPortRange,
                       );
                       return;
                     }
                     if (_hostCtrl.text.trim().isEmpty ||
                         _uuidPasswordCtrl.text.trim().isEmpty) {
                       context.showSnackBar(
-                        appLocalizations.emptyTip(
+                        context.l10n.emptyTip(
                           _hostCtrl.text.trim().isEmpty
-                              ? appLocalizations.username
-                              : appLocalizations.password,
+                              ? context.l10n.username
+                              : context.l10n.password,
                         ),
                       );
                       return;
@@ -2269,14 +2258,14 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   } catch (error) {
                     if (context.mounted) {
                       context.showSnackBar(
-                        redactDiagnosticText(error.toString()),
+                        redactDiagnosticText(error.formatError),
                       );
                     }
                   } finally {
                     if (mounted) setState(() => _saving = false);
                   }
                 },
-          child: Text(appLocalizations.saveNode),
+          child: Text(context.l10n.saveNode),
         ),
       ],
     );

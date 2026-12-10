@@ -89,7 +89,7 @@ class AddProfileView extends StatelessWidget {
       _handleAddProfileFormURL(text);
     } catch (e) {
       if (context.mounted) {
-        context.showSnackBar(e.toString());
+        context.showSnackBar(e.formatError);
       }
     }
   }
@@ -319,7 +319,7 @@ rules:
       }
     } catch (e) {
       if (ctx.mounted) {
-        ctx.showSnackBar(appLocalizations.createGroupFailed(e.toString()));
+        ctx.showSnackBar(appLocalizations.createGroupFailed(e.formatError));
       }
     }
   }

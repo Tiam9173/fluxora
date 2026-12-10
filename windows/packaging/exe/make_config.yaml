@@ -8,7 +8,18 @@ executable_name: Fluxora.exe
 output_base_file_name: Fluxora.exe
 setup_icon_file: ..\windows\runner\resources\app_icon.ico
 locales:
-  - lang: zh
-    file: ..\windows\packaging\exe\ChineseSimplified.isl
   - lang: en
+    file: compiler:Default.isl
+  - lang: zh_CN
+    file: ChineseSimplified.isl
+  - lang: zh_TC
+    file: ChineseTraditional.isl
+  - lang: ja
+    file: compiler:Languages\Japanese.isl
+  - lang: ko
+    file: compiler:Languages\Korean.isl
+  - lang: ru
+    file: compiler:Languages\Russian.isl
+  - lang: fa
+    file: Farsi.isl
 privileges_required: admin

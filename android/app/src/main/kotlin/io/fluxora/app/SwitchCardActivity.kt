@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -50,12 +51,20 @@ class SwitchCardActivity : Activity() {
     private val io = Executors.newFixedThreadPool(5)
 
     private lateinit var statusView: TextView
+    private val localeChanged: () -> Unit = {
+        if (!isFinishing && !isDestroyed) recreate()
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.context(newBase))
+    }
 
     /// 点「订阅」后要先把 App 拉起来、再关自己，见 `btn_profiles`。
     private var closeWhenBackgrounded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT < 33) AppLocale.addListener(localeChanged)
         if (intent.action == wrapAction("CHANGE")) {
             startActivity(getActionIntent("CHANGE"))
             finish()
@@ -76,7 +85,9 @@ class SwitchCardActivity : Activity() {
                     runCatching {
                         request("unlock", mapOf("group" to group.name))
                         loadNodes()
-                    }.onFailure { error -> runOnUiThread { statusView.text = "恢复自动失败：${error.message}" } }
+                    }.onFailure { error -> runOnUiThread {
+                        statusView.text = errorText(R.string.switch_card_restore_auto_failed, error)
+                    } }
                 }
             }
         }
@@ -124,7 +135,7 @@ class SwitchCardActivity : Activity() {
             })
             closeWhenBackgrounded = true
         }.onFailure {
-            statusView.text = getString(R.string.action_switch) + ": " + (it.message ?: "Unable to open app")
+            statusView.text = errorText(R.string.switch_card_open_failed, it)
         }
     }
 
@@ -137,6 +148,7 @@ class SwitchCardActivity : Activity() {
     }
 
     override fun onDestroy() {
+        AppLocale.removeListener(localeChanged)
         io.shutdownNow()
         super.onDestroy()
     }
@@ -154,7 +166,7 @@ class SwitchCardActivity : Activity() {
                     response.completeExceptionally(IllegalStateException(message ?: code))
                 }
                 override fun notImplemented() {
-                    response.completeExceptionally(IllegalStateException("代理服务尚未就绪"))
+                    response.completeExceptionally(IllegalStateException(getString(R.string.switch_card_service_unavailable)))
                 }
             })
         }
@@ -167,7 +179,7 @@ class SwitchCardActivity : Activity() {
 
     private fun loadNodes() {
         if (!GlobalState.isServiceEngineRunning() && GlobalState.currentRunState == RunState.STOP) {
-            showUnavailable("服务未启动，可打开应用选择节点")
+            showUnavailable(getString(R.string.switch_card_service_stopped))
             return
         }
         io.execute {
@@ -179,7 +191,7 @@ class SwitchCardActivity : Activity() {
                     "show-hidden" to showHiddenGroups().toString(),
                 )) as String)
                 val proxies = snapshot.proxies
-                check(snapshot.mode == "direct" || proxies.length() > 0) { "代理服务尚未就绪" }
+                check(snapshot.mode == "direct" || proxies.length() > 0) { getString(R.string.switch_card_service_unavailable) }
                 val collected = mutableListOf<Group>()
                 for (groupName in snapshot.groupNames) {
                     val group = proxies.optJSONObject(groupName) ?: continue
@@ -232,7 +244,7 @@ class SwitchCardActivity : Activity() {
                 }
             }
             }
-            showUnavailable("读取节点失败：${lastError?.message}")
+            showUnavailable(errorText(R.string.switch_card_load_failed, lastError))
         }
     }
 
@@ -244,6 +256,10 @@ class SwitchCardActivity : Activity() {
         findViewById<TextView>(R.id.btn_test).isEnabled = false
         findViewById<TextView>(R.id.btn_locate).isEnabled = false
     }
+
+    private fun errorText(resource: Int, error: Throwable?): String = getString(
+        resource, AppLocale.displayName(this, error?.message?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.error_unknown)))
 
     /// Match the application's URL override setting before probing.
     private fun testUrlForCurrentGroup(): String {
@@ -266,23 +282,25 @@ class SwitchCardActivity : Activity() {
     private fun updateStatus() {
         val group = groups.getOrNull(selectedGroup)
         statusView.text = when {
-            mode == "direct" -> "直连模式 · 无需选择代理节点"
-            group == null -> "没有可切换的节点"
+            mode == "direct" -> getString(R.string.switch_card_direct)
+            group == null -> getString(R.string.switch_card_empty)
             group.type in listOf("URLTest", "Fallback") && group.fixed.isNotEmpty() ->
-                "${group.name} · 已锁定，点击恢复自动"
-            else -> "${group.name} · ${group.nodes.size} 个节点"
+                getString(R.string.switch_card_locked, AppLocale.displayName(this, group.name))
+            else -> resources.getQuantityString(R.plurals.switch_card_group_nodes,
+                group.nodes.size, AppLocale.displayName(this, group.name), group.nodes.size)
         }
     }
 
     private fun locateSelectedNode() {
         val position = nodes.indexOfFirst { it.selected }
         if (position < 0) {
-            statusView.text = "当前分组暂无选中节点"
+            statusView.text = getString(R.string.switch_card_no_selection)
             return
         }
         val list = findViewById<ListView>(R.id.node_list)
         list.smoothScrollToPositionFromTop(position, list.height / 3, 280)
-        list.announceForAccessibility(nodes[position].name)
+        list.announceForAccessibility(getString(R.string.switch_card_selected,
+            AppLocale.displayName(this, nodes[position].name)))
     }
 
     /// 分组切换用一排横向 chips：节点会同时出现在多个组里，平铺展开必然重复。
@@ -293,6 +311,8 @@ class SwitchCardActivity : Activity() {
         for ((index, group) in groups.withIndex()) {
             val chip = TextView(this)
             chip.text = group.name
+            chip.isSelected = index == selectedGroup
+            chip.isFocusable = true
             chip.textSize = 13f
             chip.minHeight = (48 * density).toInt()
             chip.gravity = android.view.Gravity.CENTER
@@ -342,7 +362,7 @@ class SwitchCardActivity : Activity() {
     private fun testAll() {
         val current = nodes.toList()
         if (current.isEmpty()) return
-        statusView.text = "正在测速…"
+        statusView.text = getString(R.string.switch_card_testing)
         for (node in current) testDelay(node)
     }
 
@@ -371,7 +391,7 @@ class SwitchCardActivity : Activity() {
     private fun select(node: Node) {
         val group = groups.getOrNull(selectedGroup) ?: return
         if (group.type !in listOf("Selector", "URLTest", "Fallback")) {
-            statusView.text = "该策略组由内核自动分配"
+            statusView.text = getString(R.string.switch_card_automatic)
             return
         }
         io.execute {
@@ -379,7 +399,7 @@ class SwitchCardActivity : Activity() {
                 request("select", mapOf("group" to group.name, "node" to node.name))
                 runOnUiThread { finish() }
             } catch (e: Exception) {
-                runOnUiThread { statusView.text = "切换失败：${e.message}" }
+                runOnUiThread { statusView.text = errorText(R.string.switch_card_select_failed, e) }
             }
         }
     }
@@ -399,6 +419,9 @@ class SwitchCardActivity : Activity() {
 
             // 当前选中的节点加对勾前缀：列表里没有别的视觉层级，靠这个区分。
             name.text = if (node.selected) "✓ ${node.name}" else node.name
+            name.contentDescription = if (node.selected)
+                context.getString(R.string.switch_card_selected, AppLocale.displayName(context, node.name))
+                else node.name
             name.setTextColor(context.getColor(R.color.switch_card_text))
 
             when {
@@ -407,11 +430,11 @@ class SwitchCardActivity : Activity() {
                     delay.setTextColor(context.getColor(R.color.switch_card_sub))
                 }
                 node.delay < 0 -> {
-                    delay.text = if (node.delay == -2) "" else "不可用"
+                    delay.text = if (node.delay == -2) "" else context.getString(R.string.switch_card_unavailable)
                     delay.setTextColor(context.getColor(R.color.switch_card_sub))
                 }
                 else -> {
-                    delay.text = "${node.delay}ms"
+                    delay.text = context.getString(R.string.switch_card_delay, node.delay)
                     delay.setTextColor(
                         when {
                             node.delay < 200 -> Color.parseColor("#3BA55D")

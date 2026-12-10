@@ -108,11 +108,7 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
       return Center(
         child: FilledButton.tonalIcon(
           icon: const Icon(Icons.refresh_rounded),
-          label: Text(
-            Localizations.localeOf(context).languageCode == 'zh'
-                ? '读取规则失败 · 重试'
-                : 'Could not load rules · Retry',
-          ),
+          label: Text(context.l10n.uiCouldNotLoadRulesRetry),
           onPressed: () => setState(() {
             _loadError = null;
             _loading = false;
@@ -243,7 +239,7 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
                   return true;
                 }
                 final res = await globalState.showMessage(
-                  message: TextSpan(text: appLocalizations.saveChanges),
+                  message: TextSpan(text: context.l10n.saveChanges),
                 );
                 if (res == true && context.mounted) {
                   _handleSave(ref, newOverrideData);
@@ -251,14 +247,14 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
                 return true;
               },
               child: CommonScaffold(
-                title: appLocalizations.override,
+                title: context.l10n.override,
                 body: _buildContent(),
                 actions: [
                   if (hasUnsavedChanges)
                     IconButton(
                       onPressed: () async {
                         final res = await globalState.showMessage(
-                          message: TextSpan(text: appLocalizations.saveChanges),
+                          message: TextSpan(text: context.l10n.saveChanges),
                         );
                         if (res != true) {
                           return;
@@ -330,7 +326,7 @@ class OverrideSwitch extends ConsumerWidget {
       radius: 18,
       child: ListItem.switchItem(
         padding: const EdgeInsets.only(left: 16, right: 16),
-        title: Text(appLocalizations.enableOverride),
+        title: Text(context.l10n.enableOverride),
         delegate: SwitchDelegate(
           value: enable ?? false,
           onChanged: (value) {
@@ -396,10 +392,10 @@ class RuleTitle extends ConsumerWidget {
           ),
         ),
         child: ListHeader(
-          title: appLocalizations.rule,
+          title: context.l10n.rule,
           subTitle: isOverrideRule
-              ? appLocalizations.overrideOriginRules
-              : appLocalizations.addedOriginRules,
+              ? context.l10n.overrideOriginRules
+              : context.l10n.addedOriginRules,
           space: 8,
           actions: [
             if (!isEdit)
@@ -420,7 +416,7 @@ class RuleTitle extends ConsumerWidget {
                         profileId,
                       );
                     },
-                    child: Text(appLocalizations.add),
+                    child: Text(context.l10n.add),
                   )
                 : isSelectAll
                 ? FilledButton(
@@ -431,7 +427,7 @@ class RuleTitle extends ConsumerWidget {
                             (state) => state.copyWith(selectedRules: {}),
                           );
                     },
-                    child: Text(appLocalizations.selectAll),
+                    child: Text(context.l10n.selectAll),
                   )
                 : FilledButton.tonal(
                     onPressed: () {
@@ -447,7 +443,7 @@ class RuleTitle extends ConsumerWidget {
                             ),
                           );
                     },
-                    child: Text(appLocalizations.selectAll),
+                    child: Text(context.l10n.selectAll),
                   ),
           ],
         ),
@@ -544,7 +540,7 @@ class RuleContent extends ConsumerWidget {
           height: 300,
           child: Center(
             child: type == OverrideRuleType.added
-                ? Text(appLocalizations.noData)
+                ? Text(context.l10n.noData)
                 : FilledButton(
                     onPressed: () {
                       final rules = ref.read(
@@ -560,7 +556,7 @@ class RuleContent extends ConsumerWidget {
                             );
                           });
                     },
-                    child: Text(appLocalizations.getOriginRules),
+                    child: Text(context.l10n.getOriginRules),
                   ),
           ),
         ),
@@ -753,12 +749,9 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
           ]
         : _targetItems;
     return CommonDialog(
-      title: appLocalizations.addRule,
+      title: context.l10n.addRule,
       actions: [
-        TextButton(
-          onPressed: _handleSubmit,
-          child: Text(appLocalizations.confirm),
-        ),
+        TextButton(onPressed: _handleSubmit, child: Text(context.l10n.confirm)),
       ],
       child: DropdownMenuTheme(
         data: DropdownMenuThemeData(
@@ -785,7 +778,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                       _ruleAction =
                           await globalState.showCommonDialog<RuleAction>(
                             child: OptionsDialog<RuleAction>(
-                              title: appLocalizations.ruleName,
+                              title: context.l10n.ruleName,
                               options: RuleAction.values,
                               textBuilder: (item) => item.value,
                               value: _ruleAction,
@@ -801,8 +794,8 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                       ? FormField(
                           validator: (_) {
                             if (_ruleProviderController.text.isEmpty) {
-                              return appLocalizations.emptyTip(
-                                appLocalizations.ruleProviders,
+                              return context.l10n.emptyTip(
+                                context.l10n.ruleProviders,
                               );
                             }
                             return null;
@@ -815,7 +808,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                                   final selected = await globalState
                                       .showCommonDialog<String>(
                                         child: OptionsDialog<String>(
-                                          title: appLocalizations.ruleProviders,
+                                          title: context.l10n.ruleProviders,
                                           options: _ruleProviderItems
                                               .map((e) => e.value)
                                               .toList(),
@@ -835,7 +828,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                                   children: [
                                     Text(
                                       _ruleProviderController.text.isEmpty
-                                          ? appLocalizations.ruleProviders
+                                          ? context.l10n.ruleProviders
                                           : _ruleProviderController.text,
                                       style: context.textTheme.bodyLarge,
                                     ),
@@ -847,7 +840,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                             return DropdownMenu<String>(
                               expandedInsets: EdgeInsets.zero,
                               controller: _ruleProviderController,
-                              label: Text(appLocalizations.ruleProviders),
+                              label: Text(context.l10n.ruleProviders),
                               menuHeight: 250,
                               errorText: field.errorText,
                               dropdownMenuEntries: _ruleProviderItems,
@@ -867,9 +860,9 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                               : TextInputAction.next,
                           decoration: InputDecoration(
                             border: const OutlineInputBorder(),
-                            labelText: appLocalizations.content,
+                            labelText: context.l10n.content,
                             helperText: _ruleAction == RuleAction.PROCESS_NAME
-                                ? appLocalizations.processNamesHint
+                                ? context.l10n.processNamesHint
                                 : null,
                             helperMaxLines: 3,
                             errorMaxLines: 3,
@@ -879,15 +872,15 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                               return null;
                             }
                             if (_contentController.text.isEmpty) {
-                              return appLocalizations.emptyTip(
-                                appLocalizations.content,
+                              return context.l10n.emptyTip(
+                                context.l10n.content,
                               );
                             }
                             if (_ruleAction == RuleAction.PROCESS_NAME) {
                               try {
                                 _buildRules();
                               } on FormatException {
-                                return appLocalizations.processNamesInvalid;
+                                return context.l10n.processNamesInvalid;
                               }
                             }
                             return null;
@@ -898,8 +891,8 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                       ? FormField(
                           validator: (_) {
                             if (_subRuleController.text.isEmpty) {
-                              return appLocalizations.emptyTip(
-                                appLocalizations.subRule,
+                              return context.l10n.emptyTip(
+                                context.l10n.subRule,
                               );
                             }
                             return null;
@@ -912,7 +905,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                                   final selected = await globalState
                                       .showCommonDialog<String>(
                                         child: OptionsDialog<String>(
-                                          title: appLocalizations.subRule,
+                                          title: context.l10n.subRule,
                                           options: _subRuleItems
                                               .map((e) => e.value)
                                               .toList(),
@@ -932,7 +925,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                                   children: [
                                     Text(
                                       _subRuleController.text.isEmpty
-                                          ? appLocalizations.subRule
+                                          ? context.l10n.subRule
                                           : _subRuleController.text,
                                       style: context.textTheme.bodyLarge,
                                     ),
@@ -946,7 +939,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                               enableFilter: false,
                               enableSearch: false,
                               controller: _subRuleController,
-                              label: Text(appLocalizations.subRule),
+                              label: Text(context.l10n.subRule),
                               menuHeight: 250,
                               errorText: filed.errorText,
                               dropdownMenuEntries: _subRuleItems,
@@ -956,8 +949,8 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                       : FormField<String>(
                           validator: (_) {
                             if (_ruleTargetController.text.isEmpty) {
-                              return appLocalizations.emptyTip(
-                                appLocalizations.ruleTarget,
+                              return context.l10n.emptyTip(
+                                context.l10n.ruleTarget,
                               );
                             }
                             return null;
@@ -970,7 +963,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                                   final selected = await globalState
                                       .showCommonDialog<String>(
                                         child: OptionsDialog<String>(
-                                          title: appLocalizations.ruleTarget,
+                                          title: context.l10n.ruleTarget,
                                           options: targetItems
                                               .map((e) => e.value)
                                               .toList(),
@@ -990,7 +983,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                                   children: [
                                     Text(
                                       _ruleTargetController.text.isEmpty
-                                          ? appLocalizations.ruleTarget
+                                          ? context.l10n.ruleTarget
                                           : _ruleTargetController.text,
                                       style: context.textTheme.bodyLarge,
                                     ),
@@ -1001,7 +994,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                             }
                             return DropdownMenu<String>(
                               controller: _ruleTargetController,
-                              label: Text(appLocalizations.ruleTarget),
+                              label: Text(context.l10n.ruleTarget),
                               width: 200,
                               menuHeight: 250,
                               enableFilter: false,
@@ -1025,7 +1018,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                               vertical: 8,
                             ),
                             child: Text(
-                              appLocalizations.sourceIp,
+                              context.l10n.sourceIp,
                               style: context.textTheme.bodyMedium,
                             ),
                           ),
@@ -1044,7 +1037,7 @@ class _AddRuleDialogState extends ConsumerState<AddRuleDialog> {
                               vertical: 8,
                             ),
                             child: Text(
-                              appLocalizations.noResolve,
+                              context.l10n.noResolve,
                               style: context.textTheme.bodyMedium,
                             ),
                           ),

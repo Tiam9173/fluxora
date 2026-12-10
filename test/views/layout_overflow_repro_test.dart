@@ -29,6 +29,7 @@ import 'package:fluxora/views/profiles/override_profile.dart';
 import 'package:fluxora/views/profiles/profile_chain_dialog.dart';
 import 'package:fluxora/views/profiles/profile_nodes_view.dart';
 import 'package:fluxora/views/proxies/chain_proxy_view.dart';
+import '../support/test_localizations.dart';
 
 /// RC.7 — layout overflow **reproduction** harness.
 ///
@@ -85,10 +86,7 @@ void main() {
   // groups in this file are desktop-only dialogs/pages whose minimum supported
   // width is 360 dp, so widening the shared list would assert behaviour they
   // never claimed to support. The check itself is unchanged (`takeException`).
-  const List<Size> narrowSizes = [
-    Size(320, 640),
-    Size(280, 560),
-  ];
+  const List<Size> narrowSizes = [Size(320, 640), Size(280, 560)];
 
   Future<void> applySize(WidgetTester tester, Size size) async {
     tester.view.physicalSize = size;
@@ -155,6 +153,9 @@ void main() {
             await tester.pumpWidget(
               ProviderScope(
                 child: MaterialApp(
+                  locale: testLocale,
+                  supportedLocales: testSupportedLocales,
+                  localizationsDelegates: testLocalizationsDelegates,
                   home: seedGlobals(Scaffold(body: entry.value())),
                 ),
               ),
@@ -196,7 +197,12 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          child: MaterialApp(home: ProfileNodesView(profile: profile())),
+          child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
+            home: ProfileNodesView(profile: profile()),
+          ),
         ),
       );
       await tester.pump();
@@ -254,13 +260,27 @@ void main() {
         // layout rather than a mid-load frame.
         await tester.runAsync(() async {
           await tester.pumpWidget(
-            ProviderScope(child: MaterialApp(home: Scaffold(body: child))),
+            ProviderScope(
+              child: MaterialApp(
+                locale: testLocale,
+                supportedLocales: testSupportedLocales,
+                localizationsDelegates: testLocalizationsDelegates,
+                home: Scaffold(body: child),
+              ),
+            ),
           );
           await Future<void>.delayed(const Duration(milliseconds: 100));
         });
       } else {
         await tester.pumpWidget(
-          ProviderScope(child: MaterialApp(home: Scaffold(body: child))),
+          ProviderScope(
+            child: MaterialApp(
+              locale: testLocale,
+              supportedLocales: testSupportedLocales,
+              localizationsDelegates: testLocalizationsDelegates,
+              home: Scaffold(body: child),
+            ),
+          ),
         );
       }
       await tester.pump();
@@ -284,37 +304,33 @@ void main() {
 
     // `DropdownMenu(width: 200, menuHeight: 250)` (override_profile.dart:854/921).
     for (final size in sizes) {
-      testWidgets(
-        'AddRuleDialog no overflow at ${size.width}x${size.height}',
-        (tester) async {
-          await pumpWidgetAt(
-            tester,
-            size,
-            const AddRuleDialog(snippet: ClashConfigSnippet()),
-          );
-          expectNoOverflow(tester);
-        },
-      );
+      testWidgets('AddRuleDialog no overflow at ${size.width}x${size.height}', (
+        tester,
+      ) async {
+        await pumpWidgetAt(
+          tester,
+          size,
+          const AddRuleDialog(snippet: ClashConfigSnippet()),
+        );
+        expectNoOverflow(tester);
+      });
     }
 
     // `SizedBox(height: 300)` empty state inside a scrollable sliver
     // (override_profile.dart:489).
     for (final size in sizes) {
-      testWidgets(
-        'RuleContent no overflow at ${size.width}x${size.height}',
-        (tester) async {
-          // `RuleContent.build` returns a **sliver** (`SliverToBoxAdapter`), so
-          // it has to be hosted by a sliver container — not `Scaffold.body`.
-          await pumpWidgetAt(
-            tester,
-            size,
-            const CustomScrollView(
-              slivers: [RuleContent(maxWidth: 400)],
-            ),
-          );
-          expectNoOverflow(tester);
-        },
-      );
+      testWidgets('RuleContent no overflow at ${size.width}x${size.height}', (
+        tester,
+      ) async {
+        // `RuleContent.build` returns a **sliver** (`SliverToBoxAdapter`), so
+        // it has to be hosted by a sliver container — not `Scaffold.body`.
+        await pumpWidgetAt(
+          tester,
+          size,
+          const CustomScrollView(slivers: [RuleContent(maxWidth: 400)]),
+        );
+        expectNoOverflow(tester);
+      });
     }
   });
 
@@ -335,7 +351,14 @@ void main() {
     Future<void> pumpPage(WidgetTester tester, Size size, Widget page) async {
       await applySize(tester, size);
       await tester.pumpWidget(
-        ProviderScope(child: MaterialApp(home: page)),
+        ProviderScope(
+          child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
+            home: page,
+          ),
+        ),
       );
       await tester.pump();
     }
@@ -409,6 +432,9 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               child: MaterialApp(
+                locale: testLocale,
+                supportedLocales: testSupportedLocales,
+                localizationsDelegates: testLocalizationsDelegates,
                 home: Builder(
                   // Production passes the host context in; the dialog is opened
                   // against it.
@@ -507,12 +533,19 @@ void main() {
 
       // Real file I/O never completes inside the fake-async zone `testWidgets`
       // installs, so it has to run through `runAsync`.
-      await tester.runAsync(() => chainProxyManager.updateConfig((_) => config));
+      await tester.runAsync(
+        () => chainProxyManager.updateConfig((_) => config),
+      );
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: ChainProxyView()),
+          child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
+            home: ChainProxyView(),
+          ),
         ),
       );
       await tester.pump();
@@ -540,14 +573,16 @@ void main() {
     // P1: include the narrow tier so the topology-header overflow that only
     // appeared below 360 dp is permanently covered.
     for (final size in [...sizes, ...narrowSizes]) {
-      testWidgets('two-hop, no overflow at ${size.width}x${size.height}',
-          (tester) async {
+      testWidgets('two-hop, no overflow at ${size.width}x${size.height}', (
+        tester,
+      ) async {
         await pumpAt(tester, size, twoHop());
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('three-hop, no overflow at ${size.width}x${size.height}',
-          (tester) async {
+      testWidgets('three-hop, no overflow at ${size.width}x${size.height}', (
+        tester,
+      ) async {
         await pumpAt(tester, size, threeHop());
         expect(tester.takeException(), isNull);
       });

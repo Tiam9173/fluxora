@@ -1,8 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fluxora">Fluxora</string>
     <string name="core_connected">Connected</string>
     <string name="core_connecting">Connecting</string>
     <string name="service_running">Service is running</string>
+    <string name="action_start">Start</string>
     <string name="action_stop">Stop</string>
     <string name="action_switch">Switch</string>
     <string name="action_reset">Reset</string>
@@ -10,4 +12,37 @@
     <string name="core_suspended">Suspended</string>
     <string name="smart_auto_stop_service_running">Auto-stop is running</string>
     <string name="notification_selected_node">Selected node: %1$s</string>
+    <string name="notification_channel_service">Fluxora service</string>
+    <string name="notification_channel_high">Fluxora high priority service</string>
+    <string name="notification_channel_suspended">Fluxora suspended service</string>
+    <string name="toast_connected">Fluxora connected</string>
+    <string name="toast_suspended">Fluxora suspended</string>
+    <string name="switch_card_title">Switch node</string>
+    <string name="switch_card_profiles">Profiles</string>
+    <string name="switch_card_close">Close</string>
+    <string name="switch_card_loading">Loading nodes…</string>
+    <string name="switch_card_open_app">Open app</string>
+    <string name="switch_card_locate">Locate selected node</string>
+    <string name="switch_card_test_latency">Test latency</string>
+    <string name="switch_card_restore_auto_failed">Could not restore automatic selection: %1$s</string>
+    <string name="switch_card_open_failed">Could not open app: %1$s</string>
+    <string name="switch_card_service_unavailable">Proxy service is not ready</string>
+    <string name="switch_card_service_stopped">Service is stopped. Open the app to select a node.</string>
+    <string name="switch_card_load_failed">Could not load nodes: %1$s</string>
+    <string name="switch_card_direct">Direct mode · No proxy node needed</string>
+    <string name="switch_card_empty">No nodes available to switch</string>
+    <string name="switch_card_locked">%1$s · Locked. Tap to restore automatic selection.</string>
+    <string name="switch_card_no_selection">No node is selected in this group</string>
+    <string name="switch_card_testing">Testing latency…</string>
+    <string name="switch_card_automatic">The core selects nodes for this group automatically</string>
+    <string name="switch_card_select_failed">Could not switch node: %1$s</string>
+    <string name="switch_card_unavailable">Unavailable</string>
+    <string name="switch_card_delay">%1$d ms</string>
+    <string name="switch_card_selected">Selected: %1$s</string>
+    <string name="error_unknown">Unknown error</string>
+    <string name="files_root_summary">App data</string>
+    <plurals name="switch_card_group_nodes">
+        <item quantity="one">%1$s · %2$d node</item>
+        <item quantity="other">%1$s · %2$d nodes</item>
+    </plurals>
 </resources>

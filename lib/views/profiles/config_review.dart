@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/config_diff.dart';
 import 'package:fluxora/common/config_preflight.dart';
+import 'package:fluxora/common/config_issue_localizations.dart';
 import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
@@ -12,10 +13,7 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 
-String configReviewTitle(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'zh'
-    ? '配置检查与差异'
-    : 'Config review';
+String configReviewTitle(BuildContext context) => context.l10n.uiConfigReview;
 
 class ConfigReviewData {
   const ConfigReviewData({
@@ -176,23 +174,18 @@ class _ConfigReviewPageState extends State<ConfigReviewPage> {
           return Center(
             child: Semantics(
               liveRegion: true,
-              label: Localizations.localeOf(context).languageCode == 'zh'
-                  ? '正在检查配置'
-                  : 'Reviewing configuration',
+              label: context.l10n.uiReviewingConfiguration,
               child: const CircularProgressIndicator(),
             ),
           );
         }
         if (!snapshot.hasData) {
-          final zh = Localizations.localeOf(context).languageCode == 'zh';
           return SingleChildScrollView(
             child: FluxoraEmptyState(
               icon: Icons.error_outline,
               iconColor: context.colorScheme.error,
-              title: zh ? '无法读取已保存配置' : 'Cannot read saved configuration',
-              description: zh
-                  ? '请检查文件是否存在、可读且不超过 16 MiB。'
-                  : 'Check that the file exists, is readable and is no larger than 16 MiB.',
+              title: context.l10n.uiCannotReadSavedConfiguration,
+              description: context.l10n.uiCheckThatTheFileExistsIsReadableAnd,
               action: FilledButton.tonal(
                 onPressed: () => setState(() {
                   _future = widget.load();
@@ -221,24 +214,17 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
   var _limit = 40;
   ConfigDiffCategory? _category;
 
-  String tr(String zh, String en) =>
-      Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
   String categoryName(ConfigDiffCategory category) => switch (category) {
-    ConfigDiffCategory.nodes => tr('节点与 Provider', 'Nodes and providers'),
-    ConfigDiffCategory.groups => tr('代理组', 'Groups'),
-    ConfigDiffCategory.members => tr('成员引用', 'Members'),
+    ConfigDiffCategory.nodes => context.l10n.uiNodesAndProviders,
+    ConfigDiffCategory.groups => context.l10n.aggregatePreviewGroups,
+    ConfigDiffCategory.members => context.l10n.aggregateMembers,
     ConfigDiffCategory.rules => appLocalizations.rule,
     ConfigDiffCategory.dns => 'DNS',
     ConfigDiffCategory.overrides => appLocalizations.override,
-    ConfigDiffCategory.other => tr('其他设置', 'Other settings'),
+    ConfigDiffCategory.other => context.l10n.uiOtherSettings,
   };
-  String kindName(ConfigDiffKind kind) => switch (kind) {
-    ConfigDiffKind.added => tr('添加', 'Added'),
-    ConfigDiffKind.removed => tr('删除', 'Removed'),
-    ConfigDiffKind.modified => tr('修改', 'Modified'),
-    ConfigDiffKind.reordered => tr('顺序变化', 'Reordered'),
-    ConfigDiffKind.formatOnly => tr('仅格式变化', 'Formatting only'),
-  };
+  String kindName(ConfigDiffKind kind) =>
+      configDiffKindLabel(kind, context.l10n);
 
   @override
   Widget build(BuildContext context) {
@@ -281,10 +267,7 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    tr(
-                                      '仅预览，尚未应用',
-                                      'Preview only · not applied',
-                                    ),
+                                    context.l10n.uiPreviewOnlyNotApplied,
                                     style: context.textTheme.titleSmall,
                                   ),
                                 ),
@@ -293,24 +276,21 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                             const SizedBox(height: 8),
                             Text(
                               data.isDraft
-                                  ? tr(
-                                      '当前已保存原始配置 → 编辑器草稿。尚未执行覆写与运行期校验。',
-                                      'Saved raw configuration → editor draft. Overrides and runtime validation have not run.',
-                                    )
-                                  : tr(
-                                      '已保存原始配置 → 本地覆写候选。已纳入节点、规则及启用的 DNS 等覆写；脚本、聚合和平台补丁未执行。',
-                                      'Saved raw configuration → local override candidate. Includes node, rule and enabled DNS overrides; scripts, aggregation and platform patches have not run.',
-                                    ),
+                                  ? context
+                                        .l10n
+                                        .uiSavedRawConfigurationEditorDraftOverridesAndRuntime
+                                  : context
+                                        .l10n
+                                        .uiSavedRawConfigurationLocalOverrideCandidateIncludesNode,
                               style: context.textTheme.bodySmall,
                             ),
                             if (data.sourceIsAggregate)
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(
-                                  tr(
-                                    '原始版本来自聚合的基础订阅；完整聚合结果未知。',
-                                    'The source is the aggregate base subscription; the complete aggregate output is unknown.',
-                                  ),
+                                  context
+                                      .l10n
+                                      .uiTheSourceIsTheAggregateBaseSubscriptionThe,
                                 ),
                               ),
                           ],
@@ -322,17 +302,14 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                         runSpacing: 4,
                         children: [
                           for (final (index, label) in [
-                            (0, tr('已保存原始配置', 'Saved raw')),
+                            (0, context.l10n.uiSavedRaw),
                             (
                               1,
                               data.isDraft
-                                  ? tr('编辑器草稿', 'Editor draft')
-                                  : tr(
-                                      '覆写候选（部分）',
-                                      'Override candidate (partial)',
-                                    ),
+                                  ? context.l10n.uiEditorDraft
+                                  : context.l10n.uiOverrideCandidatePartial,
                             ),
-                            (2, tr('差异', 'Changes')),
+                            (2, context.l10n.uiChanges2),
                           ])
                             CategoryFilterChip(
                               label: label,
@@ -356,14 +333,14 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                             key: ValueKey(_category),
                             initialValue: _category,
                             decoration: InputDecoration(
-                              labelText: tr('分类', 'Category'),
+                              labelText: context.l10n.uiCategory,
                               border: const OutlineInputBorder(),
                             ),
                             isExpanded: true,
                             items: [
                               DropdownMenuItem(
                                 value: null,
-                                child: Text(tr('全部', 'All')),
+                                child: Text(context.l10n.filterAll),
                               ),
                               for (final category in ConfigDiffCategory.values)
                                 DropdownMenuItem(
@@ -389,16 +366,12 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         diff == null
-                            ? tr(
-                                '配置无法解析，不能计算可靠差异。',
-                                'A config could not be parsed; a reliable diff is unavailable.',
-                              )
+                            ? context.l10n.uiAConfigCouldNotBeParsedAReliable
                             : diff.formatOnly
-                            ? tr(
-                                '仅格式、注释或键顺序变化，解析后的内容相同。',
-                                'Only formatting, comments or mapping key order changed; parsed content is identical.',
-                              )
-                            : tr('没有变化', 'No changes'),
+                            ? context
+                                  .l10n
+                                  .uiOnlyFormattingCommentsOrMappingKeyOrderChanged
+                            : context.l10n.aggregateNoDiff,
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -415,10 +388,7 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                           return TextButton(
                             onPressed: () => setState(() => _limit += 40),
                             child: Text(
-                              tr(
-                                '显示更多（${count - visible}）',
-                                'Show more (${count - visible})',
-                              ),
+                              context.l10n.uiShowMore2(count - visible),
                             ),
                           );
                         }
@@ -429,10 +399,9 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                             ? Padding(
                                 padding: const EdgeInsets.all(12),
                                 child: Text(
-                                  tr(
-                                    '结果已达到显示上限；检查仍覆盖整份配置。',
-                                    'The display limit was reached; checks still covered the full configuration.',
-                                  ),
+                                  context
+                                      .l10n
+                                      .uiTheDisplayLimitWasReachedChecksStillCovered,
                                 ),
                               )
                             : const SizedBox.shrink();
@@ -466,19 +435,20 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
     };
   }
 
-  String _severityLabel(ConfigIssueSeverity severity) => switch (severity) {
-    ConfigIssueSeverity.error => tr('错误', 'Error'),
-    ConfigIssueSeverity.warning => tr('警告', 'Warning'),
-    ConfigIssueSeverity.unknown => tr('未知', 'Unknown'),
-    ConfigIssueSeverity.info => tr('提示', 'Info'),
-  };
+  String _severityLabel(ConfigIssueSeverity severity) =>
+      configIssueSeverityLabel(severity, context.l10n);
 
   Widget _reportSummary(ConfigPreflightResult report) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: FluxoraSpacing.sm,
     children: [
       Text(
-        '${report.hasErrors ? tr('发现错误', 'Errors found') : tr('未发现确定错误', 'No confirmed errors')} · ${report.totalIssues} ${tr('项', 'items')}',
+        context.l10n.uiConfigReviewSummary(
+          report.totalIssues,
+          report.hasErrors
+              ? context.l10n.uiErrorsFound
+              : context.l10n.uiNoConfirmedErrors,
+        ),
         style: context.textTheme.titleSmall,
       ),
       Wrap(
@@ -501,14 +471,13 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
   );
 
   Widget _issueTile(ConfigPreflightIssue issue) {
-    final translated = _issueChinese[issue.code];
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final reason = zh && translated != null ? translated.$1 : issue.message;
-    final advice = zh && translated != null ? translated.$2 : issue.suggestion;
+    final translated = localizedConfigIssue(issue, context.l10n);
+    final reason = translated.message;
+    final advice = translated.suggestion;
     final (icon, color) = _severityStyle(issue.severity);
     final position = issue.line == null
         ? ''
-        : ' · ${tr('行', 'line')} ${issue.line}:${issue.column ?? 1}';
+        : ' · ${context.l10n.uiConfigIssuePosition(issue.column ?? 1, issue.line!)}';
     return FluxoraCard(
       padding: EdgeInsets.zero,
       margin: const EdgeInsets.only(bottom: FluxoraSpacing.sm),
@@ -532,7 +501,10 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
-          Align(alignment: Alignment.centerLeft, child: SelectableText(advice)),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SelectableText(advice),
+          ),
         ],
       ),
     );
@@ -547,77 +519,32 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
         style: context.textTheme.titleSmall,
       ),
       subtitle: Text(
-        '${categoryName(entry.category)}${entry.secretChanged ? tr(' · 敏感字段已变更（已隐藏）', ' · Secret changed (hidden)') : ''}${entry.orderMayAffectBehavior ? tr(' · 顺序可能影响行为', ' · Order may affect behavior') : ''}',
+        '${categoryName(entry.category)}${entry.secretChanged ? context.l10n.uiSecretChangedHidden : ''}${entry.orderMayAffectBehavior ? context.l10n.uiOrderMayAffectBehavior : ''}',
       ),
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       children: [
-        if (entry.before != null) _value(tr('当前', 'Current'), entry.before!),
-        if (entry.after != null) _value(tr('候选', 'Candidate'), entry.after!),
+        if (entry.before != null)
+          _value(context.l10n.aggregateCurrent, entry.before!),
+        if (entry.after != null) _value(context.l10n.uiCandidate, entry.after!),
       ],
     ),
   );
 
   Widget _value(String label, String value) => Align(
-    alignment: Alignment.centerLeft,
+    alignment: AlignmentDirectional.centerStart,
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: SelectableText(
-        '$label\n$value',
-        style: context.textTheme.bodySmall,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: context.textTheme.bodySmall),
+          SelectableText(
+            value,
+            textDirection: TextDirection.ltr,
+            style: context.textTheme.bodySmall,
+          ),
+        ],
       ),
     ),
   );
 }
-
-const _issueChinese = <String, (String, String)>{
-  'script_reference_unknown': ('目标可能由已启用的脚本生成，本次未执行脚本。', '检查脚本输出后再确认引用是否有效。'),
-  'encrypted_input': ('配置已加密，本次未解密检查。', '备份时保留解密密钥；结构检查需要解密后的候选。'),
-  'empty_config': ('配置内容为空。', '应用前确认这是预期状态。'),
-  'input_limit': ('配置超过 16 MiB 检查上限。', '拆分或缩小配置后再检查。'),
-  'root_mapping': ('配置根节点必须是文本键的映射。', '使用 YAML 映射或 JSON 对象。'),
-  'syntax': ('YAML 或 JSON 语法无法解析。', '检查缩进、引号、括号及重复字段。'),
-  'unsupported_document': ('配置包含不支持或循环引用的数据。', '使用普通映射、列表和标量，移除循环别名。'),
-  'list_type': ('该字段必须是列表。', '改为 YAML 列表，或移除可选字段。'),
-  'mapping_type': ('该字段必须是映射。', '使用带名称和设置的条目。'),
-  'entry_mapping': ('条目必须是映射。', '填写名称、类型和相应设置。'),
-  'required_text': ('缺少必填文本字段。', '填写非空文本。'),
-  'duplicate_name': ('节点或组的名称重复。', '使用唯一名称，并同步更新引用。'),
-  'builtin_name': ('名称与内置策略重叠。', '使用不同名称，避免引用产生歧义。'),
-  'provider_mapping': ('Provider 必须是映射。', '填写类型和来源。'),
-  'provider_unloaded': (
-    '未加载 Provider 内容，运行时节点未知。',
-    '检查 Provider 内容；本次检查不会下载它。',
-  ),
-  'reference_type': ('策略引用必须是非空文本。', '选择已有节点、组或内置策略。'),
-  'self_reference': ('策略引用了自身。', '移除自引用。'),
-  'missing_reference': ('找不到引用的节点或组。', '检查名称拼写或补充目标。'),
-  'provider_reference_unknown': (
-    '本地没有该目标，它可能来自 Provider。',
-    '检查名称与 Provider 内容，暂不能判定失效。',
-  ),
-  'port_range': ('端口必须是 1 到 65535 的整数。', '填写有效端口。'),
-  'tls_verification_disabled': ('TLS 证书校验已关闭。', '服务端支持时开启证书校验。'),
-  'missing_provider': ('引用的代理 Provider 未定义。', '补充 Provider 定义或移除此引用。'),
-  'group_type_unknown': ('本地检查尚不支持该代理组类型。', '确认当前 Core 支持此类型。'),
-  'empty_group': ('代理组没有成员来源。', '添加节点、组或 Provider。'),
-  'dynamic_members': ('最终成员依赖运行时展开与过滤。', '在明确应用后检查实际成员。'),
-  'relay_provider': ('Provider 更新可能改变链式组跳数和顺序。', '使用前核对实际链路。'),
-  'reference_cycle': ('节点、组或子规则引用形成循环。', '移除一条循环引用。'),
-  'rule_type': ('规则必须是非空文本。', '填写规则动作、匹配内容和目标。'),
-  'rule_action_unknown': ('本地解析器无法识别此规则动作。', '确认 Core 支持；没有推测其目标。'),
-  'missing_sub_rule': ('引用的子规则未定义。', '补充子规则或修正引用。'),
-  'rule_value': ('规则缺少匹配内容。', '填写域名、网段、条件或 Provider。'),
-  'missing_rule_provider': ('引用的规则 Provider 未定义。', '补充 Provider 定义或修正引用。'),
-  'sub_rule_list': ('子规则必须包含规则列表。', '将该值改为规则列表。'),
-  'rule_alias_conflict': ('新旧规则字段同时存在。', '保留一个 rules 字段，明确规则来源。'),
-  'dns_enable_type': ('DNS 开关必须是布尔值。', '使用不带引号的 true 或 false。'),
-  'dns_list_entry': ('DNS 列表成员必须是非空文本。', '检查解析器地址或过滤条目。'),
-  'dns_nameserver_empty': ('DNS 已启用但没有明确的解析器。', '应用前检查 DNS 覆写和 Core 默认行为。'),
-  'lan_without_auth': ('允许局域网连接，但未配置代理认证。', '检查监听地址与认证设置。'),
-  'script_not_executed': ('存在启用的脚本，本次未执行。', '当前候选不完整，脚本最终输出尚未验证。'),
-  'effective_config_partial': ('候选不包含运行时、聚合或平台补丁。', '单独核对这些设置；这不是最终 Core 配置。'),
-  'runtime_not_verified': (
-    '只读预检不能证明运行时成功。',
-    '由你明确应用后，再验证实际 Core 和 Provider 行为。',
-  ),
-};

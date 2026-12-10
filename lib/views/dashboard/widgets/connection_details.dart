@@ -124,7 +124,7 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
         );
         return AdaptiveSheetScaffold(
           type: widget.type,
-          title: appLocalizations.connectionDetails,
+          title: context.l10n.connectionDetails,
           body: SafeArea(
             top: false,
             child: LayoutBuilder(
@@ -477,8 +477,8 @@ class _ConnectionRates extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       down
-                          ? appLocalizations.connectionDownload
-                          : appLocalizations.connectionUpload,
+                          ? context.l10n.connectionDownload
+                          : context.l10n.connectionUpload,
                       style: context.textTheme.labelLarge?.copyWith(
                         color: context.colorScheme.onSurfaceVariant,
                       ),
@@ -541,152 +541,149 @@ class _NetworkExit extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<NetworkDetectionState>(
-        valueListenable: detectionState.state,
-        builder: (context, state, _) {
-          final info = state.ipInfo;
-          final status = state.isLoading
-              ? appLocalizations.checking
-              : state.isStale && info != null
-              ? appLocalizations.connectionStale
-              : info != null
-              ? appLocalizations.connectionObserved
-              : appLocalizations.connectionUntested;
-          final region = [
-            info?.country,
-            info?.province,
-            if (info?.city != info?.province) info?.city,
-          ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
-          Widget address(String family, IpInfo? value) => _Fact(
-            label: '$family ${appLocalizations.ipAddress}',
-            value: value?.ip ?? appLocalizations.connectionUntested,
-            trailing: value != null && !state.isIpMasked
-                ? IconButton(
-                    tooltip: appLocalizations.copy,
-                    onPressed: () => _copy(context, value.ip),
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                  )
-                : null,
-          );
-          return _DetailsCard(
-            title: appLocalizations.connectionExit,
-            icon: Icons.language_rounded,
-            action: const NetworkDetectionActions(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(
+    BuildContext context,
+  ) => ValueListenableBuilder<NetworkDetectionState>(
+    valueListenable: detectionState.state,
+    builder: (context, state, _) {
+      final info = state.ipInfo;
+      final status = state.isLoading
+          ? context.l10n.checking
+          : state.isStale && info != null
+          ? context.l10n.connectionStale
+          : info != null
+          ? context.l10n.connectionObserved
+          : context.l10n.connectionUntested;
+      final region = [
+        info?.country,
+        info?.province,
+        if (info?.city != info?.province) info?.city,
+      ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
+      Widget address(String family, IpInfo? value) => _Fact(
+        label: '$family ${context.l10n.ipAddress}',
+        value: value?.ip ?? context.l10n.connectionUntested,
+        trailing: value != null && !state.isIpMasked
+            ? IconButton(
+                tooltip: context.l10n.copy,
+                onPressed: () => _copy(context, value.ip),
+                icon: const Icon(Icons.copy_rounded, size: 18),
+              )
+            : null,
+      );
+      return _DetailsCard(
+        title: context.l10n.connectionExit,
+        icon: Icons.language_rounded,
+        action: const NetworkDetectionActions(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              status,
+              style: context.textTheme.labelMedium?.copyWith(
+                color: context.colorScheme.primary,
+              ),
+            ),
+            if (state.errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  state.errorMessage!,
+                  style: TextStyle(color: context.colorScheme.error),
+                ),
+              ),
+            if (info != null &&
+                state.ipv4 == null &&
+                state.ipv6 == null &&
+                !info.ip.contains(':') &&
+                !info.ip.contains('.'))
+              _Fact(label: context.l10n.ipAddress, value: info.ip),
+            address(
+              'IPv6',
+              state.ipv6 ?? (info?.ip.contains(':') == true ? info : null),
+            ),
+            address(
+              'IPv4',
+              state.ipv4 ?? (info?.ip.contains('.') == true ? info : null),
+            ),
+            _Fact(
+              label: context.l10n.connectionRegion,
+              value: region.isEmpty
+                  ? info?.flagCountryCode ?? context.l10n.connectionZoneUnknown
+                  : region,
+            ),
+            if (state.checkedAt != null)
+              _Fact(
+                label: context.l10n.connectionDetectedAt,
+                value: DateFormat.yMd().add_Hms().format(
+                  state.checkedAt!.toLocal(),
+                ),
+              ),
+            if (info?.source != null)
+              _Fact(label: context.l10n.connectionSource, value: info!.source!),
+            const SizedBox(height: 8),
+            Text(
+              state.isDirect
+                  ? context.l10n.connectionDirectScope
+                  : state.isDomestic
+                  ? context.l10n.connectionDomesticScope
+                  : context.l10n.connectionExitScope,
+              style: context.textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
               children: [
-                Text(
-                  status,
-                  style: context.textTheme.labelMedium?.copyWith(
-                    color: context.colorScheme.primary,
+                TextButton.icon(
+                  key: const ValueKey('details-ip-refresh'),
+                  onPressed: state.isLoading
+                      ? detectionState.cancel
+                      : detectionState.manualRefresh,
+                  icon: Icon(
+                    state.isLoading
+                        ? Icons.close_rounded
+                        : Icons.refresh_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    state.isLoading
+                        ? context.l10n.cancel
+                        : context.l10n.manualRefreshIp,
                   ),
                 ),
-                if (state.errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      state.errorMessage!,
-                      style: TextStyle(color: context.colorScheme.error),
-                    ),
+                TextButton.icon(
+                  key: const ValueKey('details-ip-privacy'),
+                  onPressed: detectionState.toggleIpPrivacy,
+                  icon: Icon(
+                    state.isIpMasked
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 18,
                   ),
-                if (info != null &&
-                    state.ipv4 == null &&
-                    state.ipv6 == null &&
-                    !info.ip.contains(':') &&
-                    !info.ip.contains('.'))
-                  _Fact(label: appLocalizations.ipAddress, value: info.ip),
-                address(
-                  'IPv6',
-                  state.ipv6 ?? (info?.ip.contains(':') == true ? info : null),
+                  label: Text(context.l10n.ipPrivacyProtection),
                 ),
-                address(
-                  'IPv4',
-                  state.ipv4 ?? (info?.ip.contains('.') == true ? info : null),
-                ),
-                _Fact(
-                  label: appLocalizations.connectionRegion,
-                  value: region.isEmpty
-                      ? info?.flagCountryCode ??
-                            appLocalizations.connectionZoneUnknown
-                      : region,
-                ),
-                if (state.checkedAt != null)
-                  _Fact(
-                    label: appLocalizations.connectionDetectedAt,
-                    value: DateFormat.yMd().add_Hms().format(
-                      state.checkedAt!.toLocal(),
-                    ),
-                  ),
-                if (info?.source != null)
-                  _Fact(
-                    label: appLocalizations.connectionSource,
-                    value: info!.source!,
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  state.isDirect
-                      ? appLocalizations.connectionDirectScope
-                      : state.isDomestic
-                      ? appLocalizations.connectionDomesticScope
-                      : appLocalizations.connectionExitScope,
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    TextButton.icon(
-                      key: const ValueKey('details-ip-refresh'),
-                      onPressed: state.isLoading
-                          ? detectionState.cancel
-                          : detectionState.manualRefresh,
-                      icon: Icon(
-                        state.isLoading
-                            ? Icons.close_rounded
-                            : Icons.refresh_rounded,
-                        size: 18,
-                      ),
-                      label: Text(
-                        state.isLoading
-                            ? appLocalizations.cancel
-                            : appLocalizations.manualRefreshIp,
-                      ),
-                    ),
-                    TextButton.icon(
-                      key: const ValueKey('details-ip-privacy'),
-                      onPressed: detectionState.toggleIpPrivacy,
-                      icon: Icon(
-                        state.isIpMasked
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 18,
-                      ),
-                      label: Text(appLocalizations.ipPrivacyProtection),
-                    ),
-                    TextButton.icon(
-                      key: const ValueKey('details-ip-info'),
-                      onPressed: info == null
-                          ? null
-                          : () => showDialog<void>(
-                              context: context,
-                              builder: (_) => NetworkIpInfoDialog(
-                                info: detectionState.rawIpInfo ?? info,
-                              ),
-                            ),
-                      icon: const Icon(Icons.info_outline_rounded, size: 18),
-                      label: Text(appLocalizations.moreIpInfo),
-                    ),
-                  ],
+                TextButton.icon(
+                  key: const ValueKey('details-ip-info'),
+                  onPressed: info == null
+                      ? null
+                      : () => showDialog<void>(
+                          context: context,
+                          builder: (_) => NetworkIpInfoDialog(
+                            info: detectionState.rawIpInfo ?? info,
+                          ),
+                        ),
+                  icon: const Icon(Icons.info_outline_rounded, size: 18),
+                  label: Text(context.l10n.moreIpInfo),
                 ),
               ],
             ),
-          );
-        },
+          ],
+        ),
       );
+    },
+  );
 }
 
 class _TimezoneCard extends StatelessWidget {
@@ -790,55 +787,55 @@ class _AdvancedInfo extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (selection.group.isNotEmpty)
-          _Fact(label: appLocalizations.proxyGroup, value: selection.group),
-        _Fact(label: appLocalizations.proxies, value: selection.name),
+          _Fact(label: context.l10n.proxyGroup, value: selection.group),
+        _Fact(label: context.l10n.proxies, value: selection.name),
         if (selection.leaf.isNotEmpty && selection.leaf != selection.name)
           _Fact(
-            label: appLocalizations.connectionResolvedNode,
+            label: context.l10n.connectionResolvedNode,
             value: selection.leaf,
           ),
         if (protocol.isNotEmpty)
-          _Fact(label: appLocalizations.protocol, value: protocol),
+          _Fact(label: context.l10n.protocol, value: protocol),
         _Fact(
-          label: appLocalizations.delay,
+          label: context.l10n.delay,
           value: connectionDelayLabel(selection.delay),
         ),
         _Fact(
-          label: appLocalizations.connectionDnsConfig,
+          label: context.l10n.connectionDnsConfig,
           value: override
-              ? '${dns.enable ? appLocalizations.connectionEnabled : appLocalizations.connectionDisabled} · ${dns.enhancedMode.name} · IPv6 ${dns.ipv6}'
-              : appLocalizations.connectionProfileDns,
+              ? '${dns.enable ? context.l10n.connectionEnabled : context.l10n.connectionDisabled} · ${dns.enhancedMode.name} · IPv6 ${dns.ipv6}'
+              : context.l10n.connectionProfileDns,
         ),
         if (chain.enable || warp.enable) ...[
           const SizedBox(height: 12),
           Text(
-            appLocalizations.connectionKnownTopology,
+            context.l10n.connectionKnownTopology,
             style: context.textTheme.bodySmall,
           ),
           if (chain.enable)
             _Fact(
-              label: 'Chain Proxy',
-              value: chainNames.isEmpty ? appLocalizations.unknown : chainNames,
+              label: context.l10n.chainProxy,
+              value: chainNames.isEmpty ? context.l10n.unknown : chainNames,
             ),
           if (warp.enable) _Fact(label: 'WARP', value: warpPath),
         ],
         _Fact(
           label: 'Mihomo Core X',
           value: running
-              ? appLocalizations.serviceRunning
-              : appLocalizations.connectionDisabled,
+              ? context.l10n.serviceRunning
+              : context.l10n.connectionDisabled,
         ),
         _Fact(
-          label: appLocalizations.trafficUsage,
+          label: context.l10n.trafficUsage,
           value: running ? '↓ ${total.down.show} · ↑ ${total.up.show}' : '—',
         ),
         FutureBuilder<({int count, DateTime at})?>(
           future: count,
           builder: (context, snapshot) => _Fact(
-            label: appLocalizations.connections,
+            label: context.l10n.connections,
             value: running && count != null && snapshot.data != null
                 ? '${snapshot.data!.count} · ${DateFormat.Hms().format(snapshot.data!.at)}'
-                : appLocalizations.connectionNoSnapshot,
+                : context.l10n.connectionNoSnapshot,
           ),
         ),
         Wrap(
@@ -853,7 +850,7 @@ class _AdvancedInfo extends ConsumerWidget {
                     const ConnectionsView(respectCurrentPage: false),
               ),
               icon: const Icon(Icons.swap_vert_rounded),
-              label: Text(appLocalizations.connections),
+              label: Text(context.l10n.connections),
             ),
             TextButton.icon(
               onPressed: () => showExtend(
@@ -862,7 +859,7 @@ class _AdvancedInfo extends ConsumerWidget {
                 builder: (_, _) => const LogsView(),
               ),
               icon: const Icon(Icons.article_outlined),
-              label: Text(appLocalizations.logs),
+              label: Text(context.l10n.logs),
             ),
             TextButton.icon(
               key: const ValueKey('details-dns-query'),
@@ -886,7 +883,7 @@ class _AdvancedInfo extends ConsumerWidget {
                   ? null
                   : onRestart,
               icon: const Icon(Icons.restart_alt_rounded),
-              label: Text(appLocalizations.restartCore),
+              label: Text(context.l10n.restartCore),
             ),
           ],
         ),
@@ -920,7 +917,7 @@ class _ServiceChecks extends ConsumerWidget {
         final heading = Semantics(
           header: true,
           child: Text(
-            appLocalizations.mediaUnlock,
+            context.l10n.mediaUnlock,
             style: context.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -933,7 +930,7 @@ class _ServiceChecks extends ConsumerWidget {
               key: const ValueKey('details-services-refresh'),
               visualDensity: VisualDensity.standard,
               style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-              tooltip: appLocalizations.connectionRefresh,
+              tooltip: context.l10n.connectionRefresh,
               onPressed: testing
                   ? null
                   : () =>
@@ -944,7 +941,7 @@ class _ServiceChecks extends ConsumerWidget {
               key: const ValueKey('details-services-more'),
               visualDensity: VisualDensity.standard,
               style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-              tooltip: appLocalizations.mediaUnlockDetails,
+              tooltip: context.l10n.mediaUnlockDetails,
               onPressed: () => showExtend(
                 context,
                 builder: (_, type) => MediaUnlockPage(type: type),
@@ -1007,15 +1004,15 @@ class _ServiceChecks extends ConsumerWidget {
             const SizedBox(height: 10),
             if (state.lastChecked != null)
               Text(
-                '${appLocalizations.connectionDetectedAt} · ${DateFormat.Hms().format(state.lastChecked!)}',
+                '${context.l10n.connectionDetectedAt} · ${DateFormat.Hms().format(state.lastChecked!)}',
                 style: context.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
             Text(
               running
-                  ? appLocalizations.connectionExitScope
-                  : appLocalizations.connectionDirectScope,
+                  ? context.l10n.connectionExitScope
+                  : context.l10n.connectionDirectScope,
               style: context.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -1049,17 +1046,17 @@ class _ServiceResult extends StatelessWidget {
     final label = switch (status) {
       MediaUnlockStatus.unlocked =>
         platform.category == MediaCategory.streaming
-            ? appLocalizations.mediaUnlocked
-            : appLocalizations.unlocked,
+            ? context.l10n.mediaUnlocked
+            : context.l10n.unlocked,
       MediaUnlockStatus.limited =>
         platform.category == MediaCategory.streaming
-            ? appLocalizations.limitedUnlock
-            : appLocalizations.flagged,
-      MediaUnlockStatus.flagged => appLocalizations.flagged,
-      MediaUnlockStatus.blocked => appLocalizations.notUnlocked,
-      MediaUnlockStatus.failed => appLocalizations.stPhaseFailed,
-      MediaUnlockStatus.testing => appLocalizations.testing,
-      MediaUnlockStatus.unknown => appLocalizations.connectionUntested,
+            ? context.l10n.limitedUnlock
+            : context.l10n.flagged,
+      MediaUnlockStatus.flagged => context.l10n.flagged,
+      MediaUnlockStatus.blocked => context.l10n.notUnlocked,
+      MediaUnlockStatus.failed => context.l10n.stPhaseFailed,
+      MediaUnlockStatus.testing => context.l10n.testing,
+      MediaUnlockStatus.unknown => context.l10n.connectionUntested,
     };
     final color = FluxoraStatus.colorOf(context, switch (status) {
       MediaUnlockStatus.unlocked => FluxoraStatusKind.connected,
@@ -1093,7 +1090,7 @@ class _ServiceResult extends StatelessWidget {
       key: ValueKey('details-service-${platform.name}'),
       visualDensity: VisualDensity.standard,
       style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-      tooltip: '${appLocalizations.retry} · ${platform.defaultName}',
+      tooltip: '${context.l10n.retry} · ${platform.defaultName}',
       onPressed: testing ? null : () => mediaUnlockState.checkSingle(platform),
       icon: testing && !FluxoraMotion.ofContext(context).reduceMotion
           ? const RepaintBoundary(

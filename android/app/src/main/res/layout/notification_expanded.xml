@@ -54,7 +54,7 @@
             android:minHeight="40dp"
             android:textSize="12sp"
             android:textColor="#FF7A7A"
-            android:text="停止" />
+            android:text="@string/action_stop" />
 
         <Button
             android:id="@+id/nf_switch"
@@ -65,7 +65,7 @@
             android:minHeight="40dp"
             android:textSize="12sp"
             android:textColor="#FFD9D9D9"
-            android:text="切换" />
+            android:text="@string/action_switch" />
 
         <Button
             android:id="@+id/nf_reset"
@@ -76,7 +76,7 @@
             android:minHeight="40dp"
             android:textSize="12sp"
             android:textColor="#FFD9D9D9"
-            android:text="重置" />
+            android:text="@string/action_reset" />
 
         <Button
             android:id="@+id/nf_speed_test"
@@ -87,6 +87,6 @@
             android:minHeight="40dp"
             android:textSize="12sp"
             android:textColor="#FFD9D9D9"
-            android:text="测速" />
+            android:text="@string/action_speed_test" />
     </LinearLayout>
 </LinearLayout>

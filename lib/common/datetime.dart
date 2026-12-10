@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:fluxora/common/app_localizations.dart';
 
 extension DateTimeExtension on DateTime {
@@ -18,26 +19,33 @@ extension DateTimeExtension on DateTime {
     final days = difference.inDays;
     if (days >= 365) {
       final count = (days / 365).floor();
-      return '$count ${appLocalizations.years(count)}${appLocalizations.ago}';
+      return appLocalizations.relativeYearsAgo(count);
     }
     if (days >= 30) {
       final count = (days / 30).floor();
-      return '$count ${appLocalizations.months(count)}${appLocalizations.ago}';
+      return appLocalizations.relativeMonthsAgo(count);
     }
     if (days >= 1) {
-      return '$days ${appLocalizations.days(days)}${appLocalizations.ago}';
+      return appLocalizations.relativeDaysAgo(days);
     }
     final hours = difference.inHours;
     if (hours >= 1) {
-      return '$hours ${appLocalizations.hours(hours)}${appLocalizations.ago}';
+      return appLocalizations.relativeHoursAgo(hours);
     }
     final minutes = difference.inMinutes;
     if (minutes >= 1) {
-      return '$minutes ${appLocalizations.minutes(minutes)}${appLocalizations.ago}';
+      return appLocalizations.relativeMinutesAgo(minutes);
     }
     return appLocalizations.just;
   }
 
+  String get displayDate => DateFormat.yMd().format(toLocal());
+
+  String get displayDateTime => DateFormat.yMd().add_Hms().format(toLocal());
+
+  String get displayTime => DateFormat.Hms().format(toLocal());
+
+  // Stable ISO forms remain for log records and export filenames.
   String get show {
     return toLocal().toString().substring(0, 10);
   }

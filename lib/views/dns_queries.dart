@@ -12,10 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dns_events.dart';
 
-String dnsQueriesTitle(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'zh'
-    ? 'DNS 查询'
-    : 'DNS lookup';
+String dnsQueriesTitle(BuildContext context) => context.l10n.uiDNSLookup;
 
 /// Body for an AdaptiveSheetScaffold. Prefilling never sends a DNS question.
 class DnsQueriesView extends StatefulWidget {
@@ -50,9 +47,6 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
   var _busy = false;
   var _showHistory = false;
   var _showProtocol = false;
-
-  String tr(String zh, String en) =>
-      Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
 
   @override
   void initState() {
@@ -149,136 +143,91 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
       if (mounted) context.showNotifier(appLocalizations.copySuccess);
     } catch (_) {
       if (mounted) {
-        context.showNotifier(tr('无法复制，请重试', 'Could not copy. Try again.'));
+        context.showNotifier(context.l10n.uiCouldNotCopyTryAgain);
       }
     }
   }
 
   String _failureText(DnsQueryFailure failure) => switch (failure) {
-    DnsQueryFailure.invalidServer => tr(
-      '请输入 DNS 地址，支持 UDP、TCP、DoH、DoT 和 DoQ；请勿包含账号、查询参数或配置片段。',
-      'Enter a UDP, TCP, DoH, DoT or DoQ resolver, without credentials, query parameters or configuration fragments.',
-    ),
-    DnsQueryFailure.invalidName => tr(
-      '请输入有效域名，可使用中文域名或 Punycode。',
-      'Enter a valid domain name, including IDN or Punycode.',
-    ),
-    DnsQueryFailure.unsupportedType => tr(
-      '当前内核不支持此记录类型。',
-      'This core does not support this record type.',
-    ),
-    DnsQueryFailure.coreNotReady => tr(
-      '当前没有可查询的内核服务。可以直接使用系统查询 IPv4 / IPv6 地址，或启动服务后查询内核结果。',
-      'The core is unavailable. Look up IPv4 / IPv6 addresses with the system resolver, or start the service for core results.',
-    ),
-    DnsQueryFailure.systemLookup => tr(
-      '系统未能解析此地址。可检查网络，尝试另一种地址类型，或启动服务后比较内核与自定义 DNS。',
-      'The system could not resolve this address. Check the network, try another address type, or start the service to compare DNS resolvers.',
-    ),
-    DnsQueryFailure.controllerUnavailable => tr(
-      '当前本地控制器不可用，或尚无已生效的地址与鉴权信息。',
-      'The local controller is unavailable or its active endpoint and credentials are not ready.',
-    ),
-    DnsQueryFailure.dnsDisabled => tr(
-      '当前内核配置未启用 DNS。',
-      'DNS is disabled in the current core configuration.',
-    ),
-    DnsQueryFailure.unauthorized => tr(
-      '控制器鉴权失败（401）。请检查当前控制器密钥。',
-      'Controller authentication failed (401). Check the active controller secret.',
-    ),
-    DnsQueryFailure.forbidden => tr(
-      '控制器拒绝访问（403）。',
-      'Controller access was denied (403).',
-    ),
-    DnsQueryFailure.timeout => tr(
-      '查询超时，可重试或检查当前 DNS 配置。',
-      'The lookup timed out. Retry or check the current DNS configuration.',
-    ),
-    DnsQueryFailure.cancelled => tr('查询已取消。', 'Lookup cancelled.'),
-    DnsQueryFailure.unsupported => tr(
-      '当前内核未提供 DNS 查询接口。',
-      'This core does not provide the DNS query API.',
-    ),
-    DnsQueryFailure.network => tr(
-      '无法连接当前控制器。请确认内核仍在运行。',
-      'Could not reach the controller. Check that the core is still running.',
-    ),
-    DnsQueryFailure.invalidResponse => tr(
-      '控制器返回的 DNS 数据无法识别。',
-      'The controller returned an invalid DNS response.',
-    ),
-    DnsQueryFailure.serverError => tr(
-      '内核未能完成查询，请检查当前 DNS 配置后重试。',
-      'The core could not complete the lookup. Check the DNS configuration and retry.',
-    ),
+    DnsQueryFailure.invalidServer => context.l10n.uiEnterAUDPTCPDoHDoTOrDoQ,
+    DnsQueryFailure.invalidName =>
+      context.l10n.uiEnterAValidDomainNameIncludingIDNOr,
+    DnsQueryFailure.unsupportedType =>
+      context.l10n.uiThisCoreDoesNotSupportThisRecordType,
+    DnsQueryFailure.coreNotReady =>
+      context.l10n.uiTheCoreIsUnavailableLookUpIPv4IPv6,
+    DnsQueryFailure.systemLookup =>
+      context.l10n.uiTheSystemCouldNotResolveThisAddressCheck,
+    DnsQueryFailure.controllerUnavailable =>
+      context.l10n.uiTheLocalControllerIsUnavailableOrItsActive,
+    DnsQueryFailure.dnsDisabled =>
+      context.l10n.uiDNSIsDisabledInTheCurrentCoreConfiguration,
+    DnsQueryFailure.unauthorized =>
+      context
+          .l10n
+          .uiControllerAuthenticationFailedCheckTheActiveControllerSecret,
+    DnsQueryFailure.forbidden => context.l10n.uiControllerAccessWasDenied,
+    DnsQueryFailure.timeout => context.l10n.uiTheLookupTimedOutRetryOrCheckThe,
+    DnsQueryFailure.cancelled => context.l10n.uiLookupCancelled,
+    DnsQueryFailure.unsupported =>
+      context.l10n.uiThisCoreDoesNotProvideTheDNSQuery,
+    DnsQueryFailure.network =>
+      context.l10n.uiCouldNotReachTheControllerCheckThatThe,
+    DnsQueryFailure.invalidResponse =>
+      context.l10n.uiTheControllerReturnedAnInvalidDNSResponse,
+    DnsQueryFailure.serverError =>
+      context.l10n.uiTheCoreCouldNotCompleteTheLookupCheck,
   };
 
   String _sourceLabel(DnsQuerySource source) => switch (source) {
-    DnsQuerySource.core => tr('内核', 'Core'),
-    DnsQuerySource.system => tr('系统', 'System'),
-    DnsQuerySource.custom => tr('自定义', 'Custom'),
+    DnsQuerySource.core => context.l10n.core,
+    DnsQuerySource.system => context.l10n.system,
+    DnsQuerySource.custom => context.l10n.custom,
   };
 
   String get _sourceHint => switch (_source) {
-    DnsQuerySource.core => tr(
-      '使用当前内核 DNS 缓存与策略；Fake-IP 回答请查看查询记录。',
-      'Uses the core DNS cache and policies. See History for Fake-IP replies.',
-    ),
-    DnsQuerySource.system => tr(
-      'IPv4 / IPv6 使用系统解析，无需启动服务；其他类型需要内核。结果可能受系统 DNS、Hosts 或 VPN 影响。',
-      'IPv4 / IPv6 use system resolution without starting the service. Other types require the core. System DNS, hosts or VPN may affect results.',
-    ),
-    DnsQuerySource.custom => tr(
-      '仅本次查询使用指定服务器，不更改配置。需要内核服务运行。',
-      'Uses this resolver for one lookup without changing the profile. Requires the core service.',
-    ),
+    DnsQuerySource.core => context.l10n.uiUsesTheCoreDNSCacheAndPoliciesSee,
+    DnsQuerySource.system =>
+      context.l10n.uiIPv4IPv6UseSystemResolutionWithoutStartingThe,
+    DnsQuerySource.custom =>
+      context.l10n.uiUsesThisResolverForOneLookupWithoutChanging,
   };
 
   String _statusText(DnsQueryResult result) => switch (result.rcode) {
-    0 when result.answers.isEmpty => tr(
-      'DNS 已响应，但没有此类型的记录。可尝试 IPv4、IPv6 或其他记录类型。',
-      'DNS responded with no records of this type. Try IPv4, IPv6 or another record type.',
+    0 when result.answers.isEmpty =>
+      context.l10n.uiDNSRespondedWithNoRecordsOfThisType,
+    0 || null when result.answers.isNotEmpty => context.l10n.uiRecordsFound(
+      result.answers.length,
     ),
-    0 || null when result.answers.isNotEmpty => tr(
-      '找到 ${result.answers.length} 条解析结果',
-      '${result.answers.length} records found',
-    ),
-    2 => tr(
-      'DNS 服务器解析失败（SERVFAIL）。可换一个服务器对比查询。',
-      'The DNS server failed to resolve the name (SERVFAIL). Compare with another resolver.',
-    ),
-    3 => tr('NXDOMAIN · 域名不存在。', 'NXDOMAIN · The domain does not exist.'),
-    5 => tr(
-      'REFUSED · DNS 服务器拒绝查询。',
-      'REFUSED · The DNS server refused the query.',
-    ),
+    2 => context.l10n.uiTheDNSServerFailedToResolveTheName,
+    3 => context.l10n.uiNXDOMAINTheDomainDoesNotExist,
+    5 => context.l10n.uiREFUSEDTheDNSServerRefusedTheQuery,
     _ => result.status,
   };
 
   String _typeLabel(int? type) => switch (type) {
-    1 => tr('IPv4 地址', 'IPv4 address'),
-    28 => tr('IPv6 地址', 'IPv6 address'),
-    5 => tr('别名目标', 'Alias target'),
-    15 => tr('邮件服务器', 'Mail server'),
-    16 => tr('文本记录', 'Text record'),
-    2 => tr('域名服务器', 'Name server'),
-    65 => tr('HTTPS 服务', 'HTTPS service'),
-    33 => tr('服务位置', 'Service location'),
-    6 => tr('区域信息', 'Zone information'),
-    41 => tr('EDNS 协议选项', 'EDNS options'),
+    1 => context.l10n.uiIPv4Address,
+    28 => context.l10n.uiIPv6Address,
+    5 => context.l10n.uiAliasTarget,
+    15 => context.l10n.uiMailServer,
+    16 => context.l10n.uiTextRecord,
+    2 => context.l10n.nameserver,
+    65 => context.l10n.uiHTTPSService,
+    33 => context.l10n.uiServiceLocation,
+    6 => context.l10n.uiZoneInformation,
+    41 => context.l10n.uiEDNSOptions,
     _ => dnsRecordTypeLabel(type),
   };
 
   String _ttlLabel(int? ttl) {
-    if (ttl == null) return tr('缓存时间未提供', 'Cache lifetime unavailable');
-    if (ttl == 0) return tr('不缓存', 'Not cached');
+    if (ttl == null) return context.l10n.uiCacheLifetimeUnavailable;
+    if (ttl == 0) return context.l10n.uiNotCached;
     final value = ttl % 3600 == 0
-        ? '${ttl ~/ 3600} ${tr('小时', 'h')}'
+        ? '${ttl ~/ 3600} ${context.l10n.uiH}'
         : ttl % 60 == 0
-        ? '${ttl ~/ 60} ${tr('分钟', 'min')}'
-        : '$ttl ${tr('秒', 's')}';
-    return tr('缓存 $value', 'Cache $value');
+        ? '${ttl ~/ 60} ${context.l10n.min}'
+        : '$ttl ${context.l10n.seconds}';
+    return context.l10n.uiCache2(value);
   }
 
   void _useSystem() {
@@ -360,7 +309,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
               autocorrect: false,
               enableSuggestions: false,
               decoration: InputDecoration(
-                labelText: tr('DNS 服务器', 'DNS server'),
+                labelText: context.l10n.uiDNSServer,
                 hintText: '1.1.1.1 / https://dns.example/dns-query',
                 border: const OutlineInputBorder(),
                 errorMaxLines: 5,
@@ -383,7 +332,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
             keyboardType: TextInputType.url,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              labelText: tr('域名', 'Domain'),
+              labelText: context.l10n.domainName,
               hintText: 'example.com',
               border: const OutlineInputBorder(),
               errorMaxLines: 5,
@@ -401,7 +350,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tr('记录类型', 'Record type'),
+                    context.l10n.uiRecordType,
                     style: context.textTheme.labelLarge,
                   ),
                   const SizedBox(height: 4),
@@ -436,7 +385,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                       shape: const StadiumBorder(),
                     ),
                     icon: const Icon(Icons.search),
-                    label: Text(tr('查询', 'Query')),
+                    label: Text(context.l10n.uiQuery),
                   ),
                   if (_busy)
                     OutlinedButton(
@@ -470,10 +419,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
           ),
           if (_busy) ...[
             const LinearProgressIndicator(),
-            Semantics(
-              liveRegion: true,
-              child: Text(tr('正在查询…', 'Looking up…')),
-            ),
+            Semantics(liveRegion: true, child: Text(context.l10n.uiLookingUp)),
           ],
         ],
       ),
@@ -507,7 +453,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
               ],
             ),
             SelectableText(
-              record.data ?? tr('未提供', 'Not provided'),
+              record.data ?? context.l10n.uiNotProvided,
               style: address != null
                   ? context.textTheme.titleLarge
                   : context.textTheme.bodyMedium,
@@ -529,7 +475,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                 child: TextButton.icon(
                   onPressed: () => showIpDetailDialog(context, address.address),
                   icon: const Icon(Icons.public_rounded),
-                  label: Text(tr('IP 信息', 'IP information')),
+                  label: Text(context.l10n.uiIPInformation),
                 ),
               ),
           ],
@@ -544,19 +490,14 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
       children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(tr('协议详情', 'Protocol details')),
-          subtitle: Text(
-            tr(
-              '响应码、权威记录与 EDNS 选项',
-              'Response code, authority and EDNS options',
-            ),
-          ),
+          title: Text(context.l10n.uiProtocolDetails),
+          subtitle: Text(context.l10n.uiResponseCodeAuthorityAndEDNSOptions),
           trailing: Icon(_showProtocol ? Icons.expand_less : Icons.expand_more),
           onTap: () => setState(() => _showProtocol = !_showProtocol),
         ),
         if (_showProtocol) ...[
           Text(
-            'RCODE: ${result.rcode == null ? tr('系统未提供', 'Not available from OS') : result.status}',
+            'RCODE: ${result.rcode == null ? context.l10n.uiNotAvailableFromOS : result.status}',
           ),
           for (final record in [...result.authority, ...result.additional])
             _protocolRecord(record),
@@ -575,7 +516,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
         (match) {
           final hex = match[1]!;
           if (hex.length.isOdd) return match[0]!;
-          return 'PADDING: ${tr('填充 ${hex.length ~/ 2} 字节', '${hex.length ~/ 2} padding bytes')}';
+          return 'PADDING: ${context.l10n.uiPaddingBytes(hex.length ~/ 2)}';
         },
       );
     }
@@ -599,12 +540,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
             ),
           ),
           if (shortened)
-            Text(
-              tr(
-                '预览已截短，可复制完整结果。',
-                'Preview shortened. Copy the full results to inspect.',
-              ),
-            ),
+            Text(context.l10n.uiPreviewShortenedCopyTheFullResultsToInspect),
         ],
       ),
     );
@@ -627,12 +563,12 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                     ButtonSegment(
                       value: false,
                       icon: const Icon(Icons.search_rounded),
-                      label: Text(tr('主动查询', 'Lookup')),
+                      label: Text(context.l10n.uiLookup),
                     ),
                     ButtonSegment(
                       value: true,
                       icon: const Icon(Icons.history_rounded),
-                      label: Text(tr('查询记录', 'History')),
+                      label: Text(context.l10n.uiHistory),
                     ),
                   ],
                   selected: {_showHistory},
@@ -678,8 +614,8 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                             _statusHeading(
                                               _failure!.failure ==
                                                       DnsQueryFailure.cancelled
-                                                  ? tr('已取消', 'Cancelled')
-                                                  : tr('查询失败', 'Lookup failed'),
+                                                  ? context.l10n.uiCancelled
+                                                  : context.l10n.ipRiskFailed,
                                               _failure!.failure ==
                                                       DnsQueryFailure.cancelled
                                                   ? Icons.info_outline
@@ -722,18 +658,15 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                                   Icons.dns_outlined,
                                                 ),
                                                 label: Text(
-                                                  tr(
-                                                    '用系统查询地址',
-                                                    'Use system address lookup',
-                                                  ),
+                                                  context
+                                                      .l10n
+                                                      .uiUseSystemAddressLookup,
                                                 ),
                                               ),
                                             TextButton.icon(
                                               onPressed: _query,
                                               icon: const Icon(Icons.refresh),
-                                              label: Text(
-                                                appLocalizations.retry,
-                                              ),
+                                              label: Text(context.l10n.retry),
                                             ),
                                           ],
                                         ),
@@ -751,19 +684,16 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                             _statusHeading(
                                               result.successful &&
                                                       result.answers.isEmpty
-                                                  ? tr(
-                                                      '无此类记录',
-                                                      'No records of this type',
-                                                    )
+                                                  ? context
+                                                        .l10n
+                                                        .uiNoRecordsOfThisType
                                                   : result.successful
-                                                  ? tr(
-                                                      '查询完成',
-                                                      'Lookup complete',
-                                                    )
-                                                  : tr(
-                                                      'DNS 返回异常',
-                                                      'DNS response error',
-                                                    ),
+                                                  ? context
+                                                        .l10n
+                                                        .uiLookupComplete
+                                                  : context
+                                                        .l10n
+                                                        .uiDNSResponseError,
                                               result.successful &&
                                                       result.answers.isEmpty
                                                   ? Icons.info_outline_rounded
@@ -811,10 +741,9 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                             ),
                                             if (result.truncated)
                                               Text(
-                                                tr(
-                                                  '响应带有 TC 标志，答案可能不完整。',
-                                                  'The response has the TC flag; answers may be incomplete.',
-                                                ),
+                                                context
+                                                    .l10n
+                                                    .uiTheResponseHasTheTCFlagAnswersMay,
                                               ),
                                             TextButton.icon(
                                               onPressed: () =>
@@ -823,10 +752,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                                                 Icons.copy_all_outlined,
                                               ),
                                               label: Text(
-                                                tr(
-                                                  '复制全部结果',
-                                                  'Copy all results',
-                                                ),
+                                                context.l10n.uiCopyAllResults,
                                               ),
                                             ),
                                           ],
@@ -839,7 +765,7 @@ class _DnsQueriesViewState extends State<DnsQueriesView> {
                           ),
                           if (result != null)
                             for (final section in [
-                              (tr('解析结果', 'Resolved records'), result.answers),
+                              (context.l10n.uiResolvedRecords, result.answers),
                             ])
                               if (section.$2.isNotEmpty) ...[
                                 SliverPadding(

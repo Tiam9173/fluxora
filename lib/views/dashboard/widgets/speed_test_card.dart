@@ -134,9 +134,9 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
       _poll = null;
       setState(() {
         _running = false;
-        _progress = const SpeedTestProgress(
+        _progress = SpeedTestProgress(
           phase: 'failed',
-          error: '内核没有响应测速请求',
+          error: appLocalizations.uiSpeedTestUnanswered,
         );
       });
     });
@@ -198,9 +198,7 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
 
   Future<void> _copy() async {
     final p = _progress;
-    final where = Localizations.localeOf(context).languageCode == 'zh'
-        ? '内核路由'
-        : 'Core routing';
+    final where = context.l10n.uiCoreRouting;
     final text = [
       'Fluxora',
       '${appLocalizations.stLatency} ${p.latencyMs}ms · '
@@ -228,7 +226,7 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
     final target = p.headlineMbps;
     final motion = FluxoraMotion.ofContext(context);
     final measured = _gotFrame && (p.headlineMbps > 0 || p.isDone);
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
     final screen = MediaQuery.of(context);
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
@@ -268,7 +266,7 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
                     ],
                     Expanded(
                       child: Text(
-                        chinese ? '网络测速' : 'Speed test',
+                        context.l10n.uiSpeedTest,
                         style: context.textTheme.titleLarge,
                       ),
                     ),
@@ -276,8 +274,8 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
                       key: const ValueKey('speed-test-close'),
                       onPressed: () => Navigator.of(context).pop(),
                       tooltip: _running
-                          ? (chinese ? '关闭面板，测速继续' : 'Close; test continues')
-                          : appLocalizations.close,
+                          ? (context.l10n.uiCloseTestContinues)
+                          : context.l10n.close,
                       icon: const Icon(Icons.close_rounded),
                     ),
                   ],
@@ -317,7 +315,7 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
                             Text(
                               measured
                                   ? _unitFor(target)
-                                  : appLocalizations.networkSpeed,
+                                  : context.l10n.networkSpeed,
                               style: context.textTheme.labelLarge,
                             ),
                           ],
@@ -329,7 +327,7 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
                 _PhaseDots(phase: p.phase),
                 const SizedBox(height: 8),
                 Text(
-                  _phaseText.isEmpty ? (chinese ? '就绪' : 'Ready') : _phaseText,
+                  _phaseText.isEmpty ? (context.l10n.chainReady) : _phaseText,
                   style: context.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -391,7 +389,7 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
                 const SizedBox(height: 12),
                 if (p.serverName.isNotEmpty)
                   Text(
-                    '${p.serverName} · ${chinese ? '内核路由' : 'Core routing'}',
+                    '${p.serverName} · ${context.l10n.uiCoreRouting}',
                     textAlign: TextAlign.center,
                     style: context.textTheme.bodySmall,
                   ),
@@ -427,17 +425,17 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
                       ),
                       label: Text(
                         _running
-                            ? (chinese ? '测速中' : 'Testing')
+                            ? (context.l10n.testing)
                             : p.isDone || p.isFailed
-                            ? appLocalizations.retry
-                            : appLocalizations.start,
+                            ? context.l10n.retry
+                            : context.l10n.start,
                       ),
                     ),
                     if (p.isDone)
                       OutlinedButton.icon(
                         onPressed: _copy,
                         icon: const Icon(Icons.copy_rounded, size: 18),
-                        label: Text(appLocalizations.stCopy),
+                        label: Text(context.l10n.stCopy),
                       ),
                   ],
                 ),

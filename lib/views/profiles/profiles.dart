@@ -153,7 +153,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
       profilesProvider.select((profiles) => profiles.isNotEmpty),
     );
     return CommonScaffold(
-      title: appLocalizations.profiles,
+      title: context.l10n.profiles,
       actionsInCapsule: !_reordering,
       floatingActionButton: hasProfiles && !_reordering ? _buildFAB() : null,
       actions: _buildActions(hasProfiles: hasProfiles),
@@ -163,7 +163,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
-                appLocalizations.profileDragSortHint,
+                context.l10n.profileDragSortHint,
                 style: context.textTheme.bodySmall,
               ),
             ),
@@ -578,7 +578,8 @@ class ProfileItem extends StatelessWidget {
 
     String bottomText;
     if (hasUsageBar) {
-      bottomText = '${_getTrafficText(subscriptionInfo)} · $updateTimeText';
+      bottomText =
+          '${_getTrafficText(context, subscriptionInfo)} · $updateTimeText';
     } else if (profile.type == ProfileType.url) {
       bottomText = updateTimeText;
     } else {
@@ -646,19 +647,22 @@ class ProfileItem extends StatelessWidget {
     );
   }
 
-  String _getTrafficText(SubscriptionInfo subscriptionInfo) {
+  String _getTrafficText(
+    BuildContext context,
+    SubscriptionInfo subscriptionInfo,
+  ) {
     final use = subscriptionInfo.upload + subscriptionInfo.download;
     final total = subscriptionInfo.total;
 
     // Show Unlimited when no traffic info
     if (use == 0 && total == 0) {
-      return 'Unlimited';
+      return context.l10n.uiUnlimitedTraffic;
     }
 
     // Total is 0 but has usage
     if (total == 0) {
       final useShow = TrafficValue(value: use).show;
-      return '$useShow / Unlimited';
+      return '$useShow / ${context.l10n.uiUnlimitedTraffic}';
     }
 
     final useShow = TrafficValue(value: use).show;
@@ -778,9 +782,7 @@ class ProfileItem extends StatelessWidget {
     return Center(
       child: Semantics(
         container: true,
-        label: Localizations.localeOf(context).languageCode == 'zh'
-            ? '等待应用配置'
-            : 'Configuration queued',
+        label: context.l10n.uiConfigurationQueued,
         liveRegion: true,
         child: SizedBox.square(
           dimension: 18,
@@ -800,9 +802,7 @@ class ProfileItem extends StatelessWidget {
               dimension: 36,
               child: Semantics(
                 container: true,
-                label: Localizations.localeOf(context).languageCode == 'zh'
-                    ? '正在更新'
-                    : 'Updating',
+                label: context.l10n.uiUpdating,
                 liveRegion: true,
                 child: Center(
                   child: SizedBox.square(
@@ -995,7 +995,7 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
         if (widget.onStartCardReorder != null)
           IconButton(
             key: const ValueKey('profile-card-reorder'),
-            tooltip: appLocalizations.profileDragSort,
+            tooltip: context.l10n.profileDragSort,
             icon: const Icon(Icons.open_with_rounded),
             onPressed: () {
               _saveProfileOrder(profiles.map((p) => p.id).toList());
@@ -1004,7 +1004,7 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
             },
           ),
         IconButton(
-          tooltip: appLocalizations.save,
+          tooltip: context.l10n.save,
           onPressed: () {
             _saveProfileOrder(profiles.map((p) => p.id).toList());
             Navigator.of(context).pop();
@@ -1049,7 +1049,7 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
           itemCount: profiles.length,
         ),
       ),
-      title: appLocalizations.profilesSort,
+      title: context.l10n.profilesSort,
     );
   }
 }

@@ -713,15 +713,28 @@ class Utils {
   }
 
   Locale getSystemLocale() {
-    final platformLocale = WidgetsBinding.instance.platformDispatcher.locale;
+    final locales = WidgetsBinding.instance.platformDispatcher.locales;
+    for (final locale in locales) {
+      if (AppLocalizations.delegate.supportedLocales.any(
+        (supported) => supported.languageCode == locale.languageCode,
+      )) {
+        return normalizeLocale(locale);
+      }
+    }
+    return const Locale('en');
+  }
+
+  Locale normalizeLocale(Locale platformLocale) {
     final supportedLocales = AppLocalizations.delegate.supportedLocales;
 
     if (platformLocale.languageCode.toLowerCase() == 'zh') {
       final isTraditional =
-          (platformLocale.countryCode?.toUpperCase() == 'TW') ||
-          (platformLocale.countryCode?.toUpperCase() == 'HK') ||
-          (platformLocale.countryCode?.toUpperCase() == 'MO') ||
-          (platformLocale.scriptCode?.toLowerCase() == 'hant');
+          platformLocale.scriptCode?.toLowerCase() != 'hans' &&
+          ((platformLocale.countryCode?.toUpperCase() == 'TC') ||
+              (platformLocale.countryCode?.toUpperCase() == 'TW') ||
+              (platformLocale.countryCode?.toUpperCase() == 'HK') ||
+              (platformLocale.countryCode?.toUpperCase() == 'MO') ||
+              (platformLocale.scriptCode?.toLowerCase() == 'hant'));
       return isTraditional
           ? const Locale('zh', 'TC')
           : const Locale('zh', 'CN');
@@ -742,22 +755,32 @@ class Utils {
   }
 
   Locale? getLocaleForString(String? localString) {
-    if (localString == null) return null;
+    if (localString == null || localString.trim().isEmpty) return null;
     // "Follow system" is stored as a sentinel, not a real locale string. Return
     // null so every caller falls back to `getSystemLocale()`.
     if (localString == systemLocaleValue) return null;
-    var localSplit = localString.split('_');
+    final localSplit = localString.trim().replaceAll('-', '_').split('_');
     if (localSplit.length == 1) {
-      return Locale(localSplit[0]);
+      return normalizeLocale(Locale(localSplit[0].toLowerCase()));
     }
     if (localSplit.length == 2) {
-      return Locale(localSplit[0], localSplit[1]);
+      return normalizeLocale(
+        Locale.fromSubtags(
+          languageCode: localSplit[0].toLowerCase(),
+          scriptCode: localSplit[1].length == 4 ? localSplit[1] : null,
+          countryCode: localSplit[1].length == 4
+              ? null
+              : localSplit[1].toUpperCase(),
+        ),
+      );
     }
     if (localSplit.length == 3) {
-      return Locale.fromSubtags(
-        languageCode: localSplit[0],
-        scriptCode: localSplit[1],
-        countryCode: localSplit[2],
+      return normalizeLocale(
+        Locale.fromSubtags(
+          languageCode: localSplit[0].toLowerCase(),
+          scriptCode: localSplit[1],
+          countryCode: localSplit[2].toUpperCase(),
+        ),
       );
     }
     return null;

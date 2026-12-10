@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 // 链式重试的纯数据类型。
 //
 // 从 `services/chain_retry_service.dart` 剥离出来：`probeCurrentChain()` 的
@@ -150,13 +151,21 @@ class ChainRetryProgress {
 
   String get userDescription {
     return switch (state) {
-      ChainRetryState.idle => '就绪',
-      ChainRetryState.attempting => '正在检测 ($currentAttempt/$maxAttempts)...',
-      ChainRetryState.waiting =>
-        '网络波动，等待 ${(nextRetryDelay?.inMilliseconds ?? 0) / 1000}s 后重试 ($currentAttempt/$maxAttempts)...',
-      ChainRetryState.completed => '检测完成',
-      ChainRetryState.failed => '检测失败 (已尝试 $currentAttempt 次)',
-      ChainRetryState.cancelled => '已取消检测',
+      ChainRetryState.idle => appLocalizations.chainReady,
+      ChainRetryState.attempting => appLocalizations.domainRetryAttempt(
+        currentAttempt,
+        maxAttempts,
+      ),
+      ChainRetryState.waiting => appLocalizations.domainRetryWait(
+        currentAttempt,
+        (nextRetryDelay?.inMilliseconds ?? 0) / 1000,
+        maxAttempts,
+      ),
+      ChainRetryState.completed => appLocalizations.domainProbeCompleted,
+      ChainRetryState.failed => appLocalizations.domainRetryFailed(
+        currentAttempt,
+      ),
+      ChainRetryState.cancelled => appLocalizations.domainProbeCancelled,
     };
   }
 }

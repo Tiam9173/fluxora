@@ -2,6 +2,7 @@ package io.fluxora.app
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 
 import io.flutter.FlutterInjector
@@ -18,8 +19,14 @@ class FluxoraApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        AppLocale.initialize(this)
         SessionLifecycle.initialize()
         FlutterInjector.instance().flutterLoader().startInitialization(this)
         engineGroup = FlutterEngineGroup(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLocale.onConfigurationChanged(this)
     }
 }

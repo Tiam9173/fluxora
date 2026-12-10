@@ -110,29 +110,29 @@ class _MemoryInfoState extends State<MemoryInfo> {
           // Show confirmation dialog
           final result = await globalState.showCommonDialog<bool>(
             child: CommonDialog(
-              title: appLocalizations.forceGCTitle,
+              title: context.l10n.forceGCTitle,
               actions: [
                 TextButton(
                   onPressed: () {
                     Navigator.of(context, rootNavigator: true).pop(false);
                   },
-                  child: Text(appLocalizations.cancel),
+                  child: Text(context.l10n.cancel),
                 ),
                 TextButton(
                   onPressed: () {
                     Navigator.of(context, rootNavigator: true).pop(true);
                   },
-                  child: Text(appLocalizations.confirm),
+                  child: Text(context.l10n.confirm),
                 ),
               ],
-              child: Text(appLocalizations.forceGCDesc),
+              child: Text(context.l10n.forceGCDesc),
             ),
           );
 
           // Execute force GC after user confirms
           if (result == true) {
             await clashCore.requestGc(forceFreeOSMemory: true);
-            globalState.showNotifier(appLocalizations.success);
+            if (context.mounted) globalState.showNotifier(context.l10n.success);
           }
         },
         child: Column(
@@ -150,7 +150,7 @@ class _MemoryInfoState extends State<MemoryInfo> {
                     flex: 1,
                     child: TooltipText(
                       text: Text(
-                        appLocalizations.memoryInfo,
+                        context.l10n.memoryInfo,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(

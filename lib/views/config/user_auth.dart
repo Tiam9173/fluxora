@@ -173,13 +173,13 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
       patchClashConfigProvider.select((state) => state.allowLan),
     );
     return CommonDialog(
-      title: appLocalizations.userAuth,
+      title: context.l10n.userAuth,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(appLocalizations.cancel),
+          child: Text(context.l10n.cancel),
         ),
-        TextButton(onPressed: _handleSave, child: Text(appLocalizations.save)),
+        TextButton(onPressed: _handleSave, child: Text(context.l10n.save)),
       ],
       child: Form(
         key: _formKey,
@@ -195,7 +195,7 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  appLocalizations.allowLanDesc,
+                  context.l10n.allowLanDesc,
                   style: context.textTheme.bodySmall?.copyWith(
                     color: context.colorScheme.error,
                   ),
@@ -208,7 +208,7 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
                   child: OutlinedButton.icon(
                     onPressed: _addEntry,
                     icon: const Icon(Icons.add, size: 18),
-                    label: Text(appLocalizations.addUser),
+                    label: Text(context.l10n.addUser),
                   ),
                 ),
               )
@@ -220,7 +220,7 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
                   children: [
                     if (_entries.length > 1)
                       Text(
-                        '${appLocalizations.userAuth} ${i + 1}',
+                        '${context.l10n.userAuth} ${i + 1}',
                         style: context.textTheme.labelMedium?.copyWith(
                           color: context.colorScheme.primary,
                         ),
@@ -231,29 +231,27 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.delete_outline, size: 20),
                       onPressed: () => _removeEntry(i),
-                      tooltip: appLocalizations.delete,
+                      tooltip: context.l10n.delete,
                     ),
                   ],
                 ),
                 TextFormField(
                   controller: _entries[i].usernameController,
                   decoration: InputDecoration(
-                    labelText: appLocalizations.username,
+                    labelText: context.l10n.username,
                     prefixIcon: const Icon(Icons.person_outline),
                     isDense: true,
                   ),
                   validator: (value) {
                     final trimmed = value?.trim() ?? '';
                     if (trimmed.isEmpty) {
-                      return appLocalizations.emptyTip(
-                        appLocalizations.username,
-                      );
+                      return context.l10n.emptyTip(context.l10n.username);
                     }
                     // `user:pass` is split on the first colon, so a colon in the
                     // username would silently move the boundary and corrupt the
                     // stored credential.
                     if (trimmed.contains(':')) {
-                      return appLocalizations.usernameCannotContainColon;
+                      return context.l10n.usernameCannotContainColon;
                     }
                     final hasDuplicate = _entries.asMap().entries.any(
                       (e) =>
@@ -262,9 +260,7 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
                           trimmed.isNotEmpty,
                     );
                     if (hasDuplicate) {
-                      return appLocalizations.existsTip(
-                        appLocalizations.username,
-                      );
+                      return context.l10n.existsTip(context.l10n.username);
                     }
                     return null;
                   },
@@ -276,7 +272,7 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
                   // does not expose the rest.
                   obscureText: _entries[i].obscurePassword,
                   decoration: InputDecoration(
-                    labelText: appLocalizations.password,
+                    labelText: context.l10n.password,
                     prefixIcon: const Icon(Icons.lock_outline),
                     isDense: true,
                     suffixIcon: IconButton(
@@ -296,9 +292,7 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return appLocalizations.emptyTip(
-                        appLocalizations.password,
-                      );
+                      return context.l10n.emptyTip(context.l10n.password);
                     }
                     return null;
                   },
@@ -314,12 +308,12 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        appLocalizations.skipLocalAuth,
+                        context.l10n.skipLocalAuth,
                         style: context.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        appLocalizations.skipLocalAuthDesc,
+                        context.l10n.skipLocalAuthDesc,
                         style: context.textTheme.bodySmall?.copyWith(
                           color: context.colorScheme.onSurfaceVariant,
                         ),

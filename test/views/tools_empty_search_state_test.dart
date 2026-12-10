@@ -19,6 +19,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/tools.dart';
 import 'package:fluxora/widgets/fluxora/fluxora.dart';
+import '../support/test_localizations.dart';
 
 /// Phase 1C-2 B2 — `tools.dart` search empty-state branch.
 ///
@@ -92,6 +93,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             home: Consumer(
               builder: (ctx, ref, _) {
                 // Entering search mode mounts `SystemBackBlock`, whose

@@ -15,6 +15,7 @@ import 'package:fluxora/views/dashboard/widgets/network_detection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/phase_acceptance.dart' show resetPhaseAcceptance;
+import '../support/test_localizations.dart';
 
 class _Core extends Fake implements ClashHandlerInterface {
   @override
@@ -89,6 +90,9 @@ void main() {
             ),
         ],
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: Consumer(
             builder: (context, widgetRef, _) {
               ref = widgetRef;

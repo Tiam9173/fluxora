@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:fluxora/manager/profile_chain_manager.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/services/atomic_config_storage.dart';
@@ -57,7 +58,10 @@ void main() {
         'Entry',
       );
       expect(applied, ['Rejected', 'Entry']);
-      expect(manager.configError, contains('已恢复'));
+      expect(
+        manager.configError,
+        appLocalizations.domainConfigRestored(appLocalizations.proxyChains),
+      );
     },
   );
 
@@ -138,7 +142,9 @@ void main() {
         isA<StateError>().having(
           (e) => e.message,
           'message',
-          contains('恢复未完成'),
+          appLocalizations.domainConfigRestoreIncomplete(
+            appLocalizations.proxyChains,
+          ),
         ),
       ),
     );

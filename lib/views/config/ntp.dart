@@ -12,8 +12,8 @@ class OverrideNtpItem extends ConsumerWidget {
   Widget build(BuildContext context, ref) {
     final override = ref.watch(overrideNtpProvider);
     return ListItem.switchItem(
-      title: Text(appLocalizations.overrideNtp),
-      subtitle: Text(appLocalizations.overrideNtpDesc),
+      title: Text(context.l10n.overrideNtp),
+      subtitle: Text(context.l10n.overrideNtpDesc),
       delegate: SwitchDelegate(
         value: override,
         onChanged: (bool value) async {
@@ -33,8 +33,8 @@ class NtpStatusItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.ntp.enable),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.ntpStatus),
-      subtitle: Text(appLocalizations.ntpStatusDesc),
+      title: Text(context.l10n.ntpStatus),
+      subtitle: Text(context.l10n.ntpStatusDesc),
       delegate: SwitchDelegate(
         value: enable,
         onChanged: (bool value) async {
@@ -61,8 +61,8 @@ class WriteToSystemItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.ntp.writeToSystem),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.writeToSystem),
-      subtitle: Text(appLocalizations.writeToSystemDesc),
+      title: Text(context.l10n.writeToSystem),
+      subtitle: Text(context.l10n.writeToSystemDesc),
       delegate: SwitchDelegate(
         value: writeToSystem,
         onChanged: (bool value) async {
@@ -94,10 +94,10 @@ class NtpServerItem extends ConsumerWidget {
     final isPresetServer = presetNtpServers.contains(server);
 
     return ListItem<String>.options(
-      title: Text(appLocalizations.ntpServer),
+      title: Text(context.l10n.ntpServer),
       subtitle: Text(server),
       delegate: OptionsDelegate<String>(
-        title: appLocalizations.ntpServer,
+        title: context.l10n.ntpServer,
         options: _options,
         value: isPresetServer ? server : _customUrlMarker,
         onChanged: (String? value) async {
@@ -107,14 +107,12 @@ class NtpServerItem extends ConsumerWidget {
             // Show custom server input dialog
             final customServer = await globalState.showCommonDialog<String>(
               child: InputDialog(
-                title: appLocalizations.customUrl,
+                title: context.l10n.customUrl,
                 value: isPresetServer ? '' : server,
                 resetValue: defaultNtpServer,
                 validator: (String? inputValue) {
                   if (inputValue == null || inputValue.isEmpty) {
-                    return appLocalizations.emptyTip(
-                      appLocalizations.ntpServer,
-                    );
+                    return context.l10n.emptyTip(context.l10n.ntpServer);
                   }
                   return null;
                 },
@@ -137,7 +135,7 @@ class NtpServerItem extends ConsumerWidget {
         },
         textBuilder: (server) {
           if (server == _customUrlMarker) {
-            return appLocalizations.customUrl;
+            return context.l10n.customUrl;
           }
           return server;
         },
@@ -155,18 +153,18 @@ class NtpPortItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.ntp.port),
     );
     return ListItem.input(
-      title: Text(appLocalizations.ntpPort),
+      title: Text(context.l10n.ntpPort),
       subtitle: Text(port.toString()),
       delegate: InputDelegate(
-        title: appLocalizations.ntpPort,
+        title: context.l10n.ntpPort,
         value: port.toString(),
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(appLocalizations.ntpPort);
+            return context.l10n.emptyTip(context.l10n.ntpPort);
           }
           final intValue = int.tryParse(value);
           if (intValue == null) {
-            return appLocalizations.numberTip(appLocalizations.ntpPort);
+            return context.l10n.numberTip(context.l10n.ntpPort);
           }
           return null;
         },
@@ -196,18 +194,18 @@ class NtpIntervalItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.ntp.interval),
     );
     return ListItem.input(
-      title: Text(appLocalizations.ntpInterval),
+      title: Text(context.l10n.ntpInterval),
       subtitle: Text(interval.toString()),
       delegate: InputDelegate(
-        title: appLocalizations.ntpInterval,
+        title: context.l10n.ntpInterval,
         value: interval.toString(),
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(appLocalizations.ntpInterval);
+            return context.l10n.emptyTip(context.l10n.ntpInterval);
           }
           final intValue = int.tryParse(value);
           if (intValue == null) {
-            return appLocalizations.numberTip(appLocalizations.ntpInterval);
+            return context.l10n.numberTip(context.l10n.ntpInterval);
           }
           return null;
         },
@@ -228,10 +226,10 @@ class NtpIntervalItem extends ConsumerWidget {
   }
 }
 
-final ntpItems = <Widget>[
+List<Widget> _ntpItems(BuildContext context) => <Widget>[
   ...generateSection(items: const [OverrideNtpItem()]),
   ...generateSection(
-    title: appLocalizations.options,
+    title: context.l10n.options,
     items: const [
       NtpStatusItem(),
       WriteToSystemItem(),
@@ -247,6 +245,6 @@ class NtpListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    return generateListView(ntpItems);
+    return generateListView(_ntpItems(context));
   }
 }

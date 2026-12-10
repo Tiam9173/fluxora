@@ -161,7 +161,7 @@ class TrackerInfoItem extends ConsumerWidget {
       ],
     );
     final chains = trackerInfo.chains.reversed;
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
     final labelStyle = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
@@ -181,7 +181,7 @@ class TrackerInfoItem extends ConsumerWidget {
                 children: [
                   CommonChip(
                     label: trackerInfo.rule.isEmpty
-                        ? (chinese ? '规则未提供' : 'Rule unavailable')
+                        ? (context.l10n.uiRuleUnavailable)
                         : trackerInfo.rule,
                     labelStyle: labelStyle,
                     onPressed:
@@ -190,10 +190,7 @@ class TrackerInfoItem extends ConsumerWidget {
                         : () => onClickKeyword?.call(trackerInfo.rule),
                   ),
                   if (chains.isEmpty)
-                    Text(
-                      chinese ? '链路未提供' : 'Path unavailable',
-                      style: labelStyle,
-                    ),
+                    Text(context.l10n.uiPathUnavailable, style: labelStyle),
                   for (final chain in chains)
                     CommonChip(
                       label: chain.isEmpty ? '—' : chain,
@@ -540,17 +537,17 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
     _observedLive |= live != null;
     _latest = closed ?? live ?? _latest;
     final info = _latest;
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
-    final unknown = chinese ? '未提供' : 'Not provided';
+
+    final unknown = context.l10n.uiNotProvided;
     final isClosed =
         closed != null ||
         widget.initiallyActive == false ||
         (_observedLive && live == null);
     final status = isClosed
-        ? (chinese ? '已结束' : 'Closed')
+        ? (context.l10n.uiClosed)
         : live != null
-        ? (chinese ? '活跃' : 'Active')
-        : (chinese ? '状态未知' : 'Status unknown');
+        ? (context.l10n.uiConnectionActiveStatus)
+        : (context.l10n.uiStatusUnknown);
     final groups = ref.watch(
       groupsProvider.select(
         (groups) => groups.map((group) => group.name).toSet(),
@@ -581,12 +578,12 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
             child: OutlinedButton.icon(
               key: const ValueKey('connection-dns-query'),
               icon: const Icon(Icons.dns_outlined),
-              label: Text(chinese ? 'DNS 查询此域名' : 'Query this domain'),
+              label: Text(context.l10n.uiQueryThisDomain),
               onPressed: () => showExtend(
                 context,
                 builder: (_, type) => AdaptiveSheetScaffold(
                   type: type,
-                  title: chinese ? 'DNS 查询' : 'DNS query',
+                  title: context.l10n.uiDNSQuery,
                   body: DnsQueriesView(initialName: info.metadata.host),
                 ),
               ),
@@ -594,43 +591,40 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
           ),
         ),
       _buildItem(
-        title: appLocalizations.creationTime,
-        desc: info.hasKnownStart ? info.start.showFull : unknown,
+        title: context.l10n.creationTime,
+        desc: info.hasKnownStart ? info.start.displayDateTime : unknown,
       ),
       _buildItem(
-        title: appLocalizations.progress,
+        title: context.l10n.progress,
         desc: _getProgressText(info).isEmpty ? unknown : _getProgressText(info),
       ),
       if (info.metadata.processPath.isNotEmpty)
         _buildItem(
-          title: chinese ? '进程路径' : 'Process path',
+          title: context.l10n.uiProcessPath,
           desc: info.metadata.processPath,
         ),
       _buildItem(
-        title: appLocalizations.networkType,
+        title: context.l10n.networkType,
         desc: info.metadata.network.isEmpty
             ? unknown
             : info.metadata.network.toUpperCase(),
       ),
       _buildItem(
-        title: appLocalizations.rule,
+        title: context.l10n.rule,
         desc: _getRuleText(info).isEmpty ? unknown : _getRuleText(info),
       ),
       if (info.metadata.host.isNotEmpty)
         _isIpAddress(info.metadata.host)
             ? _buildIpItem(
                 context,
-                title: appLocalizations.host,
+                title: context.l10n.host,
                 ip: info.metadata.host,
               )
-            : _buildItem(
-                title: appLocalizations.host,
-                desc: info.metadata.host,
-              ),
+            : _buildItem(title: context.l10n.host, desc: info.metadata.host),
       if (info.metadata.sourceIP.isNotEmpty)
         _buildIpItem(
           context,
-          title: appLocalizations.source,
+          title: context.l10n.source,
           ip: info.metadata.sourceIP,
           port: info.metadata.sourcePort.isNotEmpty
               ? info.metadata.sourcePort
@@ -639,23 +633,23 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
       if (info.metadata.destinationIP.isNotEmpty)
         _buildIpItem(
           context,
-          title: appLocalizations.destination,
+          title: context.l10n.destination,
           ip: info.metadata.destinationIP,
           port: info.metadata.destinationPort.isNotEmpty
               ? info.metadata.destinationPort
               : null,
         ),
       _buildItem(
-        title: appLocalizations.upload,
+        title: context.l10n.upload,
         desc: TrafficValue(value: info.upload).show,
       ),
       _buildItem(
-        title: appLocalizations.download,
+        title: context.l10n.download,
         desc: TrafficValue(value: info.download).show,
       ),
       if (!isClosed && live != null)
         _buildItem(
-          title: appLocalizations.realTimeSpeed,
+          title: context.l10n.realTimeSpeed,
           desc: Traffic(
             up: live.uploadSpeed,
             down: live.downloadSpeed,
@@ -663,39 +657,39 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
         ),
       if (info.metadata.destinationGeoIP.isNotEmpty)
         _buildItem(
-          title: appLocalizations.destinationGeoIP,
+          title: context.l10n.destinationGeoIP,
           desc: info.metadata.destinationGeoIP.join(' '),
         ),
       if (info.metadata.destinationIPASN.isNotEmpty)
         _buildItem(
-          title: appLocalizations.destinationIPASN,
+          title: context.l10n.destinationIPASN,
           desc: info.metadata.destinationIPASN,
         ),
       if (info.metadata.dnsMode != null)
         _buildItem(
-          title: appLocalizations.dnsMode,
+          title: context.l10n.dnsMode,
           desc: info.metadata.dnsMode!.name,
         ),
       if (info.metadata.specialProxy.isNotEmpty)
         _buildItem(
-          title: appLocalizations.specialProxy,
+          title: context.l10n.specialProxy,
           desc: info.metadata.specialProxy,
         ),
       if (info.metadata.specialRules.isNotEmpty)
         _buildItem(
-          title: appLocalizations.specialRules,
+          title: context.l10n.specialRules,
           desc: info.metadata.specialRules,
         ),
       if (info.metadata.remoteDestination.isNotEmpty)
         remoteDestParsed != null
             ? _buildIpItem(
                 context,
-                title: appLocalizations.remoteDestination,
+                title: context.l10n.remoteDestination,
                 ip: remoteDestParsed.$1,
                 port: remoteDestParsed.$2,
               )
             : _buildItem(
-                title: appLocalizations.remoteDestination,
+                title: context.l10n.remoteDestination,
                 desc: info.metadata.remoteDestination,
               ),
     ];
@@ -727,8 +721,7 @@ class _ConnectionPathCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final unknown = zh ? '未提供' : 'Not provided';
+    final unknown = context.l10n.uiNotProvided;
     final metadata = info.metadata;
     String endpoint(String address, String port) => address.isEmpty
         ? unknown
@@ -754,23 +747,23 @@ class _ConnectionPathCard extends StatelessWidget {
     final steps = <(IconData, String, String)>[
       (
         Icons.devices_outlined,
-        zh ? '应用 / 来源' : 'Application / source',
+        context.l10n.uiApplicationSource,
         source.isEmpty ? unknown : source,
       ),
       (
         Icons.language_outlined,
-        zh ? '目标' : 'Destination',
+        context.l10n.destination,
         target.isEmpty ? unknown : target,
       ),
       (
         Icons.rule_outlined,
-        zh ? '命中规则' : 'Matched rule',
+        context.l10n.uiMatchedRule,
         rule.isEmpty ? unknown : rule,
       ),
       if (path.groups.isNotEmpty)
         (
           Icons.account_tree_outlined,
-          zh ? '策略组（匹配当前定义）' : 'Groups matching current definitions',
+          context.l10n.uiGroupsMatchingCurrentDefinitions,
           path.groups.join(' → '),
         ),
       (
@@ -779,7 +772,7 @@ class _ConnectionPathCard extends StatelessWidget {
             : path.direct
             ? Icons.straight
             : Icons.route_outlined,
-        zh ? '已观测链路' : 'Observed path',
+        context.l10n.uiObservedPath,
         path.observed.isEmpty
             ? unknown
             : path.observed.map((v) => v.isEmpty ? unknown : v).join(' → '),
@@ -800,7 +793,7 @@ class _ConnectionPathCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    zh ? '连接路径' : 'Connection path',
+                    context.l10n.uiConnectionPath,
                     style: context.textTheme.titleMedium,
                   ),
                   Row(
@@ -860,17 +853,13 @@ class _ConnectionPathCard extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 path.terminal == null
-                    ? (zh ? '末端节点未知' : 'Terminal node unknown')
-                    : (zh
-                          ? '已观测末端：${path.terminal}'
-                          : 'Observed terminal: ${path.terminal}'),
+                    ? (context.l10n.uiTerminalNodeUnknown)
+                    : (context.l10n.uiObservedTerminal(path.terminal!)),
                 style: context.textTheme.bodySmall,
               ),
               const SizedBox(height: 4),
               Text(
-                zh
-                    ? '来自此连接的 Core 记录，不代表完整物理链路或公网出口。'
-                    : 'Recorded by Core for this connection; not a full physical route or public egress.',
+                context.l10n.uiRecordedByCoreForThisConnectionNotA,
                 style: context.textTheme.bodySmall?.copyWith(
                   color: context.colorScheme.onSurfaceVariant,
                 ),

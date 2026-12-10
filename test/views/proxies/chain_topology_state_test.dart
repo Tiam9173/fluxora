@@ -15,6 +15,7 @@ import 'package:fluxora/services/chain_probe_service.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/chain_proxy_view.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import '../../support/test_localizations.dart';
 
 /// P3 — the topology card must be driven by the **real** probe report.
 ///
@@ -464,6 +465,9 @@ void main() {
           child: RepaintBoundary(
             key: const ValueKey('chain-capture'),
             child: MaterialApp(
+              locale: testLocale,
+              supportedLocales: testSupportedLocales,
+              localizationsDelegates: testLocalizationsDelegates,
               theme: fluxoraMaterialTheme(
                 ThemeData(
                   fontFamily: 'HarmonyOS_Sans',

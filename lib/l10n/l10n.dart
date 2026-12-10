@@ -55,6 +55,156 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
+  /// `Could not generate the AGE key pair.`
+  String get uiErrorAgeKeyGeneration {
+    return Intl.message(
+      'Could not generate the AGE key pair.',
+      name: 'uiErrorAgeKeyGeneration',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android Private DNS supplied an invalid hostname. Check the Private DNS setting and retry.`
+  String get uiErrorPrivateDnsHostnameInvalid {
+    return Intl.message(
+      'Android Private DNS supplied an invalid hostname. Check the Private DNS setting and retry.',
+      name: 'uiErrorPrivateDnsHostnameInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The existing profile is not a valid YAML configuration. No nodes were saved.`
+  String get uiErrorProfileYaml {
+    return Intl.message(
+      'The existing profile is not a valid YAML configuration. No nodes were saved.',
+      name: 'uiErrorProfileYaml',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The local node overrides are invalid.`
+  String get uiErrorNodeOverrides {
+    return Intl.message(
+      'The local node overrides are invalid.',
+      name: 'uiErrorNodeOverrides',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not save the local node overrides. Please retry.`
+  String get uiErrorSaveNodeOverrides {
+    return Intl.message(
+      'Could not save the local node overrides. Please retry.',
+      name: 'uiErrorSaveNodeOverrides',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The response exceeds the 64 MiB size limit.`
+  String get uiErrorResponseTooLarge {
+    return Intl.message(
+      'The response exceeds the 64 MiB size limit.',
+      name: 'uiErrorResponseTooLarge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server returned an empty response.`
+  String get uiErrorResponseEmpty {
+    return Intl.message(
+      'The server returned an empty response.',
+      name: 'uiErrorResponseEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The compressed response is invalid or incomplete.`
+  String get uiErrorCompressedResponse {
+    return Intl.message(
+      'The compressed response is invalid or incomplete.',
+      name: 'uiErrorCompressedResponse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The local controller address is invalid. Check the controller settings.`
+  String get uiErrorControllerEndpoint {
+    return Intl.message(
+      'The local controller address is invalid. Check the controller settings.',
+      name: 'uiErrorControllerEndpoint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The icon collection needs a name and an icons list with name and url fields.`
+  String get uiErrorIconCollectionFormat {
+    return Intl.message(
+      'The icon collection needs a name and an icons list with name and url fields.',
+      name: 'uiErrorIconCollectionFormat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An icon collection must contain 1–10,000 icons.`
+  String get uiErrorIconCount {
+    return Intl.message(
+      'An icon collection must contain 1–10,000 icons.',
+      name: 'uiErrorIconCount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Each icon needs a valid name and an HTTP(S) URL.`
+  String get uiErrorIconEntry {
+    return Intl.message(
+      'Each icon needs a valid name and an HTTP(S) URL.',
+      name: 'uiErrorIconEntry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter an HTTP or HTTPS URL without embedded credentials.`
+  String get uiErrorIconUrl {
+    return Intl.message(
+      'Enter an HTTP or HTTPS URL without embedded credentials.',
+      name: 'uiErrorIconUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You can import up to 8 icon collections.`
+  String get uiErrorIconCollectionCount {
+    return Intl.message(
+      'You can import up to 8 icon collections.',
+      name: 'uiErrorIconCollectionCount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Imported icon collections must total 8 MiB or less.`
+  String get uiErrorIconCollectionTotal {
+    return Intl.message(
+      'Imported icon collections must total 8 MiB or less.',
+      name: 'uiErrorIconCollectionTotal',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Rule`
   String get rule {
     return Intl.message('Rule', name: 'rule', desc: '', args: []);
@@ -62,7 +212,12 @@ class AppLocalizations {
 
   /// `Global`
   String get global {
-    return Intl.message('Global', name: 'global', desc: '', args: []);
+    return Intl.message(
+      'Global',
+      name: 'global',
+      desc: 'Fluxora UI: arb/intl_fa.arb:3',
+      args: [],
+    );
   }
 
   /// `Direct`
@@ -3312,7 +3467,12 @@ class AppLocalizations {
 
   /// `Sniffer`
   String get sniffer {
-    return Intl.message('Sniffer', name: 'sniffer', desc: '', args: []);
+    return Intl.message(
+      'Sniffer',
+      name: 'sniffer',
+      desc: 'Fluxora UI: arb/intl_zh_CN.arb:405, arb/intl_zh_TC.arb:402',
+      args: [],
+    );
   }
 
   /// `Modify domain sniffer config`
@@ -3365,7 +3525,7 @@ class AppLocalizations {
     return Intl.message(
       'Force DNS Mapping',
       name: 'forceDnsMapping',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ru.arb:407',
       args: [],
     );
   }
@@ -3375,7 +3535,7 @@ class AppLocalizations {
     return Intl.message(
       'Force mapping DNS results to connections',
       name: 'forceDnsMappingDesc',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ru.arb:408',
       args: [],
     );
   }
@@ -3522,7 +3682,12 @@ class AppLocalizations {
 
   /// `Tunnel`
   String get tunnel {
-    return Intl.message('Tunnel', name: 'tunnel', desc: '', args: []);
+    return Intl.message(
+      'Tunnel',
+      name: 'tunnel',
+      desc: 'Fluxora UI: arb/intl_zh_CN.arb:428, arb/intl_zh_TC.arb:425',
+      args: [],
+    );
   }
 
   /// `Use traffic forwarding tunnel`
@@ -3675,7 +3840,7 @@ class AppLocalizations {
     return Intl.message(
       'Experimental',
       name: 'experimental',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_zh_CN.arb:444, arb/intl_zh_TC.arb:441',
       args: [],
     );
   }
@@ -3910,7 +4075,7 @@ class AppLocalizations {
     return Intl.message(
       'Used to resolve DNS servers',
       name: 'defaultNameserverDesc',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ko.arb:466, arb/intl_fa.arb:466',
       args: [],
     );
   }
@@ -3925,7 +4090,7 @@ class AppLocalizations {
     return Intl.message(
       'Used to resolve domains',
       name: 'nameserverDesc',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ko.arb:468, arb/intl_fa.arb:468',
       args: [],
     );
   }
@@ -3980,7 +4145,7 @@ class AppLocalizations {
     return Intl.message(
       'Used to resolve proxy nodes',
       name: 'proxyNameserverDesc',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ko.arb:474, arb/intl_fa.arb:474',
       args: [],
     );
   }
@@ -4000,7 +4165,7 @@ class AppLocalizations {
     return Intl.message(
       'Used to resolve direct domains',
       name: 'directNameserverDesc',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ko.arb:476, arb/intl_fa.arb:476',
       args: [],
     );
   }
@@ -4682,7 +4847,12 @@ class AppLocalizations {
 
   /// `Success`
   String get success {
-    return Intl.message('Success', name: 'success', desc: '', args: []);
+    return Intl.message(
+      'Success',
+      name: 'success',
+      desc: 'Fluxora UI: arb/intl_zh_CN.arb:566, arb/intl_zh_TC.arb:563',
+      args: [],
+    );
   }
 
   /// `Copy Link`
@@ -5630,6 +5800,86 @@ class AppLocalizations {
     );
   }
 
+  /// `Unable to authorize {coreName}. If macOS blocks the app, run: xattr -dr com.apple.quarantine /Applications/{appName}.app`
+  String uiErrorMacCoreAuthorization(Object coreName, Object appName) {
+    return Intl.message(
+      'Unable to authorize $coreName. If macOS blocks the app, run: xattr -dr com.apple.quarantine /Applications/$appName.app',
+      name: 'uiErrorMacCoreAuthorization',
+      desc: 'Fluxora UI: macOS core authorization recovery hint',
+      args: [coreName, appName],
+    );
+  }
+
+  /// `The system returned an invalid launcher icon response.`
+  String get uiErrorLauncherIconResponse {
+    return Intl.message(
+      'The system returned an invalid launcher icon response.',
+      name: 'uiErrorLauncherIconResponse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not save the icon settings.`
+  String get uiErrorSaveIconSettings {
+    return Intl.message(
+      'Could not save the icon settings.',
+      name: 'uiErrorSaveIconSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not restore the previous icon settings.`
+  String get uiErrorRestoreIconSettings {
+    return Intl.message(
+      'Could not restore the previous icon settings.',
+      name: 'uiErrorRestoreIconSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not update the notification icon.`
+  String get uiErrorUpdateNotificationIcon {
+    return Intl.message(
+      'Could not update the notification icon.',
+      name: 'uiErrorUpdateNotificationIcon',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not change the launcher icon.`
+  String get uiErrorChangeLauncherIcon {
+    return Intl.message(
+      'Could not change the launcher icon.',
+      name: 'uiErrorChangeLauncherIcon',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Icon collections must be 2 MiB or smaller.`
+  String get uiErrorIconCollectionTooLarge {
+    return Intl.message(
+      'Icon collections must be 2 MiB or smaller.',
+      name: 'uiErrorIconCollectionTooLarge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resolve the saved icon collection error before importing another collection.`
+  String get uiErrorIconCollectionStorage {
+    return Intl.message(
+      'Resolve the saved icon collection error before importing another collection.',
+      name: 'uiErrorIconCollectionStorage',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Restart TUN for changes to take effect`
   String get restartTip {
     return Intl.message(
@@ -6245,9 +6495,14 @@ class AppLocalizations {
     );
   }
 
-  /// `Objects`
+  /// `Heap objects`
   String get heapObjects {
-    return Intl.message('Objects', name: 'heapObjects', desc: '', args: []);
+    return Intl.message(
+      'Heap objects',
+      name: 'heapObjects',
+      desc: 'Fluxora UI: arb/intl_en.arb:758, arb/intl_zh_CN.arb:759, arb/intl_zh_TC.arb:755, arb/intl_ja.arb:754, arb/intl_ko.arb:754, arb/intl_ru.arb:754, arb/intl_fa.arb:754',
+      args: [],
+    );
   }
 
   /// `Profile & Rules`
@@ -6497,7 +6752,12 @@ class AppLocalizations {
 
   /// `Timeout`
   String get checkFailed {
-    return Intl.message('Timeout', name: 'checkFailed', desc: '', args: []);
+    return Intl.message(
+      'Timeout',
+      name: 'checkFailed',
+      desc: 'Fluxora UI: arb/intl_zh_CN.arb:789, arb/intl_zh_TC.arb:785, arb/intl_ja.arb:784, arb/intl_ko.arb:784, arb/intl_ru.arb:784, arb/intl_fa.arb:784',
+      args: [],
+    );
   }
 
   /// `Testing`
@@ -6605,7 +6865,7 @@ class AppLocalizations {
     return Intl.message(
       'Two hops: entry hop → landing exit. Three hops inserts an additional relay node.',
       name: 'chainHopModeDesc',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ja.arb:800, arb/intl_ko.arb:800, arb/intl_fa.arb:800',
       args: [],
     );
   }
@@ -6650,7 +6910,7 @@ class AppLocalizations {
     return Intl.message(
       'Configure an entry hop and a static residential landing IP',
       name: 'chainProxyDesc',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ja.arb:805, arb/intl_ko.arb:805, arb/intl_fa.arb:805',
       args: [],
     );
   }
@@ -6715,7 +6975,7 @@ class AppLocalizations {
     return Intl.message(
       'Default Entry Hop',
       name: 'defaultDialerProxy',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ja.arb:812, arb/intl_ko.arb:812',
       args: [],
     );
   }
@@ -6725,7 +6985,7 @@ class AppLocalizations {
     return Intl.message(
       'Entry node or policy group that landing proxies use by default (a selector group is recommended)',
       name: 'defaultDialerProxyDesc',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ja.arb:813, arb/intl_ko.arb:813',
       args: [],
     );
   }
@@ -6750,7 +7010,7 @@ class AppLocalizations {
     return Intl.message(
       'DIRECT (no hop)',
       name: 'directConnection',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ja.arb:816, arb/intl_ko.arb:816',
       args: [],
     );
   }
@@ -6780,7 +7040,7 @@ class AppLocalizations {
     return Intl.message(
       'Relay through an entry node to reach the landing proxy, bypassing network restrictions while keeping a real residential exit',
       name: 'enableChainProxyDesc',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ja.arb:819, arb/intl_ko.arb:819',
       args: [],
     );
   }
@@ -6977,7 +7237,12 @@ class AppLocalizations {
 
   /// `Hop`
   String get hop {
-    return Intl.message('Hop', name: 'hop', desc: '', args: []);
+    return Intl.message(
+      'Hop',
+      name: 'hop',
+      desc: 'Fluxora UI: arb/intl_ja.arb:841, arb/intl_ko.arb:841',
+      args: [],
+    );
   }
 
   /// `Imported {count} landing proxy nodes`
@@ -7005,7 +7270,7 @@ class AppLocalizations {
     return Intl.message(
       'Inherit the global default hop',
       name: 'inheritDefaultDialer',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ja.arb:844, arb/intl_ko.arb:844',
       args: [],
     );
   }
@@ -7122,7 +7387,12 @@ class AppLocalizations {
 
   /// `Landing exit`
   String get roleExit {
-    return Intl.message('Landing exit', name: 'roleExit', desc: '', args: []);
+    return Intl.message(
+      'Landing exit',
+      name: 'roleExit',
+      desc: 'Fluxora UI: arb/intl_ja.arb:858, arb/intl_ko.arb:858, arb/intl_fa.arb:858',
+      args: [],
+    );
   }
 
   /// `Relay node`
@@ -7145,7 +7415,7 @@ class AppLocalizations {
     return Intl.message(
       'Specify a dedicated hop',
       name: 'specificDialerProxy',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_ja.arb:861, arb/intl_ko.arb:861',
       args: [],
     );
   }
@@ -7262,7 +7532,12 @@ class AppLocalizations {
 
   /// `Entry hop`
   String get topologyHop {
-    return Intl.message('Entry hop', name: 'topologyHop', desc: '', args: []);
+    return Intl.message(
+      'Entry hop',
+      name: 'topologyHop',
+      desc: 'Fluxora UI: arb/intl_ja.arb:874, arb/intl_ko.arb:874',
+      args: [],
+    );
   }
 
   /// `Residential landing`
@@ -8445,7 +8720,7 @@ class AppLocalizations {
     return Intl.message(
       'Stale — not real-time',
       name: 'ipRiskStale',
-      desc: '',
+      desc: 'Fluxora UI: arb/intl_fa.arb:1002',
       args: [],
     );
   }
@@ -13636,6 +13911,9184 @@ class AppLocalizations {
       'WARP exit',
       name: 'profileChainWarpExit',
       desc: '',
+      args: [],
+    );
+  }
+
+  /// `Widen the window to expand navigation`
+  String get uiWidenTheWindowToExpandNavigation {
+    return Intl.message(
+      'Widen the window to expand navigation',
+      name: 'uiWidenTheWindowToExpandNavigation',
+      desc: 'Fluxora UI: lib/manager/app_manager.dart',
+      args: [],
+    );
+  }
+
+  /// `Collapse navigation`
+  String get uiCollapseNavigation {
+    return Intl.message(
+      'Collapse navigation',
+      name: 'uiCollapseNavigation',
+      desc: 'Fluxora UI: lib/manager/app_manager.dart',
+      args: [],
+    );
+  }
+
+  /// `Expand navigation`
+  String get uiExpandNavigation {
+    return Intl.message(
+      'Expand navigation',
+      name: 'uiExpandNavigation',
+      desc: 'Fluxora UI: lib/manager/app_manager.dart',
+      args: [],
+    );
+  }
+
+  /// `Could not import the icon`
+  String get uiCouldNotImportTheIcon {
+    return Intl.message(
+      'Could not import the icon',
+      name: 'uiCouldNotImportTheIcon',
+      desc: 'Fluxora UI: lib/manager/window_manager.dart',
+      args: [],
+    );
+  }
+
+  /// `Font size`
+  String get uiFontSize {
+    return Intl.message(
+      'Font size',
+      name: 'uiFontSize',
+      desc: 'Fluxora UI: lib/pages/editor.dart',
+      args: [],
+    );
+  }
+
+  /// `The launcher declined the shortcut request`
+  String get uiTheLauncherDeclinedTheShortcutRequest {
+    return Intl.message(
+      'The launcher declined the shortcut request',
+      name: 'uiTheLauncherDeclinedTheShortcutRequest',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Custom icon`
+  String get uiCustomIcon {
+    return Intl.message(
+      'Custom icon',
+      name: 'uiCustomIcon',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Shown in the app and available as a home screen shortcut.`
+  String get uiShownInTheAppAndAvailableAsA {
+    return Intl.message(
+      'Shown in the app and available as a home screen shortcut.',
+      name: 'uiShownInTheAppAndAvailableAsA',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Shown in About, theme previews and the desktop sidebar.`
+  String get uiShownInAboutThemePreviewsAndTheDesktop {
+    return Intl.message(
+      'Shown in About, theme previews and the desktop sidebar.',
+      name: 'uiShownInAboutThemePreviewsAndTheDesktop',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Replace image`
+  String get uiReplaceImage {
+    return Intl.message(
+      'Replace image',
+      name: 'uiReplaceImage',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Import image`
+  String get uiImportImage {
+    return Intl.message(
+      'Import image',
+      name: 'uiImportImage',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Use preset`
+  String get uiUsePreset {
+    return Intl.message(
+      'Use preset',
+      name: 'uiUsePreset',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Add home screen shortcut`
+  String get uiAddHomeScreenShortcut {
+    return Intl.message(
+      'Add home screen shortcut',
+      name: 'uiAddHomeScreenShortcut',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Last saved`
+  String get uiLastSaved {
+    return Intl.message(
+      'Last saved',
+      name: 'uiLastSaved',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Light icon`
+  String get uiLightIcon {
+    return Intl.message(
+      'Light icon',
+      name: 'uiLightIcon',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Apply changes the launcher icon. Your launcher may refresh later.`
+  String get uiApplyChangesTheLauncherIconYourLauncherMay {
+    return Intl.message(
+      'Apply changes the launcher icon. Your launcher may refresh later.',
+      name: 'uiApplyChangesTheLauncherIconYourLauncherMay',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Saves the in-app icon. Dynamic installed app icons are unavailable on this platform.`
+  String get uiSavesTheInAppIconDynamicInstalledApp {
+    return Intl.message(
+      'Saves the in-app icon. Dynamic installed app icons are unavailable on this platform.',
+      name: 'uiSavesTheInAppIconDynamicInstalledApp',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Apply icon`
+  String get uiApplyIcon {
+    return Intl.message(
+      'Apply icon',
+      name: 'uiApplyIcon',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Save in-app icon`
+  String get uiSaveInAppIcon {
+    return Intl.message(
+      'Save in-app icon',
+      name: 'uiSaveInAppIcon',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Icon setting failed`
+  String get uiIconSettingFailed {
+    return Intl.message(
+      'Icon setting failed',
+      name: 'uiIconSettingFailed',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Retry reading system icon`
+  String get uiRetryReadingSystemIcon {
+    return Intl.message(
+      'Retry reading system icon',
+      name: 'uiRetryReadingSystemIcon',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Quick Settings`
+  String get uiQuickSettings {
+    return Intl.message(
+      'Quick Settings',
+      name: 'uiQuickSettings',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Tray icon`
+  String get uiTrayIcon {
+    return Intl.message(
+      'Tray icon',
+      name: 'uiTrayIcon',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Monochrome F, tinted by the system.`
+  String get uiMonochromeFTintedByTheSystem {
+    return Intl.message(
+      'Monochrome F, tinted by the system.',
+      name: 'uiMonochromeFTintedByTheSystem',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Dedicated monochrome F, controlled by tray settings.`
+  String get uiDedicatedMonochromeFControlledByTraySettings {
+    return Intl.message(
+      'Dedicated monochrome F, controlled by tray settings.',
+      name: 'uiDedicatedMonochromeFControlledByTraySettings',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Notification small icon`
+  String get uiNotificationSmallIcon {
+    return Intl.message(
+      'Notification small icon',
+      name: 'uiNotificationSmallIcon',
+      desc: 'Fluxora UI: lib/views/app_icons.dart',
+      args: [],
+    );
+  }
+
+  /// `Could not use the image or save settings. Choose an image under 20 MB and check available storage.`
+  String get uiCouldNotUseTheImageOrSaveSettings {
+    return Intl.message(
+      'Could not use the image or save settings. Choose an image under 20 MB and check available storage.',
+      name: 'uiCouldNotUseTheImageOrSaveSettings',
+      desc: 'Fluxora UI: lib/views/background_settings.dart',
+      args: [],
+    );
+  }
+
+  /// `Shared across Home, Proxies, Profiles and Settings`
+  String get uiSharedAcrossHomeProxiesProfilesAndSettings {
+    return Intl.message(
+      'Shared across Home, Proxies, Profiles and Settings',
+      name: 'uiSharedAcrossHomeProxiesProfilesAndSettings',
+      desc: 'Fluxora UI: lib/views/background_settings.dart',
+      args: [],
+    );
+  }
+
+  /// `Page preview`
+  String get uiPagePreview {
+    return Intl.message(
+      'Page preview',
+      name: 'uiPagePreview',
+      desc: 'Fluxora UI: lib/views/background_settings.dart',
+      args: [],
+    );
+  }
+
+  /// `Change image`
+  String get uiChangeImage {
+    return Intl.message(
+      'Change image',
+      name: 'uiChangeImage',
+      desc: 'Fluxora UI: lib/views/background_settings.dart',
+      args: [],
+    );
+  }
+
+  /// `Choose image`
+  String get uiChooseImage {
+    return Intl.message(
+      'Choose image',
+      name: 'uiChooseImage',
+      desc: 'Fluxora UI: lib/views/background_settings.dart',
+      args: [],
+    );
+  }
+
+  /// `Reset background`
+  String get uiResetBackground {
+    return Intl.message(
+      'Reset background',
+      name: 'uiResetBackground',
+      desc: 'Fluxora UI: lib/views/background_settings.dart',
+      args: [],
+    );
+  }
+
+  /// `Background blur`
+  String get uiBackgroundBlur {
+    return Intl.message(
+      'Background blur',
+      name: 'uiBackgroundBlur',
+      desc: 'Fluxora UI: lib/views/background_settings.dart',
+      args: [],
+    );
+  }
+
+  /// `Background shade`
+  String get uiBackgroundShade {
+    return Intl.message(
+      'Background shade',
+      name: 'uiBackgroundShade',
+      desc: 'Fluxora UI: lib/views/background_settings.dart',
+      args: [],
+    );
+  }
+
+  /// `Card opacity`
+  String get uiCardOpacity {
+    return Intl.message(
+      'Card opacity',
+      name: 'uiCardOpacity',
+      desc: 'Fluxora UI: lib/views/background_settings.dart',
+      args: [],
+    );
+  }
+
+  /// `The operation did not finish. Check the file and storage permissions, then retry.`
+  String get uiTheOperationDidNotFinishCheckTheFile {
+    return Intl.message(
+      'The operation did not finish. Check the file and storage permissions, then retry.',
+      name: 'uiTheOperationDidNotFinishCheckTheFile',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Processing backup operation`
+  String get uiProcessingBackupOperation {
+    return Intl.message(
+      'Processing backup operation',
+      name: 'uiProcessingBackupOperation',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Checking connection…`
+  String get uiCheckingConnection {
+    return Intl.message(
+      'Checking connection…',
+      name: 'uiCheckingConnection',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `View backups`
+  String get uiViewBackups {
+    return Intl.message(
+      'View backups',
+      name: 'uiViewBackups',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Preview restore`
+  String get uiPreviewRestore {
+    return Intl.message(
+      'Preview restore',
+      name: 'uiPreviewRestore',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `View backup`
+  String get uiViewBackup {
+    return Intl.message(
+      'View backup',
+      name: 'uiViewBackup',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Backup contents`
+  String get uiBackupContents {
+    return Intl.message(
+      'Backup contents',
+      name: 'uiBackupContents',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Export backup`
+  String get uiExportBackup {
+    return Intl.message(
+      'Export backup',
+      name: 'uiExportBackup',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Export incomplete backup`
+  String get uiExportIncompleteBackup {
+    return Intl.message(
+      'Export incomplete backup',
+      name: 'uiExportIncompleteBackup',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `File integrity verified`
+  String get uiFileIntegrityVerified {
+    return Intl.message(
+      'File integrity verified',
+      name: 'uiFileIntegrityVerified',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Legacy format: no integrity manifest`
+  String get uiLegacyFormatNoIntegrityManifest {
+    return Intl.message(
+      'Legacy format: no integrity manifest',
+      name: 'uiLegacyFormatNoIntegrityManifest',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Schema`
+  String get uiSchema {
+    return Intl.message(
+      'Schema',
+      name: 'uiSchema',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `{value0} profiles · {value1} scripts`
+  String uiProfilesScripts(Object value0, Object value1) {
+    return Intl.message(
+      '$value0 profiles · $value1 scripts',
+      name: 'uiProfilesScripts',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [value0, value1],
+    );
+  }
+
+  /// `Complete within the included scope`
+  String get uiCompleteWithinTheIncludedScope {
+    return Intl.message(
+      'Complete within the included scope',
+      name: 'uiCompleteWithinTheIncludedScope',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Incomplete backup or invalid configuration`
+  String get uiIncompleteBackupOrInvalidConfiguration {
+    return Intl.message(
+      'Incomplete backup or invalid configuration',
+      name: 'uiIncompleteBackupOrInvalidConfiguration',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Included and excluded data`
+  String get uiIncludedAndExcludedData {
+    return Intl.message(
+      'Included and excluded data',
+      name: 'uiIncludedAndExcludedData',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Includes settings, profile bodies, downloaded proxy-provider caches, scripts, chain settings, node overrides and icon collections.`
+  String get uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches {
+    return Intl.message(
+      'Includes settings, profile bodies, downloaded proxy-provider caches, scripts, chain settings, node overrides and icon collections.',
+      name: 'uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Excludes WARP accounts, helper credentials, runtime history, shared rule caches, geodata and system network state. External providers may still need network access.`
+  String get uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared {
+    return Intl.message(
+      'Excludes WARP accounts, helper credentials, runtime history, shared rule caches, geodata and system network state. External providers may still need network access.',
+      name: 'uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Legacy backups from other clients import profiles only.`
+  String get uiLegacyBackupsFromOtherClientsImportProfilesOnly {
+    return Intl.message(
+      'Legacy backups from other clients import profiles only.',
+      name: 'uiLegacyBackupsFromOtherClientsImportProfilesOnly',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Validation does not guarantee runtime success. Scripts were not executed; restore only trusted backups.`
+  String get uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere {
+    return Intl.message(
+      'Validation does not guarantee runtime success. Scripts were not executed; restore only trusted backups.',
+      name: 'uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `{value0} more issues.`
+  String uiMoreIssues(Object value0) {
+    return Intl.message(
+      '$value0 more issues.',
+      name: 'uiMoreIssues',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [value0],
+    );
+  }
+
+  /// `{value0} preflight findings`
+  String uiPreflightFindings(Object value0) {
+    return Intl.message(
+      '$value0 preflight findings',
+      name: 'uiPreflightFindings',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Showing the first 20 findings.`
+  String get uiShowingTheFirstFindings {
+    return Intl.message(
+      'Showing the first 20 findings.',
+      name: 'uiShowingTheFirstFindings',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `More profiles ({value0})`
+  String uiMoreProfiles(Object value0) {
+    return Intl.message(
+      'More profiles ($value0)',
+      name: 'uiMoreProfiles',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Restore preview`
+  String get uiRestorePreview {
+    return Intl.message(
+      'Restore preview',
+      name: 'uiRestorePreview',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Confirm restore`
+  String get uiConfirmRestore {
+    return Intl.message(
+      'Confirm restore',
+      name: 'uiConfirmRestore',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Preview only — nothing applied`
+  String get uiPreviewOnlyNothingApplied {
+    return Intl.message(
+      'Preview only — nothing applied',
+      name: 'uiPreviewOnlyNothingApplied',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Confirming writes local configuration.`
+  String get uiConfirmingWritesLocalConfiguration {
+    return Intl.message(
+      'Confirming writes local configuration.',
+      name: 'uiConfirmingWritesLocalConfiguration',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Missing or invalid contents block restore.`
+  String get uiMissingOrInvalidContentsBlockRestore {
+    return Intl.message(
+      'Missing or invalid contents block restore.',
+      name: 'uiMissingOrInvalidContentsBlockRestore',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Settings and references`
+  String get uiSettingsAndReferences {
+    return Intl.message(
+      'Settings and references',
+      name: 'uiSettingsAndReferences',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `More differences ({value0})`
+  String uiMoreDifferences(Object value0) {
+    return Intl.message(
+      'More differences ($value0)',
+      name: 'uiMoreDifferences',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [value0],
+    );
+  }
+
+  /// `{value0} changes`
+  String uiChanges(Object value0) {
+    return Intl.message(
+      '$value0 changes',
+      name: 'uiChanges',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Secret changed; values are hidden.`
+  String get uiSecretChangedValuesAreHidden {
+    return Intl.message(
+      'Secret changed; values are hidden.',
+      name: 'uiSecretChangedValuesAreHidden',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Show more`
+  String get uiShowMore {
+    return Intl.message(
+      'Show more',
+      name: 'uiShowMore',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Display is limited; {value0} total changes.`
+  String uiDisplayIsLimitedTotalChanges(Object value0) {
+    return Intl.message(
+      'Display is limited; $value0 total changes.',
+      name: 'uiDisplayIsLimitedTotalChanges',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Backups contain subscription credentials, passwords and scripts. Keep them private; a lost password cannot be recovered.`
+  String get uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep {
+    return Intl.message(
+      'Backups contain subscription credentials, passwords and scripts. Keep them private; a lost password cannot be recovered.',
+      name: 'uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `I confirm exporting secrets in plaintext`
+  String get uiIConfirmExportingSecretsInPlaintext {
+    return Intl.message(
+      'I confirm exporting secrets in plaintext',
+      name: 'uiIConfirmExportingSecretsInPlaintext',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Connection basics`
+  String get uiConnectionBasics {
+    return Intl.message(
+      'Connection basics',
+      name: 'uiConnectionBasics',
+      desc: 'Fluxora UI: lib/views/config/config.dart',
+      args: [],
+    );
+  }
+
+  /// `Resolution & inspection`
+  String get uiResolutionInspection {
+    return Intl.message(
+      'Resolution & inspection',
+      name: 'uiResolutionInspection',
+      desc: 'Fluxora UI: lib/views/config/config.dart',
+      args: [],
+    );
+  }
+
+  /// `Advanced capabilities`
+  String get uiAdvancedCapabilities {
+    return Intl.message(
+      'Advanced capabilities',
+      name: 'uiAdvancedCapabilities',
+      desc: 'Fluxora UI: lib/views/config/config.dart',
+      args: [],
+    );
+  }
+
+  /// `Reading system settings…`
+  String get uiReadingSystemSettings {
+    return Intl.message(
+      'Reading system settings…',
+      name: 'uiReadingSystemSettings',
+      desc: 'Fluxora UI: lib/views/config/dns.dart',
+      args: [],
+    );
+  }
+
+  /// `Unavailable. Check the network and tap to retry.`
+  String get uiUnavailableCheckTheNetworkAndTapToRetry {
+    return Intl.message(
+      'Unavailable. Check the network and tap to retry.',
+      name: 'uiUnavailableCheckTheNetworkAndTapToRetry',
+      desc: 'Fluxora UI: lib/views/config/dns.dart',
+      args: [],
+    );
+  }
+
+  /// `No named provider. Uses profile DNS; Android manages automatic mode.`
+  String get uiNoNamedProviderUsesProfileDNSAndroidManages {
+    return Intl.message(
+      'No named provider. Uses profile DNS; Android manages automatic mode.',
+      name: 'uiNoNamedProviderUsesProfileDNSAndroidManages',
+      desc: 'Fluxora UI: lib/views/config/dns.dart',
+      args: [],
+    );
+  }
+
+  /// `{value0}\nApp queries use this provider without fallback. Only its address uses network DNS. Other profile, script and WARP DNS settings are temporarily suspended and preserved. LAN names may be unavailable. System DoT validation is not confirmed here.`
+  String uiAppQueriesUseThisProviderWithoutFallbackOnly(Object value0) {
+    return Intl.message(
+      '$value0\nApp queries use this provider without fallback. Only its address uses network DNS. Other profile, script and WARP DNS settings are temporarily suspended and preserved. LAN names may be unavailable. System DoT validation is not confirmed here.',
+      name: 'uiAppQueriesUseThisProviderWithoutFallbackOnly',
+      desc: 'Fluxora UI: lib/views/config/dns.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Android Private DNS`
+  String get uiAndroidPrivateDNS {
+    return Intl.message(
+      'Android Private DNS',
+      name: 'uiAndroidPrivateDNS',
+      desc: 'Fluxora UI: lib/views/config/dns.dart',
+      args: [],
+    );
+  }
+
+  /// `Close connection`
+  String get uiCloseConnection {
+    return Intl.message(
+      'Close connection',
+      name: 'uiCloseConnection',
+      desc: 'Fluxora UI: lib/views/connection/connections.dart',
+      args: [],
+    );
+  }
+
+  /// `Any protocol`
+  String get uiAnyProtocol {
+    return Intl.message(
+      'Any protocol',
+      name: 'uiAnyProtocol',
+      desc: 'Fluxora UI: lib/views/connection/connections.dart',
+      args: [],
+    );
+  }
+
+  /// `Refresh failed. Showing the last snapshot.`
+  String get uiRefreshFailedShowingTheLastSnapshot {
+    return Intl.message(
+      'Refresh failed. Showing the last snapshot.',
+      name: 'uiRefreshFailedShowingTheLastSnapshot',
+      desc: 'Fluxora UI: lib/views/connection/connections.dart',
+      args: [],
+    );
+  }
+
+  /// `Loading connections…`
+  String get uiLoadingConnections {
+    return Intl.message(
+      'Loading connections…',
+      name: 'uiLoadingConnections',
+      desc: 'Fluxora UI: lib/views/connection/connections.dart',
+      args: [],
+    );
+  }
+
+  /// `Connections unavailable`
+  String get uiConnectionsUnavailable {
+    return Intl.message(
+      'Connections unavailable',
+      name: 'uiConnectionsUnavailable',
+      desc: 'Fluxora UI: lib/views/connection/connections.dart',
+      args: [],
+    );
+  }
+
+  /// `Rule unavailable`
+  String get uiRuleUnavailable {
+    return Intl.message(
+      'Rule unavailable',
+      name: 'uiRuleUnavailable',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Path unavailable`
+  String get uiPathUnavailable {
+    return Intl.message(
+      'Path unavailable',
+      name: 'uiPathUnavailable',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Not provided`
+  String get uiNotProvided {
+    return Intl.message(
+      'Not provided',
+      name: 'uiNotProvided',
+      desc: 'Fluxora UI: lib/views/connection/item.dart, lib/views/dns_events.dart, lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Closed`
+  String get uiClosed {
+    return Intl.message(
+      'Closed',
+      name: 'uiClosed',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Status unknown`
+  String get uiStatusUnknown {
+    return Intl.message(
+      'Status unknown',
+      name: 'uiStatusUnknown',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Query this domain`
+  String get uiQueryThisDomain {
+    return Intl.message(
+      'Query this domain',
+      name: 'uiQueryThisDomain',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `DNS query`
+  String get uiDNSQuery {
+    return Intl.message(
+      'DNS query',
+      name: 'uiDNSQuery',
+      desc: 'Fluxora UI: lib/views/connection/item.dart, lib/views/tools.dart',
+      args: [],
+    );
+  }
+
+  /// `Process path`
+  String get uiProcessPath {
+    return Intl.message(
+      'Process path',
+      name: 'uiProcessPath',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Application / source`
+  String get uiApplicationSource {
+    return Intl.message(
+      'Application / source',
+      name: 'uiApplicationSource',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Matched rule`
+  String get uiMatchedRule {
+    return Intl.message(
+      'Matched rule',
+      name: 'uiMatchedRule',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Groups matching current definitions`
+  String get uiGroupsMatchingCurrentDefinitions {
+    return Intl.message(
+      'Groups matching current definitions',
+      name: 'uiGroupsMatchingCurrentDefinitions',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Observed path`
+  String get uiObservedPath {
+    return Intl.message(
+      'Observed path',
+      name: 'uiObservedPath',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Connection path`
+  String get uiConnectionPath {
+    return Intl.message(
+      'Connection path',
+      name: 'uiConnectionPath',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Terminal node unknown`
+  String get uiTerminalNodeUnknown {
+    return Intl.message(
+      'Terminal node unknown',
+      name: 'uiTerminalNodeUnknown',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Observed terminal: {value0}`
+  String uiObservedTerminal(Object value0) {
+    return Intl.message(
+      'Observed terminal: $value0',
+      name: 'uiObservedTerminal',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Recorded by Core for this connection; not a full physical route or public egress.`
+  String get uiRecordedByCoreForThisConnectionNotA {
+    return Intl.message(
+      'Recorded by Core for this connection; not a full physical route or public egress.',
+      name: 'uiRecordedByCoreForThisConnectionNotA',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Core routing`
+  String get uiCoreRouting {
+    return Intl.message(
+      'Core routing',
+      name: 'uiCoreRouting',
+      desc: 'Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart',
+      args: [],
+    );
+  }
+
+  /// `Speed test`
+  String get uiSpeedTest {
+    return Intl.message(
+      'Speed test',
+      name: 'uiSpeedTest',
+      desc: 'Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart',
+      args: [],
+    );
+  }
+
+  /// `Close; test continues`
+  String get uiCloseTestContinues {
+    return Intl.message(
+      'Close; test continues',
+      name: 'uiCloseTestContinues',
+      desc: 'Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart',
+      args: [],
+    );
+  }
+
+  /// `Session · total`
+  String get uiSessionTotal {
+    return Intl.message(
+      'Session · total',
+      name: 'uiSessionTotal',
+      desc: 'Fluxora UI: lib/views/dashboard/widgets/traffic_usage.dart',
+      args: [],
+    );
+  }
+
+  /// `Widget size`
+  String get uiWidgetSize {
+    return Intl.message(
+      'Widget size',
+      name: 'uiWidgetSize',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_layout_menu.dart',
+      args: [],
+    );
+  }
+
+  /// `Default size`
+  String get uiDefaultSize {
+    return Intl.message(
+      'Default size',
+      name: 'uiDefaultSize',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_layout_menu.dart',
+      args: [],
+    );
+  }
+
+  /// `Everyday`
+  String get uiEveryday {
+    return Intl.message(
+      'Everyday',
+      name: 'uiEveryday',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `Proxy service`
+  String get uiProxyService {
+    return Intl.message(
+      'Proxy service',
+      name: 'uiProxyService',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `Wake lock`
+  String get uiWakeLock {
+    return Intl.message(
+      'Wake lock',
+      name: 'uiWakeLock',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `DNS override`
+  String get uiDNSOverride {
+    return Intl.message(
+      'DNS override',
+      name: 'uiDNSOverride',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `NTP override`
+  String get uiNTPOverride {
+    return Intl.message(
+      'NTP override',
+      name: 'uiNTPOverride',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `Service`
+  String get uiService {
+    return Intl.message(
+      'Service',
+      name: 'uiService',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `Available`
+  String get uiAvailable {
+    return Intl.message(
+      'Available',
+      name: 'uiAvailable',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `Default profile`
+  String get uiDefaultProfile {
+    return Intl.message(
+      'Default profile',
+      name: 'uiDefaultProfile',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `3 sources`
+  String get uiSources {
+    return Intl.message(
+      '3 sources',
+      name: 'uiSources',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `Traffic`
+  String get uiTraffic {
+    return Intl.message(
+      'Traffic',
+      name: 'uiTraffic',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `Current profile`
+  String get uiCurrentProfile {
+    return Intl.message(
+      'Current profile',
+      name: 'uiCurrentProfile',
+      desc: 'Fluxora UI: lib/views/dashboard/widget_preview.dart',
+      args: [],
+    );
+  }
+
+  /// `Update the core to a version that supports DNS history.`
+  String get uiUpdateTheCoreToAVersionThatSupports {
+    return Intl.message(
+      'Update the core to a version that supports DNS history.',
+      name: 'uiUpdateTheCoreToAVersionThatSupports',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Start the service before recording.`
+  String get uiStartTheServiceBeforeRecording {
+    return Intl.message(
+      'Start the service before recording.',
+      name: 'uiStartTheServiceBeforeRecording',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Controller authentication failed. Reconnect the service and retry.`
+  String get uiControllerAuthenticationFailedReconnectTheServiceAndRetry {
+    return Intl.message(
+      'Controller authentication failed. Reconnect the service and retry.',
+      name: 'uiControllerAuthenticationFailedReconnectTheServiceAndRetry',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `The request timed out. Recording status is unavailable; retry.`
+  String get uiTheRequestTimedOutRecordingStatusIsUnavailable {
+    return Intl.message(
+      'The request timed out. Recording status is unavailable; retry.',
+      name: 'uiTheRequestTimedOutRecordingStatusIsUnavailable',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Could not read core history. Check the service and retry.`
+  String get uiCouldNotReadCoreHistoryCheckTheService {
+    return Intl.message(
+      'Could not read core history. Check the service and retry.',
+      name: 'uiCouldNotReadCoreHistoryCheckTheService',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Cache`
+  String get uiCache {
+    return Intl.message(
+      'Cache',
+      name: 'uiCache',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Resolver`
+  String get uiResolver {
+    return Intl.message(
+      'Resolver',
+      name: 'uiResolver',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Unknown source`
+  String get uiUnknownSource {
+    return Intl.message(
+      'Unknown source',
+      name: 'uiUnknownSource',
+      desc: 'Fluxora UI: lib/views/dns_events.dart, lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Cancelled`
+  String get uiCancelled {
+    return Intl.message(
+      'Cancelled',
+      name: 'uiCancelled',
+      desc: 'Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `No records`
+  String get uiNoRecords {
+    return Intl.message(
+      'No records',
+      name: 'uiNoRecords',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Resolved`
+  String get uiResolved {
+    return Intl.message(
+      'Resolved',
+      name: 'uiResolved',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Name not found`
+  String get uiNameNotFound {
+    return Intl.message(
+      'Name not found',
+      name: 'uiNameNotFound',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Refused`
+  String get uiRefused {
+    return Intl.message(
+      'Refused',
+      name: 'uiRefused',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Query details`
+  String get uiQueryDetails {
+    return Intl.message(
+      'Query details',
+      name: 'uiQueryDetails',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Could not copy. Try again.`
+  String get uiCouldNotCopyTryAgain {
+    return Intl.message(
+      'Could not copy. Try again.',
+      name: 'uiCouldNotCopyTryAgain',
+      desc: 'Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `{value0} answers`
+  String uiAnswers(Object value0) {
+    return Intl.message(
+      '$value0 answers',
+      name: 'uiAnswers',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Upstream DNS: not provided`
+  String get uiUpstreamDNSNotProvided {
+    return Intl.message(
+      'Upstream DNS: not provided',
+      name: 'uiUpstreamDNSNotProvided',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Initiator: not provided`
+  String get uiInitiatorNotProvided {
+    return Intl.message(
+      'Initiator: not provided',
+      name: 'uiInitiatorNotProvided',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Hit`
+  String get uiHit {
+    return Intl.message(
+      'Hit',
+      name: 'uiHit',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Miss`
+  String get uiMiss {
+    return Intl.message(
+      'Miss',
+      name: 'uiMiss',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Resolution timed out`
+  String get uiResolutionTimedOut {
+    return Intl.message(
+      'Resolution timed out',
+      name: 'uiResolutionTimedOut',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Request cancelled`
+  String get uiRequestCancelled {
+    return Intl.message(
+      'Request cancelled',
+      name: 'uiRequestCancelled',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Resolution failed`
+  String get uiResolutionFailed {
+    return Intl.message(
+      'Resolution failed',
+      name: 'uiResolutionFailed',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.`
+  String get uiRecordsUntilPausedOrTheCoreStopsKeeps {
+    return Intl.message(
+      'Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.',
+      name: 'uiRecordsUntilPausedOrTheCoreStopsKeeps',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Pause`
+  String get uiPause {
+    return Intl.message(
+      'Pause',
+      name: 'uiPause',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Start recording`
+  String get uiStartRecording {
+    return Intl.message(
+      'Start recording',
+      name: 'uiStartRecording',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Freeze view`
+  String get uiFreezeView {
+    return Intl.message(
+      'Freeze view',
+      name: 'uiFreezeView',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Resume updates`
+  String get uiResumeUpdates {
+    return Intl.message(
+      'Resume updates',
+      name: 'uiResumeUpdates',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Filter domains`
+  String get uiFilterDomains {
+    return Intl.message(
+      'Filter domains',
+      name: 'uiFilterDomains',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Cached`
+  String get uiCached {
+    return Intl.message(
+      'Cached',
+      name: 'uiCached',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Successful`
+  String get uiSuccessful {
+    return Intl.message(
+      'Successful',
+      name: 'uiSuccessful',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `All types`
+  String get uiAllTypes {
+    return Intl.message(
+      'All types',
+      name: 'uiAllTypes',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `All sources`
+  String get uiAllSources {
+    return Intl.message(
+      'All sources',
+      name: 'uiAllSources',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Time: newest first`
+  String get uiTimeNewestFirst {
+    return Intl.message(
+      'Time: newest first',
+      name: 'uiTimeNewestFirst',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Time: oldest first`
+  String get uiTimeOldestFirst {
+    return Intl.message(
+      'Time: oldest first',
+      name: 'uiTimeOldestFirst',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `No matching records.`
+  String get uiNoMatchingRecords {
+    return Intl.message(
+      'No matching records.',
+      name: 'uiNoMatchingRecords',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Waiting for DNS requests…`
+  String get uiWaitingForDNSRequests {
+    return Intl.message(
+      'Waiting for DNS requests…',
+      name: 'uiWaitingForDNSRequests',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `No records yet. Start recording, then browse normally.`
+  String get uiNoRecordsYetStartRecordingThenBrowseNormally {
+    return Intl.message(
+      'No records yet. Start recording, then browse normally.',
+      name: 'uiNoRecordsYetStartRecordingThenBrowseNormally',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Type`
+  String get uiType {
+    return Intl.message(
+      'Type',
+      name: 'uiType',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Result`
+  String get uiResult {
+    return Intl.message(
+      'Result',
+      name: 'uiResult',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `Duration`
+  String get uiDuration {
+    return Intl.message(
+      'Duration',
+      name: 'uiDuration',
+      desc: 'Fluxora UI: lib/views/dns_events.dart',
+      args: [],
+    );
+  }
+
+  /// `DNS lookup`
+  String get uiDNSLookup {
+    return Intl.message(
+      'DNS lookup',
+      name: 'uiDNSLookup',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Enter a UDP, TCP, DoH, DoT or DoQ resolver, without credentials, query parameters or configuration fragments.`
+  String get uiEnterAUDPTCPDoHDoTOrDoQ {
+    return Intl.message(
+      'Enter a UDP, TCP, DoH, DoT or DoQ resolver, without credentials, query parameters or configuration fragments.',
+      name: 'uiEnterAUDPTCPDoHDoTOrDoQ',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Enter a valid domain name, including IDN or Punycode.`
+  String get uiEnterAValidDomainNameIncludingIDNOr {
+    return Intl.message(
+      'Enter a valid domain name, including IDN or Punycode.',
+      name: 'uiEnterAValidDomainNameIncludingIDNOr',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `This core does not support this record type.`
+  String get uiThisCoreDoesNotSupportThisRecordType {
+    return Intl.message(
+      'This core does not support this record type.',
+      name: 'uiThisCoreDoesNotSupportThisRecordType',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `The core is unavailable. Look up IPv4 / IPv6 addresses with the system resolver, or start the service for core results.`
+  String get uiTheCoreIsUnavailableLookUpIPv4IPv6 {
+    return Intl.message(
+      'The core is unavailable. Look up IPv4 / IPv6 addresses with the system resolver, or start the service for core results.',
+      name: 'uiTheCoreIsUnavailableLookUpIPv4IPv6',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `The system could not resolve this address. Check the network, try another address type, or start the service to compare DNS resolvers.`
+  String get uiTheSystemCouldNotResolveThisAddressCheck {
+    return Intl.message(
+      'The system could not resolve this address. Check the network, try another address type, or start the service to compare DNS resolvers.',
+      name: 'uiTheSystemCouldNotResolveThisAddressCheck',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `The local controller is unavailable or its active endpoint and credentials are not ready.`
+  String get uiTheLocalControllerIsUnavailableOrItsActive {
+    return Intl.message(
+      'The local controller is unavailable or its active endpoint and credentials are not ready.',
+      name: 'uiTheLocalControllerIsUnavailableOrItsActive',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `DNS is disabled in the current core configuration.`
+  String get uiDNSIsDisabledInTheCurrentCoreConfiguration {
+    return Intl.message(
+      'DNS is disabled in the current core configuration.',
+      name: 'uiDNSIsDisabledInTheCurrentCoreConfiguration',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Controller authentication failed (401). Check the active controller secret.`
+  String get uiControllerAuthenticationFailedCheckTheActiveControllerSecret {
+    return Intl.message(
+      'Controller authentication failed (401). Check the active controller secret.',
+      name: 'uiControllerAuthenticationFailedCheckTheActiveControllerSecret',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Controller access was denied (403).`
+  String get uiControllerAccessWasDenied {
+    return Intl.message(
+      'Controller access was denied (403).',
+      name: 'uiControllerAccessWasDenied',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `The lookup timed out. Retry or check the current DNS configuration.`
+  String get uiTheLookupTimedOutRetryOrCheckThe {
+    return Intl.message(
+      'The lookup timed out. Retry or check the current DNS configuration.',
+      name: 'uiTheLookupTimedOutRetryOrCheckThe',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Lookup cancelled.`
+  String get uiLookupCancelled {
+    return Intl.message(
+      'Lookup cancelled.',
+      name: 'uiLookupCancelled',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `This core does not provide the DNS query API.`
+  String get uiThisCoreDoesNotProvideTheDNSQuery {
+    return Intl.message(
+      'This core does not provide the DNS query API.',
+      name: 'uiThisCoreDoesNotProvideTheDNSQuery',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Could not reach the controller. Check that the core is still running.`
+  String get uiCouldNotReachTheControllerCheckThatThe {
+    return Intl.message(
+      'Could not reach the controller. Check that the core is still running.',
+      name: 'uiCouldNotReachTheControllerCheckThatThe',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `The controller returned an invalid DNS response.`
+  String get uiTheControllerReturnedAnInvalidDNSResponse {
+    return Intl.message(
+      'The controller returned an invalid DNS response.',
+      name: 'uiTheControllerReturnedAnInvalidDNSResponse',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `The core could not complete the lookup. Check the DNS configuration and retry.`
+  String get uiTheCoreCouldNotCompleteTheLookupCheck {
+    return Intl.message(
+      'The core could not complete the lookup. Check the DNS configuration and retry.',
+      name: 'uiTheCoreCouldNotCompleteTheLookupCheck',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Uses the core DNS cache and policies. See History for Fake-IP replies.`
+  String get uiUsesTheCoreDNSCacheAndPoliciesSee {
+    return Intl.message(
+      'Uses the core DNS cache and policies. See History for Fake-IP replies.',
+      name: 'uiUsesTheCoreDNSCacheAndPoliciesSee',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `IPv4 / IPv6 use system resolution without starting the service. Other types require the core. System DNS, hosts or VPN may affect results.`
+  String get uiIPv4IPv6UseSystemResolutionWithoutStartingThe {
+    return Intl.message(
+      'IPv4 / IPv6 use system resolution without starting the service. Other types require the core. System DNS, hosts or VPN may affect results.',
+      name: 'uiIPv4IPv6UseSystemResolutionWithoutStartingThe',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Uses this resolver for one lookup without changing the profile. Requires the core service.`
+  String get uiUsesThisResolverForOneLookupWithoutChanging {
+    return Intl.message(
+      'Uses this resolver for one lookup without changing the profile. Requires the core service.',
+      name: 'uiUsesThisResolverForOneLookupWithoutChanging',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `DNS responded with no records of this type. Try IPv4, IPv6 or another record type.`
+  String get uiDNSRespondedWithNoRecordsOfThisType {
+    return Intl.message(
+      'DNS responded with no records of this type. Try IPv4, IPv6 or another record type.',
+      name: 'uiDNSRespondedWithNoRecordsOfThisType',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `{value0} records found`
+  String uiRecordsFound(Object value0) {
+    return Intl.message(
+      '$value0 records found',
+      name: 'uiRecordsFound',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [value0],
+    );
+  }
+
+  /// `The DNS server failed to resolve the name (SERVFAIL). Compare with another resolver.`
+  String get uiTheDNSServerFailedToResolveTheName {
+    return Intl.message(
+      'The DNS server failed to resolve the name (SERVFAIL). Compare with another resolver.',
+      name: 'uiTheDNSServerFailedToResolveTheName',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `NXDOMAIN · The domain does not exist.`
+  String get uiNXDOMAINTheDomainDoesNotExist {
+    return Intl.message(
+      'NXDOMAIN · The domain does not exist.',
+      name: 'uiNXDOMAINTheDomainDoesNotExist',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `REFUSED · The DNS server refused the query.`
+  String get uiREFUSEDTheDNSServerRefusedTheQuery {
+    return Intl.message(
+      'REFUSED · The DNS server refused the query.',
+      name: 'uiREFUSEDTheDNSServerRefusedTheQuery',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `IPv4 address`
+  String get uiIPv4Address {
+    return Intl.message(
+      'IPv4 address',
+      name: 'uiIPv4Address',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `IPv6 address`
+  String get uiIPv6Address {
+    return Intl.message(
+      'IPv6 address',
+      name: 'uiIPv6Address',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Alias target`
+  String get uiAliasTarget {
+    return Intl.message(
+      'Alias target',
+      name: 'uiAliasTarget',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Mail server`
+  String get uiMailServer {
+    return Intl.message(
+      'Mail server',
+      name: 'uiMailServer',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Text record`
+  String get uiTextRecord {
+    return Intl.message(
+      'Text record',
+      name: 'uiTextRecord',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `HTTPS service`
+  String get uiHTTPSService {
+    return Intl.message(
+      'HTTPS service',
+      name: 'uiHTTPSService',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Service location`
+  String get uiServiceLocation {
+    return Intl.message(
+      'Service location',
+      name: 'uiServiceLocation',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Zone information`
+  String get uiZoneInformation {
+    return Intl.message(
+      'Zone information',
+      name: 'uiZoneInformation',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `EDNS options`
+  String get uiEDNSOptions {
+    return Intl.message(
+      'EDNS options',
+      name: 'uiEDNSOptions',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Cache lifetime unavailable`
+  String get uiCacheLifetimeUnavailable {
+    return Intl.message(
+      'Cache lifetime unavailable',
+      name: 'uiCacheLifetimeUnavailable',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Not cached`
+  String get uiNotCached {
+    return Intl.message(
+      'Not cached',
+      name: 'uiNotCached',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `h`
+  String get uiH {
+    return Intl.message(
+      'h',
+      name: 'uiH',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Cache {value0}`
+  String uiCache2(Object value0) {
+    return Intl.message(
+      'Cache $value0',
+      name: 'uiCache2',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [value0],
+    );
+  }
+
+  /// `DNS server`
+  String get uiDNSServer {
+    return Intl.message(
+      'DNS server',
+      name: 'uiDNSServer',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Record type`
+  String get uiRecordType {
+    return Intl.message(
+      'Record type',
+      name: 'uiRecordType',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Query`
+  String get uiQuery {
+    return Intl.message(
+      'Query',
+      name: 'uiQuery',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Looking up…`
+  String get uiLookingUp {
+    return Intl.message(
+      'Looking up…',
+      name: 'uiLookingUp',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `IP information`
+  String get uiIPInformation {
+    return Intl.message(
+      'IP information',
+      name: 'uiIPInformation',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Protocol details`
+  String get uiProtocolDetails {
+    return Intl.message(
+      'Protocol details',
+      name: 'uiProtocolDetails',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Response code, authority and EDNS options`
+  String get uiResponseCodeAuthorityAndEDNSOptions {
+    return Intl.message(
+      'Response code, authority and EDNS options',
+      name: 'uiResponseCodeAuthorityAndEDNSOptions',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Not available from OS`
+  String get uiNotAvailableFromOS {
+    return Intl.message(
+      'Not available from OS',
+      name: 'uiNotAvailableFromOS',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `{value0} padding bytes`
+  String uiPaddingBytes(Object value0) {
+    return Intl.message(
+      '$value0 padding bytes',
+      name: 'uiPaddingBytes',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Preview shortened. Copy the full results to inspect.`
+  String get uiPreviewShortenedCopyTheFullResultsToInspect {
+    return Intl.message(
+      'Preview shortened. Copy the full results to inspect.',
+      name: 'uiPreviewShortenedCopyTheFullResultsToInspect',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Lookup`
+  String get uiLookup {
+    return Intl.message(
+      'Lookup',
+      name: 'uiLookup',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `History`
+  String get uiHistory {
+    return Intl.message(
+      'History',
+      name: 'uiHistory',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Use system address lookup`
+  String get uiUseSystemAddressLookup {
+    return Intl.message(
+      'Use system address lookup',
+      name: 'uiUseSystemAddressLookup',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `No records of this type`
+  String get uiNoRecordsOfThisType {
+    return Intl.message(
+      'No records of this type',
+      name: 'uiNoRecordsOfThisType',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Lookup complete`
+  String get uiLookupComplete {
+    return Intl.message(
+      'Lookup complete',
+      name: 'uiLookupComplete',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `DNS response error`
+  String get uiDNSResponseError {
+    return Intl.message(
+      'DNS response error',
+      name: 'uiDNSResponseError',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `The response has the TC flag; answers may be incomplete.`
+  String get uiTheResponseHasTheTCFlagAnswersMay {
+    return Intl.message(
+      'The response has the TC flag; answers may be incomplete.',
+      name: 'uiTheResponseHasTheTCFlagAnswersMay',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Copy all results`
+  String get uiCopyAllResults {
+    return Intl.message(
+      'Copy all results',
+      name: 'uiCopyAllResults',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `Resolved records`
+  String get uiResolvedRecords {
+    return Intl.message(
+      'Resolved records',
+      name: 'uiResolvedRecords',
+      desc: 'Fluxora UI: lib/views/dns_queries.dart',
+      args: [],
+    );
+  }
+
+  /// `AI search`
+  String get uiAISearch {
+    return Intl.message(
+      'AI search',
+      name: 'uiAISearch',
+      desc: 'Fluxora UI: lib/views/logs.dart',
+      args: [],
+    );
+  }
+
+  /// `Query sent to Google`
+  String get uiQuerySentToGoogle {
+    return Intl.message(
+      'Query sent to Google',
+      name: 'uiQuerySentToGoogle',
+      desc: 'Fluxora UI: lib/views/logs.dart',
+      args: [],
+    );
+  }
+
+  /// `Omit secrets and subscription URLs`
+  String get uiOmitSecretsAndSubscriptionURLs {
+    return Intl.message(
+      'Omit secrets and subscription URLs',
+      name: 'uiOmitSecretsAndSubscriptionURLs',
+      desc: 'Fluxora UI: lib/views/logs.dart',
+      args: [],
+    );
+  }
+
+  /// `Show subscription in notification`
+  String get uiShowSubscriptionInNotification {
+    return Intl.message(
+      'Show subscription in notification',
+      name: 'uiShowSubscriptionInNotification',
+      desc: 'Fluxora UI: lib/views/other_setting.dart',
+      args: [],
+    );
+  }
+
+  /// `Show selected node in notification`
+  String get uiShowSelectedNodeInNotification {
+    return Intl.message(
+      'Show selected node in notification',
+      name: 'uiShowSelectedNodeInNotification',
+      desc: 'Fluxora UI: lib/views/other_setting.dart',
+      args: [],
+    );
+  }
+
+  /// `Config review`
+  String get uiConfigReview {
+    return Intl.message(
+      'Config review',
+      name: 'uiConfigReview',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Reviewing configuration`
+  String get uiReviewingConfiguration {
+    return Intl.message(
+      'Reviewing configuration',
+      name: 'uiReviewingConfiguration',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Cannot read saved configuration`
+  String get uiCannotReadSavedConfiguration {
+    return Intl.message(
+      'Cannot read saved configuration',
+      name: 'uiCannotReadSavedConfiguration',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Check that the file exists, is readable and is no larger than 16 MiB.`
+  String get uiCheckThatTheFileExistsIsReadableAnd {
+    return Intl.message(
+      'Check that the file exists, is readable and is no larger than 16 MiB.',
+      name: 'uiCheckThatTheFileExistsIsReadableAnd',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Nodes and providers`
+  String get uiNodesAndProviders {
+    return Intl.message(
+      'Nodes and providers',
+      name: 'uiNodesAndProviders',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Other settings`
+  String get uiOtherSettings {
+    return Intl.message(
+      'Other settings',
+      name: 'uiOtherSettings',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Reordered`
+  String get uiReordered {
+    return Intl.message(
+      'Reordered',
+      name: 'uiReordered',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Formatting only`
+  String get uiFormattingOnly {
+    return Intl.message(
+      'Formatting only',
+      name: 'uiFormattingOnly',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Preview only · not applied`
+  String get uiPreviewOnlyNotApplied {
+    return Intl.message(
+      'Preview only · not applied',
+      name: 'uiPreviewOnlyNotApplied',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Saved raw configuration → editor draft. Overrides and runtime validation have not run.`
+  String get uiSavedRawConfigurationEditorDraftOverridesAndRuntime {
+    return Intl.message(
+      'Saved raw configuration → editor draft. Overrides and runtime validation have not run.',
+      name: 'uiSavedRawConfigurationEditorDraftOverridesAndRuntime',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Saved raw configuration → local override candidate. Includes node, rule and enabled DNS overrides; scripts, aggregation and platform patches have not run.`
+  String get uiSavedRawConfigurationLocalOverrideCandidateIncludesNode {
+    return Intl.message(
+      'Saved raw configuration → local override candidate. Includes node, rule and enabled DNS overrides; scripts, aggregation and platform patches have not run.',
+      name: 'uiSavedRawConfigurationLocalOverrideCandidateIncludesNode',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `The source is the aggregate base subscription; the complete aggregate output is unknown.`
+  String get uiTheSourceIsTheAggregateBaseSubscriptionThe {
+    return Intl.message(
+      'The source is the aggregate base subscription; the complete aggregate output is unknown.',
+      name: 'uiTheSourceIsTheAggregateBaseSubscriptionThe',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Saved raw`
+  String get uiSavedRaw {
+    return Intl.message(
+      'Saved raw',
+      name: 'uiSavedRaw',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Editor draft`
+  String get uiEditorDraft {
+    return Intl.message(
+      'Editor draft',
+      name: 'uiEditorDraft',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Override candidate (partial)`
+  String get uiOverrideCandidatePartial {
+    return Intl.message(
+      'Override candidate (partial)',
+      name: 'uiOverrideCandidatePartial',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Changes`
+  String get uiChanges2 {
+    return Intl.message(
+      'Changes',
+      name: 'uiChanges2',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Category`
+  String get uiCategory {
+    return Intl.message(
+      'Category',
+      name: 'uiCategory',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `A config could not be parsed; a reliable diff is unavailable.`
+  String get uiAConfigCouldNotBeParsedAReliable {
+    return Intl.message(
+      'A config could not be parsed; a reliable diff is unavailable.',
+      name: 'uiAConfigCouldNotBeParsedAReliable',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Only formatting, comments or mapping key order changed; parsed content is identical.`
+  String get uiOnlyFormattingCommentsOrMappingKeyOrderChanged {
+    return Intl.message(
+      'Only formatting, comments or mapping key order changed; parsed content is identical.',
+      name: 'uiOnlyFormattingCommentsOrMappingKeyOrderChanged',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Show more ({value0})`
+  String uiShowMore2(Object value0) {
+    return Intl.message(
+      'Show more ($value0)',
+      name: 'uiShowMore2',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [value0],
+    );
+  }
+
+  /// `The display limit was reached; checks still covered the full configuration.`
+  String get uiTheDisplayLimitWasReachedChecksStillCovered {
+    return Intl.message(
+      'The display limit was reached; checks still covered the full configuration.',
+      name: 'uiTheDisplayLimitWasReachedChecksStillCovered',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Error`
+  String get uiError {
+    return Intl.message(
+      'Error',
+      name: 'uiError',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Warning`
+  String get uiWarning {
+    return Intl.message(
+      'Warning',
+      name: 'uiWarning',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Errors found`
+  String get uiErrorsFound {
+    return Intl.message(
+      'Errors found',
+      name: 'uiErrorsFound',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `No confirmed errors`
+  String get uiNoConfirmedErrors {
+    return Intl.message(
+      'No confirmed errors',
+      name: 'uiNoConfirmedErrors',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `items`
+  String get uiItems {
+    return Intl.message(
+      'items',
+      name: 'uiItems',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `line`
+  String get uiLine {
+    return Intl.message(
+      'line',
+      name: 'uiLine',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// ` · Secret changed (hidden)`
+  String get uiSecretChangedHidden {
+    return Intl.message(
+      ' · Secret changed (hidden)',
+      name: 'uiSecretChangedHidden',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// ` · Order may affect behavior`
+  String get uiOrderMayAffectBehavior {
+    return Intl.message(
+      ' · Order may affect behavior',
+      name: 'uiOrderMayAffectBehavior',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Candidate`
+  String get uiCandidate {
+    return Intl.message(
+      'Candidate',
+      name: 'uiCandidate',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `Could not load rules · Retry`
+  String get uiCouldNotLoadRulesRetry {
+    return Intl.message(
+      'Could not load rules · Retry',
+      name: 'uiCouldNotLoadRulesRetry',
+      desc: 'Fluxora UI: lib/views/profiles/override_profile.dart',
+      args: [],
+    );
+  }
+
+  /// `Configuration queued`
+  String get uiConfigurationQueued {
+    return Intl.message(
+      'Configuration queued',
+      name: 'uiConfigurationQueued',
+      desc: 'Fluxora UI: lib/views/profiles/profiles.dart',
+      args: [],
+    );
+  }
+
+  /// `Updating`
+  String get uiUpdating {
+    return Intl.message(
+      'Updating',
+      name: 'uiUpdating',
+      desc: 'Fluxora UI: lib/views/profiles/profiles.dart',
+      args: [],
+    );
+  }
+
+  /// `Snell v6 mode`
+  String get uiSnellV6Mode {
+    return Intl.message(
+      'Snell v6 mode',
+      name: 'uiSnellV6Mode',
+      desc: 'Fluxora UI: lib/views/profiles/profile_nodes_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Reuse connections`
+  String get uiReuseConnections {
+    return Intl.message(
+      'Reuse connections',
+      name: 'uiReuseConnections',
+      desc: 'Fluxora UI: lib/views/profiles/profile_nodes_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Snell v6 PSK must be 12–255 bytes`
+  String get uiSnellV6PSKMustBeBytes {
+    return Intl.message(
+      'Snell v6 PSK must be 12–255 bytes',
+      name: 'uiSnellV6PSKMustBeBytes',
+      desc: 'Fluxora UI: lib/views/profiles/profile_nodes_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Enter a valid port or port range`
+  String get uiEnterAValidPortOrPortRange {
+    return Intl.message(
+      'Enter a valid port or port range',
+      name: 'uiEnterAValidPortOrPortRange',
+      desc: 'Fluxora UI: lib/views/profiles/profile_nodes_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Unable to load options`
+  String get uiUnableToLoadOptions {
+    return Intl.message(
+      'Unable to load options',
+      name: 'uiUnableToLoadOptions',
+      desc: 'Fluxora UI: lib/views/profiles/scripts.dart',
+      args: [],
+    );
+  }
+
+  /// `Loading configuration options`
+  String get uiLoadingConfigurationOptions {
+    return Intl.message(
+      'Loading configuration options',
+      name: 'uiLoadingConfigurationOptions',
+      desc: 'Fluxora UI: lib/views/profiles/scripts.dart',
+      args: [],
+    );
+  }
+
+  /// `Other rules`
+  String get uiOtherRules {
+    return Intl.message(
+      'Other rules',
+      name: 'uiOtherRules',
+      desc: 'Fluxora UI: lib/views/profiles/scripts.dart',
+      args: [],
+    );
+  }
+
+  /// `Locked · tap again to resume automatic selection`
+  String get uiLockedTapAgainToResumeAutomaticSelection {
+    return Intl.message(
+      'Locked · tap again to resume automatic selection',
+      name: 'uiLockedTapAgainToResumeAutomaticSelection',
+      desc: 'Fluxora UI: lib/views/proxies/card.dart',
+      args: [],
+    );
+  }
+
+  /// `Automatically selected`
+  String get uiAutomaticallySelected {
+    return Intl.message(
+      'Automatically selected',
+      name: 'uiAutomaticallySelected',
+      desc: 'Fluxora UI: lib/views/proxies/card.dart',
+      args: [],
+    );
+  }
+
+  /// `Selected · confirmed by Core`
+  String get uiSelectedConfirmedByCore {
+    return Intl.message(
+      'Selected · confirmed by Core',
+      name: 'uiSelectedConfirmedByCore',
+      desc: 'Fluxora UI: lib/views/proxies/card.dart',
+      args: [],
+    );
+  }
+
+  /// `Selected · not confirmed by a running Core`
+  String get uiSelectedNotConfirmedByARunningCore {
+    return Intl.message(
+      'Selected · not confirmed by a running Core',
+      name: 'uiSelectedNotConfirmedByARunningCore',
+      desc: 'Fluxora UI: lib/views/proxies/card.dart',
+      args: [],
+    );
+  }
+
+  /// `Locked · resume automatic selection`
+  String get uiLockedResumeAutomaticSelection {
+    return Intl.message(
+      'Locked · resume automatic selection',
+      name: 'uiLockedResumeAutomaticSelection',
+      desc: 'Fluxora UI: lib/views/proxies/card.dart',
+      args: [],
+    );
+  }
+
+  /// `Automatic · lock current node`
+  String get uiAutomaticLockCurrentNode {
+    return Intl.message(
+      'Automatic · lock current node',
+      name: 'uiAutomaticLockCurrentNode',
+      desc: 'Fluxora UI: lib/views/proxies/card.dart',
+      args: [],
+    );
+  }
+
+  /// `Icon library`
+  String get uiIconLibrary {
+    return Intl.message(
+      'Icon library',
+      name: 'uiIconLibrary',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart, lib/views/proxies/proxies.dart',
+      args: [],
+    );
+  }
+
+  /// `Icon sets could not be read`
+  String get uiIconSetsCouldNotBeRead {
+    return Intl.message(
+      'Icon sets could not be read',
+      name: 'uiIconSetsCouldNotBeRead',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Icon sets could not be read; saved data was left untouched: {value0}`
+  String uiIconSetsCouldNotBeReadSavedData(Object value0) {
+    return Intl.message(
+      'Icon sets could not be read; saved data was left untouched: $value0',
+      name: 'uiIconSetsCouldNotBeReadSavedData',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Could not load Qure icon set`
+  String get uiCouldNotLoadQureIconSet {
+    return Intl.message(
+      'Could not load Qure icon set',
+      name: 'uiCouldNotLoadQureIconSet',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Import icon set from URL`
+  String get uiImportIconSetFromURL {
+    return Intl.message(
+      'Import icon set from URL',
+      name: 'uiImportIconSetFromURL',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Icon set URL`
+  String get uiIconSetURL {
+    return Intl.message(
+      'Icon set URL',
+      name: 'uiIconSetURL',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Enter a valid HTTP(S) URL`
+  String get uiEnterAValidHTTPSURL {
+    return Intl.message(
+      'Enter a valid HTTP(S) URL',
+      name: 'uiEnterAValidHTTPSURL',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `A set with this name already exists`
+  String get uiASetWithThisNameAlreadyExists {
+    return Intl.message(
+      'A set with this name already exists',
+      name: 'uiASetWithThisNameAlreadyExists',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Could not remove set`
+  String get uiCouldNotRemoveSet {
+    return Intl.message(
+      'Could not remove set',
+      name: 'uiCouldNotRemoveSet',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Match icon by name`
+  String get uiMatchIconByName {
+    return Intl.message(
+      'Match icon by name',
+      name: 'uiMatchIconByName',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Regular expression`
+  String get uiRegularExpression {
+    return Intl.message(
+      'Regular expression',
+      name: 'uiRegularExpression',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Required`
+  String get uiRequired {
+    return Intl.message(
+      'Required',
+      name: 'uiRequired',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Invalid regular expression`
+  String get uiInvalidRegularExpression {
+    return Intl.message(
+      'Invalid regular expression',
+      name: 'uiInvalidRegularExpression',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Remove current set`
+  String get uiRemoveCurrentSet {
+    return Intl.message(
+      'Remove current set',
+      name: 'uiRemoveCurrentSet',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Search icons`
+  String get uiSearchIcons {
+    return Intl.message(
+      'Search icons',
+      name: 'uiSearchIcons',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Clear search`
+  String get uiClearSearch {
+    return Intl.message(
+      'Clear search',
+      name: 'uiClearSearch',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Import file`
+  String get uiImportFile {
+    return Intl.message(
+      'Import file',
+      name: 'uiImportFile',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Import URL`
+  String get uiImportURL {
+    return Intl.message(
+      'Import URL',
+      name: 'uiImportURL',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Unofficial Qure Style SVG set by aaANDkk. Reference/redrawn icons are for learning, not commercial use; third-party assets retain their own licenses.`
+  String get uiUnofficialQureStyleSVGSetByAaANDkkReference {
+    return Intl.message(
+      'Unofficial Qure Style SVG set by aaANDkk. Reference/redrawn icons are for learning, not commercial use; third-party assets retain their own licenses.',
+      name: 'uiUnofficialQureStyleSVGSetByAaANDkkReference',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `No icons found`
+  String get uiNoIconsFound {
+    return Intl.message(
+      'No icons found',
+      name: 'uiNoIconsFound',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Use automatic match`
+  String get uiUseAutomaticMatch {
+    return Intl.message(
+      'Use automatic match',
+      name: 'uiUseAutomaticMatch',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Source and license`
+  String get uiSourceAndLicense {
+    return Intl.message(
+      'Source and license',
+      name: 'uiSourceAndLicense',
+      desc: 'Fluxora UI: lib/views/proxies/icon_library.dart',
+      args: [],
+    );
+  }
+
+  /// `Change group icon`
+  String get uiChangeGroupIcon {
+    return Intl.message(
+      'Change group icon',
+      name: 'uiChangeGroupIcon',
+      desc: 'Fluxora UI: lib/views/proxies/list.dart',
+      args: [],
+    );
+  }
+
+  /// `Locate current node`
+  String get uiLocateCurrentNode {
+    return Intl.message(
+      'Locate current node',
+      name: 'uiLocateCurrentNode',
+      desc: 'Fluxora UI: lib/views/proxies/notification_switch_card.dart',
+      args: [],
+    );
+  }
+
+  /// `Select this profile to test latency`
+  String get uiSelectThisProfileToTestLatency {
+    return Intl.message(
+      'Select this profile to test latency',
+      name: 'uiSelectThisProfileToTestLatency',
+      desc: 'Fluxora UI: lib/views/proxies/notification_switch_card.dart',
+      args: [],
+    );
+  }
+
+  /// `Manual lock · resume automatic`
+  String get uiManualLockResumeAutomatic {
+    return Intl.message(
+      'Manual lock · resume automatic',
+      name: 'uiManualLockResumeAutomatic',
+      desc: 'Fluxora UI: lib/views/proxies/notification_switch_card.dart',
+      args: [],
+    );
+  }
+
+  /// `Use group {value0}`
+  String uiUseGroup(Object value0) {
+    return Intl.message(
+      'Use group $value0',
+      name: 'uiUseGroup',
+      desc: 'Fluxora UI: lib/views/proxies/notification_switch_card.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Display & filters`
+  String get uiDisplayFilters {
+    return Intl.message(
+      'Display & filters',
+      name: 'uiDisplayFilters',
+      desc: 'Fluxora UI: lib/views/proxies/proxies.dart',
+      args: [],
+    );
+  }
+
+  /// `Routing tools`
+  String get uiRoutingTools {
+    return Intl.message(
+      'Routing tools',
+      name: 'uiRoutingTools',
+      desc: 'Fluxora UI: lib/views/proxies/proxies.dart',
+      args: [],
+    );
+  }
+
+  /// `Applying configuration`
+  String get uiApplyingConfiguration {
+    return Intl.message(
+      'Applying configuration',
+      name: 'uiApplyingConfiguration',
+      desc: 'Fluxora UI: lib/views/proxies/proxies.dart',
+      args: [],
+    );
+  }
+
+  /// `Some subscription sources have no nodes yet`
+  String get uiSomeSubscriptionSourcesHaveNoNodesYet {
+    return Intl.message(
+      'Some subscription sources have no nodes yet',
+      name: 'uiSomeSubscriptionSourcesHaveNoNodesYet',
+      desc: 'Fluxora UI: lib/views/proxies/proxies.dart',
+      args: [],
+    );
+  }
+
+  /// `Built-in icon sets`
+  String get uiBuiltInIconSets {
+    return Intl.message(
+      'Built-in icon sets',
+      name: 'uiBuiltInIconSets',
+      desc: 'Fluxora UI: lib/views/proxies/setting.dart',
+      args: [],
+    );
+  }
+
+  /// `Service icons`
+  String get uiServiceIcons {
+    return Intl.message(
+      'Service icons',
+      name: 'uiServiceIcons',
+      desc: 'Fluxora UI: lib/views/proxies/setting.dart',
+      args: [],
+    );
+  }
+
+  /// `Clear custom icons`
+  String get uiClearCustomIcons {
+    return Intl.message(
+      'Clear custom icons',
+      name: 'uiClearCustomIcons',
+      desc: 'Fluxora UI: lib/views/proxies/setting.dart',
+      args: [],
+    );
+  }
+
+  /// `Card preview`
+  String get uiCardPreview {
+    return Intl.message(
+      'Card preview',
+      name: 'uiCardPreview',
+      desc: 'Fluxora UI: lib/views/proxies/setting.dart',
+      args: [],
+    );
+  }
+
+  /// `Node · 0{value0}`
+  String uiNode(Object value0) {
+    return Intl.message(
+      'Node · 0$value0',
+      name: 'uiNode',
+      desc: 'Fluxora UI: lib/views/proxies/setting.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Direct WARP`
+  String get uiDirectWARP {
+    return Intl.message(
+      'Direct WARP',
+      name: 'uiDirectWARP',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Connect over this network without a proxy hop`
+  String get uiConnectOverThisNetworkWithoutAProxyHop {
+    return Intl.message(
+      'Connect over this network without a proxy hop',
+      name: 'uiConnectOverThisNetworkWithoutAProxyHop',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Unable to start the probe. Check that the service is running and the network is available.`
+  String get uiUnableToStartTheProbeCheckThatThe {
+    return Intl.message(
+      'Unable to start the probe. Check that the service is running and the network is available.',
+      name: 'uiUnableToStartTheProbeCheckThatThe',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Scan for up to 90 seconds. Cancel anytime. Only verified WARP exits are shown.`
+  String get uiScanForUpToSecondsCancelAnytimeOnly {
+    return Intl.message(
+      'Scan for up to 90 seconds. Cancel anytime. Only verified WARP exits are shown.',
+      name: 'uiScanForUpToSecondsCancelAnytimeOnly',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Display & material`
+  String get uiDisplayMaterial {
+    return Intl.message(
+      'Display & material',
+      name: 'uiDisplayMaterial',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Auto-hide navigation bar`
+  String get uiAutoHideNavigationBar {
+    return Intl.message(
+      'Auto-hide navigation bar',
+      name: 'uiAutoHideNavigationBar',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Swipe up to hide, down to show`
+  String get uiSwipeUpToHideDownToShow {
+    return Intl.message(
+      'Swipe up to hide, down to show',
+      name: 'uiSwipeUpToHideDownToShow',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Colour studio`
+  String get uiColourStudio {
+    return Intl.message(
+      'Colour studio',
+      name: 'uiColourStudio',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Page background`
+  String get uiPageBackground {
+    return Intl.message(
+      'Page background',
+      name: 'uiPageBackground',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Brand identity`
+  String get uiBrandIdentity {
+    return Intl.message(
+      'Brand identity',
+      name: 'uiBrandIdentity',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Reading`
+  String get uiReading {
+    return Intl.message(
+      'Reading',
+      name: 'uiReading',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Lens strength`
+  String get uiLensStrength {
+    return Intl.message(
+      'Lens strength',
+      name: 'uiLensStrength',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Frost strength`
+  String get uiFrostStrength {
+    return Intl.message(
+      'Frost strength',
+      name: 'uiFrostStrength',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Background lensing and edge depth`
+  String get uiBackgroundLensingAndEdgeDepth {
+    return Intl.message(
+      'Background lensing and edge depth',
+      name: 'uiBackgroundLensingAndEdgeDepth',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Blur, tint and highlights`
+  String get uiBlurTintAndHighlights {
+    return Intl.message(
+      'Blur, tint and highlights',
+      name: 'uiBlurTintAndHighlights',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Compatible lens on this device`
+  String get uiCompatibleLensOnThisDevice {
+    return Intl.message(
+      'Compatible lens on this device',
+      name: 'uiCompatibleLensOnThisDevice',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Clarity`
+  String get uiClarity {
+    return Intl.message(
+      'Clarity',
+      name: 'uiClarity',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Motion`
+  String get uiMotion {
+    return Intl.message(
+      'Motion',
+      name: 'uiMotion',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Fluid`
+  String get uiFluid {
+    return Intl.message(
+      'Fluid',
+      name: 'uiFluid',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Depth`
+  String get uiDepth {
+    return Intl.message(
+      'Depth',
+      name: 'uiDepth',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Motion intensity`
+  String get uiMotionIntensity {
+    return Intl.message(
+      'Motion intensity',
+      name: 'uiMotionIntensity',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Launch animation`
+  String get uiLaunchAnimation {
+    return Intl.message(
+      'Launch animation',
+      name: 'uiLaunchAnimation',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Preview launch`
+  String get uiPreviewLaunch {
+    return Intl.message(
+      'Preview launch',
+      name: 'uiPreviewLaunch',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Drag to preview`
+  String get uiDragToPreview {
+    return Intl.message(
+      'Drag to preview',
+      name: 'uiDragToPreview',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Appearance preview`
+  String get uiAppearancePreview {
+    return Intl.message(
+      'Appearance preview',
+      name: 'uiAppearancePreview',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Classic`
+  String get uiClassic {
+    return Intl.message(
+      'Classic',
+      name: 'uiClassic',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Frosted glass`
+  String get uiFrostedGlass {
+    return Intl.message(
+      'Frosted glass',
+      name: 'uiFrostedGlass',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Liquid glass`
+  String get uiLiquidGlass {
+    return Intl.message(
+      'Liquid glass',
+      name: 'uiLiquidGlass',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Reduced effects`
+  String get uiReducedEffects {
+    return Intl.message(
+      'Reduced effects',
+      name: 'uiReducedEffects',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Interface material`
+  String get uiInterfaceMaterial {
+    return Intl.message(
+      'Interface material',
+      name: 'uiInterfaceMaterial',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Saved colours`
+  String get uiSavedColours {
+    return Intl.message(
+      'Saved colours',
+      name: 'uiSavedColours',
+      desc: 'Fluxora UI: lib/views/theme.dart',
+      args: [],
+    );
+  }
+
+  /// `Appearance & controls`
+  String get uiAppearanceControls {
+    return Intl.message(
+      'Appearance & controls',
+      name: 'uiAppearanceControls',
+      desc: 'Fluxora UI: lib/views/tools.dart',
+      args: [],
+    );
+  }
+
+  /// `Connection & routing`
+  String get uiConnectionRouting {
+    return Intl.message(
+      'Connection & routing',
+      name: 'uiConnectionRouting',
+      desc: 'Fluxora UI: lib/views/tools.dart',
+      args: [],
+    );
+  }
+
+  /// `Application & data`
+  String get uiApplicationData {
+    return Intl.message(
+      'Application & data',
+      name: 'uiApplicationData',
+      desc: 'Fluxora UI: lib/views/tools.dart',
+      args: [],
+    );
+  }
+
+  /// `Tools & resources`
+  String get uiToolsResources {
+    return Intl.message(
+      'Tools & resources',
+      name: 'uiToolsResources',
+      desc: 'Fluxora UI: lib/views/tools.dart',
+      args: [],
+    );
+  }
+
+  /// `Support & about`
+  String get uiSupportAbout {
+    return Intl.message(
+      'Support & about',
+      name: 'uiSupportAbout',
+      desc: 'Fluxora UI: lib/views/tools.dart',
+      args: [],
+    );
+  }
+
+  /// ` · Partial`
+  String get uiPartial {
+    return Intl.message(
+      ' · Partial',
+      name: 'uiPartial',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_chart.dart',
+      args: [],
+    );
+  }
+
+  /// `Traffic trend. Use left and right arrows to select.`
+  String get uiTrafficTrendUseLeftAndRightArrowsTo {
+    return Intl.message(
+      'Traffic trend. Use left and right arrows to select.',
+      name: 'uiTrafficTrendUseLeftAndRightArrowsTo',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_chart.dart',
+      args: [],
+    );
+  }
+
+  /// `Total`
+  String get uiTotal {
+    return Intl.message(
+      'Total',
+      name: 'uiTotal',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_composition.dart, lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Download share`
+  String get uiDownloadShare {
+    return Intl.message(
+      'Download share',
+      name: 'uiDownloadShare',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_composition.dart',
+      args: [],
+    );
+  }
+
+  /// `Lifetime traffic`
+  String get uiLifetimeTraffic {
+    return Intl.message(
+      'Lifetime traffic',
+      name: 'uiLifetimeTraffic',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_composition.dart',
+      args: [],
+    );
+  }
+
+  /// `Fluxora proxy usage on this device reached {value0}% of your reminder quota.`
+  String uiFluxoraProxyUsageOnThisDeviceReachedOf(Object value0) {
+    return Intl.message(
+      'Fluxora proxy usage on this device reached $value0% of your reminder quota.',
+      name: 'uiFluxoraProxyUsageOnThisDeviceReachedOf',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [value0],
+    );
+  }
+
+  /// `Reset local reminder`
+  String get uiResetLocalReminder {
+    return Intl.message(
+      'Reset local reminder',
+      name: 'uiResetLocalReminder',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Clears reminder settings and delivery markers, and turns reminders off. Traffic history is kept.`
+  String get uiClearsReminderSettingsAndDeliveryMarkersAndTurns {
+    return Intl.message(
+      'Clears reminder settings and delivery markers, and turns reminders off. Traffic history is kept.',
+      name: 'uiClearsReminderSettingsAndDeliveryMarkersAndTurns',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Session`
+  String get uiSession {
+    return Intl.message(
+      'Session',
+      name: 'uiSession',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Live`
+  String get uiLive {
+    return Intl.message(
+      'Live',
+      name: 'uiLive',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Day`
+  String get uiDay {
+    return Intl.message(
+      'Day',
+      name: 'uiDay',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Week`
+  String get uiWeek {
+    return Intl.message(
+      'Week',
+      name: 'uiWeek',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Month`
+  String get uiMonth {
+    return Intl.message(
+      'Month',
+      name: 'uiMonth',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `No records yet`
+  String get uiNoRecordsYet {
+    return Intl.message(
+      'No records yet',
+      name: 'uiNoRecordsYet',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Since`
+  String get uiSince {
+    return Intl.message(
+      'Since',
+      name: 'uiSince',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Traffic settings`
+  String get uiTrafficSettings {
+    return Intl.message(
+      'Traffic settings',
+      name: 'uiTrafficSettings',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `App usage`
+  String get uiAppUsage {
+    return Intl.message(
+      'App usage',
+      name: 'uiAppUsage',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Back to ranking`
+  String get uiBackToRanking {
+    return Intl.message(
+      'Back to ranking',
+      name: 'uiBackToRanking',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Statistics options`
+  String get uiStatisticsOptions {
+    return Intl.message(
+      'Statistics options',
+      name: 'uiStatisticsOptions',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Could not save. Please retry.`
+  String get uiCouldNotSavePleaseRetry {
+    return Intl.message(
+      'Could not save. Please retry.',
+      name: 'uiCouldNotSavePleaseRetry',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Statistics unavailable. Showing saved records.`
+  String get uiStatisticsUnavailableShowingSavedRecords {
+    return Intl.message(
+      'Statistics unavailable. Showing saved records.',
+      name: 'uiStatisticsUnavailableShowingSavedRecords',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `App information`
+  String get uiAppInformation {
+    return Intl.message(
+      'App information',
+      name: 'uiAppInformation',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Recording since`
+  String get uiRecordingSince {
+    return Intl.message(
+      'Recording since',
+      name: 'uiRecordingSince',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Clear this app`
+  String get uiClearThisApp {
+    return Intl.message(
+      'Clear this app',
+      name: 'uiClearThisApp',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Only this app’s history and session counters are cleared. Global history is kept.`
+  String get uiOnlyThisAppSHistoryAndSessionCounters {
+    return Intl.message(
+      'Only this app’s history and session counters are cleared. Global history is kept.',
+      name: 'uiOnlyThisAppSHistoryAndSessionCounters',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Previous page`
+  String get uiPreviousPage {
+    return Intl.message(
+      'Previous page',
+      name: 'uiPreviousPage',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Next page`
+  String get uiNextPage {
+    return Intl.message(
+      'Next page',
+      name: 'uiNextPage',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Previous period`
+  String get uiPreviousPeriod {
+    return Intl.message(
+      'Previous period',
+      name: 'uiPreviousPeriod',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Offline history`
+  String get uiOfflineHistory {
+    return Intl.message(
+      'Offline history',
+      name: 'uiOfflineHistory',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Partial records: observed traffic only`
+  String get uiPartialRecordsObservedTrafficOnly {
+    return Intl.message(
+      'Partial records: observed traffic only',
+      name: 'uiPartialRecordsObservedTrafficOnly',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Next period`
+  String get uiNextPeriod {
+    return Intl.message(
+      'Next period',
+      name: 'uiNextPeriod',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Session app usage`
+  String get uiSessionAppUsage {
+    return Intl.message(
+      'Session app usage',
+      name: 'uiSessionAppUsage',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `App ranking`
+  String get uiAppRanking {
+    return Intl.message(
+      'App ranking',
+      name: 'uiAppRanking',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `No app records`
+  String get uiNoAppRecords {
+    return Intl.message(
+      'No app records',
+      name: 'uiNoAppRecords',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Not recorded`
+  String get uiNotRecorded {
+    return Intl.message(
+      'Not recorded',
+      name: 'uiNotRecorded',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Traffic trend`
+  String get uiTrafficTrend {
+    return Intl.message(
+      'Traffic trend',
+      name: 'uiTrafficTrend',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Hourly usage`
+  String get uiHourlyUsage {
+    return Intl.message(
+      'Hourly usage',
+      name: 'uiHourlyUsage',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Daily usage`
+  String get uiDailyUsage {
+    return Intl.message(
+      'Daily usage',
+      name: 'uiDailyUsage',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Days this month`
+  String get uiDaysThisMonth {
+    return Intl.message(
+      'Days this month',
+      name: 'uiDaysThisMonth',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Monthly history`
+  String get uiMonthlyHistory {
+    return Intl.message(
+      'Monthly history',
+      name: 'uiMonthlyHistory',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `No trend recorded`
+  String get uiNoTrendRecorded {
+    return Intl.message(
+      'No trend recorded',
+      name: 'uiNoTrendRecorded',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Peak hour`
+  String get uiPeakHour {
+    return Intl.message(
+      'Peak hour',
+      name: 'uiPeakHour',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Peak month`
+  String get uiPeakMonth {
+    return Intl.message(
+      'Peak month',
+      name: 'uiPeakMonth',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Peak day`
+  String get uiPeakDay {
+    return Intl.message(
+      'Peak day',
+      name: 'uiPeakDay',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Per recorded hour`
+  String get uiPerRecordedHour {
+    return Intl.message(
+      'Per recorded hour',
+      name: 'uiPerRecordedHour',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Per recorded month`
+  String get uiPerRecordedMonth {
+    return Intl.message(
+      'Per recorded month',
+      name: 'uiPerRecordedMonth',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Per recorded day`
+  String get uiPerRecordedDay {
+    return Intl.message(
+      'Per recorded day',
+      name: 'uiPerRecordedDay',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Shared`
+  String get uiShared {
+    return Intl.message(
+      'Shared',
+      name: 'uiShared',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Unidentified traffic is not assigned to other apps.`
+  String get uiUnidentifiedTrafficIsNotAssignedToOtherApps {
+    return Intl.message(
+      'Unidentified traffic is not assigned to other apps.',
+      name: 'uiUnidentifiedTrafficIsNotAssignedToOtherApps',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Shared UID recorded as a group; individual apps and current installation are not verified.`
+  String get uiSharedUIDRecordedAsAGroupIndividualApps {
+    return Intl.message(
+      'Shared UID recorded as a group; individual apps and current installation are not verified.',
+      name: 'uiSharedUIDRecordedAsAGroupIndividualApps',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `App identity supplied by Core; current installation is not verified.`
+  String get uiAppIdentitySuppliedByCoreCurrentInstallationIs {
+    return Intl.message(
+      'App identity supplied by Core; current installation is not verified.',
+      name: 'uiAppIdentitySuppliedByCoreCurrentInstallationIs',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Enable to see usage by app`
+  String get uiEnableToSeeUsageByApp {
+    return Intl.message(
+      'Enable to see usage by app',
+      name: 'uiEnableToSeeUsageByApp',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Enable app recording`
+  String get uiEnableAppRecording {
+    return Intl.message(
+      'Enable app recording',
+      name: 'uiEnableAppRecording',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Recording`
+  String get uiRecording {
+    return Intl.message(
+      'Recording',
+      name: 'uiRecording',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Recording paused`
+  String get uiRecordingPaused {
+    return Intl.message(
+      'Recording paused',
+      name: 'uiRecordingPaused',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Search app name or ID`
+  String get uiSearchAppNameOrID {
+    return Intl.message(
+      'Search app name or ID',
+      name: 'uiSearchAppNameOrID',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Identified only`
+  String get uiIdentifiedOnly {
+    return Intl.message(
+      'Identified only',
+      name: 'uiIdentifiedOnly',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Share of observed app traffic`
+  String get uiShareOfObservedAppTraffic {
+    return Intl.message(
+      'Share of observed app traffic',
+      name: 'uiShareOfObservedAppTraffic',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Reset session`
+  String get uiResetSession {
+    return Intl.message(
+      'Reset session',
+      name: 'uiResetSession',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_live_panel.dart',
+      args: [],
+    );
+  }
+
+  /// `Starts a new session display baseline. History and your connection are kept.`
+  String get uiStartsANewSessionDisplayBaselineHistoryAnd {
+    return Intl.message(
+      'Starts a new session display baseline. History and your connection are kept.',
+      name: 'uiStartsANewSessionDisplayBaselineHistoryAnd',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Proxy usage reminder`
+  String get uiProxyUsageReminder {
+    return Intl.message(
+      'Proxy usage reminder',
+      name: 'uiProxyUsageReminder',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart',
+      args: [],
+    );
+  }
+
+  /// `Off · this device only`
+  String get uiOffThisDeviceOnly {
+    return Intl.message(
+      'Off · this device only',
+      name: 'uiOffThisDeviceOnly',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Incomplete records; quota alerts are suppressed.`
+  String get uiIncompleteRecordsQuotaAlertsAreSuppressed {
+    return Intl.message(
+      'Incomplete records; quota alerts are suppressed.',
+      name: 'uiIncompleteRecordsQuotaAlertsAreSuppressed',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Available records`
+  String get uiAvailableRecords {
+    return Intl.message(
+      'Available records',
+      name: 'uiAvailableRecords',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Notified this cycle`
+  String get uiNotifiedThisCycle {
+    return Intl.message(
+      'Notified this cycle',
+      name: 'uiNotifiedThisCycle',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Reminder settings could not be read or saved. Retry.`
+  String get uiReminderSettingsCouldNotBeReadOrSaved {
+    return Intl.message(
+      'Reminder settings could not be read or saved. Retry.',
+      name: 'uiReminderSettingsCouldNotBeReadOrSaved',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Enable traffic statistics`
+  String get uiEnableTrafficStatistics {
+    return Intl.message(
+      'Enable traffic statistics',
+      name: 'uiEnableTrafficStatistics',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Saved locally. History is kept when off.`
+  String get uiSavedLocallyHistoryIsKeptWhenOff {
+    return Intl.message(
+      'Saved locally. History is kept when off.',
+      name: 'uiSavedLocallyHistoryIsKeptWhenOff',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Off · live speed is unaffected`
+  String get uiOffLiveSpeedIsUnaffected {
+    return Intl.message(
+      'Off · live speed is unaffected',
+      name: 'uiOffLiveSpeedIsUnaffected',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Settings could not be saved. Please retry.`
+  String get uiSettingsCouldNotBeSavedPleaseRetry {
+    return Intl.message(
+      'Settings could not be saved. Please retry.',
+      name: 'uiSettingsCouldNotBeSavedPleaseRetry',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart',
+      args: [],
+    );
+  }
+
+  /// `Statistics are unavailable or only partly recovered. Please retry.`
+  String get uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease {
+    return Intl.message(
+      'Statistics are unavailable or only partly recovered. Please retry.',
+      name: 'uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Record app traffic`
+  String get uiRecordAppTraffic {
+    return Intl.message(
+      'Record app traffic',
+      name: 'uiRecordAppTraffic',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `No destinations saved. History is kept when off.`
+  String get uiNoDestinationsSavedHistoryIsKeptWhenOff {
+    return Intl.message(
+      'No destinations saved. History is kept when off.',
+      name: 'uiNoDestinationsSavedHistoryIsKeptWhenOff',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Clear traffic history`
+  String get uiClearTrafficHistory {
+    return Intl.message(
+      'Clear traffic history',
+      name: 'uiClearTrafficHistory',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Keeps session counters and app records`
+  String get uiKeepsSessionCountersAndAppRecords {
+    return Intl.message(
+      'Keeps session counters and app records',
+      name: 'uiKeepsSessionCountersAndAppRecords',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Clears day, week, month and all-time history. Session counters, app records and the connection stay unchanged.`
+  String get uiClearsDayWeekMonthAndAllTimeHistory {
+    return Intl.message(
+      'Clears day, week, month and all-time history. Session counters, app records and the connection stay unchanged.',
+      name: 'uiClearsDayWeekMonthAndAllTimeHistory',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Clear app records`
+  String get uiClearAppRecords {
+    return Intl.message(
+      'Clear app records',
+      name: 'uiClearAppRecords',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Keeps global history`
+  String get uiKeepsGlobalHistory {
+    return Intl.message(
+      'Keeps global history',
+      name: 'uiKeepsGlobalHistory',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Only app attribution is cleared. Global history is kept.`
+  String get uiOnlyAppAttributionIsClearedGlobalHistoryIs {
+    return Intl.message(
+      'Only app attribution is cleared. Global history is kept.',
+      name: 'uiOnlyAppAttributionIsClearedGlobalHistoryIs',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `History is read-only offline. Connect the service to change settings.`
+  String get uiHistoryIsReadOnlyOfflineConnectTheService {
+    return Intl.message(
+      'History is read-only offline. Connect the service to change settings.',
+      name: 'uiHistoryIsReadOnlyOfflineConnectTheService',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Coverage & accuracy`
+  String get uiCoverageAccuracy {
+    return Intl.message(
+      'Coverage & accuracy',
+      name: 'uiCoverageAccuracy',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Counts traffic through Fluxora, including direct connections. This is not device-wide usage, carrier billing or subscription balance.\n\nApp shares use observed app traffic. Unidentified traffic stays unknown; shared identities are grouped. Pauses, unexpected exits and date changes can leave partial records.\n\nStored locally without destinations and excluded from configuration backups. Local daily records are kept for 13 months, hourly records for 45 days, and all-time totals are retained.`
+  String get uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis {
+    return Intl.message(
+      'Counts traffic through Fluxora, including direct connections. This is not device-wide usage, carrier billing or subscription balance.\n\nApp shares use observed app traffic. Unidentified traffic stays unknown; shared identities are grouped. Pauses, unexpected exits and date changes can leave partial records.\n\nStored locally without destinations and excluded from configuration backups. Local daily records are kept for 13 months, hourly records for 45 days, and all-time totals are retained.',
+      name: 'uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Unassigned date (all time)`
+  String get uiUnassignedDateAllTime {
+    return Intl.message(
+      'Unassigned date (all time)',
+      name: 'uiUnassignedDateAllTime',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Last observation`
+  String get uiLastObservation {
+    return Intl.message(
+      'Last observation',
+      name: 'uiLastObservation',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `App attribution this period`
+  String get uiAppAttributionThisPeriod {
+    return Intl.message(
+      'App attribution this period',
+      name: 'uiAppAttributionThisPeriod',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Exact byte details`
+  String get uiExactByteDetails {
+    return Intl.message(
+      'Exact byte details',
+      name: 'uiExactByteDetails',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Waiting for samples`
+  String get uiWaitingForSamples {
+    return Intl.message(
+      'Waiting for samples',
+      name: 'uiWaitingForSamples',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart',
+      args: [],
+    );
+  }
+
+  /// `Live speed`
+  String get uiLiveSpeed {
+    return Intl.message(
+      'Live speed',
+      name: 'uiLiveSpeed',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart',
+      args: [],
+    );
+  }
+
+  /// `Speed trend`
+  String get uiSpeedTrend {
+    return Intl.message(
+      'Speed trend',
+      name: 'uiSpeedTrend',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart',
+      args: [],
+    );
+  }
+
+  /// `No live traffic`
+  String get uiNoLiveTraffic {
+    return Intl.message(
+      'No live traffic',
+      name: 'uiNoLiveTraffic',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart',
+      args: [],
+    );
+  }
+
+  /// `Session total`
+  String get uiSessionTotal2 {
+    return Intl.message(
+      'Session total',
+      name: 'uiSessionTotal2',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart',
+      args: [],
+    );
+  }
+
+  /// `60s ago`
+  String get uiSAgo {
+    return Intl.message(
+      '60s ago',
+      name: 'uiSAgo',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart',
+      args: [],
+    );
+  }
+
+  /// `Now`
+  String get uiNow {
+    return Intl.message(
+      'Now',
+      name: 'uiNow',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart',
+      args: [],
+    );
+  }
+
+  /// `Enter a positive quota, a start day from 1–31 and at least one threshold.`
+  String get uiEnterAPositiveQuotaAStartDayFrom {
+    return Intl.message(
+      'Enter a positive quota, a start day from 1–31 and at least one threshold.',
+      name: 'uiEnterAPositiveQuotaAStartDayFrom',
+      desc:
+          'Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart',
+      args: [],
+    );
+  }
+
+  /// `Only Fluxora proxy traffic on this device. Not a carrier plan or subscription balance.`
+  String get uiOnlyFluxoraProxyTrafficOnThisDeviceNot {
+    return Intl.message(
+      'Only Fluxora proxy traffic on this device. Not a carrier plan or subscription balance.',
+      name: 'uiOnlyFluxoraProxyTrafficOnThisDeviceNot',
+      desc:
+          'Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart',
+      args: [],
+    );
+  }
+
+  /// `Enable reminder`
+  String get uiEnableReminder {
+    return Intl.message(
+      'Enable reminder',
+      name: 'uiEnableReminder',
+      desc:
+          'Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart',
+      args: [],
+    );
+  }
+
+  /// `Reminder quota (GiB)`
+  String get uiReminderQuotaGiB {
+    return Intl.message(
+      'Reminder quota (GiB)',
+      name: 'uiReminderQuotaGiB',
+      desc:
+          'Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart',
+      args: [],
+    );
+  }
+
+  /// `Monthly start day (1–31)`
+  String get uiMonthlyStartDay {
+    return Intl.message(
+      'Monthly start day (1–31)',
+      name: 'uiMonthlyStartDay',
+      desc:
+          'Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart',
+      args: [],
+    );
+  }
+
+  /// `Uses the last day of shorter months. Calendar-month statistics stay unchanged.`
+  String get uiUsesTheLastDayOfShorterMonthsCalendar {
+    return Intl.message(
+      'Uses the last day of shorter months. Calendar-month statistics stay unchanged.',
+      name: 'uiUsesTheLastDayOfShorterMonthsCalendar',
+      desc:
+          'Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart',
+      args: [],
+    );
+  }
+
+  /// `Checked when this traffic page refreshes in the foreground. Reminders appear in the app. No timely background or screen-off delivery is promised. Incomplete records suppress quota alerts.`
+  String get uiCheckedWhenThisTrafficPageRefreshesInThe {
+    return Intl.message(
+      'Checked when this traffic page refreshes in the foreground. Reminders appear in the app. No timely background or screen-off delivery is promised. Incomplete records suppress quota alerts.',
+      name: 'uiCheckedWhenThisTrafficPageRefreshesInThe',
+      desc:
+          'Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart',
+      args: [],
+    );
+  }
+
+  /// `Crop icon`
+  String get uiCropIcon {
+    return Intl.message(
+      'Crop icon',
+      name: 'uiCropIcon',
+      desc: 'Fluxora UI: lib/widgets/app_icon_crop.dart',
+      args: [],
+    );
+  }
+
+  /// `Zoom`
+  String get uiZoom {
+    return Intl.message(
+      'Zoom',
+      name: 'uiZoom',
+      desc: 'Fluxora UI: lib/widgets/app_icon_crop.dart',
+      args: [],
+    );
+  }
+
+  /// `Horizontal position`
+  String get uiHorizontalPosition {
+    return Intl.message(
+      'Horizontal position',
+      name: 'uiHorizontalPosition',
+      desc: 'Fluxora UI: lib/widgets/app_icon_crop.dart',
+      args: [],
+    );
+  }
+
+  /// `Vertical position`
+  String get uiVerticalPosition {
+    return Intl.message(
+      'Vertical position',
+      name: 'uiVerticalPosition',
+      desc: 'Fluxora UI: lib/widgets/app_icon_crop.dart',
+      args: [],
+    );
+  }
+
+  /// `Probe responded`
+  String get uiProbeResponded {
+    return Intl.message(
+      'Probe responded',
+      name: 'uiProbeResponded',
+      desc: 'Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart',
+      args: [],
+    );
+  }
+
+  /// `Testing latency`
+  String get uiTestingLatency {
+    return Intl.message(
+      'Testing latency',
+      name: 'uiTestingLatency',
+      desc: 'Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart',
+      args: [],
+    );
+  }
+
+  /// `Latency test failed`
+  String get uiLatencyTestFailed {
+    return Intl.message(
+      'Latency test failed',
+      name: 'uiLatencyTestFailed',
+      desc: 'Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart',
+      args: [],
+    );
+  }
+
+  /// `High latency`
+  String get uiHighLatency {
+    return Intl.message(
+      'High latency',
+      name: 'uiHighLatency',
+      desc: 'Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart',
+      args: [],
+    );
+  }
+
+  /// `Latency not tested`
+  String get uiLatencyNotTested {
+    return Intl.message(
+      'Latency not tested',
+      name: 'uiLatencyNotTested',
+      desc: 'Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart',
+      args: [],
+    );
+  }
+
+  /// `Development preview`
+  String get uiDevelopmentPreview {
+    return Intl.message(
+      'Development preview',
+      name: 'uiDevelopmentPreview',
+      desc: 'Fluxora UI: lib/widgets/preview_badge.dart',
+      args: [],
+    );
+  }
+
+  /// `PRE · Preview`
+  String get uiPREPreview {
+    return Intl.message(
+      'PRE · Preview',
+      name: 'uiPREPreview',
+      desc: 'Fluxora UI: lib/widgets/preview_badge.dart',
+      args: [],
+    );
+  }
+
+  /// `A profile body is missing.`
+  String get extraBackupMissingProfile {
+    return Intl.message(
+      'A profile body is missing.',
+      name: 'extraBackupMissingProfile',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:513, lib/common/backup_archive.dart:326',
+      args: [],
+    );
+  }
+
+  /// `The custom page background is missing.`
+  String get extraBackupMissingBackground {
+    return Intl.message(
+      'The custom page background is missing.',
+      name: 'extraBackupMissingBackground',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:514, lib/common/backup_archive.dart:268',
+      args: [],
+    );
+  }
+
+  /// `An encrypted profile has no saved decryption key.`
+  String get extraBackupMissingDecryptionKey {
+    return Intl.message(
+      'An encrypted profile has no saved decryption key.',
+      name: 'extraBackupMissingDecryptionKey',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:515, lib/common/backup_archive.dart:362',
+      args: [],
+    );
+  }
+
+  /// `A profile failed configuration preflight.`
+  String get extraBackupInvalidProfile {
+    return Intl.message(
+      'A profile failed configuration preflight.',
+      name: 'extraBackupInvalidProfile',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:516, lib/common/backup_archive.dart:369',
+      args: [],
+    );
+  }
+
+  /// `A script body is missing; full restore is unavailable.`
+  String get extraBackupMissingScript {
+    return Intl.message(
+      'A script body is missing; full restore is unavailable.',
+      name: 'extraBackupMissingScript',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:517, lib/common/backup_archive.dart:462',
+      args: [],
+    );
+  }
+
+  /// `The selected script is missing.`
+  String get extraBackupMissingCurrentScript {
+    return Intl.message(
+      'The selected script is missing.',
+      name: 'extraBackupMissingCurrentScript',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:518, lib/common/backup_archive.dart:469',
+      args: [],
+    );
+  }
+
+  /// `The selected profile is not in this backup.`
+  String get extraBackupMissingCurrentProfile {
+    return Intl.message(
+      'The selected profile is not in this backup.',
+      name: 'extraBackupMissingCurrentProfile',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:519, lib/common/backup_archive.dart:403',
+      args: [],
+    );
+  }
+
+  /// `An aggregate source profile is missing.`
+  String get extraBackupMissingAggregateSource {
+    return Intl.message(
+      'An aggregate source profile is missing.',
+      name: 'extraBackupMissingAggregateSource',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:520, lib/common/backup_archive.dart:425',
+      args: [],
+    );
+  }
+
+  /// `The selected aggregate is missing.`
+  String get extraBackupMissingCurrentAggregate {
+    return Intl.message(
+      'The selected aggregate is missing.',
+      name: 'extraBackupMissingCurrentAggregate',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:521, lib/common/backup_archive.dart:435',
+      args: [],
+    );
+  }
+
+  /// `A chain refers to a missing profile.`
+  String get extraBackupMissingChainProfile {
+    return Intl.message(
+      'A chain refers to a missing profile.',
+      name: 'extraBackupMissingChainProfile',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:522, lib/common/backup_archive.dart:480',
+      args: [],
+    );
+  }
+
+  /// `A local file provider is not included at its required path.`
+  String get extraBackupMissingLocalProvider {
+    return Intl.message(
+      'A local file provider is not included at its required path.',
+      name: 'extraBackupMissingLocalProvider',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:523, lib/common/backup_archive.dart:392',
+      args: [],
+    );
+  }
+
+  /// `Saved settings do not match a supported schema.`
+  String get extraBackupInvalidSettingsSchema {
+    return Intl.message(
+      'Saved settings do not match a supported schema.',
+      name: 'extraBackupInvalidSettingsSchema',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:527, lib/common/backup_archive.dart:495',
+      args: [],
+    );
+  }
+
+  /// `Local node overrides refer to a missing profile.`
+  String get extraBackupMissingOverrideProfile {
+    return Intl.message(
+      'Local node overrides refer to a missing profile.',
+      name: 'extraBackupMissingOverrideProfile',
+      desc: 'Fluxora UI: lib/views/backup_and_recovery.dart:528, lib/common/backup_archive.dart:337',
+      args: [],
+    );
+  }
+
+  /// `Official`
+  String get extraBrandOfficial {
+    return Intl.message(
+      'Official',
+      name: 'extraBrandOfficial',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:4',
+      args: [],
+    );
+  }
+
+  /// `Classic`
+  String get extraBrandClassic {
+    return Intl.message(
+      'Classic',
+      name: 'extraBrandClassic',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:5',
+      args: [],
+    );
+  }
+
+  /// `Aqua`
+  String get extraBrandAqua {
+    return Intl.message(
+      'Aqua',
+      name: 'extraBrandAqua',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:6',
+      args: [],
+    );
+  }
+
+  /// `Premium`
+  String get extraBrandPremium {
+    return Intl.message(
+      'Premium',
+      name: 'extraBrandPremium',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:7',
+      args: [],
+    );
+  }
+
+  /// `Speed`
+  String get extraBrandSpeed {
+    return Intl.message(
+      'Speed',
+      name: 'extraBrandSpeed',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:8',
+      args: [],
+    );
+  }
+
+  /// `Sky`
+  String get extraBrandSky {
+    return Intl.message(
+      'Sky',
+      name: 'extraBrandSky',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:9',
+      args: [],
+    );
+  }
+
+  /// `Sunset`
+  String get extraBrandSunset {
+    return Intl.message(
+      'Sunset',
+      name: 'extraBrandSunset',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:10',
+      args: [],
+    );
+  }
+
+  /// `Blue night`
+  String get extraBrandBlueNight {
+    return Intl.message(
+      'Blue night',
+      name: 'extraBrandBlueNight',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:11',
+      args: [],
+    );
+  }
+
+  /// `Orbit F`
+  String get extraBrandOrbitF {
+    return Intl.message(
+      'Orbit F',
+      name: 'extraBrandOrbitF',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:27',
+      args: [],
+    );
+  }
+
+  /// `Minimal F`
+  String get extraBrandMinimalF {
+    return Intl.message(
+      'Minimal F',
+      name: 'extraBrandMinimalF',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:28',
+      args: [],
+    );
+  }
+
+  /// `Outline F`
+  String get extraBrandOutlineF {
+    return Intl.message(
+      'Outline F',
+      name: 'extraBrandOutlineF',
+      desc: 'Fluxora UI: lib/common/brand_icons.dart:29',
+      args: [],
+    );
+  }
+
+  /// `App icons`
+  String get uiAppIcons {
+    return Intl.message(
+      'App icons',
+      name: 'uiAppIcons',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Built-in services`
+  String get uiBuiltInServices {
+    return Intl.message(
+      'Built-in services',
+      name: 'uiBuiltInServices',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Rules & providers`
+  String get uiRulesAndProviders {
+    return Intl.message(
+      'Rules & providers',
+      name: 'uiRulesAndProviders',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `LAN / Private network`
+  String get uiPrivateNetwork {
+    return Intl.message(
+      'LAN / Private network',
+      name: 'uiPrivateNetwork',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `The camera could not be initialized.`
+  String get uiCameraUnavailable {
+    return Intl.message(
+      'The camera could not be initialized.',
+      name: 'uiCameraUnavailable',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Camera error`
+  String get uiCameraError {
+    return Intl.message(
+      'Camera error',
+      name: 'uiCameraError',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Scanning is not supported on this device.`
+  String get uiScanUnsupported {
+    return Intl.message(
+      'Scanning is not supported on this device.',
+      name: 'uiScanUnsupported',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `No settings available`
+  String get uiNoSettings {
+    return Intl.message(
+      'No settings available',
+      name: 'uiNoSettings',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Network repair failed: {value0}`
+  String uiNetworkFixFailed(Object value0) {
+    return Intl.message(
+      'Network repair failed: $value0',
+      name: 'uiNetworkFixFailed',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [value0],
+    );
+  }
+
+  /// `Could not change process priority: {value0}`
+  String uiPriorityFailed(Object value0) {
+    return Intl.message(
+      'Could not change process priority: $value0',
+      name: 'uiPriorityFailed',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [value0],
+    );
+  }
+
+  /// `The routing mode changed. Reopen the switch card.`
+  String get uiRoutingModeChanged {
+    return Intl.message(
+      'The routing mode changed. Reopen the switch card.',
+      name: 'uiRoutingModeChanged',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Unknown helper error`
+  String get uiUnknownHelperError {
+    return Intl.message(
+      'Unknown helper error',
+      name: 'uiUnknownHelperError',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Path`
+  String get uiNodePath {
+    return Intl.message(
+      'Path',
+      name: 'uiNodePath',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Unshaped`
+  String get uiUnshaped {
+    return Intl.message(
+      'Unshaped',
+      name: 'uiUnshaped',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Enjoy Fluxora`
+  String get uiHaveFun {
+    return Intl.message(
+      'Enjoy Fluxora',
+      name: 'uiHaveFun',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Services`
+  String get nativeServices {
+    return Intl.message(
+      'Services',
+      name: 'nativeServices',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Hide Fluxora`
+  String get nativeHide {
+    return Intl.message(
+      'Hide Fluxora',
+      name: 'nativeHide',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Hide Others`
+  String get nativeHideOthers {
+    return Intl.message(
+      'Hide Others',
+      name: 'nativeHideOthers',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Show All`
+  String get nativeShowAll {
+    return Intl.message(
+      'Show All',
+      name: 'nativeShowAll',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Quit Fluxora`
+  String get nativeQuit {
+    return Intl.message(
+      'Quit Fluxora',
+      name: 'nativeQuit',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `About Fluxora`
+  String get nativeAbout {
+    return Intl.message(
+      'About Fluxora',
+      name: 'nativeAbout',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Paste and Match Style`
+  String get nativePasteMatch {
+    return Intl.message(
+      'Paste and Match Style',
+      name: 'nativePasteMatch',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Find`
+  String get nativeFind {
+    return Intl.message(
+      'Find',
+      name: 'nativeFind',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Find and Replace…`
+  String get nativeFindReplace {
+    return Intl.message(
+      'Find and Replace…',
+      name: 'nativeFindReplace',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Find Next`
+  String get nativeFindNext {
+    return Intl.message(
+      'Find Next',
+      name: 'nativeFindNext',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Find Previous`
+  String get nativeFindPrevious {
+    return Intl.message(
+      'Find Previous',
+      name: 'nativeFindPrevious',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Use Selection for Find`
+  String get nativeFindSelection {
+    return Intl.message(
+      'Use Selection for Find',
+      name: 'nativeFindSelection',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Jump to Selection`
+  String get nativeJumpSelection {
+    return Intl.message(
+      'Jump to Selection',
+      name: 'nativeJumpSelection',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Spelling and Grammar`
+  String get nativeSpellingGrammar {
+    return Intl.message(
+      'Spelling and Grammar',
+      name: 'nativeSpellingGrammar',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Spelling`
+  String get nativeSpelling {
+    return Intl.message(
+      'Spelling',
+      name: 'nativeSpelling',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Show Spelling and Grammar`
+  String get nativeShowSpelling {
+    return Intl.message(
+      'Show Spelling and Grammar',
+      name: 'nativeShowSpelling',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Check Document Now`
+  String get nativeCheckDocument {
+    return Intl.message(
+      'Check Document Now',
+      name: 'nativeCheckDocument',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Check Spelling While Typing`
+  String get nativeCheckTyping {
+    return Intl.message(
+      'Check Spelling While Typing',
+      name: 'nativeCheckTyping',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Check Grammar With Spelling`
+  String get nativeCheckGrammar {
+    return Intl.message(
+      'Check Grammar With Spelling',
+      name: 'nativeCheckGrammar',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Correct Spelling Automatically`
+  String get nativeCorrectSpelling {
+    return Intl.message(
+      'Correct Spelling Automatically',
+      name: 'nativeCorrectSpelling',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Substitutions`
+  String get nativeSubstitutions {
+    return Intl.message(
+      'Substitutions',
+      name: 'nativeSubstitutions',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Show Substitutions`
+  String get nativeShowSubstitutions {
+    return Intl.message(
+      'Show Substitutions',
+      name: 'nativeShowSubstitutions',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Smart Copy/Paste`
+  String get nativeSmartCopy {
+    return Intl.message(
+      'Smart Copy/Paste',
+      name: 'nativeSmartCopy',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Smart Quotes`
+  String get nativeSmartQuotes {
+    return Intl.message(
+      'Smart Quotes',
+      name: 'nativeSmartQuotes',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Smart Dashes`
+  String get nativeSmartDashes {
+    return Intl.message(
+      'Smart Dashes',
+      name: 'nativeSmartDashes',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Smart Links`
+  String get nativeSmartLinks {
+    return Intl.message(
+      'Smart Links',
+      name: 'nativeSmartLinks',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Data Detectors`
+  String get nativeDataDetectors {
+    return Intl.message(
+      'Data Detectors',
+      name: 'nativeDataDetectors',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Text Replacement`
+  String get nativeTextReplacement {
+    return Intl.message(
+      'Text Replacement',
+      name: 'nativeTextReplacement',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Transformations`
+  String get nativeTransformations {
+    return Intl.message(
+      'Transformations',
+      name: 'nativeTransformations',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Make Upper Case`
+  String get nativeUpperCase {
+    return Intl.message(
+      'Make Upper Case',
+      name: 'nativeUpperCase',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Make Lower Case`
+  String get nativeLowerCase {
+    return Intl.message(
+      'Make Lower Case',
+      name: 'nativeLowerCase',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Capitalize`
+  String get nativeCapitalize {
+    return Intl.message(
+      'Capitalize',
+      name: 'nativeCapitalize',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Speech`
+  String get nativeSpeech {
+    return Intl.message(
+      'Speech',
+      name: 'nativeSpeech',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Start Speaking`
+  String get nativeStartSpeaking {
+    return Intl.message(
+      'Start Speaking',
+      name: 'nativeStartSpeaking',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Stop Speaking`
+  String get nativeStopSpeaking {
+    return Intl.message(
+      'Stop Speaking',
+      name: 'nativeStopSpeaking',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `View`
+  String get nativeView {
+    return Intl.message(
+      'View',
+      name: 'nativeView',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Enter Full Screen`
+  String get nativeFullScreen {
+    return Intl.message(
+      'Enter Full Screen',
+      name: 'nativeFullScreen',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Window`
+  String get nativeWindow {
+    return Intl.message(
+      'Window',
+      name: 'nativeWindow',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Close Window`
+  String get nativeCloseWindow {
+    return Intl.message(
+      'Close Window',
+      name: 'nativeCloseWindow',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Bring All to Front`
+  String get nativeBringAllFront {
+    return Intl.message(
+      'Bring All to Front',
+      name: 'nativeBringAllFront',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Help`
+  String get nativeHelp {
+    return Intl.message(
+      'Help',
+      name: 'nativeHelp',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{{count} year ago} other{{count} years ago}}`
+  String relativeYearsAgo(num count) {
+    return Intl.plural(
+      count,
+      one: '$count year ago',
+      other: '$count years ago',
+      name: 'relativeYearsAgo',
+      desc: 'Fluxora UI: lib/common/datetime.dart',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, one{{count} month ago} other{{count} months ago}}`
+  String relativeMonthsAgo(num count) {
+    return Intl.plural(
+      count,
+      one: '$count month ago',
+      other: '$count months ago',
+      name: 'relativeMonthsAgo',
+      desc: 'Fluxora UI: lib/common/datetime.dart',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, one{{count} day ago} other{{count} days ago}}`
+  String relativeDaysAgo(num count) {
+    return Intl.plural(
+      count,
+      one: '$count day ago',
+      other: '$count days ago',
+      name: 'relativeDaysAgo',
+      desc: 'Fluxora UI: lib/common/datetime.dart',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, one{{count} hour ago} other{{count} hours ago}}`
+  String relativeHoursAgo(num count) {
+    return Intl.plural(
+      count,
+      one: '$count hour ago',
+      other: '$count hours ago',
+      name: 'relativeHoursAgo',
+      desc: 'Fluxora UI: lib/common/datetime.dart',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, one{{count} minute ago} other{{count} minutes ago}}`
+  String relativeMinutesAgo(num count) {
+    return Intl.plural(
+      count,
+      one: '$count minute ago',
+      other: '$count minutes ago',
+      name: 'relativeMinutesAgo',
+      desc: 'Fluxora UI: lib/common/datetime.dart',
+      args: [count],
+    );
+  }
+
+  /// `Could not remove the icon`
+  String get uiRemoveIconFailed {
+    return Intl.message(
+      'Could not remove the icon',
+      name: 'uiRemoveIconFailed',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Choose a readable image under 2 MB`
+  String get uiIconImageInvalid {
+    return Intl.message(
+      'Choose a readable image under 2 MB',
+      name: 'uiIconImageInvalid',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Invalid proxy provider configuration`
+  String get uiProviderInvalid {
+    return Intl.message(
+      'Invalid proxy provider configuration',
+      name: 'uiProviderInvalid',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Node [{value0}] is no longer in the subscription. Select it again.`
+  String uiProviderNodeMissing(Object value0) {
+    return Intl.message(
+      'Node [$value0] is no longer in the subscription. Select it again.',
+      name: 'uiProviderNodeMissing',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [value0],
+    );
+  }
+
+  /// `Multiple providers contain [{value0}]. Use a separate group or add a node prefix.`
+  String uiProviderNodeAmbiguous(Object value0) {
+    return Intl.message(
+      'Multiple providers contain [$value0]. Use a separate group or add a node prefix.',
+      name: 'uiProviderNodeAmbiguous',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [value0],
+    );
+  }
+
+  /// `The selected node has a dependency cycle: {value0}`
+  String uiProviderNodeCycle(Object value0) {
+    return Intl.message(
+      'The selected node has a dependency cycle: $value0',
+      name: 'uiProviderNodeCycle',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [value0],
+    );
+  }
+
+  /// `Node exclusions would empty group {value0}. Narrow the match.`
+  String uiExclusionEmptyGroup(Object value0) {
+    return Intl.message(
+      'Node exclusions would empty group $value0. Narrow the match.',
+      name: 'uiExclusionEmptyGroup',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [value0],
+    );
+  }
+
+  /// `No public IP service returned valid data.`
+  String get uiIpSourcesUnavailable {
+    return Intl.message(
+      'No public IP service returned valid data.',
+      name: 'uiIpSourcesUnavailable',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `The core did not respond to the speed test.`
+  String get uiSpeedTestUnanswered {
+    return Intl.message(
+      'The core did not respond to the speed test.',
+      name: 'uiSpeedTestUnanswered',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Script excerpt: {value0}`
+  String uiScriptExcerpt(Object value0) {
+    return Intl.message(
+      'Script excerpt: $value0',
+      name: 'uiScriptExcerpt',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [value0],
+    );
+  }
+
+  /// `Send a configuration to Android TV`
+  String get tvPushSubtitle {
+    return Intl.message(
+      'Send a configuration to Android TV',
+      name: 'tvPushSubtitle',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `The reference may be generated by an active script that was not run.`
+  String get uiConfigScriptReferenceUnknownMessage {
+    return Intl.message(
+      'The reference may be generated by an active script that was not run.',
+      name: 'uiConfigScriptReferenceUnknownMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Check the script output before confirming this reference.`
+  String get uiConfigScriptReferenceUnknownAdvice {
+    return Intl.message(
+      'Check the script output before confirming this reference.',
+      name: 'uiConfigScriptReferenceUnknownAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This saved profile is encrypted and was not decrypted during review.`
+  String get uiConfigEncryptedInputMessage {
+    return Intl.message(
+      'This saved profile is encrypted and was not decrypted during review.',
+      name: 'uiConfigEncryptedInputMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Keep the decryption key with the backup; structural checks need a decrypted candidate.`
+  String get uiConfigEncryptedInputAdvice {
+    return Intl.message(
+      'Keep the decryption key with the backup; structural checks need a decrypted candidate.',
+      name: 'uiConfigEncryptedInputAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The configuration is empty.`
+  String get uiConfigEmptyConfigMessage {
+    return Intl.message(
+      'The configuration is empty.',
+      name: 'uiConfigEmptyConfigMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Confirm that this is intentional before applying it.`
+  String get uiConfigEmptyConfigAdvice {
+    return Intl.message(
+      'Confirm that this is intentional before applying it.',
+      name: 'uiConfigEmptyConfigAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The configuration exceeds the 16 MiB review limit.`
+  String get uiConfigInputLimitMessage {
+    return Intl.message(
+      'The configuration exceeds the 16 MiB review limit.',
+      name: 'uiConfigInputLimitMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Split the configuration or reduce its size before review.`
+  String get uiConfigInputLimitAdvice {
+    return Intl.message(
+      'Split the configuration or reduce its size before review.',
+      name: 'uiConfigInputLimitAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The configuration root must be a mapping with text keys.`
+  String get uiConfigRootMappingMessage {
+    return Intl.message(
+      'The configuration root must be a mapping with text keys.',
+      name: 'uiConfigRootMappingMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Use a YAML mapping or a JSON object at the document root.`
+  String get uiConfigRootMappingAdvice {
+    return Intl.message(
+      'Use a YAML mapping or a JSON object at the document root.',
+      name: 'uiConfigRootMappingAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The YAML or JSON document could not be parsed.`
+  String get uiConfigSyntaxMessage {
+    return Intl.message(
+      'The YAML or JSON document could not be parsed.',
+      name: 'uiConfigSyntaxMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Check indentation, quotes, brackets and duplicate mapping keys.`
+  String get uiConfigSyntaxAdvice {
+    return Intl.message(
+      'Check indentation, quotes, brackets and duplicate mapping keys.',
+      name: 'uiConfigSyntaxAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The document contains unsupported or recursive values.`
+  String get uiConfigUnsupportedDocumentMessage {
+    return Intl.message(
+      'The document contains unsupported or recursive values.',
+      name: 'uiConfigUnsupportedDocumentMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Use plain mappings, lists and scalar values without recursive aliases.`
+  String get uiConfigUnsupportedDocumentAdvice {
+    return Intl.message(
+      'Use plain mappings, lists and scalar values without recursive aliases.',
+      name: 'uiConfigUnsupportedDocumentAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This field must be a list.`
+  String get uiConfigListTypeMessage {
+    return Intl.message(
+      'This field must be a list.',
+      name: 'uiConfigListTypeMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Replace the value with a YAML list or remove the optional field.`
+  String get uiConfigListTypeAdvice {
+    return Intl.message(
+      'Replace the value with a YAML list or remove the optional field.',
+      name: 'uiConfigListTypeAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This field must be a mapping.`
+  String get uiConfigMappingTypeMessage {
+    return Intl.message(
+      'This field must be a mapping.',
+      name: 'uiConfigMappingTypeMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Use named entries with their settings.`
+  String get uiConfigMappingTypeAdvice {
+    return Intl.message(
+      'Use named entries with their settings.',
+      name: 'uiConfigMappingTypeAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `An entry must be a mapping.`
+  String get uiConfigEntryMappingMessage {
+    return Intl.message(
+      'An entry must be a mapping.',
+      name: 'uiConfigEntryMappingMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Provide a name, type and settings for this entry.`
+  String get uiConfigEntryMappingAdvice {
+    return Intl.message(
+      'Provide a name, type and settings for this entry.',
+      name: 'uiConfigEntryMappingAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `A required text field is missing or empty.`
+  String get uiConfigRequiredTextMessage {
+    return Intl.message(
+      'A required text field is missing or empty.',
+      name: 'uiConfigRequiredTextMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Supply a non-empty text value.`
+  String get uiConfigRequiredTextAdvice {
+    return Intl.message(
+      'Supply a non-empty text value.',
+      name: 'uiConfigRequiredTextAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This node or group name is already defined.`
+  String get uiConfigDuplicateNameMessage {
+    return Intl.message(
+      'This node or group name is already defined.',
+      name: 'uiConfigDuplicateNameMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Use a unique name for each node and group, and update its references.`
+  String get uiConfigDuplicateNameAdvice {
+    return Intl.message(
+      'Use a unique name for each node and group, and update its references.',
+      name: 'uiConfigDuplicateNameAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This name overlaps a built-in policy.`
+  String get uiConfigBuiltinNameMessage {
+    return Intl.message(
+      'This name overlaps a built-in policy.',
+      name: 'uiConfigBuiltinNameMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Use a distinct name to avoid ambiguous policy references.`
+  String get uiConfigBuiltinNameAdvice {
+    return Intl.message(
+      'Use a distinct name to avoid ambiguous policy references.',
+      name: 'uiConfigBuiltinNameAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `A provider must be a mapping.`
+  String get uiConfigProviderMappingMessage {
+    return Intl.message(
+      'A provider must be a mapping.',
+      name: 'uiConfigProviderMappingMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Provide a provider type and its source.`
+  String get uiConfigProviderMappingAdvice {
+    return Intl.message(
+      'Provide a provider type and its source.',
+      name: 'uiConfigProviderMappingAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Provider contents and runtime node expansion were not loaded.`
+  String get uiConfigProviderUnloadedMessage {
+    return Intl.message(
+      'Provider contents and runtime node expansion were not loaded.',
+      name: 'uiConfigProviderUnloadedMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Check the provider contents separately; this review does not download them.`
+  String get uiConfigProviderUnloadedAdvice {
+    return Intl.message(
+      'Check the provider contents separately; this review does not download them.',
+      name: 'uiConfigProviderUnloadedAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `A policy reference must be non-empty text.`
+  String get uiConfigReferenceTypeMessage {
+    return Intl.message(
+      'A policy reference must be non-empty text.',
+      name: 'uiConfigReferenceTypeMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Select an existing node, group or built-in policy.`
+  String get uiConfigReferenceTypeAdvice {
+    return Intl.message(
+      'Select an existing node, group or built-in policy.',
+      name: 'uiConfigReferenceTypeAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This policy references itself.`
+  String get uiConfigSelfReferenceMessage {
+    return Intl.message(
+      'This policy references itself.',
+      name: 'uiConfigSelfReferenceMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Remove the self-reference.`
+  String get uiConfigSelfReferenceAdvice {
+    return Intl.message(
+      'Remove the self-reference.',
+      name: 'uiConfigSelfReferenceAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The referenced node or group is not defined.`
+  String get uiConfigMissingReferenceMessage {
+    return Intl.message(
+      'The referenced node or group is not defined.',
+      name: 'uiConfigMissingReferenceMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Check the name spelling or add the missing target.`
+  String get uiConfigMissingReferenceAdvice {
+    return Intl.message(
+      'Check the name spelling or add the missing target.',
+      name: 'uiConfigMissingReferenceAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This reference is absent locally and may come from a provider.`
+  String get uiConfigProviderReferenceUnknownMessage {
+    return Intl.message(
+      'This reference is absent locally and may come from a provider.',
+      name: 'uiConfigProviderReferenceUnknownMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Check the name and provider contents; the reference cannot yet be marked invalid.`
+  String get uiConfigProviderReferenceUnknownAdvice {
+    return Intl.message(
+      'Check the name and provider contents; the reference cannot yet be marked invalid.',
+      name: 'uiConfigProviderReferenceUnknownAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The port must be an integer from 1 to 65535.`
+  String get uiConfigPortRangeMessage {
+    return Intl.message(
+      'The port must be an integer from 1 to 65535.',
+      name: 'uiConfigPortRangeMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Set a valid endpoint port.`
+  String get uiConfigPortRangeAdvice {
+    return Intl.message(
+      'Set a valid endpoint port.',
+      name: 'uiConfigPortRangeAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `TLS certificate verification is disabled.`
+  String get uiConfigTlsVerificationDisabledMessage {
+    return Intl.message(
+      'TLS certificate verification is disabled.',
+      name: 'uiConfigTlsVerificationDisabledMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Enable certificate verification when the server supports it.`
+  String get uiConfigTlsVerificationDisabledAdvice {
+    return Intl.message(
+      'Enable certificate verification when the server supports it.',
+      name: 'uiConfigTlsVerificationDisabledAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The referenced proxy provider is not defined.`
+  String get uiConfigMissingProviderMessage {
+    return Intl.message(
+      'The referenced proxy provider is not defined.',
+      name: 'uiConfigMissingProviderMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Add the provider definition or remove this reference.`
+  String get uiConfigMissingProviderAdvice {
+    return Intl.message(
+      'Add the provider definition or remove this reference.',
+      name: 'uiConfigMissingProviderAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This proxy group type is not covered by local checks.`
+  String get uiConfigGroupTypeUnknownMessage {
+    return Intl.message(
+      'This proxy group type is not covered by local checks.',
+      name: 'uiConfigGroupTypeUnknownMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Confirm that the installed Core supports this type.`
+  String get uiConfigGroupTypeUnknownAdvice {
+    return Intl.message(
+      'Confirm that the installed Core supports this type.',
+      name: 'uiConfigGroupTypeUnknownAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The proxy group has no member source.`
+  String get uiConfigEmptyGroupMessage {
+    return Intl.message(
+      'The proxy group has no member source.',
+      name: 'uiConfigEmptyGroupMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Add nodes, groups or a provider to the group.`
+  String get uiConfigEmptyGroupAdvice {
+    return Intl.message(
+      'Add nodes, groups or a provider to the group.',
+      name: 'uiConfigEmptyGroupAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The final members depend on runtime expansion and filters.`
+  String get uiConfigDynamicMembersMessage {
+    return Intl.message(
+      'The final members depend on runtime expansion and filters.',
+      name: 'uiConfigDynamicMembersMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Check the actual members after applying the configuration.`
+  String get uiConfigDynamicMembersAdvice {
+    return Intl.message(
+      'Check the actual members after applying the configuration.',
+      name: 'uiConfigDynamicMembersAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Provider updates may change the number and order of relay hops.`
+  String get uiConfigRelayProviderMessage {
+    return Intl.message(
+      'Provider updates may change the number and order of relay hops.',
+      name: 'uiConfigRelayProviderMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Review the actual chain before use.`
+  String get uiConfigRelayProviderAdvice {
+    return Intl.message(
+      'Review the actual chain before use.',
+      name: 'uiConfigRelayProviderAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Node, group or sub-rule references form a cycle.`
+  String get uiConfigReferenceCycleMessage {
+    return Intl.message(
+      'Node, group or sub-rule references form a cycle.',
+      name: 'uiConfigReferenceCycleMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Remove one of the references to break the cycle.`
+  String get uiConfigReferenceCycleAdvice {
+    return Intl.message(
+      'Remove one of the references to break the cycle.',
+      name: 'uiConfigReferenceCycleAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `A rule must be non-empty text.`
+  String get uiConfigRuleTypeMessage {
+    return Intl.message(
+      'A rule must be non-empty text.',
+      name: 'uiConfigRuleTypeMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Provide a supported rule action, matching value and target.`
+  String get uiConfigRuleTypeAdvice {
+    return Intl.message(
+      'Provide a supported rule action, matching value and target.',
+      name: 'uiConfigRuleTypeAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The local parser does not recognize this rule action.`
+  String get uiConfigRuleActionUnknownMessage {
+    return Intl.message(
+      'The local parser does not recognize this rule action.',
+      name: 'uiConfigRuleActionUnknownMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Confirm Core support; no target was inferred for this rule.`
+  String get uiConfigRuleActionUnknownAdvice {
+    return Intl.message(
+      'Confirm Core support; no target was inferred for this rule.',
+      name: 'uiConfigRuleActionUnknownAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The referenced sub-rule is not defined.`
+  String get uiConfigMissingSubRuleMessage {
+    return Intl.message(
+      'The referenced sub-rule is not defined.',
+      name: 'uiConfigMissingSubRuleMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Add the sub-rule definition or correct the reference.`
+  String get uiConfigMissingSubRuleAdvice {
+    return Intl.message(
+      'Add the sub-rule definition or correct the reference.',
+      name: 'uiConfigMissingSubRuleAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The rule is missing its matching value.`
+  String get uiConfigRuleValueMessage {
+    return Intl.message(
+      'The rule is missing its matching value.',
+      name: 'uiConfigRuleValueMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Supply the domain, network, condition or provider required by this rule.`
+  String get uiConfigRuleValueAdvice {
+    return Intl.message(
+      'Supply the domain, network, condition or provider required by this rule.',
+      name: 'uiConfigRuleValueAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The referenced rule provider is not defined.`
+  String get uiConfigMissingRuleProviderMessage {
+    return Intl.message(
+      'The referenced rule provider is not defined.',
+      name: 'uiConfigMissingRuleProviderMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Add the rule provider definition or correct the reference.`
+  String get uiConfigMissingRuleProviderAdvice {
+    return Intl.message(
+      'Add the rule provider definition or correct the reference.',
+      name: 'uiConfigMissingRuleProviderAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `A sub-rule must contain a list of rules.`
+  String get uiConfigSubRuleListMessage {
+    return Intl.message(
+      'A sub-rule must contain a list of rules.',
+      name: 'uiConfigSubRuleListMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Replace this value with a rule list.`
+  String get uiConfigSubRuleListAdvice {
+    return Intl.message(
+      'Replace this value with a rule list.',
+      name: 'uiConfigSubRuleListAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Both legacy and current rule fields are present.`
+  String get uiConfigRuleAliasConflictMessage {
+    return Intl.message(
+      'Both legacy and current rule fields are present.',
+      name: 'uiConfigRuleAliasConflictMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Keep one rules field so the rule source is unambiguous.`
+  String get uiConfigRuleAliasConflictAdvice {
+    return Intl.message(
+      'Keep one rules field so the rule source is unambiguous.',
+      name: 'uiConfigRuleAliasConflictAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `The DNS enable field must be a boolean.`
+  String get uiConfigDnsEnableTypeMessage {
+    return Intl.message(
+      'The DNS enable field must be a boolean.',
+      name: 'uiConfigDnsEnableTypeMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Use true or false without quotes.`
+  String get uiConfigDnsEnableTypeAdvice {
+    return Intl.message(
+      'Use true or false without quotes.',
+      name: 'uiConfigDnsEnableTypeAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `DNS list entries must be non-empty text.`
+  String get uiConfigDnsListEntryMessage {
+    return Intl.message(
+      'DNS list entries must be non-empty text.',
+      name: 'uiConfigDnsListEntryMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Check each resolver address or filter entry.`
+  String get uiConfigDnsListEntryAdvice {
+    return Intl.message(
+      'Check each resolver address or filter entry.',
+      name: 'uiConfigDnsListEntryAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `DNS is enabled without an explicit nameserver.`
+  String get uiConfigDnsNameserverEmptyMessage {
+    return Intl.message(
+      'DNS is enabled without an explicit nameserver.',
+      name: 'uiConfigDnsNameserverEmptyMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Review the DNS overrides and Core defaults before applying.`
+  String get uiConfigDnsNameserverEmptyAdvice {
+    return Intl.message(
+      'Review the DNS overrides and Core defaults before applying.',
+      name: 'uiConfigDnsNameserverEmptyAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `LAN access is enabled without proxy authentication.`
+  String get uiConfigLanWithoutAuthMessage {
+    return Intl.message(
+      'LAN access is enabled without proxy authentication.',
+      name: 'uiConfigLanWithoutAuthMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Review the bind address and authentication settings.`
+  String get uiConfigLanWithoutAuthAdvice {
+    return Intl.message(
+      'Review the bind address and authentication settings.',
+      name: 'uiConfigLanWithoutAuthAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `An active script was not executed during review.`
+  String get uiConfigScriptNotExecutedMessage {
+    return Intl.message(
+      'An active script was not executed during review.',
+      name: 'uiConfigScriptNotExecutedMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This candidate is partial; the final script output has not been verified.`
+  String get uiConfigScriptNotExecutedAdvice {
+    return Intl.message(
+      'This candidate is partial; the final script output has not been verified.',
+      name: 'uiConfigScriptNotExecutedAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This candidate excludes runtime, aggregate and platform patches.`
+  String get uiConfigEffectiveConfigPartialMessage {
+    return Intl.message(
+      'This candidate excludes runtime, aggregate and platform patches.',
+      name: 'uiConfigEffectiveConfigPartialMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Review those settings separately; this is not the final Core configuration.`
+  String get uiConfigEffectiveConfigPartialAdvice {
+    return Intl.message(
+      'Review those settings separately; this is not the final Core configuration.',
+      name: 'uiConfigEffectiveConfigPartialAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `Read-only preflight does not prove runtime success.`
+  String get uiConfigRuntimeNotVerifiedMessage {
+    return Intl.message(
+      'Read-only preflight does not prove runtime success.',
+      name: 'uiConfigRuntimeNotVerifiedMessage',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `After explicitly applying the configuration, verify the actual Core and provider behavior.`
+  String get uiConfigRuntimeNotVerifiedAdvice {
+    return Intl.message(
+      'After explicitly applying the configuration, verify the actual Core and provider behavior.',
+      name: 'uiConfigRuntimeNotVerifiedAdvice',
+      desc: 'Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart',
+      args: [],
+    );
+  }
+
+  /// `This node or group name is already defined at {path}.`
+  String uiConfigDuplicateNameAt(Object path) {
+    return Intl.message(
+      'This node or group name is already defined at $path.',
+      name: 'uiConfigDuplicateNameAt',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [path],
+    );
+  }
+
+  /// `Provide the rule provider type, behavior and source.`
+  String get uiConfigRuleProviderAdvice {
+    return Intl.message(
+      'Provide the rule provider type, behavior and source.',
+      name: 'uiConfigRuleProviderAdvice',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [],
+    );
+  }
+
+  /// `{outcome} · Findings: {count}`
+  String uiConfigReviewSummary(Object count, Object outcome) {
+    return Intl.message(
+      '$outcome · Findings: $count',
+      name: 'uiConfigReviewSummary',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [count, outcome],
+    );
+  }
+
+  /// `Line {line}, column {column}`
+  String uiConfigIssuePosition(Object column, Object line) {
+    return Intl.message(
+      'Line $line, column $column',
+      name: 'uiConfigIssuePosition',
+      desc: 'Fluxora UI: lib/views/profiles/config_review.dart',
+      args: [column, line],
+    );
+  }
+
+  /// `Landing node list`
+  String get uiChainLandingList {
+    return Intl.message(
+      'Landing node list',
+      name: 'uiChainLandingList',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Two-hop mode`
+  String get uiChainTwoHopMode {
+    return Intl.message(
+      'Two-hop mode',
+      name: 'uiChainTwoHopMode',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Three-hop mode`
+  String get uiChainThreeHopMode {
+    return Intl.message(
+      'Three-hop mode',
+      name: 'uiChainThreeHopMode',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [],
+    );
+  }
+
+  /// `{name} (source: {source})`
+  String uiChainExitSource(Object name, Object source) {
+    return Intl.message(
+      '$name (source: $source)',
+      name: 'uiChainExitSource',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [name, source],
+    );
+  }
+
+  /// `Probe target`
+  String get uiChainProbeTarget {
+    return Intl.message(
+      'Probe target',
+      name: 'uiChainProbeTarget',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Default 204 endpoint`
+  String get uiChainDefault204 {
+    return Intl.message(
+      'Default 204 endpoint',
+      name: 'uiChainDefault204',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Not obtained`
+  String get uiChainIpUnavailable {
+    return Intl.message(
+      'Not obtained',
+      name: 'uiChainIpUnavailable',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Failed hop`
+  String get uiChainFailedHop {
+    return Intl.message(
+      'Failed hop',
+      name: 'uiChainFailedHop',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Probe failed for {role} ({name}); this segment is unavailable.`
+  String uiChainSegmentFailed(Object name, Object role) {
+    return Intl.message(
+      'Probe failed for $role ($name); this segment is unavailable.',
+      name: 'uiChainSegmentFailed',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [name, role],
+    );
+  }
+
+  /// `• Landing node: the exit that opens the connection after the relay hops. The destination sees this exit node’s network characteristics.`
+  String get uiChainLandingHelp {
+    return Intl.message(
+      '• Landing node: the exit that opens the connection after the relay hops. The destination sees this exit node’s network characteristics.',
+      name: 'uiChainLandingHelp',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Nodes detected: {count} · {names}`
+  String uiChainParsedNodes(Object count, Object names) {
+    return Intl.message(
+      'Nodes detected: $count · $names',
+      name: 'uiChainParsedNodes',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [count, names],
+    );
+  }
+
+  /// `Tap “{action}” below to start the health check.`
+  String uiChainStartHealthCheck(Object action) {
+    return Intl.message(
+      'Tap “$action” below to start the health check.',
+      name: 'uiChainStartHealthCheck',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [action],
+    );
+  }
+
+  /// `Response latency: best {best} ms · average {average} ms`
+  String uiChainLatencySummary(Object average, Object best) {
+    return Intl.message(
+      'Response latency: best $best ms · average $average ms',
+      name: 'uiChainLatencySummary',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [average, best],
+    );
+  }
+
+  /// `{value} ms`
+  String uiMilliseconds(Object value) {
+    return Intl.message(
+      '$value ms',
+      name: 'uiMilliseconds',
+      desc: 'Fluxora UI: lib/views/proxies/chain_proxy_view.dart',
+      args: [value],
+    );
+  }
+
+  /// `Probing Cloudflare endpoints… {done}/{total}`
+  String uiWarpScanningEndpoints(Object done, Object total) {
+    return Intl.message(
+      'Probing Cloudflare endpoints… $done/$total',
+      name: 'uiWarpScanningEndpoints',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [done, total],
+    );
+  }
+
+  /// `Enter your WARP+ license key.`
+  String get uiWarpLicensePrompt {
+    return Intl.message(
+      'Enter your WARP+ license key.',
+      name: 'uiWarpLicensePrompt',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `• Direct WARP: connects over the current network and requires access to the WireGuard UDP endpoint.`
+  String get uiWarpGuideDirect {
+    return Intl.message(
+      '• Direct WARP: connects over the current network and requires access to the WireGuard UDP endpoint.',
+      name: 'uiWarpGuideDirect',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `• WARP over proxy: connects to the selected proxy, then to WARP. The entry proxy must support UDP forwarding. This route uses the WARP exit; website verification and region restrictions still depend on the destination.`
+  String get uiWarpGuideOverProxy {
+    return Intl.message(
+      '• WARP over proxy: connects to the selected proxy, then to WARP. The entry proxy must support UDP forwarding. This route uses the WARP exit; website verification and region restrictions still depend on the destination.',
+      name: 'uiWarpGuideOverProxy',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `• Proxy over WARP: connects to WARP, then to the proxy; the final exit remains the proxy node. This applies to ordinary nodes without an entry proxy and preserves existing chains. Connectivity depends on the network and node.`
+  String get uiWarpGuideProxyOver {
+    return Intl.message(
+      '• Proxy over WARP: connects to WARP, then to the proxy; the final exit remains the proxy node. This applies to ordinary nodes without an entry proxy and preserves existing chains. Connectivity depends on the network and node.',
+      name: 'uiWarpGuideProxyOver',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `• Preferred endpoint: choose an available WireGuard endpoint and test the connection. Low latency does not prove a successful WARP handshake or access to a website.`
+  String get uiWarpGuideEndpoints {
+    return Intl.message(
+      '• Preferred endpoint: choose an available WireGuard endpoint and test the connection. Low latency does not prove a successful WARP handshake or access to a website.',
+      name: 'uiWarpGuideEndpoints',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `• Connection check: requests Cloudflare Trace and the Google test address through the current WARP outbound, showing its WARP status, exit IP and access result. This does not prove that all apps use WARP.`
+  String get uiWarpGuideCheck {
+    return Intl.message(
+      '• Connection check: requests Cloudflare Trace and the Google test address through the current WARP outbound, showing its WARP status, exit IP and access result. This does not prove that all apps use WARP.',
+      name: 'uiWarpGuideCheck',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `WARP is active (warp=on)`
+  String get uiWarpActive {
+    return Intl.message(
+      'WARP is active (warp=on)',
+      name: 'uiWarpActive',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Anycast node`
+  String get uiWarpAnycastNode {
+    return Intl.message(
+      'Anycast node',
+      name: 'uiWarpAnycastNode',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `Device ready (ID: {id}); tap to regenerate.`
+  String uiWarpDeviceReady(Object id) {
+    return Intl.message(
+      'Device ready (ID: $id); tap to regenerate.',
+      name: 'uiWarpDeviceReady',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [id],
+    );
+  }
+
+  /// `Handshake compatibility`
+  String get uiWarpHandshakeCompatibility {
+    return Intl.message(
+      'Handshake compatibility',
+      name: 'uiWarpHandshakeCompatibility',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `May help with handshake timeouts on some networks.`
+  String get uiWarpHandshakeCompatibilityHint {
+    return Intl.message(
+      'May help with handshake timeouts on some networks.',
+      name: 'uiWarpHandshakeCompatibilityHint',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [],
+    );
+  }
+
+  /// `👑 WARP+ (active): {license}`
+  String uiWarpPlusActive(Object license) {
+    return Intl.message(
+      '👑 WARP+ (active): $license',
+      name: 'uiWarpPlusActive',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [license],
+    );
+  }
+
+  /// `Configured rules: {count}`
+  String uiWarpRulesConfigured(Object count) {
+    return Intl.message(
+      'Configured rules: $count',
+      name: 'uiWarpRulesConfigured',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [count],
+    );
+  }
+
+  /// `Enter one complete Clash rule per line, for example:\n{rule}`
+  String uiWarpRuleExample(Object rule) {
+    return Intl.message(
+      'Enter one complete Clash rule per line, for example:\n$rule',
+      name: 'uiWarpRuleExample',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [rule],
+    );
+  }
+
+  /// `Custom rules saved: {count}`
+  String uiWarpRulesSaved(Object count) {
+    return Intl.message(
+      'Custom rules saved: $count',
+      name: 'uiWarpRulesSaved',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [count],
+    );
+  }
+
+  /// `✈️ Selected entry node: {node}`
+  String uiWarpSelectedEntry(Object node) {
+    return Intl.message(
+      '✈️ Selected entry node: $node',
+      name: 'uiWarpSelectedEntry',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [node],
+    );
+  }
+
+  /// `Endpoint: {endpoint} · MTU: {mtu} · Reserved: {reserved}`
+  String uiWarpEndpointDetails(Object endpoint, Object mtu, Object reserved) {
+    return Intl.message(
+      'Endpoint: $endpoint · MTU: $mtu · Reserved: $reserved',
+      name: 'uiWarpEndpointDetails',
+      desc: 'Fluxora UI: lib/views/proxies/warp_view.dart',
+      args: [endpoint, mtu, reserved],
+    );
+  }
+
+  /// `Could not save {feature} configuration. Changes were not applied.`
+  String domainConfigSaveFailed(Object feature) {
+    return Intl.message(
+      'Could not save $feature configuration. Changes were not applied.',
+      name: 'domainConfigSaveFailed',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:497, lib/manager/profile_chain_manager.dart:152, lib/manager/profile_chain_manager.dart:225, lib/manager/warp_manager.dart:116, lib/manager/warp_manager.dart:123',
+      args: [feature],
+    );
+  }
+
+  /// `Could not apply {feature} configuration. The previous configuration was restored.`
+  String domainConfigRestored(Object feature) {
+    return Intl.message(
+      'Could not apply $feature configuration. The previous configuration was restored.',
+      name: 'domainConfigRestored',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:524, lib/manager/profile_chain_manager.dart:244, lib/manager/warp_manager.dart:192',
+      args: [feature],
+    );
+  }
+
+  /// `Could not fully restore {feature} configuration. Stop the service and retry.`
+  String domainConfigRestoreIncomplete(Object feature) {
+    return Intl.message(
+      'Could not fully restore $feature configuration. Stop the service and retry.',
+      name: 'domainConfigRestoreIncomplete',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:526, lib/manager/profile_chain_manager.dart:246, lib/manager/warp_manager.dart:194',
+      args: [feature],
+    );
+  }
+
+  /// `The legacy three-hop configuration is incomplete. It was kept unchanged; check the entry, relay, and exit.`
+  String get domainLegacyChainIncomplete {
+    return Intl.message(
+      'The legacy three-hop configuration is incomplete. It was kept unchanged; check the entry, relay, and exit.',
+      name: 'domainLegacyChainIncomplete',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:322',
+      args: [],
+    );
+  }
+
+  /// `Could not convert the legacy chain. The original configuration was kept.`
+  String get domainLegacyChainMigrationFailed {
+    return Intl.message(
+      'Could not convert the legacy chain. The original configuration was kept.',
+      name: 'domainLegacyChainMigrationFailed',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:333',
+      args: [],
+    );
+  }
+
+  /// `The chain proxy was not selected. The previous configuration was restored.`
+  String get domainChainNotSelected {
+    return Intl.message(
+      'The chain proxy was not selected. The previous configuration was restored.',
+      name: 'domainChainNotSelected',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:516',
+      args: [],
+    );
+  }
+
+  /// `The request timed out or received no response.`
+  String get domainRequestNoResponse {
+    return Intl.message(
+      'The request timed out or received no response.',
+      name: 'domainRequestNoResponse',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:872, lib/services/chain_probe_service.dart:1255',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: {details}`
+  String domainConnectionFailed(Object details) {
+    return Intl.message(
+      'Connection failed: $details',
+      name: 'domainConnectionFailed',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:879',
+      args: [details],
+    );
+  }
+
+  /// `The test targets are reachable. Account access and residential IP attribution still need separate checks.`
+  String get domainTargetsReachable {
+    return Intl.message(
+      'The test targets are reachable. Account access and residential IP attribution still need separate checks.',
+      name: 'domainTargetsReachable',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:901',
+      args: [],
+    );
+  }
+
+  /// `Some targets are restricted ({targets}). Basic connectivity works; use the available services as needed.`
+  String domainTargetsLimited(Object targets) {
+    return Intl.message(
+      'Some targets are restricted ($targets). Basic connectivity works; use the available services as needed.',
+      name: 'domainTargetsLimited',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:909',
+      args: [targets],
+    );
+  }
+
+  /// `None of the targets are reachable. Check the entry and exit proxies; test the account and exit in the editor.`
+  String get domainTargetsUnreachable {
+    return Intl.message(
+      'None of the targets are reachable. Check the entry and exit proxies; test the account and exit in the editor.',
+      name: 'domainTargetsUnreachable',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:913',
+      args: [],
+    );
+  }
+
+  /// `{result} A direct test does not verify the upstream chain. Start the service to test the selected node.`
+  String domainDirectProbeCaveat(Object result) {
+    return Intl.message(
+      '$result A direct test does not verify the upstream chain. Start the service to test the selected node.',
+      name: 'domainDirectProbeCaveat',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:940',
+      args: [result],
+    );
+  }
+
+  /// `The check failed: {details}`
+  String domainProbeException(Object details) {
+    return Intl.message(
+      'The check failed: $details',
+      name: 'domainProbeException',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:966',
+      args: [details],
+    );
+  }
+
+  /// `A chain cannot use the same node more than once.`
+  String get domainDuplicateNode {
+    return Intl.message(
+      'A chain cannot use the same node more than once.',
+      name: 'domainDuplicateNode',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:1312, lib/models/chain_proxy.dart:1281',
+      args: [],
+    );
+  }
+
+  /// `Select a relay node.`
+  String get domainChooseRelay {
+    return Intl.message(
+      'Select a relay node.',
+      name: 'domainChooseRelay',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:1325',
+      args: [],
+    );
+  }
+
+  /// `Select a specific node for every hop in a multi-hop chain.`
+  String get domainExplicitHops {
+    return Intl.message(
+      'Select a specific node for every hop in a multi-hop chain.',
+      name: 'domainExplicitHops',
+      desc: 'Fluxora UI: lib/manager/chain_proxy_manager.dart:1341',
+      args: [],
+    );
+  }
+
+  /// `The profile has no usable nodes, so its chain cannot be applied.`
+  String get domainProfileNoNodes {
+    return Intl.message(
+      'The profile has no usable nodes, so its chain cannot be applied.',
+      name: 'domainProfileNoNodes',
+      desc: 'Fluxora UI: lib/manager/profile_chain_manager.dart:316',
+      args: [],
+    );
+  }
+
+  /// `{role} node {node} is no longer in this profile. Select it again.`
+  String domainProfileNodeMissing(Object node, Object role) {
+    return Intl.message(
+      '$role node $node is no longer in this profile. Select it again.',
+      name: 'domainProfileNodeMissing',
+      desc: 'Fluxora UI: lib/manager/profile_chain_manager.dart:335',
+      args: [node, role],
+    );
+  }
+
+  /// `The generated name conflicts with the existing configuration: {name}`
+  String domainNameCollision(Object name) {
+    return Intl.message(
+      'The generated name conflicts with the existing configuration: $name',
+      name: 'domainNameCollision',
+      desc: 'Fluxora UI: lib/manager/profile_chain_manager.dart:350, lib/manager/profile_chain_manager.dart:483, lib/models/chain_proxy.dart:195, lib/models/chain_proxy.dart:1303, lib/models/chain_proxy.dart:1316, lib/models/chain_proxy.dart:1322',
+      args: [name],
+    );
+  }
+
+  /// `The entry group includes every node. Select a separate entry group or use the chain proxy entry.`
+  String get domainEntryGroupCoversAll {
+    return Intl.message(
+      'The entry group includes every node. Select a separate entry group or use the chain proxy entry.',
+      name: 'domainEntryGroupCoversAll',
+      desc: 'Fluxora UI: lib/manager/profile_chain_manager.dart:380',
+      args: [],
+    );
+  }
+
+  /// `Entry node {node} is unavailable. Select it again.`
+  String domainEntryUnavailable(Object node) {
+    return Intl.message(
+      'Entry node $node is unavailable. Select it again.',
+      name: 'domainEntryUnavailable',
+      desc: 'Fluxora UI: lib/manager/profile_chain_manager.dart:391',
+      args: [node],
+    );
+  }
+
+  /// `Dynamic provider nodes cannot be used as batch exits yet. Select a specific node.`
+  String get domainDynamicExitUnsupported {
+    return Intl.message(
+      'Dynamic provider nodes cannot be used as batch exits yet. Select a specific node.',
+      name: 'domainDynamicExitUnsupported',
+      desc: 'Fluxora UI: lib/manager/profile_chain_manager.dart:438',
+      args: [],
+    );
+  }
+
+  /// `The exit group overlaps with entry nodes. Select a separate exit group or a single node.`
+  String get domainExitGroupOverlaps {
+    return Intl.message(
+      'The exit group overlaps with entry nodes. Select a separate exit group or a single node.',
+      name: 'domainExitGroupOverlaps',
+      desc: 'Fluxora UI: lib/manager/profile_chain_manager.dart:444',
+      args: [],
+    );
+  }
+
+  /// `The exit group would generate too many chains. Use a smaller group or a single node.`
+  String get domainTooManyChains {
+    return Intl.message(
+      'The exit group would generate too many chains. Use a smaller group or a single node.',
+      name: 'domainTooManyChains',
+      desc: 'Fluxora UI: lib/manager/profile_chain_manager.dart:447',
+      args: [],
+    );
+  }
+
+  /// `WARP registration timed out. Check the network and retry.`
+  String get domainWarpRegistrationTimeout {
+    return Intl.message(
+      'WARP registration timed out. Check the network and retry.',
+      name: 'domainWarpRegistrationTimeout',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:477',
+      args: [],
+    );
+  }
+
+  /// `The WARP registration response was incomplete. The original configuration was kept.`
+  String get domainWarpRegistrationInvalid {
+    return Intl.message(
+      'The WARP registration response was incomplete. The original configuration was kept.',
+      name: 'domainWarpRegistrationInvalid',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:481',
+      args: [],
+    );
+  }
+
+  /// `Could not apply the WARP configuration. Retry.`
+  String get domainWarpApplyFailed {
+    return Intl.message(
+      'Could not apply the WARP configuration. Retry.',
+      name: 'domainWarpApplyFailed',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:482',
+      args: [],
+    );
+  }
+
+  /// `Generate a WARP configuration first.`
+  String get domainWarpNeedConfig {
+    return Intl.message(
+      'Generate a WARP configuration first.',
+      name: 'domainWarpNeedConfig',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:522',
+      args: [],
+    );
+  }
+
+  /// `The WARP tunnel could not connect.`
+  String get domainWarpTunnelFailed {
+    return Intl.message(
+      'The WARP tunnel could not connect.',
+      name: 'domainWarpTunnelFailed',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:551',
+      args: [],
+    );
+  }
+
+  /// `Start the service and enable WARP first.`
+  String get domainWarpStartFirst {
+    return Intl.message(
+      'Start the service and enable WARP first.',
+      name: 'domainWarpStartFirst',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:562',
+      args: [],
+    );
+  }
+
+  /// `Start the service before probing WARP.`
+  String get domainWarpServiceRequired {
+    return Intl.message(
+      'Start the service before probing WARP.',
+      name: 'domainWarpServiceRequired',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:514',
+      args: [],
+    );
+  }
+
+  /// `WARP check failed: {details}`
+  String domainWarpCheckFailed(Object details) {
+    return Intl.message(
+      'WARP check failed: $details',
+      name: 'domainWarpCheckFailed',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:575',
+      args: [details],
+    );
+  }
+
+  /// `Not tested`
+  String get domainNotTested {
+    return Intl.message(
+      'Not tested',
+      name: 'domainNotTested',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:548, lib/manager/warp_manager.dart:570, lib/services/chain_probe_service.dart:42',
+      args: [],
+    );
+  }
+
+  /// `The proxy works; its exit IP was retrieved over HTTPS.`
+  String get domainResidentialUsable {
+    return Intl.message(
+      'The proxy works; its exit IP was retrieved over HTTPS.',
+      name: 'domainResidentialUsable',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:306',
+      args: [],
+    );
+  }
+
+  /// `The proxy works; the IP data source classifies its exit as a data center or proxy.`
+  String get domainResidentialHosted {
+    return Intl.message(
+      'The proxy works; the IP data source classifies its exit as a data center or proxy.',
+      name: 'domainResidentialHosted',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:307',
+      args: [],
+    );
+  }
+
+  /// `The proxy works, but the exit IP differs from the expected IP.`
+  String get domainResidentialMismatch {
+    return Intl.message(
+      'The proxy works, but the exit IP differs from the expected IP.',
+      name: 'domainResidentialMismatch',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:308',
+      args: [],
+    );
+  }
+
+  /// `The proxy rejected authentication. Check the credentials and provider access permissions.`
+  String get domainResidentialAuthFailed {
+    return Intl.message(
+      'The proxy rejected authentication. Check the credentials and provider access permissions.',
+      name: 'domainResidentialAuthFailed',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:309',
+      args: [],
+    );
+  }
+
+  /// `The connection failed or was closed by the peer. The check could not finish.`
+  String get domainResidentialUnreachable {
+    return Intl.message(
+      'The connection failed or was closed by the peer. The check could not finish.',
+      name: 'domainResidentialUnreachable',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:310',
+      args: [],
+    );
+  }
+
+  /// `The check timed out. Check the network or try again later.`
+  String get domainResidentialTimeout {
+    return Intl.message(
+      'The check timed out. Check the network or try again later.',
+      name: 'domainResidentialTimeout',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:311',
+      args: [],
+    );
+  }
+
+  /// `The proxy could not connect to the test target.`
+  String get domainResidentialTargetFailed {
+    return Intl.message(
+      'The proxy could not connect to the test target.',
+      name: 'domainResidentialTargetFailed',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:312',
+      args: [],
+    );
+  }
+
+  /// `The proxy returned an invalid protocol response. Check the protocol and port.`
+  String get domainResidentialProtocolError {
+    return Intl.message(
+      'The proxy returned an invalid protocol response. Check the protocol and port.',
+      name: 'domainResidentialProtocolError',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:313',
+      args: [],
+    );
+  }
+
+  /// `This check supports SOCKS5 and HTTP Basic. Use the core node test for other protocols.`
+  String get domainResidentialUnsupported {
+    return Intl.message(
+      'This check supports SOCKS5 and HTTP Basic. Use the core node test for other protocols.',
+      name: 'domainResidentialUnsupported',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:315',
+      args: [],
+    );
+  }
+
+  /// `The check was cancelled.`
+  String get domainProbeCancelled {
+    return Intl.message(
+      'The check was cancelled.',
+      name: 'domainProbeCancelled',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:316, lib/models/chain_retry.dart:160, lib/services/chain_probe_service.dart:372',
+      args: [],
+    );
+  }
+
+  /// `Invalid address, port, or credentials. SOCKS5 usernames and passwords must each contain 1–255 UTF-8 bytes.`
+  String get domainResidentialInvalidInput {
+    return Intl.message(
+      'Invalid address, port, or credentials. SOCKS5 usernames and passwords must each contain 1–255 UTF-8 bytes.',
+      name: 'domainResidentialInvalidInput',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:318',
+      args: [],
+    );
+  }
+
+  /// `The exit IP service returned an invalid response. Try again later.`
+  String get domainResidentialInvalidResponse {
+    return Intl.message(
+      'The exit IP service returned an invalid response. Try again later.',
+      name: 'domainResidentialInvalidResponse',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:319',
+      args: [],
+    );
+  }
+
+  /// `TLS handshake or certificate verification failed.`
+  String get domainResidentialCertificateError {
+    return Intl.message(
+      'TLS handshake or certificate verification failed.',
+      name: 'domainResidentialCertificateError',
+      desc: 'Fluxora UI: lib/services/residential_ip_check_service.dart:320',
+      args: [],
+    );
+  }
+
+  /// `The proxy chain contains a dependency cycle: {details}`
+  String domainProxyCycle(Object details) {
+    return Intl.message(
+      'The proxy chain contains a dependency cycle: $details',
+      name: 'domainProxyCycle',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:189, lib/models/chain_proxy.dart:806',
+      args: [details],
+    );
+  }
+
+  /// `Policy group {name} has a static exclusion filter. Use it as the entry group.`
+  String domainGroupStaticFilter(Object name) {
+    return Intl.message(
+      'Policy group $name has a static exclusion filter. Use it as the entry group.',
+      name: 'domainGroupStaticFilter',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:206',
+      args: [name],
+    );
+  }
+
+  /// `Proxy provider not found: {name}`
+  String domainProviderMissing(Object name) {
+    return Intl.message(
+      'Proxy provider not found: $name',
+      name: 'domainProviderMissing',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:242',
+      args: [name],
+    );
+  }
+
+  /// `Proxy node not found: {name}`
+  String domainNodeMissing(Object name) {
+    return Intl.message(
+      'Proxy node not found: $name',
+      name: 'domainNodeMissing',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:278, lib/models/chain_proxy.dart:1227, lib/models/chain_proxy.dart:1268',
+      args: [name],
+    );
+  }
+
+  /// `A relay or exit node in the chain is missing.`
+  String get domainChainNodeMissing {
+    return Intl.message(
+      'A relay or exit node in the chain is missing.',
+      name: 'domainChainNodeMissing',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:1231',
+      args: [],
+    );
+  }
+
+  /// `The entry node list is empty. Automatic fallback to a direct connection is not allowed.`
+  String get domainNoEntryDirectFallback {
+    return Intl.message(
+      'The entry node list is empty. Automatic fallback to a direct connection is not allowed.',
+      name: 'domainNoEntryDirectFallback',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:1431',
+      args: [],
+    );
+  }
+
+  /// `The entry node {entry} for exit node {exit} is missing.`
+  String domainLandingEntryMissing(Object entry, Object exit) {
+    return Intl.message(
+      'The entry node $entry for exit node $exit is missing.',
+      name: 'domainLandingEntryMissing',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:1635',
+      args: [entry, exit],
+    );
+  }
+
+  /// `Two-hop mode`
+  String get domainTwoHop {
+    return Intl.message(
+      'Two-hop mode',
+      name: 'domainTwoHop',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:557',
+      args: [],
+    );
+  }
+
+  /// `Three-hop mode`
+  String get domainThreeHop {
+    return Intl.message(
+      'Three-hop mode',
+      name: 'domainThreeHop',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:558',
+      args: [],
+    );
+  }
+
+  /// `The chain topology is valid.`
+  String get domainTopologyValid {
+    return Intl.message(
+      'The chain topology is valid.',
+      name: 'domainTopologyValid',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:593',
+      args: [],
+    );
+  }
+
+  /// `Select the node for {role}.`
+  String domainHopRequired(Object role) {
+    return Intl.message(
+      'Select the node for $role.',
+      name: 'domainHopRequired',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:645, lib/models/chain_proxy.dart:654, lib/models/chain_proxy.dart:655, lib/models/chain_proxy.dart:663',
+      args: [role],
+    );
+  }
+
+  /// `Hop {hop} cannot use a reserved system or chain group name: {node}`
+  String domainHopReserved(Object hop, Object node) {
+    return Intl.message(
+      'Hop $hop cannot use a reserved system or chain group name: $node',
+      name: 'domainHopReserved',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:680, lib/models/chain_proxy.dart:687, lib/models/chain_proxy.dart:694',
+      args: [hop, node],
+    );
+  }
+
+  /// `Hops {first} and {second} cannot use the same node: {node}`
+  String domainHopsDuplicate(Object first, Object node, Object second) {
+    return Intl.message(
+      'Hops $first and $second cannot use the same node: $node',
+      name: 'domainHopsDuplicate',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:703, lib/models/chain_proxy.dart:712, lib/models/chain_proxy.dart:719',
+      args: [first, node, second],
+    );
+  }
+
+  /// `Hop {hop} node {node} is not in the available proxy list.`
+  String domainHopUnavailable(Object hop, Object node) {
+    return Intl.message(
+      'Hop $hop node $node is not in the available proxy list.',
+      name: 'domainHopUnavailable',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:731, lib/models/chain_proxy.dart:738, lib/models/chain_proxy.dart:745',
+      args: [hop, node],
+    );
+  }
+
+  /// `Hop 1 (entry / relay)`
+  String get domainHop1Entry {
+    return Intl.message(
+      'Hop 1 (entry / relay)',
+      name: 'domainHop1Entry',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:645, lib/services/chain_probe_service.dart:20',
+      args: [],
+    );
+  }
+
+  /// `Hop 2 (relay)`
+  String get domainHop2Relay {
+    return Intl.message(
+      'Hop 2 (relay)',
+      name: 'domainHop2Relay',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:654, lib/services/chain_probe_service.dart:21',
+      args: [],
+    );
+  }
+
+  /// `Hop 2 (exit)`
+  String get domainHop2Exit {
+    return Intl.message(
+      'Hop 2 (exit)',
+      name: 'domainHop2Exit',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:655, lib/services/chain_probe_service.dart:22',
+      args: [],
+    );
+  }
+
+  /// `Hop 3 (exit)`
+  String get domainHop3Exit {
+    return Intl.message(
+      'Hop 3 (exit)',
+      name: 'domainHop3Exit',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:663, lib/services/chain_probe_service.dart:23',
+      args: [],
+    );
+  }
+
+  /// `Final chain exit`
+  String get domainFinalExit {
+    return Intl.message(
+      'Final chain exit',
+      name: 'domainFinalExit',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:24',
+      args: [],
+    );
+  }
+
+  /// `Not configured`
+  String get domainUnconfigured {
+    return Intl.message(
+      'Not configured',
+      name: 'domainUnconfigured',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:49, lib/services/chain_probe_service.dart:100',
+      args: [],
+    );
+  }
+
+  /// `Observed`
+  String get domainObserved {
+    return Intl.message(
+      'Observed',
+      name: 'domainObserved',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:130',
+      args: [],
+    );
+  }
+
+  /// `Not directly observable (internal tunnel transport)`
+  String get domainInternalTunnel {
+    return Intl.message(
+      'Not directly observable (internal tunnel transport)',
+      name: 'domainInternalTunnel',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:131',
+      args: [],
+    );
+  }
+
+  /// `Independent extraction is unsupported (a separate loopback probe is required)`
+  String get domainIndependentProbeRequired {
+    return Intl.message(
+      'Independent extraction is unsupported (a separate loopback probe is required)',
+      name: 'domainIndependentProbeRequired',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:132',
+      args: [],
+    );
+  }
+
+  /// `Entry node`
+  String get domainEntryRole {
+    return Intl.message(
+      'Entry node',
+      name: 'domainEntryRole',
+      desc: 'Fluxora UI: lib/models/chain_fallback_pool.dart:23',
+      args: [],
+    );
+  }
+
+  /// `Relay node`
+  String get domainRelayRole {
+    return Intl.message(
+      'Relay node',
+      name: 'domainRelayRole',
+      desc: 'Fluxora UI: lib/models/chain_fallback_pool.dart:24',
+      args: [],
+    );
+  }
+
+  /// `Exit node`
+  String get domainExitRole {
+    return Intl.message(
+      'Exit node',
+      name: 'domainExitRole',
+      desc: 'Fluxora UI: lib/models/chain_fallback_pool.dart:25',
+      args: [],
+    );
+  }
+
+  /// `Checking ({attempt}/{total})…`
+  String domainRetryAttempt(Object attempt, Object total) {
+    return Intl.message(
+      'Checking ($attempt/$total)…',
+      name: 'domainRetryAttempt',
+      desc: 'Fluxora UI: lib/models/chain_retry.dart:155',
+      args: [attempt, total],
+    );
+  }
+
+  /// `Network instability. Retrying in {seconds} s ({attempt}/{total})…`
+  String domainRetryWait(Object attempt, Object seconds, Object total) {
+    return Intl.message(
+      'Network instability. Retrying in $seconds s ($attempt/$total)…',
+      name: 'domainRetryWait',
+      desc: 'Fluxora UI: lib/models/chain_retry.dart:157',
+      args: [attempt, seconds, total],
+    );
+  }
+
+  /// `The check failed after {attempts} attempts.`
+  String domainRetryFailed(Object attempts) {
+    return Intl.message(
+      'The check failed after $attempts attempts.',
+      name: 'domainRetryFailed',
+      desc: 'Fluxora UI: lib/models/chain_retry.dart:159',
+      args: [attempts],
+    );
+  }
+
+  /// `Check completed`
+  String get domainProbeCompleted {
+    return Intl.message(
+      'Check completed',
+      name: 'domainProbeCompleted',
+      desc: 'Fluxora UI: lib/models/chain_retry.dart:158',
+      args: [],
+    );
+  }
+
+  /// `Basic network and CDN connectivity`
+  String get domainTargetCloudflare {
+    return Intl.message(
+      'Basic network and CDN connectivity',
+      name: 'domainTargetCloudflare',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:1985',
+      args: [],
+    );
+  }
+
+  /// `Google Search and core services`
+  String get domainTargetGoogle {
+    return Intl.message(
+      'Google Search and core services',
+      name: 'domainTargetGoogle',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:1986',
+      args: [],
+    );
+  }
+
+  /// `ChatGPT and language model services`
+  String get domainTargetOpenai {
+    return Intl.message(
+      'ChatGPT and language model services',
+      name: 'domainTargetOpenai',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:1987',
+      args: [],
+    );
+  }
+
+  /// `Short videos and social media`
+  String get domainTargetTiktok {
+    return Intl.message(
+      'Short videos and social media',
+      name: 'domainTargetTiktok',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:1988',
+      args: [],
+    );
+  }
+
+  /// `International shopping and payments`
+  String get domainTargetAmazon {
+    return Intl.message(
+      'International shopping and payments',
+      name: 'domainTargetAmazon',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:1989',
+      args: [],
+    );
+  }
+
+  /// `4K streaming and audio/video transport`
+  String get domainTargetYoutube {
+    return Intl.message(
+      '4K streaming and audio/video transport',
+      name: 'domainTargetYoutube',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:1990',
+      args: [],
+    );
+  }
+
+  /// `All tested services are reachable.`
+  String get domainHealthHealthy {
+    return Intl.message(
+      'All tested services are reachable.',
+      name: 'domainHealthHealthy',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:2043',
+      args: [],
+    );
+  }
+
+  /// `Basic connectivity works; some targets timed out.`
+  String get domainHealthLimited {
+    return Intl.message(
+      'Basic connectivity works; some targets timed out.',
+      name: 'domainHealthLimited',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:2044',
+      args: [],
+    );
+  }
+
+  /// `Connection or authentication failed.`
+  String get domainHealthUnavailable {
+    return Intl.message(
+      'Connection or authentication failed.',
+      name: 'domainHealthUnavailable',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:2045',
+      args: [],
+    );
+  }
+
+  /// `Checking connectivity to the target services.`
+  String get domainHealthChecking {
+    return Intl.message(
+      'Checking connectivity to the target services.',
+      name: 'domainHealthChecking',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:2046',
+      args: [],
+    );
+  }
+
+  /// `Availability has not been checked.`
+  String get domainHealthUntested {
+    return Intl.message(
+      'Availability has not been checked.',
+      name: 'domainHealthUntested',
+      desc: 'Fluxora UI: lib/models/chain_proxy.dart:2047',
+      args: [],
+    );
+  }
+
+  /// `The chain topology is invalid: {details}`
+  String domainProbeTopologyInvalid(Object details) {
+    return Intl.message(
+      'The chain topology is invalid: $details',
+      name: 'domainProbeTopologyInvalid',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:585',
+      args: [details],
+    );
+  }
+
+  /// `The entry forwards later traffic through an encrypted tunnel. Its exit traffic is not decrypted or observed here.`
+  String get domainEntryIpHidden {
+    return Intl.message(
+      'The entry forwards later traffic through an encrypted tunnel. Its exit traffic is not decrypted or observed here.',
+      name: 'domainEntryIpHidden',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:643',
+      args: [],
+    );
+  }
+
+  /// `Relay traffic stays inside the tunnel, so its exit IP cannot be observed separately.`
+  String get domainRelayIpHidden {
+    return Intl.message(
+      'Relay traffic stays inside the tunnel, so its exit IP cannot be observed separately.',
+      name: 'domainRelayIpHidden',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:644',
+      args: [],
+    );
+  }
+
+  /// `This is the last hop. See the final chain exit observation below for its public IP.`
+  String get domainExitIpSeeFinal {
+    return Intl.message(
+      'This is the last hop. See the final chain exit observation below for its public IP.',
+      name: 'domainExitIpSeeFinal',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:658',
+      args: [],
+    );
+  }
+
+  /// `Checking entry node connectivity…`
+  String get domainCheckEntry {
+    return Intl.message(
+      'Checking entry node connectivity…',
+      name: 'domainCheckEntry',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:645',
+      args: [],
+    );
+  }
+
+  /// `Waiting for upstream checks…`
+  String get domainWaitUpstream {
+    return Intl.message(
+      'Waiting for upstream checks…',
+      name: 'domainWaitUpstream',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:645, lib/services/chain_probe_service.dart:659',
+      args: [],
+    );
+  }
+
+  /// `Node {node} timed out.`
+  String domainNodeTimeout(Object node) {
+    return Intl.message(
+      'Node $node timed out.',
+      name: 'domainNodeTimeout',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:820, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:979, lib/services/chain_probe_service.dart:982, lib/services/chain_probe_service.dart:1005, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1118, lib/services/chain_probe_service.dart:1132',
+      args: [node],
+    );
+  }
+
+  /// `Node {node} failed to connect or complete its handshake.`
+  String domainNodeHandshakeFailed(Object node) {
+    return Intl.message(
+      'Node $node failed to connect or complete its handshake.',
+      name: 'domainNodeHandshakeFailed',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:821, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:980, lib/services/chain_probe_service.dart:983, lib/services/chain_probe_service.dart:1006, lib/services/chain_probe_service.dart:1009',
+      args: [node],
+    );
+  }
+
+  /// `Node {node} could not connect or authenticate.`
+  String domainNodeAuthFailed(Object node) {
+    return Intl.message(
+      'Node $node could not connect or authenticate.',
+      name: 'domainNodeAuthFailed',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1119, lib/services/chain_probe_service.dart:1133',
+      args: [node],
+    );
+  }
+
+  /// `The entry is reachable.`
+  String get domainEntryHealthy {
+    return Intl.message(
+      'The entry is reachable.',
+      name: 'domainEntryHealthy',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:714',
+      args: [],
+    );
+  }
+
+  /// `Check the entry server and your local network connection.`
+  String get domainEntryCheckHint {
+    return Intl.message(
+      'Check the entry server and your local network connection.',
+      name: 'domainEntryCheckHint',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:714',
+      args: [],
+    );
+  }
+
+  /// `Hop {hop} failed ({details}), preventing the downstream chain from connecting.`
+  String domainHopBlockedChain(Object details, Object hop) {
+    return Intl.message(
+      'Hop $hop failed ($details), preventing the downstream chain from connecting.',
+      name: 'domainHopBlockedChain',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1009, lib/services/chain_probe_service.dart:1132, lib/services/chain_probe_service.dart:1133',
+      args: [details, hop],
+    );
+  }
+
+  /// `This hop cannot connect because upstream hop {hop} failed.`
+  String domainUpstreamInterrupted(Object hop) {
+    return Intl.message(
+      'This hop cannot connect because upstream hop $hop failed.',
+      name: 'domainUpstreamInterrupted',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:732, lib/services/chain_probe_service.dart:844',
+      args: [hop],
+    );
+  }
+
+  /// `Restore connectivity at hop {hop} first.`
+  String domainFixUpstream(Object hop) {
+    return Intl.message(
+      'Restore connectivity at hop $hop first.',
+      name: 'domainFixUpstream',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:734, lib/services/chain_probe_service.dart:846',
+      args: [hop],
+    );
+  }
+
+  /// `An upstream hop failed, so an end-to-end connection cannot be established.`
+  String get domainUpstreamFailed {
+    return Intl.message(
+      'An upstream hop failed, so an end-to-end connection cannot be established.',
+      name: 'domainUpstreamFailed',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:751, lib/services/chain_probe_service.dart:861',
+      args: [],
+    );
+  }
+
+  /// `The relay is reachable.`
+  String get domainRelayHealthy {
+    return Intl.message(
+      'The relay is reachable.',
+      name: 'domainRelayHealthy',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:994',
+      args: [],
+    );
+  }
+
+  /// `Check the relay node and its configuration, or select another relay.`
+  String get domainRelayCheckHint {
+    return Intl.message(
+      'Check the relay node and its configuration, or select another relay.',
+      name: 'domainRelayCheckHint',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:996',
+      args: [],
+    );
+  }
+
+  /// `Checking relay connectivity…`
+  String get domainCheckRelay {
+    return Intl.message(
+      'Checking relay connectivity…',
+      name: 'domainCheckRelay',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:902',
+      args: [],
+    );
+  }
+
+  /// `Checking exit node connectivity…`
+  String get domainCheckExit {
+    return Intl.message(
+      'Checking exit node connectivity…',
+      name: 'domainCheckExit',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:903, lib/services/chain_probe_service.dart:1067',
+      args: [],
+    );
+  }
+
+  /// `No exit node is configured. The chain is reachable up to the relay.`
+  String get domainNoExitRelayWorks {
+    return Intl.message(
+      'No exit node is configured. The chain is reachable up to the relay.',
+      name: 'domainNoExitRelayWorks',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:927',
+      args: [],
+    );
+  }
+
+  /// `No exit node is configured.`
+  String get domainNoExit {
+    return Intl.message(
+      'No exit node is configured.',
+      name: 'domainNoExit',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:927, lib/services/chain_probe_service.dart:938',
+      args: [],
+    );
+  }
+
+  /// `The exit is reachable.`
+  String get domainExitHealthy {
+    return Intl.message(
+      'The exit is reachable.',
+      name: 'domainExitHealthy',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:994, lib/services/chain_probe_service.dart:1125',
+      args: [],
+    );
+  }
+
+  /// `Check the exit node and account credentials, or select another exit.`
+  String get domainExitCheckHint {
+    return Intl.message(
+      'Check the exit node and account credentials, or select another exit.',
+      name: 'domainExitCheckHint',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:997, lib/services/chain_probe_service.dart:1125',
+      args: [],
+    );
+  }
+
+  /// `The exit node failed; the chain cannot reach the internet.`
+  String get domainExitFailed {
+    return Intl.message(
+      'The exit node failed; the chain cannot reach the internet.',
+      name: 'domainExitFailed',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1024, lib/services/chain_probe_service.dart:1146',
+      args: [],
+    );
+  }
+
+  /// `The public IP service returned no valid data.`
+  String get domainIpNoData {
+    return Intl.message(
+      'The public IP service returned no valid data.',
+      name: 'domainIpNoData',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1211',
+      args: [],
+    );
+  }
+
+  /// `The public exit IP was observed through the complete chain tunnel.`
+  String get domainIpObserved {
+    return Intl.message(
+      'The public exit IP was observed through the complete chain tunnel.',
+      name: 'domainIpObserved',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1250',
+      args: [],
+    );
+  }
+
+  /// `The chain transport works, but the public IP service timed out or is unavailable: {details}`
+  String domainIpUnavailableTransportOk(Object details) {
+    return Intl.message(
+      'The chain transport works, but the public IP service timed out or is unavailable: $details',
+      name: 'domainIpUnavailableTransportOk',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1255',
+      args: [details],
+    );
+  }
+
+  /// `The chain transport works, but the public IP source did not return valid data.`
+  String get domainIpUnavailableReason {
+    return Intl.message(
+      'The chain transport works, but the public IP source did not return valid data.',
+      name: 'domainIpUnavailableReason',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1259',
+      args: [],
+    );
+  }
+
+  /// `The public IP was not probed.`
+  String get domainIpNotProbed {
+    return Intl.message(
+      'The public IP was not probed.',
+      name: 'domainIpNotProbed',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1267',
+      args: [],
+    );
+  }
+
+  /// `The chain was interrupted before all hops connected.`
+  String get domainChainInterrupted {
+    return Intl.message(
+      'The chain was interrupted before all hops connected.',
+      name: 'domainChainInterrupted',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1272',
+      args: [],
+    );
+  }
+
+  /// `The chain is interrupted; the exit IP cannot be probed.`
+  String get domainIpBlockedByChain {
+    return Intl.message(
+      'The chain is interrupted; the exit IP cannot be probed.',
+      name: 'domainIpBlockedByChain',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1276',
+      args: [],
+    );
+  }
+
+  /// `The whole chain is ready.`
+  String get domainChainHealthy {
+    return Intl.message(
+      'The whole chain is ready.',
+      name: 'domainChainHealthy',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1295',
+      args: [],
+    );
+  }
+
+  /// `Proxy transport works. To view the public IP, check access to the IP lookup service.`
+  String get domainTransportOkHint {
+    return Intl.message(
+      'Proxy transport works. To view the public IP, check access to the IP lookup service.',
+      name: 'domainTransportOkHint',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1297',
+      args: [],
+    );
+  }
+
+  /// `Check the affected nodes using the troubleshooting hints for each hop.`
+  String get domainCheckFailedHopsHint {
+    return Intl.message(
+      'Check the affected nodes using the troubleshooting hints for each hop.',
+      name: 'domainCheckFailedHopsHint',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:1298',
+      args: [],
+    );
+  }
+
+  /// `Unavailable`
+  String get domainUnavailable {
+    return Intl.message(
+      'Unavailable',
+      name: 'domainUnavailable',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:47, lib/services/chain_probe_service.dart:98',
+      args: [],
+    );
+  }
+
+  /// `Warning`
+  String get domainWarning {
+    return Intl.message(
+      'Warning',
+      name: 'domainWarning',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:94',
+      args: [],
+    );
+  }
+
+  /// `Cancelled`
+  String get domainCancelled {
+    return Intl.message(
+      'Cancelled',
+      name: 'domainCancelled',
+      desc: 'Fluxora UI: lib/services/chain_probe_service.dart:48, lib/services/chain_probe_service.dart:99',
+      args: [],
+    );
+  }
+
+  /// `Connect to WARP directly from the current network, without an entry proxy.`
+  String get domainWarpDirectHint {
+    return Intl.message(
+      'Connect to WARP directly from the current network, without an entry proxy.',
+      name: 'domainWarpDirectHint',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:44',
+      args: [],
+    );
+  }
+
+  /// `A generated WARP name conflicts with the existing configuration.`
+  String get domainWarpNameConflict {
+    return Intl.message(
+      'A generated WARP name conflicts with the existing configuration.',
+      name: 'domainWarpNameConflict',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:587',
+      args: [],
+    );
+  }
+
+  /// `WARP entry node {node} is missing or creates a cycle.`
+  String domainWarpEntryInvalid(Object node) {
+    return Intl.message(
+      'WARP entry node $node is missing or creates a cycle.',
+      name: 'domainWarpEntryInvalid',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:681',
+      args: [node],
+    );
+  }
+
+  /// `The WARP entry node list is empty.`
+  String get domainWarpEntryEmpty {
+    return Intl.message(
+      'The WARP entry node list is empty.',
+      name: 'domainWarpEntryEmpty',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:687',
+      args: [],
+    );
+  }
+
+  /// `Cloudflare registration failed (HTTP {status}).`
+  String domainWarpRegistrationHttp(Object status) {
+    return Intl.message(
+      'Cloudflare registration failed (HTTP $status).',
+      name: 'domainWarpRegistrationHttp',
+      desc: 'Fluxora UI: lib/manager/warp_manager.dart:355',
+      args: [status],
+    );
+  }
+
+  /// `Google is reachable.`
+  String get domainGoogleConnected {
+    return Intl.message(
+      'Google is reachable.',
+      name: 'domainGoogleConnected',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:863',
+      args: [],
+    );
+  }
+
+  /// `Google returned a redirect.`
+  String get domainGoogleRedirect {
+    return Intl.message(
+      'Google returned a redirect.',
+      name: 'domainGoogleRedirect',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:864',
+      args: [],
+    );
+  }
+
+  /// `Google returned a regional redirect.`
+  String get domainGoogleRegionalRedirect {
+    return Intl.message(
+      'Google returned a regional redirect.',
+      name: 'domainGoogleRegionalRedirect',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:865',
+      args: [],
+    );
+  }
+
+  /// `Google connectivity check failed: {details}`
+  String domainGoogleCheckFailed(Object details) {
+    return Intl.message(
+      'Google connectivity check failed: $details',
+      name: 'domainGoogleCheckFailed',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:867',
+      args: [details],
+    );
+  }
+
+  /// `Insufficient data for correlation`
+  String get domainInsightInsufficient {
+    return Intl.message(
+      'Insufficient data for correlation',
+      name: 'domainInsightInsufficient',
+      desc: 'Fluxora UI: lib/models/chain_insight.dart:66',
+      args: [],
+    );
+  }
+
+  /// `Critical latency spike and failure burst detected.`
+  String get domainInsightBoth {
+    return Intl.message(
+      'Critical latency spike and failure burst detected.',
+      name: 'domainInsightBoth',
+      desc: 'Fluxora UI: lib/models/chain_insight.dart:148',
+      args: [],
+    );
+  }
+
+  /// `Sudden latency degradation detected.`
+  String get domainInsightLatency {
+    return Intl.message(
+      'Sudden latency degradation detected.',
+      name: 'domainInsightLatency',
+      desc: 'Fluxora UI: lib/models/chain_insight.dart:150',
+      args: [],
+    );
+  }
+
+  /// `Sudden burst of failures detected.`
+  String get domainInsightFailures {
+    return Intl.message(
+      'Sudden burst of failures detected.',
+      name: 'domainInsightFailures',
+      desc: 'Fluxora UI: lib/models/chain_insight.dart:152',
+      args: [],
+    );
+  }
+
+  /// `No strong failure correlations found.`
+  String get domainInsightNoCorrelation {
+    return Intl.message(
+      'No strong failure correlations found.',
+      name: 'domainInsightNoCorrelation',
+      desc: 'Fluxora UI: lib/models/chain_insight.dart:173',
+      args: [],
+    );
+  }
+
+  /// `Failures are highly correlated with {role}: {node}`
+  String domainInsightNodeCorrelation(Object node, Object role) {
+    return Intl.message(
+      'Failures are highly correlated with $role: $node',
+      name: 'domainInsightNodeCorrelation',
+      desc: 'Fluxora UI: lib/models/chain_insight.dart:193',
+      args: [node, role],
+    );
+  }
+
+  /// `Pause Chain Proxy`
+  String get domainDecisionPause {
+    return Intl.message(
+      'Pause Chain Proxy',
+      name: 'domainDecisionPause',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:49, lib/models/chain_decision.dart:51',
+      args: [],
+    );
+  }
+
+  /// `The chain is experiencing critical instability. Consider pausing it to restore basic connectivity.`
+  String get domainDecisionPauseHint {
+    return Intl.message(
+      'The chain is experiencing critical instability. Consider pausing it to restore basic connectivity.',
+      name: 'domainDecisionPauseHint',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:51',
+      args: [],
+    );
+  }
+
+  /// `Replace entry node`
+  String get domainDecisionReplaceEntry {
+    return Intl.message(
+      'Replace entry node',
+      name: 'domainDecisionReplaceEntry',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:74',
+      args: [],
+    );
+  }
+
+  /// `Replace relay node`
+  String get domainDecisionReplaceRelay {
+    return Intl.message(
+      'Replace relay node',
+      name: 'domainDecisionReplaceRelay',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:75',
+      args: [],
+    );
+  }
+
+  /// `Replace exit node`
+  String get domainDecisionReplaceExit {
+    return Intl.message(
+      'Replace exit node',
+      name: 'domainDecisionReplaceExit',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:76',
+      args: [],
+    );
+  }
+
+  /// `Node {node} is associated with a failure rate above 60% in its recent events.`
+  String domainDecisionNodeHint(Object node) {
+    return Intl.message(
+      'Node $node is associated with a failure rate above 60% in its recent events.',
+      name: 'domainDecisionNodeHint',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:78',
+      args: [node],
+    );
+  }
+
+  /// `Monitor Closely`
+  String get domainDecisionMonitor {
+    return Intl.message(
+      'Monitor Closely',
+      name: 'domainDecisionMonitor',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:91, lib/models/chain_decision.dart:93',
+      args: [],
+    );
+  }
+
+  /// `The chain has latency spikes or scattered failures. No single affected node has been identified.`
+  String get domainDecisionMonitorHint {
+    return Intl.message(
+      'The chain has latency spikes or scattered failures. No single affected node has been identified.',
+      name: 'domainDecisionMonitorHint',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:93',
+      args: [],
+    );
+  }
+
+  /// `System Optimal`
+  String get domainDecisionOptimal {
+    return Intl.message(
+      'System Optimal',
+      name: 'domainDecisionOptimal',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:103, lib/models/chain_decision.dart:104',
+      args: [],
+    );
+  }
+
+  /// `The chain proxy is operating smoothly.`
+  String get domainDecisionOptimalHint {
+    return Intl.message(
+      'The chain proxy is operating smoothly.',
+      name: 'domainDecisionOptimalHint',
+      desc: 'Fluxora UI: lib/models/chain_decision.dart:104',
+      args: [],
+    );
+  }
+
+  /// `Hong Kong`
+  String get domainColoHkg {
+    return Intl.message(
+      'Hong Kong',
+      name: 'domainColoHkg',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:892',
+      args: [],
+    );
+  }
+
+  /// `Taipei, Taiwan`
+  String get domainColoTpe {
+    return Intl.message(
+      'Taipei, Taiwan',
+      name: 'domainColoTpe',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:893',
+      args: [],
+    );
+  }
+
+  /// `Tokyo Narita, Japan`
+  String get domainColoNrt {
+    return Intl.message(
+      'Tokyo Narita, Japan',
+      name: 'domainColoNrt',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:894',
+      args: [],
+    );
+  }
+
+  /// `Tokyo Haneda, Japan`
+  String get domainColoHnd {
+    return Intl.message(
+      'Tokyo Haneda, Japan',
+      name: 'domainColoHnd',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:895',
+      args: [],
+    );
+  }
+
+  /// `Osaka, Japan`
+  String get domainColoKix {
+    return Intl.message(
+      'Osaka, Japan',
+      name: 'domainColoKix',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:896',
+      args: [],
+    );
+  }
+
+  /// `Seoul Incheon, South Korea`
+  String get domainColoIcn {
+    return Intl.message(
+      'Seoul Incheon, South Korea',
+      name: 'domainColoIcn',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:897',
+      args: [],
+    );
+  }
+
+  /// `Singapore`
+  String get domainColoSin {
+    return Intl.message(
+      'Singapore',
+      name: 'domainColoSin',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:898',
+      args: [],
+    );
+  }
+
+  /// `Bangkok, Thailand`
+  String get domainColoBkk {
+    return Intl.message(
+      'Bangkok, Thailand',
+      name: 'domainColoBkk',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:899',
+      args: [],
+    );
+  }
+
+  /// `Kuala Lumpur, Malaysia`
+  String get domainColoKul {
+    return Intl.message(
+      'Kuala Lumpur, Malaysia',
+      name: 'domainColoKul',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:900',
+      args: [],
+    );
+  }
+
+  /// `San Jose, United States`
+  String get domainColoSjc {
+    return Intl.message(
+      'San Jose, United States',
+      name: 'domainColoSjc',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:901',
+      args: [],
+    );
+  }
+
+  /// `Los Angeles, United States`
+  String get domainColoLax {
+    return Intl.message(
+      'Los Angeles, United States',
+      name: 'domainColoLax',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:902',
+      args: [],
+    );
+  }
+
+  /// `San Francisco, United States`
+  String get domainColoSfo {
+    return Intl.message(
+      'San Francisco, United States',
+      name: 'domainColoSfo',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:903',
+      args: [],
+    );
+  }
+
+  /// `Seattle, United States`
+  String get domainColoSea {
+    return Intl.message(
+      'Seattle, United States',
+      name: 'domainColoSea',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:904',
+      args: [],
+    );
+  }
+
+  /// `Chicago, United States`
+  String get domainColoOrd {
+    return Intl.message(
+      'Chicago, United States',
+      name: 'domainColoOrd',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:905',
+      args: [],
+    );
+  }
+
+  /// `Dallas, United States`
+  String get domainColoDfw {
+    return Intl.message(
+      'Dallas, United States',
+      name: 'domainColoDfw',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:906',
+      args: [],
+    );
+  }
+
+  /// `New York, United States`
+  String get domainColoJfk {
+    return Intl.message(
+      'New York, United States',
+      name: 'domainColoJfk',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:907',
+      args: [],
+    );
+  }
+
+  /// `Washington, United States`
+  String get domainColoIad {
+    return Intl.message(
+      'Washington, United States',
+      name: 'domainColoIad',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:908',
+      args: [],
+    );
+  }
+
+  /// `Frankfurt, Germany`
+  String get domainColoFra {
+    return Intl.message(
+      'Frankfurt, Germany',
+      name: 'domainColoFra',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:909',
+      args: [],
+    );
+  }
+
+  /// `London, United Kingdom`
+  String get domainColoLhr {
+    return Intl.message(
+      'London, United Kingdom',
+      name: 'domainColoLhr',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:910',
+      args: [],
+    );
+  }
+
+  /// `Amsterdam, Netherlands`
+  String get domainColoAms {
+    return Intl.message(
+      'Amsterdam, Netherlands',
+      name: 'domainColoAms',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:911',
+      args: [],
+    );
+  }
+
+  /// `Paris, France`
+  String get domainColoCdg {
+    return Intl.message(
+      'Paris, France',
+      name: 'domainColoCdg',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:912',
+      args: [],
+    );
+  }
+
+  /// `Sydney, Australia`
+  String get domainColoSyd {
+    return Intl.message(
+      'Sydney, Australia',
+      name: 'domainColoSyd',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:913',
+      args: [],
+    );
+  }
+
+  /// `Melbourne, Australia`
+  String get domainColoMel {
+    return Intl.message(
+      'Melbourne, Australia',
+      name: 'domainColoMel',
+      desc: 'Fluxora UI: lib/models/warp_config.dart:914',
+      args: [],
+    );
+  }
+
+  /// `Fallback group`
+  String get uiFallbackGroup {
+    return Intl.message(
+      'Fallback group',
+      name: 'uiFallbackGroup',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `Automatic latency selection`
+  String get uiUrlTestGroup {
+    return Intl.message(
+      'Automatic latency selection',
+      name: 'uiUrlTestGroup',
+      desc: 'Fluxora UI: Flutter shared UI / macOS native menu',
+      args: [],
+    );
+  }
+
+  /// `MTU must be between 1280 and 65535`
+  String get uiMtuRange {
+    return Intl.message(
+      'MTU must be between 1280 and 65535',
+      name: 'uiMtuRange',
+      desc: 'Fluxora UI: lib/views/config/network.dart',
+      args: [],
+    );
+  }
+
+  /// `This backup contains an unsafe path.`
+  String get uiErrorBackupUnsafePath {
+    return Intl.message(
+      'This backup contains an unsafe path.',
+      name: 'uiErrorBackupUnsafePath',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup is empty or exceeds 128 MiB.`
+  String get uiErrorBackupEmptyOrTooLarge {
+    return Intl.message(
+      'The backup is empty or exceeds 128 MiB.',
+      name: 'uiErrorBackupEmptyOrTooLarge',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup contains an invalid number of entries.`
+  String get uiErrorBackupEntryCount {
+    return Intl.message(
+      'The backup contains an invalid number of entries.',
+      name: 'uiErrorBackupEntryCount',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup contains an invalid ZIP entry.`
+  String get uiErrorBackupInvalidZipEntry {
+    return Intl.message(
+      'The backup contains an invalid ZIP entry.',
+      name: 'uiErrorBackupInvalidZipEntry',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup contains an ambiguous or unsupported ZIP entry.`
+  String get uiErrorBackupAmbiguousEntry {
+    return Intl.message(
+      'The backup contains an ambiguous or unsupported ZIP entry.',
+      name: 'uiErrorBackupAmbiguousEntry',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The expanded backup exceeds the supported size limits.`
+  String get uiErrorBackupExpandedLimit {
+    return Intl.message(
+      'The expanded backup exceeds the supported size limits.',
+      name: 'uiErrorBackupExpandedLimit',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `A backup file failed its checksum check.`
+  String get uiErrorBackupChecksum {
+    return Intl.message(
+      'A backup file failed its checksum check.',
+      name: 'uiErrorBackupChecksum',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup is missing config.json.`
+  String get uiErrorBackupMissingConfig {
+    return Intl.message(
+      'The backup is missing config.json.',
+      name: 'uiErrorBackupMissingConfig',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `Backup settings must be a JSON object.`
+  String get uiErrorBackupSettingsObject {
+    return Intl.message(
+      'Backup settings must be a JSON object.',
+      name: 'uiErrorBackupSettingsObject',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup format or schema version is not supported.`
+  String get uiErrorBackupUnsupportedFormat {
+    return Intl.message(
+      'The backup format or schema version is not supported.',
+      name: 'uiErrorBackupUnsupportedFormat',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup manifest does not match its files.`
+  String get uiErrorBackupManifest {
+    return Intl.message(
+      'The backup manifest does not match its files.',
+      name: 'uiErrorBackupManifest',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `Backup integrity verification failed.`
+  String get uiErrorBackupIntegrity {
+    return Intl.message(
+      'Backup integrity verification failed.',
+      name: 'uiErrorBackupIntegrity',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `{feature} metadata is invalid.`
+  String uiErrorBackupMetadata(Object feature) {
+    return Intl.message(
+      '$feature metadata is invalid.',
+      name: 'uiErrorBackupMetadata',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [feature],
+    );
+  }
+
+  /// `{feature} identity is invalid or duplicated.`
+  String uiErrorBackupIdentity(Object feature) {
+    return Intl.message(
+      '$feature identity is invalid or duplicated.',
+      name: 'uiErrorBackupIdentity',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [feature],
+    );
+  }
+
+  /// `A profile has more than one body.`
+  String get uiErrorBackupMultipleProfiles {
+    return Intl.message(
+      'A profile has more than one body.',
+      name: 'uiErrorBackupMultipleProfiles',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup script list is invalid.`
+  String get uiErrorBackupInvalidScriptList {
+    return Intl.message(
+      'The backup script list is invalid.',
+      name: 'uiErrorBackupInvalidScriptList',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup is damaged or has an invalid structure.`
+  String get uiErrorBackupDamaged {
+    return Intl.message(
+      'The backup is damaged or has an invalid structure.',
+      name: 'uiErrorBackupDamaged',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `A backup entry exceeds its declared size.`
+  String get uiErrorBackupEntrySize {
+    return Intl.message(
+      'A backup entry exceeds its declared size.',
+      name: 'uiErrorBackupEntrySize',
+      desc: 'Fluxora UI: lib/common/backup_archive.dart',
+      args: [],
+    );
+  }
+
+  /// `The restore path leaves the data directory.`
+  String get uiErrorRestoreOutsideRoot {
+    return Intl.message(
+      'The restore path leaves the data directory.',
+      name: 'uiErrorRestoreOutsideRoot',
+      desc: 'Fluxora UI: lib/common/backup_transaction.dart',
+      args: [],
+    );
+  }
+
+  /// `The restore destination contains a symbolic link.`
+  String get uiErrorRestoreSymbolicLink {
+    return Intl.message(
+      'The restore destination contains a symbolic link.',
+      name: 'uiErrorRestoreSymbolicLink',
+      desc: 'Fluxora UI: lib/common/backup_transaction.dart',
+      args: [],
+    );
+  }
+
+  /// `The restore destination contains a redirected path.`
+  String get uiErrorRestoreRedirectedPath {
+    return Intl.message(
+      'The restore destination contains a redirected path.',
+      name: 'uiErrorRestoreRedirectedPath',
+      desc: 'Fluxora UI: lib/common/backup_transaction.dart',
+      args: [],
+    );
+  }
+
+  /// `The restore destination is not a directory.`
+  String get uiErrorRestoreNotDirectory {
+    return Intl.message(
+      'The restore destination is not a directory.',
+      name: 'uiErrorRestoreNotDirectory',
+      desc: 'Fluxora UI: lib/common/backup_transaction.dart',
+      args: [],
+    );
+  }
+
+  /// `The local restore snapshot exceeds 256 MiB.`
+  String get uiErrorRestoreSnapshotLimit {
+    return Intl.message(
+      'The local restore snapshot exceeds 256 MiB.',
+      name: 'uiErrorRestoreSnapshotLimit',
+      desc: 'Fluxora UI: lib/common/backup_transaction.dart',
+      args: [],
+    );
+  }
+
+  /// `Restore failed and rollback could not finish. A recovery snapshot was kept in the data directory.`
+  String get uiErrorRestoreRollbackIncomplete {
+    return Intl.message(
+      'Restore failed and rollback could not finish. A recovery snapshot was kept in the data directory.',
+      name: 'uiErrorRestoreRollbackIncomplete',
+      desc: 'Fluxora UI: lib/common/backup_transaction.dart',
+      args: [],
+    );
+  }
+
+  /// `Restore failed. Previous files and settings were restored.`
+  String get uiErrorRestoreRolledBack {
+    return Intl.message(
+      'Restore failed. Previous files and settings were restored.',
+      name: 'uiErrorRestoreRolledBack',
+      desc: 'Fluxora UI: lib/common/backup_transaction.dart',
+      args: [],
+    );
+  }
+
+  /// `Backup contents exceed the supported size limit.`
+  String get uiErrorBackupContentsLimit {
+    return Intl.message(
+      'Backup contents exceed the supported size limit.',
+      name: 'uiErrorBackupContentsLimit',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `{item} exceeds the {limit} limit.`
+  String uiErrorBackupItemLimit(Object item, Object limit) {
+    return Intl.message(
+      '$item exceeds the $limit limit.',
+      name: 'uiErrorBackupItemLimit',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [item, limit],
+    );
+  }
+
+  /// `The backup exceeds the {limit} limit.`
+  String uiErrorBackupLimit(Object limit) {
+    return Intl.message(
+      'The backup exceeds the $limit limit.',
+      name: 'uiErrorBackupLimit',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [limit],
+    );
+  }
+
+  /// `A reliable restore preview could not be prepared. Check the backup format and local storage.`
+  String get uiErrorRestorePreviewFailed {
+    return Intl.message(
+      'A reliable restore preview could not be prepared. Check the backup format and local storage.',
+      name: 'uiErrorRestorePreviewFailed',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `Settings changed while the preview was open. Preview the backup again.`
+  String get uiErrorRestorePreviewStale {
+    return Intl.message(
+      'Settings changed while the preview was open. Preview the backup again.',
+      name: 'uiErrorRestorePreviewStale',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup is incomplete or contains invalid references. Nothing was restored.`
+  String get uiErrorBackupIncomplete {
+    return Intl.message(
+      'The backup is incomplete or contains invalid references. Nothing was restored.',
+      name: 'uiErrorBackupIncomplete',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `Backup restore failed. Unverified technical details are hidden.`
+  String get uiErrorRestoreFailed {
+    return Intl.message(
+      'Backup restore failed. Unverified technical details are hidden.',
+      name: 'uiErrorRestoreFailed',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `A required script body is missing.`
+  String get uiErrorBackupRequiredScript {
+    return Intl.message(
+      'A required script body is missing.',
+      name: 'uiErrorBackupRequiredScript',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `Restored settings could not be saved.`
+  String get uiErrorRestoreSaveFailed {
+    return Intl.message(
+      'Restored settings could not be saved.',
+      name: 'uiErrorRestoreSaveFailed',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `The rollback state could not be saved.`
+  String get uiErrorRollbackSaveFailed {
+    return Intl.message(
+      'The rollback state could not be saved.',
+      name: 'uiErrorRollbackSaveFailed',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `Legacy backup database metadata could not be read.`
+  String get uiErrorLegacyBackupMetadata {
+    return Intl.message(
+      'Legacy backup database metadata could not be read.',
+      name: 'uiErrorLegacyBackupMetadata',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `The legacy backup is missing a required profile.`
+  String get uiErrorLegacyBackupMissingProfile {
+    return Intl.message(
+      'The legacy backup is missing a required profile.',
+      name: 'uiErrorLegacyBackupMissingProfile',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `Android Private DNS is unavailable. Reconnect the network and retry while keeping Private DNS enabled.`
+  String get uiErrorPrivateDnsUnavailable {
+    return Intl.message(
+      'Android Private DNS is unavailable. Reconnect the network and retry while keeping Private DNS enabled.',
+      name: 'uiErrorPrivateDnsUnavailable',
+      desc: 'Fluxora UI: lib/common/utils.dart',
+      args: [],
+    );
+  }
+
+  /// `The core configuration was not applied.`
+  String get uiErrorCoreConfigNotApplied {
+    return Intl.message(
+      'The core configuration was not applied.',
+      name: 'uiErrorCoreConfigNotApplied',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `Core proxy groups are unavailable.`
+  String get uiErrorCoreGroupsUnavailable {
+    return Intl.message(
+      'Core proxy groups are unavailable.',
+      name: 'uiErrorCoreGroupsUnavailable',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `Android did not confirm that the VPN service stopped.`
+  String get uiErrorAndroidStopUnconfirmed {
+    return Intl.message(
+      'Android did not confirm that the VPN service stopped.',
+      name: 'uiErrorAndroidStopUnconfirmed',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `The core did not acknowledge initialization.`
+  String get uiErrorCoreInitUnconfirmed {
+    return Intl.message(
+      'The core did not acknowledge initialization.',
+      name: 'uiErrorCoreInitUnconfirmed',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `The core did not acknowledge state synchronization.`
+  String get uiErrorCoreSyncUnconfirmed {
+    return Intl.message(
+      'The core did not acknowledge state synchronization.',
+      name: 'uiErrorCoreSyncUnconfirmed',
+      desc: 'Fluxora UI: lib/controller.dart',
+      args: [],
+    );
+  }
+
+  /// `The previous core instance has not been confirmed stopped. A new instance was not started.`
+  String get uiErrorPreviousCoreRunning {
+    return Intl.message(
+      'The previous core instance has not been confirmed stopped. A new instance was not started.',
+      name: 'uiErrorPreviousCoreRunning',
+      desc: 'Fluxora UI: lib/clash/service.dart',
+      args: [],
+    );
+  }
+
+  /// `The core service has already been destroyed.`
+  String get uiErrorCoreDestroyed {
+    return Intl.message(
+      'The core service has already been destroyed.',
+      name: 'uiErrorCoreDestroyed',
+      desc: 'Fluxora UI: lib/clash/service.dart',
+      args: [],
+    );
+  }
+
+  /// `The core transport is shutting down.`
+  String get uiErrorCoreTransportStopping {
+    return Intl.message(
+      'The core transport is shutting down.',
+      name: 'uiErrorCoreTransportStopping',
+      desc: 'Fluxora UI: lib/clash/service.dart',
+      args: [],
+    );
+  }
+
+  /// `The core transport is disconnected.`
+  String get uiErrorCoreTransportDisconnected {
+    return Intl.message(
+      'The core transport is disconnected.',
+      name: 'uiErrorCoreTransportDisconnected',
+      desc: 'Fluxora UI: lib/clash/service.dart',
+      args: [],
+    );
+  }
+
+  /// `The core did not confirm shutdown.`
+  String get uiErrorCoreStopUnconfirmed {
+    return Intl.message(
+      'The core did not confirm shutdown.',
+      name: 'uiErrorCoreStopUnconfirmed',
+      desc: 'Fluxora UI: lib/clash/service.dart, lib/clash/core.dart',
+      args: [],
+    );
+  }
+
+  /// `The core did not confirm listener shutdown.`
+  String get uiErrorCoreListenerStop {
+    return Intl.message(
+      'The core did not confirm listener shutdown.',
+      name: 'uiErrorCoreListenerStop',
+      desc: 'Fluxora UI: lib/clash/core.dart',
+      args: [],
+    );
+  }
+
+  /// `The core did not confirm the configuration update.`
+  String get uiErrorCoreConfigUpdate {
+    return Intl.message(
+      'The core did not confirm the configuration update.',
+      name: 'uiErrorCoreConfigUpdate',
+      desc: 'Fluxora UI: lib/clash/interface.dart',
+      args: [],
+    );
+  }
+
+  /// `The core did not return the subscription configuration.`
+  String get uiErrorCoreSubscriptionRead {
+    return Intl.message(
+      'The core did not return the subscription configuration.',
+      name: 'uiErrorCoreSubscriptionRead',
+      desc: 'Fluxora UI: lib/clash/interface.dart',
+      args: [],
+    );
+  }
+
+  /// `The core did not confirm configuration setup.`
+  String get uiErrorCoreConfigSetup {
+    return Intl.message(
+      'The core did not confirm configuration setup.',
+      name: 'uiErrorCoreConfigSetup',
+      desc: 'Fluxora UI: lib/clash/interface.dart',
+      args: [],
+    );
+  }
+
+  /// `The core did not confirm node selection.`
+  String get uiErrorCoreNodeSelection {
+    return Intl.message(
+      'The core did not confirm node selection.',
+      name: 'uiErrorCoreNodeSelection',
+      desc: 'Fluxora UI: lib/clash/interface.dart',
+      args: [],
+    );
+  }
+
+  /// `Reading provider nodes timed out.`
+  String get uiErrorProviderReadTimeout {
+    return Intl.message(
+      'Reading provider nodes timed out.',
+      name: 'uiErrorProviderReadTimeout',
+      desc: 'Fluxora UI: lib/clash/core.dart',
+      args: [],
+    );
+  }
+
+  /// `The WARP probe timed out.`
+  String get uiErrorWarpProbeTimeout {
+    return Intl.message(
+      'The WARP probe timed out.',
+      name: 'uiErrorWarpProbeTimeout',
+      desc: 'Fluxora UI: lib/clash/core.dart',
+      args: [],
+    );
+  }
+
+  /// `The WARP probe is unavailable.`
+  String get uiErrorWarpProbeUnavailable {
+    return Intl.message(
+      'The WARP probe is unavailable.',
+      name: 'uiErrorWarpProbeUnavailable',
+      desc: 'Fluxora UI: lib/clash/core.dart',
+      args: [],
+    );
+  }
+
+  /// `The core returned an empty delay response.`
+  String get uiErrorDelayEmpty {
+    return Intl.message(
+      'The core returned an empty delay response.',
+      name: 'uiErrorDelayEmpty',
+      desc: 'Fluxora UI: lib/clash/core.dart',
+      args: [],
+    );
+  }
+
+  /// `Start the service before running a speed test.`
+  String get uiErrorSpeedTestStartService {
+    return Intl.message(
+      'Start the service before running a speed test.',
+      name: 'uiErrorSpeedTestStartService',
+      desc: 'Fluxora UI: lib/clash/core.dart',
+      args: [],
+    );
+  }
+
+  /// `The speed test is unavailable.`
+  String get uiErrorSpeedTestUnavailable {
+    return Intl.message(
+      'The speed test is unavailable.',
+      name: 'uiErrorSpeedTestUnavailable',
+      desc: 'Fluxora UI: lib/clash/core.dart',
+      args: [],
+    );
+  }
+
+  /// `The core did not become ready within {milliseconds} ms.`
+  String uiErrorCoreReadyTimeout(Object milliseconds) {
+    return Intl.message(
+      'The core did not become ready within $milliseconds ms.',
+      name: 'uiErrorCoreReadyTimeout',
+      desc: 'Fluxora UI: lib/clash/service.dart',
+      args: [milliseconds],
+    );
+  }
+
+  /// `Active`
+  String get uiConnectionActiveStatus {
+    return Intl.message(
+      'Active',
+      name: 'uiConnectionActiveStatus',
+      desc:
+          'Fluxora UI: lib/views/connection/item.dart active connection status',
+      args: [],
+    );
+  }
+
+  /// `The request could not be processed.`
+  String get tvInvalidRequest {
+    return Intl.message(
+      'The request could not be processed.',
+      name: 'tvInvalidRequest',
+      desc: 'Fluxora UI: lib/views/profiles/tv_qr_import_dialog.dart phone-side upload error',
+      args: [],
+    );
+  }
+
+  /// `WebDAV {operation} failed: {details}`
+  String uiErrorDavOperation(Object details, Object operation) {
+    return Intl.message(
+      'WebDAV $operation failed: $details',
+      name: 'uiErrorDavOperation',
+      desc: 'Fluxora UI: lib/common/dav_client.dart',
+      args: [details, operation],
+    );
+  }
+
+  /// `Network connection failed. Check your Internet connection and WebDAV server address.`
+  String get uiErrorDavNetwork {
+    return Intl.message(
+      'Network connection failed. Check your Internet connection and WebDAV server address.',
+      name: 'uiErrorDavNetwork',
+      desc: 'Fluxora UI: lib/common/dav_client.dart',
+      args: [],
+    );
+  }
+
+  /// `Authentication failed. Check your username and password.`
+  String get uiErrorDavAuthentication {
+    return Intl.message(
+      'Authentication failed. Check your username and password.',
+      name: 'uiErrorDavAuthentication',
+      desc: 'Fluxora UI: lib/common/dav_client.dart',
+      args: [],
+    );
+  }
+
+  /// `Access denied. Check your account permissions.`
+  String get uiErrorDavPermission {
+    return Intl.message(
+      'Access denied. Check your account permissions.',
+      name: 'uiErrorDavPermission',
+      desc: 'Fluxora UI: lib/common/dav_client.dart',
+      args: [],
+    );
+  }
+
+  /// `The backup file was not found on the server.`
+  String get uiErrorDavMissingBackup {
+    return Intl.message(
+      'The backup file was not found on the server.',
+      name: 'uiErrorDavMissingBackup',
+      desc: 'Fluxora UI: lib/common/dav_client.dart',
+      args: [],
+    );
+  }
+
+  /// `The operation timed out. Check your network connection or try again later.`
+  String get uiErrorDavTimeout {
+    return Intl.message(
+      'The operation timed out. Check your network connection or try again later.',
+      name: 'uiErrorDavTimeout',
+      desc: 'Fluxora UI: lib/common/dav_client.dart',
+      args: [],
+    );
+  }
+
+  /// `Server storage is full. Free up space on your WebDAV server.`
+  String get uiErrorDavStorage {
+    return Intl.message(
+      'Server storage is full. Free up space on your WebDAV server.',
+      name: 'uiErrorDavStorage',
+      desc: 'Fluxora UI: lib/common/dav_client.dart',
+      args: [],
+    );
+  }
+
+  /// `A new backup could not be confirmed on the server after {attempts} attempts.`
+  String uiErrorDavStoreUnconfirmed(Object attempts) {
+    return Intl.message(
+      'A new backup could not be confirmed on the server after $attempts attempts.',
+      name: 'uiErrorDavStoreUnconfirmed',
+      desc: 'Fluxora UI: lib/common/dav_client.dart',
+      args: [attempts],
+    );
+  }
+
+  /// `MRS rules are not cached. Connect to the Internet and download MRS in {settings} > {resources}, then retry.`
+  String uiErrorMrsNotCached(Object resources, Object settings) {
+    return Intl.message(
+      'MRS rules are not cached. Connect to the Internet and download MRS in $settings > $resources, then retry.',
+      name: 'uiErrorMrsNotCached',
+      desc: 'Fluxora UI: lib/common/optional_resources.dart:285, lib/common/localized_error.dart',
+      args: [resources, settings],
+    );
+  }
+
+  /// `Shutting down running {displayName}…`
+  String installerShuttingDownRunningApp(String displayName) {
+    return Intl.message(
+      'Shutting down running $displayName…',
+      name: 'installerShuttingDownRunningApp',
+      desc: 'Windows installer message; generated from ARB during packaging.',
+      args: [displayName],
+    );
+  }
+
+  /// `This installer cannot upgrade the existing protected Fluxora helper service. Setup stopped before copying files.\n\nExisting service binary:`
+  String get installerManagedHelperDetected {
+    return Intl.message(
+      'This installer cannot upgrade the existing protected Fluxora helper service. Setup stopped before copying files.\n\nExisting service binary:',
+      name: 'installerManagedHelperDetected',
+      desc: 'Windows installer message; generated from ARB during packaging.',
+      args: [],
+    );
+  }
+
+  /// `Setup stopped because it could not read the existing Fluxora helper service configuration. No files were copied.`
+  String get installerHelperStateUnknown {
+    return Intl.message(
+      'Setup stopped because it could not read the existing Fluxora helper service configuration. No files were copied.',
+      name: 'installerHelperStateUnknown',
+      desc: 'Windows installer message; generated from ARB during packaging.',
+      args: [],
+    );
+  }
+
+  /// `An older Fluxora helper service is registered against a user-writable directory. That layout is unsafe and this installer will not overwrite it.\n\nNothing was changed. To repair it, run these commands in an administrator prompt, then install again:\n\n    sc stop {helperServiceName}\n    sc delete {helperServiceName}\n\nExisting service binary:`
+  String installerLegacyHelperDetected(String helperServiceName) {
+    return Intl.message(
+      'An older Fluxora helper service is registered against a user-writable directory. That layout is unsafe and this installer will not overwrite it.\n\nNothing was changed. To repair it, run these commands in an administrator prompt, then install again:\n\n    sc stop $helperServiceName\n    sc delete $helperServiceName\n\nExisting service binary:',
+      name: 'installerLegacyHelperDetected',
+      desc: 'Windows installer message; generated from ARB during packaging.',
+      args: [helperServiceName],
+    );
+  }
+
+  /// `Could not read this source subscription`
+  String get uiAggregateSourceUnreadable {
+    return Intl.message(
+      'Could not read this source subscription',
+      name: 'uiAggregateSourceUnreadable',
+      desc: 'Shown when aggregate subscription statistics cannot read a source file.',
+      args: [],
+    );
+  }
+
+  /// `Unlimited`
+  String get uiUnlimitedTraffic {
+    return Intl.message(
+      'Unlimited',
+      name: 'uiUnlimitedTraffic',
+      desc: 'Subscription quota display for an unlimited plan.',
+      args: [],
+    );
+  }
+
+  /// `Do you want to remove all user data?\n\nThis will remove:\n• Configuration files\n• Profiles and subscriptions\n• Settings and preferences\n• Registry entries\n\nThis action cannot be undone.`
+  String get installerRemoveUserDataPrompt {
+    return Intl.message(
+      'Do you want to remove all user data?\n\nThis will remove:\n• Configuration files\n• Profiles and subscriptions\n• Settings and preferences\n• Registry entries\n\nThis action cannot be undone.',
+      name: 'installerRemoveUserDataPrompt',
+      desc: 'Windows installer message; generated from ARB during packaging.',
       args: [],
     );
   }

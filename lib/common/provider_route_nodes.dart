@@ -1,3 +1,5 @@
+import 'package:fluxora/common/app_localizations.dart';
+
 const fixedProviderNodeKey = 'x-fluxora-fixed-provider-node';
 const providerNodeDialerKey = 'x-fluxora-provider-node-dialer';
 
@@ -71,7 +73,9 @@ Future<void> bindProviderRouteNodes(
     final batch = entries.skip(start).take(4);
     final loaded = await Future.wait(
       batch.map((entry) async {
-        if (entry.value is! Map) throw const FormatException('代理集合配置无效');
+        if (entry.value is! Map) {
+          throw FormatException(appLocalizations.uiProviderInvalid);
+        }
         return (
           provider: entry.key.toString(),
           nodes: await readNodes(entry.value),
@@ -102,9 +106,11 @@ Future<void> bindProviderRouteNodes(
     final name = pending.removeLast();
     if (defined.contains(name) || !visited.add(name)) continue;
     final matches = sources[name] ?? const [];
-    if (matches.isEmpty) throw FormatException('所选节点 [$name] 已不在订阅中，请重新选择');
+    if (matches.isEmpty) {
+      throw FormatException(appLocalizations.uiProviderNodeMissing(name));
+    }
     if (matches.length != 1) {
-      throw FormatException('多个订阅集合含有同名节点 [$name]，请使用独立策略组或为节点添加前缀');
+      throw FormatException(appLocalizations.uiProviderNodeAmbiguous(name));
     }
     final source = matches.single;
     final dialer = source.node['dialer-proxy'];
@@ -130,7 +136,9 @@ Future<void> bindProviderRouteNodes(
     final path = <String>{};
     String? current = root;
     while (current != null) {
-      if (!path.add(current)) throw FormatException('所选节点存在循环依赖：$root');
+      if (!path.add(current)) {
+        throw FormatException(appLocalizations.uiProviderNodeCycle(root));
+      }
       current = dialers[current];
     }
   }

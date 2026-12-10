@@ -427,11 +427,7 @@ class AppIcon extends ConsumerWidget {
           await ref.read(customAppIconProvider.notifier).pick(context: context);
         } catch (_) {
           if (context.mounted) {
-            final chinese =
-                Localizations.localeOf(context).languageCode == 'zh';
-            context.showNotifier(
-              chinese ? '无法导入图标' : 'Could not import the icon',
-            );
+            context.showNotifier(context.l10n.uiCouldNotImportTheIcon);
           }
         }
       },

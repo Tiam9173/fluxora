@@ -522,8 +522,7 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
                                           ),
                                           const SizedBox(height: 16),
                                           Text(
-                                            appLocalizations
-                                                .profileChainLoading,
+                                            context.l10n.profileChainLoading,
                                           ),
                                         ],
                                       ),
@@ -541,8 +540,7 @@ class _ProfileChainDialogState extends State<ProfileChainDialog> {
                                     const SizedBox(height: 12),
                                     if (chainProxyManager.config.enable) ...[
                                       _notice(
-                                        appLocalizations
-                                            .profileChainGlobalOverride,
+                                        context.l10n.profileChainGlobalOverride,
                                       ),
                                       const SizedBox(height: 12),
                                     ],

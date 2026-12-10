@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/views/config/general.dart';
+import '../../support/test_localizations.dart';
 
 /// P1 ⑥ — the degraded-config notice.
 ///
@@ -26,10 +27,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: RuleProviderWarningNotice(message: sampleMessage),
-        ),
+      MaterialApp(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
+        home: Scaffold(body: RuleProviderWarningNotice(message: sampleMessage)),
       ),
     );
 
@@ -49,6 +51,9 @@ void main() {
     var dismissed = false;
     await tester.pumpWidget(
       MaterialApp(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
         home: Scaffold(
           body: RuleProviderWarningNotice(
             message: sampleMessage,
@@ -70,7 +75,10 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: Scaffold(
             body: RuleProviderWarningNotice(message: sampleMessage),
           ),

@@ -1,4 +1,19 @@
 {
+  "uiErrorAgeKeyGeneration": "无法生成 AGE 密钥对。",
+  "uiErrorPrivateDnsHostnameInvalid": "Android 私人 DNS 提供的主机名无效，请检查私人 DNS 设置后重试。",
+  "uiErrorProfileYaml": "现有配置不是有效的 YAML 配置，未保存任何节点。",
+  "uiErrorNodeOverrides": "本地节点覆写数据无效。",
+  "uiErrorSaveNodeOverrides": "无法保存本地节点覆写，请重试。",
+  "uiErrorResponseTooLarge": "响应内容超过 64 MiB 大小限制。",
+  "uiErrorResponseEmpty": "服务器返回了空响应。",
+  "uiErrorCompressedResponse": "压缩响应无效或不完整。",
+  "uiErrorControllerEndpoint": "本机控制器地址无效，请检查控制器设置。",
+  "uiErrorIconCollectionFormat": "图标集合需要名称，以及包含 name 和 url 字段的 icons 列表。",
+  "uiErrorIconCount": "每个图标集合必须包含 1 至 10,000 个图标。",
+  "uiErrorIconEntry": "每个图标都需要有效名称和 HTTP(S) 地址。",
+  "uiErrorIconUrl": "请输入不含内嵌账号密码的 HTTP 或 HTTPS 地址。",
+  "uiErrorIconCollectionCount": "最多可导入 8 个图标集合。",
+  "uiErrorIconCollectionTotal": "导入的图标集合总大小不能超过 8 MiB。",
   "rule": "规则",
   "global": "全局",
   "direct": "直连",
@@ -402,7 +417,7 @@
   "ntpServer": "服务器",
   "ntpPort": "端口",
   "ntpInterval": "更新时间",
-  "sniffer": "Sniffer",
+  "sniffer": "流量嗅探",
   "snifferDesc": "修改域名嗅探配置",
   "overrideSniffer": "覆写 Sniffer",
   "overrideSnifferDesc": "开启后将覆盖配置中的 Sniffer 选项",
@@ -425,7 +440,7 @@
   "snifferPortsHint": "例如: 80, 8080-8880",
   "snifferDomainHint": "每行一个域名",
   "snifferAddressHint": "每行一个地址",
-  "tunnel": "Tunnel",
+  "tunnel": "隧道",
   "tunnelDesc": "使用流量转发隧道",
   "overrideTunnel": "覆写 Tunnel",
   "overrideTunnelDesc": "开启后将覆盖配置中的 Tunnel 选项",
@@ -441,7 +456,7 @@
   "tunnelTargetHint": "例如: 114.114.114.114:53",
   "tunnelProxy": "代理名称",
   "tunnelProxyHint": "例如: proxy (可选)",
-  "experimental": "Experimental",
+  "experimental": "实验性功能",
   "experimentalDesc": "实验性配置请谨慎使用",
   "overrideExperimental": "覆写Experimental",
   "overrideExperimentalDesc": "开启后将覆盖配置中的实验性配置",
@@ -563,7 +578,7 @@
   "navTools": "更多",
   "copySuccess": "复制成功",
   "copiedPackageName": "已复制包名",
-  "success": "Success",
+  "success": "成功",
   "copyLink": "复制链接",
   "exportFile": "导出文件",
   "cacheCorrupt": "缓存已损坏，是否清空？",
@@ -684,6 +699,21 @@
   "wakelock": "亮屏锁",
   "wakelockDescription": "本功能不需要任何特殊权限，因为它仅启用屏幕唤醒锁，而不是任何 CPU 唤醒锁，应用会在后台保持必要的活跃，且屏幕不会自动熄灭，这在一些场景下会很有用",
   "tunEnableRequireAdmin": "启用 TUN 虚拟网卡功能需要管理员或 Root 权限",
+  "uiErrorMacCoreAuthorization": "无法授权 {coreName}。如果 macOS 阻止了应用，请运行：xattr -dr com.apple.quarantine /Applications/{appName}.app",
+  "@uiErrorMacCoreAuthorization": {
+    "description": "Fluxora 界面：macOS 内核授权恢复提示",
+    "placeholders": {
+      "coreName": { "type": "Object" },
+      "appName": { "type": "Object" }
+    }
+  },
+  "uiErrorLauncherIconResponse": "系统返回的启动器图标信息无效。",
+  "uiErrorSaveIconSettings": "无法保存图标设置。",
+  "uiErrorRestoreIconSettings": "无法恢复之前的图标设置。",
+  "uiErrorUpdateNotificationIcon": "无法更新通知图标。",
+  "uiErrorChangeLauncherIcon": "无法更换启动器图标。",
+  "uiErrorIconCollectionTooLarge": "图标集合不能超过 2 MiB。",
+  "uiErrorIconCollectionStorage": "请先解决已保存的图标集合错误，再导入其他集合。",
   "restartTip": "重启 TUN 后生效",
   "restart": "重启",
   "restartCoreTitle": "重启内核",
@@ -756,7 +786,7 @@
   "allocatedMemory": "已分配",
   "reclaimableMemory": "可回收",
   "activeGoroutines": "Goroutines",
-  "heapObjects": "Objects",
+  "heapObjects": "堆对象",
   "profileAndRules": "配置文件规则",
   "rulesCount": "路由规则",
   "proxiesCount": "代理节点",
@@ -786,7 +816,7 @@
   "mediaUnlocked": "已解锁",
   "limitedUnlock": "仅自制",
   "notUnlocked": "未解锁",
-  "checkFailed": "Timeout",
+  "checkFailed": "超时",
   "testing": "检测中",
   "flagged": "已标记",
   "addLandingProxy": "添加落地代理",
@@ -1549,5 +1579,4364 @@
   "profileChainPolicy": "策略组",
   "profileChainGlobalOverride": "全局链式代理已启用，此处设置会保留",
   "profileChainWarpEntry": "WARP 入口",
-  "profileChainWarpExit": "WARP 出口"
+  "profileChainWarpExit": "WARP 出口",
+  "uiWidenTheWindowToExpandNavigation": "窗口加宽后可展开导航",
+  "@uiWidenTheWindowToExpandNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiCollapseNavigation": "收起导航",
+  "@uiCollapseNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiExpandNavigation": "展开导航",
+  "@uiExpandNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiCouldNotImportTheIcon": "无法导入图标",
+  "@uiCouldNotImportTheIcon": {
+    "description": "Fluxora UI: lib/manager/window_manager.dart"
+  },
+  "uiFontSize": "字体大小",
+  "@uiFontSize": {
+    "description": "Fluxora UI: lib/pages/editor.dart"
+  },
+  "uiTheLauncherDeclinedTheShortcutRequest": "桌面启动器未接受快捷方式请求",
+  "@uiTheLauncherDeclinedTheShortcutRequest": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiCustomIcon": "自定义图标",
+  "@uiCustomIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiShownInTheAppAndAvailableAsA": "应用内显示，也可添加到桌面快捷方式。",
+  "@uiShownInTheAppAndAvailableAsA": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiShownInAboutThemePreviewsAndTheDesktop": "用于关于、主题预览及桌面侧栏。",
+  "@uiShownInAboutThemePreviewsAndTheDesktop": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiReplaceImage": "更换图片",
+  "@uiReplaceImage": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiImportImage": "导入图片",
+  "@uiImportImage": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiUsePreset": "恢复预设",
+  "@uiUsePreset": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiAddHomeScreenShortcut": "添加桌面快捷方式",
+  "@uiAddHomeScreenShortcut": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiLastSaved": "上次保存",
+  "@uiLastSaved": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiLightIcon": "浅色图标",
+  "@uiLightIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiApplyChangesTheLauncherIconYourLauncherMay": "应用后更换桌面图标，启动器可能稍后刷新。",
+  "@uiApplyChangesTheLauncherIconYourLauncherMay": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiSavesTheInAppIconDynamicInstalledApp": "此平台可保存应用内图标；系统安装图标暂不支持动态更换。",
+  "@uiSavesTheInAppIconDynamicInstalledApp": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiApplyIcon": "应用图标",
+  "@uiApplyIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiSaveInAppIcon": "保存应用内图标",
+  "@uiSaveInAppIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiIconSettingFailed": "图标设置失败",
+  "@uiIconSettingFailed": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiRetryReadingSystemIcon": "重新读取系统图标",
+  "@uiRetryReadingSystemIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiQuickSettings": "快捷磁贴",
+  "@uiQuickSettings": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiTrayIcon": "托盘图标",
+  "@uiTrayIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiMonochromeFTintedByTheSystem": "单色 F，由系统着色。",
+  "@uiMonochromeFTintedByTheSystem": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiDedicatedMonochromeFControlledByTraySettings": "专用单色 F，外观由托盘设置控制。",
+  "@uiDedicatedMonochromeFControlledByTraySettings": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiNotificationSmallIcon": "通知小图标",
+  "@uiNotificationSmallIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiCouldNotUseTheImageOrSaveSettings": "无法使用这张图片或保存设置。请选择 20 MB 以内的图片，并检查存储空间。",
+  "@uiCouldNotUseTheImageOrSaveSettings": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiSharedAcrossHomeProxiesProfilesAndSettings": "首页、代理、配置和设置共用背景",
+  "@uiSharedAcrossHomeProxiesProfilesAndSettings": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiPagePreview": "页面预览",
+  "@uiPagePreview": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiChangeImage": "更换图片",
+  "@uiChangeImage": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiChooseImage": "选择图片",
+  "@uiChooseImage": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiResetBackground": "恢复默认",
+  "@uiResetBackground": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiBackgroundBlur": "背景模糊",
+  "@uiBackgroundBlur": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiBackgroundShade": "背景遮罩",
+  "@uiBackgroundShade": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiCardOpacity": "卡片不透明度",
+  "@uiCardOpacity": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiTheOperationDidNotFinishCheckTheFile": "操作未完成，请检查文件或存储权限后重试。",
+  "@uiTheOperationDidNotFinishCheckTheFile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiProcessingBackupOperation": "正在处理备份操作",
+  "@uiProcessingBackupOperation": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiCheckingConnection": "正在检查连接…",
+  "@uiCheckingConnection": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiViewBackups": "查看备份",
+  "@uiViewBackups": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiPreviewRestore": "预览恢复",
+  "@uiPreviewRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiViewBackup": "查看备份",
+  "@uiViewBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiBackupContents": "备份内容",
+  "@uiBackupContents": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExportBackup": "导出备份",
+  "@uiExportBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExportIncompleteBackup": "导出不完整备份",
+  "@uiExportIncompleteBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiFileIntegrityVerified": "文件完整性校验通过",
+  "@uiFileIntegrityVerified": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiLegacyFormatNoIntegrityManifest": "旧格式：没有完整性清单",
+  "@uiLegacyFormatNoIntegrityManifest": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiSchema": "格式版本",
+  "@uiSchema": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiProfilesScripts": "{value0} 个订阅 · {value1} 个脚本",
+  "@uiProfilesScripts": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      },
+      "value1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCompleteWithinTheIncludedScope": "所含范围内可完整恢复",
+  "@uiCompleteWithinTheIncludedScope": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncompleteBackupOrInvalidConfiguration": "备份不完整或含无效配置",
+  "@uiIncompleteBackupOrInvalidConfiguration": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncludedAndExcludedData": "包含范围与排除项",
+  "@uiIncludedAndExcludedData": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches": "包含设置、订阅正文、已下载的订阅节点缓存、脚本、链路设置、节点覆写和图标集。",
+  "@uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared": "不含 WARP 账户、Helper 凭据、运行记录、共享规则缓存、地理数据文件和系统网络状态。外部 provider 仍可能需要联网。",
+  "@uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiLegacyBackupsFromOtherClientsImportProfilesOnly": "其他客户端旧备份仅导入订阅。",
+  "@uiLegacyBackupsFromOtherClientsImportProfilesOnly": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere": "校验通过不等于运行成功。脚本未执行；请只恢复可信来源。",
+  "@uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreIssues": "另有 {value0} 项问题。",
+  "@uiMoreIssues": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPreflightFindings": "{value0} 项预检提示",
+  "@uiPreflightFindings": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiShowingTheFirstFindings": "此处显示前 20 项。",
+  "@uiShowingTheFirstFindings": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreProfiles": "显示更多订阅（{value0}）",
+  "@uiMoreProfiles": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRestorePreview": "恢复预览",
+  "@uiRestorePreview": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConfirmRestore": "确认恢复",
+  "@uiConfirmRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiPreviewOnlyNothingApplied": "仅预览，尚未应用",
+  "@uiPreviewOnlyNothingApplied": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConfirmingWritesLocalConfiguration": "确认后将写入本地配置。",
+  "@uiConfirmingWritesLocalConfiguration": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMissingOrInvalidContentsBlockRestore": "内容缺失或无效，无法恢复。",
+  "@uiMissingOrInvalidContentsBlockRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiSettingsAndReferences": "设置与引用",
+  "@uiSettingsAndReferences": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreDifferences": "显示更多差异（{value0}）",
+  "@uiMoreDifferences": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChanges": "{value0} 项变化",
+  "@uiChanges": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiSecretChangedValuesAreHidden": "敏感内容已变更，值已隐藏。",
+  "@uiSecretChangedValuesAreHidden": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiShowMore": "显示更多",
+  "@uiShowMore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiDisplayIsLimitedTotalChanges": "显示范围有限，共 {value0} 项变化。",
+  "@uiDisplayIsLimitedTotalChanges": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": "备份包含订阅认证、密码和脚本正文。请妥善保管；密码遗失后无法解密。",
+  "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIConfirmExportingSecretsInPlaintext": "我确认导出含秘密的明文备份",
+  "@uiIConfirmExportingSecretsInPlaintext": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConnectionBasics": "连接基础",
+  "@uiConnectionBasics": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiResolutionInspection": "解析与识别",
+  "@uiResolutionInspection": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiAdvancedCapabilities": "高级能力",
+  "@uiAdvancedCapabilities": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiReadingSystemSettings": "正在读取系统设置…",
+  "@uiReadingSystemSettings": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiUnavailableCheckTheNetworkAndTapToRetry": "暂时无法读取。检查网络后点击重试。",
+  "@uiUnavailableCheckTheNetworkAndTapToRetry": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiNoNamedProviderUsesProfileDNSAndroidManages": "未指定提供商，使用当前配置的 DNS。系统自动模式仍由 Android 管理。",
+  "@uiNoNamedProviderUsesProfileDNSAndroidManages": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiAppQueriesUseThisProviderWithoutFallbackOnly": "{value0}\n应用解析使用此提供商，不启用备用 DNS。仅提供商地址通过当前网络解析；订阅、脚本和 WARP 的其他 DNS 暂停生效，原配置保留。局域网域名可能不可用。此处不表示系统 DoT 已验证。",
+  "@uiAppQueriesUseThisProviderWithoutFallbackOnly": {
+    "description": "Fluxora UI: lib/views/config/dns.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiAndroidPrivateDNS": "Android 私人 DNS",
+  "@uiAndroidPrivateDNS": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiCloseConnection": "关闭此连接",
+  "@uiCloseConnection": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiAnyProtocol": "不限协议",
+  "@uiAnyProtocol": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiRefreshFailedShowingTheLastSnapshot": "连接刷新失败，保留上次记录。",
+  "@uiRefreshFailedShowingTheLastSnapshot": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiLoadingConnections": "正在读取连接…",
+  "@uiLoadingConnections": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiConnectionsUnavailable": "暂时无法读取连接",
+  "@uiConnectionsUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiRuleUnavailable": "规则未提供",
+  "@uiRuleUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiPathUnavailable": "链路未提供",
+  "@uiPathUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiNotProvided": "未提供",
+  "@uiNotProvided": {
+    "description": "Fluxora UI: lib/views/connection/item.dart, lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiClosed": "已结束",
+  "@uiClosed": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiStatusUnknown": "状态未知",
+  "@uiStatusUnknown": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiQueryThisDomain": "DNS 查询此域名",
+  "@uiQueryThisDomain": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiDNSQuery": "DNS 查询",
+  "@uiDNSQuery": {
+    "description": "Fluxora UI: lib/views/connection/item.dart, lib/views/tools.dart"
+  },
+  "uiProcessPath": "进程路径",
+  "@uiProcessPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiApplicationSource": "应用 / 来源",
+  "@uiApplicationSource": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiMatchedRule": "命中规则",
+  "@uiMatchedRule": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiGroupsMatchingCurrentDefinitions": "策略组（匹配当前定义）",
+  "@uiGroupsMatchingCurrentDefinitions": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiObservedPath": "已观测链路",
+  "@uiObservedPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiConnectionPath": "连接路径",
+  "@uiConnectionPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiTerminalNodeUnknown": "末端节点未知",
+  "@uiTerminalNodeUnknown": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiObservedTerminal": "已观测末端：{value0}",
+  "@uiObservedTerminal": {
+    "description": "Fluxora UI: lib/views/connection/item.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRecordedByCoreForThisConnectionNotA": "来自此连接的 Core 记录，不代表完整物理链路或公网出口。",
+  "@uiRecordedByCoreForThisConnectionNotA": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiCoreRouting": "内核路由",
+  "@uiCoreRouting": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiSpeedTest": "网络测速",
+  "@uiSpeedTest": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiCloseTestContinues": "关闭面板，测速继续",
+  "@uiCloseTestContinues": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiSessionTotal": "本次 · 总流量",
+  "@uiSessionTotal": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/traffic_usage.dart"
+  },
+  "uiWidgetSize": "组件尺寸",
+  "@uiWidgetSize": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_layout_menu.dart"
+  },
+  "uiDefaultSize": "默认尺寸",
+  "@uiDefaultSize": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_layout_menu.dart"
+  },
+  "uiEveryday": "日常网络",
+  "@uiEveryday": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiProxyService": "代理服务",
+  "@uiProxyService": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiWakeLock": "保持唤醒",
+  "@uiWakeLock": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiDNSOverride": "DNS 覆写",
+  "@uiDNSOverride": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiNTPOverride": "NTP 覆写",
+  "@uiNTPOverride": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiService": "服务",
+  "@uiService": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiAvailable": "可用",
+  "@uiAvailable": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiDefaultProfile": "默认配置",
+  "@uiDefaultProfile": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiSources": "3 个订阅",
+  "@uiSources": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiTraffic": "流量",
+  "@uiTraffic": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiCurrentProfile": "当前配置",
+  "@uiCurrentProfile": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiUpdateTheCoreToAVersionThatSupports": "当前内核不支持查询记录，请更新到配套版本。",
+  "@uiUpdateTheCoreToAVersionThatSupports": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiStartTheServiceBeforeRecording": "请先启动服务，再开始记录。",
+  "@uiStartTheServiceBeforeRecording": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiControllerAuthenticationFailedReconnectTheServiceAndRetry": "本地控制器鉴权失败，请重新连接服务后重试。",
+  "@uiControllerAuthenticationFailedReconnectTheServiceAndRetry": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTheRequestTimedOutRecordingStatusIsUnavailable": "读取超时，记录状态暂不可用，请重试。",
+  "@uiTheRequestTimedOutRecordingStatusIsUnavailable": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCouldNotReadCoreHistoryCheckTheService": "无法读取内核记录，状态暂不可用。请检查服务后重试。",
+  "@uiCouldNotReadCoreHistoryCheckTheService": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCache": "缓存",
+  "@uiCache": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolver": "解析器",
+  "@uiResolver": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiUnknownSource": "未知来源",
+  "@uiUnknownSource": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCancelled": "已取消",
+  "@uiCancelled": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiNoRecords": "无记录",
+  "@uiNoRecords": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolved": "已解析",
+  "@uiResolved": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNameNotFound": "域名不存在",
+  "@uiNameNotFound": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRefused": "拒绝查询",
+  "@uiRefused": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiQueryDetails": "查询详情",
+  "@uiQueryDetails": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCouldNotCopyTryAgain": "无法复制，请重试",
+  "@uiCouldNotCopyTryAgain": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiAnswers": "答案 {value0}",
+  "@uiAnswers": {
+    "description": "Fluxora UI: lib/views/dns_events.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiUpstreamDNSNotProvided": "上游 DNS：未提供",
+  "@uiUpstreamDNSNotProvided": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiInitiatorNotProvided": "发起来源：未提供",
+  "@uiInitiatorNotProvided": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiHit": "命中",
+  "@uiHit": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiMiss": "未命中",
+  "@uiMiss": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolutionTimedOut": "解析超时",
+  "@uiResolutionTimedOut": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRequestCancelled": "请求已取消",
+  "@uiRequestCancelled": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolutionFailed": "解析失败",
+  "@uiResolutionFailed": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRecordsUntilPausedOrTheCoreStopsKeeps": "开启后持续记录至手动暂停或内核结束。仅保留内核 DNS 最近 10 分钟、最多 300 条；主动查询与应用自带加密 DNS 不计入。",
+  "@uiRecordsUntilPausedOrTheCoreStopsKeeps": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiPause": "暂停记录",
+  "@uiPause": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiStartRecording": "开始记录",
+  "@uiStartRecording": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiFreezeView": "暂停刷新",
+  "@uiFreezeView": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResumeUpdates": "恢复刷新",
+  "@uiResumeUpdates": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiFilterDomains": "筛选域名",
+  "@uiFilterDomains": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCached": "缓存",
+  "@uiCached": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiSuccessful": "成功",
+  "@uiSuccessful": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiAllTypes": "全部类型",
+  "@uiAllTypes": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiAllSources": "全部来源",
+  "@uiAllSources": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTimeNewestFirst": "时间：从新到旧",
+  "@uiTimeNewestFirst": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTimeOldestFirst": "时间：从旧到新",
+  "@uiTimeOldestFirst": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNoMatchingRecords": "没有符合筛选条件的记录。",
+  "@uiNoMatchingRecords": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiWaitingForDNSRequests": "等待 DNS 请求…",
+  "@uiWaitingForDNSRequests": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNoRecordsYetStartRecordingThenBrowseNormally": "暂无记录。开始记录后，正常访问网站即可查看。",
+  "@uiNoRecordsYetStartRecordingThenBrowseNormally": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiType": "类型",
+  "@uiType": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResult": "结果",
+  "@uiResult": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiDuration": "耗时",
+  "@uiDuration": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiDNSLookup": "DNS 查询",
+  "@uiDNSLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEnterAUDPTCPDoHDoTOrDoQ": "请输入 DNS 地址，支持 UDP、TCP、DoH、DoT 和 DoQ；请勿包含账号、查询参数或配置片段。",
+  "@uiEnterAUDPTCPDoHDoTOrDoQ": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEnterAValidDomainNameIncludingIDNOr": "请输入有效域名，可使用中文域名或 Punycode。",
+  "@uiEnterAValidDomainNameIncludingIDNOr": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiThisCoreDoesNotSupportThisRecordType": "当前内核不支持此记录类型。",
+  "@uiThisCoreDoesNotSupportThisRecordType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheCoreIsUnavailableLookUpIPv4IPv6": "当前没有可查询的内核服务。可以直接使用系统查询 IPv4 / IPv6 地址，或启动服务后查询内核结果。",
+  "@uiTheCoreIsUnavailableLookUpIPv4IPv6": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheSystemCouldNotResolveThisAddressCheck": "系统未能解析此地址。可检查网络，尝试另一种地址类型，或启动服务后比较内核与自定义 DNS。",
+  "@uiTheSystemCouldNotResolveThisAddressCheck": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheLocalControllerIsUnavailableOrItsActive": "当前本地控制器不可用，或尚无已生效的地址与鉴权信息。",
+  "@uiTheLocalControllerIsUnavailableOrItsActive": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSIsDisabledInTheCurrentCoreConfiguration": "当前内核配置未启用 DNS。",
+  "@uiDNSIsDisabledInTheCurrentCoreConfiguration": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiControllerAuthenticationFailedCheckTheActiveControllerSecret": "控制器鉴权失败（401）。请检查当前控制器密钥。",
+  "@uiControllerAuthenticationFailedCheckTheActiveControllerSecret": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiControllerAccessWasDenied": "控制器拒绝访问（403）。",
+  "@uiControllerAccessWasDenied": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheLookupTimedOutRetryOrCheckThe": "查询超时，可重试或检查当前 DNS 配置。",
+  "@uiTheLookupTimedOutRetryOrCheckThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookupCancelled": "查询已取消。",
+  "@uiLookupCancelled": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiThisCoreDoesNotProvideTheDNSQuery": "当前内核未提供 DNS 查询接口。",
+  "@uiThisCoreDoesNotProvideTheDNSQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCouldNotReachTheControllerCheckThatThe": "无法连接当前控制器。请确认内核仍在运行。",
+  "@uiCouldNotReachTheControllerCheckThatThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheControllerReturnedAnInvalidDNSResponse": "控制器返回的 DNS 数据无法识别。",
+  "@uiTheControllerReturnedAnInvalidDNSResponse": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheCoreCouldNotCompleteTheLookupCheck": "内核未能完成查询，请检查当前 DNS 配置后重试。",
+  "@uiTheCoreCouldNotCompleteTheLookupCheck": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUsesTheCoreDNSCacheAndPoliciesSee": "使用当前内核 DNS 缓存与策略；Fake-IP 回答请查看查询记录。",
+  "@uiUsesTheCoreDNSCacheAndPoliciesSee": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv4IPv6UseSystemResolutionWithoutStartingThe": "IPv4 / IPv6 使用系统解析，无需启动服务；其他类型需要内核。结果可能受系统 DNS、Hosts 或 VPN 影响。",
+  "@uiIPv4IPv6UseSystemResolutionWithoutStartingThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUsesThisResolverForOneLookupWithoutChanging": "仅本次查询使用指定服务器，不更改配置。需要内核服务运行。",
+  "@uiUsesThisResolverForOneLookupWithoutChanging": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSRespondedWithNoRecordsOfThisType": "DNS 已响应，但没有此类型的记录。可尝试 IPv4、IPv6 或其他记录类型。",
+  "@uiDNSRespondedWithNoRecordsOfThisType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiRecordsFound": "找到 {value0} 条解析结果",
+  "@uiRecordsFound": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiTheDNSServerFailedToResolveTheName": "DNS 服务器解析失败（SERVFAIL）。可换一个服务器对比查询。",
+  "@uiTheDNSServerFailedToResolveTheName": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNXDOMAINTheDomainDoesNotExist": "NXDOMAIN · 域名不存在。",
+  "@uiNXDOMAINTheDomainDoesNotExist": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiREFUSEDTheDNSServerRefusedTheQuery": "REFUSED · DNS 服务器拒绝查询。",
+  "@uiREFUSEDTheDNSServerRefusedTheQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv4Address": "IPv4 地址",
+  "@uiIPv4Address": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv6Address": "IPv6 地址",
+  "@uiIPv6Address": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiAliasTarget": "别名目标",
+  "@uiAliasTarget": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiMailServer": "邮件服务器",
+  "@uiMailServer": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTextRecord": "文本记录",
+  "@uiTextRecord": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiHTTPSService": "HTTPS 服务",
+  "@uiHTTPSService": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiServiceLocation": "服务位置",
+  "@uiServiceLocation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiZoneInformation": "区域信息",
+  "@uiZoneInformation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEDNSOptions": "EDNS 协议选项",
+  "@uiEDNSOptions": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCacheLifetimeUnavailable": "缓存时间未提供",
+  "@uiCacheLifetimeUnavailable": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNotCached": "不缓存",
+  "@uiNotCached": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiH": "小时",
+  "@uiH": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCache2": "缓存 {value0}",
+  "@uiCache2": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDNSServer": "DNS 服务器",
+  "@uiDNSServer": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiRecordType": "记录类型",
+  "@uiRecordType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiQuery": "查询",
+  "@uiQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookingUp": "正在查询…",
+  "@uiLookingUp": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPInformation": "IP 信息",
+  "@uiIPInformation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiProtocolDetails": "协议详情",
+  "@uiProtocolDetails": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiResponseCodeAuthorityAndEDNSOptions": "响应码、权威记录与 EDNS 选项",
+  "@uiResponseCodeAuthorityAndEDNSOptions": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNotAvailableFromOS": "系统未提供",
+  "@uiNotAvailableFromOS": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiPaddingBytes": "填充 {value0} 字节",
+  "@uiPaddingBytes": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPreviewShortenedCopyTheFullResultsToInspect": "预览已截短，可复制完整结果。",
+  "@uiPreviewShortenedCopyTheFullResultsToInspect": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookup": "主动查询",
+  "@uiLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiHistory": "查询记录",
+  "@uiHistory": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUseSystemAddressLookup": "用系统查询地址",
+  "@uiUseSystemAddressLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNoRecordsOfThisType": "无此类记录",
+  "@uiNoRecordsOfThisType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookupComplete": "查询完成",
+  "@uiLookupComplete": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSResponseError": "DNS 返回异常",
+  "@uiDNSResponseError": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheResponseHasTheTCFlagAnswersMay": "响应带有 TC 标志，答案可能不完整。",
+  "@uiTheResponseHasTheTCFlagAnswersMay": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCopyAllResults": "复制全部结果",
+  "@uiCopyAllResults": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiResolvedRecords": "解析结果",
+  "@uiResolvedRecords": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiAISearch": "AI 搜索",
+  "@uiAISearch": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiQuerySentToGoogle": "将发送给 Google 的问题",
+  "@uiQuerySentToGoogle": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiOmitSecretsAndSubscriptionURLs": "请勿粘贴密钥或订阅链接",
+  "@uiOmitSecretsAndSubscriptionURLs": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiShowSubscriptionInNotification": "通知栏显示订阅",
+  "@uiShowSubscriptionInNotification": {
+    "description": "Fluxora UI: lib/views/other_setting.dart"
+  },
+  "uiShowSelectedNodeInNotification": "通知栏显示当前节点",
+  "@uiShowSelectedNodeInNotification": {
+    "description": "Fluxora UI: lib/views/other_setting.dart"
+  },
+  "uiConfigReview": "配置检查与差异",
+  "@uiConfigReview": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiReviewingConfiguration": "正在检查配置",
+  "@uiReviewingConfiguration": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCannotReadSavedConfiguration": "无法读取已保存配置",
+  "@uiCannotReadSavedConfiguration": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCheckThatTheFileExistsIsReadableAnd": "请检查文件是否存在、可读且不超过 16 MiB。",
+  "@uiCheckThatTheFileExistsIsReadableAnd": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiNodesAndProviders": "节点与 Provider",
+  "@uiNodesAndProviders": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOtherSettings": "其他设置",
+  "@uiOtherSettings": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiReordered": "顺序变化",
+  "@uiReordered": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiFormattingOnly": "仅格式变化",
+  "@uiFormattingOnly": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiPreviewOnlyNotApplied": "仅预览，尚未应用",
+  "@uiPreviewOnlyNotApplied": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRawConfigurationEditorDraftOverridesAndRuntime": "当前已保存原始配置 → 编辑器草稿。尚未执行覆写与运行期校验。",
+  "@uiSavedRawConfigurationEditorDraftOverridesAndRuntime": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRawConfigurationLocalOverrideCandidateIncludesNode": "已保存原始配置 → 本地覆写候选。已纳入节点、规则及启用的 DNS 等覆写；脚本、聚合和平台补丁未执行。",
+  "@uiSavedRawConfigurationLocalOverrideCandidateIncludesNode": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiTheSourceIsTheAggregateBaseSubscriptionThe": "原始版本来自聚合的基础订阅；完整聚合结果未知。",
+  "@uiTheSourceIsTheAggregateBaseSubscriptionThe": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRaw": "已保存原始配置",
+  "@uiSavedRaw": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiEditorDraft": "编辑器草稿",
+  "@uiEditorDraft": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOverrideCandidatePartial": "覆写候选（部分）",
+  "@uiOverrideCandidatePartial": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiChanges2": "差异",
+  "@uiChanges2": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCategory": "分类",
+  "@uiCategory": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiAConfigCouldNotBeParsedAReliable": "配置无法解析，不能计算可靠差异。",
+  "@uiAConfigCouldNotBeParsedAReliable": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOnlyFormattingCommentsOrMappingKeyOrderChanged": "仅格式、注释或键顺序变化，解析后的内容相同。",
+  "@uiOnlyFormattingCommentsOrMappingKeyOrderChanged": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiShowMore2": "显示更多（{value0}）",
+  "@uiShowMore2": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiTheDisplayLimitWasReachedChecksStillCovered": "结果已达到显示上限；检查仍覆盖整份配置。",
+  "@uiTheDisplayLimitWasReachedChecksStillCovered": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiError": "错误",
+  "@uiError": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiWarning": "警告",
+  "@uiWarning": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiErrorsFound": "发现错误",
+  "@uiErrorsFound": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiNoConfirmedErrors": "未发现确定错误",
+  "@uiNoConfirmedErrors": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiItems": "项",
+  "@uiItems": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiLine": "行",
+  "@uiLine": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSecretChangedHidden": " · 敏感字段已变更（已隐藏）",
+  "@uiSecretChangedHidden": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOrderMayAffectBehavior": " · 顺序可能影响行为",
+  "@uiOrderMayAffectBehavior": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCandidate": "候选",
+  "@uiCandidate": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCouldNotLoadRulesRetry": "读取规则失败 · 重试",
+  "@uiCouldNotLoadRulesRetry": {
+    "description": "Fluxora UI: lib/views/profiles/override_profile.dart"
+  },
+  "uiConfigurationQueued": "等待应用配置",
+  "@uiConfigurationQueued": {
+    "description": "Fluxora UI: lib/views/profiles/profiles.dart"
+  },
+  "uiUpdating": "正在更新",
+  "@uiUpdating": {
+    "description": "Fluxora UI: lib/views/profiles/profiles.dart"
+  },
+  "uiSnellV6Mode": "Snell v6 模式",
+  "@uiSnellV6Mode": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiReuseConnections": "复用连接",
+  "@uiReuseConnections": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiSnellV6PSKMustBeBytes": "Snell v6 的 PSK 须为 12–255 字节",
+  "@uiSnellV6PSKMustBeBytes": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiEnterAValidPortOrPortRange": "请输入有效端口或端口范围",
+  "@uiEnterAValidPortOrPortRange": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiUnableToLoadOptions": "读取选项失败",
+  "@uiUnableToLoadOptions": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiLoadingConfigurationOptions": "正在读取配置选项",
+  "@uiLoadingConfigurationOptions": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiOtherRules": "其他规则",
+  "@uiOtherRules": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiLockedTapAgainToResumeAutomaticSelection": "已锁定 · 再次点击恢复自动",
+  "@uiLockedTapAgainToResumeAutomaticSelection": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiAutomaticallySelected": "自动选中",
+  "@uiAutomaticallySelected": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiSelectedConfirmedByCore": "已选择 · Core 已确认",
+  "@uiSelectedConfirmedByCore": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiSelectedNotConfirmedByARunningCore": "已选择 · 尚未由运行中的 Core 确认",
+  "@uiSelectedNotConfirmedByARunningCore": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiLockedResumeAutomaticSelection": "已锁定 · 恢复自动选择",
+  "@uiLockedResumeAutomaticSelection": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiAutomaticLockCurrentNode": "自动选择 · 锁定当前节点",
+  "@uiAutomaticLockCurrentNode": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiIconLibrary": "图标库",
+  "@uiIconLibrary": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart, lib/views/proxies/proxies.dart"
+  },
+  "uiIconSetsCouldNotBeRead": "图标库读取失败",
+  "@uiIconSetsCouldNotBeRead": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiIconSetsCouldNotBeReadSavedData": "图标库读取失败，现有数据未覆盖：{value0}",
+  "@uiIconSetsCouldNotBeReadSavedData": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCouldNotLoadQureIconSet": "无法加载 Qure 图标集",
+  "@uiCouldNotLoadQureIconSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportIconSetFromURL": "从链接导入图标集",
+  "@uiImportIconSetFromURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiIconSetURL": "图标集 URL",
+  "@uiIconSetURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiEnterAValidHTTPSURL": "请输入有效的 HTTP(S) 地址",
+  "@uiEnterAValidHTTPSURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiASetWithThisNameAlreadyExists": "已有同名图标集，请先移除旧图标集",
+  "@uiASetWithThisNameAlreadyExists": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiCouldNotRemoveSet": "移除失败",
+  "@uiCouldNotRemoveSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiMatchIconByName": "为名称添加图标匹配",
+  "@uiMatchIconByName": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRegularExpression": "正则表达式",
+  "@uiRegularExpression": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRequired": "不能为空",
+  "@uiRequired": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiInvalidRegularExpression": "正则表达式无效",
+  "@uiInvalidRegularExpression": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRemoveCurrentSet": "移除当前图标集",
+  "@uiRemoveCurrentSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiSearchIcons": "搜索图标",
+  "@uiSearchIcons": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiClearSearch": "清除搜索",
+  "@uiClearSearch": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportFile": "导入文件",
+  "@uiImportFile": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportURL": "导入链接",
+  "@uiImportURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiUnofficialQureStyleSVGSetByAaANDkkReference": "Qure Style SVG · aaANDkk · 非官方整理；参考/重绘图标仅供学习交流，不作商业盈利。第三方素材遵循原许可。",
+  "@uiUnofficialQureStyleSVGSetByAaANDkkReference": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiNoIconsFound": "没有找到图标",
+  "@uiNoIconsFound": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiUseAutomaticMatch": "恢复自动匹配",
+  "@uiUseAutomaticMatch": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiSourceAndLicense": "查看来源与授权",
+  "@uiSourceAndLicense": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiChangeGroupIcon": "更换分组图标",
+  "@uiChangeGroupIcon": {
+    "description": "Fluxora UI: lib/views/proxies/list.dart"
+  },
+  "uiLocateCurrentNode": "定位当前节点",
+  "@uiLocateCurrentNode": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiSelectThisProfileToTestLatency": "切换到此配置后可测试延迟",
+  "@uiSelectThisProfileToTestLatency": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiManualLockResumeAutomatic": "手动锁定 · 点击恢复自动",
+  "@uiManualLockResumeAutomatic": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiUseGroup": "使用策略组 {value0}",
+  "@uiUseGroup": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDisplayFilters": "显示与筛选",
+  "@uiDisplayFilters": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiRoutingTools": "路由工具",
+  "@uiRoutingTools": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiApplyingConfiguration": "正在应用配置",
+  "@uiApplyingConfiguration": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiSomeSubscriptionSourcesHaveNoNodesYet": "部分订阅源尚无节点",
+  "@uiSomeSubscriptionSourcesHaveNoNodesYet": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiBuiltInIconSets": "内置图标集",
+  "@uiBuiltInIconSets": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiServiceIcons": "服务图标",
+  "@uiServiceIcons": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiClearCustomIcons": "清空自定义图标",
+  "@uiClearCustomIcons": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiCardPreview": "卡片预览",
+  "@uiCardPreview": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiNode": "节点名称 · 0{value0}",
+  "@uiNode": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDirectWARP": "直连 WARP",
+  "@uiDirectWARP": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiConnectOverThisNetworkWithoutAProxyHop": "使用当前网络连接，无需代理跳板",
+  "@uiConnectOverThisNetworkWithoutAProxyHop": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiUnableToStartTheProbeCheckThatThe": "无法开始检测，请确认服务已启动且网络正常",
+  "@uiUnableToStartTheProbeCheckThatThe": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiScanForUpToSecondsCancelAnytimeOnly": "检测最多 90 秒，可随时取消。仅显示当前网络下已验证的 WARP 出口。",
+  "@uiScanForUpToSecondsCancelAnytimeOnly": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiDisplayMaterial": "显示与材质",
+  "@uiDisplayMaterial": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAutoHideNavigationBar": "自动隐藏导航栏",
+  "@uiAutoHideNavigationBar": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiSwipeUpToHideDownToShow": "上滑隐藏，下滑显示",
+  "@uiSwipeUpToHideDownToShow": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiColourStudio": "配色工作台",
+  "@uiColourStudio": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiPageBackground": "页面背景",
+  "@uiPageBackground": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBrandIdentity": "品牌标识",
+  "@uiBrandIdentity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiReading": "阅读体验",
+  "@uiReading": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLensStrength": "透镜强度",
+  "@uiLensStrength": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFrostStrength": "磨砂强度",
+  "@uiFrostStrength": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBackgroundLensingAndEdgeDepth": "调节背景折射与边缘厚度",
+  "@uiBackgroundLensingAndEdgeDepth": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBlurTintAndHighlights": "调节模糊、填充与高光",
+  "@uiBlurTintAndHighlights": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiCompatibleLensOnThisDevice": "此设备使用兼容透镜",
+  "@uiCompatibleLensOnThisDevice": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiClarity": "通透度",
+  "@uiClarity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiMotion": "界面动效",
+  "@uiMotion": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFluid": "流畅",
+  "@uiFluid": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiDepth": "景深",
+  "@uiDepth": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiMotionIntensity": "动效强度",
+  "@uiMotionIntensity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLaunchAnimation": "开屏动画",
+  "@uiLaunchAnimation": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiPreviewLaunch": "预览开屏",
+  "@uiPreviewLaunch": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiDragToPreview": "左右拖动预览",
+  "@uiDragToPreview": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAppearancePreview": "外观预览",
+  "@uiAppearancePreview": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiClassic": "经典",
+  "@uiClassic": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFrostedGlass": "磨砂玻璃",
+  "@uiFrostedGlass": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLiquidGlass": "液态玻璃",
+  "@uiLiquidGlass": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiReducedEffects": "轻量 · 无模糊",
+  "@uiReducedEffects": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiInterfaceMaterial": "界面材质",
+  "@uiInterfaceMaterial": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiSavedColours": "已保存配色",
+  "@uiSavedColours": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAppearanceControls": "外观与操作",
+  "@uiAppearanceControls": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiConnectionRouting": "连接与路由",
+  "@uiConnectionRouting": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiApplicationData": "应用与数据",
+  "@uiApplicationData": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiToolsResources": "工具与资源",
+  "@uiToolsResources": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiSupportAbout": "支持与关于",
+  "@uiSupportAbout": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiPartial": " · 部分记录",
+  "@uiPartial": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_chart.dart"
+  },
+  "uiTrafficTrendUseLeftAndRightArrowsTo": "流量趋势，可用左右方向键选择",
+  "@uiTrafficTrendUseLeftAndRightArrowsTo": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_chart.dart"
+  },
+  "uiTotal": "总量",
+  "@uiTotal": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart, lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDownloadShare": "下载占比",
+  "@uiDownloadShare": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart"
+  },
+  "uiLifetimeTraffic": "累计总流量",
+  "@uiLifetimeTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart"
+  },
+  "uiFluxoraProxyUsageOnThisDeviceReachedOf": "本设备 Fluxora 代理用量已达到提醒额度的 {value0}%。",
+  "@uiFluxoraProxyUsageOnThisDeviceReachedOf": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiResetLocalReminder": "重置本地提醒",
+  "@uiResetLocalReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearsReminderSettingsAndDeliveryMarkersAndTurns": "仅清除提醒设置与提醒记录，恢复为关闭。流量历史保持不变。",
+  "@uiClearsReminderSettingsAndDeliveryMarkersAndTurns": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSession": "本次",
+  "@uiSession": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiLive": "实时",
+  "@uiLive": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDay": "日",
+  "@uiDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiWeek": "周",
+  "@uiWeek": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiMonth": "月",
+  "@uiMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoRecordsYet": "尚未记录",
+  "@uiNoRecordsYet": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSince": "开始于",
+  "@uiSince": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiTrafficSettings": "流量设置",
+  "@uiTrafficSettings": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppUsage": "应用流量",
+  "@uiAppUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiBackToRanking": "返回排行榜",
+  "@uiBackToRanking": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiStatisticsOptions": "统计选项",
+  "@uiStatisticsOptions": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCouldNotSavePleaseRetry": "保存失败，请重试。",
+  "@uiCouldNotSavePleaseRetry": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiStatisticsUnavailableShowingSavedRecords": "统计暂时不可用，显示已有记录。",
+  "@uiStatisticsUnavailableShowingSavedRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppInformation": "应用信息",
+  "@uiAppInformation": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordingSince": "开始记录于",
+  "@uiRecordingSince": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearThisApp": "清除此应用记录",
+  "@uiClearThisApp": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOnlyThisAppSHistoryAndSessionCounters": "仅清除此应用的历史和本次计数，总量历史保留。",
+  "@uiOnlyThisAppSHistoryAndSessionCounters": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPreviousPage": "上一页",
+  "@uiPreviousPage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNextPage": "下一页",
+  "@uiNextPage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPreviousPeriod": "上一期",
+  "@uiPreviousPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOfflineHistory": "离线历史",
+  "@uiOfflineHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPartialRecordsObservedTrafficOnly": "部分记录，仅统计已观察到的流量",
+  "@uiPartialRecordsObservedTrafficOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNextPeriod": "下一期",
+  "@uiNextPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSessionAppUsage": "本次应用用量",
+  "@uiSessionAppUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppRanking": "应用流量排行",
+  "@uiAppRanking": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoAppRecords": "暂无应用记录",
+  "@uiNoAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNotRecorded": "尚未记录",
+  "@uiNotRecorded": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiTrafficTrend": "流量趋势",
+  "@uiTrafficTrend": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiHourlyUsage": "时段分布",
+  "@uiHourlyUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDailyUsage": "每日用量",
+  "@uiDailyUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDaysThisMonth": "月内趋势",
+  "@uiDaysThisMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiMonthlyHistory": "月度趋势",
+  "@uiMonthlyHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoTrendRecorded": "暂无趋势记录",
+  "@uiNoTrendRecorded": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakHour": "高峰时段",
+  "@uiPeakHour": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakMonth": "最高月份",
+  "@uiPeakMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakDay": "最高用量日",
+  "@uiPeakDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedHour": "已记录时段均量",
+  "@uiPerRecordedHour": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedMonth": "已记录月均",
+  "@uiPerRecordedMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedDay": "已记录日均",
+  "@uiPerRecordedDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiShared": "共享",
+  "@uiShared": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUnidentifiedTrafficIsNotAssignedToOtherApps": "来源无法识别，未分摊给其他应用。",
+  "@uiUnidentifiedTrafficIsNotAssignedToOtherApps": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSharedUIDRecordedAsAGroupIndividualApps": "共享 UID 合并记录，无法拆分到单个应用；当前安装状态未核实。",
+  "@uiSharedUIDRecordedAsAGroupIndividualApps": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppIdentitySuppliedByCoreCurrentInstallationIs": "来自 Core 的应用身份；当前安装状态未核实。",
+  "@uiAppIdentitySuppliedByCoreCurrentInstallationIs": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableToSeeUsageByApp": "开启后查看各应用用量",
+  "@uiEnableToSeeUsageByApp": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableAppRecording": "开启按应用记录",
+  "@uiEnableAppRecording": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecording": "正在记录",
+  "@uiRecording": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordingPaused": "已暂停记录",
+  "@uiRecordingPaused": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSearchAppNameOrID": "搜索应用名称或 ID",
+  "@uiSearchAppNameOrID": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiIdentifiedOnly": "仅可识别",
+  "@uiIdentifiedOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiShareOfObservedAppTraffic": "占已观察应用流量",
+  "@uiShareOfObservedAppTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiResetSession": "重置本次",
+  "@uiResetSession": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiStartsANewSessionDisplayBaselineHistoryAnd": "仅从当前时刻重新显示本次计数，历史与代理连接保持不变。",
+  "@uiStartsANewSessionDisplayBaselineHistoryAnd": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiProxyUsageReminder": "代理用量提醒",
+  "@uiProxyUsageReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiOffThisDeviceOnly": "已关闭 · 仅本设备",
+  "@uiOffThisDeviceOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiIncompleteRecordsQuotaAlertsAreSuppressed": "统计不完整，暂停额度告警。",
+  "@uiIncompleteRecordsQuotaAlertsAreSuppressed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAvailableRecords": "可计算记录",
+  "@uiAvailableRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNotifiedThisCycle": "本周期已提醒",
+  "@uiNotifiedThisCycle": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiReminderSettingsCouldNotBeReadOrSaved": "提醒设置读取或保存失败，可重试。",
+  "@uiReminderSettingsCouldNotBeReadOrSaved": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableTrafficStatistics": "启用流量统计",
+  "@uiEnableTrafficStatistics": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSavedLocallyHistoryIsKeptWhenOff": "仅保存在本机，关闭后保留历史",
+  "@uiSavedLocallyHistoryIsKeptWhenOff": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOffLiveSpeedIsUnaffected": "已关闭 · 实时网速不受影响",
+  "@uiOffLiveSpeedIsUnaffected": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSettingsCouldNotBeSavedPleaseRetry": "设置未保存，请重试。",
+  "@uiSettingsCouldNotBeSavedPleaseRetry": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease": "统计暂时不可用或仅恢复了部分记录，请重试。",
+  "@uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordAppTraffic": "按应用记录",
+  "@uiRecordAppTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoDestinationsSavedHistoryIsKeptWhenOff": "不记录访问地址，关闭后保留历史",
+  "@uiNoDestinationsSavedHistoryIsKeptWhenOff": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearTrafficHistory": "清空统计历史",
+  "@uiClearTrafficHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiKeepsSessionCountersAndAppRecords": "保留本次计数与应用记录",
+  "@uiKeepsSessionCountersAndAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearsDayWeekMonthAndAllTimeHistory": "今日、周、月及累计历史将被清空。本次计数、应用记录和代理连接保持不变。",
+  "@uiClearsDayWeekMonthAndAllTimeHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearAppRecords": "清除应用记录",
+  "@uiClearAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiKeepsGlobalHistory": "保留总量历史",
+  "@uiKeepsGlobalHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOnlyAppAttributionIsClearedGlobalHistoryIs": "仅清除本地应用归属历史，总量历史保留。",
+  "@uiOnlyAppAttributionIsClearedGlobalHistoryIs": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiHistoryIsReadOnlyOfflineConnectTheService": "离线仅查看历史，连接服务后可修改设置。",
+  "@uiHistoryIsReadOnlyOfflineConnectTheService": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCoverageAccuracy": "统计范围与准确性",
+  "@uiCoverageAccuracy": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis": "仅统计经过 Fluxora 的流量（含直连），不代表设备总用量、运营商账单或订阅余额。\n\n应用占比以已观察到的应用流量为基准。无法识别的归入“未知来源”，共享身份合并记录。采集暂停、异常退出或日期变化可能造成缺口，显示为部分记录。\n\n记录仅存于本机，不保存访问地址，不随配置备份。按当地日期归档，保留 13 个月每日记录、45 天小时记录；累计总量保留。",
+  "@uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUnassignedDateAllTime": "未归属日期（累计）",
+  "@uiUnassignedDateAllTime": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiLastObservation": "最后记录",
+  "@uiLastObservation": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppAttributionThisPeriod": "本期应用识别率",
+  "@uiAppAttributionThisPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiExactByteDetails": "原始字节明细",
+  "@uiExactByteDetails": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiWaitingForSamples": "等待采样",
+  "@uiWaitingForSamples": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiLiveSpeed": "实时速率",
+  "@uiLiveSpeed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSpeedTrend": "速率趋势",
+  "@uiSpeedTrend": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiNoLiveTraffic": "暂无实时流量",
+  "@uiNoLiveTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSessionTotal2": "本次累计",
+  "@uiSessionTotal2": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSAgo": "60 秒前",
+  "@uiSAgo": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiNow": "现在",
+  "@uiNow": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiEnterAPositiveQuotaAStartDayFrom": "请输入正数额度、1–31 的起算日，并至少选择一个提醒阈值。",
+  "@uiEnterAPositiveQuotaAStartDayFrom": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiOnlyFluxoraProxyTrafficOnThisDeviceNot": "仅统计本设备的 Fluxora 代理流量，不是运营商套餐或订阅余额。",
+  "@uiOnlyFluxoraProxyTrafficOnThisDeviceNot": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiEnableReminder": "启用提醒",
+  "@uiEnableReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiReminderQuotaGiB": "提醒额度（GiB）",
+  "@uiReminderQuotaGiB": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiMonthlyStartDay": "每月起算日（1–31）",
+  "@uiMonthlyStartDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiUsesTheLastDayOfShorterMonthsCalendar": "当月没有该日期时，取当月最后一天。自然月统计不变。",
+  "@uiUsesTheLastDayOfShorterMonthsCalendar": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiCheckedWhenThisTrafficPageRefreshesInThe": "在流量页面前台刷新时检查，可在应用内查看提醒。后台、息屏或系统通知不可用时不保证及时提醒；记录不完整时不发送超额告警。",
+  "@uiCheckedWhenThisTrafficPageRefreshesInThe": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiCropIcon": "裁剪图标",
+  "@uiCropIcon": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiZoom": "缩放",
+  "@uiZoom": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiHorizontalPosition": "水平位置",
+  "@uiHorizontalPosition": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiVerticalPosition": "垂直位置",
+  "@uiVerticalPosition": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiProbeResponded": "延迟测试已响应",
+  "@uiProbeResponded": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiTestingLatency": "正在测试延迟",
+  "@uiTestingLatency": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiLatencyTestFailed": "延迟测试失败",
+  "@uiLatencyTestFailed": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiHighLatency": "延迟较高",
+  "@uiHighLatency": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiLatencyNotTested": "尚未测试延迟",
+  "@uiLatencyNotTested": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiDevelopmentPreview": "开发预览版",
+  "@uiDevelopmentPreview": {
+    "description": "Fluxora UI: lib/widgets/preview_badge.dart"
+  },
+  "uiPREPreview": "PRE · 预览",
+  "@uiPREPreview": {
+    "description": "Fluxora UI: lib/widgets/preview_badge.dart"
+  },
+  "extraBackupMissingProfile": "缺少订阅正文。",
+  "@extraBackupMissingProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:513, lib/common/backup_archive.dart:326"
+  },
+  "extraBackupMissingBackground": "缺少自定义页面背景图片。",
+  "@extraBackupMissingBackground": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:514, lib/common/backup_archive.dart:268"
+  },
+  "extraBackupMissingDecryptionKey": "加密订阅缺少已保存的解密密钥。",
+  "@extraBackupMissingDecryptionKey": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:515, lib/common/backup_archive.dart:362"
+  },
+  "extraBackupInvalidProfile": "订阅配置未通过预检。",
+  "@extraBackupInvalidProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:516, lib/common/backup_archive.dart:369"
+  },
+  "extraBackupMissingScript": "缺少脚本正文，无法完整恢复。",
+  "@extraBackupMissingScript": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:517, lib/common/backup_archive.dart:462"
+  },
+  "extraBackupMissingCurrentScript": "选中的脚本不存在。",
+  "@extraBackupMissingCurrentScript": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:518, lib/common/backup_archive.dart:469"
+  },
+  "extraBackupMissingCurrentProfile": "此备份中没有选中的订阅。",
+  "@extraBackupMissingCurrentProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:519, lib/common/backup_archive.dart:403"
+  },
+  "extraBackupMissingAggregateSource": "聚合配置引用的订阅缺失。",
+  "@extraBackupMissingAggregateSource": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:520, lib/common/backup_archive.dart:425"
+  },
+  "extraBackupMissingCurrentAggregate": "选中的聚合配置不存在。",
+  "@extraBackupMissingCurrentAggregate": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:521, lib/common/backup_archive.dart:435"
+  },
+  "extraBackupMissingChainProfile": "链路配置引用的订阅缺失。",
+  "@extraBackupMissingChainProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:522, lib/common/backup_archive.dart:480"
+  },
+  "extraBackupMissingLocalProvider": "本地文件 Provider 未包含在备份所需路径中。",
+  "@extraBackupMissingLocalProvider": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:523, lib/common/backup_archive.dart:392"
+  },
+  "extraBackupInvalidSettingsSchema": "已保存的设置与支持的格式不符。",
+  "@extraBackupInvalidSettingsSchema": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:527, lib/common/backup_archive.dart:495"
+  },
+  "extraBackupMissingOverrideProfile": "本地节点覆写引用的订阅缺失。",
+  "@extraBackupMissingOverrideProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:528, lib/common/backup_archive.dart:337"
+  },
+  "extraBrandOfficial": "官方默认",
+  "@extraBrandOfficial": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:4"
+  },
+  "extraBrandClassic": "经典",
+  "@extraBrandClassic": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:5"
+  },
+  "extraBrandAqua": "水色",
+  "@extraBrandAqua": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:6"
+  },
+  "extraBrandPremium": "高级版",
+  "@extraBrandPremium": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:7"
+  },
+  "extraBrandSpeed": "极速",
+  "@extraBrandSpeed": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:8"
+  },
+  "extraBrandSky": "天空",
+  "@extraBrandSky": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:9"
+  },
+  "extraBrandSunset": "日落",
+  "@extraBrandSunset": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:10"
+  },
+  "extraBrandBlueNight": "蓝夜",
+  "@extraBrandBlueNight": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:11"
+  },
+  "extraBrandOrbitF": "轨道 F",
+  "@extraBrandOrbitF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:27"
+  },
+  "extraBrandMinimalF": "极简 F",
+  "@extraBrandMinimalF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:28"
+  },
+  "extraBrandOutlineF": "线框 F",
+  "@extraBrandOutlineF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:29"
+  },
+  "@global": {
+    "description": "Fluxora UI: arb/intl_fa.arb:3"
+  },
+  "@success": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:566, arb/intl_zh_TC.arb:563"
+  },
+  "@heapObjects": {
+    "description": "Fluxora UI: arb/intl_en.arb:758, arb/intl_zh_CN.arb:759, arb/intl_zh_TC.arb:755, arb/intl_ja.arb:754, arb/intl_ko.arb:754, arb/intl_ru.arb:754, arb/intl_fa.arb:754"
+  },
+  "@checkFailed": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:789, arb/intl_zh_TC.arb:785, arb/intl_ja.arb:784, arb/intl_ko.arb:784, arb/intl_ru.arb:784, arb/intl_fa.arb:784"
+  },
+  "@experimental": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:444, arb/intl_zh_TC.arb:441"
+  },
+  "@sniffer": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:405, arb/intl_zh_TC.arb:402"
+  },
+  "@tunnel": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:428, arb/intl_zh_TC.arb:425"
+  },
+  "@defaultNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:466, arb/intl_fa.arb:466"
+  },
+  "@nameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:468, arb/intl_fa.arb:468"
+  },
+  "@proxyNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:474, arb/intl_fa.arb:474"
+  },
+  "@directNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:476, arb/intl_fa.arb:476"
+  },
+  "@forceDnsMapping": {
+    "description": "Fluxora UI: arb/intl_ru.arb:407"
+  },
+  "@forceDnsMappingDesc": {
+    "description": "Fluxora UI: arb/intl_ru.arb:408"
+  },
+  "@ipRiskStale": {
+    "description": "Fluxora UI: arb/intl_fa.arb:1002"
+  },
+  "@chainHopModeDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:800, arb/intl_ko.arb:800, arb/intl_fa.arb:800"
+  },
+  "@chainProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:805, arb/intl_ko.arb:805, arb/intl_fa.arb:805"
+  },
+  "@defaultDialerProxy": {
+    "description": "Fluxora UI: arb/intl_ja.arb:812, arb/intl_ko.arb:812"
+  },
+  "@defaultDialerProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:813, arb/intl_ko.arb:813"
+  },
+  "@directConnection": {
+    "description": "Fluxora UI: arb/intl_ja.arb:816, arb/intl_ko.arb:816"
+  },
+  "@enableChainProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:819, arb/intl_ko.arb:819"
+  },
+  "@hop": {
+    "description": "Fluxora UI: arb/intl_ja.arb:841, arb/intl_ko.arb:841"
+  },
+  "@inheritDefaultDialer": {
+    "description": "Fluxora UI: arb/intl_ja.arb:844, arb/intl_ko.arb:844"
+  },
+  "@specificDialerProxy": {
+    "description": "Fluxora UI: arb/intl_ja.arb:861, arb/intl_ko.arb:861"
+  },
+  "@topologyHop": {
+    "description": "Fluxora UI: arb/intl_ja.arb:874, arb/intl_ko.arb:874"
+  },
+  "@roleExit": {
+    "description": "Fluxora UI: arb/intl_ja.arb:858, arb/intl_ko.arb:858, arb/intl_fa.arb:858"
+  },
+  "@warpStr1": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1071"
+  },
+  "@warpStr3": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1073"
+  },
+  "@warpStr4": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1074"
+  },
+  "@warpStr5": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1075"
+  },
+  "@warpStr7": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1077"
+  },
+  "@warpStr8": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1078"
+  },
+  "@warpStr10": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1080"
+  },
+  "@warpStr18": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1088"
+  },
+  "@warpStr20": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1090"
+  },
+  "@warpStr22": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1092"
+  },
+  "@warpStr25": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1095"
+  },
+  "@warpStr26": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1096"
+  },
+  "@warpStr27": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1097"
+  },
+  "@warpStr28": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1098"
+  },
+  "@warpStr34": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1104"
+  },
+  "@warpStr39": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1109"
+  },
+  "@warpStr53": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1123"
+  },
+  "@warpStr55": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1125"
+  },
+  "@warpStr57": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1127, arb/intl_ja.arb:1126, arb/intl_ko.arb:1126, arb/intl_fa.arb:1126"
+  },
+  "@warpStr59": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1129"
+  },
+  "@warpStr60": {
+    "description": "Fluxora UI: arb/intl_fa.arb:1129"
+  },
+  "@warpStr67": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1137"
+  },
+  "@warpStr70": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1140"
+  },
+  "@warpStr76": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1146"
+  },
+  "@warpStr85": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1155"
+  },
+  "@warpStr92": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1162"
+  },
+  "@warpStr100": {
+    "description": "Fluxora UI: arb/intl_ja.arb:1169, arb/intl_ko.arb:1169, arb/intl_fa.arb:1169"
+  },
+  "@warpStr101": {
+    "description": "Fluxora UI: arb/intl_ja.arb:1170, arb/intl_ko.arb:1170, arb/intl_fa.arb:1170"
+  },
+  "@warpStr105": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1175"
+  },
+  "uiAppIcons": "应用图标",
+  "@uiAppIcons": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiBuiltInServices": "内置服务",
+  "@uiBuiltInServices": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiRulesAndProviders": "规则与提供者",
+  "@uiRulesAndProviders": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiPrivateNetwork": "局域网／私有网络",
+  "@uiPrivateNetwork": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiCameraUnavailable": "相机无法初始化。",
+  "@uiCameraUnavailable": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiCameraError": "相机错误",
+  "@uiCameraError": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiScanUnsupported": "此设备不支持扫码。",
+  "@uiScanUnsupported": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNoSettings": "暂无可用设置",
+  "@uiNoSettings": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNetworkFixFailed": "网络修复失败：{value0}",
+  "@uiNetworkFixFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPriorityFailed": "无法修改进程优先级：{value0}",
+  "@uiPriorityFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRoutingModeChanged": "路由模式已改变，请重新打开切换卡片。",
+  "@uiRoutingModeChanged": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUnknownHelperError": "辅助服务发生未知错误",
+  "@uiUnknownHelperError": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNodePath": "路径",
+  "@uiNodePath": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUnshaped": "不整形",
+  "@uiUnshaped": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiHaveFun": "畅享 Fluxora",
+  "@uiHaveFun": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeServices": "服务",
+  "@nativeServices": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHide": "隐藏 Fluxora",
+  "@nativeHide": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHideOthers": "隐藏其他",
+  "@nativeHideOthers": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowAll": "全部显示",
+  "@nativeShowAll": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeQuit": "退出 Fluxora",
+  "@nativeQuit": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeAbout": "关于 Fluxora",
+  "@nativeAbout": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativePasteMatch": "粘贴并匹配样式",
+  "@nativePasteMatch": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFind": "查找",
+  "@nativeFind": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindReplace": "查找与替换…",
+  "@nativeFindReplace": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindNext": "查找下一个",
+  "@nativeFindNext": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindPrevious": "查找上一个",
+  "@nativeFindPrevious": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindSelection": "使用所选内容查找",
+  "@nativeFindSelection": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeJumpSelection": "跳到所选内容",
+  "@nativeJumpSelection": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpellingGrammar": "拼写与语法",
+  "@nativeSpellingGrammar": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpelling": "拼写",
+  "@nativeSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowSpelling": "显示拼写与语法",
+  "@nativeShowSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckDocument": "立即检查文稿",
+  "@nativeCheckDocument": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckTyping": "输入时检查拼写",
+  "@nativeCheckTyping": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckGrammar": "检查拼写时检查语法",
+  "@nativeCheckGrammar": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCorrectSpelling": "自动纠正拼写",
+  "@nativeCorrectSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSubstitutions": "替换",
+  "@nativeSubstitutions": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowSubstitutions": "显示替换",
+  "@nativeShowSubstitutions": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartCopy": "智能拷贝与粘贴",
+  "@nativeSmartCopy": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartQuotes": "智能引号",
+  "@nativeSmartQuotes": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartDashes": "智能破折号",
+  "@nativeSmartDashes": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartLinks": "智能链接",
+  "@nativeSmartLinks": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeDataDetectors": "数据检测器",
+  "@nativeDataDetectors": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeTextReplacement": "文本替换",
+  "@nativeTextReplacement": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeTransformations": "转换",
+  "@nativeTransformations": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeUpperCase": "转换为大写",
+  "@nativeUpperCase": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeLowerCase": "转换为小写",
+  "@nativeLowerCase": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCapitalize": "词首字母大写",
+  "@nativeCapitalize": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpeech": "语音",
+  "@nativeSpeech": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeStartSpeaking": "开始朗读",
+  "@nativeStartSpeaking": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeStopSpeaking": "停止朗读",
+  "@nativeStopSpeaking": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeView": "显示",
+  "@nativeView": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFullScreen": "进入全屏",
+  "@nativeFullScreen": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeWindow": "窗口",
+  "@nativeWindow": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCloseWindow": "关闭窗口",
+  "@nativeCloseWindow": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeBringAllFront": "前置全部窗口",
+  "@nativeBringAllFront": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHelp": "帮助",
+  "@nativeHelp": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "relativeYearsAgo": "{count, plural, other{{count} 年前}}",
+  "@relativeYearsAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeMonthsAgo": "{count, plural, other{{count} 个月前}}",
+  "@relativeMonthsAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeDaysAgo": "{count, plural, other{{count} 天前}}",
+  "@relativeDaysAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeHoursAgo": "{count, plural, other{{count} 小时前}}",
+  "@relativeHoursAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeMinutesAgo": "{count, plural, other{{count} 分钟前}}",
+  "@relativeMinutesAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "uiRemoveIconFailed": "无法移除图标",
+  "@uiRemoveIconFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiIconImageInvalid": "无法导入图标，请选择 2 MB 以内的图片",
+  "@uiIconImageInvalid": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiProviderInvalid": "代理集合配置无效",
+  "@uiProviderInvalid": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiProviderNodeMissing": "所选节点 [{value0}] 已不在订阅中，请重新选择",
+  "@uiProviderNodeMissing": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiProviderNodeAmbiguous": "多个订阅集合含有同名节点 [{value0}]，请使用独立策略组或为节点添加前缀",
+  "@uiProviderNodeAmbiguous": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiProviderNodeCycle": "所选节点存在循环依赖：{value0}",
+  "@uiProviderNodeCycle": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiExclusionEmptyGroup": "节点排除会清空策略组 {value0}，请缩小匹配范围",
+  "@uiExclusionEmptyGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiIpSourcesUnavailable": "所有公网 IP 查询源均未响应有效数据",
+  "@uiIpSourcesUnavailable": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiSpeedTestUnanswered": "内核没有响应测速请求",
+  "@uiSpeedTestUnanswered": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiScriptExcerpt": "脚本开头：{value0}",
+  "@uiScriptExcerpt": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "tvPushSubtitle": "推送配置至 Android TV",
+  "@tvPushSubtitle": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiConfigScriptReferenceUnknownMessage": "目标可能由已启用的脚本生成，本次未执行脚本。",
+  "@uiConfigScriptReferenceUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptReferenceUnknownAdvice": "检查脚本输出后再确认引用是否有效。",
+  "@uiConfigScriptReferenceUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEncryptedInputMessage": "配置已加密，本次未解密检查。",
+  "@uiConfigEncryptedInputMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEncryptedInputAdvice": "备份时保留解密密钥；结构检查需要解密后的候选。",
+  "@uiConfigEncryptedInputAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyConfigMessage": "配置内容为空。",
+  "@uiConfigEmptyConfigMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyConfigAdvice": "应用前确认这是预期状态。",
+  "@uiConfigEmptyConfigAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigInputLimitMessage": "配置超过 16 MiB 检查上限。",
+  "@uiConfigInputLimitMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigInputLimitAdvice": "拆分或缩小配置后再检查。",
+  "@uiConfigInputLimitAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRootMappingMessage": "配置根节点必须是文本键的映射。",
+  "@uiConfigRootMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRootMappingAdvice": "使用 YAML 映射或 JSON 对象。",
+  "@uiConfigRootMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSyntaxMessage": "YAML 或 JSON 语法无法解析。",
+  "@uiConfigSyntaxMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSyntaxAdvice": "检查缩进、引号、括号及重复字段。",
+  "@uiConfigSyntaxAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigUnsupportedDocumentMessage": "配置包含不支持或循环引用的数据。",
+  "@uiConfigUnsupportedDocumentMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigUnsupportedDocumentAdvice": "使用普通映射、列表和标量，移除循环别名。",
+  "@uiConfigUnsupportedDocumentAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigListTypeMessage": "该字段必须是列表。",
+  "@uiConfigListTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigListTypeAdvice": "改为 YAML 列表，或移除可选字段。",
+  "@uiConfigListTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMappingTypeMessage": "该字段必须是映射。",
+  "@uiConfigMappingTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMappingTypeAdvice": "使用带名称和设置的条目。",
+  "@uiConfigMappingTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEntryMappingMessage": "条目必须是映射。",
+  "@uiConfigEntryMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEntryMappingAdvice": "填写名称、类型和相应设置。",
+  "@uiConfigEntryMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRequiredTextMessage": "缺少必填文本字段。",
+  "@uiConfigRequiredTextMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRequiredTextAdvice": "填写非空文本。",
+  "@uiConfigRequiredTextAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameMessage": "节点或组的名称重复。",
+  "@uiConfigDuplicateNameMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameAdvice": "使用唯一名称，并同步更新引用。",
+  "@uiConfigDuplicateNameAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigBuiltinNameMessage": "名称与内置策略重叠。",
+  "@uiConfigBuiltinNameMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigBuiltinNameAdvice": "使用不同名称，避免引用产生歧义。",
+  "@uiConfigBuiltinNameAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderMappingMessage": "Provider 必须是映射。",
+  "@uiConfigProviderMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderMappingAdvice": "填写类型和来源。",
+  "@uiConfigProviderMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderUnloadedMessage": "未加载 Provider 内容，运行时节点未知。",
+  "@uiConfigProviderUnloadedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderUnloadedAdvice": "检查 Provider 内容；本次检查不会下载它。",
+  "@uiConfigProviderUnloadedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceTypeMessage": "策略引用必须是非空文本。",
+  "@uiConfigReferenceTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceTypeAdvice": "选择已有节点、组或内置策略。",
+  "@uiConfigReferenceTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSelfReferenceMessage": "策略引用了自身。",
+  "@uiConfigSelfReferenceMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSelfReferenceAdvice": "移除自引用。",
+  "@uiConfigSelfReferenceAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingReferenceMessage": "找不到引用的节点或组。",
+  "@uiConfigMissingReferenceMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingReferenceAdvice": "检查名称拼写或补充目标。",
+  "@uiConfigMissingReferenceAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderReferenceUnknownMessage": "本地没有该目标，它可能来自 Provider。",
+  "@uiConfigProviderReferenceUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderReferenceUnknownAdvice": "检查名称与 Provider 内容，暂不能判定失效。",
+  "@uiConfigProviderReferenceUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigPortRangeMessage": "端口必须是 1 到 65535 的整数。",
+  "@uiConfigPortRangeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigPortRangeAdvice": "填写有效端口。",
+  "@uiConfigPortRangeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigTlsVerificationDisabledMessage": "TLS 证书校验已关闭。",
+  "@uiConfigTlsVerificationDisabledMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigTlsVerificationDisabledAdvice": "服务端支持时开启证书校验。",
+  "@uiConfigTlsVerificationDisabledAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingProviderMessage": "引用的代理 Provider 未定义。",
+  "@uiConfigMissingProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingProviderAdvice": "补充 Provider 定义或移除此引用。",
+  "@uiConfigMissingProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigGroupTypeUnknownMessage": "本地检查尚不支持该代理组类型。",
+  "@uiConfigGroupTypeUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigGroupTypeUnknownAdvice": "确认当前 Core 支持此类型。",
+  "@uiConfigGroupTypeUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyGroupMessage": "代理组没有成员来源。",
+  "@uiConfigEmptyGroupMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyGroupAdvice": "添加节点、组或 Provider。",
+  "@uiConfigEmptyGroupAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDynamicMembersMessage": "最终成员依赖运行时展开与过滤。",
+  "@uiConfigDynamicMembersMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDynamicMembersAdvice": "在明确应用后检查实际成员。",
+  "@uiConfigDynamicMembersAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRelayProviderMessage": "Provider 更新可能改变链式组跳数和顺序。",
+  "@uiConfigRelayProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRelayProviderAdvice": "使用前核对实际链路。",
+  "@uiConfigRelayProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceCycleMessage": "节点、组或子规则引用形成循环。",
+  "@uiConfigReferenceCycleMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceCycleAdvice": "移除一条循环引用。",
+  "@uiConfigReferenceCycleAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleTypeMessage": "规则必须是非空文本。",
+  "@uiConfigRuleTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleTypeAdvice": "填写规则动作、匹配内容和目标。",
+  "@uiConfigRuleTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleActionUnknownMessage": "本地解析器无法识别此规则动作。",
+  "@uiConfigRuleActionUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleActionUnknownAdvice": "确认 Core 支持；没有推测其目标。",
+  "@uiConfigRuleActionUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingSubRuleMessage": "引用的子规则未定义。",
+  "@uiConfigMissingSubRuleMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingSubRuleAdvice": "补充子规则或修正引用。",
+  "@uiConfigMissingSubRuleAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleValueMessage": "规则缺少匹配内容。",
+  "@uiConfigRuleValueMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleValueAdvice": "填写域名、网段、条件或 Provider。",
+  "@uiConfigRuleValueAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingRuleProviderMessage": "引用的规则 Provider 未定义。",
+  "@uiConfigMissingRuleProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingRuleProviderAdvice": "补充 Provider 定义或修正引用。",
+  "@uiConfigMissingRuleProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSubRuleListMessage": "子规则必须包含规则列表。",
+  "@uiConfigSubRuleListMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSubRuleListAdvice": "将该值改为规则列表。",
+  "@uiConfigSubRuleListAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleAliasConflictMessage": "新旧规则字段同时存在。",
+  "@uiConfigRuleAliasConflictMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleAliasConflictAdvice": "保留一个 rules 字段，明确规则来源。",
+  "@uiConfigRuleAliasConflictAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsEnableTypeMessage": "DNS 开关必须是布尔值。",
+  "@uiConfigDnsEnableTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsEnableTypeAdvice": "使用不带引号的 true 或 false。",
+  "@uiConfigDnsEnableTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsListEntryMessage": "DNS 列表成员必须是非空文本。",
+  "@uiConfigDnsListEntryMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsListEntryAdvice": "检查解析器地址或过滤条目。",
+  "@uiConfigDnsListEntryAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsNameserverEmptyMessage": "DNS 已启用但没有明确的解析器。",
+  "@uiConfigDnsNameserverEmptyMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsNameserverEmptyAdvice": "应用前检查 DNS 覆写和 Core 默认行为。",
+  "@uiConfigDnsNameserverEmptyAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigLanWithoutAuthMessage": "允许局域网连接，但未配置代理认证。",
+  "@uiConfigLanWithoutAuthMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigLanWithoutAuthAdvice": "检查监听地址与认证设置。",
+  "@uiConfigLanWithoutAuthAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptNotExecutedMessage": "存在启用的脚本，本次未执行。",
+  "@uiConfigScriptNotExecutedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptNotExecutedAdvice": "当前候选不完整，脚本最终输出尚未验证。",
+  "@uiConfigScriptNotExecutedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEffectiveConfigPartialMessage": "候选不包含运行时、聚合或平台补丁。",
+  "@uiConfigEffectiveConfigPartialMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEffectiveConfigPartialAdvice": "单独核对这些设置；这不是最终 Core 配置。",
+  "@uiConfigEffectiveConfigPartialAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuntimeNotVerifiedMessage": "只读预检不能证明运行时成功。",
+  "@uiConfigRuntimeNotVerifiedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuntimeNotVerifiedAdvice": "由你明确应用后，再验证实际 Core 和 Provider 行为。",
+  "@uiConfigRuntimeNotVerifiedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameAt": "节点或组的名称已在 {path} 定义。",
+  "@uiConfigDuplicateNameAt": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConfigRuleProviderAdvice": "填写规则 Provider 的类型、行为和来源。",
+  "@uiConfigRuleProviderAdvice": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiConfigReviewSummary": "{outcome} · 共 {count} 项",
+  "@uiConfigReviewSummary": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "outcome": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConfigIssuePosition": "第 {line} 行，第 {column} 列",
+  "@uiConfigIssuePosition": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "column": {
+        "type": "Object"
+      },
+      "line": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLandingList": "落地节点列表",
+  "@uiChainLandingList": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainTwoHopMode": "两跳模式",
+  "@uiChainTwoHopMode": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainThreeHopMode": "三跳模式",
+  "@uiChainThreeHopMode": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainExitSource": "{name}（来源：{source}）",
+  "@uiChainExitSource": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainProbeTarget": "检测目标",
+  "@uiChainProbeTarget": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainDefault204": "默认 204 地址",
+  "@uiChainDefault204": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainIpUnavailable": "未取得",
+  "@uiChainIpUnavailable": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainFailedHop": "失败跳",
+  "@uiChainFailedHop": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainSegmentFailed": "{role}（{name}）探测失败，该段链路不可用。",
+  "@uiChainSegmentFailed": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLandingHelp": "• 落地节点：经由跳板中继后发起网络连接的出口节点，向目标端呈现该出口节点的网络特征。",
+  "@uiChainLandingHelp": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainParsedNodes": "已识别 {count} 个节点：{names}",
+  "@uiChainParsedNodes": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainStartHealthCheck": "点击下方“{action}”开始体检。",
+  "@uiChainStartHealthCheck": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "action": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLatencySummary": "响应延迟：最优 {best} ms · 平均 {average} ms",
+  "@uiChainLatencySummary": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "average": {
+        "type": "Object"
+      },
+      "best": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiMilliseconds": "{value} ms",
+  "@uiMilliseconds": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpScanningEndpoints": "正在探测 Cloudflare 节点… {done}/{total}",
+  "@uiWarpScanningEndpoints": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpLicensePrompt": "输入您的 WARP+ 许可证密钥。",
+  "@uiWarpLicensePrompt": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideDirect": "• 直连 WARP：当前网络直接连接 WARP，需要能够访问其 WireGuard UDP 端点。",
+  "@uiWarpGuideDirect": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideOverProxy": "• 通过代理路由 WARP：先连接所选代理，再接入 WARP；前置代理需要支持 UDP 转发。此路径使用 WARP 出口，网站验证和地区限制仍由目标网站决定。",
+  "@uiWarpGuideOverProxy": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideProxyOver": "• 通过 WARP 路由代理：先连接 WARP，再连接代理节点；最终出口仍是代理节点。此模式作用于未设置前置的普通节点，保留已有链路；能否连接取决于当前网络和节点。",
+  "@uiWarpGuideProxyOver": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideEndpoints": "• 优选端点：选择可用的 WireGuard 端点并检测连接；低延迟不等于 WARP 握手或目标网站访问成功。",
+  "@uiWarpGuideEndpoints": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideCheck": "• 连接检测：通过当前 WARP 出站请求 Cloudflare Trace 和 Google 测试地址，显示本次检测的 WARP 状态、出口 IP 和访问结果；不代表所有应用都已通过 WARP 联网。",
+  "@uiWarpGuideCheck": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpActive": "WARP 已启用（warp=on）",
+  "@uiWarpActive": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpAnycastNode": "Anycast 节点",
+  "@uiWarpAnycastNode": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpDeviceReady": "设备已就绪（ID：{id}），点击可重新生成。",
+  "@uiWarpDeviceReady": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpHandshakeCompatibility": "握手兼容",
+  "@uiWarpHandshakeCompatibility": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpHandshakeCompatibilityHint": "可能改善部分网络的握手超时。",
+  "@uiWarpHandshakeCompatibilityHint": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpPlusActive": "👑 WARP+（已激活）：{license}",
+  "@uiWarpPlusActive": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "license": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRulesConfigured": "已配置 {count} 条规则",
+  "@uiWarpRulesConfigured": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRuleExample": "每行输入一条完整的 Clash 规则，例如：\n{rule}",
+  "@uiWarpRuleExample": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "rule": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRulesSaved": "已保存 {count} 条自定义规则",
+  "@uiWarpRulesSaved": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpSelectedEntry": "✈️ 指定前置节点：{node}",
+  "@uiWarpSelectedEntry": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpEndpointDetails": "端点：{endpoint} · MTU：{mtu} · Reserved：{reserved}",
+  "@uiWarpEndpointDetails": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "endpoint": {
+        "type": "Object"
+      },
+      "mtu": {
+        "type": "Object"
+      },
+      "reserved": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigSaveFailed": "{feature}配置保存失败，更改未生效。",
+  "@domainConfigSaveFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:497, lib/manager/profile_chain_manager.dart:152, lib/manager/profile_chain_manager.dart:225, lib/manager/warp_manager.dart:116, lib/manager/warp_manager.dart:123",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigRestored": "{feature}配置应用失败，已恢复之前的配置。",
+  "@domainConfigRestored": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:524, lib/manager/profile_chain_manager.dart:244, lib/manager/warp_manager.dart:192",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigRestoreIncomplete": "{feature}配置恢复未完成，请停止服务后重试。",
+  "@domainConfigRestoreIncomplete": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:526, lib/manager/profile_chain_manager.dart:246, lib/manager/warp_manager.dart:194",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainLegacyChainIncomplete": "旧版三跳配置不完整，已保留原配置，请检查入口、中转与出口。",
+  "@domainLegacyChainIncomplete": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:322"
+  },
+  "domainLegacyChainMigrationFailed": "旧版链路转换失败，已保留原配置。",
+  "@domainLegacyChainMigrationFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:333"
+  },
+  "domainChainNotSelected": "链式代理未被选中，已恢复之前的配置。",
+  "@domainChainNotSelected": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:516"
+  },
+  "domainRequestNoResponse": "请求超时或无响应。",
+  "@domainRequestNoResponse": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:872, lib/services/chain_probe_service.dart:1255"
+  },
+  "domainConnectionFailed": "连接失败：{details}",
+  "@domainConnectionFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:879",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTargetsReachable": "检测目标可连接；服务账号可用性与住宅属性仍需分别确认。",
+  "@domainTargetsReachable": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:901"
+  },
+  "domainTargetsLimited": "部分目标平台访问受限（{targets}），基础连通正常，请根据需要选择性使用。",
+  "@domainTargetsLimited": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:909",
+    "placeholders": {
+      "targets": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTargetsUnreachable": "所有目标服务均不可达。请检查所选前置节点及落地代理；可在编辑窗口测试账号和出口。",
+  "@domainTargetsUnreachable": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:913"
+  },
+  "domainDirectProbeCaveat": "{result} 直连检测不代表前置链路可用，启动服务后可测试指定节点。",
+  "@domainDirectProbeCaveat": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:940",
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProbeException": "检测执行异常：{details}",
+  "@domainProbeException": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:966",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDuplicateNode": "同一条链路不能重复使用同一个节点。",
+  "@domainDuplicateNode": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1312, lib/models/chain_proxy.dart:1281"
+  },
+  "domainChooseRelay": "请选择中转节点。",
+  "@domainChooseRelay": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1325"
+  },
+  "domainExplicitHops": "多跳链路需要为每一跳选择明确的节点。",
+  "@domainExplicitHops": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1341"
+  },
+  "domainProfileNoNodes": "订阅没有可用节点，无法应用链路配置。",
+  "@domainProfileNoNodes": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:316"
+  },
+  "domainProfileNodeMissing": "{role}节点已不在当前订阅中：{node}，请重新选择。",
+  "@domainProfileNodeMissing": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:335",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNameCollision": "生成名称与现有配置冲突：{name}",
+  "@domainNameCollision": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:350, lib/manager/profile_chain_manager.dart:483, lib/models/chain_proxy.dart:195, lib/models/chain_proxy.dart:1303, lib/models/chain_proxy.dart:1316, lib/models/chain_proxy.dart:1322",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryGroupCoversAll": "前置策略组覆盖所有节点，请选择独立入口组或使用链式代理入口。",
+  "@domainEntryGroupCoversAll": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:380"
+  },
+  "domainEntryUnavailable": "前置节点不可用：{node}，请重新选择。",
+  "@domainEntryUnavailable": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:391",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDynamicExitUnsupported": "动态节点集合暂不能批量作为后置，请选择具体节点。",
+  "@domainDynamicExitUnsupported": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:438"
+  },
+  "domainExitGroupOverlaps": "后置策略组与入口节点重合，请选择独立后置组或单个节点。",
+  "@domainExitGroupOverlaps": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:444"
+  },
+  "domainTooManyChains": "后置策略组会生成过多链路，请缩小策略组或选择单个节点。",
+  "@domainTooManyChains": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:447"
+  },
+  "domainWarpRegistrationTimeout": "WARP 注册超时，请检查当前网络后重试。",
+  "@domainWarpRegistrationTimeout": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:477"
+  },
+  "domainWarpRegistrationInvalid": "WARP 注册响应不完整，已保留原配置。",
+  "@domainWarpRegistrationInvalid": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:481"
+  },
+  "domainWarpApplyFailed": "WARP 配置未能应用，请重试。",
+  "@domainWarpApplyFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:482"
+  },
+  "domainWarpNeedConfig": "请先生成 WARP 配置。",
+  "@domainWarpNeedConfig": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:522"
+  },
+  "domainWarpTunnelFailed": "WARP 隧道未能连通。",
+  "@domainWarpTunnelFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:551"
+  },
+  "domainWarpStartFirst": "请先启动服务并启用 WARP。",
+  "@domainWarpStartFirst": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:562"
+  },
+  "domainWarpServiceRequired": "请先启动服务再检测 WARP。",
+  "@domainWarpServiceRequired": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:514"
+  },
+  "domainWarpCheckFailed": "WARP 检测失败：{details}",
+  "@domainWarpCheckFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:575",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNotTested": "未测试",
+  "@domainNotTested": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:548, lib/manager/warp_manager.dart:570, lib/services/chain_probe_service.dart:42"
+  },
+  "domainResidentialUsable": "代理可用，已通过 HTTPS 获取出口 IP。",
+  "@domainResidentialUsable": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:306"
+  },
+  "domainResidentialHosted": "代理可用，IP 数据源将出口标记为机房或代理。",
+  "@domainResidentialHosted": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:307"
+  },
+  "domainResidentialMismatch": "代理可用，出口 IP 与预期不一致。",
+  "@domainResidentialMismatch": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:308"
+  },
+  "domainResidentialAuthFailed": "代理拒绝了认证，请核对账号密码及供应商访问权限。",
+  "@domainResidentialAuthFailed": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:309"
+  },
+  "domainResidentialUnreachable": "连接失败或被对端关闭，未能完成检测。",
+  "@domainResidentialUnreachable": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:310"
+  },
+  "domainResidentialTimeout": "检测超时，可检查网络或稍后重试。",
+  "@domainResidentialTimeout": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:311"
+  },
+  "domainResidentialTargetFailed": "代理无法连接检测目标。",
+  "@domainResidentialTargetFailed": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:312"
+  },
+  "domainResidentialProtocolError": "代理协议响应无效，请核对协议和端口。",
+  "@domainResidentialProtocolError": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:313"
+  },
+  "domainResidentialUnsupported": "此检测支持 SOCKS5 和 HTTP Basic；其他协议请用内核节点测试。",
+  "@domainResidentialUnsupported": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:315"
+  },
+  "domainProbeCancelled": "检测已取消。",
+  "@domainProbeCancelled": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:316, lib/models/chain_retry.dart:160, lib/services/chain_probe_service.dart:372"
+  },
+  "domainResidentialInvalidInput": "地址、端口或认证格式无效；SOCKS5 账号密码须各为 1–255 个 UTF-8 字节。",
+  "@domainResidentialInvalidInput": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:318"
+  },
+  "domainResidentialInvalidResponse": "出口查询服务返回无效响应，可稍后重试。",
+  "@domainResidentialInvalidResponse": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:319"
+  },
+  "domainResidentialCertificateError": "TLS 握手或证书验证失败。",
+  "@domainResidentialCertificateError": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:320"
+  },
+  "domainProxyCycle": "代理链存在循环依赖：{details}",
+  "@domainProxyCycle": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:189, lib/models/chain_proxy.dart:806",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainGroupStaticFilter": "策略组 {name} 包含静态节点排除表达式，请将它用作入口策略组。",
+  "@domainGroupStaticFilter": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:206",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProviderMissing": "找不到代理集合：{name}",
+  "@domainProviderMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:242",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeMissing": "找不到代理节点：{name}",
+  "@domainNodeMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:278, lib/models/chain_proxy.dart:1227, lib/models/chain_proxy.dart:1268",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainChainNodeMissing": "链式中转或出口节点不存在。",
+  "@domainChainNodeMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1231"
+  },
+  "domainNoEntryDirectFallback": "入口节点列表为空，不能自动回退到直连。",
+  "@domainNoEntryDirectFallback": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1431"
+  },
+  "domainLandingEntryMissing": "落地节点 {exit} 的前置节点 {entry} 不存在。",
+  "@domainLandingEntryMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1635",
+    "placeholders": {
+      "entry": {
+        "type": "Object"
+      },
+      "exit": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTwoHop": "两跳模式",
+  "@domainTwoHop": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:557"
+  },
+  "domainThreeHop": "三跳模式",
+  "@domainThreeHop": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:558"
+  },
+  "domainTopologyValid": "链路拓扑有效。",
+  "@domainTopologyValid": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:593"
+  },
+  "domainHopRequired": "{role}节点不能为空。",
+  "@domainHopRequired": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:645, lib/models/chain_proxy.dart:654, lib/models/chain_proxy.dart:655, lib/models/chain_proxy.dart:663",
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopReserved": "第 {hop} 跳不能使用系统保留组名或链式组名：{node}",
+  "@domainHopReserved": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:680, lib/models/chain_proxy.dart:687, lib/models/chain_proxy.dart:694",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopsDuplicate": "第 {first} 跳与第 {second} 跳不能使用同一个节点：{node}",
+  "@domainHopsDuplicate": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:703, lib/models/chain_proxy.dart:712, lib/models/chain_proxy.dart:719",
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopUnavailable": "第 {hop} 跳节点 {node} 不存在于当前可用代理列表中。",
+  "@domainHopUnavailable": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:731, lib/models/chain_proxy.dart:738, lib/models/chain_proxy.dart:745",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHop1Entry": "第一跳（入口／中转）",
+  "@domainHop1Entry": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:645, lib/services/chain_probe_service.dart:20"
+  },
+  "domainHop2Relay": "第二跳（中转）",
+  "@domainHop2Relay": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:654, lib/services/chain_probe_service.dart:21"
+  },
+  "domainHop2Exit": "第二跳（出口／落地）",
+  "@domainHop2Exit": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:655, lib/services/chain_probe_service.dart:22"
+  },
+  "domainHop3Exit": "第三跳（出口／落地）",
+  "@domainHop3Exit": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:663, lib/services/chain_probe_service.dart:23"
+  },
+  "domainFinalExit": "最终全链路出口",
+  "@domainFinalExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:24"
+  },
+  "domainUnconfigured": "未配置",
+  "@domainUnconfigured": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:49, lib/services/chain_probe_service.dart:100"
+  },
+  "domainObserved": "已观测",
+  "@domainObserved": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:130"
+  },
+  "domainInternalTunnel": "不可直接观测（内部隧道传输）",
+  "@domainInternalTunnel": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:131"
+  },
+  "domainIndependentProbeRequired": "暂不支持独立提取（需独立回环探针）",
+  "@domainIndependentProbeRequired": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:132"
+  },
+  "domainEntryRole": "入口节点",
+  "@domainEntryRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:23"
+  },
+  "domainRelayRole": "中转节点",
+  "@domainRelayRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:24"
+  },
+  "domainExitRole": "落地出口",
+  "@domainExitRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:25"
+  },
+  "domainRetryAttempt": "正在检测（{attempt}/{total}）…",
+  "@domainRetryAttempt": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:155",
+    "placeholders": {
+      "attempt": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainRetryWait": "网络波动，等待 {seconds} 秒后重试（{attempt}/{total}）…",
+  "@domainRetryWait": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:157",
+    "placeholders": {
+      "attempt": {
+        "type": "Object"
+      },
+      "seconds": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainRetryFailed": "检测失败，已尝试 {attempts} 次。",
+  "@domainRetryFailed": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:159",
+    "placeholders": {
+      "attempts": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProbeCompleted": "检测完成",
+  "@domainProbeCompleted": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:158"
+  },
+  "domainTargetCloudflare": "基础网络与 CDN 连通",
+  "@domainTargetCloudflare": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1985"
+  },
+  "domainTargetGoogle": "谷歌搜索与基础生态",
+  "@domainTargetGoogle": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1986"
+  },
+  "domainTargetOpenai": "ChatGPT 与大模型交互",
+  "@domainTargetOpenai": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1987"
+  },
+  "domainTargetTiktok": "短视频与社交媒体",
+  "@domainTargetTiktok": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1988"
+  },
+  "domainTargetAmazon": "跨境电商与海淘支付",
+  "@domainTargetAmazon": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1989"
+  },
+  "domainTargetYoutube": "4K 流媒体与音视频传输",
+  "@domainTargetYoutube": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1990"
+  },
+  "domainHealthHealthy": "全项服务连接顺畅。",
+  "@domainHealthHealthy": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2043"
+  },
+  "domainHealthLimited": "基础可用，个别目标服务超时。",
+  "@domainHealthLimited": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2044"
+  },
+  "domainHealthUnavailable": "无法连通或身份验证失败。",
+  "@domainHealthUnavailable": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2045"
+  },
+  "domainHealthChecking": "正在测试各项服务连通性。",
+  "@domainHealthChecking": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2046"
+  },
+  "domainHealthUntested": "尚未进行可用性检测。",
+  "@domainHealthUntested": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2047"
+  },
+  "domainProbeTopologyInvalid": "链路拓扑无效：{details}",
+  "@domainProbeTopologyInvalid": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:585",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryIpHidden": "第一跳作为前置代理，后续流量经由加密隧道发往中转或落地节点，出口流量未在此处解密观测。",
+  "@domainEntryIpHidden": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:643"
+  },
+  "domainRelayIpHidden": "中转跳的流量全程在隧道内，无法单独观测其出口 IP。",
+  "@domainRelayIpHidden": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:644"
+  },
+  "domainExitIpSeeFinal": "最后一跳作为最终出口，请参考下方最终全链路出口观测结果。",
+  "@domainExitIpSeeFinal": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:658"
+  },
+  "domainCheckEntry": "正在检测入口节点连通性…",
+  "@domainCheckEntry": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:645"
+  },
+  "domainWaitUpstream": "等待前置跳检测完成…",
+  "@domainWaitUpstream": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:645, lib/services/chain_probe_service.dart:659"
+  },
+  "domainNodeTimeout": "节点 {node} 连接超时。",
+  "@domainNodeTimeout": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:820, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:979, lib/services/chain_probe_service.dart:982, lib/services/chain_probe_service.dart:1005, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1118, lib/services/chain_probe_service.dart:1132",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeHandshakeFailed": "节点 {node} 无法连接或握手失败。",
+  "@domainNodeHandshakeFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:821, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:980, lib/services/chain_probe_service.dart:983, lib/services/chain_probe_service.dart:1006, lib/services/chain_probe_service.dart:1009",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeAuthFailed": "节点 {node} 无法建立连接或认证失败。",
+  "@domainNodeAuthFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1119, lib/services/chain_probe_service.dart:1133",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryHealthy": "入口连通顺畅。",
+  "@domainEntryHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:714"
+  },
+  "domainEntryCheckHint": "请检查第一跳节点服务器状态或本地网络连通性。",
+  "@domainEntryCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:714"
+  },
+  "domainHopBlockedChain": "第 {hop} 跳失败（{details}），导致后续链路无法建立。",
+  "@domainHopBlockedChain": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1009, lib/services/chain_probe_service.dart:1132, lib/services/chain_probe_service.dart:1133",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      },
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainUpstreamInterrupted": "上游第 {hop} 跳中断，导致此跳无法连接。",
+  "@domainUpstreamInterrupted": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:732, lib/services/chain_probe_service.dart:844",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainFixUpstream": "请先修复第 {hop} 跳的网络连通性。",
+  "@domainFixUpstream": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:734, lib/services/chain_probe_service.dart:846",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainUpstreamFailed": "上游跳故障，无法建立端到端连接。",
+  "@domainUpstreamFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:751, lib/services/chain_probe_service.dart:861"
+  },
+  "domainRelayHealthy": "中转连通顺畅。",
+  "@domainRelayHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:994"
+  },
+  "domainRelayCheckHint": "请检查中转节点及其配置，或选择其他中转节点。",
+  "@domainRelayCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:996"
+  },
+  "domainCheckRelay": "正在检测中转节点连通性…",
+  "@domainCheckRelay": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:902"
+  },
+  "domainCheckExit": "正在检测落地出口连通性…",
+  "@domainCheckExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:903, lib/services/chain_probe_service.dart:1067"
+  },
+  "domainNoExitRelayWorks": "未配置落地出口节点，链路到中转为止是通的。",
+  "@domainNoExitRelayWorks": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:927"
+  },
+  "domainNoExit": "未配置落地出口节点。",
+  "@domainNoExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:927, lib/services/chain_probe_service.dart:938"
+  },
+  "domainExitHealthy": "落地出口连通顺畅。",
+  "@domainExitHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:994, lib/services/chain_probe_service.dart:1125"
+  },
+  "domainExitCheckHint": "请核实落地节点与账号凭据，或选择其他落地节点。",
+  "@domainExitCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:997, lib/services/chain_probe_service.dart:1125"
+  },
+  "domainExitFailed": "出口节点连接异常，链路无法访问外网。",
+  "@domainExitFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1024, lib/services/chain_probe_service.dart:1146"
+  },
+  "domainIpNoData": "公网 IP 查询服务未返回有效数据。",
+  "@domainIpNoData": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1211"
+  },
+  "domainIpObserved": "已通过完整链式隧道观测到公网出口 IP。",
+  "@domainIpObserved": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1250"
+  },
+  "domainIpUnavailableTransportOk": "链路传输正常，但公网 IP 查询服务超时或不可用：{details}",
+  "@domainIpUnavailableTransportOk": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1255",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainIpUnavailableReason": "链路传输层畅通，但公网 IP 查询源未能响应有效数据。",
+  "@domainIpUnavailableReason": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1259"
+  },
+  "domainIpNotProbed": "未执行公网 IP 检测。",
+  "@domainIpNotProbed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1267"
+  },
+  "domainChainInterrupted": "链路中断，未能完成全跳连通。",
+  "@domainChainInterrupted": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1272"
+  },
+  "domainIpBlockedByChain": "链路中断，无法检测出口 IP。",
+  "@domainIpBlockedByChain": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1276"
+  },
+  "domainChainHealthy": "全链路健康就绪。",
+  "@domainChainHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1295"
+  },
+  "domainTransportOkHint": "代理传输畅通，外网流量可正常代理；如需查看公网 IP，请检查查询源连通性。",
+  "@domainTransportOkHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1297"
+  },
+  "domainCheckFailedHopsHint": "请根据各跳故障提示检查相关节点配置。",
+  "@domainCheckFailedHopsHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1298"
+  },
+  "domainUnavailable": "不可用",
+  "@domainUnavailable": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:47, lib/services/chain_probe_service.dart:98"
+  },
+  "domainWarning": "告警",
+  "@domainWarning": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:94"
+  },
+  "domainCancelled": "已取消",
+  "@domainCancelled": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:48, lib/services/chain_probe_service.dart:99"
+  },
+  "domainWarpDirectHint": "当前网络直接连接 WARP，无需代理跳板。",
+  "@domainWarpDirectHint": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:44"
+  },
+  "domainWarpNameConflict": "WARP 生成名称与现有配置冲突。",
+  "@domainWarpNameConflict": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:587"
+  },
+  "domainWarpEntryInvalid": "WARP 前置节点 {node} 不存在或形成循环。",
+  "@domainWarpEntryInvalid": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:681",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainWarpEntryEmpty": "WARP 前置节点列表为空。",
+  "@domainWarpEntryEmpty": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:687"
+  },
+  "domainWarpRegistrationHttp": "Cloudflare 注册失败（HTTP {status}）。",
+  "@domainWarpRegistrationHttp": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:355",
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainGoogleConnected": "Google 连接正常。",
+  "@domainGoogleConnected": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:863"
+  },
+  "domainGoogleRedirect": "Google 返回重定向。",
+  "@domainGoogleRedirect": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:864"
+  },
+  "domainGoogleRegionalRedirect": "Google 返回区域重定向。",
+  "@domainGoogleRegionalRedirect": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:865"
+  },
+  "domainGoogleCheckFailed": "Google 连通性检测失败：{details}",
+  "@domainGoogleCheckFailed": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:867",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainInsightInsufficient": "数据不足，无法分析相关性",
+  "@domainInsightInsufficient": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:66"
+  },
+  "domainInsightBoth": "检测到严重延迟突增及集中故障。",
+  "@domainInsightBoth": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:148"
+  },
+  "domainInsightLatency": "检测到延迟突然恶化。",
+  "@domainInsightLatency": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:150"
+  },
+  "domainInsightFailures": "检测到集中故障。",
+  "@domainInsightFailures": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:152"
+  },
+  "domainInsightNoCorrelation": "未发现明显的故障相关性。",
+  "@domainInsightNoCorrelation": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:173"
+  },
+  "domainInsightNodeCorrelation": "故障与{role}高度相关：{node}",
+  "@domainInsightNodeCorrelation": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:193",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDecisionPause": "暂停链式代理",
+  "@domainDecisionPause": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:49, lib/models/chain_decision.dart:51"
+  },
+  "domainDecisionPauseHint": "链路严重不稳定，可考虑暂停以恢复基础连接。",
+  "@domainDecisionPauseHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:51"
+  },
+  "domainDecisionReplaceEntry": "更换入口节点",
+  "@domainDecisionReplaceEntry": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:74"
+  },
+  "domainDecisionReplaceRelay": "更换中转节点",
+  "@domainDecisionReplaceRelay": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:75"
+  },
+  "domainDecisionReplaceExit": "更换落地节点",
+  "@domainDecisionReplaceExit": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:76"
+  },
+  "domainDecisionNodeHint": "节点 {node} 的近期事件中，失败比例超过 60%。",
+  "@domainDecisionNodeHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:78",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDecisionMonitor": "密切观察",
+  "@domainDecisionMonitor": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:91, lib/models/chain_decision.dart:93"
+  },
+  "domainDecisionMonitorHint": "链路出现延迟突增或零星故障，尚未定位到具体节点。",
+  "@domainDecisionMonitorHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:93"
+  },
+  "domainDecisionOptimal": "运行正常",
+  "@domainDecisionOptimal": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:103, lib/models/chain_decision.dart:104"
+  },
+  "domainDecisionOptimalHint": "链式代理运行正常。",
+  "@domainDecisionOptimalHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:104"
+  },
+  "domainColoHkg": "中国香港",
+  "@domainColoHkg": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:892"
+  },
+  "domainColoTpe": "中国台湾（台北）",
+  "@domainColoTpe": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:893"
+  },
+  "domainColoNrt": "日本东京成田",
+  "@domainColoNrt": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:894"
+  },
+  "domainColoHnd": "日本东京羽田",
+  "@domainColoHnd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:895"
+  },
+  "domainColoKix": "日本大阪",
+  "@domainColoKix": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:896"
+  },
+  "domainColoIcn": "韩国首尔仁川",
+  "@domainColoIcn": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:897"
+  },
+  "domainColoSin": "新加坡",
+  "@domainColoSin": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:898"
+  },
+  "domainColoBkk": "泰国曼谷",
+  "@domainColoBkk": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:899"
+  },
+  "domainColoKul": "马来西亚吉隆坡",
+  "@domainColoKul": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:900"
+  },
+  "domainColoSjc": "美国圣何塞",
+  "@domainColoSjc": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:901"
+  },
+  "domainColoLax": "美国洛杉矶",
+  "@domainColoLax": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:902"
+  },
+  "domainColoSfo": "美国旧金山",
+  "@domainColoSfo": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:903"
+  },
+  "domainColoSea": "美国西雅图",
+  "@domainColoSea": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:904"
+  },
+  "domainColoOrd": "美国芝加哥",
+  "@domainColoOrd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:905"
+  },
+  "domainColoDfw": "美国达拉斯",
+  "@domainColoDfw": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:906"
+  },
+  "domainColoJfk": "美国纽约",
+  "@domainColoJfk": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:907"
+  },
+  "domainColoIad": "美国华盛顿",
+  "@domainColoIad": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:908"
+  },
+  "domainColoFra": "德国法兰克福",
+  "@domainColoFra": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:909"
+  },
+  "domainColoLhr": "英国伦敦",
+  "@domainColoLhr": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:910"
+  },
+  "domainColoAms": "荷兰阿姆斯特丹",
+  "@domainColoAms": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:911"
+  },
+  "domainColoCdg": "法国巴黎",
+  "@domainColoCdg": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:912"
+  },
+  "domainColoSyd": "澳大利亚悉尼",
+  "@domainColoSyd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:913"
+  },
+  "domainColoMel": "澳大利亚墨尔本",
+  "@domainColoMel": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:914"
+  },
+  "uiFallbackGroup": "故障转移组",
+  "@uiFallbackGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUrlTestGroup": "自动延迟选择",
+  "@uiUrlTestGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiMtuRange": "MTU 必须介于 1280 与 65535 之间",
+  "@uiMtuRange": {
+    "description": "Fluxora UI: lib/views/config/network.dart"
+  },
+  "uiErrorBackupUnsafePath": "此备份包含不安全的路径。",
+  "@uiErrorBackupUnsafePath": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupEmptyOrTooLarge": "备份为空或超过 128 MiB。",
+  "@uiErrorBackupEmptyOrTooLarge": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupEntryCount": "备份包含无效数量的条目。",
+  "@uiErrorBackupEntryCount": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupInvalidZipEntry": "备份包含无效的 ZIP 条目。",
+  "@uiErrorBackupInvalidZipEntry": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupAmbiguousEntry": "备份包含含义不明确或不受支持的 ZIP 条目。",
+  "@uiErrorBackupAmbiguousEntry": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupExpandedLimit": "展开后的备份超过支持的大小限制。",
+  "@uiErrorBackupExpandedLimit": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupChecksum": "备份文件校验和检查失败。",
+  "@uiErrorBackupChecksum": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupMissingConfig": "备份缺少 config.json。",
+  "@uiErrorBackupMissingConfig": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart"
+  },
+  "uiErrorBackupSettingsObject": "备份设置必须是 JSON 对象。",
+  "@uiErrorBackupSettingsObject": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupUnsupportedFormat": "不支持此备份格式或架构版本。",
+  "@uiErrorBackupUnsupportedFormat": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupManifest": "备份清单与文件不匹配。",
+  "@uiErrorBackupManifest": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupIntegrity": "备份完整性验证失败。",
+  "@uiErrorBackupIntegrity": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupMetadata": "{feature}元数据无效。",
+  "@uiErrorBackupMetadata": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupIdentity": "{feature}标识无效或重复。",
+  "@uiErrorBackupIdentity": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupMultipleProfiles": "某个配置有多个正文。",
+  "@uiErrorBackupMultipleProfiles": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupInvalidScriptList": "备份中的脚本列表无效。",
+  "@uiErrorBackupInvalidScriptList": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupDamaged": "备份已损坏或结构无效。",
+  "@uiErrorBackupDamaged": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart"
+  },
+  "uiErrorBackupEntrySize": "备份条目超过声明的大小。",
+  "@uiErrorBackupEntrySize": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorRestoreOutsideRoot": "恢复路径超出数据目录。",
+  "@uiErrorRestoreOutsideRoot": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreSymbolicLink": "恢复目标包含符号链接。",
+  "@uiErrorRestoreSymbolicLink": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRedirectedPath": "恢复目标包含重定向路径。",
+  "@uiErrorRestoreRedirectedPath": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreNotDirectory": "恢复目标不是目录。",
+  "@uiErrorRestoreNotDirectory": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreSnapshotLimit": "本地恢复快照超过 256 MiB。",
+  "@uiErrorRestoreSnapshotLimit": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRollbackIncomplete": "恢复失败且无法完成回滚。数据目录中保留了恢复快照。",
+  "@uiErrorRestoreRollbackIncomplete": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRolledBack": "恢复失败，已还原之前的文件和设置。",
+  "@uiErrorRestoreRolledBack": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorBackupContentsLimit": "备份内容超过支持的大小限制。",
+  "@uiErrorBackupContentsLimit": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupItemLimit": "{item}超过 {limit} 限制。",
+  "@uiErrorBackupItemLimit": {
+    "description": "Fluxora UI: lib/controller.dart",
+    "placeholders": {
+      "item": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupLimit": "备份超过 {limit} 限制。",
+  "@uiErrorBackupLimit": {
+    "description": "Fluxora UI: lib/controller.dart",
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorRestorePreviewFailed": "无法准备可靠的恢复预览。请检查备份格式和本地存储。",
+  "@uiErrorRestorePreviewFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestorePreviewStale": "预览打开期间设置已更改。请重新预览备份。",
+  "@uiErrorRestorePreviewStale": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupIncomplete": "备份不完整或包含无效引用。未恢复任何内容。",
+  "@uiErrorBackupIncomplete": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestoreFailed": "备份恢复失败。未验证的技术细节已隐藏。",
+  "@uiErrorRestoreFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupRequiredScript": "缺少必需的脚本正文。",
+  "@uiErrorBackupRequiredScript": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestoreSaveFailed": "无法保存恢复的设置。",
+  "@uiErrorRestoreSaveFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRollbackSaveFailed": "无法保存回滚状态。",
+  "@uiErrorRollbackSaveFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorLegacyBackupMetadata": "无法读取旧版备份数据库元数据。",
+  "@uiErrorLegacyBackupMetadata": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorLegacyBackupMissingProfile": "旧版备份缺少必需的配置。",
+  "@uiErrorLegacyBackupMissingProfile": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorPrivateDnsUnavailable": "Android 私人 DNS 不可用。请重新连接网络并重试，同时保持私人 DNS 启用。",
+  "@uiErrorPrivateDnsUnavailable": {
+    "description": "Fluxora UI: lib/common/utils.dart"
+  },
+  "uiErrorCoreConfigNotApplied": "核心配置未应用。",
+  "@uiErrorCoreConfigNotApplied": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreGroupsUnavailable": "核心代理组不可用。",
+  "@uiErrorCoreGroupsUnavailable": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorAndroidStopUnconfirmed": "Android 未确认 VPN 服务已停止。",
+  "@uiErrorAndroidStopUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreInitUnconfirmed": "核心未确认初始化。",
+  "@uiErrorCoreInitUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreSyncUnconfirmed": "核心未确认状态同步。",
+  "@uiErrorCoreSyncUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorPreviousCoreRunning": "尚未确认上一个核心实例已停止。未启动新的实例。",
+  "@uiErrorPreviousCoreRunning": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreDestroyed": "核心服务已销毁。",
+  "@uiErrorCoreDestroyed": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreTransportStopping": "核心传输正在关闭。",
+  "@uiErrorCoreTransportStopping": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreTransportDisconnected": "核心传输已断开。",
+  "@uiErrorCoreTransportDisconnected": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreStopUnconfirmed": "核心未确认关闭。",
+  "@uiErrorCoreStopUnconfirmed": {
+    "description": "Fluxora UI: lib/clash/service.dart, lib/clash/core.dart"
+  },
+  "uiErrorCoreListenerStop": "核心未确认监听器已关闭。",
+  "@uiErrorCoreListenerStop": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorCoreConfigUpdate": "核心未确认配置更新。",
+  "@uiErrorCoreConfigUpdate": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreSubscriptionRead": "核心未返回订阅配置。",
+  "@uiErrorCoreSubscriptionRead": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreConfigSetup": "核心未确认配置设置。",
+  "@uiErrorCoreConfigSetup": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreNodeSelection": "核心未确认节点选择。",
+  "@uiErrorCoreNodeSelection": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorProviderReadTimeout": "读取提供商节点超时。",
+  "@uiErrorProviderReadTimeout": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorWarpProbeTimeout": "WARP 探测超时。",
+  "@uiErrorWarpProbeTimeout": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorWarpProbeUnavailable": "WARP 探测不可用。",
+  "@uiErrorWarpProbeUnavailable": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorDelayEmpty": "核心返回了空的延迟响应。",
+  "@uiErrorDelayEmpty": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorSpeedTestStartService": "请先启动服务，再运行测速。",
+  "@uiErrorSpeedTestStartService": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorSpeedTestUnavailable": "测速不可用。",
+  "@uiErrorSpeedTestUnavailable": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorCoreReadyTimeout": "核心未能在 {milliseconds} 毫秒内就绪。",
+  "@uiErrorCoreReadyTimeout": {
+    "description": "Fluxora UI: lib/clash/service.dart",
+    "placeholders": {
+      "milliseconds": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConnectionActiveStatus": "活跃",
+  "@uiConnectionActiveStatus": {
+    "description": "Fluxora UI: lib/views/connection/item.dart active connection status"
+  },
+  "tvInvalidRequest": "无法处理此请求。",
+  "@tvInvalidRequest": {
+    "description": "Fluxora UI: lib/views/profiles/tv_qr_import_dialog.dart phone-side upload error"
+  },
+  "uiErrorDavOperation": "WebDAV {operation}失败：{details}",
+  "@uiErrorDavOperation":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      },
+      "operation": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorDavNetwork": "网络连接失败。请检查互联网连接和 WebDAV 服务器地址。",
+  "@uiErrorDavNetwork":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavAuthentication": "身份验证失败。请检查用户名和密码。",
+  "@uiErrorDavAuthentication":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavPermission": "访问被拒绝。请检查账号权限。",
+  "@uiErrorDavPermission":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavMissingBackup": "服务器上未找到备份文件。",
+  "@uiErrorDavMissingBackup":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavTimeout": "操作超时。请检查网络连接，或稍后重试。",
+  "@uiErrorDavTimeout":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavStorage": "服务器存储空间已满。请释放 WebDAV 服务器上的空间。",
+  "@uiErrorDavStorage":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavStoreUnconfirmed": "尝试 {attempts} 次后，仍无法确认服务器上已保存新的备份。",
+  "@uiErrorDavStoreUnconfirmed":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart",
+    "placeholders": {
+      "attempts": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorMrsNotCached": "MRS 规则尚未缓存。请连接互联网，在{settings} > {resources}中下载 MRS，然后重试。",
+  "@uiErrorMrsNotCached":   {
+    "description": "Fluxora UI: lib/common/optional_resources.dart:285, lib/common/localized_error.dart",
+    "placeholders": {
+      "resources": {
+        "type": "Object"
+      },
+      "settings": {
+        "type": "Object"
+      }
+    }
+  },
+  "installerShuttingDownRunningApp": "正在关闭运行中的 {displayName}…",
+  "@installerShuttingDownRunningApp": {
+    "description": "Windows installer message; generated from ARB during packaging.",
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "installerManagedHelperDetected": "此安装包无法升级现有的受保护 Fluxora 助手服务。安装程序已停止，尚未复制文件。\n\n现有服务程序路径：",
+  "@installerManagedHelperDetected": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  },
+  "installerHelperStateUnknown": "安装程序无法读取现有 Fluxora 助手服务的配置，已停止安装。尚未复制文件。",
+  "@installerHelperStateUnknown": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  },
+  "installerLegacyHelperDetected": "检测到旧版 Fluxora 助手服务，其程序位于用户可写目录。该布局不安全，本安装包不会覆盖它。\n\n未做任何更改。如需修复，请以管理员身份运行以下命令后重新安装：\n\n    sc stop {helperServiceName}\n    sc delete {helperServiceName}\n\n现有服务程序路径：",
+  "@installerLegacyHelperDetected": {
+    "description": "Windows installer message; generated from ARB during packaging.",
+    "placeholders": {
+      "helperServiceName": {
+        "type": "String"
+      }
+    }
+  },
+  "uiAggregateSourceUnreadable": "无法读取此来源订阅",
+  "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
+  "uiUnlimitedTraffic": "不限流量",
+  "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "installerRemoveUserDataPrompt": "是否要删除所有用户数据？\n\n这将删除：\n• 配置文件\n• 代理配置与订阅\n• 设置和偏好\n• 注册表记录\n\n此操作无法撤销。",
+  "@installerRemoveUserDataPrompt": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  }
 }

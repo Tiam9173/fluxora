@@ -179,16 +179,20 @@ extension PackageListSelectorStateExt on PackageListSelectorState {
     final existingPackageNames = packages.map((e) => e.packageName).toSet();
     final packageNameRegex = RegExp(r'^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$');
     final manualPackages = accessControl.manualList
-        .where((pkg) =>
-            !existingPackageNames.contains(pkg) &&
-            packageNameRegex.hasMatch(pkg))
-        .map((pkg) => Package(
-              packageName: pkg,
-              label: '[Manual]',
-              system: false,
-              internet: true,
-              lastUpdateTime: 0,
-            ));
+        .where(
+          (pkg) =>
+              !existingPackageNames.contains(pkg) &&
+              packageNameRegex.hasMatch(pkg),
+        )
+        .map(
+          (pkg) => Package(
+            packageName: pkg,
+            label: '[${appLocalizations.subscriptionWebsiteManual}]',
+            system: false,
+            internet: true,
+            lastUpdateTime: 0,
+          ),
+        );
 
     final combined = [...filtered, ...manualPackages];
     final selectedSet = selectedList.toSet();
@@ -203,10 +207,12 @@ extension PackageListSelectorStateExt on PackageListSelectorState {
           utils.getPinyin(a.label),
           utils.getPinyin(b.label),
         ),
-        AccessSortType.installTime =>
-          b.firstInstallTime.compareTo(a.firstInstallTime),
-        AccessSortType.updateTime =>
-          b.lastUpdateTime.compareTo(a.lastUpdateTime),
+        AccessSortType.installTime => b.firstInstallTime.compareTo(
+          a.firstInstallTime,
+        ),
+        AccessSortType.updateTime => b.lastUpdateTime.compareTo(
+          a.lastUpdateTime,
+        ),
       };
       if (bySort != 0) {
         return bySort;
@@ -219,7 +225,8 @@ extension PackageListSelectorStateExt on PackageListSelectorState {
 }
 
 @freezed
-abstract class ProxiesListHeaderSelectorState with _$ProxiesListHeaderSelectorState {
+abstract class ProxiesListHeaderSelectorState
+    with _$ProxiesListHeaderSelectorState {
   const factory ProxiesListHeaderSelectorState({
     required double offset,
     required int currentIndex,

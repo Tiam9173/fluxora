@@ -10,6 +10,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/config/config.dart';
 import 'package:fluxora/views/config/general.dart';
+import '../support/test_localizations.dart';
 
 /// P8-2D — the Settings hierarchy page (`ConfigView`) as a page.
 ///
@@ -82,6 +83,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: Builder(
             builder: (ctx) => MediaQuery(
               data: MediaQuery.of(
@@ -229,8 +233,7 @@ void main() {
       final last = appLocalizations.experimental;
       final before = find.text(last);
       final startsBelowFold =
-          before.evaluate().isEmpty ||
-          tester.getRect(before).top >= height;
+          before.evaluate().isEmpty || tester.getRect(before).top >= height;
       expect(
         startsBelowFold,
         isTrue,
@@ -259,11 +262,7 @@ void main() {
 
   group('S6 — text scale', () {
     testWidgets('the list still fits at 320 px with 1.4x text', (tester) async {
-      await pumpConfig(
-        tester,
-        size: const Size(320, 640),
-        textScale: 1.4,
-      );
+      await pumpConfig(tester, size: const Size(320, 640), textScale: 1.4);
 
       expect(find.text(appLocalizations.general), findsOneWidget);
       expect(

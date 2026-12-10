@@ -32,23 +32,23 @@ class WakelockSwitch extends StatelessWidget {
         height: getWidgetHeight(1),
         child: CommonCard(
           info: Info(
-            label: appLocalizations.wakelock,
+            label: context.l10n.wakelock,
             iconData: Icons.lightbulb_outline,
           ),
           onPressed: () async {
             // click: show function description dialog
             await globalState.showCommonDialog<void>(
               child: CommonDialog(
-                title: appLocalizations.wakelock,
+                title: context.l10n.wakelock,
                 actions: [
                   TextButton(
                     onPressed: () {
                       Navigator.of(context, rootNavigator: true).pop();
                     },
-                    child: Text(appLocalizations.confirm),
+                    child: Text(context.l10n.confirm),
                   ),
                 ],
-                child: Text(appLocalizations.wakelockDescription),
+                child: Text(context.l10n.wakelockDescription),
               ),
             );
           },
@@ -62,7 +62,7 @@ class WakelockSwitch extends StatelessWidget {
                   flex: 1,
                   child: TooltipText(
                     text: Text(
-                      appLocalizations.switchLabel,
+                      context.l10n.switchLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(

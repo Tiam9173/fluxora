@@ -47,7 +47,7 @@ class ProxiesListView extends ConsumerWidget {
     if (state.groups.isEmpty) {
       return FluxoraEmptyState(
         icon: Icons.dns_outlined,
-        title: appLocalizations.nullTip(appLocalizations.proxies),
+        title: context.l10n.nullTip(context.l10n.proxies),
       );
     }
 
@@ -591,9 +591,7 @@ class _GroupHeader extends ConsumerWidget {
   );
 
   String _groupIconTooltip(BuildContext context) =>
-      Localizations.localeOf(context).languageCode == 'zh'
-      ? '更换分组图标'
-      : 'Change group icon';
+      context.l10n.uiChangeGroupIcon;
 
   Future<void> _chooseGroupIcon(BuildContext context, WidgetRef ref) async {
     final selectedIcon = await showProxyIconLibrary(
