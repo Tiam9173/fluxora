@@ -130,7 +130,13 @@ void main() {
             expect(find.text('时段分布'), findsOneWidget);
           }
           if (period == TrafficPeriod.month) {
-            expect(find.text('下载占比'), findsOneWidget);
+            expect(
+              find.descendant(
+                of: find.byType(TrafficComposition),
+                matching: find.text(appLocalizations.download),
+              ),
+              findsWidgets,
+            );
             expect(
               tester
                   .widget<TrafficComposition>(find.byType(TrafficComposition))
@@ -208,7 +214,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tap(tester, find.text('重置本次'));
-    await tap(tester, find.text('确认'));
+    await tap(tester, find.text(appLocalizations.confirm));
     expect(repo.actions, ['resetSession']);
     expect(repo.data['global'], same(history));
     expect(

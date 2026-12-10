@@ -331,7 +331,10 @@ void main() {
       tester.widget<FilledButton>(getSave());
   Future<void> waitFor(WidgetTester tester, bool Function() done) async {
     await tester.pump();
-    for (var i = 0; i < 100 && !done(); i++) {
+    // This fixture performs real atomic file writes and rollback. Allow the
+    // host I/O to finish before advancing only the widget binding's fake clock.
+    final deadline = Stopwatch()..start();
+    while (!done() && deadline.elapsed < const Duration(seconds: 10)) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
@@ -699,7 +702,12 @@ void main() {
       () => reloads == 2 && saveButton(tester).onPressed != null,
     );
     expect(profileChainManager.getChain(_profile.id).preProxy, _entry);
-    expect(find.textContaining('已恢复'), findsOneWidget);
+    expect(
+      find.text(
+        appLocalizations.domainConfigRestored(appLocalizations.proxyChains),
+      ),
+      findsOneWidget,
+    );
     await capture(tester, 'save-error');
     ProfileChainManager.coreConfigReloadOverride = () async {};
     await tester.runAsync(() async {
@@ -735,7 +743,12 @@ void main() {
       () => reloads == 2 && saveButton(tester).onPressed != null,
     );
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('已恢复之前的配置'), findsOneWidget);
+    expect(
+      find.text(
+        appLocalizations.domainConfigRestored(appLocalizations.proxyChains),
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('invalid node binding'), findsNothing);
     expect(getSave().hitTestable(), findsOneWidget);
     expect(find.text(appLocalizations.cancel).hitTestable(), findsOneWidget);

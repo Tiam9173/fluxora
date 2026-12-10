@@ -19,6 +19,7 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/views/connection/connections.dart';
 import 'package:fluxora/views/connection/requests.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import '../support/test_localizations.dart';
 
 /// Phase 1C-2 B3 — pins the migrated empty state of the two connection pages.
 ///
@@ -90,6 +91,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             home: Builder(
               builder: (ctx) => MediaQuery(
                 data: MediaQuery.of(

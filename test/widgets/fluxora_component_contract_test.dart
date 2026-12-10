@@ -8,6 +8,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import '../support/test_localizations.dart';
 
 /// Cross-component contract for the Aurora shared widgets.
 ///
@@ -33,9 +34,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         themeSettingProvider.overrideWith(
-          () => _MockThemeSetting(
-            ThemeProps(colorSource: ColorSource.fluxora),
-          ),
+          () => _MockThemeSetting(ThemeProps(colorSource: ColorSource.fluxora)),
         ),
       ],
     );
@@ -63,6 +62,9 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
         theme: ThemeData(useMaterial3: true, colorScheme: scheme),
         home: Builder(
           builder: (ctx) {
@@ -77,12 +79,15 @@ void main() {
   }
 
   /// The surface a card of [type] paints, resolved through the production code.
-  Color cardSurface(BuildContext ctx, CommonCardType type, {bool selected = false}) =>
-      CommonCard(
-        type: type,
-        isSelected: selected,
-        child: const SizedBox.shrink(),
-      ).getBackgroundColor(ctx, const <WidgetState>{})!;
+  Color cardSurface(
+    BuildContext ctx,
+    CommonCardType type, {
+    bool selected = false,
+  }) => CommonCard(
+    type: type,
+    isSelected: selected,
+    child: const SizedBox.shrink(),
+  ).getBackgroundColor(ctx, const <WidgetState>{})!;
 
   group('FluxoraStatus is legible on every card surface', () {
     for (final brightness in Brightness.values) {
@@ -186,7 +191,11 @@ void main() {
         // Every node is `untested` until its first delay test, so this is the
         // proxy list's default state rather than an edge case.
         final scheme = schemeFor(brightness);
-        await pumpInScheme(tester, scheme, const FluxoraLatencyBadge(delay: null));
+        await pumpInScheme(
+          tester,
+          scheme,
+          const FluxoraLatencyBadge(delay: null),
+        );
         final ctx = tester.element(find.byType(FluxoraLatencyBadge));
 
         expect(
@@ -204,33 +213,36 @@ void main() {
   group('FluxoraCard surface hierarchy', () {
     for (final brightness in Brightness.values) {
       testWidgets(
-        'plain / filled / selected map to three distinct roles ($brightness)', (
-        tester,
-      ) async {
-        final scheme = schemeFor(brightness);
-        await pumpInScheme(
-          tester,
-          scheme,
-          FluxoraCard(child: const Text('card')),
-        );
-        final ctx = tester.element(find.byType(FluxoraCard));
+        'plain / filled / selected map to three distinct roles ($brightness)',
+        (tester) async {
+          final scheme = schemeFor(brightness);
+          await pumpInScheme(
+            tester,
+            scheme,
+            FluxoraCard(child: const Text('card')),
+          );
+          final ctx = tester.element(find.byType(FluxoraCard));
 
-        final plain = cardSurface(ctx, CommonCardType.plain);
-        final filled = cardSurface(ctx, CommonCardType.filled);
-        final selected = cardSurface(
-          ctx,
-          CommonCardType.plain,
-          selected: true,
-        );
+          final plain = cardSurface(ctx, CommonCardType.plain);
+          final filled = cardSurface(ctx, CommonCardType.filled);
+          final selected = cardSurface(
+            ctx,
+            CommonCardType.plain,
+            selected: true,
+          );
 
-        // The roles are what the palette documents, not incidental hexes.
-        expect(plain, scheme.surfaceContainerLow);
-        expect(filled, scheme.surfaceContainer);
-        expect(selected, scheme.secondaryContainer);
+          // The roles are what the palette documents, not incidental hexes.
+          expect(plain, scheme.surfaceContainerLow);
+          expect(filled, scheme.surfaceContainer);
+          expect(selected, scheme.secondaryContainer);
 
-        // And they are three distinct planes, not two names for one colour.
-        expect({plain.toARGB32(), filled.toARGB32(), selected.toARGB32()}.length, 3);
-      });
+          // And they are three distinct planes, not two names for one colour.
+          expect(
+            {plain.toARGB32(), filled.toARGB32(), selected.toARGB32()}.length,
+            3,
+          );
+        },
+      );
 
       testWidgets('text on every card surface clears 4.5:1 ($brightness)', (
         tester,
@@ -292,7 +304,8 @@ void main() {
       expect(
         contrast(label.style!.color!, bg),
         greaterThanOrEqualTo(4.5),
-        reason: 'the protocol name is the row\'s secondary information; at the '
+        reason:
+            'the protocol name is the row\'s secondary information; at the '
             'old `outline` colour it was 1.68:1, i.e. unreadable',
       );
     });
@@ -318,7 +331,11 @@ void main() {
       );
       final ctx = tester.element(find.byType(FluxoraCard));
 
-      final cardSelected = cardSurface(ctx, CommonCardType.plain, selected: true);
+      final cardSelected = cardSurface(
+        ctx,
+        CommonCardType.plain,
+        selected: true,
+      );
       final railTint = Color.alphaBlend(
         FluxoraColorSet.selectionTint(scheme.primary, scheme.brightness),
         scheme.surfaceContainerLow,
@@ -331,7 +348,8 @@ void main() {
         expect(
           (a - b).abs(),
           lessThanOrEqualTo(24),
-          reason: '$channel drifts by ${(a - b).abs()} — the two selection '
+          reason:
+              '$channel drifts by ${(a - b).abs()} — the two selection '
               'washes no longer read as the same language',
         );
       }

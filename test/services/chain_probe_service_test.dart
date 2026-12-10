@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:fluxora/models/chain_proxy.dart';
 import 'package:fluxora/models/public_ip_info.dart';
 import 'package:fluxora/services/chain_probe_service.dart';
@@ -175,7 +176,13 @@ void main() {
       expect(report.isOverallHealthy, isFalse);
       expect(report.hops[0].status, HopProbeStatus.failed);
       expect(report.hops[1].status, HopProbeStatus.unavailable);
-      expect(report.rootCauseAnalysis, contains('第一跳 [Dead-Hop1] 连通失败'));
+      expect(
+        report.rootCauseAnalysis,
+        appLocalizations.domainHopBlockedChain(
+          appLocalizations.domainNodeHandshakeFailed('Dead-Hop1'),
+          1,
+        ),
+      );
       expect(report.finalExit!.status, HopProbeStatus.unavailable);
       expect(report.finalExit!.observedPublicIp, isNull);
     });
@@ -205,7 +212,13 @@ void main() {
       expect(report.isOverallHealthy, isFalse);
       expect(report.hops[0].status, HopProbeStatus.healthy);
       expect(report.hops[1].status, HopProbeStatus.timeout);
-      expect(report.rootCauseAnalysis, contains('第二跳落地节点 [Timeout-Hop2] 握手失败'));
+      expect(
+        report.rootCauseAnalysis,
+        appLocalizations.domainHopBlockedChain(
+          appLocalizations.domainNodeTimeout('Timeout-Hop2'),
+          2,
+        ),
+      );
     });
 
     test('5. 拓扑非法时拒绝探测并直接输出诊断', () async {
@@ -221,7 +234,12 @@ void main() {
 
       expect(report.isOverallHealthy, isFalse);
       expect(report.hops, isEmpty);
-      expect(report.rootCauseAnalysis, contains('链路拓扑非法: 第一跳与第二跳不能使用同一个节点'));
+      expect(
+        report.rootCauseAnalysis,
+        appLocalizations.domainProbeTopologyInvalid(
+          appLocalizations.domainHopsDuplicate(1, 'Same-Node', 2),
+        ),
+      );
     });
   });
 }

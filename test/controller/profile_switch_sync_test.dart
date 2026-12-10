@@ -34,6 +34,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../support/render_capture.dart';
+import '../support/test_localizations.dart';
 
 class _Paths extends Fake
     with MockPlatformInterfaceMixin
@@ -487,6 +488,9 @@ rules: ['MATCH,Select']
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: Consumer(
             builder: (context, r, _) {
               ref = r;
@@ -1661,6 +1665,9 @@ function main(c) {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
+              locale: testLocale,
+              supportedLocales: testSupportedLocales,
+              localizationsDelegates: testLocalizationsDelegates,
               navigatorKey: globalState.navigatorKey,
               theme: ThemeData(
                 fontFamily: 'HarmonyOS_Sans',
@@ -1895,6 +1902,9 @@ rules: ['MATCH,Remote']
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
+              locale: testLocale,
+              supportedLocales: testSupportedLocales,
+              localizationsDelegates: testLocalizationsDelegates,
               navigatorKey: globalState.navigatorKey,
               home: ClashManager(
                 child: Consumer(
@@ -2063,6 +2073,9 @@ async function main(c) {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             theme: ThemeData(
               fontFamily: 'ScriptFixture',
@@ -2150,6 +2163,9 @@ async function main(c) {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             home: Consumer(
               builder: (context, r, _) {
@@ -2214,6 +2230,9 @@ async function main(c) {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
+              locale: testLocale,
+              supportedLocales: testSupportedLocales,
+              localizationsDelegates: testLocalizationsDelegates,
               navigatorKey: globalState.navigatorKey,
               home: Consumer(
                 builder: (context, r, _) {
@@ -2352,6 +2371,9 @@ async function main(c) {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           navigatorKey: globalState.navigatorKey,
           home: Consumer(
             builder: (context, r, _) {
@@ -2412,6 +2434,9 @@ dns:
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             home: Consumer(
               builder: (context, r, _) {
                 ref = r;
@@ -2459,6 +2484,9 @@ dns:
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
+              locale: testLocale,
+              supportedLocales: testSupportedLocales,
+              localizationsDelegates: testLocalizationsDelegates,
               navigatorKey: globalState.navigatorKey,
               home: ClashManager(
                 child: Consumer(
@@ -2507,6 +2535,9 @@ dns:
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             home: ClashManager(
               child: Consumer(
@@ -2567,6 +2598,9 @@ dns:
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           navigatorKey: globalState.navigatorKey,
           theme: ThemeData(fontFamily: 'HarmonyOS_Sans'),
           home: ClashManager(
@@ -2656,6 +2690,9 @@ dns:
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             home: Consumer(
               builder: (context, r, _) {
@@ -2691,6 +2728,9 @@ dns:
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             home: Consumer(
               builder: (context, r, _) {
@@ -2752,7 +2792,9 @@ dns:
               try {
                 await controller
                     .handleChangeProfile(previousProfileId: profiles.first.id)
-                    .timeout(const Duration(seconds: 3));
+                    // Real configuration I/O and rollback can contend with
+                    // parallel tests; this verifies cleanup, not disk latency.
+                    .timeout(const Duration(seconds: 20));
                 expect(
                   core.closedForNodes,
                   close && !rejected ? ['B-node'] : isEmpty,
@@ -3029,6 +3071,9 @@ dns:
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             home: Consumer(
               builder: (context, r, _) {
@@ -3069,6 +3114,9 @@ dns:
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             home: Consumer(
               builder: (context, r, _) {
@@ -3108,6 +3156,9 @@ dns:
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             home: ClashManager(
               child: Consumer(
@@ -3151,6 +3202,9 @@ dns:
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: ClashManager(
             child: Consumer(
               builder: (context, ref, _) {
@@ -3187,6 +3241,9 @@ dns:
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             home: ClashManager(
               child: Consumer(

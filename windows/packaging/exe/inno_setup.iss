@@ -381,32 +381,10 @@ begin
 end;
 
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
-{% if LOCALES %}
-{% for locale in LOCALES %}
-{% if locale.lang == 'zh' %}
-Name: "chineseSimplified"; MessagesFile: {% if locale.file %}{{ locale.file }}{% else %}"compiler:Languages\\ChineseSimplified.isl"{% endif %}
-{% endif %}
-{% endfor %}
-{% endif %}
+{{INSTALLER_LANGUAGES}}
 
 [CustomMessages]
-english.ShuttingDownRunningApp=Shutting down running {{DISPLAY_NAME}}...
-english.ManagedHelperDetected=This installer cannot upgrade the existing protected Fluxora helper service. Setup stopped before copying files.%n%nExisting service binary:
-english.HelperStateUnknown=Setup stopped because it could not read the existing Fluxora helper service configuration. No files were copied.
-english.LegacyHelperDetected=An older Fluxora helper service is registered against a user-writable directory. That layout is unsafe and this installer will not overwrite it.%n%nNothing was changed. To repair it, run this from an administrator prompt, then install again:%n%n    sc stop {{HELPER_SERVICE_NAME}}%n    sc delete {{HELPER_SERVICE_NAME}}%n%nExisting service binary:
-english.RemoveUserDataPrompt=Do you want to remove all user data?%n%nThis will remove:%n• Configuration files%n• Profiles and subscriptions%n• Settings and preferences%n• Registry entries%n%nThis action cannot be undone.
-{% if LOCALES %}
-{% for locale in LOCALES %}
-{% if locale.lang == 'zh' %}
-chineseSimplified.ShuttingDownRunningApp=正在关闭运行中的 {{DISPLAY_NAME}}...
-chineseSimplified.ManagedHelperDetected=此安装包无法升级现有的受保护 Fluxora 助手服务。安装程序已停止，尚未复制文件。%n%n现有服务路径：
-chineseSimplified.HelperStateUnknown=安装程序无法读取现有 Fluxora 助手服务的配置，已停止安装。尚未复制文件。
-chineseSimplified.LegacyHelperDetected=检测到旧版 Fluxora 助手服务，其程序位于用户可写目录，该布局不安全，本安装包不会覆盖它。%n%n未做任何更改。如需修复，请以管理员身份运行以下命令后重新安装：%n%n    sc stop {{HELPER_SERVICE_NAME}}%n    sc delete {{HELPER_SERVICE_NAME}}%n%n现有服务路径：
-chineseSimplified.RemoveUserDataPrompt=是否要删除所有用户数据？%n%n这将删除：%n• 配置文件%n• 代理配置与订阅%n• 设置和偏好%n• 注册表记录%n%n此操作无法撤销。
-{% endif %}
-{% endfor %}
-{% endif %}
+{{INSTALLER_CUSTOM_MESSAGES}}
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: {% if CREATE_DESKTOP_ICON != true %}unchecked{% else %}checkedonce{% endif %}

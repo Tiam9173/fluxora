@@ -12,7 +12,10 @@ class ProvidersInfo extends StatelessWidget {
       child: SizedBox(
         height: getWidgetHeight(1),
         child: CommonCard(
-          info: const Info(iconData: Icons.poll_outlined, label: 'INFO'),
+          info: Info(
+            iconData: Icons.poll_outlined,
+            label: context.l10n.providers,
+          ),
           onPressed: () {
             showExtend(
               context,
@@ -26,7 +29,7 @@ class ProvidersInfo extends StatelessWidget {
             child: Align(
               alignment: Alignment.bottomLeft,
               child: Text(
-                'Rule & Providers',
+                context.l10n.uiRulesAndProviders,
                 style: context.textTheme.bodyMedium?.toLight.adjustSize(0),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

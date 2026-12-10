@@ -81,91 +81,329 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m27(label) => "Delete current ${label}?";
 
-  static String m28(label) => "${label} cannot be empty";
+  static String m28(feature) =>
+      "Could not fully restore ${feature} configuration. Stop the service and retry.";
 
-  static String m29(label) => "${label} already exists";
+  static String m29(feature) =>
+      "Could not apply ${feature} configuration. The previous configuration was restored.";
 
-  static String m30(reason) => "Failover failed: ${reason}";
+  static String m30(feature) =>
+      "Could not save ${feature} configuration. Changes were not applied.";
 
-  static String m31(node) => "Failover succeeded, switched to [${node}]";
+  static String m31(details) => "Connection failed: ${details}";
 
-  static String m32(count) =>
+  static String m32(node) =>
+      "Node ${node} is associated with a failure rate above 60% in its recent events.";
+
+  static String m33(result) =>
+      "${result} A direct test does not verify the upstream chain. Start the service to test the selected node.";
+
+  static String m34(node) =>
+      "Entry node ${node} is unavailable. Select it again.";
+
+  static String m35(hop) => "Restore connectivity at hop ${hop} first.";
+
+  static String m36(details) => "Google connectivity check failed: ${details}";
+
+  static String m37(name) =>
+      "Policy group ${name} has a static exclusion filter. Use it as the entry group.";
+
+  static String m38(details, hop) =>
+      "Hop ${hop} failed (${details}), preventing the downstream chain from connecting.";
+
+  static String m39(role) => "Select the node for ${role}.";
+
+  static String m40(hop, node) =>
+      "Hop ${hop} cannot use a reserved system or chain group name: ${node}";
+
+  static String m41(hop, node) =>
+      "Hop ${hop} node ${node} is not in the available proxy list.";
+
+  static String m42(first, node, second) =>
+      "Hops ${first} and ${second} cannot use the same node: ${node}";
+
+  static String m43(node, role) =>
+      "Failures are highly correlated with ${role}: ${node}";
+
+  static String m44(details) =>
+      "The chain transport works, but the public IP service timed out or is unavailable: ${details}";
+
+  static String m45(entry, exit) =>
+      "The entry node ${entry} for exit node ${exit} is missing.";
+
+  static String m46(name) =>
+      "The generated name conflicts with the existing configuration: ${name}";
+
+  static String m47(node) => "Node ${node} could not connect or authenticate.";
+
+  static String m48(node) =>
+      "Node ${node} failed to connect or complete its handshake.";
+
+  static String m49(name) => "Proxy node not found: ${name}";
+
+  static String m50(node) => "Node ${node} timed out.";
+
+  static String m51(details) => "The check failed: ${details}";
+
+  static String m52(details) => "The chain topology is invalid: ${details}";
+
+  static String m53(node, role) =>
+      "${role} node ${node} is no longer in this profile. Select it again.";
+
+  static String m54(name) => "Proxy provider not found: ${name}";
+
+  static String m55(details) =>
+      "The proxy chain contains a dependency cycle: ${details}";
+
+  static String m56(attempt, total) => "Checking (${attempt}/${total})…";
+
+  static String m57(attempts) => "The check failed after ${attempts} attempts.";
+
+  static String m58(attempt, seconds, total) =>
+      "Network instability. Retrying in ${seconds} s (${attempt}/${total})…";
+
+  static String m59(targets) =>
+      "Some targets are restricted (${targets}). Basic connectivity works; use the available services as needed.";
+
+  static String m60(hop) =>
+      "This hop cannot connect because upstream hop ${hop} failed.";
+
+  static String m61(details) => "WARP check failed: ${details}";
+
+  static String m62(node) =>
+      "WARP entry node ${node} is missing or creates a cycle.";
+
+  static String m63(status) =>
+      "Cloudflare registration failed (HTTP ${status}).";
+
+  static String m64(label) => "${label} cannot be empty";
+
+  static String m65(label) => "${label} already exists";
+
+  static String m66(reason) => "Failover failed: ${reason}";
+
+  static String m67(node) => "Failover succeeded, switched to [${node}]";
+
+  static String m68(count) =>
       "${Intl.plural(count, one: 'hour', other: 'hours')}";
 
-  static String m33(count) => "Imported ${count} landing proxy nodes";
+  static String m69(count) => "Imported ${count} landing proxy nodes";
 
-  static String m34(count) => "${count}";
+  static String m70(helperServiceName) =>
+      "An older Fluxora helper service is registered against a user-writable directory. That layout is unsafe and this installer will not overwrite it.\n\nNothing was changed. To repair it, run these commands in an administrator prompt, then install again:\n\n    sc stop ${helperServiceName}\n    sc delete ${helperServiceName}\n\nExisting service binary:";
 
-  static String m35(count) =>
+  static String m71(displayName) => "Shutting down running ${displayName}…";
+
+  static String m72(count) => "${count}";
+
+  static String m73(count) =>
       "${Intl.plural(count, one: 'minute', other: 'minutes')}";
 
-  static String m36(count) =>
+  static String m74(count) =>
       "${Intl.plural(count, one: 'month', other: 'months')}";
 
-  static String m37(name) => "Node added: ${name}";
+  static String m75(name) => "Node added: ${name}";
 
-  static String m38(count) => "Delete ${count} nodes that failed the last test";
+  static String m76(count) => "Delete ${count} nodes that failed the last test";
 
-  static String m39(name) => "Node deleted: ${name}";
+  static String m77(name) => "Node deleted: ${name}";
 
-  static String m40(count) => "${count} nodes deleted";
+  static String m78(count) => "${count} nodes deleted";
 
-  static String m41(name) => "Edit ${name}";
+  static String m79(name) => "Edit ${name}";
 
-  static String m42(count) => "Delete ${count} duplicate nodes";
+  static String m80(count) => "Delete ${count} duplicate nodes";
 
-  static String m43(count) => "${count} duplicate groups found";
+  static String m81(count) => "${count} duplicate groups found";
 
-  static String m44(name) => "Node management · ${name}";
+  static String m82(name) => "Node management · ${name}";
 
-  static String m45(proto) => "e.g. Hong Kong 01 - ${proto}";
+  static String m83(proto) => "e.g. Hong Kong 01 - ${proto}";
 
-  static String m46(done, total) => "Testing ${done}/${total}";
+  static String m84(done, total) => "Testing ${done}/${total}";
 
-  static String m47(label) => "No ${label}";
+  static String m85(label) => "No ${label}";
 
-  static String m48(label) => "${label} must be a number";
+  static String m86(label) => "${label} must be a number";
 
-  static String m49(from, to) =>
+  static String m87(from, to) =>
       "Port ${from} is in use; using ${to} for this session";
 
-  static String m50(label) =>
+  static String m88(label) =>
       "${label} must be between 1024 and 49151, 0 to disable";
 
-  static String m51(name) => "Pre-proxy & Landing Proxy · ${name}";
+  static String m89(name) => "Pre-proxy & Landing Proxy · ${name}";
 
-  static String m52(statusCode) =>
+  static String m90(statusCode) =>
       "Failed to import profile. Please check your network status or try resetting the subscription link ( HTTP error code: ${statusCode} )";
 
-  static String m53(count) => "${count} items selected";
+  static String m91(count) =>
+      "${Intl.plural(count, one: '${count} day ago', other: '${count} days ago')}";
 
-  static String m54(error) => "Check failed: ${error}";
+  static String m92(count) =>
+      "${Intl.plural(count, one: '${count} hour ago', other: '${count} hours ago')}";
 
-  static String m55(name) => "Still using: ${name}";
+  static String m93(count) =>
+      "${Intl.plural(count, one: '${count} minute ago', other: '${count} minutes ago')}";
 
-  static String m56(label) => "${label} must be a URL";
+  static String m94(count) =>
+      "${Intl.plural(count, one: '${count} month ago', other: '${count} months ago')}";
 
-  static String m57(label) => "Copied ${label}";
+  static String m95(count) =>
+      "${Intl.plural(count, one: '${count} year ago', other: '${count} years ago')}";
 
-  static String m58(colo, ip) =>
+  static String m96(count) => "${count} items selected";
+
+  static String m97(error) => "Check failed: ${error}";
+
+  static String m98(name) => "Still using: ${name}";
+
+  static String m99(value0) => "${value0} answers";
+
+  static String m100(value0) =>
+      "${value0}\nApp queries use this provider without fallback. Only its address uses network DNS. Other profile, script and WARP DNS settings are temporarily suspended and preserved. LAN names may be unavailable. System DoT validation is not confirmed here.";
+
+  static String m101(value0) => "Cache ${value0}";
+
+  static String m102(name, source) => "${name} (source: ${source})";
+
+  static String m103(average, best) =>
+      "Response latency: best ${best} ms · average ${average} ms";
+
+  static String m104(count, names) => "Nodes detected: ${count} · ${names}";
+
+  static String m105(name, role) =>
+      "Probe failed for ${role} (${name}); this segment is unavailable.";
+
+  static String m106(action) =>
+      "Tap “${action}” below to start the health check.";
+
+  static String m107(value0) => "${value0} changes";
+
+  static String m108(path) =>
+      "This node or group name is already defined at ${path}.";
+
+  static String m109(column, line) => "Line ${line}, column ${column}";
+
+  static String m110(count, outcome) => "${outcome} · Findings: ${count}";
+
+  static String m111(value0) => "Display is limited; ${value0} total changes.";
+
+  static String m112(feature) =>
+      "${feature} identity is invalid or duplicated.";
+
+  static String m113(item, limit) => "${item} exceeds the ${limit} limit.";
+
+  static String m114(limit) => "The backup exceeds the ${limit} limit.";
+
+  static String m115(feature) => "${feature} metadata is invalid.";
+
+  static String m116(milliseconds) =>
+      "The core did not become ready within ${milliseconds} ms.";
+
+  static String m117(details, operation) =>
+      "WebDAV ${operation} failed: ${details}";
+
+  static String m118(attempts) =>
+      "A new backup could not be confirmed on the server after ${attempts} attempts.";
+
+  static String m119(coreName, appName) =>
+      "Unable to authorize ${coreName}. If macOS blocks the app, run: xattr -dr com.apple.quarantine /Applications/${appName}.app";
+
+  static String m120(resources, settings) =>
+      "MRS rules are not cached. Connect to the Internet and download MRS in ${settings} > ${resources}, then retry.";
+
+  static String m121(value0) =>
+      "Node exclusions would empty group ${value0}. Narrow the match.";
+
+  static String m122(value0) =>
+      "Fluxora proxy usage on this device reached ${value0}% of your reminder quota.";
+
+  static String m123(value0) =>
+      "Icon sets could not be read; saved data was left untouched: ${value0}";
+
+  static String m124(value) => "${value} ms";
+
+  static String m125(value0) => "More differences (${value0})";
+
+  static String m126(value0) => "${value0} more issues.";
+
+  static String m127(value0) => "More profiles (${value0})";
+
+  static String m128(value0) => "Network repair failed: ${value0}";
+
+  static String m129(value0) => "Node · 0${value0}";
+
+  static String m130(value0) => "Observed terminal: ${value0}";
+
+  static String m131(value0) => "${value0} padding bytes";
+
+  static String m132(value0) => "${value0} preflight findings";
+
+  static String m133(value0) => "Could not change process priority: ${value0}";
+
+  static String m134(value0, value1) =>
+      "${value0} profiles · ${value1} scripts";
+
+  static String m135(value0) =>
+      "Multiple providers contain [${value0}]. Use a separate group or add a node prefix.";
+
+  static String m136(value0) =>
+      "The selected node has a dependency cycle: ${value0}";
+
+  static String m137(value0) =>
+      "Node [${value0}] is no longer in the subscription. Select it again.";
+
+  static String m138(value0) => "${value0} records found";
+
+  static String m139(value0) => "Script excerpt: ${value0}";
+
+  static String m140(value0) => "Show more (${value0})";
+
+  static String m141(value0) => "Use group ${value0}";
+
+  static String m142(id) => "Device ready (ID: ${id}); tap to regenerate.";
+
+  static String m143(endpoint, mtu, reserved) =>
+      "Endpoint: ${endpoint} · MTU: ${mtu} · Reserved: ${reserved}";
+
+  static String m144(license) => "👑 WARP+ (active): ${license}";
+
+  static String m145(rule) =>
+      "Enter one complete Clash rule per line, for example:\n${rule}";
+
+  static String m146(count) => "Configured rules: ${count}";
+
+  static String m147(count) => "Custom rules saved: ${count}";
+
+  static String m148(done, total) =>
+      "Probing Cloudflare endpoints… ${done}/${total}";
+
+  static String m149(node) => "✈️ Selected entry node: ${node}";
+
+  static String m150(label) => "${label} must be a URL";
+
+  static String m151(label) => "Copied ${label}";
+
+  static String m152(colo, ip) =>
       "🎉 Diagnostics passed. WARP is active (colo: ${colo}, exit: ${ip})";
 
-  static String m59(name) => "Dialer set to ${name}";
+  static String m153(name) => "Dialer set to ${name}";
 
-  static String m60(code) => "Edge node ${code}";
+  static String m154(code) => "Edge node ${code}";
 
-  static String m61(ip) => "Using the fastest node: ${ip}";
+  static String m155(ip) => "Using the fastest node: ${ip}";
 
-  static String m62(ip) => "Using ${ip}";
+  static String m156(ip) => "Using ${ip}";
 
-  static String m63(ip) =>
+  static String m157(ip) =>
       "Note: connected to exit ${ip} but no WARP signature was found - check the dialer";
 
-  static String m64(loc) => "Region: ${loc}";
+  static String m158(loc) => "Region: ${loc}";
 
-  static String m65(label) => "Switched to ${label}";
+  static String m159(label) => "Switched to ${label}";
 
-  static String m66(count) =>
+  static String m160(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1100,7 +1338,407 @@ class MessageLookup extends MessageLookupByLibrary {
       "Do you want to pass",
     ),
     "domain": MessageLookupByLibrary.simpleMessage("Organization / Domain"),
+    "domainCancelled": MessageLookupByLibrary.simpleMessage("Cancelled"),
+    "domainChainHealthy": MessageLookupByLibrary.simpleMessage(
+      "The whole chain is ready.",
+    ),
+    "domainChainInterrupted": MessageLookupByLibrary.simpleMessage(
+      "The chain was interrupted before all hops connected.",
+    ),
+    "domainChainNodeMissing": MessageLookupByLibrary.simpleMessage(
+      "A relay or exit node in the chain is missing.",
+    ),
+    "domainChainNotSelected": MessageLookupByLibrary.simpleMessage(
+      "The chain proxy was not selected. The previous configuration was restored.",
+    ),
+    "domainCheckEntry": MessageLookupByLibrary.simpleMessage(
+      "Checking entry node connectivity…",
+    ),
+    "domainCheckExit": MessageLookupByLibrary.simpleMessage(
+      "Checking exit node connectivity…",
+    ),
+    "domainCheckFailedHopsHint": MessageLookupByLibrary.simpleMessage(
+      "Check the affected nodes using the troubleshooting hints for each hop.",
+    ),
+    "domainCheckRelay": MessageLookupByLibrary.simpleMessage(
+      "Checking relay connectivity…",
+    ),
+    "domainChooseRelay": MessageLookupByLibrary.simpleMessage(
+      "Select a relay node.",
+    ),
+    "domainColoAms": MessageLookupByLibrary.simpleMessage(
+      "Amsterdam, Netherlands",
+    ),
+    "domainColoBkk": MessageLookupByLibrary.simpleMessage("Bangkok, Thailand"),
+    "domainColoCdg": MessageLookupByLibrary.simpleMessage("Paris, France"),
+    "domainColoDfw": MessageLookupByLibrary.simpleMessage(
+      "Dallas, United States",
+    ),
+    "domainColoFra": MessageLookupByLibrary.simpleMessage("Frankfurt, Germany"),
+    "domainColoHkg": MessageLookupByLibrary.simpleMessage("Hong Kong"),
+    "domainColoHnd": MessageLookupByLibrary.simpleMessage(
+      "Tokyo Haneda, Japan",
+    ),
+    "domainColoIad": MessageLookupByLibrary.simpleMessage(
+      "Washington, United States",
+    ),
+    "domainColoIcn": MessageLookupByLibrary.simpleMessage(
+      "Seoul Incheon, South Korea",
+    ),
+    "domainColoJfk": MessageLookupByLibrary.simpleMessage(
+      "New York, United States",
+    ),
+    "domainColoKix": MessageLookupByLibrary.simpleMessage("Osaka, Japan"),
+    "domainColoKul": MessageLookupByLibrary.simpleMessage(
+      "Kuala Lumpur, Malaysia",
+    ),
+    "domainColoLax": MessageLookupByLibrary.simpleMessage(
+      "Los Angeles, United States",
+    ),
+    "domainColoLhr": MessageLookupByLibrary.simpleMessage(
+      "London, United Kingdom",
+    ),
+    "domainColoMel": MessageLookupByLibrary.simpleMessage(
+      "Melbourne, Australia",
+    ),
+    "domainColoNrt": MessageLookupByLibrary.simpleMessage(
+      "Tokyo Narita, Japan",
+    ),
+    "domainColoOrd": MessageLookupByLibrary.simpleMessage(
+      "Chicago, United States",
+    ),
+    "domainColoSea": MessageLookupByLibrary.simpleMessage(
+      "Seattle, United States",
+    ),
+    "domainColoSfo": MessageLookupByLibrary.simpleMessage(
+      "San Francisco, United States",
+    ),
+    "domainColoSin": MessageLookupByLibrary.simpleMessage("Singapore"),
+    "domainColoSjc": MessageLookupByLibrary.simpleMessage(
+      "San Jose, United States",
+    ),
+    "domainColoSyd": MessageLookupByLibrary.simpleMessage("Sydney, Australia"),
+    "domainColoTpe": MessageLookupByLibrary.simpleMessage("Taipei, Taiwan"),
+    "domainConfigRestoreIncomplete": m28,
+    "domainConfigRestored": m29,
+    "domainConfigSaveFailed": m30,
+    "domainConnectionFailed": m31,
+    "domainDecisionMonitor": MessageLookupByLibrary.simpleMessage(
+      "Monitor Closely",
+    ),
+    "domainDecisionMonitorHint": MessageLookupByLibrary.simpleMessage(
+      "The chain has latency spikes or scattered failures. No single affected node has been identified.",
+    ),
+    "domainDecisionNodeHint": m32,
+    "domainDecisionOptimal": MessageLookupByLibrary.simpleMessage(
+      "System Optimal",
+    ),
+    "domainDecisionOptimalHint": MessageLookupByLibrary.simpleMessage(
+      "The chain proxy is operating smoothly.",
+    ),
+    "domainDecisionPause": MessageLookupByLibrary.simpleMessage(
+      "Pause Chain Proxy",
+    ),
+    "domainDecisionPauseHint": MessageLookupByLibrary.simpleMessage(
+      "The chain is experiencing critical instability. Consider pausing it to restore basic connectivity.",
+    ),
+    "domainDecisionReplaceEntry": MessageLookupByLibrary.simpleMessage(
+      "Replace entry node",
+    ),
+    "domainDecisionReplaceExit": MessageLookupByLibrary.simpleMessage(
+      "Replace exit node",
+    ),
+    "domainDecisionReplaceRelay": MessageLookupByLibrary.simpleMessage(
+      "Replace relay node",
+    ),
+    "domainDirectProbeCaveat": m33,
+    "domainDuplicateNode": MessageLookupByLibrary.simpleMessage(
+      "A chain cannot use the same node more than once.",
+    ),
+    "domainDynamicExitUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Dynamic provider nodes cannot be used as batch exits yet. Select a specific node.",
+    ),
+    "domainEntryCheckHint": MessageLookupByLibrary.simpleMessage(
+      "Check the entry server and your local network connection.",
+    ),
+    "domainEntryGroupCoversAll": MessageLookupByLibrary.simpleMessage(
+      "The entry group includes every node. Select a separate entry group or use the chain proxy entry.",
+    ),
+    "domainEntryHealthy": MessageLookupByLibrary.simpleMessage(
+      "The entry is reachable.",
+    ),
+    "domainEntryIpHidden": MessageLookupByLibrary.simpleMessage(
+      "The entry forwards later traffic through an encrypted tunnel. Its exit traffic is not decrypted or observed here.",
+    ),
+    "domainEntryRole": MessageLookupByLibrary.simpleMessage("Entry node"),
+    "domainEntryUnavailable": m34,
+    "domainExitCheckHint": MessageLookupByLibrary.simpleMessage(
+      "Check the exit node and account credentials, or select another exit.",
+    ),
+    "domainExitFailed": MessageLookupByLibrary.simpleMessage(
+      "The exit node failed; the chain cannot reach the internet.",
+    ),
+    "domainExitGroupOverlaps": MessageLookupByLibrary.simpleMessage(
+      "The exit group overlaps with entry nodes. Select a separate exit group or a single node.",
+    ),
+    "domainExitHealthy": MessageLookupByLibrary.simpleMessage(
+      "The exit is reachable.",
+    ),
+    "domainExitIpSeeFinal": MessageLookupByLibrary.simpleMessage(
+      "This is the last hop. See the final chain exit observation below for its public IP.",
+    ),
+    "domainExitRole": MessageLookupByLibrary.simpleMessage("Exit node"),
+    "domainExplicitHops": MessageLookupByLibrary.simpleMessage(
+      "Select a specific node for every hop in a multi-hop chain.",
+    ),
+    "domainFinalExit": MessageLookupByLibrary.simpleMessage("Final chain exit"),
+    "domainFixUpstream": m35,
+    "domainGoogleCheckFailed": m36,
+    "domainGoogleConnected": MessageLookupByLibrary.simpleMessage(
+      "Google is reachable.",
+    ),
+    "domainGoogleRedirect": MessageLookupByLibrary.simpleMessage(
+      "Google returned a redirect.",
+    ),
+    "domainGoogleRegionalRedirect": MessageLookupByLibrary.simpleMessage(
+      "Google returned a regional redirect.",
+    ),
+    "domainGroupStaticFilter": m37,
+    "domainHealthChecking": MessageLookupByLibrary.simpleMessage(
+      "Checking connectivity to the target services.",
+    ),
+    "domainHealthHealthy": MessageLookupByLibrary.simpleMessage(
+      "All tested services are reachable.",
+    ),
+    "domainHealthLimited": MessageLookupByLibrary.simpleMessage(
+      "Basic connectivity works; some targets timed out.",
+    ),
+    "domainHealthUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Connection or authentication failed.",
+    ),
+    "domainHealthUntested": MessageLookupByLibrary.simpleMessage(
+      "Availability has not been checked.",
+    ),
+    "domainHop1Entry": MessageLookupByLibrary.simpleMessage(
+      "Hop 1 (entry / relay)",
+    ),
+    "domainHop2Exit": MessageLookupByLibrary.simpleMessage("Hop 2 (exit)"),
+    "domainHop2Relay": MessageLookupByLibrary.simpleMessage("Hop 2 (relay)"),
+    "domainHop3Exit": MessageLookupByLibrary.simpleMessage("Hop 3 (exit)"),
+    "domainHopBlockedChain": m38,
+    "domainHopRequired": m39,
+    "domainHopReserved": m40,
+    "domainHopUnavailable": m41,
+    "domainHopsDuplicate": m42,
+    "domainIndependentProbeRequired": MessageLookupByLibrary.simpleMessage(
+      "Independent extraction is unsupported (a separate loopback probe is required)",
+    ),
+    "domainInsightBoth": MessageLookupByLibrary.simpleMessage(
+      "Critical latency spike and failure burst detected.",
+    ),
+    "domainInsightFailures": MessageLookupByLibrary.simpleMessage(
+      "Sudden burst of failures detected.",
+    ),
+    "domainInsightInsufficient": MessageLookupByLibrary.simpleMessage(
+      "Insufficient data for correlation",
+    ),
+    "domainInsightLatency": MessageLookupByLibrary.simpleMessage(
+      "Sudden latency degradation detected.",
+    ),
+    "domainInsightNoCorrelation": MessageLookupByLibrary.simpleMessage(
+      "No strong failure correlations found.",
+    ),
+    "domainInsightNodeCorrelation": m43,
+    "domainInternalTunnel": MessageLookupByLibrary.simpleMessage(
+      "Not directly observable (internal tunnel transport)",
+    ),
+    "domainIpBlockedByChain": MessageLookupByLibrary.simpleMessage(
+      "The chain is interrupted; the exit IP cannot be probed.",
+    ),
+    "domainIpNoData": MessageLookupByLibrary.simpleMessage(
+      "The public IP service returned no valid data.",
+    ),
+    "domainIpNotProbed": MessageLookupByLibrary.simpleMessage(
+      "The public IP was not probed.",
+    ),
+    "domainIpObserved": MessageLookupByLibrary.simpleMessage(
+      "The public exit IP was observed through the complete chain tunnel.",
+    ),
+    "domainIpUnavailableReason": MessageLookupByLibrary.simpleMessage(
+      "The chain transport works, but the public IP source did not return valid data.",
+    ),
+    "domainIpUnavailableTransportOk": m44,
+    "domainLandingEntryMissing": m45,
+    "domainLegacyChainIncomplete": MessageLookupByLibrary.simpleMessage(
+      "The legacy three-hop configuration is incomplete. It was kept unchanged; check the entry, relay, and exit.",
+    ),
+    "domainLegacyChainMigrationFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not convert the legacy chain. The original configuration was kept.",
+    ),
     "domainName": MessageLookupByLibrary.simpleMessage("Domain"),
+    "domainNameCollision": m46,
+    "domainNoEntryDirectFallback": MessageLookupByLibrary.simpleMessage(
+      "The entry node list is empty. Automatic fallback to a direct connection is not allowed.",
+    ),
+    "domainNoExit": MessageLookupByLibrary.simpleMessage(
+      "No exit node is configured.",
+    ),
+    "domainNoExitRelayWorks": MessageLookupByLibrary.simpleMessage(
+      "No exit node is configured. The chain is reachable up to the relay.",
+    ),
+    "domainNodeAuthFailed": m47,
+    "domainNodeHandshakeFailed": m48,
+    "domainNodeMissing": m49,
+    "domainNodeTimeout": m50,
+    "domainNotTested": MessageLookupByLibrary.simpleMessage("Not tested"),
+    "domainObserved": MessageLookupByLibrary.simpleMessage("Observed"),
+    "domainProbeCancelled": MessageLookupByLibrary.simpleMessage(
+      "The check was cancelled.",
+    ),
+    "domainProbeCompleted": MessageLookupByLibrary.simpleMessage(
+      "Check completed",
+    ),
+    "domainProbeException": m51,
+    "domainProbeTopologyInvalid": m52,
+    "domainProfileNoNodes": MessageLookupByLibrary.simpleMessage(
+      "The profile has no usable nodes, so its chain cannot be applied.",
+    ),
+    "domainProfileNodeMissing": m53,
+    "domainProviderMissing": m54,
+    "domainProxyCycle": m55,
+    "domainRelayCheckHint": MessageLookupByLibrary.simpleMessage(
+      "Check the relay node and its configuration, or select another relay.",
+    ),
+    "domainRelayHealthy": MessageLookupByLibrary.simpleMessage(
+      "The relay is reachable.",
+    ),
+    "domainRelayIpHidden": MessageLookupByLibrary.simpleMessage(
+      "Relay traffic stays inside the tunnel, so its exit IP cannot be observed separately.",
+    ),
+    "domainRelayRole": MessageLookupByLibrary.simpleMessage("Relay node"),
+    "domainRequestNoResponse": MessageLookupByLibrary.simpleMessage(
+      "The request timed out or received no response.",
+    ),
+    "domainResidentialAuthFailed": MessageLookupByLibrary.simpleMessage(
+      "The proxy rejected authentication. Check the credentials and provider access permissions.",
+    ),
+    "domainResidentialCertificateError": MessageLookupByLibrary.simpleMessage(
+      "TLS handshake or certificate verification failed.",
+    ),
+    "domainResidentialHosted": MessageLookupByLibrary.simpleMessage(
+      "The proxy works; the IP data source classifies its exit as a data center or proxy.",
+    ),
+    "domainResidentialInvalidInput": MessageLookupByLibrary.simpleMessage(
+      "Invalid address, port, or credentials. SOCKS5 usernames and passwords must each contain 1–255 UTF-8 bytes.",
+    ),
+    "domainResidentialInvalidResponse": MessageLookupByLibrary.simpleMessage(
+      "The exit IP service returned an invalid response. Try again later.",
+    ),
+    "domainResidentialMismatch": MessageLookupByLibrary.simpleMessage(
+      "The proxy works, but the exit IP differs from the expected IP.",
+    ),
+    "domainResidentialProtocolError": MessageLookupByLibrary.simpleMessage(
+      "The proxy returned an invalid protocol response. Check the protocol and port.",
+    ),
+    "domainResidentialTargetFailed": MessageLookupByLibrary.simpleMessage(
+      "The proxy could not connect to the test target.",
+    ),
+    "domainResidentialTimeout": MessageLookupByLibrary.simpleMessage(
+      "The check timed out. Check the network or try again later.",
+    ),
+    "domainResidentialUnreachable": MessageLookupByLibrary.simpleMessage(
+      "The connection failed or was closed by the peer. The check could not finish.",
+    ),
+    "domainResidentialUnsupported": MessageLookupByLibrary.simpleMessage(
+      "This check supports SOCKS5 and HTTP Basic. Use the core node test for other protocols.",
+    ),
+    "domainResidentialUsable": MessageLookupByLibrary.simpleMessage(
+      "The proxy works; its exit IP was retrieved over HTTPS.",
+    ),
+    "domainRetryAttempt": m56,
+    "domainRetryFailed": m57,
+    "domainRetryWait": m58,
+    "domainTargetAmazon": MessageLookupByLibrary.simpleMessage(
+      "International shopping and payments",
+    ),
+    "domainTargetCloudflare": MessageLookupByLibrary.simpleMessage(
+      "Basic network and CDN connectivity",
+    ),
+    "domainTargetGoogle": MessageLookupByLibrary.simpleMessage(
+      "Google Search and core services",
+    ),
+    "domainTargetOpenai": MessageLookupByLibrary.simpleMessage(
+      "ChatGPT and language model services",
+    ),
+    "domainTargetTiktok": MessageLookupByLibrary.simpleMessage(
+      "Short videos and social media",
+    ),
+    "domainTargetYoutube": MessageLookupByLibrary.simpleMessage(
+      "4K streaming and audio/video transport",
+    ),
+    "domainTargetsLimited": m59,
+    "domainTargetsReachable": MessageLookupByLibrary.simpleMessage(
+      "The test targets are reachable. Account access and residential IP attribution still need separate checks.",
+    ),
+    "domainTargetsUnreachable": MessageLookupByLibrary.simpleMessage(
+      "None of the targets are reachable. Check the entry and exit proxies; test the account and exit in the editor.",
+    ),
+    "domainThreeHop": MessageLookupByLibrary.simpleMessage("Three-hop mode"),
+    "domainTooManyChains": MessageLookupByLibrary.simpleMessage(
+      "The exit group would generate too many chains. Use a smaller group or a single node.",
+    ),
+    "domainTopologyValid": MessageLookupByLibrary.simpleMessage(
+      "The chain topology is valid.",
+    ),
+    "domainTransportOkHint": MessageLookupByLibrary.simpleMessage(
+      "Proxy transport works. To view the public IP, check access to the IP lookup service.",
+    ),
+    "domainTwoHop": MessageLookupByLibrary.simpleMessage("Two-hop mode"),
+    "domainUnavailable": MessageLookupByLibrary.simpleMessage("Unavailable"),
+    "domainUnconfigured": MessageLookupByLibrary.simpleMessage(
+      "Not configured",
+    ),
+    "domainUpstreamFailed": MessageLookupByLibrary.simpleMessage(
+      "An upstream hop failed, so an end-to-end connection cannot be established.",
+    ),
+    "domainUpstreamInterrupted": m60,
+    "domainWaitUpstream": MessageLookupByLibrary.simpleMessage(
+      "Waiting for upstream checks…",
+    ),
+    "domainWarning": MessageLookupByLibrary.simpleMessage("Warning"),
+    "domainWarpApplyFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not apply the WARP configuration. Retry.",
+    ),
+    "domainWarpCheckFailed": m61,
+    "domainWarpDirectHint": MessageLookupByLibrary.simpleMessage(
+      "Connect to WARP directly from the current network, without an entry proxy.",
+    ),
+    "domainWarpEntryEmpty": MessageLookupByLibrary.simpleMessage(
+      "The WARP entry node list is empty.",
+    ),
+    "domainWarpEntryInvalid": m62,
+    "domainWarpNameConflict": MessageLookupByLibrary.simpleMessage(
+      "A generated WARP name conflicts with the existing configuration.",
+    ),
+    "domainWarpNeedConfig": MessageLookupByLibrary.simpleMessage(
+      "Generate a WARP configuration first.",
+    ),
+    "domainWarpRegistrationHttp": m63,
+    "domainWarpRegistrationInvalid": MessageLookupByLibrary.simpleMessage(
+      "The WARP registration response was incomplete. The original configuration was kept.",
+    ),
+    "domainWarpRegistrationTimeout": MessageLookupByLibrary.simpleMessage(
+      "WARP registration timed out. Check the network and retry.",
+    ),
+    "domainWarpServiceRequired": MessageLookupByLibrary.simpleMessage(
+      "Start the service before probing WARP.",
+    ),
+    "domainWarpStartFirst": MessageLookupByLibrary.simpleMessage(
+      "Start the service and enable WARP first.",
+    ),
+    "domainWarpTunnelFailed": MessageLookupByLibrary.simpleMessage(
+      "The WARP tunnel could not connect.",
+    ),
     "doubleBounce": MessageLookupByLibrary.simpleMessage("Double Bounce"),
     "downLabel": MessageLookupByLibrary.simpleMessage("Down"),
     "download": MessageLookupByLibrary.simpleMessage("Download"),
@@ -1119,7 +1757,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyLandingTip": MessageLookupByLibrary.simpleMessage(
       "No residential landing nodes yet. Paste in the common formats used by major residential IP providers (IPRoyal, LunaProxy, Oxylabs and others) to import them in one click.",
     ),
-    "emptyTip": m28,
+    "emptyTip": m64,
     "enableChainProxy": MessageLookupByLibrary.simpleMessage(
       "Enable Chain Proxy",
     ),
@@ -1168,7 +1806,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "excludeDesc": MessageLookupByLibrary.simpleMessage(
       "Hides only the recent task card. VPN and service notifications stay active. Reopen from the app icon.",
     ),
-    "existsTip": m29,
+    "existsTip": m65,
     "exit": MessageLookupByLibrary.simpleMessage("Exit"),
     "expand": MessageLookupByLibrary.simpleMessage("Standard"),
     "experimental": MessageLookupByLibrary.simpleMessage("Experimental"),
@@ -1192,13 +1830,63 @@ class MessageLookup extends MessageLookupByLibrary {
     "externalResources": MessageLookupByLibrary.simpleMessage(
       "External Resources",
     ),
+    "extraBackupInvalidProfile": MessageLookupByLibrary.simpleMessage(
+      "A profile failed configuration preflight.",
+    ),
+    "extraBackupInvalidSettingsSchema": MessageLookupByLibrary.simpleMessage(
+      "Saved settings do not match a supported schema.",
+    ),
+    "extraBackupMissingAggregateSource": MessageLookupByLibrary.simpleMessage(
+      "An aggregate source profile is missing.",
+    ),
+    "extraBackupMissingBackground": MessageLookupByLibrary.simpleMessage(
+      "The custom page background is missing.",
+    ),
+    "extraBackupMissingChainProfile": MessageLookupByLibrary.simpleMessage(
+      "A chain refers to a missing profile.",
+    ),
+    "extraBackupMissingCurrentAggregate": MessageLookupByLibrary.simpleMessage(
+      "The selected aggregate is missing.",
+    ),
+    "extraBackupMissingCurrentProfile": MessageLookupByLibrary.simpleMessage(
+      "The selected profile is not in this backup.",
+    ),
+    "extraBackupMissingCurrentScript": MessageLookupByLibrary.simpleMessage(
+      "The selected script is missing.",
+    ),
+    "extraBackupMissingDecryptionKey": MessageLookupByLibrary.simpleMessage(
+      "An encrypted profile has no saved decryption key.",
+    ),
+    "extraBackupMissingLocalProvider": MessageLookupByLibrary.simpleMessage(
+      "A local file provider is not included at its required path.",
+    ),
+    "extraBackupMissingOverrideProfile": MessageLookupByLibrary.simpleMessage(
+      "Local node overrides refer to a missing profile.",
+    ),
+    "extraBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
+      "A profile body is missing.",
+    ),
+    "extraBackupMissingScript": MessageLookupByLibrary.simpleMessage(
+      "A script body is missing; full restore is unavailable.",
+    ),
+    "extraBrandAqua": MessageLookupByLibrary.simpleMessage("Aqua"),
+    "extraBrandBlueNight": MessageLookupByLibrary.simpleMessage("Blue night"),
+    "extraBrandClassic": MessageLookupByLibrary.simpleMessage("Classic"),
+    "extraBrandMinimalF": MessageLookupByLibrary.simpleMessage("Minimal F"),
+    "extraBrandOfficial": MessageLookupByLibrary.simpleMessage("Official"),
+    "extraBrandOrbitF": MessageLookupByLibrary.simpleMessage("Orbit F"),
+    "extraBrandOutlineF": MessageLookupByLibrary.simpleMessage("Outline F"),
+    "extraBrandPremium": MessageLookupByLibrary.simpleMessage("Premium"),
+    "extraBrandSky": MessageLookupByLibrary.simpleMessage("Sky"),
+    "extraBrandSpeed": MessageLookupByLibrary.simpleMessage("Speed"),
+    "extraBrandSunset": MessageLookupByLibrary.simpleMessage("Sunset"),
     "fadingCircle": MessageLookupByLibrary.simpleMessage("Fading Circle"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("Fading Four"),
     "failover": MessageLookupByLibrary.simpleMessage("Failover"),
     "failoverEnableFirst": MessageLookupByLibrary.simpleMessage(
       "Enable chain proxy first",
     ),
-    "failoverFailed": m30,
+    "failoverFailed": m66,
     "failoverInProgress": MessageLookupByLibrary.simpleMessage("Failing over…"),
     "failoverManualHint": MessageLookupByLibrary.simpleMessage(
       "Switch to a backup candidate manually when the chain fails",
@@ -1209,7 +1897,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "failoverNoCandidatesAdvice": MessageLookupByLibrary.simpleMessage(
       "Add a backup candidate for at least one role above, then try again",
     ),
-    "failoverSuccess": m31,
+    "failoverSuccess": m67,
     "failoverTrigger": MessageLookupByLibrary.simpleMessage("Fail over now"),
     "failoverTriggerReason": MessageLookupByLibrary.simpleMessage(
       "User triggered failover manually",
@@ -1344,7 +2032,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "healthUntested": MessageLookupByLibrary.simpleMessage("Not checked"),
     "healthWarning": MessageLookupByLibrary.simpleMessage("Partially limited"),
-    "heapObjects": MessageLookupByLibrary.simpleMessage("Objects"),
+    "heapObjects": MessageLookupByLibrary.simpleMessage("Heap objects"),
     "hideTimeoutProxies": MessageLookupByLibrary.simpleMessage(
       "Hide timed-out nodes",
     ),
@@ -1373,7 +2061,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hotkeyManagementDesc": MessageLookupByLibrary.simpleMessage(
       "Control app via keyboard",
     ),
-    "hours": m32,
+    "hours": m68,
     "httpPortSniffer": MessageLookupByLibrary.simpleMessage(
       "HTTP Port Sniffing",
     ),
@@ -1394,7 +2082,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "importShareLinks": MessageLookupByLibrary.simpleMessage(
       "Import share links",
     ),
-    "importSuccessCount": m33,
+    "importSuccessCount": m69,
     "importUrl": MessageLookupByLibrary.simpleMessage("Import from URL"),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("Never Expires"),
     "inheritDefaultDialer": MessageLookupByLibrary.simpleMessage(
@@ -1411,6 +2099,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "Allow Fluxora to install apps in system settings, then try again",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("Install Time"),
+    "installerHelperStateUnknown": MessageLookupByLibrary.simpleMessage(
+      "Setup stopped because it could not read the existing Fluxora helper service configuration. No files were copied.",
+    ),
+    "installerLegacyHelperDetected": m70,
+    "installerManagedHelperDetected": MessageLookupByLibrary.simpleMessage(
+      "This installer cannot upgrade the existing protected Fluxora helper service. Setup stopped before copying files.\n\nExisting service binary:",
+    ),
+    "installerRemoveUserDataPrompt": MessageLookupByLibrary.simpleMessage(
+      "Do you want to remove all user data?\n\nThis will remove:\n• Configuration files\n• Profiles and subscriptions\n• Settings and preferences\n• Registry entries\n\nThis action cannot be undone.",
+    ),
+    "installerShuttingDownRunningApp": m71,
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("Smart Select"),
     "internet": MessageLookupByLibrary.simpleMessage("Internet"),
     "interval": MessageLookupByLibrary.simpleMessage("Interval"),
@@ -1489,7 +2188,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Allow IPv6 inbound",
     ),
     "isp": MessageLookupByLibrary.simpleMessage("ISP"),
-    "itemsCount": m34,
+    "itemsCount": m72,
     "jcLabel": MessageLookupByLibrary.simpleMessage("Jc (junk packet count)"),
     "juicityPassword": MessageLookupByLibrary.simpleMessage(
       "Juicity password (fill UUID above)",
@@ -1605,11 +2304,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "minimizeOnExitDesc": MessageLookupByLibrary.simpleMessage(
       "Override default exit behavior",
     ),
-    "minutes": m35,
+    "minutes": m73,
     "mixedPort": MessageLookupByLibrary.simpleMessage("Mixed Port"),
     "mode": MessageLookupByLibrary.simpleMessage("Mode"),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Monochrome"),
-    "months": m36,
+    "months": m74,
     "more": MessageLookupByLibrary.simpleMessage("More"),
     "moreIpInfo": MessageLookupByLibrary.simpleMessage("More IP Information"),
     "name": MessageLookupByLibrary.simpleMessage("Name"),
@@ -1624,6 +2323,83 @@ class MessageLookup extends MessageLookupByLibrary {
     "nameserverPolicyDesc": MessageLookupByLibrary.simpleMessage(
       "Specify domain-specific nameservers",
     ),
+    "nativeAbout": MessageLookupByLibrary.simpleMessage("About Fluxora"),
+    "nativeBringAllFront": MessageLookupByLibrary.simpleMessage(
+      "Bring All to Front",
+    ),
+    "nativeCapitalize": MessageLookupByLibrary.simpleMessage("Capitalize"),
+    "nativeCheckDocument": MessageLookupByLibrary.simpleMessage(
+      "Check Document Now",
+    ),
+    "nativeCheckGrammar": MessageLookupByLibrary.simpleMessage(
+      "Check Grammar With Spelling",
+    ),
+    "nativeCheckTyping": MessageLookupByLibrary.simpleMessage(
+      "Check Spelling While Typing",
+    ),
+    "nativeCloseWindow": MessageLookupByLibrary.simpleMessage("Close Window"),
+    "nativeCorrectSpelling": MessageLookupByLibrary.simpleMessage(
+      "Correct Spelling Automatically",
+    ),
+    "nativeDataDetectors": MessageLookupByLibrary.simpleMessage(
+      "Data Detectors",
+    ),
+    "nativeFind": MessageLookupByLibrary.simpleMessage("Find"),
+    "nativeFindNext": MessageLookupByLibrary.simpleMessage("Find Next"),
+    "nativeFindPrevious": MessageLookupByLibrary.simpleMessage("Find Previous"),
+    "nativeFindReplace": MessageLookupByLibrary.simpleMessage(
+      "Find and Replace…",
+    ),
+    "nativeFindSelection": MessageLookupByLibrary.simpleMessage(
+      "Use Selection for Find",
+    ),
+    "nativeFullScreen": MessageLookupByLibrary.simpleMessage(
+      "Enter Full Screen",
+    ),
+    "nativeHelp": MessageLookupByLibrary.simpleMessage("Help"),
+    "nativeHide": MessageLookupByLibrary.simpleMessage("Hide Fluxora"),
+    "nativeHideOthers": MessageLookupByLibrary.simpleMessage("Hide Others"),
+    "nativeJumpSelection": MessageLookupByLibrary.simpleMessage(
+      "Jump to Selection",
+    ),
+    "nativeLowerCase": MessageLookupByLibrary.simpleMessage("Make Lower Case"),
+    "nativePasteMatch": MessageLookupByLibrary.simpleMessage(
+      "Paste and Match Style",
+    ),
+    "nativeQuit": MessageLookupByLibrary.simpleMessage("Quit Fluxora"),
+    "nativeServices": MessageLookupByLibrary.simpleMessage("Services"),
+    "nativeShowAll": MessageLookupByLibrary.simpleMessage("Show All"),
+    "nativeShowSpelling": MessageLookupByLibrary.simpleMessage(
+      "Show Spelling and Grammar",
+    ),
+    "nativeShowSubstitutions": MessageLookupByLibrary.simpleMessage(
+      "Show Substitutions",
+    ),
+    "nativeSmartCopy": MessageLookupByLibrary.simpleMessage("Smart Copy/Paste"),
+    "nativeSmartDashes": MessageLookupByLibrary.simpleMessage("Smart Dashes"),
+    "nativeSmartLinks": MessageLookupByLibrary.simpleMessage("Smart Links"),
+    "nativeSmartQuotes": MessageLookupByLibrary.simpleMessage("Smart Quotes"),
+    "nativeSpeech": MessageLookupByLibrary.simpleMessage("Speech"),
+    "nativeSpelling": MessageLookupByLibrary.simpleMessage("Spelling"),
+    "nativeSpellingGrammar": MessageLookupByLibrary.simpleMessage(
+      "Spelling and Grammar",
+    ),
+    "nativeStartSpeaking": MessageLookupByLibrary.simpleMessage(
+      "Start Speaking",
+    ),
+    "nativeStopSpeaking": MessageLookupByLibrary.simpleMessage("Stop Speaking"),
+    "nativeSubstitutions": MessageLookupByLibrary.simpleMessage(
+      "Substitutions",
+    ),
+    "nativeTextReplacement": MessageLookupByLibrary.simpleMessage(
+      "Text Replacement",
+    ),
+    "nativeTransformations": MessageLookupByLibrary.simpleMessage(
+      "Transformations",
+    ),
+    "nativeUpperCase": MessageLookupByLibrary.simpleMessage("Make Upper Case"),
+    "nativeView": MessageLookupByLibrary.simpleMessage("View"),
+    "nativeWindow": MessageLookupByLibrary.simpleMessage("Window"),
     "navBarHapticFeedback": MessageLookupByLibrary.simpleMessage(
       "Haptic Feedback",
     ),
@@ -1692,12 +2468,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "noResolve": MessageLookupByLibrary.simpleMessage("No Resolve"),
     "noStatusAvailable": MessageLookupByLibrary.simpleMessage("No Status"),
     "noUsageData": MessageLookupByLibrary.simpleMessage("No usage data"),
-    "nodeAdded": m37,
+    "nodeAdded": m75,
     "nodeAllProtocols": MessageLookupByLibrary.simpleMessage("All protocols"),
     "nodeCleanUnavailable": MessageLookupByLibrary.simpleMessage(
       "Clean unavailable configs",
     ),
-    "nodeCleanUnavailableConfirm": m38,
+    "nodeCleanUnavailableConfirm": m76,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "No failed nodes to clean",
     ),
@@ -1710,14 +2486,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeDeleteNoChange": MessageLookupByLibrary.simpleMessage(
       "No nodes were removed (the profile file did not change)",
     ),
-    "nodeDeleted": m39,
-    "nodeDeletedCount": m40,
+    "nodeDeleted": m77,
+    "nodeDeletedCount": m78,
     "nodeDetailCancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "nodeDetailClose": MessageLookupByLibrary.simpleMessage("Close"),
     "nodeDetailCopied": MessageLookupByLibrary.simpleMessage("Copied"),
     "nodeDetailCopyConfig": MessageLookupByLibrary.simpleMessage("Copy config"),
     "nodeDetailEdit": MessageLookupByLibrary.simpleMessage("Edit"),
-    "nodeDetailEditTitle": m41,
+    "nodeDetailEditTitle": m79,
     "nodeDetailMissing": MessageLookupByLibrary.simpleMessage(
       "No original config for this node - it may come from a group or have been replaced by a subscription update",
     ),
@@ -1732,8 +2508,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeDetailSaved": MessageLookupByLibrary.simpleMessage(
       "Saved; restart the core to apply",
     ),
-    "nodeDuplicatesDelete": m42,
-    "nodeDuplicatesFound": m43,
+    "nodeDuplicatesDelete": m80,
+    "nodeDuplicatesFound": m81,
     "nodeDuplicatesNone": MessageLookupByLibrary.simpleMessage(
       "No duplicate servers",
     ),
@@ -1750,9 +2526,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "nodeExportEmpty": MessageLookupByLibrary.simpleMessage("Nothing selected"),
     "nodeExportTitle": MessageLookupByLibrary.simpleMessage("Exported links"),
-    "nodeManagement": m44,
+    "nodeManagement": m82,
     "nodeName": MessageLookupByLibrary.simpleMessage("Node Name"),
-    "nodeNameHint": m45,
+    "nodeNameHint": m83,
     "nodeNameLabel": MessageLookupByLibrary.simpleMessage("Node name"),
     "nodeNoMatches": MessageLookupByLibrary.simpleMessage("No matching nodes"),
     "nodeOnlyFailed": MessageLookupByLibrary.simpleMessage("Failed only"),
@@ -1770,7 +2546,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "Apply this profile before running URL tests",
     ),
-    "nodeTestingProgress": m46,
+    "nodeTestingProgress": m84,
     "nodeUpdateSubscription": MessageLookupByLibrary.simpleMessage(
       "Update current subscription",
     ),
@@ -1801,8 +2577,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullProfileDesc": MessageLookupByLibrary.simpleMessage(
       "No profile. Please add one.",
     ),
-    "nullTip": m47,
-    "numberTip": m48,
+    "nullTip": m85,
+    "numberTip": m86,
     "obfsModeLabel": MessageLookupByLibrary.simpleMessage("Obfs mode"),
     "obfsNoneOff": MessageLookupByLibrary.simpleMessage("None (off)"),
     "officialCommunity": MessageLookupByLibrary.simpleMessage(
@@ -1950,7 +2726,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "portFallbackDesc": MessageLookupByLibrary.simpleMessage(
       "Use another port when the configured one is already taken",
     ),
-    "portFallbackNotice": m49,
+    "portFallbackNotice": m87,
     "portFallbackNoticeSwitch": MessageLookupByLibrary.simpleMessage(
       "Notify on port fallback",
     ),
@@ -1958,7 +2734,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Tell me when a busy port was swapped for this session",
     ),
     "portLabel": MessageLookupByLibrary.simpleMessage("Port"),
-    "portTip": m50,
+    "portTip": m88,
     "powerSwitch": MessageLookupByLibrary.simpleMessage("Power"),
     "preProxyOptionCustom": MessageLookupByLibrary.simpleMessage(
       "✏️ Manually enter pre-proxy node name...",
@@ -2010,7 +2786,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileChainDeferredNode": MessageLookupByLibrary.simpleMessage(
       "Dynamic configuration; checked when applied",
     ),
-    "profileChainDialogTitle": m51,
+    "profileChainDialogTitle": m89,
     "profileChainDisabledHint": MessageLookupByLibrary.simpleMessage(
       "Selections are kept; the chain will not be enabled",
     ),
@@ -2074,7 +2850,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileHasUpdate": MessageLookupByLibrary.simpleMessage(
       "Profile modified. Disable auto-update?",
     ),
-    "profileImportFailed": m52,
+    "profileImportFailed": m90,
     "profileManageNodes": MessageLookupByLibrary.simpleMessage(
       "Manage / add nodes",
     ),
@@ -2293,6 +3069,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Refresh the app list?",
     ),
     "regExp": MessageLookupByLibrary.simpleMessage("RegExp"),
+    "relativeDaysAgo": m91,
+    "relativeHoursAgo": m92,
+    "relativeMinutesAgo": m93,
+    "relativeMonthsAgo": m94,
+    "relativeYearsAgo": m95,
     "remote": MessageLookupByLibrary.simpleMessage("Remote"),
     "remoteBackupDesc": MessageLookupByLibrary.simpleMessage(
       "Backup data to WebDAV",
@@ -2396,7 +3177,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Select Backup Version",
     ),
     "selected": MessageLookupByLibrary.simpleMessage("Selected"),
-    "selectedCountTitle": m53,
+    "selectedCountTitle": m96,
     "serverAddress": MessageLookupByLibrary.simpleMessage("Server Address"),
     "serverAddressHint": MessageLookupByLibrary.simpleMessage("IP or domain"),
     "serverAddressLabel": MessageLookupByLibrary.simpleMessage(
@@ -2451,7 +3232,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartAutoStopServiceRunning": MessageLookupByLibrary.simpleMessage(
       "Smart Auto-Stop running",
     ),
-    "smartCheckFailed": m54,
+    "smartCheckFailed": m97,
     "smartCheckNow": MessageLookupByLibrary.simpleMessage("Check now"),
     "smartChecking": MessageLookupByLibrary.simpleMessage("Checking…"),
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("Smart Delay"),
@@ -2527,7 +3308,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "statusDesc": MessageLookupByLibrary.simpleMessage(
       "Uses system DNS when disabled",
     ),
-    "stillUsingProfile": m55,
+    "stillUsingProfile": m98,
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping..."),
     "storeFix": MessageLookupByLibrary.simpleMessage("Store Fix"),
@@ -2766,6 +3547,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tvConfigName": MessageLookupByLibrary.simpleMessage(
       "Config name (optional)",
     ),
+    "tvInvalidRequest": MessageLookupByLibrary.simpleMessage(
+      "The request could not be processed.",
+    ),
     "tvLocalFile": MessageLookupByLibrary.simpleMessage("Local config file"),
     "tvNameHint": MessageLookupByLibrary.simpleMessage(
       "Left empty, it is detected automatically",
@@ -2787,6 +3571,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "✅ Config file sent to the TV",
     ),
     "tvPushFailed": MessageLookupByLibrary.simpleMessage("❌ Failed:"),
+    "tvPushSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Send a configuration to Android TV",
+    ),
     "tvPushTitle": MessageLookupByLibrary.simpleMessage("Fluxora config push"),
     "tvPushToTv": MessageLookupByLibrary.simpleMessage("🚀 Send to TV"),
     "tvPushing": MessageLookupByLibrary.simpleMessage("Sending…"),
@@ -2831,6 +3618,1659 @@ class MessageLookup extends MessageLookupByLibrary {
     "udpForwardingDesc": MessageLookupByLibrary.simpleMessage(
       "Turn this off if the residential IP does not support UDP and causes errors",
     ),
+    "uiAConfigCouldNotBeParsedAReliable": MessageLookupByLibrary.simpleMessage(
+      "A config could not be parsed; a reliable diff is unavailable.",
+    ),
+    "uiAISearch": MessageLookupByLibrary.simpleMessage("AI search"),
+    "uiASetWithThisNameAlreadyExists": MessageLookupByLibrary.simpleMessage(
+      "A set with this name already exists",
+    ),
+    "uiAddHomeScreenShortcut": MessageLookupByLibrary.simpleMessage(
+      "Add home screen shortcut",
+    ),
+    "uiAdvancedCapabilities": MessageLookupByLibrary.simpleMessage(
+      "Advanced capabilities",
+    ),
+    "uiAggregateSourceUnreadable": MessageLookupByLibrary.simpleMessage(
+      "Could not read this source subscription",
+    ),
+    "uiAliasTarget": MessageLookupByLibrary.simpleMessage("Alias target"),
+    "uiAllSources": MessageLookupByLibrary.simpleMessage("All sources"),
+    "uiAllTypes": MessageLookupByLibrary.simpleMessage("All types"),
+    "uiAndroidPrivateDNS": MessageLookupByLibrary.simpleMessage(
+      "Android Private DNS",
+    ),
+    "uiAnswers": m99,
+    "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("Any protocol"),
+    "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
+      "App attribution this period",
+    ),
+    "uiAppIcons": MessageLookupByLibrary.simpleMessage("App icons"),
+    "uiAppIdentitySuppliedByCoreCurrentInstallationIs":
+        MessageLookupByLibrary.simpleMessage(
+          "App identity supplied by Core; current installation is not verified.",
+        ),
+    "uiAppInformation": MessageLookupByLibrary.simpleMessage("App information"),
+    "uiAppQueriesUseThisProviderWithoutFallbackOnly": m100,
+    "uiAppRanking": MessageLookupByLibrary.simpleMessage("App ranking"),
+    "uiAppUsage": MessageLookupByLibrary.simpleMessage("App usage"),
+    "uiAppearanceControls": MessageLookupByLibrary.simpleMessage(
+      "Appearance & controls",
+    ),
+    "uiAppearancePreview": MessageLookupByLibrary.simpleMessage(
+      "Appearance preview",
+    ),
+    "uiApplicationData": MessageLookupByLibrary.simpleMessage(
+      "Application & data",
+    ),
+    "uiApplicationSource": MessageLookupByLibrary.simpleMessage(
+      "Application / source",
+    ),
+    "uiApplyChangesTheLauncherIconYourLauncherMay":
+        MessageLookupByLibrary.simpleMessage(
+          "Apply changes the launcher icon. Your launcher may refresh later.",
+        ),
+    "uiApplyIcon": MessageLookupByLibrary.simpleMessage("Apply icon"),
+    "uiApplyingConfiguration": MessageLookupByLibrary.simpleMessage(
+      "Applying configuration",
+    ),
+    "uiAutoHideNavigationBar": MessageLookupByLibrary.simpleMessage(
+      "Auto-hide navigation bar",
+    ),
+    "uiAutomaticLockCurrentNode": MessageLookupByLibrary.simpleMessage(
+      "Automatic · lock current node",
+    ),
+    "uiAutomaticallySelected": MessageLookupByLibrary.simpleMessage(
+      "Automatically selected",
+    ),
+    "uiAvailable": MessageLookupByLibrary.simpleMessage("Available"),
+    "uiAvailableRecords": MessageLookupByLibrary.simpleMessage(
+      "Available records",
+    ),
+    "uiBackToRanking": MessageLookupByLibrary.simpleMessage("Back to ranking"),
+    "uiBackgroundBlur": MessageLookupByLibrary.simpleMessage("Background blur"),
+    "uiBackgroundLensingAndEdgeDepth": MessageLookupByLibrary.simpleMessage(
+      "Background lensing and edge depth",
+    ),
+    "uiBackgroundShade": MessageLookupByLibrary.simpleMessage(
+      "Background shade",
+    ),
+    "uiBackupContents": MessageLookupByLibrary.simpleMessage("Backup contents"),
+    "uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep":
+        MessageLookupByLibrary.simpleMessage(
+          "Backups contain subscription credentials, passwords and scripts. Keep them private; a lost password cannot be recovered.",
+        ),
+    "uiBlurTintAndHighlights": MessageLookupByLibrary.simpleMessage(
+      "Blur, tint and highlights",
+    ),
+    "uiBrandIdentity": MessageLookupByLibrary.simpleMessage("Brand identity"),
+    "uiBuiltInIconSets": MessageLookupByLibrary.simpleMessage(
+      "Built-in icon sets",
+    ),
+    "uiBuiltInServices": MessageLookupByLibrary.simpleMessage(
+      "Built-in services",
+    ),
+    "uiCache": MessageLookupByLibrary.simpleMessage("Cache"),
+    "uiCache2": m101,
+    "uiCacheLifetimeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Cache lifetime unavailable",
+    ),
+    "uiCached": MessageLookupByLibrary.simpleMessage("Cached"),
+    "uiCameraError": MessageLookupByLibrary.simpleMessage("Camera error"),
+    "uiCameraUnavailable": MessageLookupByLibrary.simpleMessage(
+      "The camera could not be initialized.",
+    ),
+    "uiCancelled": MessageLookupByLibrary.simpleMessage("Cancelled"),
+    "uiCandidate": MessageLookupByLibrary.simpleMessage("Candidate"),
+    "uiCannotReadSavedConfiguration": MessageLookupByLibrary.simpleMessage(
+      "Cannot read saved configuration",
+    ),
+    "uiCardOpacity": MessageLookupByLibrary.simpleMessage("Card opacity"),
+    "uiCardPreview": MessageLookupByLibrary.simpleMessage("Card preview"),
+    "uiCategory": MessageLookupByLibrary.simpleMessage("Category"),
+    "uiChainDefault204": MessageLookupByLibrary.simpleMessage(
+      "Default 204 endpoint",
+    ),
+    "uiChainExitSource": m102,
+    "uiChainFailedHop": MessageLookupByLibrary.simpleMessage("Failed hop"),
+    "uiChainIpUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Not obtained",
+    ),
+    "uiChainLandingHelp": MessageLookupByLibrary.simpleMessage(
+      "• Landing node: the exit that opens the connection after the relay hops. The destination sees this exit node’s network characteristics.",
+    ),
+    "uiChainLandingList": MessageLookupByLibrary.simpleMessage(
+      "Landing node list",
+    ),
+    "uiChainLatencySummary": m103,
+    "uiChainParsedNodes": m104,
+    "uiChainProbeTarget": MessageLookupByLibrary.simpleMessage("Probe target"),
+    "uiChainSegmentFailed": m105,
+    "uiChainStartHealthCheck": m106,
+    "uiChainThreeHopMode": MessageLookupByLibrary.simpleMessage(
+      "Three-hop mode",
+    ),
+    "uiChainTwoHopMode": MessageLookupByLibrary.simpleMessage("Two-hop mode"),
+    "uiChangeGroupIcon": MessageLookupByLibrary.simpleMessage(
+      "Change group icon",
+    ),
+    "uiChangeImage": MessageLookupByLibrary.simpleMessage("Change image"),
+    "uiChanges": m107,
+    "uiChanges2": MessageLookupByLibrary.simpleMessage("Changes"),
+    "uiCheckThatTheFileExistsIsReadableAnd":
+        MessageLookupByLibrary.simpleMessage(
+          "Check that the file exists, is readable and is no larger than 16 MiB.",
+        ),
+    "uiCheckedWhenThisTrafficPageRefreshesInThe":
+        MessageLookupByLibrary.simpleMessage(
+          "Checked when this traffic page refreshes in the foreground. Reminders appear in the app. No timely background or screen-off delivery is promised. Incomplete records suppress quota alerts.",
+        ),
+    "uiCheckingConnection": MessageLookupByLibrary.simpleMessage(
+      "Checking connection…",
+    ),
+    "uiChooseImage": MessageLookupByLibrary.simpleMessage("Choose image"),
+    "uiClarity": MessageLookupByLibrary.simpleMessage("Clarity"),
+    "uiClassic": MessageLookupByLibrary.simpleMessage("Classic"),
+    "uiClearAppRecords": MessageLookupByLibrary.simpleMessage(
+      "Clear app records",
+    ),
+    "uiClearCustomIcons": MessageLookupByLibrary.simpleMessage(
+      "Clear custom icons",
+    ),
+    "uiClearSearch": MessageLookupByLibrary.simpleMessage("Clear search"),
+    "uiClearThisApp": MessageLookupByLibrary.simpleMessage("Clear this app"),
+    "uiClearTrafficHistory": MessageLookupByLibrary.simpleMessage(
+      "Clear traffic history",
+    ),
+    "uiClearsDayWeekMonthAndAllTimeHistory":
+        MessageLookupByLibrary.simpleMessage(
+          "Clears day, week, month and all-time history. Session counters, app records and the connection stay unchanged.",
+        ),
+    "uiClearsReminderSettingsAndDeliveryMarkersAndTurns":
+        MessageLookupByLibrary.simpleMessage(
+          "Clears reminder settings and delivery markers, and turns reminders off. Traffic history is kept.",
+        ),
+    "uiCloseConnection": MessageLookupByLibrary.simpleMessage(
+      "Close connection",
+    ),
+    "uiCloseTestContinues": MessageLookupByLibrary.simpleMessage(
+      "Close; test continues",
+    ),
+    "uiClosed": MessageLookupByLibrary.simpleMessage("Closed"),
+    "uiCollapseNavigation": MessageLookupByLibrary.simpleMessage(
+      "Collapse navigation",
+    ),
+    "uiColourStudio": MessageLookupByLibrary.simpleMessage("Colour studio"),
+    "uiCompatibleLensOnThisDevice": MessageLookupByLibrary.simpleMessage(
+      "Compatible lens on this device",
+    ),
+    "uiCompleteWithinTheIncludedScope": MessageLookupByLibrary.simpleMessage(
+      "Complete within the included scope",
+    ),
+    "uiConfigBuiltinNameAdvice": MessageLookupByLibrary.simpleMessage(
+      "Use a distinct name to avoid ambiguous policy references.",
+    ),
+    "uiConfigBuiltinNameMessage": MessageLookupByLibrary.simpleMessage(
+      "This name overlaps a built-in policy.",
+    ),
+    "uiConfigDnsEnableTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Use true or false without quotes.",
+    ),
+    "uiConfigDnsEnableTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "The DNS enable field must be a boolean.",
+    ),
+    "uiConfigDnsListEntryAdvice": MessageLookupByLibrary.simpleMessage(
+      "Check each resolver address or filter entry.",
+    ),
+    "uiConfigDnsListEntryMessage": MessageLookupByLibrary.simpleMessage(
+      "DNS list entries must be non-empty text.",
+    ),
+    "uiConfigDnsNameserverEmptyAdvice": MessageLookupByLibrary.simpleMessage(
+      "Review the DNS overrides and Core defaults before applying.",
+    ),
+    "uiConfigDnsNameserverEmptyMessage": MessageLookupByLibrary.simpleMessage(
+      "DNS is enabled without an explicit nameserver.",
+    ),
+    "uiConfigDuplicateNameAdvice": MessageLookupByLibrary.simpleMessage(
+      "Use a unique name for each node and group, and update its references.",
+    ),
+    "uiConfigDuplicateNameAt": m108,
+    "uiConfigDuplicateNameMessage": MessageLookupByLibrary.simpleMessage(
+      "This node or group name is already defined.",
+    ),
+    "uiConfigDynamicMembersAdvice": MessageLookupByLibrary.simpleMessage(
+      "Check the actual members after applying the configuration.",
+    ),
+    "uiConfigDynamicMembersMessage": MessageLookupByLibrary.simpleMessage(
+      "The final members depend on runtime expansion and filters.",
+    ),
+    "uiConfigEffectiveConfigPartialAdvice":
+        MessageLookupByLibrary.simpleMessage(
+          "Review those settings separately; this is not the final Core configuration.",
+        ),
+    "uiConfigEffectiveConfigPartialMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "This candidate excludes runtime, aggregate and platform patches.",
+        ),
+    "uiConfigEmptyConfigAdvice": MessageLookupByLibrary.simpleMessage(
+      "Confirm that this is intentional before applying it.",
+    ),
+    "uiConfigEmptyConfigMessage": MessageLookupByLibrary.simpleMessage(
+      "The configuration is empty.",
+    ),
+    "uiConfigEmptyGroupAdvice": MessageLookupByLibrary.simpleMessage(
+      "Add nodes, groups or a provider to the group.",
+    ),
+    "uiConfigEmptyGroupMessage": MessageLookupByLibrary.simpleMessage(
+      "The proxy group has no member source.",
+    ),
+    "uiConfigEncryptedInputAdvice": MessageLookupByLibrary.simpleMessage(
+      "Keep the decryption key with the backup; structural checks need a decrypted candidate.",
+    ),
+    "uiConfigEncryptedInputMessage": MessageLookupByLibrary.simpleMessage(
+      "This saved profile is encrypted and was not decrypted during review.",
+    ),
+    "uiConfigEntryMappingAdvice": MessageLookupByLibrary.simpleMessage(
+      "Provide a name, type and settings for this entry.",
+    ),
+    "uiConfigEntryMappingMessage": MessageLookupByLibrary.simpleMessage(
+      "An entry must be a mapping.",
+    ),
+    "uiConfigGroupTypeUnknownAdvice": MessageLookupByLibrary.simpleMessage(
+      "Confirm that the installed Core supports this type.",
+    ),
+    "uiConfigGroupTypeUnknownMessage": MessageLookupByLibrary.simpleMessage(
+      "This proxy group type is not covered by local checks.",
+    ),
+    "uiConfigInputLimitAdvice": MessageLookupByLibrary.simpleMessage(
+      "Split the configuration or reduce its size before review.",
+    ),
+    "uiConfigInputLimitMessage": MessageLookupByLibrary.simpleMessage(
+      "The configuration exceeds the 16 MiB review limit.",
+    ),
+    "uiConfigIssuePosition": m109,
+    "uiConfigLanWithoutAuthAdvice": MessageLookupByLibrary.simpleMessage(
+      "Review the bind address and authentication settings.",
+    ),
+    "uiConfigLanWithoutAuthMessage": MessageLookupByLibrary.simpleMessage(
+      "LAN access is enabled without proxy authentication.",
+    ),
+    "uiConfigListTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Replace the value with a YAML list or remove the optional field.",
+    ),
+    "uiConfigListTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "This field must be a list.",
+    ),
+    "uiConfigMappingTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Use named entries with their settings.",
+    ),
+    "uiConfigMappingTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "This field must be a mapping.",
+    ),
+    "uiConfigMissingProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "Add the provider definition or remove this reference.",
+    ),
+    "uiConfigMissingProviderMessage": MessageLookupByLibrary.simpleMessage(
+      "The referenced proxy provider is not defined.",
+    ),
+    "uiConfigMissingReferenceAdvice": MessageLookupByLibrary.simpleMessage(
+      "Check the name spelling or add the missing target.",
+    ),
+    "uiConfigMissingReferenceMessage": MessageLookupByLibrary.simpleMessage(
+      "The referenced node or group is not defined.",
+    ),
+    "uiConfigMissingRuleProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "Add the rule provider definition or correct the reference.",
+    ),
+    "uiConfigMissingRuleProviderMessage": MessageLookupByLibrary.simpleMessage(
+      "The referenced rule provider is not defined.",
+    ),
+    "uiConfigMissingSubRuleAdvice": MessageLookupByLibrary.simpleMessage(
+      "Add the sub-rule definition or correct the reference.",
+    ),
+    "uiConfigMissingSubRuleMessage": MessageLookupByLibrary.simpleMessage(
+      "The referenced sub-rule is not defined.",
+    ),
+    "uiConfigPortRangeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Set a valid endpoint port.",
+    ),
+    "uiConfigPortRangeMessage": MessageLookupByLibrary.simpleMessage(
+      "The port must be an integer from 1 to 65535.",
+    ),
+    "uiConfigProviderMappingAdvice": MessageLookupByLibrary.simpleMessage(
+      "Provide a provider type and its source.",
+    ),
+    "uiConfigProviderMappingMessage": MessageLookupByLibrary.simpleMessage(
+      "A provider must be a mapping.",
+    ),
+    "uiConfigProviderReferenceUnknownAdvice":
+        MessageLookupByLibrary.simpleMessage(
+          "Check the name and provider contents; the reference cannot yet be marked invalid.",
+        ),
+    "uiConfigProviderReferenceUnknownMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "This reference is absent locally and may come from a provider.",
+        ),
+    "uiConfigProviderUnloadedAdvice": MessageLookupByLibrary.simpleMessage(
+      "Check the provider contents separately; this review does not download them.",
+    ),
+    "uiConfigProviderUnloadedMessage": MessageLookupByLibrary.simpleMessage(
+      "Provider contents and runtime node expansion were not loaded.",
+    ),
+    "uiConfigReferenceCycleAdvice": MessageLookupByLibrary.simpleMessage(
+      "Remove one of the references to break the cycle.",
+    ),
+    "uiConfigReferenceCycleMessage": MessageLookupByLibrary.simpleMessage(
+      "Node, group or sub-rule references form a cycle.",
+    ),
+    "uiConfigReferenceTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Select an existing node, group or built-in policy.",
+    ),
+    "uiConfigReferenceTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "A policy reference must be non-empty text.",
+    ),
+    "uiConfigRelayProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "Review the actual chain before use.",
+    ),
+    "uiConfigRelayProviderMessage": MessageLookupByLibrary.simpleMessage(
+      "Provider updates may change the number and order of relay hops.",
+    ),
+    "uiConfigRequiredTextAdvice": MessageLookupByLibrary.simpleMessage(
+      "Supply a non-empty text value.",
+    ),
+    "uiConfigRequiredTextMessage": MessageLookupByLibrary.simpleMessage(
+      "A required text field is missing or empty.",
+    ),
+    "uiConfigReview": MessageLookupByLibrary.simpleMessage("Config review"),
+    "uiConfigReviewSummary": m110,
+    "uiConfigRootMappingAdvice": MessageLookupByLibrary.simpleMessage(
+      "Use a YAML mapping or a JSON object at the document root.",
+    ),
+    "uiConfigRootMappingMessage": MessageLookupByLibrary.simpleMessage(
+      "The configuration root must be a mapping with text keys.",
+    ),
+    "uiConfigRuleActionUnknownAdvice": MessageLookupByLibrary.simpleMessage(
+      "Confirm Core support; no target was inferred for this rule.",
+    ),
+    "uiConfigRuleActionUnknownMessage": MessageLookupByLibrary.simpleMessage(
+      "The local parser does not recognize this rule action.",
+    ),
+    "uiConfigRuleAliasConflictAdvice": MessageLookupByLibrary.simpleMessage(
+      "Keep one rules field so the rule source is unambiguous.",
+    ),
+    "uiConfigRuleAliasConflictMessage": MessageLookupByLibrary.simpleMessage(
+      "Both legacy and current rule fields are present.",
+    ),
+    "uiConfigRuleProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "Provide the rule provider type, behavior and source.",
+    ),
+    "uiConfigRuleTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Provide a supported rule action, matching value and target.",
+    ),
+    "uiConfigRuleTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "A rule must be non-empty text.",
+    ),
+    "uiConfigRuleValueAdvice": MessageLookupByLibrary.simpleMessage(
+      "Supply the domain, network, condition or provider required by this rule.",
+    ),
+    "uiConfigRuleValueMessage": MessageLookupByLibrary.simpleMessage(
+      "The rule is missing its matching value.",
+    ),
+    "uiConfigRuntimeNotVerifiedAdvice": MessageLookupByLibrary.simpleMessage(
+      "After explicitly applying the configuration, verify the actual Core and provider behavior.",
+    ),
+    "uiConfigRuntimeNotVerifiedMessage": MessageLookupByLibrary.simpleMessage(
+      "Read-only preflight does not prove runtime success.",
+    ),
+    "uiConfigScriptNotExecutedAdvice": MessageLookupByLibrary.simpleMessage(
+      "This candidate is partial; the final script output has not been verified.",
+    ),
+    "uiConfigScriptNotExecutedMessage": MessageLookupByLibrary.simpleMessage(
+      "An active script was not executed during review.",
+    ),
+    "uiConfigScriptReferenceUnknownAdvice":
+        MessageLookupByLibrary.simpleMessage(
+          "Check the script output before confirming this reference.",
+        ),
+    "uiConfigScriptReferenceUnknownMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "The reference may be generated by an active script that was not run.",
+        ),
+    "uiConfigSelfReferenceAdvice": MessageLookupByLibrary.simpleMessage(
+      "Remove the self-reference.",
+    ),
+    "uiConfigSelfReferenceMessage": MessageLookupByLibrary.simpleMessage(
+      "This policy references itself.",
+    ),
+    "uiConfigSubRuleListAdvice": MessageLookupByLibrary.simpleMessage(
+      "Replace this value with a rule list.",
+    ),
+    "uiConfigSubRuleListMessage": MessageLookupByLibrary.simpleMessage(
+      "A sub-rule must contain a list of rules.",
+    ),
+    "uiConfigSyntaxAdvice": MessageLookupByLibrary.simpleMessage(
+      "Check indentation, quotes, brackets and duplicate mapping keys.",
+    ),
+    "uiConfigSyntaxMessage": MessageLookupByLibrary.simpleMessage(
+      "The YAML or JSON document could not be parsed.",
+    ),
+    "uiConfigTlsVerificationDisabledAdvice":
+        MessageLookupByLibrary.simpleMessage(
+          "Enable certificate verification when the server supports it.",
+        ),
+    "uiConfigTlsVerificationDisabledMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "TLS certificate verification is disabled.",
+        ),
+    "uiConfigUnsupportedDocumentAdvice": MessageLookupByLibrary.simpleMessage(
+      "Use plain mappings, lists and scalar values without recursive aliases.",
+    ),
+    "uiConfigUnsupportedDocumentMessage": MessageLookupByLibrary.simpleMessage(
+      "The document contains unsupported or recursive values.",
+    ),
+    "uiConfigurationQueued": MessageLookupByLibrary.simpleMessage(
+      "Configuration queued",
+    ),
+    "uiConfirmRestore": MessageLookupByLibrary.simpleMessage("Confirm restore"),
+    "uiConfirmingWritesLocalConfiguration":
+        MessageLookupByLibrary.simpleMessage(
+          "Confirming writes local configuration.",
+        ),
+    "uiConnectOverThisNetworkWithoutAProxyHop":
+        MessageLookupByLibrary.simpleMessage(
+          "Connect over this network without a proxy hop",
+        ),
+    "uiConnectionActiveStatus": MessageLookupByLibrary.simpleMessage("Active"),
+    "uiConnectionBasics": MessageLookupByLibrary.simpleMessage(
+      "Connection basics",
+    ),
+    "uiConnectionPath": MessageLookupByLibrary.simpleMessage("Connection path"),
+    "uiConnectionRouting": MessageLookupByLibrary.simpleMessage(
+      "Connection & routing",
+    ),
+    "uiConnectionsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Connections unavailable",
+    ),
+    "uiControllerAccessWasDenied": MessageLookupByLibrary.simpleMessage(
+      "Controller access was denied (403).",
+    ),
+    "uiControllerAuthenticationFailedCheckTheActiveControllerSecret":
+        MessageLookupByLibrary.simpleMessage(
+          "Controller authentication failed (401). Check the active controller secret.",
+        ),
+    "uiControllerAuthenticationFailedReconnectTheServiceAndRetry":
+        MessageLookupByLibrary.simpleMessage(
+          "Controller authentication failed. Reconnect the service and retry.",
+        ),
+    "uiCopyAllResults": MessageLookupByLibrary.simpleMessage(
+      "Copy all results",
+    ),
+    "uiCoreRouting": MessageLookupByLibrary.simpleMessage("Core routing"),
+    "uiCouldNotCopyTryAgain": MessageLookupByLibrary.simpleMessage(
+      "Could not copy. Try again.",
+    ),
+    "uiCouldNotImportTheIcon": MessageLookupByLibrary.simpleMessage(
+      "Could not import the icon",
+    ),
+    "uiCouldNotLoadQureIconSet": MessageLookupByLibrary.simpleMessage(
+      "Could not load Qure icon set",
+    ),
+    "uiCouldNotLoadRulesRetry": MessageLookupByLibrary.simpleMessage(
+      "Could not load rules · Retry",
+    ),
+    "uiCouldNotReachTheControllerCheckThatThe":
+        MessageLookupByLibrary.simpleMessage(
+          "Could not reach the controller. Check that the core is still running.",
+        ),
+    "uiCouldNotReadCoreHistoryCheckTheService":
+        MessageLookupByLibrary.simpleMessage(
+          "Could not read core history. Check the service and retry.",
+        ),
+    "uiCouldNotRemoveSet": MessageLookupByLibrary.simpleMessage(
+      "Could not remove set",
+    ),
+    "uiCouldNotSavePleaseRetry": MessageLookupByLibrary.simpleMessage(
+      "Could not save. Please retry.",
+    ),
+    "uiCouldNotUseTheImageOrSaveSettings": MessageLookupByLibrary.simpleMessage(
+      "Could not use the image or save settings. Choose an image under 20 MB and check available storage.",
+    ),
+    "uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis":
+        MessageLookupByLibrary.simpleMessage(
+          "Counts traffic through Fluxora, including direct connections. This is not device-wide usage, carrier billing or subscription balance.\n\nApp shares use observed app traffic. Unidentified traffic stays unknown; shared identities are grouped. Pauses, unexpected exits and date changes can leave partial records.\n\nStored locally without destinations and excluded from configuration backups. Local daily records are kept for 13 months, hourly records for 45 days, and all-time totals are retained.",
+        ),
+    "uiCoverageAccuracy": MessageLookupByLibrary.simpleMessage(
+      "Coverage & accuracy",
+    ),
+    "uiCropIcon": MessageLookupByLibrary.simpleMessage("Crop icon"),
+    "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("Current profile"),
+    "uiCustomIcon": MessageLookupByLibrary.simpleMessage("Custom icon"),
+    "uiDNSIsDisabledInTheCurrentCoreConfiguration":
+        MessageLookupByLibrary.simpleMessage(
+          "DNS is disabled in the current core configuration.",
+        ),
+    "uiDNSLookup": MessageLookupByLibrary.simpleMessage("DNS lookup"),
+    "uiDNSOverride": MessageLookupByLibrary.simpleMessage("DNS override"),
+    "uiDNSQuery": MessageLookupByLibrary.simpleMessage("DNS query"),
+    "uiDNSRespondedWithNoRecordsOfThisType":
+        MessageLookupByLibrary.simpleMessage(
+          "DNS responded with no records of this type. Try IPv4, IPv6 or another record type.",
+        ),
+    "uiDNSResponseError": MessageLookupByLibrary.simpleMessage(
+      "DNS response error",
+    ),
+    "uiDNSServer": MessageLookupByLibrary.simpleMessage("DNS server"),
+    "uiDailyUsage": MessageLookupByLibrary.simpleMessage("Daily usage"),
+    "uiDay": MessageLookupByLibrary.simpleMessage("Day"),
+    "uiDaysThisMonth": MessageLookupByLibrary.simpleMessage("Days this month"),
+    "uiDedicatedMonochromeFControlledByTraySettings":
+        MessageLookupByLibrary.simpleMessage(
+          "Dedicated monochrome F, controlled by tray settings.",
+        ),
+    "uiDefaultProfile": MessageLookupByLibrary.simpleMessage("Default profile"),
+    "uiDefaultSize": MessageLookupByLibrary.simpleMessage("Default size"),
+    "uiDepth": MessageLookupByLibrary.simpleMessage("Depth"),
+    "uiDevelopmentPreview": MessageLookupByLibrary.simpleMessage(
+      "Development preview",
+    ),
+    "uiDirectWARP": MessageLookupByLibrary.simpleMessage("Direct WARP"),
+    "uiDisplayFilters": MessageLookupByLibrary.simpleMessage(
+      "Display & filters",
+    ),
+    "uiDisplayIsLimitedTotalChanges": m111,
+    "uiDisplayMaterial": MessageLookupByLibrary.simpleMessage(
+      "Display & material",
+    ),
+    "uiDownloadShare": MessageLookupByLibrary.simpleMessage("Download share"),
+    "uiDragToPreview": MessageLookupByLibrary.simpleMessage("Drag to preview"),
+    "uiDuration": MessageLookupByLibrary.simpleMessage("Duration"),
+    "uiEDNSOptions": MessageLookupByLibrary.simpleMessage("EDNS options"),
+    "uiEditorDraft": MessageLookupByLibrary.simpleMessage("Editor draft"),
+    "uiEnableAppRecording": MessageLookupByLibrary.simpleMessage(
+      "Enable app recording",
+    ),
+    "uiEnableReminder": MessageLookupByLibrary.simpleMessage("Enable reminder"),
+    "uiEnableToSeeUsageByApp": MessageLookupByLibrary.simpleMessage(
+      "Enable to see usage by app",
+    ),
+    "uiEnableTrafficStatistics": MessageLookupByLibrary.simpleMessage(
+      "Enable traffic statistics",
+    ),
+    "uiEnterAPositiveQuotaAStartDayFrom": MessageLookupByLibrary.simpleMessage(
+      "Enter a positive quota, a start day from 1–31 and at least one threshold.",
+    ),
+    "uiEnterAUDPTCPDoHDoTOrDoQ": MessageLookupByLibrary.simpleMessage(
+      "Enter a UDP, TCP, DoH, DoT or DoQ resolver, without credentials, query parameters or configuration fragments.",
+    ),
+    "uiEnterAValidDomainNameIncludingIDNOr":
+        MessageLookupByLibrary.simpleMessage(
+          "Enter a valid domain name, including IDN or Punycode.",
+        ),
+    "uiEnterAValidHTTPSURL": MessageLookupByLibrary.simpleMessage(
+      "Enter a valid HTTP(S) URL",
+    ),
+    "uiEnterAValidPortOrPortRange": MessageLookupByLibrary.simpleMessage(
+      "Enter a valid port or port range",
+    ),
+    "uiError": MessageLookupByLibrary.simpleMessage("Error"),
+    "uiErrorAgeKeyGeneration": MessageLookupByLibrary.simpleMessage(
+      "Could not generate the AGE key pair.",
+    ),
+    "uiErrorAndroidStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "Android did not confirm that the VPN service stopped.",
+    ),
+    "uiErrorBackupAmbiguousEntry": MessageLookupByLibrary.simpleMessage(
+      "The backup contains an ambiguous or unsupported ZIP entry.",
+    ),
+    "uiErrorBackupChecksum": MessageLookupByLibrary.simpleMessage(
+      "A backup file failed its checksum check.",
+    ),
+    "uiErrorBackupContentsLimit": MessageLookupByLibrary.simpleMessage(
+      "Backup contents exceed the supported size limit.",
+    ),
+    "uiErrorBackupDamaged": MessageLookupByLibrary.simpleMessage(
+      "The backup is damaged or has an invalid structure.",
+    ),
+    "uiErrorBackupEmptyOrTooLarge": MessageLookupByLibrary.simpleMessage(
+      "The backup is empty or exceeds 128 MiB.",
+    ),
+    "uiErrorBackupEntryCount": MessageLookupByLibrary.simpleMessage(
+      "The backup contains an invalid number of entries.",
+    ),
+    "uiErrorBackupEntrySize": MessageLookupByLibrary.simpleMessage(
+      "A backup entry exceeds its declared size.",
+    ),
+    "uiErrorBackupExpandedLimit": MessageLookupByLibrary.simpleMessage(
+      "The expanded backup exceeds the supported size limits.",
+    ),
+    "uiErrorBackupIdentity": m112,
+    "uiErrorBackupIncomplete": MessageLookupByLibrary.simpleMessage(
+      "The backup is incomplete or contains invalid references. Nothing was restored.",
+    ),
+    "uiErrorBackupIntegrity": MessageLookupByLibrary.simpleMessage(
+      "Backup integrity verification failed.",
+    ),
+    "uiErrorBackupInvalidScriptList": MessageLookupByLibrary.simpleMessage(
+      "The backup script list is invalid.",
+    ),
+    "uiErrorBackupInvalidZipEntry": MessageLookupByLibrary.simpleMessage(
+      "The backup contains an invalid ZIP entry.",
+    ),
+    "uiErrorBackupItemLimit": m113,
+    "uiErrorBackupLimit": m114,
+    "uiErrorBackupManifest": MessageLookupByLibrary.simpleMessage(
+      "The backup manifest does not match its files.",
+    ),
+    "uiErrorBackupMetadata": m115,
+    "uiErrorBackupMissingConfig": MessageLookupByLibrary.simpleMessage(
+      "The backup is missing config.json.",
+    ),
+    "uiErrorBackupMultipleProfiles": MessageLookupByLibrary.simpleMessage(
+      "A profile has more than one body.",
+    ),
+    "uiErrorBackupRequiredScript": MessageLookupByLibrary.simpleMessage(
+      "A required script body is missing.",
+    ),
+    "uiErrorBackupSettingsObject": MessageLookupByLibrary.simpleMessage(
+      "Backup settings must be a JSON object.",
+    ),
+    "uiErrorBackupUnsafePath": MessageLookupByLibrary.simpleMessage(
+      "This backup contains an unsafe path.",
+    ),
+    "uiErrorBackupUnsupportedFormat": MessageLookupByLibrary.simpleMessage(
+      "The backup format or schema version is not supported.",
+    ),
+    "uiErrorChangeLauncherIcon": MessageLookupByLibrary.simpleMessage(
+      "Could not change the launcher icon.",
+    ),
+    "uiErrorCompressedResponse": MessageLookupByLibrary.simpleMessage(
+      "The compressed response is invalid or incomplete.",
+    ),
+    "uiErrorControllerEndpoint": MessageLookupByLibrary.simpleMessage(
+      "The local controller address is invalid. Check the controller settings.",
+    ),
+    "uiErrorCoreConfigNotApplied": MessageLookupByLibrary.simpleMessage(
+      "The core configuration was not applied.",
+    ),
+    "uiErrorCoreConfigSetup": MessageLookupByLibrary.simpleMessage(
+      "The core did not confirm configuration setup.",
+    ),
+    "uiErrorCoreConfigUpdate": MessageLookupByLibrary.simpleMessage(
+      "The core did not confirm the configuration update.",
+    ),
+    "uiErrorCoreDestroyed": MessageLookupByLibrary.simpleMessage(
+      "The core service has already been destroyed.",
+    ),
+    "uiErrorCoreGroupsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Core proxy groups are unavailable.",
+    ),
+    "uiErrorCoreInitUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "The core did not acknowledge initialization.",
+    ),
+    "uiErrorCoreListenerStop": MessageLookupByLibrary.simpleMessage(
+      "The core did not confirm listener shutdown.",
+    ),
+    "uiErrorCoreNodeSelection": MessageLookupByLibrary.simpleMessage(
+      "The core did not confirm node selection.",
+    ),
+    "uiErrorCoreReadyTimeout": m116,
+    "uiErrorCoreStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "The core did not confirm shutdown.",
+    ),
+    "uiErrorCoreSubscriptionRead": MessageLookupByLibrary.simpleMessage(
+      "The core did not return the subscription configuration.",
+    ),
+    "uiErrorCoreSyncUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "The core did not acknowledge state synchronization.",
+    ),
+    "uiErrorCoreTransportDisconnected": MessageLookupByLibrary.simpleMessage(
+      "The core transport is disconnected.",
+    ),
+    "uiErrorCoreTransportStopping": MessageLookupByLibrary.simpleMessage(
+      "The core transport is shutting down.",
+    ),
+    "uiErrorDavAuthentication": MessageLookupByLibrary.simpleMessage(
+      "Authentication failed. Check your username and password.",
+    ),
+    "uiErrorDavMissingBackup": MessageLookupByLibrary.simpleMessage(
+      "The backup file was not found on the server.",
+    ),
+    "uiErrorDavNetwork": MessageLookupByLibrary.simpleMessage(
+      "Network connection failed. Check your Internet connection and WebDAV server address.",
+    ),
+    "uiErrorDavOperation": m117,
+    "uiErrorDavPermission": MessageLookupByLibrary.simpleMessage(
+      "Access denied. Check your account permissions.",
+    ),
+    "uiErrorDavStorage": MessageLookupByLibrary.simpleMessage(
+      "Server storage is full. Free up space on your WebDAV server.",
+    ),
+    "uiErrorDavStoreUnconfirmed": m118,
+    "uiErrorDavTimeout": MessageLookupByLibrary.simpleMessage(
+      "The operation timed out. Check your network connection or try again later.",
+    ),
+    "uiErrorDelayEmpty": MessageLookupByLibrary.simpleMessage(
+      "The core returned an empty delay response.",
+    ),
+    "uiErrorIconCollectionCount": MessageLookupByLibrary.simpleMessage(
+      "You can import up to 8 icon collections.",
+    ),
+    "uiErrorIconCollectionFormat": MessageLookupByLibrary.simpleMessage(
+      "The icon collection needs a name and an icons list with name and url fields.",
+    ),
+    "uiErrorIconCollectionStorage": MessageLookupByLibrary.simpleMessage(
+      "Resolve the saved icon collection error before importing another collection.",
+    ),
+    "uiErrorIconCollectionTooLarge": MessageLookupByLibrary.simpleMessage(
+      "Icon collections must be 2 MiB or smaller.",
+    ),
+    "uiErrorIconCollectionTotal": MessageLookupByLibrary.simpleMessage(
+      "Imported icon collections must total 8 MiB or less.",
+    ),
+    "uiErrorIconCount": MessageLookupByLibrary.simpleMessage(
+      "An icon collection must contain 1–10,000 icons.",
+    ),
+    "uiErrorIconEntry": MessageLookupByLibrary.simpleMessage(
+      "Each icon needs a valid name and an HTTP(S) URL.",
+    ),
+    "uiErrorIconUrl": MessageLookupByLibrary.simpleMessage(
+      "Enter an HTTP or HTTPS URL without embedded credentials.",
+    ),
+    "uiErrorLauncherIconResponse": MessageLookupByLibrary.simpleMessage(
+      "The system returned an invalid launcher icon response.",
+    ),
+    "uiErrorLegacyBackupMetadata": MessageLookupByLibrary.simpleMessage(
+      "Legacy backup database metadata could not be read.",
+    ),
+    "uiErrorLegacyBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
+      "The legacy backup is missing a required profile.",
+    ),
+    "uiErrorMacCoreAuthorization": m119,
+    "uiErrorMrsNotCached": m120,
+    "uiErrorNodeOverrides": MessageLookupByLibrary.simpleMessage(
+      "The local node overrides are invalid.",
+    ),
+    "uiErrorPreviousCoreRunning": MessageLookupByLibrary.simpleMessage(
+      "The previous core instance has not been confirmed stopped. A new instance was not started.",
+    ),
+    "uiErrorPrivateDnsHostnameInvalid": MessageLookupByLibrary.simpleMessage(
+      "Android Private DNS supplied an invalid hostname. Check the Private DNS setting and retry.",
+    ),
+    "uiErrorPrivateDnsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Android Private DNS is unavailable. Reconnect the network and retry while keeping Private DNS enabled.",
+    ),
+    "uiErrorProfileYaml": MessageLookupByLibrary.simpleMessage(
+      "The existing profile is not a valid YAML configuration. No nodes were saved.",
+    ),
+    "uiErrorProviderReadTimeout": MessageLookupByLibrary.simpleMessage(
+      "Reading provider nodes timed out.",
+    ),
+    "uiErrorResponseEmpty": MessageLookupByLibrary.simpleMessage(
+      "The server returned an empty response.",
+    ),
+    "uiErrorResponseTooLarge": MessageLookupByLibrary.simpleMessage(
+      "The response exceeds the 64 MiB size limit.",
+    ),
+    "uiErrorRestoreFailed": MessageLookupByLibrary.simpleMessage(
+      "Backup restore failed. Unverified technical details are hidden.",
+    ),
+    "uiErrorRestoreIconSettings": MessageLookupByLibrary.simpleMessage(
+      "Could not restore the previous icon settings.",
+    ),
+    "uiErrorRestoreNotDirectory": MessageLookupByLibrary.simpleMessage(
+      "The restore destination is not a directory.",
+    ),
+    "uiErrorRestoreOutsideRoot": MessageLookupByLibrary.simpleMessage(
+      "The restore path leaves the data directory.",
+    ),
+    "uiErrorRestorePreviewFailed": MessageLookupByLibrary.simpleMessage(
+      "A reliable restore preview could not be prepared. Check the backup format and local storage.",
+    ),
+    "uiErrorRestorePreviewStale": MessageLookupByLibrary.simpleMessage(
+      "Settings changed while the preview was open. Preview the backup again.",
+    ),
+    "uiErrorRestoreRedirectedPath": MessageLookupByLibrary.simpleMessage(
+      "The restore destination contains a redirected path.",
+    ),
+    "uiErrorRestoreRollbackIncomplete": MessageLookupByLibrary.simpleMessage(
+      "Restore failed and rollback could not finish. A recovery snapshot was kept in the data directory.",
+    ),
+    "uiErrorRestoreRolledBack": MessageLookupByLibrary.simpleMessage(
+      "Restore failed. Previous files and settings were restored.",
+    ),
+    "uiErrorRestoreSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Restored settings could not be saved.",
+    ),
+    "uiErrorRestoreSnapshotLimit": MessageLookupByLibrary.simpleMessage(
+      "The local restore snapshot exceeds 256 MiB.",
+    ),
+    "uiErrorRestoreSymbolicLink": MessageLookupByLibrary.simpleMessage(
+      "The restore destination contains a symbolic link.",
+    ),
+    "uiErrorRollbackSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "The rollback state could not be saved.",
+    ),
+    "uiErrorSaveIconSettings": MessageLookupByLibrary.simpleMessage(
+      "Could not save the icon settings.",
+    ),
+    "uiErrorSaveNodeOverrides": MessageLookupByLibrary.simpleMessage(
+      "Could not save the local node overrides. Please retry.",
+    ),
+    "uiErrorSpeedTestStartService": MessageLookupByLibrary.simpleMessage(
+      "Start the service before running a speed test.",
+    ),
+    "uiErrorSpeedTestUnavailable": MessageLookupByLibrary.simpleMessage(
+      "The speed test is unavailable.",
+    ),
+    "uiErrorUpdateNotificationIcon": MessageLookupByLibrary.simpleMessage(
+      "Could not update the notification icon.",
+    ),
+    "uiErrorWarpProbeTimeout": MessageLookupByLibrary.simpleMessage(
+      "The WARP probe timed out.",
+    ),
+    "uiErrorWarpProbeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "The WARP probe is unavailable.",
+    ),
+    "uiErrorsFound": MessageLookupByLibrary.simpleMessage("Errors found"),
+    "uiEveryday": MessageLookupByLibrary.simpleMessage("Everyday"),
+    "uiExactByteDetails": MessageLookupByLibrary.simpleMessage(
+      "Exact byte details",
+    ),
+    "uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared":
+        MessageLookupByLibrary.simpleMessage(
+          "Excludes WARP accounts, helper credentials, runtime history, shared rule caches, geodata and system network state. External providers may still need network access.",
+        ),
+    "uiExclusionEmptyGroup": m121,
+    "uiExpandNavigation": MessageLookupByLibrary.simpleMessage(
+      "Expand navigation",
+    ),
+    "uiExportBackup": MessageLookupByLibrary.simpleMessage("Export backup"),
+    "uiExportIncompleteBackup": MessageLookupByLibrary.simpleMessage(
+      "Export incomplete backup",
+    ),
+    "uiFallbackGroup": MessageLookupByLibrary.simpleMessage("Fallback group"),
+    "uiFileIntegrityVerified": MessageLookupByLibrary.simpleMessage(
+      "File integrity verified",
+    ),
+    "uiFilterDomains": MessageLookupByLibrary.simpleMessage("Filter domains"),
+    "uiFluid": MessageLookupByLibrary.simpleMessage("Fluid"),
+    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m122,
+    "uiFontSize": MessageLookupByLibrary.simpleMessage("Font size"),
+    "uiFormattingOnly": MessageLookupByLibrary.simpleMessage("Formatting only"),
+    "uiFreezeView": MessageLookupByLibrary.simpleMessage("Freeze view"),
+    "uiFrostStrength": MessageLookupByLibrary.simpleMessage("Frost strength"),
+    "uiFrostedGlass": MessageLookupByLibrary.simpleMessage("Frosted glass"),
+    "uiGroupsMatchingCurrentDefinitions": MessageLookupByLibrary.simpleMessage(
+      "Groups matching current definitions",
+    ),
+    "uiH": MessageLookupByLibrary.simpleMessage("h"),
+    "uiHTTPSService": MessageLookupByLibrary.simpleMessage("HTTPS service"),
+    "uiHaveFun": MessageLookupByLibrary.simpleMessage("Enjoy Fluxora"),
+    "uiHighLatency": MessageLookupByLibrary.simpleMessage("High latency"),
+    "uiHistory": MessageLookupByLibrary.simpleMessage("History"),
+    "uiHistoryIsReadOnlyOfflineConnectTheService":
+        MessageLookupByLibrary.simpleMessage(
+          "History is read-only offline. Connect the service to change settings.",
+        ),
+    "uiHit": MessageLookupByLibrary.simpleMessage("Hit"),
+    "uiHorizontalPosition": MessageLookupByLibrary.simpleMessage(
+      "Horizontal position",
+    ),
+    "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("Hourly usage"),
+    "uiIConfirmExportingSecretsInPlaintext":
+        MessageLookupByLibrary.simpleMessage(
+          "I confirm exporting secrets in plaintext",
+        ),
+    "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP information"),
+    "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 address"),
+    "uiIPv4IPv6UseSystemResolutionWithoutStartingThe":
+        MessageLookupByLibrary.simpleMessage(
+          "IPv4 / IPv6 use system resolution without starting the service. Other types require the core. System DNS, hosts or VPN may affect results.",
+        ),
+    "uiIPv6Address": MessageLookupByLibrary.simpleMessage("IPv6 address"),
+    "uiIconImageInvalid": MessageLookupByLibrary.simpleMessage(
+      "Choose a readable image under 2 MB",
+    ),
+    "uiIconLibrary": MessageLookupByLibrary.simpleMessage("Icon library"),
+    "uiIconSetURL": MessageLookupByLibrary.simpleMessage("Icon set URL"),
+    "uiIconSetsCouldNotBeRead": MessageLookupByLibrary.simpleMessage(
+      "Icon sets could not be read",
+    ),
+    "uiIconSetsCouldNotBeReadSavedData": m123,
+    "uiIconSettingFailed": MessageLookupByLibrary.simpleMessage(
+      "Icon setting failed",
+    ),
+    "uiIdentifiedOnly": MessageLookupByLibrary.simpleMessage("Identified only"),
+    "uiImportFile": MessageLookupByLibrary.simpleMessage("Import file"),
+    "uiImportIconSetFromURL": MessageLookupByLibrary.simpleMessage(
+      "Import icon set from URL",
+    ),
+    "uiImportImage": MessageLookupByLibrary.simpleMessage("Import image"),
+    "uiImportURL": MessageLookupByLibrary.simpleMessage("Import URL"),
+    "uiIncludedAndExcludedData": MessageLookupByLibrary.simpleMessage(
+      "Included and excluded data",
+    ),
+    "uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches":
+        MessageLookupByLibrary.simpleMessage(
+          "Includes settings, profile bodies, downloaded proxy-provider caches, scripts, chain settings, node overrides and icon collections.",
+        ),
+    "uiIncompleteBackupOrInvalidConfiguration":
+        MessageLookupByLibrary.simpleMessage(
+          "Incomplete backup or invalid configuration",
+        ),
+    "uiIncompleteRecordsQuotaAlertsAreSuppressed":
+        MessageLookupByLibrary.simpleMessage(
+          "Incomplete records; quota alerts are suppressed.",
+        ),
+    "uiInitiatorNotProvided": MessageLookupByLibrary.simpleMessage(
+      "Initiator: not provided",
+    ),
+    "uiInterfaceMaterial": MessageLookupByLibrary.simpleMessage(
+      "Interface material",
+    ),
+    "uiInvalidRegularExpression": MessageLookupByLibrary.simpleMessage(
+      "Invalid regular expression",
+    ),
+    "uiIpSourcesUnavailable": MessageLookupByLibrary.simpleMessage(
+      "No public IP service returned valid data.",
+    ),
+    "uiItems": MessageLookupByLibrary.simpleMessage("items"),
+    "uiKeepsGlobalHistory": MessageLookupByLibrary.simpleMessage(
+      "Keeps global history",
+    ),
+    "uiKeepsSessionCountersAndAppRecords": MessageLookupByLibrary.simpleMessage(
+      "Keeps session counters and app records",
+    ),
+    "uiLastObservation": MessageLookupByLibrary.simpleMessage(
+      "Last observation",
+    ),
+    "uiLastSaved": MessageLookupByLibrary.simpleMessage("Last saved"),
+    "uiLatencyNotTested": MessageLookupByLibrary.simpleMessage(
+      "Latency not tested",
+    ),
+    "uiLatencyTestFailed": MessageLookupByLibrary.simpleMessage(
+      "Latency test failed",
+    ),
+    "uiLaunchAnimation": MessageLookupByLibrary.simpleMessage(
+      "Launch animation",
+    ),
+    "uiLegacyBackupsFromOtherClientsImportProfilesOnly":
+        MessageLookupByLibrary.simpleMessage(
+          "Legacy backups from other clients import profiles only.",
+        ),
+    "uiLegacyFormatNoIntegrityManifest": MessageLookupByLibrary.simpleMessage(
+      "Legacy format: no integrity manifest",
+    ),
+    "uiLensStrength": MessageLookupByLibrary.simpleMessage("Lens strength"),
+    "uiLifetimeTraffic": MessageLookupByLibrary.simpleMessage(
+      "Lifetime traffic",
+    ),
+    "uiLightIcon": MessageLookupByLibrary.simpleMessage("Light icon"),
+    "uiLine": MessageLookupByLibrary.simpleMessage("line"),
+    "uiLiquidGlass": MessageLookupByLibrary.simpleMessage("Liquid glass"),
+    "uiLive": MessageLookupByLibrary.simpleMessage("Live"),
+    "uiLiveSpeed": MessageLookupByLibrary.simpleMessage("Live speed"),
+    "uiLoadingConfigurationOptions": MessageLookupByLibrary.simpleMessage(
+      "Loading configuration options",
+    ),
+    "uiLoadingConnections": MessageLookupByLibrary.simpleMessage(
+      "Loading connections…",
+    ),
+    "uiLocateCurrentNode": MessageLookupByLibrary.simpleMessage(
+      "Locate current node",
+    ),
+    "uiLockedResumeAutomaticSelection": MessageLookupByLibrary.simpleMessage(
+      "Locked · resume automatic selection",
+    ),
+    "uiLockedTapAgainToResumeAutomaticSelection":
+        MessageLookupByLibrary.simpleMessage(
+          "Locked · tap again to resume automatic selection",
+        ),
+    "uiLookingUp": MessageLookupByLibrary.simpleMessage("Looking up…"),
+    "uiLookup": MessageLookupByLibrary.simpleMessage("Lookup"),
+    "uiLookupCancelled": MessageLookupByLibrary.simpleMessage(
+      "Lookup cancelled.",
+    ),
+    "uiLookupComplete": MessageLookupByLibrary.simpleMessage("Lookup complete"),
+    "uiMailServer": MessageLookupByLibrary.simpleMessage("Mail server"),
+    "uiManualLockResumeAutomatic": MessageLookupByLibrary.simpleMessage(
+      "Manual lock · resume automatic",
+    ),
+    "uiMatchIconByName": MessageLookupByLibrary.simpleMessage(
+      "Match icon by name",
+    ),
+    "uiMatchedRule": MessageLookupByLibrary.simpleMessage("Matched rule"),
+    "uiMilliseconds": m124,
+    "uiMiss": MessageLookupByLibrary.simpleMessage("Miss"),
+    "uiMissingOrInvalidContentsBlockRestore":
+        MessageLookupByLibrary.simpleMessage(
+          "Missing or invalid contents block restore.",
+        ),
+    "uiMonochromeFTintedByTheSystem": MessageLookupByLibrary.simpleMessage(
+      "Monochrome F, tinted by the system.",
+    ),
+    "uiMonth": MessageLookupByLibrary.simpleMessage("Month"),
+    "uiMonthlyHistory": MessageLookupByLibrary.simpleMessage("Monthly history"),
+    "uiMonthlyStartDay": MessageLookupByLibrary.simpleMessage(
+      "Monthly start day (1–31)",
+    ),
+    "uiMoreDifferences": m125,
+    "uiMoreIssues": m126,
+    "uiMoreProfiles": m127,
+    "uiMotion": MessageLookupByLibrary.simpleMessage("Motion"),
+    "uiMotionIntensity": MessageLookupByLibrary.simpleMessage(
+      "Motion intensity",
+    ),
+    "uiMtuRange": MessageLookupByLibrary.simpleMessage(
+      "MTU must be between 1280 and 65535",
+    ),
+    "uiNTPOverride": MessageLookupByLibrary.simpleMessage("NTP override"),
+    "uiNXDOMAINTheDomainDoesNotExist": MessageLookupByLibrary.simpleMessage(
+      "NXDOMAIN · The domain does not exist.",
+    ),
+    "uiNameNotFound": MessageLookupByLibrary.simpleMessage("Name not found"),
+    "uiNetworkFixFailed": m128,
+    "uiNextPage": MessageLookupByLibrary.simpleMessage("Next page"),
+    "uiNextPeriod": MessageLookupByLibrary.simpleMessage("Next period"),
+    "uiNoAppRecords": MessageLookupByLibrary.simpleMessage("No app records"),
+    "uiNoConfirmedErrors": MessageLookupByLibrary.simpleMessage(
+      "No confirmed errors",
+    ),
+    "uiNoDestinationsSavedHistoryIsKeptWhenOff":
+        MessageLookupByLibrary.simpleMessage(
+          "No destinations saved. History is kept when off.",
+        ),
+    "uiNoIconsFound": MessageLookupByLibrary.simpleMessage("No icons found"),
+    "uiNoLiveTraffic": MessageLookupByLibrary.simpleMessage("No live traffic"),
+    "uiNoMatchingRecords": MessageLookupByLibrary.simpleMessage(
+      "No matching records.",
+    ),
+    "uiNoNamedProviderUsesProfileDNSAndroidManages":
+        MessageLookupByLibrary.simpleMessage(
+          "No named provider. Uses profile DNS; Android manages automatic mode.",
+        ),
+    "uiNoRecords": MessageLookupByLibrary.simpleMessage("No records"),
+    "uiNoRecordsOfThisType": MessageLookupByLibrary.simpleMessage(
+      "No records of this type",
+    ),
+    "uiNoRecordsYet": MessageLookupByLibrary.simpleMessage("No records yet"),
+    "uiNoRecordsYetStartRecordingThenBrowseNormally":
+        MessageLookupByLibrary.simpleMessage(
+          "No records yet. Start recording, then browse normally.",
+        ),
+    "uiNoSettings": MessageLookupByLibrary.simpleMessage(
+      "No settings available",
+    ),
+    "uiNoTrendRecorded": MessageLookupByLibrary.simpleMessage(
+      "No trend recorded",
+    ),
+    "uiNode": m129,
+    "uiNodePath": MessageLookupByLibrary.simpleMessage("Path"),
+    "uiNodesAndProviders": MessageLookupByLibrary.simpleMessage(
+      "Nodes and providers",
+    ),
+    "uiNotAvailableFromOS": MessageLookupByLibrary.simpleMessage(
+      "Not available from OS",
+    ),
+    "uiNotCached": MessageLookupByLibrary.simpleMessage("Not cached"),
+    "uiNotProvided": MessageLookupByLibrary.simpleMessage("Not provided"),
+    "uiNotRecorded": MessageLookupByLibrary.simpleMessage("Not recorded"),
+    "uiNotificationSmallIcon": MessageLookupByLibrary.simpleMessage(
+      "Notification small icon",
+    ),
+    "uiNotifiedThisCycle": MessageLookupByLibrary.simpleMessage(
+      "Notified this cycle",
+    ),
+    "uiNow": MessageLookupByLibrary.simpleMessage("Now"),
+    "uiObservedPath": MessageLookupByLibrary.simpleMessage("Observed path"),
+    "uiObservedTerminal": m130,
+    "uiOffLiveSpeedIsUnaffected": MessageLookupByLibrary.simpleMessage(
+      "Off · live speed is unaffected",
+    ),
+    "uiOffThisDeviceOnly": MessageLookupByLibrary.simpleMessage(
+      "Off · this device only",
+    ),
+    "uiOfflineHistory": MessageLookupByLibrary.simpleMessage("Offline history"),
+    "uiOmitSecretsAndSubscriptionURLs": MessageLookupByLibrary.simpleMessage(
+      "Omit secrets and subscription URLs",
+    ),
+    "uiOnlyAppAttributionIsClearedGlobalHistoryIs":
+        MessageLookupByLibrary.simpleMessage(
+          "Only app attribution is cleared. Global history is kept.",
+        ),
+    "uiOnlyFluxoraProxyTrafficOnThisDeviceNot":
+        MessageLookupByLibrary.simpleMessage(
+          "Only Fluxora proxy traffic on this device. Not a carrier plan or subscription balance.",
+        ),
+    "uiOnlyFormattingCommentsOrMappingKeyOrderChanged":
+        MessageLookupByLibrary.simpleMessage(
+          "Only formatting, comments or mapping key order changed; parsed content is identical.",
+        ),
+    "uiOnlyThisAppSHistoryAndSessionCounters":
+        MessageLookupByLibrary.simpleMessage(
+          "Only this app’s history and session counters are cleared. Global history is kept.",
+        ),
+    "uiOrderMayAffectBehavior": MessageLookupByLibrary.simpleMessage(
+      " · Order may affect behavior",
+    ),
+    "uiOtherRules": MessageLookupByLibrary.simpleMessage("Other rules"),
+    "uiOtherSettings": MessageLookupByLibrary.simpleMessage("Other settings"),
+    "uiOverrideCandidatePartial": MessageLookupByLibrary.simpleMessage(
+      "Override candidate (partial)",
+    ),
+    "uiPREPreview": MessageLookupByLibrary.simpleMessage("PRE · Preview"),
+    "uiPaddingBytes": m131,
+    "uiPageBackground": MessageLookupByLibrary.simpleMessage("Page background"),
+    "uiPagePreview": MessageLookupByLibrary.simpleMessage("Page preview"),
+    "uiPartial": MessageLookupByLibrary.simpleMessage(" · Partial"),
+    "uiPartialRecordsObservedTrafficOnly": MessageLookupByLibrary.simpleMessage(
+      "Partial records: observed traffic only",
+    ),
+    "uiPathUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Path unavailable",
+    ),
+    "uiPause": MessageLookupByLibrary.simpleMessage("Pause"),
+    "uiPeakDay": MessageLookupByLibrary.simpleMessage("Peak day"),
+    "uiPeakHour": MessageLookupByLibrary.simpleMessage("Peak hour"),
+    "uiPeakMonth": MessageLookupByLibrary.simpleMessage("Peak month"),
+    "uiPerRecordedDay": MessageLookupByLibrary.simpleMessage(
+      "Per recorded day",
+    ),
+    "uiPerRecordedHour": MessageLookupByLibrary.simpleMessage(
+      "Per recorded hour",
+    ),
+    "uiPerRecordedMonth": MessageLookupByLibrary.simpleMessage(
+      "Per recorded month",
+    ),
+    "uiPreflightFindings": m132,
+    "uiPreviewLaunch": MessageLookupByLibrary.simpleMessage("Preview launch"),
+    "uiPreviewOnlyNotApplied": MessageLookupByLibrary.simpleMessage(
+      "Preview only · not applied",
+    ),
+    "uiPreviewOnlyNothingApplied": MessageLookupByLibrary.simpleMessage(
+      "Preview only — nothing applied",
+    ),
+    "uiPreviewRestore": MessageLookupByLibrary.simpleMessage("Preview restore"),
+    "uiPreviewShortenedCopyTheFullResultsToInspect":
+        MessageLookupByLibrary.simpleMessage(
+          "Preview shortened. Copy the full results to inspect.",
+        ),
+    "uiPreviousPage": MessageLookupByLibrary.simpleMessage("Previous page"),
+    "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage("Previous period"),
+    "uiPriorityFailed": m133,
+    "uiPrivateNetwork": MessageLookupByLibrary.simpleMessage(
+      "LAN / Private network",
+    ),
+    "uiProbeResponded": MessageLookupByLibrary.simpleMessage("Probe responded"),
+    "uiProcessPath": MessageLookupByLibrary.simpleMessage("Process path"),
+    "uiProcessingBackupOperation": MessageLookupByLibrary.simpleMessage(
+      "Processing backup operation",
+    ),
+    "uiProfilesScripts": m134,
+    "uiProtocolDetails": MessageLookupByLibrary.simpleMessage(
+      "Protocol details",
+    ),
+    "uiProviderInvalid": MessageLookupByLibrary.simpleMessage(
+      "Invalid proxy provider configuration",
+    ),
+    "uiProviderNodeAmbiguous": m135,
+    "uiProviderNodeCycle": m136,
+    "uiProviderNodeMissing": m137,
+    "uiProxyService": MessageLookupByLibrary.simpleMessage("Proxy service"),
+    "uiProxyUsageReminder": MessageLookupByLibrary.simpleMessage(
+      "Proxy usage reminder",
+    ),
+    "uiQuery": MessageLookupByLibrary.simpleMessage("Query"),
+    "uiQueryDetails": MessageLookupByLibrary.simpleMessage("Query details"),
+    "uiQuerySentToGoogle": MessageLookupByLibrary.simpleMessage(
+      "Query sent to Google",
+    ),
+    "uiQueryThisDomain": MessageLookupByLibrary.simpleMessage(
+      "Query this domain",
+    ),
+    "uiQuickSettings": MessageLookupByLibrary.simpleMessage("Quick Settings"),
+    "uiREFUSEDTheDNSServerRefusedTheQuery":
+        MessageLookupByLibrary.simpleMessage(
+          "REFUSED · The DNS server refused the query.",
+        ),
+    "uiReading": MessageLookupByLibrary.simpleMessage("Reading"),
+    "uiReadingSystemSettings": MessageLookupByLibrary.simpleMessage(
+      "Reading system settings…",
+    ),
+    "uiRecordAppTraffic": MessageLookupByLibrary.simpleMessage(
+      "Record app traffic",
+    ),
+    "uiRecordType": MessageLookupByLibrary.simpleMessage("Record type"),
+    "uiRecordedByCoreForThisConnectionNotA":
+        MessageLookupByLibrary.simpleMessage(
+          "Recorded by Core for this connection; not a full physical route or public egress.",
+        ),
+    "uiRecording": MessageLookupByLibrary.simpleMessage("Recording"),
+    "uiRecordingPaused": MessageLookupByLibrary.simpleMessage(
+      "Recording paused",
+    ),
+    "uiRecordingSince": MessageLookupByLibrary.simpleMessage("Recording since"),
+    "uiRecordsFound": m138,
+    "uiRecordsUntilPausedOrTheCoreStopsKeeps":
+        MessageLookupByLibrary.simpleMessage(
+          "Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.",
+        ),
+    "uiReducedEffects": MessageLookupByLibrary.simpleMessage("Reduced effects"),
+    "uiRefreshFailedShowingTheLastSnapshot":
+        MessageLookupByLibrary.simpleMessage(
+          "Refresh failed. Showing the last snapshot.",
+        ),
+    "uiRefused": MessageLookupByLibrary.simpleMessage("Refused"),
+    "uiRegularExpression": MessageLookupByLibrary.simpleMessage(
+      "Regular expression",
+    ),
+    "uiReminderQuotaGiB": MessageLookupByLibrary.simpleMessage(
+      "Reminder quota (GiB)",
+    ),
+    "uiReminderSettingsCouldNotBeReadOrSaved":
+        MessageLookupByLibrary.simpleMessage(
+          "Reminder settings could not be read or saved. Retry.",
+        ),
+    "uiRemoveCurrentSet": MessageLookupByLibrary.simpleMessage(
+      "Remove current set",
+    ),
+    "uiRemoveIconFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not remove the icon",
+    ),
+    "uiReordered": MessageLookupByLibrary.simpleMessage("Reordered"),
+    "uiReplaceImage": MessageLookupByLibrary.simpleMessage("Replace image"),
+    "uiRequestCancelled": MessageLookupByLibrary.simpleMessage(
+      "Request cancelled",
+    ),
+    "uiRequired": MessageLookupByLibrary.simpleMessage("Required"),
+    "uiResetBackground": MessageLookupByLibrary.simpleMessage(
+      "Reset background",
+    ),
+    "uiResetLocalReminder": MessageLookupByLibrary.simpleMessage(
+      "Reset local reminder",
+    ),
+    "uiResetSession": MessageLookupByLibrary.simpleMessage("Reset session"),
+    "uiResolutionFailed": MessageLookupByLibrary.simpleMessage(
+      "Resolution failed",
+    ),
+    "uiResolutionInspection": MessageLookupByLibrary.simpleMessage(
+      "Resolution & inspection",
+    ),
+    "uiResolutionTimedOut": MessageLookupByLibrary.simpleMessage(
+      "Resolution timed out",
+    ),
+    "uiResolved": MessageLookupByLibrary.simpleMessage("Resolved"),
+    "uiResolvedRecords": MessageLookupByLibrary.simpleMessage(
+      "Resolved records",
+    ),
+    "uiResolver": MessageLookupByLibrary.simpleMessage("Resolver"),
+    "uiResponseCodeAuthorityAndEDNSOptions":
+        MessageLookupByLibrary.simpleMessage(
+          "Response code, authority and EDNS options",
+        ),
+    "uiRestorePreview": MessageLookupByLibrary.simpleMessage("Restore preview"),
+    "uiResult": MessageLookupByLibrary.simpleMessage("Result"),
+    "uiResumeUpdates": MessageLookupByLibrary.simpleMessage("Resume updates"),
+    "uiRetryReadingSystemIcon": MessageLookupByLibrary.simpleMessage(
+      "Retry reading system icon",
+    ),
+    "uiReuseConnections": MessageLookupByLibrary.simpleMessage(
+      "Reuse connections",
+    ),
+    "uiReviewingConfiguration": MessageLookupByLibrary.simpleMessage(
+      "Reviewing configuration",
+    ),
+    "uiRoutingModeChanged": MessageLookupByLibrary.simpleMessage(
+      "The routing mode changed. Reopen the switch card.",
+    ),
+    "uiRoutingTools": MessageLookupByLibrary.simpleMessage("Routing tools"),
+    "uiRuleUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Rule unavailable",
+    ),
+    "uiRulesAndProviders": MessageLookupByLibrary.simpleMessage(
+      "Rules & providers",
+    ),
+    "uiSAgo": MessageLookupByLibrary.simpleMessage("60s ago"),
+    "uiSaveInAppIcon": MessageLookupByLibrary.simpleMessage("Save in-app icon"),
+    "uiSavedColours": MessageLookupByLibrary.simpleMessage("Saved colours"),
+    "uiSavedLocallyHistoryIsKeptWhenOff": MessageLookupByLibrary.simpleMessage(
+      "Saved locally. History is kept when off.",
+    ),
+    "uiSavedRaw": MessageLookupByLibrary.simpleMessage("Saved raw"),
+    "uiSavedRawConfigurationEditorDraftOverridesAndRuntime":
+        MessageLookupByLibrary.simpleMessage(
+          "Saved raw configuration → editor draft. Overrides and runtime validation have not run.",
+        ),
+    "uiSavedRawConfigurationLocalOverrideCandidateIncludesNode":
+        MessageLookupByLibrary.simpleMessage(
+          "Saved raw configuration → local override candidate. Includes node, rule and enabled DNS overrides; scripts, aggregation and platform patches have not run.",
+        ),
+    "uiSavesTheInAppIconDynamicInstalledApp":
+        MessageLookupByLibrary.simpleMessage(
+          "Saves the in-app icon. Dynamic installed app icons are unavailable on this platform.",
+        ),
+    "uiScanForUpToSecondsCancelAnytimeOnly":
+        MessageLookupByLibrary.simpleMessage(
+          "Scan for up to 90 seconds. Cancel anytime. Only verified WARP exits are shown.",
+        ),
+    "uiScanUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Scanning is not supported on this device.",
+    ),
+    "uiSchema": MessageLookupByLibrary.simpleMessage("Schema"),
+    "uiScriptExcerpt": m139,
+    "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage(
+      "Search app name or ID",
+    ),
+    "uiSearchIcons": MessageLookupByLibrary.simpleMessage("Search icons"),
+    "uiSecretChangedHidden": MessageLookupByLibrary.simpleMessage(
+      " · Secret changed (hidden)",
+    ),
+    "uiSecretChangedValuesAreHidden": MessageLookupByLibrary.simpleMessage(
+      "Secret changed; values are hidden.",
+    ),
+    "uiSelectThisProfileToTestLatency": MessageLookupByLibrary.simpleMessage(
+      "Select this profile to test latency",
+    ),
+    "uiSelectedConfirmedByCore": MessageLookupByLibrary.simpleMessage(
+      "Selected · confirmed by Core",
+    ),
+    "uiSelectedNotConfirmedByARunningCore":
+        MessageLookupByLibrary.simpleMessage(
+          "Selected · not confirmed by a running Core",
+        ),
+    "uiService": MessageLookupByLibrary.simpleMessage("Service"),
+    "uiServiceIcons": MessageLookupByLibrary.simpleMessage("Service icons"),
+    "uiServiceLocation": MessageLookupByLibrary.simpleMessage(
+      "Service location",
+    ),
+    "uiSession": MessageLookupByLibrary.simpleMessage("Session"),
+    "uiSessionAppUsage": MessageLookupByLibrary.simpleMessage(
+      "Session app usage",
+    ),
+    "uiSessionTotal": MessageLookupByLibrary.simpleMessage("Session · total"),
+    "uiSessionTotal2": MessageLookupByLibrary.simpleMessage("Session total"),
+    "uiSettingsAndReferences": MessageLookupByLibrary.simpleMessage(
+      "Settings and references",
+    ),
+    "uiSettingsCouldNotBeSavedPleaseRetry":
+        MessageLookupByLibrary.simpleMessage(
+          "Settings could not be saved. Please retry.",
+        ),
+    "uiShareOfObservedAppTraffic": MessageLookupByLibrary.simpleMessage(
+      "Share of observed app traffic",
+    ),
+    "uiShared": MessageLookupByLibrary.simpleMessage("Shared"),
+    "uiSharedAcrossHomeProxiesProfilesAndSettings":
+        MessageLookupByLibrary.simpleMessage(
+          "Shared across Home, Proxies, Profiles and Settings",
+        ),
+    "uiSharedUIDRecordedAsAGroupIndividualApps":
+        MessageLookupByLibrary.simpleMessage(
+          "Shared UID recorded as a group; individual apps and current installation are not verified.",
+        ),
+    "uiShowMore": MessageLookupByLibrary.simpleMessage("Show more"),
+    "uiShowMore2": m140,
+    "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
+      "Show selected node in notification",
+    ),
+    "uiShowSubscriptionInNotification": MessageLookupByLibrary.simpleMessage(
+      "Show subscription in notification",
+    ),
+    "uiShowingTheFirstFindings": MessageLookupByLibrary.simpleMessage(
+      "Showing the first 20 findings.",
+    ),
+    "uiShownInAboutThemePreviewsAndTheDesktop":
+        MessageLookupByLibrary.simpleMessage(
+          "Shown in About, theme previews and the desktop sidebar.",
+        ),
+    "uiShownInTheAppAndAvailableAsA": MessageLookupByLibrary.simpleMessage(
+      "Shown in the app and available as a home screen shortcut.",
+    ),
+    "uiSince": MessageLookupByLibrary.simpleMessage("Since"),
+    "uiSnellV6Mode": MessageLookupByLibrary.simpleMessage("Snell v6 mode"),
+    "uiSnellV6PSKMustBeBytes": MessageLookupByLibrary.simpleMessage(
+      "Snell v6 PSK must be 12–255 bytes",
+    ),
+    "uiSomeSubscriptionSourcesHaveNoNodesYet":
+        MessageLookupByLibrary.simpleMessage(
+          "Some subscription sources have no nodes yet",
+        ),
+    "uiSourceAndLicense": MessageLookupByLibrary.simpleMessage(
+      "Source and license",
+    ),
+    "uiSources": MessageLookupByLibrary.simpleMessage("3 sources"),
+    "uiSpeedTest": MessageLookupByLibrary.simpleMessage("Speed test"),
+    "uiSpeedTestUnanswered": MessageLookupByLibrary.simpleMessage(
+      "The core did not respond to the speed test.",
+    ),
+    "uiSpeedTrend": MessageLookupByLibrary.simpleMessage("Speed trend"),
+    "uiStartRecording": MessageLookupByLibrary.simpleMessage("Start recording"),
+    "uiStartTheServiceBeforeRecording": MessageLookupByLibrary.simpleMessage(
+      "Start the service before recording.",
+    ),
+    "uiStartsANewSessionDisplayBaselineHistoryAnd":
+        MessageLookupByLibrary.simpleMessage(
+          "Starts a new session display baseline. History and your connection are kept.",
+        ),
+    "uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease":
+        MessageLookupByLibrary.simpleMessage(
+          "Statistics are unavailable or only partly recovered. Please retry.",
+        ),
+    "uiStatisticsOptions": MessageLookupByLibrary.simpleMessage(
+      "Statistics options",
+    ),
+    "uiStatisticsUnavailableShowingSavedRecords":
+        MessageLookupByLibrary.simpleMessage(
+          "Statistics unavailable. Showing saved records.",
+        ),
+    "uiStatusUnknown": MessageLookupByLibrary.simpleMessage("Status unknown"),
+    "uiSuccessful": MessageLookupByLibrary.simpleMessage("Successful"),
+    "uiSupportAbout": MessageLookupByLibrary.simpleMessage("Support & about"),
+    "uiSwipeUpToHideDownToShow": MessageLookupByLibrary.simpleMessage(
+      "Swipe up to hide, down to show",
+    ),
+    "uiTerminalNodeUnknown": MessageLookupByLibrary.simpleMessage(
+      "Terminal node unknown",
+    ),
+    "uiTestingLatency": MessageLookupByLibrary.simpleMessage("Testing latency"),
+    "uiTextRecord": MessageLookupByLibrary.simpleMessage("Text record"),
+    "uiTheControllerReturnedAnInvalidDNSResponse":
+        MessageLookupByLibrary.simpleMessage(
+          "The controller returned an invalid DNS response.",
+        ),
+    "uiTheCoreCouldNotCompleteTheLookupCheck":
+        MessageLookupByLibrary.simpleMessage(
+          "The core could not complete the lookup. Check the DNS configuration and retry.",
+        ),
+    "uiTheCoreIsUnavailableLookUpIPv4IPv6":
+        MessageLookupByLibrary.simpleMessage(
+          "The core is unavailable. Look up IPv4 / IPv6 addresses with the system resolver, or start the service for core results.",
+        ),
+    "uiTheDNSServerFailedToResolveTheName":
+        MessageLookupByLibrary.simpleMessage(
+          "The DNS server failed to resolve the name (SERVFAIL). Compare with another resolver.",
+        ),
+    "uiTheDisplayLimitWasReachedChecksStillCovered":
+        MessageLookupByLibrary.simpleMessage(
+          "The display limit was reached; checks still covered the full configuration.",
+        ),
+    "uiTheLauncherDeclinedTheShortcutRequest":
+        MessageLookupByLibrary.simpleMessage(
+          "The launcher declined the shortcut request",
+        ),
+    "uiTheLocalControllerIsUnavailableOrItsActive":
+        MessageLookupByLibrary.simpleMessage(
+          "The local controller is unavailable or its active endpoint and credentials are not ready.",
+        ),
+    "uiTheLookupTimedOutRetryOrCheckThe": MessageLookupByLibrary.simpleMessage(
+      "The lookup timed out. Retry or check the current DNS configuration.",
+    ),
+    "uiTheOperationDidNotFinishCheckTheFile":
+        MessageLookupByLibrary.simpleMessage(
+          "The operation did not finish. Check the file and storage permissions, then retry.",
+        ),
+    "uiTheRequestTimedOutRecordingStatusIsUnavailable":
+        MessageLookupByLibrary.simpleMessage(
+          "The request timed out. Recording status is unavailable; retry.",
+        ),
+    "uiTheResponseHasTheTCFlagAnswersMay": MessageLookupByLibrary.simpleMessage(
+      "The response has the TC flag; answers may be incomplete.",
+    ),
+    "uiTheSourceIsTheAggregateBaseSubscriptionThe":
+        MessageLookupByLibrary.simpleMessage(
+          "The source is the aggregate base subscription; the complete aggregate output is unknown.",
+        ),
+    "uiTheSystemCouldNotResolveThisAddressCheck":
+        MessageLookupByLibrary.simpleMessage(
+          "The system could not resolve this address. Check the network, try another address type, or start the service to compare DNS resolvers.",
+        ),
+    "uiThisCoreDoesNotProvideTheDNSQuery": MessageLookupByLibrary.simpleMessage(
+      "This core does not provide the DNS query API.",
+    ),
+    "uiThisCoreDoesNotSupportThisRecordType":
+        MessageLookupByLibrary.simpleMessage(
+          "This core does not support this record type.",
+        ),
+    "uiTimeNewestFirst": MessageLookupByLibrary.simpleMessage(
+      "Time: newest first",
+    ),
+    "uiTimeOldestFirst": MessageLookupByLibrary.simpleMessage(
+      "Time: oldest first",
+    ),
+    "uiToolsResources": MessageLookupByLibrary.simpleMessage(
+      "Tools & resources",
+    ),
+    "uiTotal": MessageLookupByLibrary.simpleMessage("Total"),
+    "uiTraffic": MessageLookupByLibrary.simpleMessage("Traffic"),
+    "uiTrafficSettings": MessageLookupByLibrary.simpleMessage(
+      "Traffic settings",
+    ),
+    "uiTrafficTrend": MessageLookupByLibrary.simpleMessage("Traffic trend"),
+    "uiTrafficTrendUseLeftAndRightArrowsTo":
+        MessageLookupByLibrary.simpleMessage(
+          "Traffic trend. Use left and right arrows to select.",
+        ),
+    "uiTrayIcon": MessageLookupByLibrary.simpleMessage("Tray icon"),
+    "uiType": MessageLookupByLibrary.simpleMessage("Type"),
+    "uiUnableToLoadOptions": MessageLookupByLibrary.simpleMessage(
+      "Unable to load options",
+    ),
+    "uiUnableToStartTheProbeCheckThatThe": MessageLookupByLibrary.simpleMessage(
+      "Unable to start the probe. Check that the service is running and the network is available.",
+    ),
+    "uiUnassignedDateAllTime": MessageLookupByLibrary.simpleMessage(
+      "Unassigned date (all time)",
+    ),
+    "uiUnavailableCheckTheNetworkAndTapToRetry":
+        MessageLookupByLibrary.simpleMessage(
+          "Unavailable. Check the network and tap to retry.",
+        ),
+    "uiUnidentifiedTrafficIsNotAssignedToOtherApps":
+        MessageLookupByLibrary.simpleMessage(
+          "Unidentified traffic is not assigned to other apps.",
+        ),
+    "uiUnknownHelperError": MessageLookupByLibrary.simpleMessage(
+      "Unknown helper error",
+    ),
+    "uiUnknownSource": MessageLookupByLibrary.simpleMessage("Unknown source"),
+    "uiUnlimitedTraffic": MessageLookupByLibrary.simpleMessage("Unlimited"),
+    "uiUnofficialQureStyleSVGSetByAaANDkkReference":
+        MessageLookupByLibrary.simpleMessage(
+          "Unofficial Qure Style SVG set by aaANDkk. Reference/redrawn icons are for learning, not commercial use; third-party assets retain their own licenses.",
+        ),
+    "uiUnshaped": MessageLookupByLibrary.simpleMessage("Unshaped"),
+    "uiUpdateTheCoreToAVersionThatSupports":
+        MessageLookupByLibrary.simpleMessage(
+          "Update the core to a version that supports DNS history.",
+        ),
+    "uiUpdating": MessageLookupByLibrary.simpleMessage("Updating"),
+    "uiUpstreamDNSNotProvided": MessageLookupByLibrary.simpleMessage(
+      "Upstream DNS: not provided",
+    ),
+    "uiUrlTestGroup": MessageLookupByLibrary.simpleMessage(
+      "Automatic latency selection",
+    ),
+    "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage(
+      "Use automatic match",
+    ),
+    "uiUseGroup": m141,
+    "uiUsePreset": MessageLookupByLibrary.simpleMessage("Use preset"),
+    "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage(
+      "Use system address lookup",
+    ),
+    "uiUsesTheCoreDNSCacheAndPoliciesSee": MessageLookupByLibrary.simpleMessage(
+      "Uses the core DNS cache and policies. See History for Fake-IP replies.",
+    ),
+    "uiUsesTheLastDayOfShorterMonthsCalendar":
+        MessageLookupByLibrary.simpleMessage(
+          "Uses the last day of shorter months. Calendar-month statistics stay unchanged.",
+        ),
+    "uiUsesThisResolverForOneLookupWithoutChanging":
+        MessageLookupByLibrary.simpleMessage(
+          "Uses this resolver for one lookup without changing the profile. Requires the core service.",
+        ),
+    "uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere":
+        MessageLookupByLibrary.simpleMessage(
+          "Validation does not guarantee runtime success. Scripts were not executed; restore only trusted backups.",
+        ),
+    "uiVerticalPosition": MessageLookupByLibrary.simpleMessage(
+      "Vertical position",
+    ),
+    "uiViewBackup": MessageLookupByLibrary.simpleMessage("View backup"),
+    "uiViewBackups": MessageLookupByLibrary.simpleMessage("View backups"),
+    "uiWaitingForDNSRequests": MessageLookupByLibrary.simpleMessage(
+      "Waiting for DNS requests…",
+    ),
+    "uiWaitingForSamples": MessageLookupByLibrary.simpleMessage(
+      "Waiting for samples",
+    ),
+    "uiWakeLock": MessageLookupByLibrary.simpleMessage("Wake lock"),
+    "uiWarning": MessageLookupByLibrary.simpleMessage("Warning"),
+    "uiWarpActive": MessageLookupByLibrary.simpleMessage(
+      "WARP is active (warp=on)",
+    ),
+    "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Anycast node"),
+    "uiWarpDeviceReady": m142,
+    "uiWarpEndpointDetails": m143,
+    "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
+      "• Connection check: requests Cloudflare Trace and the Google test address through the current WARP outbound, showing its WARP status, exit IP and access result. This does not prove that all apps use WARP.",
+    ),
+    "uiWarpGuideDirect": MessageLookupByLibrary.simpleMessage(
+      "• Direct WARP: connects over the current network and requires access to the WireGuard UDP endpoint.",
+    ),
+    "uiWarpGuideEndpoints": MessageLookupByLibrary.simpleMessage(
+      "• Preferred endpoint: choose an available WireGuard endpoint and test the connection. Low latency does not prove a successful WARP handshake or access to a website.",
+    ),
+    "uiWarpGuideOverProxy": MessageLookupByLibrary.simpleMessage(
+      "• WARP over proxy: connects to the selected proxy, then to WARP. The entry proxy must support UDP forwarding. This route uses the WARP exit; website verification and region restrictions still depend on the destination.",
+    ),
+    "uiWarpGuideProxyOver": MessageLookupByLibrary.simpleMessage(
+      "• Proxy over WARP: connects to WARP, then to the proxy; the final exit remains the proxy node. This applies to ordinary nodes without an entry proxy and preserves existing chains. Connectivity depends on the network and node.",
+    ),
+    "uiWarpHandshakeCompatibility": MessageLookupByLibrary.simpleMessage(
+      "Handshake compatibility",
+    ),
+    "uiWarpHandshakeCompatibilityHint": MessageLookupByLibrary.simpleMessage(
+      "May help with handshake timeouts on some networks.",
+    ),
+    "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
+      "Enter your WARP+ license key.",
+    ),
+    "uiWarpPlusActive": m144,
+    "uiWarpRuleExample": m145,
+    "uiWarpRulesConfigured": m146,
+    "uiWarpRulesSaved": m147,
+    "uiWarpScanningEndpoints": m148,
+    "uiWarpSelectedEntry": m149,
+    "uiWeek": MessageLookupByLibrary.simpleMessage("Week"),
+    "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
+      "Widen the window to expand navigation",
+    ),
+    "uiWidgetSize": MessageLookupByLibrary.simpleMessage("Widget size"),
+    "uiZoneInformation": MessageLookupByLibrary.simpleMessage(
+      "Zone information",
+    ),
+    "uiZoom": MessageLookupByLibrary.simpleMessage("Zoom"),
     "unableToUpdateCurrentProfileDesc": MessageLookupByLibrary.simpleMessage(
       "Unable to update current profile",
     ),
@@ -2854,7 +5294,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
-    "urlTip": m56,
+    "urlTip": m150,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "Use Global Script Override",
     ),
@@ -2893,12 +5333,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "Keeps the screen on and app active in the background without requiring special CPU wakelock permissions.",
     ),
-    "warpCopied": m57,
-    "warpDiagOk": m58,
-    "warpDialerSet": m59,
-    "warpEdgeNode": m60,
-    "warpFastestChosen": m61,
-    "warpIpChosen": m62,
+    "warpCopied": m151,
+    "warpDiagOk": m152,
+    "warpDialerSet": m153,
+    "warpEdgeNode": m154,
+    "warpFastestChosen": m155,
+    "warpIpChosen": m156,
     "warpModeAll": MessageLookupByLibrary.simpleMessage(
       "Route everything through WARP",
     ),
@@ -2918,8 +5358,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Routes Google, OpenAI, Claude and Gemini through WARP; everything else keeps the provider\'s native speed",
     ),
     "warpModeTitle": MessageLookupByLibrary.simpleMessage("Routing mode"),
-    "warpNoSignature": m63,
-    "warpRegion": m64,
+    "warpNoSignature": m157,
+    "warpRegion": m158,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "Route the proxy through WARP",
     ),
@@ -3150,7 +5590,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr99": MessageLookupByLibrary.simpleMessage(
       "Choose the WireGuard MTU",
     ),
-    "warpSwitchedTo": m65,
+    "warpSwitchedTo": m159,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage(
       "Unknown edge node",
     ),
@@ -3167,6 +5607,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage(
       "Wrong password or the backup was tampered with",
     ),
-    "years": m66,
+    "years": m160,
   };
 }

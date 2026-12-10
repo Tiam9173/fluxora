@@ -18,6 +18,7 @@ import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/views/proxies/card.dart';
 import 'package:fluxora/views/proxies/common.dart';
 import '../../support/render_capture.dart';
+import '../../support/test_localizations.dart';
 
 class _Core extends Fake implements ClashHandlerInterface {
   final names = <String>[];
@@ -123,6 +124,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           theme: fluxoraMaterialTheme(
             ThemeData(
               fontFamily: 'HarmonyOS_Sans',

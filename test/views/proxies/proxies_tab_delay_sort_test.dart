@@ -13,6 +13,7 @@ import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/card.dart';
 import 'package:fluxora/views/proxies/tab.dart';
+import '../../support/test_localizations.dart';
 
 /// The tab-style proxies page: does a finished delay test actually re-render
 /// the new order?
@@ -72,6 +73,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: Builder(
             builder: (ctx) {
               globalState.theme = CommonTheme.of(ctx, 1.0);
@@ -141,7 +145,9 @@ void main() {
     expect(initial, names.take(initial.length));
 
     for (var i = 0; i < count; i++) {
-      controller.setDelay(Delay(url: testUrl, name: 'n$i', value: latencyOf(i)));
+      controller.setDelay(
+        Delay(url: testUrl, name: 'n$i', value: latencyOf(i)),
+      );
     }
     // What `delayTest` does once every probe has landed.
     controller.addSortNum();
@@ -163,7 +169,9 @@ void main() {
     final sortNum = await pumpGroup(tester, names);
 
     for (var i = 0; i < count; i++) {
-      controller.setDelay(Delay(url: testUrl, name: 'n$i', value: latencyOf(i)));
+      controller.setDelay(
+        Delay(url: testUrl, name: 'n$i', value: latencyOf(i)),
+      );
     }
     controller.addSortNum();
     sortNum.value = 1;

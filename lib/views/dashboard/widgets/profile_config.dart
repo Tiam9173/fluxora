@@ -211,7 +211,7 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
     final index = profiles.indexWhere((p) => p.id == profile?.id);
     final motion = FluxoraMotion.ofContext(context);
     final title =
-        profile?.label ?? profile?.id ?? appLocalizations.noProfileInEffect;
+        profile?.label ?? profile?.id ?? context.l10n.noProfileInEffect;
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = constraints.hasBoundedHeight
@@ -235,7 +235,7 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
         );
         final refresh = IconButton(
           key: const ValueKey('profile-stack-refresh'),
-          tooltip: appLocalizations.update,
+          tooltip: context.l10n.update,
           onPressed: busy || pending != null || !canRefresh
               ? null
               : () => _refresh(profile),
@@ -323,7 +323,7 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
         );
         final count = pending != null
             ? Semantics(
-                label: appLocalizations.switchLabel,
+                label: context.l10n.switchLabel,
                 child: const SizedBox.square(
                   dimension: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
@@ -412,7 +412,7 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
-                                              appLocalizations.profile,
+                                              context.l10n.profile,
                                               style:
                                                   (narrow
                                                           ? context
@@ -459,8 +459,8 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                                           constraints.maxWidth >= 300 &&
                                                   profile?.lastUpdateDate !=
                                                       null
-                                              ? '${appLocalizations.profile} · ${profile!.lastUpdateDate!.lastUpdateTimeDesc}'
-                                              : appLocalizations.profile,
+                                              ? '${context.l10n.profile} · ${profile!.lastUpdateDate!.lastUpdateTimeDesc}'
+                                              : context.l10n.profile,
                                           style: context.textTheme.titleSmall
                                               ?.copyWith(
                                                 color: scheme.onSurfaceVariant,

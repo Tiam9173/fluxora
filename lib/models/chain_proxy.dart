@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -185,13 +186,13 @@ String chainProxyWithDialer(
       return source;
     }
     if (source == 'GLOBAL' || !visiting.add(source)) {
-      throw FormatException('代理链存在循环依赖：$source');
+      throw FormatException(appLocalizations.domainProxyCycle(source));
     }
     try {
       if (aliases[source] case final existing?) return existing;
       final alias = source == name ? outputName : '$outputName › $source';
       if (proxyByName.containsKey(alias) || groupByName.containsKey(alias)) {
-        throw FormatException('代理链名称冲突：$alias');
+        throw FormatException(appLocalizations.domainNameCollision(alias));
       }
       final group = groupByName[source];
       if (group != null) {
@@ -202,7 +203,9 @@ String chainProxyWithDialer(
         if (members.isNotEmpty &&
             (group['exclude-filter']?.toString().isNotEmpty ?? false)) {
           // Renaming explicit members would change anchored exclusion rules.
-          throw FormatException('策略组 $source 包含静态节点排除表达式，请将它用作入口策略组');
+          throw FormatException(
+            appLocalizations.domainGroupStaticFilter(source),
+          );
         }
         final mapped = {for (final member in members) member: copy(member)};
         final use =
@@ -238,7 +241,11 @@ String chainProxyWithDialer(
         }
         for (final providerName in use) {
           final provider = providers[providerName];
-          if (provider is! Map) throw FormatException('找不到代理集合：$providerName');
+          if (provider is! Map) {
+            throw FormatException(
+              appLocalizations.domainProviderMissing(providerName),
+            );
+          }
           final providerAlias = '$outputName › $providerName';
           final clonedProvider = Map<String, dynamic>.from(provider);
           // Provider nodes keep their names: anchored filters and saved
@@ -274,7 +281,9 @@ String chainProxyWithDialer(
         addedPolicies[alias] = (source: source, members: mapped);
       } else {
         final original = proxyByName[source];
-        if (original == null) throw FormatException('找不到代理节点：$source');
+        if (original == null) {
+          throw FormatException(appLocalizations.domainNodeMissing(source));
+        }
         final clone = Map<String, dynamic>.from(original)..['name'] = alias;
         if (dialer == 'DIRECT') {
           clone.remove('dialer-proxy');
@@ -549,13 +558,16 @@ class LandingProxy {
 }
 
 enum ChainHopMode {
-  twoHop('两跳模式', 2),
-  threeHop('三跳模式', 3);
+  twoHop(2),
+  threeHop(3);
 
-  final String label;
+  String get label => switch (this) {
+    twoHop => appLocalizations.domainTwoHop,
+    threeHop => appLocalizations.domainThreeHop,
+  };
   final int hopCount;
 
-  const ChainHopMode(this.label, this.hopCount);
+  const ChainHopMode(this.hopCount);
 
   static ChainHopMode fromString(String? val) {
     if (val == null) return ChainHopMode.twoHop;
@@ -570,30 +582,35 @@ enum ChainHopMode {
 class ValidationResult {
   final bool isValid;
   final String errorCode;
-  final String message;
+  final String _message;
+  final String Function()? messageBuilder;
+  String get message => messageBuilder?.call() ?? _message;
   final int? affectedHop;
 
   const ValidationResult._({
     required this.isValid,
     required this.errorCode,
-    required this.message,
+    String message = '',
+    this.messageBuilder,
     this.affectedHop,
-  });
+  }) : _message = message;
 
-  factory ValidationResult.valid() => const ValidationResult._(
+  factory ValidationResult.valid() => ValidationResult._(
     isValid: true,
     errorCode: 'NONE',
-    message: '链路拓扑有效',
+    messageBuilder: () => appLocalizations.domainTopologyValid,
   );
 
   factory ValidationResult.error({
     required String errorCode,
-    required String message,
+    String message = '',
+    String Function()? messageBuilder,
     int? affectedHop,
   }) => ValidationResult._(
     isValid: false,
     errorCode: errorCode,
     message: message,
+    messageBuilder: messageBuilder,
     affectedHop: affectedHop,
   );
 
@@ -633,7 +650,9 @@ class ChainTopologyValidator {
     if (h1.isEmpty) {
       return ValidationResult.error(
         errorCode: 'EMPTY_HOP',
-        message: '第一跳节点不能为空',
+        messageBuilder: () => appLocalizations.domainHopRequired(
+          appLocalizations.domainHop1Entry,
+        ),
         affectedHop: 1,
       );
     }
@@ -641,9 +660,13 @@ class ChainTopologyValidator {
     if (h2.isEmpty) {
       return ValidationResult.error(
         errorCode: 'EMPTY_HOP',
-        message: mode == ChainHopMode.threeHop
-            ? '第二跳（中转）节点不能为空'
-            : '第二跳（出口）节点不能为空',
+        messageBuilder: () => mode == ChainHopMode.threeHop
+            ? appLocalizations.domainHopRequired(
+                appLocalizations.domainHop2Relay,
+              )
+            : appLocalizations.domainHopRequired(
+                appLocalizations.domainHop2Exit,
+              ),
         affectedHop: 2,
       );
     }
@@ -651,7 +674,8 @@ class ChainTopologyValidator {
     if (mode == ChainHopMode.threeHop && h3.isEmpty) {
       return ValidationResult.error(
         errorCode: 'EMPTY_HOP',
-        message: '第三跳（出口）节点不能为空',
+        messageBuilder: () =>
+            appLocalizations.domainHopRequired(appLocalizations.domainHop3Exit),
         affectedHop: 3,
       );
     }
@@ -668,21 +692,21 @@ class ChainTopologyValidator {
         !(generatedEntryGroup && h1 == '✈️ 链式跳板')) {
       return ValidationResult.error(
         errorCode: 'SELF_REFERENCE',
-        message: '第一跳不能使用系统保留组名或链式组名 [$h1]',
+        messageBuilder: () => appLocalizations.domainHopReserved(1, h1),
         affectedHop: 1,
       );
     }
     if (reserved.contains(h2)) {
       return ValidationResult.error(
         errorCode: 'SELF_REFERENCE',
-        message: '第二跳不能使用系统保留组名或链式组名 [$h2]',
+        messageBuilder: () => appLocalizations.domainHopReserved(2, h2),
         affectedHop: 2,
       );
     }
     if (mode == ChainHopMode.threeHop && reserved.contains(h3)) {
       return ValidationResult.error(
         errorCode: 'SELF_REFERENCE',
-        message: '第三跳不能使用系统保留组名或链式组名 [$h3]',
+        messageBuilder: () => appLocalizations.domainHopReserved(3, h3),
         affectedHop: 3,
       );
     }
@@ -691,7 +715,7 @@ class ChainTopologyValidator {
     if (h1 == h2) {
       return ValidationResult.error(
         errorCode: 'DUPLICATE_HOP',
-        message: '第一跳与第二跳不能使用同一个节点 [$h1]',
+        messageBuilder: () => appLocalizations.domainHopsDuplicate(1, h1, 2),
         affectedHop: 2,
       );
     }
@@ -700,14 +724,14 @@ class ChainTopologyValidator {
       if (h1 == h3) {
         return ValidationResult.error(
           errorCode: 'DUPLICATE_HOP',
-          message: '第一跳与第三跳不能使用同一个节点 [$h1]',
+          messageBuilder: () => appLocalizations.domainHopsDuplicate(1, h1, 3),
           affectedHop: 3,
         );
       }
       if (h2 == h3) {
         return ValidationResult.error(
           errorCode: 'DUPLICATE_HOP',
-          message: '第二跳与第三跳不能使用同一个节点 [$h2]',
+          messageBuilder: () => appLocalizations.domainHopsDuplicate(2, h2, 3),
           affectedHop: 3,
         );
       }
@@ -719,21 +743,21 @@ class ChainTopologyValidator {
       if (h1 != 'DIRECT' && !availableSet.contains(h1)) {
         return ValidationResult.error(
           errorCode: 'NODE_NOT_FOUND',
-          message: '第一跳节点 [$h1] 不存在于当前可用代理列表中',
+          messageBuilder: () => appLocalizations.domainHopUnavailable(1, h1),
           affectedHop: 1,
         );
       }
       if (!availableSet.contains(h2)) {
         return ValidationResult.error(
           errorCode: 'NODE_NOT_FOUND',
-          message: '第二跳节点 [$h2] 不存在于当前可用代理列表中',
+          messageBuilder: () => appLocalizations.domainHopUnavailable(2, h2),
           affectedHop: 2,
         );
       }
       if (mode == ChainHopMode.threeHop && !availableSet.contains(h3)) {
         return ValidationResult.error(
           errorCode: 'NODE_NOT_FOUND',
-          message: '第三跳节点 [$h3] 不存在于当前可用代理列表中',
+          messageBuilder: () => appLocalizations.domainHopUnavailable(3, h3),
           affectedHop: 3,
         );
       }
@@ -794,7 +818,8 @@ class ChainTopologyValidator {
         if (dfs(node)) {
           return ValidationResult.error(
             errorCode: 'CIRCULAR_DEPENDENCY',
-            message: '检测到循环代理依赖: $cycleReport',
+            messageBuilder: () =>
+                appLocalizations.domainProxyCycle(cycleReport!),
             affectedHop: mode == ChainHopMode.threeHop ? 3 : 2,
           );
         }
@@ -1215,11 +1240,13 @@ class ChainProxyConfig {
         proxyConfigMap.containsKey(name) ||
         groupList.any((g) => g is Map && g['name'] == name);
     if (hasTwoHopNodes && !hasSource(hop2Node.trim())) {
-      throw FormatException('链式出口节点 [${hop2Node.trim()}] 不存在');
+      throw FormatException(
+        appLocalizations.domainNodeMissing(hop2Node.trim()),
+      );
     }
     if (hasThreeHopNodes &&
         (!hasSource(hop2Node.trim()) || !hasSource(hop3Node.trim()))) {
-      throw const FormatException('链式中转或出口节点不存在');
+      throw FormatException(appLocalizations.domainChainNodeMissing);
     }
 
     const String dedicatedHopGroupName = '✈️ 链式跳板';
@@ -1256,7 +1283,7 @@ class ChainProxyConfig {
         );
 
     if (hop1.isNotEmpty && !(isHopSpecificProxy || isHopDirect || isHopGroup)) {
-      throw FormatException('链式入口节点 [$hop1] 不存在');
+      throw FormatException(appLocalizations.domainNodeMissing(hop1));
     }
 
     final String fallbackHop = (isHopSpecificProxy || isHopDirect || isHopGroup)
@@ -1269,7 +1296,7 @@ class ChainProxyConfig {
     var chainTerminal = fallbackHop;
     final frontChain = effectiveFrontHops;
     if (frontChain.toSet().length != frontChain.length) {
-      throw const FormatException('链式前置跳不能重复使用同一节点');
+      throw FormatException(appLocalizations.domainDuplicateNode);
     }
     final generatedProxyNames = <String>{
       if (hasTwoHopNodes) exitShadowName(_chainExitLabel(hop2Node.trim())),
@@ -1291,7 +1318,9 @@ class ChainProxyConfig {
         .toSet();
     final collision = generatedProxyNames.intersection(sourceProxyNames);
     if (collision.isNotEmpty) {
-      throw FormatException('链式生成节点名称与现有节点冲突：${collision.first}');
+      throw FormatException(
+        appLocalizations.domainNameCollision(collision.first),
+      );
     }
     final generatedGroupNames = <String>{
       if (createDedicatedGroup) dedicatedGroupName,
@@ -1304,13 +1333,17 @@ class ChainProxyConfig {
         .toSet();
     final groupCollision = generatedGroupNames.intersection(groupNameSet);
     if (groupCollision.isNotEmpty) {
-      throw FormatException('链式生成策略组名称与现有组冲突：${groupCollision.first}');
+      throw FormatException(
+        appLocalizations.domainNameCollision(groupCollision.first),
+      );
     }
     final groupProxyCollision = generatedGroupNames.intersection(
       sourceProxyNames,
     );
     if (groupProxyCollision.isNotEmpty) {
-      throw FormatException('链式策略组名称与现有节点冲突：${groupProxyCollision.first}');
+      throw FormatException(
+        appLocalizations.domainNameCollision(groupProxyCollision.first),
+      );
     }
     final sourceHopDependencies = proxyDependencyClosure(
       frontChain,
@@ -1419,7 +1452,7 @@ class ChainProxyConfig {
                 ? List<dynamic>.from(airportProxyNames)
                 : <dynamic>[]);
       if (hopProxies.isEmpty && originalProviderNames.isEmpty) {
-        throw const FormatException('链式入口节点列表为空，不能自动回退到直连');
+        throw FormatException(appLocalizations.domainNoEntryDirectFallback);
       }
 
       final hopGroupMap = <String, dynamic>{
@@ -1623,7 +1656,10 @@ class ChainProxyConfig {
           !airportProxyNames.contains(effectiveHop) &&
           !groupList.any((g) => g is Map && g['name'] == effectiveHop)) {
         throw FormatException(
-          '落地节点 [${landing.name}] 的前置节点 [$effectiveHop] 不存在',
+          appLocalizations.domainLandingEntryMissing(
+            effectiveHop,
+            landing.name,
+          ),
         );
       }
 
@@ -1960,36 +1996,42 @@ class LandingProxyParser {
 }
 
 enum TargetService {
-  cloudflare(
-    'Cloudflare',
-    'https://cp.cloudflare.com/generate_204',
-    '基础网络与 CDN 连通',
-  ),
-  google('Google', 'https://www.google.com/generate_204', '谷歌搜索与基础生态'),
-  openai('OpenAI / ChatGPT', 'https://chatgpt.com', 'ChatGPT 与大模型交互'),
-  tiktok('TikTok', 'https://www.tiktok.com', '海外短视频与社媒运营'),
-  amazon('Amazon', 'https://www.amazon.com', '跨境电商与海淘支付'),
-  youtube('YouTube', 'https://www.youtube.com/generate_204', '4K 流媒体与音视频传输');
+  cloudflare('Cloudflare', 'https://cp.cloudflare.com/generate_204'),
+  google('Google', 'https://www.google.com/generate_204'),
+  openai('OpenAI / ChatGPT', 'https://chatgpt.com'),
+  tiktok('TikTok', 'https://www.tiktok.com'),
+  amazon('Amazon', 'https://www.amazon.com'),
+  youtube('YouTube', 'https://www.youtube.com/generate_204');
 
   final String label;
   final String testUrl;
-  final String desc;
+  String get desc => switch (this) {
+    cloudflare => appLocalizations.domainTargetCloudflare,
+    google => appLocalizations.domainTargetGoogle,
+    openai => appLocalizations.domainTargetOpenai,
+    tiktok => appLocalizations.domainTargetTiktok,
+    amazon => appLocalizations.domainTargetAmazon,
+    youtube => appLocalizations.domainTargetYoutube,
+  };
 
-  const TargetService(this.label, this.testUrl, this.desc);
+  const TargetService(this.label, this.testUrl);
 }
 
 class TargetHealthResult {
   final TargetService service;
   final int? delay;
   final bool isSuccess;
-  final String? error;
+  final String? _error;
+  final String? Function()? errorBuilder;
+  String? get error => errorBuilder?.call() ?? _error;
 
   const TargetHealthResult({
     required this.service,
     this.delay,
     required this.isSuccess,
-    this.error,
-  });
+    String? error,
+    this.errorBuilder,
+  }) : _error = error;
 
   Map<String, dynamic> toJson() => {
     'service': service.name,
@@ -2012,16 +2054,26 @@ class TargetHealthResult {
 }
 
 enum HealthStatus {
-  healthy('正常', '全项服务连接顺畅'),
-  warning('部分受限', '基础可用，个别目标服务超时'),
-  error('不可用', '无法连通或身份验证失败'),
-  testing('检测中', '正在测试各项服务连通性'),
-  untested('未体检', '尚未进行可用性检测');
+  healthy,
+  warning,
+  error,
+  testing,
+  untested;
 
-  final String label;
-  final String desc;
-
-  const HealthStatus(this.label, this.desc);
+  String get label => switch (this) {
+    healthy => appLocalizations.healthHealthy,
+    warning => appLocalizations.healthWarning,
+    error => appLocalizations.healthError,
+    testing => appLocalizations.testingHealth,
+    untested => appLocalizations.healthUntested,
+  };
+  String get desc => switch (this) {
+    healthy => appLocalizations.domainHealthHealthy,
+    warning => appLocalizations.domainHealthLimited,
+    error => appLocalizations.domainHealthUnavailable,
+    testing => appLocalizations.domainHealthChecking,
+    untested => appLocalizations.domainHealthUntested,
+  };
 }
 
 class ProxyHealthReport {
@@ -2029,7 +2081,9 @@ class ProxyHealthReport {
   final String proxyName;
   final HealthStatus status;
   final List<TargetHealthResult> targets;
-  final String diagnosticTips;
+  final String _diagnosticTips;
+  final String Function()? diagnosticTipsBuilder;
+  String get diagnosticTips => diagnosticTipsBuilder?.call() ?? _diagnosticTips;
   final DateTime testedAt;
   final int? minDelay;
   final int? avgDelay;
@@ -2039,11 +2093,12 @@ class ProxyHealthReport {
     required this.proxyName,
     required this.status,
     this.targets = const [],
-    this.diagnosticTips = '',
+    String diagnosticTips = '',
+    this.diagnosticTipsBuilder,
     required this.testedAt,
     this.minDelay,
     this.avgDelay,
-  });
+  }) : _diagnosticTips = diagnosticTips;
 
   bool get isHealthy => status == HealthStatus.healthy;
   bool get hasError => status == HealthStatus.error;

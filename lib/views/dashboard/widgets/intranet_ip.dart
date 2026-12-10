@@ -21,7 +21,7 @@ class IntranetIP extends ConsumerWidget {
       height: getWidgetHeight(1),
       child: FluxoraCard(
         tint: context.colorScheme.secondary,
-        info: Info(label: appLocalizations.intranetIP, iconData: Icons.devices),
+        info: Info(label: context.l10n.intranetIP, iconData: Icons.devices),
         onTap: _openLanSettings,
         child: Padding(
           padding: baseInfoEdgeInsets.copyWith(top: 0),
@@ -37,7 +37,7 @@ class IntranetIP extends ConsumerWidget {
                     localIp == null
                         ? '—'
                         : localIp.isEmpty
-                        ? appLocalizations.noNetwork
+                        ? context.l10n.noNetwork
                         : localIp,
                     style: context.textTheme.bodyMedium?.toLight.adjustSize(1),
                     maxLines: 1,
@@ -196,34 +196,34 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
                 _load();
               },
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: Text(appLocalizations.retry),
+              label: Text(context.l10n.retry),
             ),
           ),
-        DialogSectionTitle(appLocalizations.network),
+        DialogSectionTitle(context.l10n.network),
         _buildRow(
           icon: _networkIcon(info.type),
-          label: appLocalizations.networkType,
+          label: context.l10n.networkType,
           value: info.type.isEmpty ? placeholder : info.type,
         ),
         _buildRow(
           icon: Icons.lan_rounded,
-          label: appLocalizations.networkInterface,
+          label: context.l10n.networkInterface,
           value: info.interfaceName.isEmpty ? placeholder : info.interfaceName,
         ),
         _buildRow(
           icon: Icons.devices_rounded,
-          label: appLocalizations.intranetIP,
+          label: context.l10n.intranetIP,
           value: info.ip.isEmpty ? placeholder : info.ip,
           action: info.ip.isEmpty
               ? null
               : IconButton(
                   iconSize: 15,
                   visualDensity: VisualDensity.compact,
-                  tooltip: appLocalizations.copy,
+                  tooltip: context.l10n.copy,
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: info.ip));
                     if (context.mounted) {
-                      context.showNotifier(appLocalizations.copySuccess);
+                      context.showNotifier(context.l10n.copySuccess);
                     }
                   },
                   icon: Icon(
@@ -235,7 +235,7 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
         ),
         _buildRow(
           icon: Icons.router_rounded,
-          label: appLocalizations.defaultGateway,
+          label: context.l10n.defaultGateway,
           value: info.gateway.isEmpty ? placeholder : info.gateway,
           action:
               info.gateway.isEmpty || !canOpenGateway(info.gateway, info.type)
@@ -243,7 +243,7 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
               : IconButton(
                   iconSize: 15,
                   visualDensity: VisualDensity.compact,
-                  tooltip: appLocalizations.openGateway,
+                  tooltip: context.l10n.openGateway,
                   onPressed: () =>
                       globalState.openUrl('http://${info.gateway}'),
                   icon: Icon(
@@ -255,10 +255,10 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
         ),
         _buildRow(
           icon: Icons.dns_rounded,
-          label: appLocalizations.systemDns,
+          label: context.l10n.systemDns,
           value: info.dns.isEmpty ? placeholder : info.dns.join(', '),
         ),
-        DialogSectionTitle(appLocalizations.allowLan),
+        DialogSectionTitle(context.l10n.allowLan),
         _buildLanTile(clashConfig.allowLan),
         // Real editing, not a link to nowhere: the same credential dialog the
         // core settings use, so a change here is the change there.
@@ -268,7 +268,7 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
                 globalState.showCommonDialog(child: const UserAuthDialog()),
             child: _buildRow(
               icon: Icons.key_rounded,
-              label: appLocalizations.userAuth,
+              label: context.l10n.userAuth,
               value: clashConfig.authCount == 0
                   ? '—'
                   : '${clashConfig.authCount}',
@@ -282,16 +282,16 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
         if (clashConfig.allowLan && info.ip.isNotEmpty)
           _buildRow(
             icon: Icons.share_rounded,
-            label: appLocalizations.lanShareAddress,
+            label: context.l10n.lanShareAddress,
             value: sharedAddress,
             action: IconButton(
               iconSize: 15,
               visualDensity: VisualDensity.compact,
-              tooltip: appLocalizations.copy,
+              tooltip: context.l10n.copy,
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: sharedAddress));
                 if (context.mounted) {
-                  context.showNotifier(appLocalizations.copySuccess);
+                  context.showNotifier(context.l10n.copySuccess);
                 }
               },
               icon: Icon(

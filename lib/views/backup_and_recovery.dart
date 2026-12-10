@@ -5,6 +5,7 @@ import 'package:fluxora/common/backup_archive.dart';
 import 'package:fluxora/common/backup_restore_preview.dart';
 import 'package:fluxora/common/config_diff.dart';
 import 'package:fluxora/common/config_preflight.dart';
+import 'package:fluxora/common/config_issue_localizations.dart';
 
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/dav_client.dart';
@@ -22,10 +23,7 @@ import 'package:fluxora/widgets/text.dart';
 import 'package:fluxora/widgets/section_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-
-String _backupText(String zh, String en) =>
-    Intl.getCurrentLocale().startsWith('zh') ? zh : en;
+import 'package:intl/intl.dart' hide TextDirection;
 
 class BackupAndRecovery extends ConsumerStatefulWidget {
   const BackupAndRecovery({super.key});
@@ -43,10 +41,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
     } catch (_) {
       if (mounted) {
         globalState.showNotifier(
-          _backupText(
-            '操作未完成，请检查文件或存储权限后重试。',
-            'The operation did not finish. Check the file and storage permissions, then retry.',
-          ),
+          context.l10n.uiTheOperationDidNotFinishCheckTheFile,
         );
       }
     } finally {
@@ -287,7 +282,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
       if (_busy && (ModalRoute.of(context)?.isCurrent ?? true))
         Semantics(
           liveRegion: true,
-          label: _backupText('正在处理备份操作', 'Processing backup operation'),
+          label: context.l10n.uiProcessingBackupOperation,
           child: const LinearProgressIndicator(),
         ),
       ...generateSection(
@@ -352,13 +347,10 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
                             Expanded(
                               child: Text(
                                 waiting
-                                    ? _backupText(
-                                        '正在检查连接…',
-                                        'Checking connection…',
-                                      )
+                                    ? context.l10n.uiCheckingConnection
                                     : connected
-                                    ? _backupText('连接可用', 'Connected')
-                                    : _backupText('连接不可用', 'Unavailable'),
+                                    ? context.l10n.connectionConnected
+                                    : context.l10n.healthError,
                                 style: context.textTheme.bodySmall?.copyWith(
                                   color: color,
                                 ),
@@ -400,14 +392,14 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
               onTap: () => _run(
                 () => _handleRecoveryOnWebDAV(context, client, viewOnly: true),
               ),
-              title: Text(_backupText('查看备份', 'View backups')),
+              title: Text(context.l10n.uiViewBackups),
             ),
             ListItem(
               leading: const SectionIcon(Icons.restore_rounded),
               onTap: () {
                 _run(() => _handleRecoveryOnWebDAV(context, client));
               },
-              title: Text(_backupText('预览恢复', 'Preview restore')),
+              title: Text(context.l10n.uiPreviewRestore),
               subtitle: Text(appLocalizations.remoteRecoveryDesc),
             ),
           ],
@@ -428,14 +420,14 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
             leading: const SectionIcon(Icons.inventory_2_rounded),
             onTap: () =>
                 _run(() => _handleRecoveryOnLocal(context, viewOnly: true)),
-            title: Text(_backupText('查看备份', 'View backup')),
+            title: Text(context.l10n.uiViewBackup),
           ),
           ListItem(
             leading: const SectionIcon(Icons.restore_rounded),
             onTap: () {
               _run(() => _handleRecoveryOnLocal(context));
             },
-            title: Text(_backupText('预览恢复', 'Preview restore')),
+            title: Text(context.l10n.uiPreviewRestore),
             subtitle: Text(appLocalizations.localRecoveryDesc),
           ),
         ],
@@ -481,7 +473,7 @@ class BackupInspectionDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CommonDialog(
-    title: _backupText('备份内容', 'Backup contents'),
+    title: context.l10n.uiBackupContents,
     maxWidth: 640,
     actions: [
       TextButton(
@@ -493,9 +485,9 @@ class BackupInspectionDialog extends StatelessWidget {
         child: Text(
           export
               ? inspection.complete
-                    ? _backupText('导出备份', 'Export backup')
-                    : _backupText('导出不完整备份', 'Export incomplete backup')
-              : _backupText('预览恢复', 'Preview restore'),
+                    ? context.l10n.uiExportBackup
+                    : context.l10n.uiExportIncompleteBackup
+              : context.l10n.uiPreviewRestore,
         ),
       ),
     ],
@@ -516,25 +508,22 @@ class _BackupSummaryState extends State<_BackupSummary> {
   var _profileLimit = 20;
 
   String _problem(BackupProblem problem) => switch (problem.code) {
-    'missing-profile' => _backupText('缺少订阅正文。', problem.message),
-    'missing-background' => _backupText('缺少自定义页面背景图片。', problem.message),
-    'missing-decryption-key' => _backupText('加密订阅缺少解密密钥。', problem.message),
-    'invalid-profile' => _backupText('订阅配置未通过预检。', problem.message),
-    'missing-script' => _backupText('缺少脚本正文，无法完整恢复。', problem.message),
-    'missing-current-script' => _backupText('选中的脚本不存在。', problem.message),
-    'missing-current-profile' => _backupText('选中的订阅不存在。', problem.message),
-    'missing-aggregate-source' => _backupText('聚合配置引用的订阅缺失。', problem.message),
-    'missing-current-aggregate' => _backupText('选中的聚合配置不存在。', problem.message),
-    'missing-chain-profile' => _backupText('链路配置引用的订阅缺失。', problem.message),
-    'missing-local-provider' => _backupText(
-      '本地文件 Provider 未包含在备份所需路径中。',
-      problem.message,
-    ),
-    'invalid-settings-schema' => _backupText('设置内容与支持的格式不符。', problem.message),
-    'missing-override-profile' => _backupText(
-      '本地节点覆写引用的订阅缺失。',
-      problem.message,
-    ),
+    'missing-profile' => context.l10n.extraBackupMissingProfile,
+    'missing-background' => context.l10n.extraBackupMissingBackground,
+    'missing-decryption-key' => context.l10n.extraBackupMissingDecryptionKey,
+    'invalid-profile' => context.l10n.extraBackupInvalidProfile,
+    'missing-script' => context.l10n.extraBackupMissingScript,
+    'missing-current-script' => context.l10n.extraBackupMissingCurrentScript,
+    'missing-current-profile' => context.l10n.extraBackupMissingCurrentProfile,
+    'missing-aggregate-source' =>
+      context.l10n.extraBackupMissingAggregateSource,
+    'missing-current-aggregate' =>
+      context.l10n.extraBackupMissingCurrentAggregate,
+    'missing-chain-profile' => context.l10n.extraBackupMissingChainProfile,
+    'missing-local-provider' => context.l10n.extraBackupMissingLocalProvider,
+    'invalid-settings-schema' => context.l10n.extraBackupInvalidSettingsSchema,
+    'missing-override-profile' =>
+      context.l10n.extraBackupMissingOverrideProfile,
     _ => problem.message,
   };
 
@@ -549,15 +538,12 @@ class _BackupSummaryState extends State<_BackupSummary> {
             : FluxoraStatusKind.unknown,
         maxLines: 2,
         label: inspection.integrityVerified
-            ? _backupText('文件完整性校验通过', 'File integrity verified')
-            : _backupText(
-                '旧格式：没有完整性清单',
-                'Legacy format: no integrity manifest',
-              ),
+            ? context.l10n.uiFileIntegrityVerified
+            : context.l10n.uiLegacyFormatNoIntegrityManifest,
       ),
       if (inspection.schemaVersion != null)
         Text(
-          '${_backupText('格式版本', 'Schema')} ${inspection.schemaVersion} · '
+          '${context.l10n.uiSchema} ${inspection.schemaVersion} · '
           '${redactConfigText(inspection.appVersion ?? 'Fluxora')}',
         ),
       if (inspection.createdAt != null)
@@ -566,9 +552,9 @@ class _BackupSummaryState extends State<_BackupSummary> {
         ),
       const SizedBox(height: 12),
       Text(
-        _backupText(
-          '${inspection.profileCount} 个订阅 · ${inspection.scriptCount} 个脚本',
-          '${inspection.profileCount} profiles · ${inspection.scriptCount} scripts',
+        context.l10n.uiProfilesScripts(
+          inspection.profileCount,
+          inspection.scriptCount,
         ),
       ),
       Padding(
@@ -589,14 +575,8 @@ class _BackupSummaryState extends State<_BackupSummary> {
             Expanded(
               child: Text(
                 inspection.complete
-                    ? _backupText(
-                        '所含范围内可完整恢复',
-                        'Complete within the included scope',
-                      )
-                    : _backupText(
-                        '备份不完整或含无效配置',
-                        'Incomplete backup or invalid configuration',
-                      ),
+                    ? context.l10n.uiCompleteWithinTheIncludedScope
+                    : context.l10n.uiIncompleteBackupOrInvalidConfiguration,
                 style: context.textTheme.titleSmall?.copyWith(
                   color: inspection.complete
                       ? context.colorScheme.onSurface
@@ -609,38 +589,26 @@ class _BackupSummaryState extends State<_BackupSummary> {
       ),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: Text(_backupText('包含范围与排除项', 'Included and excluded data')),
+        title: Text(context.l10n.uiIncludedAndExcludedData),
         childrenPadding: const EdgeInsets.only(bottom: FluxoraSpacing.sm),
         children: [
           Text(
-            _backupText(
-              '包含设置、订阅正文、已下载的订阅节点缓存、脚本、链路设置、节点覆写和图标集。',
-              'Includes settings, profile bodies, downloaded proxy-provider caches, scripts, chain settings, node overrides and icon collections.',
-            ),
+            context
+                .l10n
+                .uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches,
           ),
           const SizedBox(height: FluxoraSpacing.sm),
           Text(
-            _backupText(
-              '不含 WARP 账户、Helper 凭据、运行记录、共享规则缓存、地理数据文件和系统网络状态。外部 provider 仍可能需要联网。',
-              'Excludes WARP accounts, helper credentials, runtime history, shared rule caches, geodata and system network state. External providers may still need network access.',
-            ),
+            context
+                .l10n
+                .uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared,
           ),
         ],
       ),
       if (inspection.archive.findFile('.fluxora_marker') == null)
-        Text(
-          _backupText(
-            '其他客户端旧备份仅导入订阅。',
-            'Legacy backups from other clients import profiles only.',
-          ),
-        ),
+        Text(context.l10n.uiLegacyBackupsFromOtherClientsImportProfilesOnly),
       const SizedBox(height: 8),
-      Text(
-        _backupText(
-          '校验通过不等于运行成功。脚本未执行；请只恢复可信来源。',
-          'Validation does not guarantee runtime success. Scripts were not executed; restore only trusted backups.',
-        ),
-      ),
+      Text(context.l10n.uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere),
       for (final problem in inspection.problems.take(20))
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -650,29 +618,21 @@ class _BackupSummaryState extends State<_BackupSummary> {
           ),
         ),
       if (inspection.problems.length > 20)
-        Text(
-          _backupText(
-            '另有 ${inspection.problems.length - 20} 项问题。',
-            '${inspection.problems.length - 20} more issues.',
-          ),
-        ),
+        Text(context.l10n.uiMoreIssues(inspection.problems.length - 20)),
       for (final entry in inspection.preflights.entries.take(_profileLimit))
         if (entry.value.issues.isNotEmpty)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: Text(redactConfigText(entry.key)),
             subtitle: Text(
-              _backupText(
-                '${entry.value.issues.length} 项预检提示',
-                '${entry.value.issues.length} preflight findings',
-              ),
+              context.l10n.uiPreflightFindings(entry.value.issues.length),
             ),
             children: [
               for (final issue in entry.value.issues.take(20))
                 ListTile(
                   dense: true,
                   title: Text(
-                    '${issue.severity.name.toUpperCase()} · ${issue.path}',
+                    '${configIssueSeverityLabel(issue.severity, context.l10n)} · ${issue.path}',
                     style: context.textTheme.labelLarge?.copyWith(
                       color: switch (issue.severity) {
                         ConfigIssueSeverity.error => context.colorScheme.error,
@@ -687,21 +647,21 @@ class _BackupSummaryState extends State<_BackupSummary> {
                       },
                     ),
                   ),
-                  subtitle: Text('${issue.message}\n${issue.suggestion}'),
+                  subtitle: Text(
+                    '${localizedConfigIssue(issue, context.l10n).message}\n'
+                    '${localizedConfigIssue(issue, context.l10n).suggestion}',
+                  ),
                 ),
               if (entry.value.issues.length > 20)
-                Text(
-                  _backupText('此处显示前 20 项。', 'Showing the first 20 findings.'),
-                ),
+                Text(context.l10n.uiShowingTheFirstFindings),
             ],
           ),
       if (_profileLimit < inspection.preflights.length)
         TextButton(
           onPressed: () => setState(() => _profileLimit += 20),
           child: Text(
-            _backupText(
-              '显示更多订阅（${inspection.preflights.length - _profileLimit}）',
-              'More profiles (${inspection.preflights.length - _profileLimit})',
+            context.l10n.uiMoreProfiles(
+              inspection.preflights.length - _profileLimit,
             ),
           ),
         ),
@@ -715,7 +675,7 @@ class BackupRestorePreviewDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CommonDialog(
-    title: _backupText('恢复预览', 'Restore preview'),
+    title: context.l10n.uiRestorePreview,
     maxWidth: 720,
     actions: [
       TextButton(
@@ -726,7 +686,7 @@ class BackupRestorePreviewDialog extends StatelessWidget {
         onPressed: preview.canRestore
             ? () => Navigator.pop(context, true)
             : null,
-        child: Text(_backupText('确认恢复', 'Confirm restore')),
+        child: Text(context.l10n.uiConfirmRestore),
       ),
     ],
     child: Column(
@@ -750,7 +710,7 @@ class BackupRestorePreviewDialog extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      _backupText('仅预览，尚未应用', 'Preview only — nothing applied'),
+                      context.l10n.uiPreviewOnlyNothingApplied,
                       style: context.textTheme.titleSmall,
                     ),
                   ),
@@ -761,18 +721,12 @@ class BackupRestorePreviewDialog extends StatelessWidget {
                 '${Intl.message('recoveryStrategy_${preview.strategy.name}')}',
               ),
               Text(
-                _backupText(
-                  '确认后将写入本地配置。',
-                  'Confirming writes local configuration.',
-                ),
+                context.l10n.uiConfirmingWritesLocalConfiguration,
                 style: context.textTheme.bodySmall,
               ),
               if (!preview.canRestore)
                 Text(
-                  _backupText(
-                    '内容缺失或无效，无法恢复。',
-                    'Missing or invalid contents block restore.',
-                  ),
+                  context.l10n.uiMissingOrInvalidContentsBlockRestore,
                   style: context.textTheme.bodyMedium?.copyWith(
                     color: context.colorScheme.error,
                   ),
@@ -784,7 +738,7 @@ class BackupRestorePreviewDialog extends StatelessWidget {
         _BackupSummary(inspection: preview.inspection),
         const Divider(height: 32),
         _BackupDiff(
-          title: _backupText('设置与引用', 'Settings and references'),
+          title: context.l10n.uiSettingsAndReferences,
           diff: preview.settingsDiff,
         ),
         _BackupProfileDiffs(items: preview.profileDiffs),
@@ -812,10 +766,7 @@ class _BackupProfileDiffsState extends State<_BackupProfileDiffs> {
         TextButton(
           onPressed: () => setState(() => _limit += 20),
           child: Text(
-            _backupText(
-              '显示更多差异（${widget.items.length - _limit}）',
-              'More differences (${widget.items.length - _limit})',
-            ),
+            context.l10n.uiMoreDifferences(widget.items.length - _limit),
           ),
         ),
     ],
@@ -838,38 +789,32 @@ class _BackupDiffState extends State<_BackupDiff> {
     title: Text(widget.title),
     subtitle: Text(
       widget.diff.hasChanges
-          ? _backupText(
-              '${widget.diff.totalChanges} 项变化',
-              '${widget.diff.totalChanges} changes',
-            )
-          : _backupText('没有变化', 'No changes'),
+          ? context.l10n.uiChanges(widget.diff.totalChanges)
+          : context.l10n.aggregateNoDiff,
     ),
     children: [
       for (final entry in widget.diff.entries.take(_visible))
         ListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text('${entry.kind.name} · ${entry.path}'),
+          title: Text(
+            '${configDiffKindLabel(entry.kind, context.l10n)} · ${entry.path}',
+          ),
           subtitle: SelectableText(
             entry.secretChanged
-                ? _backupText(
-                    '敏感内容已变更，值已隐藏。',
-                    'Secret changed; values are hidden.',
-                  )
+                ? context.l10n.uiSecretChangedValuesAreHidden
                 : '${entry.before ?? '—'}\n→ ${entry.after ?? '—'}',
+            textDirection: entry.secretChanged ? null : TextDirection.ltr,
           ),
         ),
       if (_visible < widget.diff.entries.length)
         TextButton(
           onPressed: () => setState(() => _visible += 20),
-          child: Text(_backupText('显示更多', 'Show more')),
+          child: Text(context.l10n.uiShowMore),
         ),
       if (widget.diff.truncated)
         Text(
-          _backupText(
-            '显示范围有限，共 ${widget.diff.totalChanges} 项变化。',
-            'Display is limited; ${widget.diff.totalChanges} total changes.',
-          ),
+          context.l10n.uiDisplayIsLimitedTotalChanges(widget.diff.totalChanges),
         ),
     ],
   );
@@ -898,12 +843,8 @@ class _BackupVersionsDialogState extends State<BackupVersionsDialog> {
     _selected = widget.entries.first;
   }
 
-  /// `2026-10-16 23:05:00 UTC`
-  String _formatUtc(DateTime utc) {
-    String p2(int v) => v.toString().padLeft(2, '0');
-    return '${utc.year}-${p2(utc.month)}-${p2(utc.day)} '
-        '${p2(utc.hour)}:${p2(utc.minute)}:${p2(utc.second)} UTC';
-  }
+  String _formatUtc(DateTime utc) =>
+      '${DateFormat.yMd().add_Hms().format(utc.toUtc())} UTC';
 
   @override
   Widget build(BuildContext context) {
@@ -1072,6 +1013,7 @@ class _WebDAVFormDialogState extends ConsumerState<WebDAVFormDialog> {
           children: [
             TextFormField(
               controller: uriController,
+              textDirection: TextDirection.ltr,
               maxLines: 5,
               minLines: 1,
               decoration: InputDecoration(
@@ -1205,10 +1147,9 @@ class _BackupEncryptDialogState extends State<BackupEncryptDialog> {
               ),
             ),
             Text(
-              _backupText(
-                '备份包含订阅认证、密码和脚本正文。请妥善保管；密码遗失后无法解密。',
-                'Backups contain subscription credentials, passwords and scripts. Keep them private; a lost password cannot be recovered.',
-              ),
+              context
+                  .l10n
+                  .uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep,
             ),
             if (!_encrypt)
               CheckboxListTile(
@@ -1217,12 +1158,7 @@ class _BackupEncryptDialogState extends State<BackupEncryptDialog> {
                 contentPadding: EdgeInsets.zero,
                 onChanged: (value) =>
                     setState(() => _plainAccepted = value == true),
-                title: Text(
-                  _backupText(
-                    '我确认导出含秘密的明文备份',
-                    'I confirm exporting secrets in plaintext',
-                  ),
-                ),
+                title: Text(context.l10n.uiIConfirmExportingSecretsInPlaintext),
               ),
             if (_encrypt) ...[
               ValueListenableBuilder(

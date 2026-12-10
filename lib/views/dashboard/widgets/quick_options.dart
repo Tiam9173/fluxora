@@ -33,15 +33,12 @@ class TUNButton extends StatelessWidget {
                     ],
                   ),
                 ),
-                title: appLocalizations.tun,
+                title: context.l10n.tun,
               );
             },
           );
         },
-        info: Info(
-          label: appLocalizations.tun,
-          iconData: Icons.stacked_line_chart,
-        ),
+        info: Info(label: context.l10n.tun, iconData: Icons.stacked_line_chart),
         child: Container(
           padding: baseInfoEdgeInsets.copyWith(top: 4, bottom: 8, right: 8),
           child: Row(
@@ -52,7 +49,7 @@ class TUNButton extends StatelessWidget {
                 flex: 1,
                 child: TooltipText(
                   text: Text(
-                    appLocalizations.options,
+                    context.l10n.options,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: FluxoraTypography.label.copyWith(
@@ -108,15 +105,12 @@ class SystemProxyButton extends StatelessWidget {
                     items: [SystemProxyItem(), BypassDomainItem()],
                   ),
                 ),
-                title: appLocalizations.systemProxy,
+                title: context.l10n.systemProxy,
               );
             },
           );
         },
-        info: Info(
-          label: appLocalizations.systemProxy,
-          iconData: Icons.shuffle,
-        ),
+        info: Info(label: context.l10n.systemProxy, iconData: Icons.shuffle),
         child: Container(
           padding: baseInfoEdgeInsets.copyWith(top: 4, bottom: 8, right: 8),
           child: Row(
@@ -127,7 +121,7 @@ class SystemProxyButton extends StatelessWidget {
                 flex: 1,
                 child: TooltipText(
                   text: Text(
-                    appLocalizations.options,
+                    context.l10n.options,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: FluxoraTypography.label.copyWith(
@@ -212,7 +206,7 @@ class VpnButton extends StatelessWidget {
                 flex: 1,
                 child: TooltipText(
                   text: Text(
-                    appLocalizations.options,
+                    context.l10n.options,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: FluxoraTypography.label.copyWith(

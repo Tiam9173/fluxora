@@ -18,7 +18,6 @@ class DashboardWidgetPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     final resolved = type.resolveLayout(layout);
     final selected = resolved == DashboardWidgetLayout.original
         ? DashboardWidgetLayout.defaultPreviewFor(type)
@@ -63,7 +62,6 @@ class DashboardWidgetPreview extends StatelessWidget {
                         type.variantFor(resolved),
                         Size(inner.maxWidth, inner.maxHeight),
                         scheme,
-                        chinese,
                       ),
                     ),
                   ),
@@ -77,12 +75,7 @@ class DashboardWidgetPreview extends StatelessWidget {
   }
 }
 
-Widget _previewContent(
-  DashboardWidget type,
-  Size size,
-  ColorScheme scheme,
-  bool chinese,
-) {
+Widget _previewContent(DashboardWidget type, Size size, ColorScheme scheme) {
   final narrow = size.width < 94;
   if (type == DashboardWidget.profileConfig) {
     final compact = size.height < 75;
@@ -128,7 +121,7 @@ Widget _previewContent(
                         const SizedBox(width: 4),
                         Expanded(
                           child: _previewLabel(
-                            chinese ? '配置' : 'Profile',
+                            appLocalizations.profile,
                             scheme,
                           ),
                         ),
@@ -142,7 +135,7 @@ Widget _previewContent(
                   ),
                 Flexible(
                   child: _previewValue(
-                    chinese ? '日常网络' : 'Everyday',
+                    appLocalizations.uiEveryday,
                     scheme,
                     size: narrow ? 9 : 12,
                   ),
@@ -265,7 +258,7 @@ Widget _previewContent(
             color: scheme.primary,
           ),
           const SizedBox(height: 5),
-          _previewLabel(chinese ? '已连接' : 'Connected', scheme),
+          _previewLabel(appLocalizations.connectionConnected, scheme),
         ],
       );
     }
@@ -276,9 +269,13 @@ Widget _previewContent(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _previewLabel(chinese ? '代理服务' : 'Proxy service', scheme),
+              _previewLabel(appLocalizations.uiProxyService, scheme),
               const SizedBox(height: 4),
-              _previewValue(chinese ? '已连接' : 'Connected', scheme, size: 14),
+              _previewValue(
+                appLocalizations.connectionConnected,
+                scheme,
+                size: 14,
+              ),
             ],
           ),
         ),
@@ -294,7 +291,11 @@ Widget _previewContent(
 
   if (type == DashboardWidget.outboundMode ||
       type == DashboardWidget.outboundModeV2) {
-    final labels = chinese ? ['规则', '全局', '直连'] : ['Rule', 'Global', 'Direct'];
+    final labels = [
+      appLocalizations.rule,
+      appLocalizations.global,
+      appLocalizations.direct,
+    ];
     final vertical = type == DashboardWidget.outboundMode;
     return Flex(
       direction: vertical ? Axis.vertical : Axis.horizontal,
@@ -329,12 +330,12 @@ Widget _previewContent(
     final label = switch (type) {
       DashboardWidget.tunButton => 'TUN',
       DashboardWidget.vpnButton => 'VPN',
-      DashboardWidget.systemProxyButton => chinese ? '系统代理' : 'Proxy',
+      DashboardWidget.systemProxyButton => appLocalizations.ipRiskProxy,
       DashboardWidget.ipv6Switch => 'IPv6',
-      DashboardWidget.wakelockSwitch => chinese ? '保持唤醒' : 'Wake lock',
-      DashboardWidget.dnsOverride => chinese ? 'DNS 覆写' : 'DNS override',
-      DashboardWidget.snifferOverride => chinese ? '流量嗅探' : 'Sniffer',
-      _ => chinese ? 'NTP 覆写' : 'NTP override',
+      DashboardWidget.wakelockSwitch => appLocalizations.uiWakeLock,
+      DashboardWidget.dnsOverride => appLocalizations.uiDNSOverride,
+      DashboardWidget.snifferOverride => appLocalizations.sniffer,
+      _ => appLocalizations.uiNTPOverride,
     };
     final toggle = Container(
       width: narrow ? 27 : 34,
@@ -372,7 +373,7 @@ Widget _previewContent(
   if (isStatus) {
     final labels = type == DashboardWidget.networkDetection
         ? const ['IPv4', 'IPv6']
-        : [chinese ? '服务' : 'Service', chinese ? '可用' : 'Available'];
+        : [appLocalizations.uiService, appLocalizations.uiAvailable];
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
@@ -397,20 +398,20 @@ Widget _previewContent(
   final value = switch (type) {
     DashboardWidget.trafficUsage => '128.6 GB',
     DashboardWidget.intranetIp => narrow ? '192.168' : '192.168.1.8',
-    DashboardWidget.profileConfig => chinese ? '默认配置' : 'Default profile',
+    DashboardWidget.profileConfig => appLocalizations.uiDefaultProfile,
     DashboardWidget.memoryInfo => '128 MB',
     DashboardWidget.connectionsCount => '24',
-    DashboardWidget.providersInfo => chinese ? '3 个订阅' : '3 sources',
-    _ => chinese ? '运行中' : 'Active',
+    DashboardWidget.providersInfo => appLocalizations.uiSources,
+    _ => appLocalizations.connection,
   };
   final label = switch (type) {
-    DashboardWidget.trafficUsage => chinese ? '流量' : 'Traffic',
-    DashboardWidget.intranetIp => chinese ? '内网 IP' : 'LAN IP',
-    DashboardWidget.profileConfig => chinese ? '当前配置' : 'Current profile',
-    DashboardWidget.memoryInfo => chinese ? '内存' : 'Memory',
-    DashboardWidget.connectionsCount => chinese ? '连接数' : 'Connections',
-    DashboardWidget.providersInfo => chinese ? '订阅' : 'Providers',
-    _ => chinese ? '状态' : 'Status',
+    DashboardWidget.trafficUsage => appLocalizations.uiTraffic,
+    DashboardWidget.intranetIp => appLocalizations.intranetIP,
+    DashboardWidget.profileConfig => appLocalizations.uiCurrentProfile,
+    DashboardWidget.memoryInfo => appLocalizations.memoryInfo,
+    DashboardWidget.connectionsCount => appLocalizations.connections,
+    DashboardWidget.providersInfo => appLocalizations.providers,
+    _ => appLocalizations.status,
   };
 
   if (narrow) {

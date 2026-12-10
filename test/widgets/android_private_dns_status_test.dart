@@ -8,6 +8,7 @@ import 'package:fluxora/common/system.dart';
 import 'package:fluxora/views/config/dns.dart';
 
 import '../support/render_capture.dart';
+import '../support/test_localizations.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -47,7 +48,10 @@ void main() {
       MaterialApp(
         locale: const Locale('zh'),
         supportedLocales: const [Locale('zh')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: [
+          ...GlobalMaterialLocalizations.delegates,
+          ...testLocalizationsDelegates,
+        ],
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: const Color(0xff4285f4),

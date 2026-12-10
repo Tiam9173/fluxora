@@ -384,9 +384,8 @@ class ProxyCard extends StatelessWidget {
                 ),
           nameTrailing: isLocked
               ? Tooltip(
-                  message: Localizations.localeOf(context).languageCode == 'zh'
-                      ? '已锁定 · 再次点击恢复自动'
-                      : 'Locked · tap again to resume automatic selection',
+                  message:
+                      context.l10n.uiLockedTapAgainToResumeAutomaticSelection,
                   child: Icon(
                     Icons.lock_rounded,
                     size: 14,
@@ -395,9 +394,7 @@ class ProxyCard extends StatelessWidget {
                 )
               : groupType.isComputedSelected && isSelected
               ? Tooltip(
-                  message: Localizations.localeOf(context).languageCode == 'zh'
-                      ? '自动选中'
-                      : 'Automatically selected',
+                  message: context.l10n.uiAutomaticallySelected,
                   child: Icon(
                     Icons.autorenew_rounded,
                     size: 14,
@@ -407,12 +404,8 @@ class ProxyCard extends StatelessWidget {
               : isSelected
               ? Tooltip(
                   message: coreConfirmed
-                      ? (Localizations.localeOf(context).languageCode == 'zh'
-                            ? '已选择 · Core 已确认'
-                            : 'Selected · confirmed by Core')
-                      : (Localizations.localeOf(context).languageCode == 'zh'
-                            ? '已选择 · 尚未由运行中的 Core 确认'
-                            : 'Selected · not confirmed by a running Core'),
+                      ? (context.l10n.uiSelectedConfirmedByCore)
+                      : (context.l10n.uiSelectedNotConfirmedByARunningCore),
                   child: Icon(
                     coreConfirmed
                         ? Icons.check_circle_rounded
@@ -453,8 +446,8 @@ class _ProxyDesc extends ConsumerWidget {
             ? landing.dialerProxy!
             : (chainConfig.defaultDialerProxy.isNotEmpty
                   ? chainConfig.defaultDialerProxy
-                  : appLocalizations.cardFollowMain);
-        return _ProxyMetaTag(appLocalizations.cardHopValue(hop));
+                  : context.l10n.cardFollowMain);
+        return _ProxyMetaTag(context.l10n.cardHopValue(hop));
       }
     }
 
@@ -498,12 +491,12 @@ class GroupSelectionControl extends ConsumerWidget {
     if (!group.type.isComputedSelected) return const SizedBox.shrink();
     final locked =
         ref.watch(selectedMapProvider)[group.name]?.isNotEmpty == true;
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
     return IconButton(
       key: ValueKey('group-auto-${group.name}'),
       tooltip: locked
-          ? (chinese ? '已锁定 · 恢复自动选择' : 'Locked · resume automatic selection')
-          : (chinese ? '自动选择 · 锁定当前节点' : 'Automatic · lock current node'),
+          ? (context.l10n.uiLockedResumeAutomaticSelection)
+          : (context.l10n.uiAutomaticLockCurrentNode),
       color: locked
           ? context.colorScheme.primary
           : context.colorScheme.onSurfaceVariant,

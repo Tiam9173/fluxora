@@ -137,12 +137,12 @@ class _EditorPageState extends ConsumerState<EditorPage> {
 
   Future<void> _chooseFontSize() async {
     var draft = _zoom;
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
     final result = await showDialog<double>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => GlassAlertDialog(
-          title: Text(chinese ? '字体大小' : 'Font size'),
+          title: Text(context.l10n.uiFontSize),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -161,7 +161,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
           actions: [
             TextButton(
               onPressed: () => update(() => draft = 1),
-              child: Text(chinese ? '重置' : 'Reset'),
+              child: Text(context.l10n.warpStr103),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -443,26 +443,25 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     List<PopupMenuItemData> menuItems() => [
       PopupMenuItemData(
         icon: Icons.text_fields_rounded,
-        label:
-            '${Localizations.localeOf(context).languageCode == 'zh' ? '字体大小' : 'Font size'} · ${(_zoom * 100).round()}%',
+        label: '${context.l10n.uiFontSize} · ${(_zoom * 100).round()}%',
         onPressed: _chooseFontSize,
       ),
       if (_findController != null)
         PopupMenuItemData(
           icon: Icons.search,
-          label: appLocalizations.search,
+          label: context.l10n.search,
           onPressed: _handleSearch,
         ),
       if (canReplace && _findController != null)
         PopupMenuItemData(
           icon: Icons.find_replace,
-          label: appLocalizations.replace,
+          label: context.l10n.replace,
           onPressed: _handleReplace,
         ),
       if (!readOnly) ...[
         PopupMenuItemData(
           icon: Icons.undo,
-          label: appLocalizations.undo,
+          label: context.l10n.undo,
           onPressed:
               (_undoController?.canUndo ??
                   _fallbackUndoController.value.canUndo)
@@ -478,7 +477,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         ),
         PopupMenuItemData(
           icon: Icons.redo,
-          label: appLocalizations.redo,
+          label: context.l10n.redo,
           onPressed:
               (_undoController?.canRedo ??
                   _fallbackUndoController.value.canRedo)
@@ -504,14 +503,14 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       if (_hasRustBackend && _controller != null) ...[
         PopupMenuItemData(
           icon: Icons.select_all,
-          label: appLocalizations.selectAll,
+          label: context.l10n.selectAll,
           onPressed: _controller!.selection.isCollapsed
               ? () => _controller!.selectAll()
               : null,
         ),
         PopupMenuItemData(
           icon: Icons.deselect,
-          label: appLocalizations.cancelSelectAll,
+          label: context.l10n.cancelSelectAll,
           onPressed: _controller!.selection.isCollapsed
               ? null
               : () {
@@ -528,7 +527,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       if (_hasRustBackend)
         PopupMenuItemData(
           icon: _lineWrap ? Icons.check : Icons.wrap_text,
-          label: appLocalizations.lineWrap,
+          label: context.l10n.lineWrap,
           onPressed: _isLineWrapDisabled ? null : _toggleLineWrap,
         ),
     ];
@@ -603,7 +602,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                   errorBorder: InputBorder.none,
                   focusedErrorBorder: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
-                  hintText: appLocalizations.unnamed,
+                  hintText: context.l10n.unnamed,
                 ),
                 style: context.textTheme.titleLarge,
                 autofocus: false,
@@ -620,7 +619,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                                 ? _controller!.text
                                 : _fallbackTextController.text,
                           ),
-                    tooltip: appLocalizations.preview,
+                    tooltip: context.l10n.preview,
                     icon: const Icon(Icons.fact_check_outlined),
                   ),
                 if (widget.onSave != null && !readOnly)
@@ -661,14 +660,14 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                             )
                           : null,
                       onPressed: canSave ? () => _handleSave(context) : null,
-                      tooltip: appLocalizations.save,
+                      tooltip: context.l10n.save,
                       icon: const Icon(Icons.save_sharp),
                     );
                   }),
                 if (widget.supportRemoteDownload && !readOnly)
                   IconButton(
                     onPressed: _isLoading ? null : _handleImport,
-                    tooltip: appLocalizations.download,
+                    tooltip: context.l10n.download,
                     icon: const Icon(Icons.arrow_downward),
                   ),
                 CommonPopupBox(
@@ -679,7 +678,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                           : () {
                               open(offset: const Offset(-20, 20));
                             },
-                      tooltip: appLocalizations.more,
+                      tooltip: context.l10n.more,
                       icon: const Icon(Icons.more_vert),
                     );
                   },
@@ -716,7 +715,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                           Language.javaScript => 'javascript',
                           _ => null,
                         },
-                        blockCommentLabel: appLocalizations.blockComment,
+                        blockCommentLabel: context.l10n.blockComment,
                         editorTheme: brightness == Brightness.dark
                             ? atomOneDarkTheme
                             : atomOneLightTheme,
@@ -1224,7 +1223,7 @@ class _ImportOptionsDialogState extends State<_ImportOptionsDialog> {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.import,
+      title: context.l10n.import,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       child: Wrap(
         children: [
@@ -1232,13 +1231,13 @@ class _ImportOptionsDialogState extends State<_ImportOptionsDialog> {
             onTap: () {
               _handleOnTab(ImportOption.url);
             },
-            title: Text(appLocalizations.importUrl),
+            title: Text(context.l10n.importUrl),
           ),
           ListItem(
             onTap: () {
               _handleOnTab(ImportOption.file);
             },
-            title: Text(appLocalizations.importFile),
+            title: Text(context.l10n.importFile),
           ),
         ],
       ),

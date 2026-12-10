@@ -9,6 +9,7 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/views/profiles/override_profile.dart';
+import '../../support/test_localizations.dart';
 
 /// Phase 01-D4.2 — regression guards for `AddRuleDialog`.
 ///
@@ -47,8 +48,11 @@ void main() {
         ],
       );
       await tester.pumpWidget(
-        const ProviderScope(
+        ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             home: AddRuleDialog(
               profileId: 'live-rules',
               snippet: ClashConfigSnippet(),
@@ -116,6 +120,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(

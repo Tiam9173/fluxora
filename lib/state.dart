@@ -326,6 +326,9 @@ class GlobalState {
     await chainProxyManager.init();
     await warpManager.init();
     await profileChainManager.init();
+    // Native notification/Tile entry points also run without a Flutter view.
+    // Persist their locale before resolving "follow system" on API 33+.
+    await app.setAppLocale(config.appSetting.locale);
     final locale =
         utils.getLocaleForString(config.appSetting.locale) ??
         utils.getSystemLocale();

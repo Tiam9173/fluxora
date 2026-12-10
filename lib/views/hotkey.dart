@@ -57,7 +57,7 @@ class HotKeyView extends StatelessWidget {
               },
             );
           },
-        )
+        ),
     ];
     return generateListView(generateSection(items: items));
   }
@@ -164,14 +164,14 @@ class _HotKeyRecorderState extends State<HotKeyRecorder> {
             onPressed: () {
               _handleRemove();
             },
-            child: Text(appLocalizations.remove),
+            child: Text(context.l10n.remove),
           ),
           const SizedBox(width: 8),
           TextButton(
             onPressed: () {
               _handleConfirm();
             },
-            child: Text(appLocalizations.confirm),
+            child: Text(context.l10n.confirm),
           ),
         ],
         child: ValueListenableBuilder(
@@ -196,7 +196,7 @@ class _HotKeyRecorderState extends State<HotKeyRecorder> {
                       ],
                     )
                   : Text(
-                      appLocalizations.pressKeyboard,
+                      context.l10n.pressKeyboard,
                       style: context.textTheme.titleMedium,
                     ),
             );

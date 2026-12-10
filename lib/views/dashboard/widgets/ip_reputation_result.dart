@@ -55,28 +55,24 @@ class IpReputationResult extends StatelessWidget {
     if (!report.isOk) {
       final reason = report.failureReason;
       return _ResultCard(
-        title: appLocalizations.ipRiskFailed,
+        title: context.l10n.ipRiskFailed,
         icon: Icons.cloud_off_outlined,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SelectableText(switch (reason) {
               IpReputationFailure.noPublicReport =>
-                appLocalizations.ipRiskNoPublicReport,
+                context.l10n.ipRiskNoPublicReport,
               IpReputationFailure.quotaExhausted =>
-                appLocalizations.ipRiskRateLimited,
-              IpReputationFailure.rateLimited =>
-                appLocalizations.ipRiskRateLimited,
-              IpReputationFailure.timeout => appLocalizations.timeoutLabel,
+                context.l10n.ipRiskRateLimited,
+              IpReputationFailure.rateLimited => context.l10n.ipRiskRateLimited,
+              IpReputationFailure.timeout => context.l10n.timeoutLabel,
               IpReputationFailure.network || IpReputationFailure.httpError =>
-                appLocalizations.networkErrorRetryLater,
-              _ => appLocalizations.unknown,
+                context.l10n.networkErrorRetryLater,
+              _ => context.l10n.unknown,
             }, style: context.textTheme.bodyMedium),
             if (onRetry != null)
-              TextButton(
-                onPressed: onRetry,
-                child: Text(appLocalizations.retry),
-              ),
+              TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
           ],
         ),
       );
@@ -88,19 +84,19 @@ class IpReputationResult extends StatelessWidget {
         ('ASN', [report.asn, report.asnOrg].whereType<String>().join(' · ')),
       if (fields.contains(IpReputationFieldIds.usageType) &&
           report.usageType != null)
-        (appLocalizations.ipRiskHosting, report.usageType!),
+        (context.l10n.ipRiskHosting, report.usageType!),
       if (fields.contains(IpReputationFieldIds.nativeType) &&
           report.nativeType != null)
-        (appLocalizations.ipRiskNativeType, report.nativeType!),
+        (context.l10n.ipRiskNativeType, report.nativeType!),
       if (fields.contains(IpReputationFieldIds.abuse) &&
           report.abuseScore != null)
         (
-          appLocalizations.ipRiskAbuse,
+          context.l10n.ipRiskAbuse,
           '${report.abuseScore}${report.abuseReports == null ? '' : ' (${report.abuseReports})'}',
         ),
       if (fields.contains(IpReputationFieldIds.blocklists) &&
           report.blocklistsHit.isNotEmpty)
-        (appLocalizations.ipRiskBlocklists, report.blocklistsHit.join(' · ')),
+        (context.l10n.ipRiskBlocklists, report.blocklistsHit.join(' · ')),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,7 +106,7 @@ class IpReputationResult extends StatelessWidget {
             risk != null &&
             risk.hasScore)
           _ResultCard(
-            title: appLocalizations.ipRiskScore,
+            title: context.l10n.ipRiskScore,
             icon: Icons.shield_outlined,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,7 +148,7 @@ class IpReputationResult extends StatelessWidget {
                 if (risk.factors.isNotEmpty) ...[
                   const Divider(height: FluxoraSpacing.xl),
                   Text(
-                    appLocalizations.ipRiskFactors,
+                    context.l10n.ipRiskFactors,
                     style: context.textTheme.labelLarge,
                   ),
                   const SizedBox(height: FluxoraSpacing.sm),
@@ -191,7 +187,7 @@ class IpReputationResult extends StatelessWidget {
         if (fields.contains(IpReputationFieldIds.scenarios) &&
             report.scenarios.isNotEmpty)
           _ResultCard(
-            title: appLocalizations.ipRiskScenarios,
+            title: context.l10n.ipRiskScenarios,
             icon: Icons.apps_rounded,
             child: _ResultGrid(
               children: [
@@ -218,7 +214,7 @@ class IpReputationResult extends StatelessWidget {
                       ),
                       if (scenario.levelLabel != null || scenario.score == null)
                         Text(
-                          scenario.levelLabel ?? appLocalizations.unknown,
+                          scenario.levelLabel ?? context.l10n.unknown,
                           style: context.textTheme.bodySmall,
                         ),
                     ],
@@ -229,7 +225,7 @@ class IpReputationResult extends StatelessWidget {
         if (fields.contains(IpReputationFieldIds.markers) &&
             report.markers.isNotEmpty)
           _ResultCard(
-            title: appLocalizations.fieldMarkers,
+            title: context.l10n.fieldMarkers,
             icon: Icons.fact_check_outlined,
             child: _ResultGrid(
               children: [
@@ -252,7 +248,7 @@ class IpReputationResult extends StatelessWidget {
         // Source limitations remain visible even when optional fields are hidden.
         if (report.unknownNotes.isNotEmpty)
           _ResultCard(
-            title: appLocalizations.ipRiskLimits,
+            title: context.l10n.ipRiskLimits,
             icon: Icons.info_outline_rounded,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,19 +265,16 @@ class IpReputationResult extends StatelessWidget {
             spacing: FluxoraSpacing.sm,
             children: [
               _ResultFact(
-                label: appLocalizations.source,
-                value: report.source ?? appLocalizations.unknown,
+                label: context.l10n.source,
+                value: report.source ?? context.l10n.unknown,
               ),
               if (report.source == 'IPQuery')
                 Text(
-                  appLocalizations.ipRiskPublicReportNote,
+                  context.l10n.ipRiskPublicReportNote,
                   style: context.textTheme.bodyMedium,
                 ),
               if (report.queriedAt case final time?)
-                _ResultFact(
-                  label: appLocalizations.time,
-                  value: _formatTime(time),
-                ),
+                _ResultFact(label: context.l10n.time, value: _formatTime(time)),
               if (report.stale)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,7 +287,7 @@ class IpReputationResult extends StatelessWidget {
                     const SizedBox(width: FluxoraSpacing.sm),
                     Expanded(
                       child: Text(
-                        appLocalizations.ipRiskStale,
+                        context.l10n.ipRiskStale,
                         style: context.textTheme.bodyMedium?.copyWith(
                           color: context.colorScheme.error,
                         ),
@@ -308,7 +301,7 @@ class IpReputationResult extends StatelessWidget {
                   child: TextButton.icon(
                     onPressed: onOpenReport,
                     icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                    label: Text(appLocalizations.ipRiskOpenReport),
+                    label: Text(context.l10n.ipRiskOpenReport),
                   ),
                 ),
             ],
@@ -400,15 +393,15 @@ class _MarkerTile extends StatelessWidget {
     final (icon, label) = switch (marker.state) {
       IpRiskMarkerState.flagged => (
         Icons.error_outline_rounded,
-        appLocalizations.flagged,
+        context.l10n.flagged,
       ),
       IpRiskMarkerState.clear => (
         Icons.check_circle_outline_rounded,
-        appLocalizations.ipRiskNotFlagged,
+        context.l10n.ipRiskNotFlagged,
       ),
       IpRiskMarkerState.unknown => (
         Icons.help_outline_rounded,
-        appLocalizations.unknown,
+        context.l10n.unknown,
       ),
     };
     final color = marker.state == IpRiskMarkerState.flagged

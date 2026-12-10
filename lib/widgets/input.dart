@@ -204,16 +204,10 @@ class _InputDialogState extends State<InputDialog> {
       actions: [
         if (widget.resetValue != null &&
             textController.value.text != widget.resetValue) ...[
-          TextButton(
-            onPressed: _handleReset,
-            child: Text(appLocalizations.reset),
-          ),
+          TextButton(onPressed: _handleReset, child: Text(context.l10n.reset)),
           const SizedBox(width: 4),
         ],
-        TextButton(
-          onPressed: _handleUpdate,
-          child: Text(appLocalizations.submit),
-        ),
+        TextButton(onPressed: _handleUpdate, child: Text(context.l10n.submit)),
       ],
       child: Form(
         autovalidateMode: widget.autovalidateMode,
@@ -225,7 +219,8 @@ class _InputDialogState extends State<InputDialog> {
               autofocus: widget.autofocus && !widget.delayedFocus,
               focusNode: _focusNode,
               obscureText: widget.obscureText ?? false,
-              keyboardType: widget.keyboardType ??
+              keyboardType:
+                  widget.keyboardType ??
                   (widget.obscureText == true
                       ? TextInputType.visiblePassword
                       : TextInputType.text),
@@ -327,7 +322,7 @@ class ListInputPage extends StatelessWidget {
         ),
       ),
       child: items.isEmpty
-          ? FluxoraEmptyState(title: appLocalizations.noData)
+          ? FluxoraEmptyState(title: context.l10n.noData)
           : ReorderableListView.builder(
               padding: const EdgeInsets.only(bottom: 16 + 64),
               buildDefaultDragHandles: false,
@@ -470,7 +465,7 @@ class MapInputPage extends StatelessWidget {
         ),
       ),
       child: items.isEmpty
-          ? FluxoraEmptyState(title: appLocalizations.noData)
+          ? FluxoraEmptyState(title: context.l10n.noData)
           : ReorderableListView.builder(
               padding: const EdgeInsets.only(bottom: 16 + 64),
               proxyDecorator: proxyDecorator,
@@ -572,7 +567,7 @@ class _AddDialogState extends State<AddDialog> {
     return CommonDialog(
       title: widget.title,
       actions: [
-        TextButton(onPressed: _submit, child: Text(appLocalizations.confirm)),
+        TextButton(onPressed: _submit, child: Text(context.l10n.confirm)),
       ],
       child: Form(
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -598,7 +593,7 @@ class _AddDialogState extends State<AddDialog> {
                     return res;
                   }
                   if (value == null || value.isEmpty) {
-                    return appLocalizations.emptyTip(appLocalizations.key);
+                    return context.l10n.emptyTip(context.l10n.key);
                   }
                   return null;
                 },
@@ -620,7 +615,7 @@ class _AddDialogState extends State<AddDialog> {
                   return res;
                 }
                 if (value == null || value.isEmpty) {
-                  return appLocalizations.emptyTip(appLocalizations.value);
+                  return context.l10n.emptyTip(context.l10n.value);
                 }
                 return null;
               },

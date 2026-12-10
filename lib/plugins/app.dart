@@ -42,6 +42,13 @@ class App {
       }) ??
       false;
 
+  Future<void> setAppLocale(String? locale) async {
+    if (!system.isAndroid) return;
+    await methodChannel.invokeMethod<bool>('setAppLocale', {
+      'locale': locale ?? 'system',
+    });
+  }
+
   Future<bool?> moveTaskToBack() async {
     return await methodChannel.invokeMethod<bool>('moveTaskToBack');
   }

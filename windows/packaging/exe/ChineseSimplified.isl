@@ -375,6 +375,32 @@ StatusUninstalling=正在卸载 %1...
 ShutdownBlockReasonInstallingApp=正在安装 %1。
 ShutdownBlockReasonUninstallingApp=正在卸载 %1。
 
+; Added by Fluxora for compatibility with Inno Setup 6.7.x. Existing upstream
+; translation notices above are retained.
+ArchiveIncorrectPassword=压缩包密码错误
+ArchiveIsCorrupted=压缩文件已损坏
+ArchiveUnsupportedFormat=不支持此压缩格式
+ButtonStopExtraction=停止解压
+DownloadingLabel2=正在下载文件...
+ErrorDownloading=下载文件时发生错误：
+ErrorExtracting=解压文件时发生错误：
+ErrorExtractionAborted=解压已取消
+ErrorExtractionFailed=解压失败：%1
+ExtractingLabel=正在解压文件...
+RetryCancelCancel=取消
+RetryCancelRetry=重试
+RetryCancelSelectAction=选择操作
+SourceVerificationFailed=源文件验证失败：%1
+StatusDownloadFiles=正在下载文件...
+StopExtraction=确定要停止解压吗？
+VerificationFileHashIncorrect=文件哈希值不正确
+VerificationFileNameIncorrect=文件名不正确
+VerificationFileSizeIncorrect=文件大小不正确
+VerificationFileTagIncorrect=文件标记不正确
+VerificationKeyNotFound=找不到验证密钥
+VerificationSignatureDoesntExist=签名文件不存在
+VerificationSignatureInvalid=签名无效
+
 ; The custom messages below aren't used by Setup itself, but if you make
 ; use of them in your scripts, you'll want to translate them.
 

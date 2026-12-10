@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -642,7 +643,7 @@ kex=X25519
       expect(report.warpType, 'on');
       expect(report.ip, '104.28.192.88');
       expect(report.colo, 'HKG');
-      expect(report.coloCityName, '中国香港 (Hong Kong)');
+      expect(report.coloCityName, appLocalizations.domainColoHkg);
       expect(report.loc, 'HK');
       expect(report.latencyMs, 38);
       expect(report.isGoogleAntiRedirect, isTrue);
@@ -669,7 +670,7 @@ warp=plus
       expect(report.isWarpActive, isTrue);
       expect(report.warpType, 'plus');
       expect(report.colo, 'SJC');
-      expect(report.coloCityName, contains('圣何塞'));
+      expect(report.coloCityName, appLocalizations.domainColoSjc);
       expect(report.loc, 'US');
     });
 

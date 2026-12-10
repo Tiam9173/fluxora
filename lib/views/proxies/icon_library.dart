@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/localized_error.dart';
 import 'package:fluxora/common/proxy_icon_sets.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/providers/providers.dart';
@@ -24,6 +25,8 @@ final _serviceIcons = IconCollection(
   ],
 );
 
+enum _IconLibraryFailure { storageUnreadable, qureLoad, import, remove }
+
 Future<String?> showProxyIconLibrary(
   BuildContext context, {
   String? groupName,
@@ -33,9 +36,7 @@ Future<String?> showProxyIconLibrary(
   props: const ExtendProps(maxWidth: 640),
   builder: (_, type) => AdaptiveSheetScaffold(
     type: type,
-    title: Localizations.localeOf(context).languageCode == 'zh'
-        ? '图标库'
-        : 'Icon library',
+    title: context.l10n.uiIconLibrary,
     body: IconLibraryView(groupName: groupName, selected: selected),
   ),
 );
@@ -63,12 +64,28 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
   IconCollection _active = _serviceIcons;
   bool _loading = true;
   bool _importing = false;
-  String? _error;
+  _IconLibraryFailure? _failure;
+  Object? _failureDetail;
 
-  bool get _zh => Localizations.localeOf(context).languageCode == 'zh';
+  String? get _error {
+    final l10n = context.l10n;
+    final detail = _failureDetail == null
+        ? ''
+        : localizedOwnedError(_failureDetail!, l10n) ??
+              _failureDetail!.formatError;
+    return switch (_failure) {
+      _IconLibraryFailure.storageUnreadable =>
+        l10n.uiIconSetsCouldNotBeReadSavedData(detail),
+      _IconLibraryFailure.qureLoad =>
+        '${l10n.uiCouldNotLoadQureIconSet}: $detail',
+      _IconLibraryFailure.import => '${l10n.importFailed}: $detail',
+      _IconLibraryFailure.remove => '${l10n.uiCouldNotRemoveSet}: $detail',
+      null => null,
+    };
+  }
+
   bool get _storageUnavailable =>
-      _error?.startsWith(_zh ? '图标库读取失败' : 'Icon sets could not be read') ==
-      true;
+      _failure == _IconLibraryFailure.storageUnreadable;
 
   @override
   void initState() {
@@ -88,11 +105,10 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
       if (mounted) setState(() => _collections = collections);
     } catch (error) {
       if (mounted) {
-        setState(
-          () => _error = _zh
-              ? '图标库读取失败，现有数据未覆盖：$error'
-              : 'Icon sets could not be read; saved data was left untouched: $error',
-        );
+        setState(() {
+          _failure = _IconLibraryFailure.storageUnreadable;
+          _failureDetail = error;
+        });
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -112,10 +128,12 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
       if (mounted) setState(() => _active = collection);
     } catch (error) {
       if (mounted) {
-        setState(
-          () => _error =
-              '${_zh ? '无法加载 Qure 图标集' : 'Could not load Qure icon set'}: $error',
-        );
+        setState(() {
+          if (!_storageUnavailable) {
+            _failure = _IconLibraryFailure.qureLoad;
+            _failureDetail = error;
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => _importing = false);
@@ -137,7 +155,12 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
       );
     } catch (error) {
       if (mounted) {
-        setState(() => _error = '${_zh ? '导入失败' : 'Import failed'}: $error');
+        setState(() {
+          if (!_storageUnavailable) {
+            _failure = _IconLibraryFailure.import;
+            _failureDetail = error;
+          }
+        });
       }
     }
   }
@@ -145,13 +168,13 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
   Future<void> _importUrl() async {
     final url = await globalState.showCommonDialog<String>(
       child: InputDialog(
-        title: _zh ? '从链接导入图标集' : 'Import icon set from URL',
+        title: context.l10n.uiImportIconSetFromURL,
         value: '',
-        labelText: _zh ? '图标集 URL' : 'Icon set URL',
+        labelText: context.l10n.uiIconSetURL,
         delayedFocus: true,
         validator: (value) => IconCollection.isWebUrl(value ?? '')
             ? null
-            : (_zh ? '请输入有效的 HTTP(S) 地址' : 'Enter a valid HTTP(S) URL'),
+            : (context.l10n.uiEnterAValidHTTPSURL),
       ),
     );
     if (url == null || !mounted) return;
@@ -160,7 +183,12 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
       await _addCollection(await IconCollection.download(url));
     } catch (error) {
       if (mounted) {
-        setState(() => _error = '${_zh ? '导入失败' : 'Import failed'}: $error');
+        setState(() {
+          if (!_storageUnavailable) {
+            _failure = _IconLibraryFailure.import;
+            _failureDetail = error;
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => _importing = false);
@@ -168,17 +196,14 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
   }
 
   Future<void> _addCollection(IconCollection collection) async {
-    if (_error != null &&
-        _error!.startsWith(_zh ? '图标库读取失败' : 'Icon sets could not be read')) {
+    if (_storageUnavailable) {
       throw const FormatException(
         'Resolve the stored icon-set error before importing',
       );
     }
     final duplicate = _collections.any((item) => item.name == collection.name);
     if (duplicate) {
-      throw FormatException(
-        _zh ? '已有同名图标集，请先移除旧图标集' : 'A set with this name already exists',
-      );
+      throw const FormatException('Collection names must be unique');
     }
     final next = [..._collections, collection];
     await _store.save(next);
@@ -186,7 +211,8 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
       setState(() {
         _collections = next;
         _active = collection;
-        _error = null;
+        _failure = null;
+        _failureDetail = null;
       });
     }
   }
@@ -199,14 +225,16 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
         setState(() {
           _collections = next;
           if (_active == collection) _active = _serviceIcons;
-          _error = null;
+          _failure = null;
+          _failureDetail = null;
         });
       }
     } catch (error) {
       if (mounted) {
-        setState(
-          () => _error = '${_zh ? '移除失败' : 'Could not remove set'}: $error',
-        );
+        setState(() {
+          _failure = _IconLibraryFailure.remove;
+          _failureDetail = error;
+        });
       }
     }
   }
@@ -216,18 +244,18 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
     if (widget.groupName == null) {
       final rule = await globalState.showCommonDialog<String>(
         child: InputDialog(
-          title: _zh ? '为名称添加图标匹配' : 'Match icon by name',
+          title: context.l10n.uiMatchIconByName,
           value: '(?i)${RegExp.escape(icon.label)}',
-          labelText: _zh ? '正则表达式' : 'Regular expression',
+          labelText: context.l10n.uiRegularExpression,
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
-              return _zh ? '不能为空' : 'Required';
+              return context.l10n.uiRequired;
             }
             try {
               RegExp(value);
               return null;
             } on FormatException {
-              return _zh ? '正则表达式无效' : 'Invalid regular expression';
+              return context.l10n.uiInvalidRegularExpression;
             }
           },
         ),
@@ -277,7 +305,7 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
               children: [
                 _collectionChip(
                   _serviceIcons,
-                  label: _zh ? '内置服务' : _serviceIcons.name,
+                  label: context.l10n.uiBuiltInServices,
                 ),
                 _collectionChip(
                   IconCollection(name: 'Qure SVG', icons: const []),
@@ -287,7 +315,7 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
                   _collectionChip(collection),
                 if (showRemove)
                   IconButton(
-                    tooltip: _zh ? '移除当前图标集' : 'Remove current set',
+                    tooltip: context.l10n.uiRemoveCurrentSet,
                     onPressed: () => _removeCollection(_active),
                     icon: const Icon(Icons.delete_outline),
                   ),
@@ -300,11 +328,11 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
-              hintText: _zh ? '搜索图标' : 'Search icons',
+              hintText: context.l10n.uiSearchIcons,
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: _zh ? '清除搜索' : 'Clear search',
+                      tooltip: context.l10n.uiClearSearch,
                       onPressed: () => setState(_search.clear),
                       icon: const Icon(Icons.close),
                     ),
@@ -319,14 +347,14 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
                     ? null
                     : _importFile,
                 icon: const Icon(Icons.file_open_outlined),
-                label: Text(_zh ? '导入文件' : 'Import file'),
+                label: Text(context.l10n.uiImportFile),
               ),
               OutlinedButton.icon(
                 onPressed: _loading || _importing || _storageUnavailable
                     ? null
                     : _importUrl,
                 icon: const Icon(Icons.link),
-                label: Text(_zh ? '导入链接' : 'Import URL'),
+                label: Text(context.l10n.uiImportURL),
               ),
             ],
           ),
@@ -342,9 +370,7 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                _zh
-                    ? 'Qure Style SVG · aaANDkk · 非官方整理；参考/重绘图标仅供学习交流，不作商业盈利。第三方素材遵循原许可。'
-                    : 'Unofficial Qure Style SVG set by aaANDkk. Reference/redrawn icons are for learning, not commercial use; third-party assets retain their own licenses.',
+                context.l10n.uiUnofficialQureStyleSVGSetByAaANDkkReference,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -355,7 +381,7 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : icons.isEmpty
-                ? Center(child: Text(_zh ? '没有找到图标' : 'No icons found'))
+                ? Center(child: Text(context.l10n.uiNoIconsFound))
                 : GridView.builder(
                     key: ValueKey('${_active.name}-${_search.text}'),
                     gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
@@ -404,7 +430,7 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
               child: TextButton.icon(
                 onPressed: _clearGroupIcon,
                 icon: const Icon(Icons.remove_circle_outline),
-                label: Text(_zh ? '恢复自动匹配' : 'Use automatic match'),
+                label: Text(context.l10n.uiUseAutomaticMatch),
               ),
             ),
           if (_active.source == IconCollection.qureSource)
@@ -414,7 +440,7 @@ class _IconLibraryViewState extends ConsumerState<IconLibraryView> {
                 onPressed: () =>
                     launchUrl(Uri.parse(IconCollection.qureSource)),
                 icon: const Icon(Icons.open_in_new, size: 16),
-                label: Text(_zh ? '查看来源与授权' : 'Source and license'),
+                label: Text(context.l10n.uiSourceAndLicense),
               ),
             ),
         ],

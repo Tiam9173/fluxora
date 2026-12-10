@@ -17,10 +17,7 @@ class OnlinePanel extends ConsumerWidget {
       child: SizedBox(
         height: getWidgetHeight(1),
         child: CommonCard(
-          info: Info(
-            label: appLocalizations.onlinePanel,
-            iconData: Icons.launch,
-          ),
+          info: Info(label: context.l10n.onlinePanel, iconData: Icons.launch),
           onPressed: () async {
             // Get external controller status and secret
             final clashConfig = ref.read(patchClashConfigProvider);
@@ -30,7 +27,7 @@ class OnlinePanel extends ConsumerWidget {
               showExtend(
                 context,
                 builder: (_, type) => AdaptiveSheetScaffold(
-                  title: appLocalizations.general,
+                  title: context.l10n.general,
                   type: type,
                   body: generateListView(generalItems),
                 ),
@@ -54,7 +51,7 @@ class OnlinePanel extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          appLocalizations.openDashboard,
+                          context.l10n.openDashboard,
                           style: context.textTheme.bodyMedium?.toLight
                               .adjustSize(0),
                           maxLines: 1,

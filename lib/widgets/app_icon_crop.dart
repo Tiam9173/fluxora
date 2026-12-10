@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -46,10 +47,9 @@ class _AppIconCropDialogState extends State<_AppIconCropDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     final crop = _crop;
     return AlertDialog(
-      title: Text(chinese ? '裁剪图标' : 'Crop icon'),
+      title: Text(context.l10n.uiCropIcon),
       scrollable: true,
       content: SizedBox(
         width: 260,
@@ -73,7 +73,7 @@ class _AppIconCropDialogState extends State<_AppIconCropDialog> {
               ),
             ),
             _adjustment(
-              chinese ? '缩放' : 'Zoom',
+              context.l10n.uiZoom,
               (_zoom - 1) / 3,
               (value) => setState(() {
                 _center = crop.center;
@@ -82,7 +82,7 @@ class _AppIconCropDialogState extends State<_AppIconCropDialog> {
             ),
             if (_width - crop.width > 0)
               _adjustment(
-                chinese ? '水平位置' : 'Horizontal position',
+                context.l10n.uiHorizontalPosition,
                 crop.left / (_width - crop.width),
                 (value) => setState(() {
                   _center = Offset(
@@ -93,7 +93,7 @@ class _AppIconCropDialogState extends State<_AppIconCropDialog> {
               ),
             if (_height - crop.height > 0)
               _adjustment(
-                chinese ? '垂直位置' : 'Vertical position',
+                context.l10n.uiVerticalPosition,
                 crop.top / (_height - crop.height),
                 (value) => setState(() {
                   _center = Offset(
@@ -112,7 +112,7 @@ class _AppIconCropDialogState extends State<_AppIconCropDialog> {
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(crop),
-          child: Text(chinese ? '保存' : 'Save'),
+          child: Text(context.l10n.nodeDetailSave),
         ),
       ],
     );

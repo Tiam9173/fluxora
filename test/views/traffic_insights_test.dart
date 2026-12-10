@@ -12,6 +12,7 @@ import 'package:fluxora/views/traffic_insights/traffic_insights.dart';
 import '../support/phase_acceptance.dart';
 import '../support/render_capture.dart';
 import '../support/traffic_fixture.dart';
+import '../support/test_localizations.dart';
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().isEmpty) {
@@ -76,7 +77,7 @@ void main() {
           find.byKey(const ValueKey('phase-capture')),
           'build/traffic_insights_v3/${platform.name}_${brightness.name}_overview.png',
         );
-        await tapVisible(tester, find.text('全部'));
+        await tapVisible(tester, find.text(appLocalizations.allApps));
         await tester.pumpAndSettle();
         expect(find.text('DEMO Browser'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -110,7 +111,7 @@ void main() {
         'build/traffic_insights_v3/narrow_${size.width.toInt()}_200.png',
       );
 
-      await tapVisible(tester, find.text('全部'));
+      await tapVisible(tester, find.text(appLocalizations.allApps));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('DEMO Browser'),
@@ -156,7 +157,7 @@ void main() {
     expect(repo.actions, isEmpty);
     await tapVisible(tester, find.text('重置本次'));
     await tester.pumpAndSettle();
-    await tapVisible(tester, find.text('确认'));
+    await tapVisible(tester, find.text(appLocalizations.confirm));
     await tester.pumpAndSettle();
     expect(repo.actions, ['resetSession']);
     await tapVisible(tester, find.text('清空统计历史'));
@@ -198,7 +199,7 @@ void main() {
       final repo = FixtureTrafficRepository(apps: false);
       await pumpPhasePage(tester, page(repo), size: const Size(900, 1100));
       await tester.pumpAndSettle();
-      await tapVisible(tester, find.text('全部'));
+      await tapVisible(tester, find.text(appLocalizations.allApps));
       await tester.pumpAndSettle();
       await tapVisible(tester, find.text('开启按应用记录'));
       await tester.pumpAndSettle();
@@ -245,7 +246,7 @@ void main() {
     final before = repo.data['global'];
     await pumpPhasePage(tester, page(repo), size: const Size(1040, 1400));
     await tester.pumpAndSettle();
-    await tapVisible(tester, find.text('全部'));
+    await tapVisible(tester, find.text(appLocalizations.allApps));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('DEMO Browser'));
     await tester.pumpAndSettle();
@@ -253,7 +254,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('清除此应用记录'));
     await tester.pumpAndSettle();
-    await tapVisible(tester, find.text('确认'));
+    await tapVisible(tester, find.text(appLocalizations.confirm));
     await tester.pumpAndSettle();
     expect(repo.actions, ['clearApps']);
     expect((repo.data['apps'] as Map).containsKey('demo-browser'), isFalse);
@@ -272,8 +273,12 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          supportedLocales: testSupportedLocales,
           locale: const Locale('en'),
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: [
+            ...GlobalMaterialLocalizations.delegates,
+            ...testLocalizationsDelegates,
+          ],
           theme: fluxoraMaterialTheme(
             ThemeData(
               fontFamily: 'HarmonyOS_Sans',
@@ -304,7 +309,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Traffic statistics'), findsOneWidget);
+    expect(find.text(appLocalizations.trafficUsage), findsOneWidget);
     expect(tester.takeException(), isNull);
     await captureFlutterFrame(
       tester,
@@ -313,6 +318,9 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
         home: Scaffold(
           body: TrafficChart(
             points: const [TrafficPoint('Observed', TrafficBytes(100, 200))],
@@ -368,14 +376,14 @@ void main() {
     final reads = repo.reads;
     await tapVisible(tester, find.byKey(const ValueKey('period-month')));
     await tester.pumpAndSettle();
-    await tapVisible(tester, find.text('全部'));
+    await tapVisible(tester, find.text(appLocalizations.allApps));
     await tester.pump(const Duration(milliseconds: 80));
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
     expect(find.text('DEMO Browser'), findsOneWidget);
     expect(find.byTooltip('部分记录，仅统计已观察到的流量'), findsOneWidget);
     expect(find.text('尚未记录'), findsNothing);
-    await tapVisible(tester, find.byTooltip('上一期'));
+    await tapVisible(tester, find.byTooltip(appLocalizations.uiPreviousPeriod));
     await tester.pumpAndSettle();
     expect(find.text('DEMO Browser'), findsOneWidget);
     expect(repo.reads, reads);

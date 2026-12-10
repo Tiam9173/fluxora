@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:convert';
 
 import 'package:fluxora/clash/lib.dart';
@@ -100,7 +101,7 @@ Future<Object?> Function(MethodCall) switchCardHandler(
         if (!isProxyGroupInMode(group, mode)) {
           throw PlatformException(
             code: 'INACTIVE_GROUP',
-            message: 'The routing mode changed. Reopen the switch card.',
+            message: appLocalizations.uiRoutingModeChanged,
           );
         }
         final message = await invoke(ActionMethod.changeProxy, {

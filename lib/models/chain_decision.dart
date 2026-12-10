@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:fluxora/models/chain_insight.dart';
 
@@ -13,16 +14,23 @@ enum DecisionAction {
 @immutable
 class ChainRecommendation {
   final DecisionAction action;
-  final String title;
-  final String description;
+  final String _title;
+  final String Function()? titleBuilder;
+  String get title => titleBuilder?.call() ?? _title;
+  final String _description;
+  final String Function()? descriptionBuilder;
+  String get description => descriptionBuilder?.call() ?? _description;
   final String? targetNode;
 
   const ChainRecommendation({
     required this.action,
-    required this.title,
-    required this.description,
+    String title = '',
+    this.titleBuilder,
+    String description = '',
+    this.descriptionBuilder,
     this.targetNode,
-  });
+  }) : _description = description,
+       _title = title;
 }
 
 @immutable
@@ -37,11 +45,10 @@ class ChainDecisionSupport {
     // 1. Critical Stability -> Pause
     if (insight.forecast == StabilityForecast.critical) {
       recs.add(
-        const ChainRecommendation(
+        ChainRecommendation(
           action: DecisionAction.pauseChainProxy,
-          title: 'Pause Chain Proxy',
-          description:
-              'The chain is experiencing critical instability. Consider pausing it to restore basic connectivity.',
+          titleBuilder: () => appLocalizations.domainDecisionPause,
+          descriptionBuilder: () => appLocalizations.domainDecisionPauseHint,
         ),
       );
     }
@@ -63,8 +70,15 @@ class ChainDecisionSupport {
         recs.add(
           ChainRecommendation(
             action: action,
-            title: 'Replace $role node',
-            description: 'Node $node is causing over 60% of recent failures.',
+            titleBuilder: () => switch (action) {
+              DecisionAction.replaceEntryNode =>
+                appLocalizations.domainDecisionReplaceEntry,
+              DecisionAction.replaceRelayNode =>
+                appLocalizations.domainDecisionReplaceRelay,
+              _ => appLocalizations.domainDecisionReplaceExit,
+            },
+            descriptionBuilder: () =>
+                appLocalizations.domainDecisionNodeHint(node),
             targetNode: node,
           ),
         );
@@ -75,11 +89,10 @@ class ChainDecisionSupport {
     if (insight.forecast == StabilityForecast.volatile &&
         insight.failureCorrelation.highlyCorrelatedNode == null) {
       recs.add(
-        const ChainRecommendation(
+        ChainRecommendation(
           action: DecisionAction.monitorClosely,
-          title: 'Monitor Closely',
-          description:
-              'Chain is experiencing latency spikes or scattered failures. No single node identified yet.',
+          titleBuilder: () => appLocalizations.domainDecisionMonitor,
+          descriptionBuilder: () => appLocalizations.domainDecisionMonitorHint,
         ),
       );
     }
@@ -87,10 +100,10 @@ class ChainDecisionSupport {
     // 4. Stable -> None
     if (recs.isEmpty) {
       recs.add(
-        const ChainRecommendation(
+        ChainRecommendation(
           action: DecisionAction.none,
-          title: 'System Optimal',
-          description: 'The chain proxy is operating smoothly.',
+          titleBuilder: () => appLocalizations.domainDecisionOptimal,
+          descriptionBuilder: () => appLocalizations.domainDecisionOptimalHint,
         ),
       );
     }

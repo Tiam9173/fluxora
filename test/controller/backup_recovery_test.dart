@@ -35,6 +35,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import '../support/render_capture.dart';
 import '../support/background_fixture.dart';
 import 'package:fluxora/services/background_image_store.dart';
+import '../support/test_localizations.dart';
 
 class _RecoveryCore extends Fake implements ClashHandlerInterface {
   @override
@@ -1059,6 +1060,9 @@ rules: ["MATCH,DIRECT"]
         child: RepaintBoundary(
           key: screen,
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             navigatorKey: globalState.navigatorKey,
             theme: ThemeData(fontFamily: 'HarmonyOS_Sans'),
             home: Consumer(

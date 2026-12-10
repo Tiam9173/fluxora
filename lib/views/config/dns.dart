@@ -46,28 +46,24 @@ class _AndroidPrivateDnsItemState extends State<AndroidPrivateDnsItem>
   @override
   Widget build(BuildContext context) {
     if (!system.isAndroid) return const SizedBox.shrink();
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
+
     return FutureBuilder<String?>(
       future: _provider,
       builder: (context, snapshot) {
         final host = snapshot.data;
         final loading = snapshot.connectionState != ConnectionState.done;
         final message = loading
-            ? (zh ? '正在读取系统设置…' : 'Reading system settings…')
+            ? (context.l10n.uiReadingSystemSettings)
             : host == null
-            ? (zh
-                  ? '暂时无法读取。检查网络后点击重试。'
-                  : 'Unavailable. Check the network and tap to retry.')
+            ? (context.l10n.uiUnavailableCheckTheNetworkAndTapToRetry)
             : host.isEmpty
-            ? (zh
-                  ? '未指定提供商，使用当前配置的 DNS。系统自动模式仍由 Android 管理。'
-                  : 'No named provider. Uses profile DNS; Android manages automatic mode.')
-            : (zh
-                  ? '$host\n应用解析使用此提供商，不启用备用 DNS。仅提供商地址通过当前网络解析；订阅、脚本和 WARP 的其他 DNS 暂停生效，原配置保留。局域网域名可能不可用。此处不表示系统 DoT 已验证。'
-                  : '$host\nApp queries use this provider without fallback. Only its address uses network DNS. Other profile, script and WARP DNS settings are temporarily suspended and preserved. LAN names may be unavailable. System DoT validation is not confirmed here.');
+            ? (context.l10n.uiNoNamedProviderUsesProfileDNSAndroidManages)
+            : (context.l10n.uiAppQueriesUseThisProviderWithoutFallbackOnly(
+                host,
+              ));
         return ListItem(
           leading: const Icon(Icons.dns_rounded),
-          title: Text(zh ? 'Android 私人 DNS' : 'Android Private DNS'),
+          title: Text(context.l10n.uiAndroidPrivateDNS),
           subtitle: Text(message),
           onTap: loading ? null : _refresh,
         );
@@ -83,8 +79,8 @@ class OverrideItem extends ConsumerWidget {
   Widget build(BuildContext context, ref) {
     final override = ref.watch(overrideDnsProvider);
     return ListItem.switchItem(
-      title: Text(appLocalizations.overrideDns),
-      subtitle: Text(appLocalizations.overrideDnsDesc),
+      title: Text(context.l10n.overrideDns),
+      subtitle: Text(context.l10n.overrideDnsDesc),
       delegate: SwitchDelegate(
         value: override,
         onChanged: (bool value) async {
@@ -104,8 +100,8 @@ class StatusItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.dns.enable),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.status),
-      subtitle: Text(appLocalizations.statusDesc),
+      title: Text(context.l10n.status),
+      subtitle: Text(context.l10n.statusDesc),
       delegate: SwitchDelegate(
         value: enable,
         onChanged: (bool value) async {
@@ -127,14 +123,14 @@ class ListenItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.dns.listen),
     );
     return ListItem.input(
-      title: Text(appLocalizations.listen),
+      title: Text(context.l10n.listen),
       subtitle: Text(listen),
       delegate: InputDelegate(
-        title: appLocalizations.listen,
+        title: context.l10n.listen,
         value: listen,
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(appLocalizations.listen);
+            return context.l10n.emptyTip(context.l10n.listen);
           }
           return null;
         },
@@ -161,7 +157,7 @@ class PreferH3Item extends ConsumerWidget {
     );
     return ListItem.switchItem(
       title: const Text('PreferH3'),
-      subtitle: Text(appLocalizations.preferH3Desc),
+      subtitle: Text(context.l10n.preferH3Desc),
       delegate: SwitchDelegate(
         value: preferH3,
         onChanged: (bool value) async {
@@ -205,8 +201,8 @@ class RespectRulesItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.dns.respectRules),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.respectRules),
-      subtitle: Text(appLocalizations.respectRulesDesc),
+      title: Text(context.l10n.respectRules),
+      subtitle: Text(context.l10n.respectRulesDesc),
       delegate: SwitchDelegate(
         value: respectRules,
         onChanged: (bool value) async {
@@ -228,10 +224,10 @@ class DnsModeItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.dns.enhancedMode),
     );
     return ListItem<DnsMode>.options(
-      title: Text(appLocalizations.dnsMode),
+      title: Text(context.l10n.dnsMode),
       subtitle: Text(enhancedMode.name),
       delegate: OptionsDelegate(
-        title: appLocalizations.dnsMode,
+        title: context.l10n.dnsMode,
         options: DnsMode.values,
         onChanged: (value) {
           if (value == null) {
@@ -257,14 +253,14 @@ class FakeIpRangeItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.dns.fakeIpRange),
     );
     return ListItem.input(
-      title: Text(appLocalizations.fakeipRange),
+      title: Text(context.l10n.fakeipRange),
       subtitle: Text(fakeIpRange),
       delegate: InputDelegate(
-        title: appLocalizations.fakeipRange,
+        title: context.l10n.fakeipRange,
         value: fakeIpRange,
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(appLocalizations.fakeipRange);
+            return context.l10n.emptyTip(context.l10n.fakeipRange);
           }
           return null;
         },
@@ -295,10 +291,10 @@ class FakeIpRangeV6Item extends ConsumerWidget {
         : dns.effectiveFakeIpRangeV6(ipv6Enabled: ipv6);
 
     return ListItem.input(
-      title: Text(appLocalizations.fakeipRangeV6),
+      title: Text(context.l10n.fakeipRangeV6),
       subtitle: Text(displaySubtitle),
       delegate: InputDelegate(
-        title: appLocalizations.fakeipRangeV6,
+        title: context.l10n.fakeipRangeV6,
         value: displaySubtitle,
         validator: (value) {
           return null;
@@ -329,9 +325,9 @@ class FakeIpFilterModeItem extends ConsumerWidget {
     );
 
     return ListItem<FilterMode>.options(
-      title: Text(appLocalizations.fakeIpFilterMode),
+      title: Text(context.l10n.fakeIpFilterMode),
       delegate: OptionsDelegate(
-        title: appLocalizations.fakeIpFilterMode,
+        title: context.l10n.fakeIpFilterMode,
         // Show only blacklist and whitelist, remove rule mode
         options: const [FilterMode.blacklist, FilterMode.whitelist],
         onChanged: (value) {
@@ -348,9 +344,9 @@ class FakeIpFilterModeItem extends ConsumerWidget {
         },
         textBuilder: (filterMode) {
           return switch (filterMode) {
-            FilterMode.blacklist => appLocalizations.blacklist,
-            FilterMode.whitelist => appLocalizations.whitelist,
-            FilterMode.rule => appLocalizations.rule, // Keep for config reading
+            FilterMode.blacklist => context.l10n.blacklist,
+            FilterMode.whitelist => context.l10n.whitelist,
+            FilterMode.rule => context.l10n.rule, // Keep for config reading
           };
         },
         value: fakeIpFilterMode,
@@ -365,10 +361,10 @@ class FakeIpFilterItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.fakeipFilter),
+      title: Text(context.l10n.fakeipFilter),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.fakeipFilter,
+        title: context.l10n.fakeipFilter,
         widget: Consumer(
           builder: (_, ref, _) {
             final fakeIpFilter = ref.watch(
@@ -380,7 +376,7 @@ class FakeIpFilterItem extends StatelessWidget {
             // Use ListInputPage (list form)
             // Note: rule mode UI no longer supported, all modes use simple list
             return ListInputPage(
-              title: appLocalizations.fakeipFilter,
+              title: context.l10n.fakeipFilter,
               items: fakeIpFilter,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -408,18 +404,18 @@ class FakeIpTtlItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.dns.fakeIpTtl),
     );
     return ListItem.input(
-      title: Text(appLocalizations.fakeipTtl),
+      title: Text(context.l10n.fakeipTtl),
       subtitle: Text(fakeIpTtl.toString()),
       delegate: InputDelegate(
-        title: appLocalizations.fakeipTtl,
+        title: context.l10n.fakeipTtl,
         value: fakeIpTtl.toString(),
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(appLocalizations.fakeipTtl);
+            return context.l10n.emptyTip(context.l10n.fakeipTtl);
           }
           final intValue = int.tryParse(value);
           if (intValue == null) {
-            return appLocalizations.numberTip(appLocalizations.fakeipTtl);
+            return context.l10n.numberTip(context.l10n.fakeipTtl);
           }
           return null;
         },
@@ -446,11 +442,11 @@ class DefaultNameserverItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.defaultNameserver),
-      subtitle: Text(appLocalizations.defaultNameserverDesc),
+      title: Text(context.l10n.defaultNameserver),
+      subtitle: Text(context.l10n.defaultNameserverDesc),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.defaultNameserver,
+        title: context.l10n.defaultNameserver,
         widget: Consumer(
           builder: (_, ref, _) {
             final defaultNameserver = ref.watch(
@@ -459,7 +455,7 @@ class DefaultNameserverItem extends StatelessWidget {
               ),
             );
             return ListInputPage(
-              title: appLocalizations.defaultNameserver,
+              title: context.l10n.defaultNameserver,
               items: defaultNameserver,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -485,10 +481,10 @@ class NameserverItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.nameserver),
-      subtitle: Text(appLocalizations.nameserverDesc),
+      title: Text(context.l10n.nameserver),
+      subtitle: Text(context.l10n.nameserverDesc),
       delegate: NextDelegate(
-        title: appLocalizations.nameserver,
+        title: context.l10n.nameserver,
         blur: false,
         widget: Consumer(
           builder: (_, ref, _) {
@@ -496,7 +492,7 @@ class NameserverItem extends StatelessWidget {
               patchClashConfigProvider.select((state) => state.dns.nameserver),
             );
             return ListInputPage(
-              title: appLocalizations.nameserver,
+              title: context.l10n.nameserver,
               items: nameserver,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -524,10 +520,10 @@ class CacheAlgorithmItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.dns.cacheAlgorithm),
     );
     return ListItem<CacheAlgorithm>.options(
-      title: Text(appLocalizations.cacheAlgorithm),
+      title: Text(context.l10n.cacheAlgorithm),
       subtitle: Text(cacheAlgorithm.name),
       delegate: OptionsDelegate(
-        title: appLocalizations.cacheAlgorithm,
+        title: context.l10n.cacheAlgorithm,
         options: CacheAlgorithm.values,
         onChanged: (value) {
           if (value == null) {
@@ -555,7 +551,7 @@ class UseHostsItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.dns.useHosts),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.useHosts),
+      title: Text(context.l10n.useHosts),
       delegate: SwitchDelegate(
         value: useHosts,
         onChanged: (bool value) async {
@@ -577,7 +573,7 @@ class UseSystemHostsItem extends ConsumerWidget {
       patchClashConfigProvider.select((state) => state.dns.useSystemHosts),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.useSystemHosts),
+      title: Text(context.l10n.useSystemHosts),
       delegate: SwitchDelegate(
         value: useSystemHosts,
         onChanged: (bool value) async {
@@ -598,11 +594,11 @@ class NameserverPolicyItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.nameserverPolicy),
-      subtitle: Text(appLocalizations.nameserverPolicyDesc),
+      title: Text(context.l10n.nameserverPolicy),
+      subtitle: Text(context.l10n.nameserverPolicyDesc),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.nameserverPolicy,
+        title: context.l10n.nameserverPolicy,
         widget: Consumer(
           builder: (_, ref, _) {
             final nameserverPolicy = ref.watch(
@@ -611,7 +607,7 @@ class NameserverPolicyItem extends StatelessWidget {
               ),
             );
             return MapInputPage(
-              title: appLocalizations.nameserverPolicy,
+              title: context.l10n.nameserverPolicy,
               map: nameserverPolicy,
               titleBuilder: (item) => Text(item.key),
               subtitleBuilder: (item) => Text(item.value),
@@ -636,11 +632,11 @@ class ProxyServerNameserverItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.proxyNameserver),
-      subtitle: Text(appLocalizations.proxyNameserverDesc),
+      title: Text(context.l10n.proxyNameserver),
+      subtitle: Text(context.l10n.proxyNameserverDesc),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.proxyNameserver,
+        title: context.l10n.proxyNameserver,
         widget: Consumer(
           builder: (_, ref, _) {
             final proxyServerNameserver = ref.watch(
@@ -649,7 +645,7 @@ class ProxyServerNameserverItem extends StatelessWidget {
               ),
             );
             return ListInputPage(
-              title: appLocalizations.proxyNameserver,
+              title: context.l10n.proxyNameserver,
               items: proxyServerNameserver,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -675,11 +671,11 @@ class DirectNameserverItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.directNameserver),
-      subtitle: Text(appLocalizations.directNameserverDesc),
+      title: Text(context.l10n.directNameserver),
+      subtitle: Text(context.l10n.directNameserverDesc),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.directNameserver,
+        title: context.l10n.directNameserver,
         widget: Consumer(
           builder: (_, ref, _) {
             final directNameserver = ref.watch(
@@ -688,7 +684,7 @@ class DirectNameserverItem extends StatelessWidget {
               ),
             );
             return ListInputPage(
-              title: appLocalizations.directNameserver,
+              title: context.l10n.directNameserver,
               items: directNameserver,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -728,7 +724,7 @@ class DirectNameserverFollowPolicyItem extends ConsumerWidget {
     }
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.directNameserverFollowPolicy),
+      title: Text(context.l10n.directNameserverFollowPolicy),
       delegate: SwitchDelegate(
         value: directNameserverFollowPolicy,
         onChanged: (bool value) async {
@@ -750,18 +746,18 @@ class FallbackItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.fallback),
-      subtitle: Text(appLocalizations.fallbackDesc),
+      title: Text(context.l10n.fallback),
+      subtitle: Text(context.l10n.fallbackDesc),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.fallback,
+        title: context.l10n.fallback,
         widget: Consumer(
           builder: (_, ref, _) {
             final fallback = ref.watch(
               patchClashConfigProvider.select((state) => state.dns.fallback),
             );
             return ListInputPage(
-              title: appLocalizations.fallback,
+              title: context.l10n.fallback,
               items: fallback,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -816,14 +812,14 @@ class GeoipCodeItem extends ConsumerWidget {
       ),
     );
     return ListItem.input(
-      title: Text(appLocalizations.geoipCode),
+      title: Text(context.l10n.geoipCode),
       subtitle: Text(geoipCode),
       delegate: InputDelegate(
-        title: appLocalizations.geoipCode,
+        title: context.l10n.geoipCode,
         value: geoipCode,
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(appLocalizations.geoipCode);
+            return context.l10n.emptyTip(context.l10n.geoipCode);
           }
           return null;
         },
@@ -852,8 +848,8 @@ class FallbackConcurrentItem extends ConsumerWidget {
     );
     final value = !fallbackLazyQuery;
     return ListItem.switchItem(
-      title: Text(appLocalizations.fallbackConcurrent),
-      subtitle: Text(appLocalizations.fallbackConcurrentDesc),
+      title: Text(context.l10n.fallbackConcurrent),
+      subtitle: Text(context.l10n.fallbackConcurrentDesc),
       delegate: SwitchDelegate(
         value: value,
         onChanged: (bool newValue) async {
@@ -874,10 +870,10 @@ class IpcidrItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.ipcidr),
+      title: Text(context.l10n.ipcidr),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.ipcidr,
+        title: context.l10n.ipcidr,
         widget: Consumer(
           builder: (_, ref, _) {
             final ipcidr = ref.watch(
@@ -886,7 +882,7 @@ class IpcidrItem extends StatelessWidget {
               ),
             );
             return ListInputPage(
-              title: appLocalizations.ipcidr,
+              title: context.l10n.ipcidr,
               items: ipcidr,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -912,10 +908,10 @@ class DomainItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.domainName),
+      title: Text(context.l10n.domainName),
       delegate: NextDelegate(
         blur: false,
-        title: appLocalizations.domainName,
+        title: context.l10n.domainName,
         widget: Consumer(
           builder: (_, ref, _) {
             final domain = ref.watch(
@@ -924,7 +920,7 @@ class DomainItem extends StatelessWidget {
               ),
             );
             return ListInputPage(
-              title: appLocalizations.domainName,
+              title: context.l10n.domainName,
               items: domain,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -944,12 +940,12 @@ class DomainItem extends StatelessWidget {
   }
 }
 
-final dnsItems = <Widget>[
+List<Widget> _dnsItems(BuildContext context) => <Widget>[
   if (system.isAndroid)
     ...generateSection(items: const [AndroidPrivateDnsItem()]),
   ...generateSection(items: const [OverrideItem()]),
   ...generateSection(
-    title: appLocalizations.options,
+    title: context.l10n.options,
     items: const [
       StatusItem(),
       ListenItem(),
@@ -975,7 +971,7 @@ final dnsItems = <Widget>[
     ],
   ),
   ...generateSection(
-    title: appLocalizations.fallbackFilter,
+    title: context.l10n.fallbackFilter,
     items: const [
       GeoipItem(),
       GeoipCodeItem(),
@@ -991,6 +987,6 @@ class DnsListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    return generateListView(dnsItems);
+    return generateListView(_dnsItems(context));
   }
 }

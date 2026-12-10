@@ -31,6 +31,7 @@
         android:roundIcon="@mipmap/brand_official_light"
         android:label="@string/fluxora"
         android:banner="@drawable/tv_banner"
+        android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config"
         android:enableOnBackInvokedCallback="false">
         <!-- 通知栏切换卡片：独立 Activity，透明主题。
@@ -443,7 +444,7 @@
             android:name=".services.FluxoraTileService"
             android:exported="true"
             android:icon="@drawable/ic_tile"
-            android:label="Fluxora"
+            android:label="@string/fluxora"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             tools:targetApi="n">
             <intent-filter>

@@ -72,7 +72,8 @@ class ProfileChainManager extends ChangeNotifier {
   bool _initialized = false;
   Future<void>? _initialization;
   Future<void> _configQueue = Future<void>.value();
-  String? configError;
+  String Function()? _configError;
+  String? get configError => _configError?.call();
 
   ProfileChainManager._internal();
 
@@ -148,7 +149,9 @@ class ProfileChainManager extends ChangeNotifier {
       // headless startup), so it is contained here rather than left to replace
       // the save error with a binding error.
       try {
-        globalState.showNotifier('链路配置保存失败，更改未生效');
+        globalState.showNotifier(
+          appLocalizations.domainConfigSaveFailed(appLocalizations.proxyChains),
+        );
       } catch (_) {}
       rethrow;
     }
@@ -212,7 +215,7 @@ class ProfileChainManager extends ChangeNotifier {
     required bool reloadCore,
     required bool save,
   }) async {
-    configError = null;
+    _configError = null;
     final previous = _chains;
     final current = getChain(profileId);
     final updated = updater(current);
@@ -221,7 +224,9 @@ class ProfileChainManager extends ChangeNotifier {
       try {
         await _saveConfig(next);
       } catch (_) {
-        configError = '链路配置保存失败，更改未生效';
+        _configError = () => appLocalizations.domainConfigSaveFailed(
+          appLocalizations.proxyChains,
+        );
         rethrow;
       }
     }
@@ -240,9 +245,12 @@ class ProfileChainManager extends ChangeNotifier {
       try {
         if (save) await _saveConfig(previous);
         await _reloadRuntimeConfig();
-        configError = '链路配置应用失败，已恢复之前的配置';
+        _configError = () =>
+            appLocalizations.domainConfigRestored(appLocalizations.proxyChains);
       } catch (_) {
-        configError = '链路配置恢复未完成，请停止服务后重试';
+        _configError = () => appLocalizations.domainConfigRestoreIncomplete(
+          appLocalizations.proxyChains,
+        );
         notifyListeners();
         throw StateError(configError!);
       }
@@ -312,7 +320,7 @@ class ProfileChainManager extends ChangeNotifier {
 
     final rawProxies = rawConfig['proxies'];
     if (rawProxies is! List || rawProxies.isEmpty) {
-      throw const FormatException('订阅没有可用节点，无法应用链路配置');
+      throw FormatException(appLocalizations.domainProfileNoNodes);
     }
 
     final List<dynamic> proxiesList = List<dynamic>.from(rawProxies);
@@ -329,9 +337,14 @@ class ProfileChainManager extends ChangeNotifier {
       ProfileChainConfig.warpEntry,
       ProfileChainConfig.warpExit,
     };
-    for (final (label, node) in [('前置', preProxy), ('落地', landingProxy)]) {
+    for (final (label, node) in [
+      (appLocalizations.profileChainPreRole, preProxy),
+      (appLocalizations.profileChainLandingRole, landingProxy),
+    ]) {
       if (node != null && node.isNotEmpty && !available.contains(node)) {
-        throw FormatException('$label节点已不在当前订阅中：$node，请重新选择');
+        throw FormatException(
+          appLocalizations.domainProfileNodeMissing(node, label),
+        );
       }
     }
     for (final slot in [
@@ -340,13 +353,13 @@ class ProfileChainManager extends ChangeNotifier {
     ]) {
       if (preProxy != slot && landingProxy != slot) continue;
       if (warp == null || warp.privateKey.trim().isEmpty) {
-        throw const FormatException('请先配置 WARP 密钥');
+        throw FormatException(appLocalizations.profileChainWarpMissing);
       }
       final name = slot == ProfileChainConfig.warpEntry
           ? '🛡️ WARP 入口'
           : '🛡️ WARP 落地';
       if (proxiesList.any((p) => p is Map && p['name'] == name)) {
-        throw FormatException('代理名称冲突：$name');
+        throw FormatException(appLocalizations.domainNameCollision(name));
       }
       proxiesList.add(warp.toMihomoProxyMap('')..['name'] = name);
       if (preProxy == slot) preProxy = name;
@@ -376,7 +389,7 @@ class ProfileChainManager extends ChangeNotifier {
             !proxiesList.whereType<Map>().any(
               (p) => !upstream.contains(p['name']),
             )) {
-          throw const FormatException('前置策略组覆盖所有节点，请选择独立入口组或使用链式代理入口');
+          throw FormatException(appLocalizations.domainEntryGroupCoversAll);
         }
         for (final item in proxiesList) {
           if (item is Map) {
@@ -387,7 +400,9 @@ class ProfileChainManager extends ChangeNotifier {
           }
         }
       } else {
-        throw FormatException('前置节点不可用：$preProxy，请重新选择');
+        throw FormatException(
+          appLocalizations.domainEntryUnavailable(preProxy),
+        );
       }
     }
 
@@ -434,16 +449,18 @@ class ProfileChainManager extends ChangeNotifier {
           for (final name in (group['use'] as List?) ?? const []) {
             final provider = providers[name];
             if (provider is! Map || provider['payload'] is! List) {
-              throw const FormatException('动态节点集合暂不能批量作为后置，请选择具体节点');
+              throw FormatException(
+                appLocalizations.domainDynamicExitUnsupported,
+              );
             }
             landingCount += (provider['payload'] as List).length;
           }
         }
         if (candidates.isEmpty) {
-          throw const FormatException('后置策略组与入口节点重合，请选择独立后置组或单个节点');
+          throw FormatException(appLocalizations.domainExitGroupOverlaps);
         }
         if (candidates.length * landingCount > 10000) {
-          throw const FormatException('后置策略组会生成过多链路，请缩小策略组或选择单个节点');
+          throw FormatException(appLocalizations.domainTooManyChains);
         }
         for (final node in candidates) {
           outputs.add(
@@ -479,7 +496,9 @@ class ProfileChainManager extends ChangeNotifier {
 
           final chainedName = '$nodeName ➜ $landingProxy';
           if (available.contains(chainedName)) {
-            throw FormatException('链路生成名称与现有配置冲突：$chainedName');
+            throw FormatException(
+              appLocalizations.domainNameCollision(chainedName),
+            );
           }
           chainedNodeNames.add(chainedName);
 

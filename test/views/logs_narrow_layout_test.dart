@@ -11,6 +11,7 @@ import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/logs.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import '../support/test_localizations.dart';
 
 /// P8-2C — the Logs page **with real log rows**, at the widths it currently
 /// survives.
@@ -124,6 +125,9 @@ void main() {
           filteredLogsProvider.overrideWithValue(logs),
         ],
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: Builder(
             builder: (ctx) => MediaQuery(
               data: MediaQuery.of(
@@ -179,34 +183,30 @@ void main() {
         expect(
           tester.takeException(),
           isNull,
-          reason:
-              'chip + timestamp must both fit at ${size.width.toInt()} px',
+          reason: 'chip + timestamp must both fit at ${size.width.toInt()} px',
         );
       });
     }
 
-    for (final size in const [
-      Size(320, 640),
-      Size(375, 667),
-      Size(480, 800),
-    ]) {
-      testWidgets('a real row fits at ${size.width.toInt()} px with 1.4x text', (
-        tester,
-      ) async {
-        await pumpLogs(
-          tester,
-          size: size,
-          logs: [phoneLog()],
-          textScale: 1.4,
-        );
+    for (final size in const [Size(320, 640), Size(375, 667), Size(480, 800)]) {
+      testWidgets(
+        'a real row fits at ${size.width.toInt()} px with 1.4x text',
+        (tester) async {
+          await pumpLogs(
+            tester,
+            size: size,
+            logs: [phoneLog()],
+            textScale: 1.4,
+          );
 
-        expect(find.byType(LogItem), findsOneWidget);
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'enlarged text must not reintroduce the overflow',
-        );
-      });
+          expect(find.byType(LogItem), findsOneWidget);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'enlarged text must not reintroduce the overflow',
+          );
+        },
+      );
     }
 
     testWidgets('the timestamp is one ellipsised line inside a Flexible', (
@@ -269,11 +269,7 @@ void main() {
 
   group('L1 — real rows at 480 px', () {
     testWidgets('long rows build without a layout exception', (tester) async {
-      await pumpLogs(
-        tester,
-        size: const Size(480, 800),
-        logs: longLogs(),
-      );
+      await pumpLogs(tester, size: const Size(480, 800), logs: longLogs());
 
       // Structural precondition: the rows really rendered, so "no exception" is
       // not the empty-state branch passing by accident.
@@ -302,11 +298,7 @@ void main() {
     testWidgets('a payload is clamped to two lines with an ellipsis', (
       tester,
     ) async {
-      await pumpLogs(
-        tester,
-        size: const Size(480, 800),
-        logs: longLogs(),
-      );
+      await pumpLogs(tester, size: const Size(480, 800), logs: longLogs());
 
       // Only the payload renderer is under test here: `logs.dart:273` is the
       // page's single `EmojiText` call site, and the payloads are known, so a
@@ -341,11 +333,7 @@ void main() {
     testWidgets('an unbroken token does not widen the row past the viewport', (
       tester,
     ) async {
-      await pumpLogs(
-        tester,
-        size: const Size(480, 800),
-        logs: [longLogs()[1]],
-      );
+      await pumpLogs(tester, size: const Size(480, 800), logs: [longLogs()[1]]);
 
       final row = tester.getRect(find.byType(LogItem).first);
       expect(
@@ -361,11 +349,7 @@ void main() {
 
   group('L3 — toolbar actions', () {
     testWidgets('all three actions stay inside the viewport', (tester) async {
-      await pumpLogs(
-        tester,
-        size: const Size(480, 800),
-        logs: manyLogs(12),
-      );
+      await pumpLogs(tester, size: const Size(480, 800), logs: manyLogs(12));
 
       // The three actions `LogsView` actually builds: log level, auto-scroll,
       // export (long-press clears).
@@ -408,11 +392,7 @@ void main() {
     testWidgets('the list is reverse-ordered and still scrolls', (
       tester,
     ) async {
-      await pumpLogs(
-        tester,
-        size: const Size(480, 800),
-        logs: manyLogs(30),
-      );
+      await pumpLogs(tester, size: const Size(480, 800), logs: manyLogs(30));
 
       final list = tester.widget<ListView>(find.byType(ListView).first);
       expect(
@@ -432,11 +412,7 @@ void main() {
     });
 
     testWidgets('the list reserves room below the newest line', (tester) async {
-      await pumpLogs(
-        tester,
-        size: const Size(480, 800),
-        logs: manyLogs(30),
-      );
+      await pumpLogs(tester, size: const Size(480, 800), logs: manyLogs(30));
 
       final list = tester.widget<ListView>(find.byType(ListView).first);
       final bottom = (list.padding! as EdgeInsets).bottom;

@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/render_capture.dart';
+import '../support/test_localizations.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,6 +58,9 @@ void main() {
   Widget scene() => ProviderScope(
     child: AndroidManager(
       child: MaterialApp(
+        locale: testLocale,
+        supportedLocales: testSupportedLocales,
+        localizationsDelegates: testLocalizationsDelegates,
         home: Builder(
           builder: (context) {
             globalState.theme = CommonTheme.of(context, 1);
@@ -120,6 +124,9 @@ void main() {
       ProviderScope(
         child: AndroidManager(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             home: Builder(
               builder: (context) {
                 globalState.theme = CommonTheme.of(context, 1);
@@ -165,6 +172,9 @@ void main() {
         ProviderScope(
           child: AndroidManager(
             child: MaterialApp(
+              locale: testLocale,
+              supportedLocales: testSupportedLocales,
+              localizationsDelegates: testLocalizationsDelegates,
               theme: ThemeData(
                 brightness: brightness,
                 fontFamily: 'HarmonyOS_Sans',

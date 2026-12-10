@@ -139,7 +139,10 @@ class System {
       if (result.exitCode != 0) {
         if (!quarantineCleared) {
           globalState.showNotifier(
-            'Failed to authorize ${AppIdentity.coreExecutableName}. Try: xattr -dr com.apple.quarantine /Applications/${AppIdentity.mainExecutableName}.app',
+            appLocalizations.uiErrorMacCoreAuthorization(
+              AppIdentity.coreExecutableName,
+              AppIdentity.mainExecutableName,
+            ),
           );
         } else {
           globalState.showNotifier(appLocalizations.tunEnableRequireAdmin);
@@ -458,7 +461,8 @@ class Windows {
       final info = arena<win32.SHELLEXECUTEINFO>();
       info.ref
         ..cbSize = sizeOf<win32.SHELLEXECUTEINFO>()
-        ..fMask = 0x140 // SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC
+        ..fMask =
+            0x140 // SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC
         ..lpVerb = 'runas'.toNativeUtf16(allocator: arena)
         ..lpFile = command.toNativeUtf16(allocator: arena)
         ..lpParameters = args.toNativeUtf16(allocator: arena)
@@ -632,10 +636,9 @@ class Windows {
       return registerService(allowElevation: true);
     }
     _registerServiceAllowsElevation = allowElevation;
-    return _registerServiceInFlight =
-        _registerService(allowElevation: allowElevation).whenComplete(
-          () => _registerServiceInFlight = null,
-        );
+    return _registerServiceInFlight = _registerService(
+      allowElevation: allowElevation,
+    ).whenComplete(() => _registerServiceInFlight = null);
   }
 
   /// H2-A — start-if-needed, never rebuild-if-stopped.
@@ -742,7 +745,10 @@ class Windows {
       final elevatedStart = helperElevatedStartOverrideForTest;
       final started = elevatedStart != null
           ? await elevatedStart()
-          : await _runElevatedHelperCommand('sc.exe', 'start "$appHelperService"');
+          : await _runElevatedHelperCommand(
+              'sc.exe',
+              'start "$appHelperService"',
+            );
       if (!started) return HelperStartOutcome.accessDenied;
     }
 
@@ -1295,7 +1301,7 @@ class Windows {
 <?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>开机自动启动代理服务</Description>
+    <Description>${const HtmlEscape().convert(appLocalizations.autoLaunchDesc)}</Description>
     <URI>\\$appName</URI>
   </RegistrationInfo>
   <Principals>

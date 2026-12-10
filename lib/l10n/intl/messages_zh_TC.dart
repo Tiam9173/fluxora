@@ -77,84 +77,279 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m27(label) => "確定刪除目前的 ${label} 嗎？";
 
-  static String m28(label) => "${label}不能為空";
+  static String m28(feature) => "${feature}設定尚未完整還原，請停止服務後重試。";
 
-  static String m29(label) => "${label}目前已存在";
+  static String m29(feature) => "無法套用${feature}設定，已還原先前設定。";
 
-  static String m30(reason) => "故障轉移失敗：${reason}";
+  static String m30(feature) => "無法儲存${feature}設定，變更未生效。";
 
-  static String m31(node) => "故障轉移成功，已平滑切換至 [${node}]";
+  static String m31(details) => "連線失敗：${details}";
 
-  static String m32(count) => "${Intl.plural(count, other: '小時')}";
+  static String m32(node) => "節點 ${node} 的近期事件中，失敗比例超過 60%。";
 
-  static String m33(count) => "成功匯入 ${count} 個落地代理節點";
+  static String m33(result) => "${result} 直連檢測不代表前置鏈路可用，啟動服務後可測試指定節點。";
 
-  static String m34(count) => "${count}";
+  static String m34(node) => "前置節點無法使用：${node}，請重新選擇。";
 
-  static String m35(count) => "${Intl.plural(count, other: '分鐘')}";
+  static String m35(hop) => "請先修復第 ${hop} 跳的網路連線。";
 
-  static String m36(count) => "${Intl.plural(count, other: '月')}";
+  static String m36(details) => "Google 連線檢測失敗：${details}";
 
-  static String m37(name) => "已新增節點: ${name}";
+  static String m37(name) => "策略組 ${name} 含有靜態節點排除運算式，請將它用作入口群組。";
 
-  static String m38(count) => "將刪除 ${count} 個上次測速失敗的節點";
+  static String m38(details, hop) => "第 ${hop} 跳失敗（${details}），導致後續鏈路無法建立。";
 
-  static String m39(name) => "已刪除節點: ${name}";
+  static String m39(role) => "${role}節點不能為空。";
 
-  static String m40(count) => "已刪除 ${count} 個節點";
+  static String m40(hop, node) => "第 ${hop} 跳不能使用系統保留群組名稱或鏈式群組名稱：${node}";
 
-  static String m41(name) => "編輯 ${name}";
+  static String m41(hop, node) => "第 ${hop} 跳節點 ${node} 不在目前可用代理清單中。";
 
-  static String m42(count) => "刪除 ${count} 個重複節點";
+  static String m42(first, node, second) =>
+      "第 ${first} 跳與第 ${second} 跳不能使用同一個節點：${node}";
 
-  static String m43(count) => "發現 ${count} 組重複";
+  static String m43(node, role) => "故障與${role}高度相關：${node}";
 
-  static String m44(name) => "節點管理 · ${name}";
+  static String m44(details) => "鏈路傳輸正常，但公用 IP 查詢服務逾時或無法使用：${details}";
 
-  static String m45(proto) => "如: 香港 01 - ${proto}";
+  static String m45(entry, exit) => "落地節點 ${exit} 的前置節點 ${entry} 不存在。";
 
-  static String m46(done, total) => "測速中 ${done}/${total}";
+  static String m46(name) => "產生的名稱與現有設定衝突：${name}";
 
-  static String m47(label) => "暫無 ${label}";
+  static String m47(node) => "節點 ${node} 無法建立連線或驗證失敗。";
 
-  static String m48(label) => "${label}必須為數字";
+  static String m48(node) => "節點 ${node} 無法連線或交握失敗。";
 
-  static String m49(from, to) => "連接埠 ${from} 已被佔用，本次工作階段改用 ${to}";
+  static String m49(name) => "找不到代理節點：${name}";
 
-  static String m50(label) => "${label} 必須在 1024 到 49151 之間，0 為關閉";
+  static String m50(node) => "節點 ${node} 連線逾時。";
 
-  static String m51(name) => "前置與落地代理 · ${name}";
+  static String m51(details) => "檢測執行異常：${details}";
 
-  static String m52(statusCode) =>
+  static String m52(details) => "鏈路拓撲無效：${details}";
+
+  static String m53(node, role) => "${role}節點已不在目前訂閱中：${node}，請重新選擇。";
+
+  static String m54(name) => "找不到代理集合：${name}";
+
+  static String m55(details) => "代理鏈存在循環相依：${details}";
+
+  static String m56(attempt, total) => "正在檢測（${attempt}/${total}）…";
+
+  static String m57(attempts) => "檢測失敗，已嘗試 ${attempts} 次。";
+
+  static String m58(attempt, seconds, total) =>
+      "網路不穩定，等待 ${seconds} 秒後重試（${attempt}/${total}）…";
+
+  static String m59(targets) => "部分目標平台存取受限（${targets}），基本連線正常，請依需要選擇可用服務。";
+
+  static String m60(hop) => "上游第 ${hop} 跳中斷，導致此跳無法連線。";
+
+  static String m61(details) => "WARP 檢測失敗：${details}";
+
+  static String m62(node) => "WARP 前置節點 ${node} 不存在或形成循環。";
+
+  static String m63(status) => "Cloudflare 註冊失敗（HTTP ${status}）。";
+
+  static String m64(label) => "${label}不能為空";
+
+  static String m65(label) => "${label}目前已存在";
+
+  static String m66(reason) => "故障轉移失敗：${reason}";
+
+  static String m67(node) => "故障轉移成功，已平滑切換至 [${node}]";
+
+  static String m68(count) => "${Intl.plural(count, other: '小時')}";
+
+  static String m69(count) => "成功匯入 ${count} 個落地代理節點";
+
+  static String m70(helperServiceName) =>
+      "偵測到舊版 Fluxora 輔助服務，其程式位於使用者可寫入的目錄。此配置不安全，安裝程式不會覆寫它。\n\n尚未進行任何變更。若要修復，請以系統管理員身分執行以下命令，再重新安裝：\n\n    sc stop ${helperServiceName}\n    sc delete ${helperServiceName}\n\n現有服務程式路徑：";
+
+  static String m71(displayName) => "正在關閉執行中的 ${displayName}…";
+
+  static String m72(count) => "${count}";
+
+  static String m73(count) => "${Intl.plural(count, other: '分鐘')}";
+
+  static String m74(count) => "${Intl.plural(count, other: '月')}";
+
+  static String m75(name) => "已新增節點: ${name}";
+
+  static String m76(count) => "將刪除 ${count} 個上次測速失敗的節點";
+
+  static String m77(name) => "已刪除節點: ${name}";
+
+  static String m78(count) => "已刪除 ${count} 個節點";
+
+  static String m79(name) => "編輯 ${name}";
+
+  static String m80(count) => "刪除 ${count} 個重複節點";
+
+  static String m81(count) => "發現 ${count} 組重複";
+
+  static String m82(name) => "節點管理 · ${name}";
+
+  static String m83(proto) => "如: 香港 01 - ${proto}";
+
+  static String m84(done, total) => "測速中 ${done}/${total}";
+
+  static String m85(label) => "暫無 ${label}";
+
+  static String m86(label) => "${label}必須為數字";
+
+  static String m87(from, to) => "連接埠 ${from} 已被佔用，本次工作階段改用 ${to}";
+
+  static String m88(label) => "${label} 必須在 1024 到 49151 之間，0 為關閉";
+
+  static String m89(name) => "前置與落地代理 · ${name}";
+
+  static String m90(statusCode) =>
       "配置導入失敗，請檢查網路狀況或嘗試重置訂閱連結( HTTP錯誤代碼: ${statusCode} )";
 
-  static String m53(count) => "已選擇 ${count} 項";
+  static String m91(count) => "${Intl.plural(count, other: '${count} 天前')}";
 
-  static String m54(error) => "體檢失敗：${error}";
+  static String m92(count) => "${Intl.plural(count, other: '${count} 小時前')}";
 
-  static String m55(name) => "當前仍在使用：${name}";
+  static String m93(count) => "${Intl.plural(count, other: '${count} 分鐘前')}";
 
-  static String m56(label) => "${label}必須為 URL";
+  static String m94(count) => "${Intl.plural(count, other: '${count} 個月前')}";
 
-  static String m57(label) => "已複製 ${label}";
+  static String m95(count) => "${Intl.plural(count, other: '${count} 年前')}";
 
-  static String m58(colo, ip) => "🎉 診斷成功！WARP 已生效 (機房: ${colo}, 出口: ${ip})";
+  static String m96(count) => "已選擇 ${count} 項";
 
-  static String m59(name) => "已指定前置跳板為 ${name}";
+  static String m97(error) => "體檢失敗：${error}";
 
-  static String m60(code) => "邊緣節點 ${code}";
+  static String m98(name) => "當前仍在使用：${name}";
 
-  static String m61(ip) => "已選用最快節點 ${ip}";
+  static String m99(value0) => "${value0} 個答案";
 
-  static String m62(ip) => "已選用 ${ip}";
+  static String m100(value0) =>
+      "${value0}\n應用程式的查詢使用此供應商，不使用備用 DNS。只有供應商位址透過目前網路的 DNS 解析。其他訂閱、指令碼與 WARP 的 DNS 設定暫停生效，原設定會保留。區域網路名稱可能無法解析。此處不代表系統 DoT 已通過驗證。";
 
-  static String m63(ip) => "提示：已連線出口 ${ip}，但未偵測到 WARP 簽名，請確認跳板設定";
+  static String m101(value0) => "快取 ${value0}";
 
-  static String m64(loc) => "歸屬地: ${loc}";
+  static String m102(name, source) => "${name}（來源：${source}）";
 
-  static String m65(label) => "已切換為 ${label}";
+  static String m103(average, best) => "回應延遲：最佳 ${best} ms · 平均 ${average} ms";
 
-  static String m66(count) => "${Intl.plural(count, other: '年')}";
+  static String m104(count, names) => "已識別 ${count} 個節點：${names}";
+
+  static String m105(name, role) => "${role}（${name}）探測失敗，此段鏈路無法使用。";
+
+  static String m106(action) => "點選下方「${action}」開始健檢。";
+
+  static String m107(value0) => "${value0} 項變更";
+
+  static String m108(path) => "節點或群組的名稱已在 ${path} 定義。";
+
+  static String m109(column, line) => "第 ${line} 行，第 ${column} 欄";
+
+  static String m110(count, outcome) => "${outcome} · 共 ${count} 項";
+
+  static String m111(value0) => "僅顯示部分內容，共 ${value0} 項變更。";
+
+  static String m112(feature) => "${feature}識別無效或重複。";
+
+  static String m113(item, limit) => "${item}超過 ${limit} 限制。";
+
+  static String m114(limit) => "備份超過 ${limit} 限制。";
+
+  static String m115(feature) => "${feature}中繼資料無效。";
+
+  static String m116(milliseconds) => "核心未能在 ${milliseconds} 毫秒內就緒。";
+
+  static String m117(details, operation) => "WebDAV ${operation}失敗：${details}";
+
+  static String m118(attempts) => "嘗試 ${attempts} 次後，仍無法確認伺服器上已儲存新的備份。";
+
+  static String m119(coreName, appName) =>
+      "無法授權 ${coreName}。如果 macOS 阻止了應用程式，請執行：xattr -dr com.apple.quarantine /Applications/${appName}.app";
+
+  static String m120(resources, settings) =>
+      "MRS 規則尚未快取。請連線網際網路，在${settings} > ${resources}中下載 MRS，然後重試。";
+
+  static String m121(value0) => "節點排除會清空策略群組 ${value0}，請縮小比對範圍";
+
+  static String m122(value0) => "本裝置的 Fluxora 代理用量已達提醒額度的 ${value0}%。";
+
+  static String m123(value0) => "無法讀取圖示集，已儲存的資料未變更：${value0}";
+
+  static String m124(value) => "${value} ms";
+
+  static String m125(value0) => "顯示更多差異（${value0}）";
+
+  static String m126(value0) => "另有 ${value0} 項問題。";
+
+  static String m127(value0) => "顯示更多訂閱（${value0}）";
+
+  static String m128(value0) => "網路修復失敗：${value0}";
+
+  static String m129(value0) => "節點名稱 · 0${value0}";
+
+  static String m130(value0) => "已觀測末端：${value0}";
+
+  static String m131(value0) => "填充 ${value0} 位元組";
+
+  static String m132(value0) => "${value0} 項預檢提示";
+
+  static String m133(value0) => "無法變更處理程序優先順序：${value0}";
+
+  static String m134(value0, value1) => "${value0} 個訂閱 · ${value1} 個指令碼";
+
+  static String m135(value0) => "多個訂閱提供者含有同名節點 [${value0}]，請使用獨立策略群組或加入節點前綴";
+
+  static String m136(value0) => "所選節點存在循環相依：${value0}";
+
+  static String m137(value0) => "所選節點 [${value0}] 已不在訂閱中，請重新選擇";
+
+  static String m138(value0) => "找到 ${value0} 筆記錄";
+
+  static String m139(value0) => "指令碼開頭：${value0}";
+
+  static String m140(value0) => "顯示更多（${value0}）";
+
+  static String m141(value0) => "使用策略群組 ${value0}";
+
+  static String m142(id) => "裝置已就緒（ID：${id}），點選可重新產生。";
+
+  static String m143(endpoint, mtu, reserved) =>
+      "端點：${endpoint} · MTU：${mtu} · Reserved：${reserved}";
+
+  static String m144(license) => "👑 WARP+（已啟用）：${license}";
+
+  static String m145(rule) => "每行輸入一條完整的 Clash 規則，例如：\n${rule}";
+
+  static String m146(count) => "已設定 ${count} 條規則";
+
+  static String m147(count) => "已儲存 ${count} 條自訂規則";
+
+  static String m148(done, total) => "正在探測 Cloudflare 節點… ${done}/${total}";
+
+  static String m149(node) => "✈️ 指定前置節點：${node}";
+
+  static String m150(label) => "${label}必須為 URL";
+
+  static String m151(label) => "已複製 ${label}";
+
+  static String m152(colo, ip) => "🎉 診斷成功！WARP 已生效 (機房: ${colo}, 出口: ${ip})";
+
+  static String m153(name) => "已指定前置跳板為 ${name}";
+
+  static String m154(code) => "邊緣節點 ${code}";
+
+  static String m155(ip) => "已選用最快節點 ${ip}";
+
+  static String m156(ip) => "已選用 ${ip}";
+
+  static String m157(ip) => "提示：已連線出口 ${ip}，但未偵測到 WARP 簽名，請確認跳板設定";
+
+  static String m158(loc) => "歸屬地: ${loc}";
+
+  static String m159(label) => "已切換為 ${label}";
+
+  static String m160(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -205,6 +400,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "請輸入有效的 Age 私鑰（必須以 AGE-SECRET-KEY- 開頭）",
     ),
     "ageSecretKeyOptional": MessageLookupByLibrary.simpleMessage("Age 私鑰（可選）"),
+    "aggregateAddDescription": MessageLookupByLibrary.simpleMessage(
+      "將其他訂閱的節點加入基礎設定",
+    ),
     "aggregateApplyNodeOverrides": MessageLookupByLibrary.simpleMessage(
       "套用成員本機節點編輯",
     ),
@@ -531,7 +729,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTopology": MessageLookupByLibrary.simpleMessage("動態鏈路拓撲"),
     "chainTopologyPreview": MessageLookupByLibrary.simpleMessage("鏈式路由拓撲預覽"),
     "checkError": MessageLookupByLibrary.simpleMessage("檢測失敗"),
-    "checkFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
+    "checkFailed": MessageLookupByLibrary.simpleMessage("逾時"),
     "checkOrAddProfile": MessageLookupByLibrary.simpleMessage("請先新增配置"),
     "checkUpdate": MessageLookupByLibrary.simpleMessage("檢查更新"),
     "checkUpdateError": MessageLookupByLibrary.simpleMessage("目前的應用程式已經是最新版了"),
@@ -781,7 +979,321 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS 模式"),
     "doYouWantToPass": MessageLookupByLibrary.simpleMessage("是否要通過"),
     "domain": MessageLookupByLibrary.simpleMessage("組織 / 域名"),
+    "domainCancelled": MessageLookupByLibrary.simpleMessage("已取消"),
+    "domainChainHealthy": MessageLookupByLibrary.simpleMessage("完整鏈路正常就緒。"),
+    "domainChainInterrupted": MessageLookupByLibrary.simpleMessage(
+      "鏈路中斷，未能完成所有跳的連線。",
+    ),
+    "domainChainNodeMissing": MessageLookupByLibrary.simpleMessage(
+      "鏈式中繼或出口節點不存在。",
+    ),
+    "domainChainNotSelected": MessageLookupByLibrary.simpleMessage(
+      "未選取鏈式代理，已還原先前設定。",
+    ),
+    "domainCheckEntry": MessageLookupByLibrary.simpleMessage("正在檢測入口節點連線…"),
+    "domainCheckExit": MessageLookupByLibrary.simpleMessage("正在檢測落地出口連線…"),
+    "domainCheckFailedHopsHint": MessageLookupByLibrary.simpleMessage(
+      "請依各跳故障提示檢查相關節點設定。",
+    ),
+    "domainCheckRelay": MessageLookupByLibrary.simpleMessage("正在檢測中繼節點連線…"),
+    "domainChooseRelay": MessageLookupByLibrary.simpleMessage("請選擇中繼節點。"),
+    "domainColoAms": MessageLookupByLibrary.simpleMessage("荷蘭阿姆斯特丹"),
+    "domainColoBkk": MessageLookupByLibrary.simpleMessage("泰國曼谷"),
+    "domainColoCdg": MessageLookupByLibrary.simpleMessage("法國巴黎"),
+    "domainColoDfw": MessageLookupByLibrary.simpleMessage("美國達拉斯"),
+    "domainColoFra": MessageLookupByLibrary.simpleMessage("德國法蘭克福"),
+    "domainColoHkg": MessageLookupByLibrary.simpleMessage("中國香港"),
+    "domainColoHnd": MessageLookupByLibrary.simpleMessage("日本東京羽田"),
+    "domainColoIad": MessageLookupByLibrary.simpleMessage("美國華盛頓"),
+    "domainColoIcn": MessageLookupByLibrary.simpleMessage("韓國首爾仁川"),
+    "domainColoJfk": MessageLookupByLibrary.simpleMessage("美國紐約"),
+    "domainColoKix": MessageLookupByLibrary.simpleMessage("日本大阪"),
+    "domainColoKul": MessageLookupByLibrary.simpleMessage("馬來西亞吉隆坡"),
+    "domainColoLax": MessageLookupByLibrary.simpleMessage("美國洛杉磯"),
+    "domainColoLhr": MessageLookupByLibrary.simpleMessage("英國倫敦"),
+    "domainColoMel": MessageLookupByLibrary.simpleMessage("澳洲墨爾本"),
+    "domainColoNrt": MessageLookupByLibrary.simpleMessage("日本東京成田"),
+    "domainColoOrd": MessageLookupByLibrary.simpleMessage("美國芝加哥"),
+    "domainColoSea": MessageLookupByLibrary.simpleMessage("美國西雅圖"),
+    "domainColoSfo": MessageLookupByLibrary.simpleMessage("美國舊金山"),
+    "domainColoSin": MessageLookupByLibrary.simpleMessage("新加坡"),
+    "domainColoSjc": MessageLookupByLibrary.simpleMessage("美國聖荷西"),
+    "domainColoSyd": MessageLookupByLibrary.simpleMessage("澳洲雪梨"),
+    "domainColoTpe": MessageLookupByLibrary.simpleMessage("中國臺灣（臺北）"),
+    "domainConfigRestoreIncomplete": m28,
+    "domainConfigRestored": m29,
+    "domainConfigSaveFailed": m30,
+    "domainConnectionFailed": m31,
+    "domainDecisionMonitor": MessageLookupByLibrary.simpleMessage("密切觀察"),
+    "domainDecisionMonitorHint": MessageLookupByLibrary.simpleMessage(
+      "鏈路出現延遲突增或零星故障，尚未定位到特定節點。",
+    ),
+    "domainDecisionNodeHint": m32,
+    "domainDecisionOptimal": MessageLookupByLibrary.simpleMessage("運作正常"),
+    "domainDecisionOptimalHint": MessageLookupByLibrary.simpleMessage(
+      "鏈式代理運作正常。",
+    ),
+    "domainDecisionPause": MessageLookupByLibrary.simpleMessage("暫停鏈式代理"),
+    "domainDecisionPauseHint": MessageLookupByLibrary.simpleMessage(
+      "鏈路嚴重不穩定，可考慮暫停以恢復基本連線。",
+    ),
+    "domainDecisionReplaceEntry": MessageLookupByLibrary.simpleMessage(
+      "更換入口節點",
+    ),
+    "domainDecisionReplaceExit": MessageLookupByLibrary.simpleMessage("更換落地節點"),
+    "domainDecisionReplaceRelay": MessageLookupByLibrary.simpleMessage(
+      "更換中繼節點",
+    ),
+    "domainDirectProbeCaveat": m33,
+    "domainDuplicateNode": MessageLookupByLibrary.simpleMessage(
+      "同一條鏈路不能重複使用同一個節點。",
+    ),
+    "domainDynamicExitUnsupported": MessageLookupByLibrary.simpleMessage(
+      "動態節點集合暫時無法批次作為後置，請選擇具體節點。",
+    ),
+    "domainEntryCheckHint": MessageLookupByLibrary.simpleMessage(
+      "請檢查第一跳節點伺服器狀態或本機網路連線。",
+    ),
+    "domainEntryGroupCoversAll": MessageLookupByLibrary.simpleMessage(
+      "前置策略組涵蓋所有節點，請選擇獨立入口群組或使用鏈式代理入口。",
+    ),
+    "domainEntryHealthy": MessageLookupByLibrary.simpleMessage("入口連線順暢。"),
+    "domainEntryIpHidden": MessageLookupByLibrary.simpleMessage(
+      "第一跳作為前置代理，後續流量經由加密通道傳至中繼或落地節點，出口流量未在此處解密觀測。",
+    ),
+    "domainEntryRole": MessageLookupByLibrary.simpleMessage("入口節點"),
+    "domainEntryUnavailable": m34,
+    "domainExitCheckHint": MessageLookupByLibrary.simpleMessage(
+      "請核實落地節點與帳號憑證，或選擇其他落地節點。",
+    ),
+    "domainExitFailed": MessageLookupByLibrary.simpleMessage(
+      "出口節點連線異常，鏈路無法存取外網。",
+    ),
+    "domainExitGroupOverlaps": MessageLookupByLibrary.simpleMessage(
+      "後置策略組與入口節點重疊，請選擇獨立後置群組或單一節點。",
+    ),
+    "domainExitHealthy": MessageLookupByLibrary.simpleMessage("落地出口連線順暢。"),
+    "domainExitIpSeeFinal": MessageLookupByLibrary.simpleMessage(
+      "最後一跳作為最終出口，請參考下方完整鏈路出口觀測結果。",
+    ),
+    "domainExitRole": MessageLookupByLibrary.simpleMessage("落地出口"),
+    "domainExplicitHops": MessageLookupByLibrary.simpleMessage(
+      "多跳鏈路需要為每一跳選擇明確的節點。",
+    ),
+    "domainFinalExit": MessageLookupByLibrary.simpleMessage("最終完整鏈路出口"),
+    "domainFixUpstream": m35,
+    "domainGoogleCheckFailed": m36,
+    "domainGoogleConnected": MessageLookupByLibrary.simpleMessage(
+      "Google 連線正常。",
+    ),
+    "domainGoogleRedirect": MessageLookupByLibrary.simpleMessage(
+      "Google 傳回重新導向。",
+    ),
+    "domainGoogleRegionalRedirect": MessageLookupByLibrary.simpleMessage(
+      "Google 傳回地區重新導向。",
+    ),
+    "domainGroupStaticFilter": m37,
+    "domainHealthChecking": MessageLookupByLibrary.simpleMessage("正在測試各項服務連線。"),
+    "domainHealthHealthy": MessageLookupByLibrary.simpleMessage("所有測試服務連線順暢。"),
+    "domainHealthLimited": MessageLookupByLibrary.simpleMessage(
+      "基本連線可用，部分目標服務逾時。",
+    ),
+    "domainHealthUnavailable": MessageLookupByLibrary.simpleMessage(
+      "無法連線或身分驗證失敗。",
+    ),
+    "domainHealthUntested": MessageLookupByLibrary.simpleMessage("尚未進行可用性檢測。"),
+    "domainHop1Entry": MessageLookupByLibrary.simpleMessage("第一跳（入口／中繼）"),
+    "domainHop2Exit": MessageLookupByLibrary.simpleMessage("第二跳（出口／落地）"),
+    "domainHop2Relay": MessageLookupByLibrary.simpleMessage("第二跳（中繼）"),
+    "domainHop3Exit": MessageLookupByLibrary.simpleMessage("第三跳（出口／落地）"),
+    "domainHopBlockedChain": m38,
+    "domainHopRequired": m39,
+    "domainHopReserved": m40,
+    "domainHopUnavailable": m41,
+    "domainHopsDuplicate": m42,
+    "domainIndependentProbeRequired": MessageLookupByLibrary.simpleMessage(
+      "暫不支援獨立擷取（需要獨立回送探針）",
+    ),
+    "domainInsightBoth": MessageLookupByLibrary.simpleMessage(
+      "偵測到嚴重延遲突增與集中故障。",
+    ),
+    "domainInsightFailures": MessageLookupByLibrary.simpleMessage("偵測到集中故障。"),
+    "domainInsightInsufficient": MessageLookupByLibrary.simpleMessage(
+      "資料不足，無法分析相關性",
+    ),
+    "domainInsightLatency": MessageLookupByLibrary.simpleMessage("偵測到延遲突然惡化。"),
+    "domainInsightNoCorrelation": MessageLookupByLibrary.simpleMessage(
+      "未發現明顯的故障相關性。",
+    ),
+    "domainInsightNodeCorrelation": m43,
+    "domainInternalTunnel": MessageLookupByLibrary.simpleMessage(
+      "無法直接觀測（內部通道傳輸）",
+    ),
+    "domainIpBlockedByChain": MessageLookupByLibrary.simpleMessage(
+      "鏈路中斷，無法檢測出口 IP。",
+    ),
+    "domainIpNoData": MessageLookupByLibrary.simpleMessage(
+      "公用 IP 查詢服務未傳回有效資料。",
+    ),
+    "domainIpNotProbed": MessageLookupByLibrary.simpleMessage("未執行公用 IP 檢測。"),
+    "domainIpObserved": MessageLookupByLibrary.simpleMessage(
+      "已透過完整鏈式通道觀測到公用出口 IP。",
+    ),
+    "domainIpUnavailableReason": MessageLookupByLibrary.simpleMessage(
+      "鏈路傳輸層暢通，但公用 IP 查詢來源未能回應有效資料。",
+    ),
+    "domainIpUnavailableTransportOk": m44,
+    "domainLandingEntryMissing": m45,
+    "domainLegacyChainIncomplete": MessageLookupByLibrary.simpleMessage(
+      "舊版三跳設定不完整，已保留原設定，請檢查入口、中繼與出口。",
+    ),
+    "domainLegacyChainMigrationFailed": MessageLookupByLibrary.simpleMessage(
+      "舊版鏈路轉換失敗，已保留原設定。",
+    ),
     "domainName": MessageLookupByLibrary.simpleMessage("網域"),
+    "domainNameCollision": m46,
+    "domainNoEntryDirectFallback": MessageLookupByLibrary.simpleMessage(
+      "入口節點清單為空，不能自動退回直連。",
+    ),
+    "domainNoExit": MessageLookupByLibrary.simpleMessage("未設定落地出口節點。"),
+    "domainNoExitRelayWorks": MessageLookupByLibrary.simpleMessage(
+      "未設定落地出口節點，鏈路至中繼為止可連線。",
+    ),
+    "domainNodeAuthFailed": m47,
+    "domainNodeHandshakeFailed": m48,
+    "domainNodeMissing": m49,
+    "domainNodeTimeout": m50,
+    "domainNotTested": MessageLookupByLibrary.simpleMessage("未測試"),
+    "domainObserved": MessageLookupByLibrary.simpleMessage("已觀測"),
+    "domainProbeCancelled": MessageLookupByLibrary.simpleMessage("檢測已取消。"),
+    "domainProbeCompleted": MessageLookupByLibrary.simpleMessage("檢測完成"),
+    "domainProbeException": m51,
+    "domainProbeTopologyInvalid": m52,
+    "domainProfileNoNodes": MessageLookupByLibrary.simpleMessage(
+      "訂閱沒有可用節點，無法套用鏈路設定。",
+    ),
+    "domainProfileNodeMissing": m53,
+    "domainProviderMissing": m54,
+    "domainProxyCycle": m55,
+    "domainRelayCheckHint": MessageLookupByLibrary.simpleMessage(
+      "請檢查中繼節點及其設定，或選擇其他中繼節點。",
+    ),
+    "domainRelayHealthy": MessageLookupByLibrary.simpleMessage("中繼連線順暢。"),
+    "domainRelayIpHidden": MessageLookupByLibrary.simpleMessage(
+      "中繼跳的流量全程位於通道內，無法單獨觀測其出口 IP。",
+    ),
+    "domainRelayRole": MessageLookupByLibrary.simpleMessage("中繼節點"),
+    "domainRequestNoResponse": MessageLookupByLibrary.simpleMessage(
+      "請求逾時或沒有回應。",
+    ),
+    "domainResidentialAuthFailed": MessageLookupByLibrary.simpleMessage(
+      "代理拒絕驗證，請核對帳號密碼及供應商存取權限。",
+    ),
+    "domainResidentialCertificateError": MessageLookupByLibrary.simpleMessage(
+      "TLS 交握或憑證驗證失敗。",
+    ),
+    "domainResidentialHosted": MessageLookupByLibrary.simpleMessage(
+      "代理可用，IP 資料來源將出口標記為機房或代理。",
+    ),
+    "domainResidentialInvalidInput": MessageLookupByLibrary.simpleMessage(
+      "位址、連接埠或驗證格式無效；SOCKS5 帳號與密碼須各為 1–255 個 UTF-8 位元組。",
+    ),
+    "domainResidentialInvalidResponse": MessageLookupByLibrary.simpleMessage(
+      "出口查詢服務傳回無效回應，請稍後重試。",
+    ),
+    "domainResidentialMismatch": MessageLookupByLibrary.simpleMessage(
+      "代理可用，出口 IP 與預期不符。",
+    ),
+    "domainResidentialProtocolError": MessageLookupByLibrary.simpleMessage(
+      "代理協定回應無效，請核對協定與連接埠。",
+    ),
+    "domainResidentialTargetFailed": MessageLookupByLibrary.simpleMessage(
+      "代理無法連線至檢測目標。",
+    ),
+    "domainResidentialTimeout": MessageLookupByLibrary.simpleMessage(
+      "檢測逾時，請檢查網路或稍後重試。",
+    ),
+    "domainResidentialUnreachable": MessageLookupByLibrary.simpleMessage(
+      "連線失敗或被對端關閉，無法完成檢測。",
+    ),
+    "domainResidentialUnsupported": MessageLookupByLibrary.simpleMessage(
+      "此檢測支援 SOCKS5 與 HTTP Basic；其他協定請使用核心節點測試。",
+    ),
+    "domainResidentialUsable": MessageLookupByLibrary.simpleMessage(
+      "代理可用，已透過 HTTPS 取得出口 IP。",
+    ),
+    "domainRetryAttempt": m56,
+    "domainRetryFailed": m57,
+    "domainRetryWait": m58,
+    "domainTargetAmazon": MessageLookupByLibrary.simpleMessage("跨境購物與付款"),
+    "domainTargetCloudflare": MessageLookupByLibrary.simpleMessage(
+      "基本網路與 CDN 連線",
+    ),
+    "domainTargetGoogle": MessageLookupByLibrary.simpleMessage(
+      "Google 搜尋與基本服務",
+    ),
+    "domainTargetOpenai": MessageLookupByLibrary.simpleMessage(
+      "ChatGPT 與大型語言模型服務",
+    ),
+    "domainTargetTiktok": MessageLookupByLibrary.simpleMessage("短影音與社群媒體"),
+    "domainTargetYoutube": MessageLookupByLibrary.simpleMessage("4K 串流與影音傳輸"),
+    "domainTargetsLimited": m59,
+    "domainTargetsReachable": MessageLookupByLibrary.simpleMessage(
+      "檢測目標可連線；服務帳號可用性與住宅屬性仍需分別確認。",
+    ),
+    "domainTargetsUnreachable": MessageLookupByLibrary.simpleMessage(
+      "所有目標服務均無法連線。請檢查所選前置節點及落地代理；可在編輯視窗測試帳號與出口。",
+    ),
+    "domainThreeHop": MessageLookupByLibrary.simpleMessage("三跳模式"),
+    "domainTooManyChains": MessageLookupByLibrary.simpleMessage(
+      "後置策略組會產生過多鏈路，請縮小群組或選擇單一節點。",
+    ),
+    "domainTopologyValid": MessageLookupByLibrary.simpleMessage("鏈路拓撲有效。"),
+    "domainTransportOkHint": MessageLookupByLibrary.simpleMessage(
+      "代理傳輸暢通，外網流量可正常代理；若要查看公用 IP，請檢查查詢來源連線。",
+    ),
+    "domainTwoHop": MessageLookupByLibrary.simpleMessage("兩跳模式"),
+    "domainUnavailable": MessageLookupByLibrary.simpleMessage("無法使用"),
+    "domainUnconfigured": MessageLookupByLibrary.simpleMessage("未設定"),
+    "domainUpstreamFailed": MessageLookupByLibrary.simpleMessage(
+      "上游跳故障，無法建立端對端連線。",
+    ),
+    "domainUpstreamInterrupted": m60,
+    "domainWaitUpstream": MessageLookupByLibrary.simpleMessage("等待前置跳檢測完成…"),
+    "domainWarning": MessageLookupByLibrary.simpleMessage("警告"),
+    "domainWarpApplyFailed": MessageLookupByLibrary.simpleMessage(
+      "無法套用 WARP 設定，請重試。",
+    ),
+    "domainWarpCheckFailed": m61,
+    "domainWarpDirectHint": MessageLookupByLibrary.simpleMessage(
+      "目前網路直接連線至 WARP，無需前置代理。",
+    ),
+    "domainWarpEntryEmpty": MessageLookupByLibrary.simpleMessage(
+      "WARP 前置節點清單為空。",
+    ),
+    "domainWarpEntryInvalid": m62,
+    "domainWarpNameConflict": MessageLookupByLibrary.simpleMessage(
+      "WARP 產生的名稱與現有設定衝突。",
+    ),
+    "domainWarpNeedConfig": MessageLookupByLibrary.simpleMessage(
+      "請先產生 WARP 設定。",
+    ),
+    "domainWarpRegistrationHttp": m63,
+    "domainWarpRegistrationInvalid": MessageLookupByLibrary.simpleMessage(
+      "WARP 註冊回應不完整，已保留原設定。",
+    ),
+    "domainWarpRegistrationTimeout": MessageLookupByLibrary.simpleMessage(
+      "WARP 註冊逾時，請檢查目前網路後重試。",
+    ),
+    "domainWarpServiceRequired": MessageLookupByLibrary.simpleMessage(
+      "請先啟動服務再檢測 WARP。",
+    ),
+    "domainWarpStartFirst": MessageLookupByLibrary.simpleMessage(
+      "請先啟動服務並啟用 WARP。",
+    ),
+    "domainWarpTunnelFailed": MessageLookupByLibrary.simpleMessage(
+      "WARP 通道無法連線。",
+    ),
     "doubleBounce": MessageLookupByLibrary.simpleMessage("雙重彈奏"),
     "downLabel": MessageLookupByLibrary.simpleMessage("下行"),
     "download": MessageLookupByLibrary.simpleMessage("下載"),
@@ -798,7 +1310,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyLandingTip": MessageLookupByLibrary.simpleMessage(
       "暫無落地住宅節點。支援主流住宅 IP 供應商（如 IPRoyal、LunaProxy、Oxylabs 等）常見格式一鍵貼上匯入。",
     ),
-    "emptyTip": m28,
+    "emptyTip": m64,
     "enableChainProxy": MessageLookupByLibrary.simpleMessage("啟用鏈式代理"),
     "enableChainProxyDesc": MessageLookupByLibrary.simpleMessage(
       "透過前置節點中轉連接落地代理，繞過網路限制並保持真實住宅出口",
@@ -837,10 +1349,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "excludeDesc": MessageLookupByLibrary.simpleMessage(
       "僅隱藏最近任務卡片，不會停止 VPN 或隱藏服務通知。可從應用程式圖示重新開啟。",
     ),
-    "existsTip": m29,
+    "existsTip": m65,
     "exit": MessageLookupByLibrary.simpleMessage("退出"),
     "expand": MessageLookupByLibrary.simpleMessage("標準"),
-    "experimental": MessageLookupByLibrary.simpleMessage("Experimental"),
+    "experimental": MessageLookupByLibrary.simpleMessage("實驗性功能"),
     "experimentalDesc": MessageLookupByLibrary.simpleMessage("實驗性配置請謹慎使用"),
     "expirationTime": MessageLookupByLibrary.simpleMessage("到期時間"),
     "expired": MessageLookupByLibrary.simpleMessage("已過期"),
@@ -855,11 +1367,61 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "externalLink": MessageLookupByLibrary.simpleMessage("外部連結"),
     "externalResources": MessageLookupByLibrary.simpleMessage("外部資源"),
+    "extraBackupInvalidProfile": MessageLookupByLibrary.simpleMessage(
+      "訂閱設定未通過預檢。",
+    ),
+    "extraBackupInvalidSettingsSchema": MessageLookupByLibrary.simpleMessage(
+      "已儲存的設定與支援的格式不符。",
+    ),
+    "extraBackupMissingAggregateSource": MessageLookupByLibrary.simpleMessage(
+      "彙整設定引用的訂閱遺失。",
+    ),
+    "extraBackupMissingBackground": MessageLookupByLibrary.simpleMessage(
+      "缺少自訂頁面背景圖片。",
+    ),
+    "extraBackupMissingChainProfile": MessageLookupByLibrary.simpleMessage(
+      "鏈路設定引用的訂閱遺失。",
+    ),
+    "extraBackupMissingCurrentAggregate": MessageLookupByLibrary.simpleMessage(
+      "選取的彙整設定不存在。",
+    ),
+    "extraBackupMissingCurrentProfile": MessageLookupByLibrary.simpleMessage(
+      "此備份中沒有選取的訂閱。",
+    ),
+    "extraBackupMissingCurrentScript": MessageLookupByLibrary.simpleMessage(
+      "選取的指令碼不存在。",
+    ),
+    "extraBackupMissingDecryptionKey": MessageLookupByLibrary.simpleMessage(
+      "加密訂閱缺少已儲存的解密金鑰。",
+    ),
+    "extraBackupMissingLocalProvider": MessageLookupByLibrary.simpleMessage(
+      "本機檔案 Provider 未包含在備份所需路徑中。",
+    ),
+    "extraBackupMissingOverrideProfile": MessageLookupByLibrary.simpleMessage(
+      "本機節點覆寫引用的訂閱遺失。",
+    ),
+    "extraBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
+      "缺少訂閱內容。",
+    ),
+    "extraBackupMissingScript": MessageLookupByLibrary.simpleMessage(
+      "缺少指令碼內容，無法完整還原。",
+    ),
+    "extraBrandAqua": MessageLookupByLibrary.simpleMessage("水色"),
+    "extraBrandBlueNight": MessageLookupByLibrary.simpleMessage("藍夜"),
+    "extraBrandClassic": MessageLookupByLibrary.simpleMessage("經典"),
+    "extraBrandMinimalF": MessageLookupByLibrary.simpleMessage("極簡 F"),
+    "extraBrandOfficial": MessageLookupByLibrary.simpleMessage("官方預設"),
+    "extraBrandOrbitF": MessageLookupByLibrary.simpleMessage("軌道 F"),
+    "extraBrandOutlineF": MessageLookupByLibrary.simpleMessage("線框 F"),
+    "extraBrandPremium": MessageLookupByLibrary.simpleMessage("進階版"),
+    "extraBrandSky": MessageLookupByLibrary.simpleMessage("天空"),
+    "extraBrandSpeed": MessageLookupByLibrary.simpleMessage("極速"),
+    "extraBrandSunset": MessageLookupByLibrary.simpleMessage("日落"),
     "fadingCircle": MessageLookupByLibrary.simpleMessage("環影隱漸"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("四方爍動"),
     "failover": MessageLookupByLibrary.simpleMessage("故障轉移"),
     "failoverEnableFirst": MessageLookupByLibrary.simpleMessage("請先啟用鏈式代理"),
-    "failoverFailed": m30,
+    "failoverFailed": m66,
     "failoverInProgress": MessageLookupByLibrary.simpleMessage("故障轉移執行中..."),
     "failoverManualHint": MessageLookupByLibrary.simpleMessage(
       "偵測到鏈路異常時可手動切換至備用候選節點",
@@ -870,7 +1432,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "failoverNoCandidatesAdvice": MessageLookupByLibrary.simpleMessage(
       "請在上方為至少一個角色新增備用候選節點，然後重試",
     ),
-    "failoverSuccess": m31,
+    "failoverSuccess": m67,
     "failoverTrigger": MessageLookupByLibrary.simpleMessage("立即故障轉移"),
     "failoverTriggerReason": MessageLookupByLibrary.simpleMessage(
       "使用者手動觸發故障轉移",
@@ -973,7 +1535,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "healthReport": MessageLookupByLibrary.simpleMessage("住宅 IP 連通性報告"),
     "healthUntested": MessageLookupByLibrary.simpleMessage("未檢測"),
     "healthWarning": MessageLookupByLibrary.simpleMessage("部分受限"),
-    "heapObjects": MessageLookupByLibrary.simpleMessage("Objects"),
+    "heapObjects": MessageLookupByLibrary.simpleMessage("堆積物件"),
     "hideTimeoutProxies": MessageLookupByLibrary.simpleMessage("隱藏逾時節點"),
     "hideTimeoutProxiesDesc": MessageLookupByLibrary.simpleMessage(
       "不顯示上次延遲測試逾時的節點",
@@ -992,7 +1554,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hotkeyConflict": MessageLookupByLibrary.simpleMessage("快捷鍵衝突"),
     "hotkeyManagement": MessageLookupByLibrary.simpleMessage("快捷鍵管理"),
     "hotkeyManagementDesc": MessageLookupByLibrary.simpleMessage("使用鍵盤控制應用程式"),
-    "hours": m32,
+    "hours": m68,
     "httpPortSniffer": MessageLookupByLibrary.simpleMessage("HTTP 連接埠嗅探"),
     "icmpForwarding": MessageLookupByLibrary.simpleMessage("ICMP 轉發"),
     "icmpForwardingDesc": MessageLookupByLibrary.simpleMessage(
@@ -1007,7 +1569,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "importFromCode": MessageLookupByLibrary.simpleMessage("透過程式碼匯入"),
     "importFromURL": MessageLookupByLibrary.simpleMessage("從 URL 匯入"),
     "importShareLinks": MessageLookupByLibrary.simpleMessage("匯入分享連結"),
-    "importSuccessCount": m33,
+    "importSuccessCount": m69,
     "importUrl": MessageLookupByLibrary.simpleMessage("透過 URL 匯入"),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("長期有效"),
     "inheritDefaultDialer": MessageLookupByLibrary.simpleMessage("繼承全域預設跳板"),
@@ -1020,6 +1582,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "請在系統設定中允許 Fluxora 安裝應用程式，然後重試",
     ),
     "installTime": MessageLookupByLibrary.simpleMessage("安裝時間"),
+    "installerHelperStateUnknown": MessageLookupByLibrary.simpleMessage(
+      "安裝程式無法讀取現有 Fluxora 輔助服務的設定，已停止安裝。尚未複製檔案。",
+    ),
+    "installerLegacyHelperDetected": m70,
+    "installerManagedHelperDetected": MessageLookupByLibrary.simpleMessage(
+      "此安裝程式無法升級現有的受保護 Fluxora 輔助服務。安裝已停止，尚未複製檔案。\n\n現有服務程式路徑：",
+    ),
+    "installerRemoveUserDataPrompt": MessageLookupByLibrary.simpleMessage(
+      "是否要刪除所有使用者資料？\n\n這將刪除：\n• 設定檔\n• 代理設定與訂閱\n• 設定與偏好\n• 登錄項目\n\n此操作無法復原。",
+    ),
+    "installerShuttingDownRunningApp": m71,
     "intelligentSelected": MessageLookupByLibrary.simpleMessage("智慧選擇"),
     "internet": MessageLookupByLibrary.simpleMessage("網際網路"),
     "interval": MessageLookupByLibrary.simpleMessage("間隔"),
@@ -1072,7 +1645,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipv6Desc": MessageLookupByLibrary.simpleMessage("開啟後將可以接收 IPv6 流量"),
     "ipv6InboundDesc": MessageLookupByLibrary.simpleMessage("允許 IPv6 入站"),
     "isp": MessageLookupByLibrary.simpleMessage("電信業者"),
-    "itemsCount": m34,
+    "itemsCount": m72,
     "jcLabel": MessageLookupByLibrary.simpleMessage("Jc (垃圾封包數)"),
     "juicityPassword": MessageLookupByLibrary.simpleMessage(
       "Juicity 密碼 (上方填寫 UUID)",
@@ -1158,11 +1731,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "minimize": MessageLookupByLibrary.simpleMessage("最小化"),
     "minimizeOnExit": MessageLookupByLibrary.simpleMessage("退出最小化"),
     "minimizeOnExitDesc": MessageLookupByLibrary.simpleMessage("修改系統預設退出事件"),
-    "minutes": m35,
+    "minutes": m73,
     "mixedPort": MessageLookupByLibrary.simpleMessage("混合連接埠"),
     "mode": MessageLookupByLibrary.simpleMessage("模式"),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("單色"),
-    "months": m36,
+    "months": m74,
     "more": MessageLookupByLibrary.simpleMessage("查看"),
     "moreIpInfo": MessageLookupByLibrary.simpleMessage("更多 IP 資訊"),
     "name": MessageLookupByLibrary.simpleMessage("名稱"),
@@ -1173,6 +1746,47 @@ class MessageLookup extends MessageLookupByLibrary {
     "nameserverPolicyDesc": MessageLookupByLibrary.simpleMessage(
       "指定對應網域名稱伺服器策略",
     ),
+    "nativeAbout": MessageLookupByLibrary.simpleMessage("關於 Fluxora"),
+    "nativeBringAllFront": MessageLookupByLibrary.simpleMessage("將所有視窗移至最前面"),
+    "nativeCapitalize": MessageLookupByLibrary.simpleMessage("字首大寫"),
+    "nativeCheckDocument": MessageLookupByLibrary.simpleMessage("立即檢查文件"),
+    "nativeCheckGrammar": MessageLookupByLibrary.simpleMessage("檢查拼字時檢查文法"),
+    "nativeCheckTyping": MessageLookupByLibrary.simpleMessage("輸入時檢查拼字"),
+    "nativeCloseWindow": MessageLookupByLibrary.simpleMessage("關閉視窗"),
+    "nativeCorrectSpelling": MessageLookupByLibrary.simpleMessage("自動修正拼字"),
+    "nativeDataDetectors": MessageLookupByLibrary.simpleMessage("資料偵測器"),
+    "nativeFind": MessageLookupByLibrary.simpleMessage("尋找"),
+    "nativeFindNext": MessageLookupByLibrary.simpleMessage("尋找下一個"),
+    "nativeFindPrevious": MessageLookupByLibrary.simpleMessage("尋找上一個"),
+    "nativeFindReplace": MessageLookupByLibrary.simpleMessage("尋找與取代…"),
+    "nativeFindSelection": MessageLookupByLibrary.simpleMessage("使用所選範圍尋找"),
+    "nativeFullScreen": MessageLookupByLibrary.simpleMessage("進入全螢幕"),
+    "nativeHelp": MessageLookupByLibrary.simpleMessage("輔助說明"),
+    "nativeHide": MessageLookupByLibrary.simpleMessage("隱藏 Fluxora"),
+    "nativeHideOthers": MessageLookupByLibrary.simpleMessage("隱藏其他"),
+    "nativeJumpSelection": MessageLookupByLibrary.simpleMessage("跳至所選範圍"),
+    "nativeLowerCase": MessageLookupByLibrary.simpleMessage("轉換為小寫"),
+    "nativePasteMatch": MessageLookupByLibrary.simpleMessage("貼上並符合樣式"),
+    "nativeQuit": MessageLookupByLibrary.simpleMessage("結束 Fluxora"),
+    "nativeServices": MessageLookupByLibrary.simpleMessage("服務"),
+    "nativeShowAll": MessageLookupByLibrary.simpleMessage("全部顯示"),
+    "nativeShowSpelling": MessageLookupByLibrary.simpleMessage("顯示拼字與文法"),
+    "nativeShowSubstitutions": MessageLookupByLibrary.simpleMessage("顯示替代"),
+    "nativeSmartCopy": MessageLookupByLibrary.simpleMessage("智慧型拷貝／貼上"),
+    "nativeSmartDashes": MessageLookupByLibrary.simpleMessage("智慧型破折號"),
+    "nativeSmartLinks": MessageLookupByLibrary.simpleMessage("智慧型連結"),
+    "nativeSmartQuotes": MessageLookupByLibrary.simpleMessage("智慧型引號"),
+    "nativeSpeech": MessageLookupByLibrary.simpleMessage("語音"),
+    "nativeSpelling": MessageLookupByLibrary.simpleMessage("拼字"),
+    "nativeSpellingGrammar": MessageLookupByLibrary.simpleMessage("拼字與文法"),
+    "nativeStartSpeaking": MessageLookupByLibrary.simpleMessage("開始朗讀"),
+    "nativeStopSpeaking": MessageLookupByLibrary.simpleMessage("停止朗讀"),
+    "nativeSubstitutions": MessageLookupByLibrary.simpleMessage("替代"),
+    "nativeTextReplacement": MessageLookupByLibrary.simpleMessage("文字替代"),
+    "nativeTransformations": MessageLookupByLibrary.simpleMessage("轉換"),
+    "nativeUpperCase": MessageLookupByLibrary.simpleMessage("轉換為大寫"),
+    "nativeView": MessageLookupByLibrary.simpleMessage("顯示方式"),
+    "nativeWindow": MessageLookupByLibrary.simpleMessage("視窗"),
     "navBarHapticFeedback": MessageLookupByLibrary.simpleMessage("觸覺回饋"),
     "navBarHapticFeedbackDesc": MessageLookupByLibrary.simpleMessage(
       "底部導覽列切換震動回饋",
@@ -1221,10 +1835,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "noResolve": MessageLookupByLibrary.simpleMessage("不解析 IP"),
     "noStatusAvailable": MessageLookupByLibrary.simpleMessage("未獲取到狀態"),
     "noUsageData": MessageLookupByLibrary.simpleMessage("無用量統計"),
-    "nodeAdded": m37,
+    "nodeAdded": m75,
     "nodeAllProtocols": MessageLookupByLibrary.simpleMessage("全部協定"),
     "nodeCleanUnavailable": MessageLookupByLibrary.simpleMessage("清理不可用設定"),
-    "nodeCleanUnavailableConfirm": m38,
+    "nodeCleanUnavailableConfirm": m76,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "沒有可清理的失敗節點",
     ),
@@ -1233,14 +1847,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeDeleteNoChange": MessageLookupByLibrary.simpleMessage(
       "沒有節點被刪除（設定檔未變更）",
     ),
-    "nodeDeleted": m39,
-    "nodeDeletedCount": m40,
+    "nodeDeleted": m77,
+    "nodeDeletedCount": m78,
     "nodeDetailCancel": MessageLookupByLibrary.simpleMessage("取消"),
     "nodeDetailClose": MessageLookupByLibrary.simpleMessage("關閉"),
     "nodeDetailCopied": MessageLookupByLibrary.simpleMessage("已複製到剪貼簿"),
     "nodeDetailCopyConfig": MessageLookupByLibrary.simpleMessage("複製設定"),
     "nodeDetailEdit": MessageLookupByLibrary.simpleMessage("編輯"),
-    "nodeDetailEditTitle": m41,
+    "nodeDetailEditTitle": m79,
     "nodeDetailMissing": MessageLookupByLibrary.simpleMessage(
       "找不到這個節點的原始設定（可能來自策略組或已被訂閱更新替換）",
     ),
@@ -1251,8 +1865,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "nodeDetailSave": MessageLookupByLibrary.simpleMessage("儲存"),
     "nodeDetailSaved": MessageLookupByLibrary.simpleMessage("已儲存本機修改，重啟核心後生效"),
-    "nodeDuplicatesDelete": m42,
-    "nodeDuplicatesFound": m43,
+    "nodeDuplicatesDelete": m80,
+    "nodeDuplicatesFound": m81,
     "nodeDuplicatesNone": MessageLookupByLibrary.simpleMessage("沒有重複伺服器"),
     "nodeExclusion": MessageLookupByLibrary.simpleMessage("節點排除"),
     "nodeExclusionDesc": MessageLookupByLibrary.simpleMessage(
@@ -1265,9 +1879,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeExportDone": MessageLookupByLibrary.simpleMessage("已複製到剪貼簿"),
     "nodeExportEmpty": MessageLookupByLibrary.simpleMessage("未選擇節點"),
     "nodeExportTitle": MessageLookupByLibrary.simpleMessage("匯出的連結"),
-    "nodeManagement": m44,
+    "nodeManagement": m82,
     "nodeName": MessageLookupByLibrary.simpleMessage("節點名稱"),
-    "nodeNameHint": m45,
+    "nodeNameHint": m83,
     "nodeNameLabel": MessageLookupByLibrary.simpleMessage("節點名稱"),
     "nodeNoMatches": MessageLookupByLibrary.simpleMessage("沒有符合的節點"),
     "nodeOnlyFailed": MessageLookupByLibrary.simpleMessage("只看失敗"),
@@ -1283,7 +1897,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "請先套用該訂閱再進行 URL 測速",
     ),
-    "nodeTestingProgress": m46,
+    "nodeTestingProgress": m84,
     "nodeUpdateSubscription": MessageLookupByLibrary.simpleMessage("更新目前組訂閱"),
     "none": MessageLookupByLibrary.simpleMessage("無"),
     "notRecommended": MessageLookupByLibrary.simpleMessage("不推薦"),
@@ -1304,8 +1918,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "ntpStatus": MessageLookupByLibrary.simpleMessage("狀態"),
     "ntpStatusDesc": MessageLookupByLibrary.simpleMessage("開啟 NTP 時間服務"),
     "nullProfileDesc": MessageLookupByLibrary.simpleMessage("沒有設定檔，請先新增設定檔"),
-    "nullTip": m47,
-    "numberTip": m48,
+    "nullTip": m85,
+    "numberTip": m86,
     "obfsModeLabel": MessageLookupByLibrary.simpleMessage("混淆模式"),
     "obfsNoneOff": MessageLookupByLibrary.simpleMessage("無 (關閉)"),
     "officialCommunity": MessageLookupByLibrary.simpleMessage("官方社群"),
@@ -1417,7 +2031,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "portFallbackDesc": MessageLookupByLibrary.simpleMessage(
       "設定的連接埠被佔用時，暫時使用其他連接埠",
     ),
-    "portFallbackNotice": m49,
+    "portFallbackNotice": m87,
     "portFallbackNoticeSwitch": MessageLookupByLibrary.simpleMessage(
       "連接埠迴避時通知",
     ),
@@ -1425,7 +2039,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "連接埠被占用、本次工作階段改用其他連接埠時彈出提示",
     ),
     "portLabel": MessageLookupByLibrary.simpleMessage("連接埠"),
-    "portTip": m50,
+    "portTip": m88,
     "powerSwitch": MessageLookupByLibrary.simpleMessage("啟動開關"),
     "preProxyOptionCustom": MessageLookupByLibrary.simpleMessage(
       "✏️ 手動輸入前置節點名稱...",
@@ -1463,24 +2077,76 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("請輸入有效間隔時間格式"),
     "profileAutoUpdateIntervalNullValidationDesc":
         MessageLookupByLibrary.simpleMessage("請輸入自動更新間隔時間"),
-    "profileChainDialogTitle": m51,
+    "profileChainChoose": MessageLookupByLibrary.simpleMessage("選擇節點"),
+    "profileChainDeferredNode": MessageLookupByLibrary.simpleMessage(
+      "動態設定，套用時驗證",
+    ),
+    "profileChainDialogTitle": m89,
+    "profileChainDisabledHint": MessageLookupByLibrary.simpleMessage(
+      "保留所選節點，不啟用代理鏈",
+    ),
+    "profileChainDraftPreview": MessageLookupByLibrary.simpleMessage("路徑草稿"),
+    "profileChainEditorTitle": MessageLookupByLibrary.simpleMessage("代理鏈設定"),
+    "profileChainEmpty": MessageLookupByLibrary.simpleMessage(
+      "此設定沒有節點，請先檢查內容。",
+    ),
+    "profileChainEnableHint": MessageLookupByLibrary.simpleMessage(
+      "使用所選的前置與落地代理",
+    ),
+    "profileChainEnableTitle": MessageLookupByLibrary.simpleMessage(
+      "啟用此設定的代理鏈",
+    ),
+    "profileChainGlobalOverride": MessageLookupByLibrary.simpleMessage(
+      "全域代理鏈已啟用，將保留此設定",
+    ),
+    "profileChainInactive": MessageLookupByLibrary.simpleMessage("已關閉"),
+    "profileChainInvalidPath": MessageLookupByLibrary.simpleMessage(
+      "路徑參照衝突，請檢查所選節點。",
+    ),
+    "profileChainLandingRole": MessageLookupByLibrary.simpleMessage("落地代理"),
+    "profileChainLoading": MessageLookupByLibrary.simpleMessage("正在讀取設定節點…"),
+    "profileChainMissingNode": MessageLookupByLibrary.simpleMessage(
+      "此節點已不在設定中，請重新選擇。",
+    ),
+    "profileChainPolicy": MessageLookupByLibrary.simpleMessage("策略群組"),
+    "profileChainPreRole": MessageLookupByLibrary.simpleMessage("前置代理"),
     "profileChainProxies": MessageLookupByLibrary.simpleMessage("前置與落地代理"),
     "profileChainSaved": MessageLookupByLibrary.simpleMessage("已儲存前置與落地代理設定"),
+    "profileChainSaving": MessageLookupByLibrary.simpleMessage("正在儲存並套用…"),
+    "profileChainUnsaved": MessageLookupByLibrary.simpleMessage("尚未儲存"),
+    "profileChainWarpEntry": MessageLookupByLibrary.simpleMessage("WARP 前置"),
+    "profileChainWarpExit": MessageLookupByLibrary.simpleMessage("WARP 落地"),
+    "profileChainWarpMissing": MessageLookupByLibrary.simpleMessage(
+      "請先設定 WARP 金鑰",
+    ),
+    "profileDragSort": MessageLookupByLibrary.simpleMessage("拖曳卡片排序"),
+    "profileDragSortHint": MessageLookupByLibrary.simpleMessage(
+      "長按並拖曳卡片，變更會自動儲存。",
+    ),
     "profileFallbackFailed": MessageLookupByLibrary.simpleMessage("舊配置也無法恢復"),
     "profileHasUpdate": MessageLookupByLibrary.simpleMessage(
       "設定檔已經修改，是否關閉自動更新？",
     ),
-    "profileImportFailed": m52,
+    "profileImportFailed": m90,
     "profileManageNodes": MessageLookupByLibrary.simpleMessage("節點管理 / 新增節點"),
     "profileNameNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "請輸入配置名稱",
     ),
     "profileParseErrorDesc": MessageLookupByLibrary.simpleMessage("設定檔解析錯誤"),
+    "profileSkipCertVerifyHint": MessageLookupByLibrary.simpleMessage(
+      "僅適用於下載此訂閱，連線可能不安全。",
+    ),
+    "profileSortDone": MessageLookupByLibrary.simpleMessage("完成"),
     "profileUrlInvalidValidationDesc": MessageLookupByLibrary.simpleMessage(
       "請輸入有效設定 URL",
     ),
     "profileUrlNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "請輸入設定 URL",
+    ),
+    "profileUserAgent": MessageLookupByLibrary.simpleMessage("訂閱 User-Agent"),
+    "profileUserAgentHint": MessageLookupByLibrary.simpleMessage("預設（Fluxora）"),
+    "profileUserAgentInvalid": MessageLookupByLibrary.simpleMessage(
+      "請輸入單行可列印的 ASCII 字元。",
     ),
     "profiles": MessageLookupByLibrary.simpleMessage("配置"),
     "profilesSort": MessageLookupByLibrary.simpleMessage("配置排序"),
@@ -1570,6 +2236,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "quickControlShowSpeed": MessageLookupByLibrary.simpleMessage("顯示即時流量"),
     "quickControlShowTun": MessageLookupByLibrary.simpleMessage("顯示 TUN 開關"),
     "quickControlStopQuestion": MessageLookupByLibrary.simpleMessage("停止目前連線？"),
+    "quickControlTileLongPress": MessageLookupByLibrary.simpleMessage(
+      "長按磁貼開啟快捷控制",
+    ),
+    "quickControlTileLongPressDescription":
+        MessageLookupByLibrary.simpleMessage("關閉時改為開啟 Fluxora 主畫面。"),
     "quickControlTitle": MessageLookupByLibrary.simpleMessage("快捷控制"),
     "quickControlUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "系統尚未確認此變更，請查看連線詳情。",
@@ -1601,6 +2272,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "是否重新整理應用程式清單？",
     ),
     "regExp": MessageLookupByLibrary.simpleMessage("正規表示式"),
+    "relativeDaysAgo": m91,
+    "relativeHoursAgo": m92,
+    "relativeMinutesAgo": m93,
+    "relativeMonthsAgo": m94,
+    "relativeYearsAgo": m95,
     "remote": MessageLookupByLibrary.simpleMessage("遠端"),
     "remoteBackupDesc": MessageLookupByLibrary.simpleMessage("備份資料到 WebDAV"),
     "remoteDestination": MessageLookupByLibrary.simpleMessage("遠端目標"),
@@ -1676,7 +2352,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectAll": MessageLookupByLibrary.simpleMessage("全選"),
     "selectBackupVersion": MessageLookupByLibrary.simpleMessage("選擇備份版本"),
     "selected": MessageLookupByLibrary.simpleMessage("已選擇"),
-    "selectedCountTitle": m53,
+    "selectedCountTitle": m96,
     "serverAddress": MessageLookupByLibrary.simpleMessage("伺服器位址"),
     "serverAddressHint": MessageLookupByLibrary.simpleMessage("IP 或網域"),
     "serverAddressLabel": MessageLookupByLibrary.simpleMessage("伺服器位址"),
@@ -1709,7 +2385,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartAutoStopServiceRunning": MessageLookupByLibrary.simpleMessage(
       "智慧啟停服務執行中",
     ),
-    "smartCheckFailed": m54,
+    "smartCheckFailed": m97,
     "smartCheckNow": MessageLookupByLibrary.simpleMessage("立即體檢"),
     "smartChecking": MessageLookupByLibrary.simpleMessage("體檢中…"),
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("智慧延遲"),
@@ -1727,7 +2403,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "snellVersion": MessageLookupByLibrary.simpleMessage("Snell 版本"),
     "sniHint": MessageLookupByLibrary.simpleMessage("留空預設與伺服器位址一致"),
     "sniLabel": MessageLookupByLibrary.simpleMessage("SNI (ServerName / 偽裝網域)"),
-    "sniffer": MessageLookupByLibrary.simpleMessage("Sniffer"),
+    "sniffer": MessageLookupByLibrary.simpleMessage("流量嗅探"),
     "snifferAddressHint": MessageLookupByLibrary.simpleMessage("每行一個地址"),
     "snifferDesc": MessageLookupByLibrary.simpleMessage("修改網域嗅探配置"),
     "snifferDomainHint": MessageLookupByLibrary.simpleMessage("每行一個網域"),
@@ -1761,7 +2437,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "startVpn": MessageLookupByLibrary.simpleMessage("正在啟動"),
     "status": MessageLookupByLibrary.simpleMessage("狀態"),
     "statusDesc": MessageLookupByLibrary.simpleMessage("關閉後將使用系統 DNS"),
-    "stillUsingProfile": m55,
+    "stillUsingProfile": m98,
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("正在停止"),
     "storeFix": MessageLookupByLibrary.simpleMessage("商店修復"),
@@ -1806,7 +2482,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "開啟訂閱網站？",
     ),
     "subscriptionWebsiteUrl": MessageLookupByLibrary.simpleMessage("快捷連結"),
-    "success": MessageLookupByLibrary.simpleMessage("Success"),
+    "success": MessageLookupByLibrary.simpleMessage("成功"),
+    "switchCard": MessageLookupByLibrary.simpleMessage("切換卡片"),
     "switchLabel": MessageLookupByLibrary.simpleMessage("開關"),
     "switchProfileFailed": MessageLookupByLibrary.simpleMessage("切換訂閱失敗"),
     "switchProxy": MessageLookupByLibrary.simpleMessage("切換"),
@@ -1917,7 +2594,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "目前平台不提供 TUN 實際狀態偵測",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage("TUN 虛擬網卡位址"),
-    "tunnel": MessageLookupByLibrary.simpleMessage("Tunnel"),
+    "tunnel": MessageLookupByLibrary.simpleMessage("通道"),
     "tunnelAddress": MessageLookupByLibrary.simpleMessage("監聽地址"),
     "tunnelAddressHint": MessageLookupByLibrary.simpleMessage(
       "例如: 127.0.0.1:6553",
@@ -1933,6 +2610,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "例如: 114.114.114.114:53",
     ),
     "tvConfigName": MessageLookupByLibrary.simpleMessage("設定名稱（選填）"),
+    "tvInvalidRequest": MessageLookupByLibrary.simpleMessage("無法處理此要求。"),
     "tvLocalFile": MessageLookupByLibrary.simpleMessage("本機設定檔"),
     "tvNameHint": MessageLookupByLibrary.simpleMessage("未填寫則自動辨識"),
     "tvNeedUrl": MessageLookupByLibrary.simpleMessage("請先輸入訂閱連結"),
@@ -1946,6 +2624,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tvPushDoneFile": MessageLookupByLibrary.simpleMessage("✅ 設定檔已成功推送至電視！"),
     "tvPushFailed": MessageLookupByLibrary.simpleMessage("❌ 推送失敗："),
+    "tvPushSubtitle": MessageLookupByLibrary.simpleMessage("傳送設定至 Android TV"),
     "tvPushTitle": MessageLookupByLibrary.simpleMessage("Fluxora 設定推送"),
     "tvPushToTv": MessageLookupByLibrary.simpleMessage("🚀 推送至電視"),
     "tvPushing": MessageLookupByLibrary.simpleMessage("正在推送..."),
@@ -1974,6 +2653,1287 @@ class MessageLookup extends MessageLookupByLibrary {
     "udpForwardingDesc": MessageLookupByLibrary.simpleMessage(
       "若住宅 IP 不支援 UDP 導致異常，可關閉此項",
     ),
+    "uiAConfigCouldNotBeParsedAReliable": MessageLookupByLibrary.simpleMessage(
+      "設定無法解析，無法計算可靠的差異。",
+    ),
+    "uiAISearch": MessageLookupByLibrary.simpleMessage("AI 搜尋"),
+    "uiASetWithThisNameAlreadyExists": MessageLookupByLibrary.simpleMessage(
+      "已有同名圖示集，請先移除舊圖示集",
+    ),
+    "uiAddHomeScreenShortcut": MessageLookupByLibrary.simpleMessage("新增主畫面捷徑"),
+    "uiAdvancedCapabilities": MessageLookupByLibrary.simpleMessage("進階功能"),
+    "uiAggregateSourceUnreadable": MessageLookupByLibrary.simpleMessage(
+      "無法讀取此來源訂閱",
+    ),
+    "uiAliasTarget": MessageLookupByLibrary.simpleMessage("別名目標"),
+    "uiAllSources": MessageLookupByLibrary.simpleMessage("所有來源"),
+    "uiAllTypes": MessageLookupByLibrary.simpleMessage("所有類型"),
+    "uiAndroidPrivateDNS": MessageLookupByLibrary.simpleMessage(
+      "Android 私人 DNS",
+    ),
+    "uiAnswers": m99,
+    "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("不限通訊協定"),
+    "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
+      "本期應用程式識別率",
+    ),
+    "uiAppIcons": MessageLookupByLibrary.simpleMessage("應用程式圖示"),
+    "uiAppIdentitySuppliedByCoreCurrentInstallationIs":
+        MessageLookupByLibrary.simpleMessage("應用程式身分由 Core 提供；目前安裝狀態未經核實。"),
+    "uiAppInformation": MessageLookupByLibrary.simpleMessage("應用程式資訊"),
+    "uiAppQueriesUseThisProviderWithoutFallbackOnly": m100,
+    "uiAppRanking": MessageLookupByLibrary.simpleMessage("應用程式流量排行"),
+    "uiAppUsage": MessageLookupByLibrary.simpleMessage("應用程式流量"),
+    "uiAppearanceControls": MessageLookupByLibrary.simpleMessage("外觀與操作"),
+    "uiAppearancePreview": MessageLookupByLibrary.simpleMessage("外觀預覽"),
+    "uiApplicationData": MessageLookupByLibrary.simpleMessage("應用程式與資料"),
+    "uiApplicationSource": MessageLookupByLibrary.simpleMessage("應用程式 / 來源"),
+    "uiApplyChangesTheLauncherIconYourLauncherMay":
+        MessageLookupByLibrary.simpleMessage("套用後會更換桌面圖示，啟動器可能稍後才會更新。"),
+    "uiApplyIcon": MessageLookupByLibrary.simpleMessage("套用圖示"),
+    "uiApplyingConfiguration": MessageLookupByLibrary.simpleMessage("正在套用設定"),
+    "uiAutoHideNavigationBar": MessageLookupByLibrary.simpleMessage("自動隱藏導覽列"),
+    "uiAutomaticLockCurrentNode": MessageLookupByLibrary.simpleMessage(
+      "自動選擇 · 鎖定目前節點",
+    ),
+    "uiAutomaticallySelected": MessageLookupByLibrary.simpleMessage("自動選中"),
+    "uiAvailable": MessageLookupByLibrary.simpleMessage("可用"),
+    "uiAvailableRecords": MessageLookupByLibrary.simpleMessage("可用記錄"),
+    "uiBackToRanking": MessageLookupByLibrary.simpleMessage("返回排行榜"),
+    "uiBackgroundBlur": MessageLookupByLibrary.simpleMessage("背景模糊"),
+    "uiBackgroundLensingAndEdgeDepth": MessageLookupByLibrary.simpleMessage(
+      "調整背景折射與邊緣深度",
+    ),
+    "uiBackgroundShade": MessageLookupByLibrary.simpleMessage("背景遮罩"),
+    "uiBackupContents": MessageLookupByLibrary.simpleMessage("備份內容"),
+    "uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep":
+        MessageLookupByLibrary.simpleMessage(
+          "備份包含訂閱憑證、密碼和指令碼。請妥善保密；密碼遺失後無法復原。",
+        ),
+    "uiBlurTintAndHighlights": MessageLookupByLibrary.simpleMessage(
+      "調整模糊、色調與高光",
+    ),
+    "uiBrandIdentity": MessageLookupByLibrary.simpleMessage("品牌識別"),
+    "uiBuiltInIconSets": MessageLookupByLibrary.simpleMessage("內建圖示集"),
+    "uiBuiltInServices": MessageLookupByLibrary.simpleMessage("內建服務"),
+    "uiCache": MessageLookupByLibrary.simpleMessage("快取"),
+    "uiCache2": m101,
+    "uiCacheLifetimeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "快取期限未提供",
+    ),
+    "uiCached": MessageLookupByLibrary.simpleMessage("已快取"),
+    "uiCameraError": MessageLookupByLibrary.simpleMessage("相機錯誤"),
+    "uiCameraUnavailable": MessageLookupByLibrary.simpleMessage("無法初始化相機。"),
+    "uiCancelled": MessageLookupByLibrary.simpleMessage("已取消"),
+    "uiCandidate": MessageLookupByLibrary.simpleMessage("候選"),
+    "uiCannotReadSavedConfiguration": MessageLookupByLibrary.simpleMessage(
+      "無法讀取已儲存的設定",
+    ),
+    "uiCardOpacity": MessageLookupByLibrary.simpleMessage("卡片不透明度"),
+    "uiCardPreview": MessageLookupByLibrary.simpleMessage("卡片預覽"),
+    "uiCategory": MessageLookupByLibrary.simpleMessage("分類"),
+    "uiChainDefault204": MessageLookupByLibrary.simpleMessage("預設 204 位址"),
+    "uiChainExitSource": m102,
+    "uiChainFailedHop": MessageLookupByLibrary.simpleMessage("失敗的節點"),
+    "uiChainIpUnavailable": MessageLookupByLibrary.simpleMessage("未取得"),
+    "uiChainLandingHelp": MessageLookupByLibrary.simpleMessage(
+      "• 落地節點：經由跳板中繼後發起網路連線的出口節點，向目標端呈現此出口節點的網路特徵。",
+    ),
+    "uiChainLandingList": MessageLookupByLibrary.simpleMessage("落地節點清單"),
+    "uiChainLatencySummary": m103,
+    "uiChainParsedNodes": m104,
+    "uiChainProbeTarget": MessageLookupByLibrary.simpleMessage("檢測目標"),
+    "uiChainSegmentFailed": m105,
+    "uiChainStartHealthCheck": m106,
+    "uiChainThreeHopMode": MessageLookupByLibrary.simpleMessage("三跳模式"),
+    "uiChainTwoHopMode": MessageLookupByLibrary.simpleMessage("兩跳模式"),
+    "uiChangeGroupIcon": MessageLookupByLibrary.simpleMessage("變更群組圖示"),
+    "uiChangeImage": MessageLookupByLibrary.simpleMessage("更換圖片"),
+    "uiChanges": m107,
+    "uiChanges2": MessageLookupByLibrary.simpleMessage("差異"),
+    "uiCheckThatTheFileExistsIsReadableAnd":
+        MessageLookupByLibrary.simpleMessage("請確認檔案存在、可讀取且大小不超過 16 MiB。"),
+    "uiCheckedWhenThisTrafficPageRefreshesInThe":
+        MessageLookupByLibrary.simpleMessage(
+          "在流量頁面於前景重新整理時檢查，提醒會顯示在應用程式內。在背景、螢幕關閉或系統通知無法使用時，不保證及時提醒。記錄不完整時不會發送額度警告。",
+        ),
+    "uiCheckingConnection": MessageLookupByLibrary.simpleMessage("正在檢查連線…"),
+    "uiChooseImage": MessageLookupByLibrary.simpleMessage("選擇圖片"),
+    "uiClarity": MessageLookupByLibrary.simpleMessage("通透度"),
+    "uiClassic": MessageLookupByLibrary.simpleMessage("經典"),
+    "uiClearAppRecords": MessageLookupByLibrary.simpleMessage("清除應用程式記錄"),
+    "uiClearCustomIcons": MessageLookupByLibrary.simpleMessage("清空自訂圖示"),
+    "uiClearSearch": MessageLookupByLibrary.simpleMessage("清除搜尋"),
+    "uiClearThisApp": MessageLookupByLibrary.simpleMessage("清除此應用程式的記錄"),
+    "uiClearTrafficHistory": MessageLookupByLibrary.simpleMessage("清空流量歷史記錄"),
+    "uiClearsDayWeekMonthAndAllTimeHistory":
+        MessageLookupByLibrary.simpleMessage(
+          "清空日、週、月及累計歷史記錄。本次計數、應用程式記錄與連線保持不變。",
+        ),
+    "uiClearsReminderSettingsAndDeliveryMarkersAndTurns":
+        MessageLookupByLibrary.simpleMessage("清除提醒設定與傳送記錄，並關閉提醒。流量歷史記錄將保留。"),
+    "uiCloseConnection": MessageLookupByLibrary.simpleMessage("關閉此連線"),
+    "uiCloseTestContinues": MessageLookupByLibrary.simpleMessage("關閉面板，測速繼續"),
+    "uiClosed": MessageLookupByLibrary.simpleMessage("已結束"),
+    "uiCollapseNavigation": MessageLookupByLibrary.simpleMessage("收合導覽"),
+    "uiColourStudio": MessageLookupByLibrary.simpleMessage("配色工作台"),
+    "uiCompatibleLensOnThisDevice": MessageLookupByLibrary.simpleMessage(
+      "此裝置使用相容透鏡效果",
+    ),
+    "uiCompleteWithinTheIncludedScope": MessageLookupByLibrary.simpleMessage(
+      "所含範圍內可完整還原",
+    ),
+    "uiConfigBuiltinNameAdvice": MessageLookupByLibrary.simpleMessage(
+      "使用不同名稱，避免引用產生歧義。",
+    ),
+    "uiConfigBuiltinNameMessage": MessageLookupByLibrary.simpleMessage(
+      "名稱與內建策略重疊。",
+    ),
+    "uiConfigDnsEnableTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "使用不帶引號的 true 或 false。",
+    ),
+    "uiConfigDnsEnableTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "DNS 開關必須是布林值。",
+    ),
+    "uiConfigDnsListEntryAdvice": MessageLookupByLibrary.simpleMessage(
+      "檢查每個解析器位址或篩選項目。",
+    ),
+    "uiConfigDnsListEntryMessage": MessageLookupByLibrary.simpleMessage(
+      "DNS 清單成員必須是非空文字。",
+    ),
+    "uiConfigDnsNameserverEmptyAdvice": MessageLookupByLibrary.simpleMessage(
+      "套用前檢查 DNS 覆寫與 Core 預設行為。",
+    ),
+    "uiConfigDnsNameserverEmptyMessage": MessageLookupByLibrary.simpleMessage(
+      "DNS 已啟用，但未明確指定解析器。",
+    ),
+    "uiConfigDuplicateNameAdvice": MessageLookupByLibrary.simpleMessage(
+      "使用唯一名稱，並同步更新引用。",
+    ),
+    "uiConfigDuplicateNameAt": m108,
+    "uiConfigDuplicateNameMessage": MessageLookupByLibrary.simpleMessage(
+      "節點或群組的名稱重複。",
+    ),
+    "uiConfigDynamicMembersAdvice": MessageLookupByLibrary.simpleMessage(
+      "明確套用設定後，檢查實際成員。",
+    ),
+    "uiConfigDynamicMembersMessage": MessageLookupByLibrary.simpleMessage(
+      "最終成員取決於執行時展開與篩選。",
+    ),
+    "uiConfigEffectiveConfigPartialAdvice":
+        MessageLookupByLibrary.simpleMessage("另外確認這些設定；這不是最終 Core 設定。"),
+    "uiConfigEffectiveConfigPartialMessage":
+        MessageLookupByLibrary.simpleMessage("候選不包含執行時、彙總或平台修補。"),
+    "uiConfigEmptyConfigAdvice": MessageLookupByLibrary.simpleMessage(
+      "套用前確認這是預期狀態。",
+    ),
+    "uiConfigEmptyConfigMessage": MessageLookupByLibrary.simpleMessage(
+      "設定內容為空。",
+    ),
+    "uiConfigEmptyGroupAdvice": MessageLookupByLibrary.simpleMessage(
+      "加入節點、群組或 Provider。",
+    ),
+    "uiConfigEmptyGroupMessage": MessageLookupByLibrary.simpleMessage(
+      "代理群組沒有成員來源。",
+    ),
+    "uiConfigEncryptedInputAdvice": MessageLookupByLibrary.simpleMessage(
+      "備份時保留解密金鑰；結構檢查需要解密後的候選設定。",
+    ),
+    "uiConfigEncryptedInputMessage": MessageLookupByLibrary.simpleMessage(
+      "設定已加密，本次未解密檢查。",
+    ),
+    "uiConfigEntryMappingAdvice": MessageLookupByLibrary.simpleMessage(
+      "填寫名稱、類型及對應設定。",
+    ),
+    "uiConfigEntryMappingMessage": MessageLookupByLibrary.simpleMessage(
+      "項目必須是對應表。",
+    ),
+    "uiConfigGroupTypeUnknownAdvice": MessageLookupByLibrary.simpleMessage(
+      "確認目前的 Core 支援此類型。",
+    ),
+    "uiConfigGroupTypeUnknownMessage": MessageLookupByLibrary.simpleMessage(
+      "本機檢查尚不支援此代理群組類型。",
+    ),
+    "uiConfigInputLimitAdvice": MessageLookupByLibrary.simpleMessage(
+      "分割或縮小設定後再檢查。",
+    ),
+    "uiConfigInputLimitMessage": MessageLookupByLibrary.simpleMessage(
+      "設定超過 16 MiB 檢查上限。",
+    ),
+    "uiConfigIssuePosition": m109,
+    "uiConfigLanWithoutAuthAdvice": MessageLookupByLibrary.simpleMessage(
+      "檢查監聽位址及驗證設定。",
+    ),
+    "uiConfigLanWithoutAuthMessage": MessageLookupByLibrary.simpleMessage(
+      "允許區域網路連線，但未設定代理驗證。",
+    ),
+    "uiConfigListTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "改為 YAML 清單，或移除選填欄位。",
+    ),
+    "uiConfigListTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "此欄位必須是清單。",
+    ),
+    "uiConfigMappingTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "使用具備名稱及設定的項目。",
+    ),
+    "uiConfigMappingTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "此欄位必須是對應表。",
+    ),
+    "uiConfigMissingProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "補上 Provider 定義或移除此引用。",
+    ),
+    "uiConfigMissingProviderMessage": MessageLookupByLibrary.simpleMessage(
+      "引用的代理 Provider 未定義。",
+    ),
+    "uiConfigMissingReferenceAdvice": MessageLookupByLibrary.simpleMessage(
+      "檢查名稱拼字或補上目標。",
+    ),
+    "uiConfigMissingReferenceMessage": MessageLookupByLibrary.simpleMessage(
+      "找不到引用的節點或群組。",
+    ),
+    "uiConfigMissingRuleProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "補上 Provider 定義或修正引用。",
+    ),
+    "uiConfigMissingRuleProviderMessage": MessageLookupByLibrary.simpleMessage(
+      "引用的規則 Provider 未定義。",
+    ),
+    "uiConfigMissingSubRuleAdvice": MessageLookupByLibrary.simpleMessage(
+      "補上子規則或修正引用。",
+    ),
+    "uiConfigMissingSubRuleMessage": MessageLookupByLibrary.simpleMessage(
+      "引用的子規則未定義。",
+    ),
+    "uiConfigPortRangeAdvice": MessageLookupByLibrary.simpleMessage("填寫有效連接埠。"),
+    "uiConfigPortRangeMessage": MessageLookupByLibrary.simpleMessage(
+      "連接埠必須是 1 到 65535 的整數。",
+    ),
+    "uiConfigProviderMappingAdvice": MessageLookupByLibrary.simpleMessage(
+      "填寫類型及來源。",
+    ),
+    "uiConfigProviderMappingMessage": MessageLookupByLibrary.simpleMessage(
+      "Provider 必須是對應表。",
+    ),
+    "uiConfigProviderReferenceUnknownAdvice":
+        MessageLookupByLibrary.simpleMessage("檢查名稱與 Provider 內容，目前無法判定失效。"),
+    "uiConfigProviderReferenceUnknownMessage":
+        MessageLookupByLibrary.simpleMessage("本機沒有此目標，它可能來自 Provider。"),
+    "uiConfigProviderUnloadedAdvice": MessageLookupByLibrary.simpleMessage(
+      "另外檢查 Provider 內容；本次檢查不會下載它。",
+    ),
+    "uiConfigProviderUnloadedMessage": MessageLookupByLibrary.simpleMessage(
+      "未載入 Provider 內容，執行時的節點未知。",
+    ),
+    "uiConfigReferenceCycleAdvice": MessageLookupByLibrary.simpleMessage(
+      "移除一條引用以中斷循環。",
+    ),
+    "uiConfigReferenceCycleMessage": MessageLookupByLibrary.simpleMessage(
+      "節點、群組或子規則的引用形成循環。",
+    ),
+    "uiConfigReferenceTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "選擇現有節點、群組或內建策略。",
+    ),
+    "uiConfigReferenceTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "策略引用必須是非空文字。",
+    ),
+    "uiConfigRelayProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "使用前確認實際鏈路。",
+    ),
+    "uiConfigRelayProviderMessage": MessageLookupByLibrary.simpleMessage(
+      "Provider 更新可能改變鏈式群組的跳數與順序。",
+    ),
+    "uiConfigRequiredTextAdvice": MessageLookupByLibrary.simpleMessage(
+      "填寫非空文字。",
+    ),
+    "uiConfigRequiredTextMessage": MessageLookupByLibrary.simpleMessage(
+      "缺少必填文字欄位或內容為空。",
+    ),
+    "uiConfigReview": MessageLookupByLibrary.simpleMessage("設定檢查與差異"),
+    "uiConfigReviewSummary": m110,
+    "uiConfigRootMappingAdvice": MessageLookupByLibrary.simpleMessage(
+      "在文件根節點使用 YAML 對應表或 JSON 物件。",
+    ),
+    "uiConfigRootMappingMessage": MessageLookupByLibrary.simpleMessage(
+      "設定根節點必須是文字鍵的對應表。",
+    ),
+    "uiConfigRuleActionUnknownAdvice": MessageLookupByLibrary.simpleMessage(
+      "確認 Core 支援；本次未推測其目標。",
+    ),
+    "uiConfigRuleActionUnknownMessage": MessageLookupByLibrary.simpleMessage(
+      "本機解析器無法識別此規則動作。",
+    ),
+    "uiConfigRuleAliasConflictAdvice": MessageLookupByLibrary.simpleMessage(
+      "保留一個 rules 欄位，明確規則來源。",
+    ),
+    "uiConfigRuleAliasConflictMessage": MessageLookupByLibrary.simpleMessage(
+      "新舊規則欄位同時存在。",
+    ),
+    "uiConfigRuleProviderAdvice": MessageLookupByLibrary.simpleMessage(
+      "填寫規則 Provider 的類型、行為及來源。",
+    ),
+    "uiConfigRuleTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "填寫支援的規則動作、比對內容及目標。",
+    ),
+    "uiConfigRuleTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "規則必須是非空文字。",
+    ),
+    "uiConfigRuleValueAdvice": MessageLookupByLibrary.simpleMessage(
+      "填寫此規則所需的網域、網段、條件或 Provider。",
+    ),
+    "uiConfigRuleValueMessage": MessageLookupByLibrary.simpleMessage(
+      "規則缺少比對內容。",
+    ),
+    "uiConfigRuntimeNotVerifiedAdvice": MessageLookupByLibrary.simpleMessage(
+      "由你明確套用後，再驗證實際 Core 與 Provider 行為。",
+    ),
+    "uiConfigRuntimeNotVerifiedMessage": MessageLookupByLibrary.simpleMessage(
+      "唯讀預檢無法證明執行時成功。",
+    ),
+    "uiConfigScriptNotExecutedAdvice": MessageLookupByLibrary.simpleMessage(
+      "目前候選不完整，指令碼的最終輸出尚未驗證。",
+    ),
+    "uiConfigScriptNotExecutedMessage": MessageLookupByLibrary.simpleMessage(
+      "存在已啟用的指令碼，本次未執行。",
+    ),
+    "uiConfigScriptReferenceUnknownAdvice":
+        MessageLookupByLibrary.simpleMessage("檢查指令碼輸出後再確認引用是否有效。"),
+    "uiConfigScriptReferenceUnknownMessage":
+        MessageLookupByLibrary.simpleMessage("目標可能由已啟用的指令碼產生，本次未執行指令碼。"),
+    "uiConfigSelfReferenceAdvice": MessageLookupByLibrary.simpleMessage(
+      "移除自我引用。",
+    ),
+    "uiConfigSelfReferenceMessage": MessageLookupByLibrary.simpleMessage(
+      "策略引用了自身。",
+    ),
+    "uiConfigSubRuleListAdvice": MessageLookupByLibrary.simpleMessage(
+      "將此值改為規則清單。",
+    ),
+    "uiConfigSubRuleListMessage": MessageLookupByLibrary.simpleMessage(
+      "子規則必須包含規則清單。",
+    ),
+    "uiConfigSyntaxAdvice": MessageLookupByLibrary.simpleMessage(
+      "檢查縮排、引號、括號及重複欄位。",
+    ),
+    "uiConfigSyntaxMessage": MessageLookupByLibrary.simpleMessage(
+      "無法解析 YAML 或 JSON 語法。",
+    ),
+    "uiConfigTlsVerificationDisabledAdvice":
+        MessageLookupByLibrary.simpleMessage("伺服器支援時啟用憑證驗證。"),
+    "uiConfigTlsVerificationDisabledMessage":
+        MessageLookupByLibrary.simpleMessage("TLS 憑證驗證已關閉。"),
+    "uiConfigUnsupportedDocumentAdvice": MessageLookupByLibrary.simpleMessage(
+      "使用一般對應表、清單及純量，移除循環別名。",
+    ),
+    "uiConfigUnsupportedDocumentMessage": MessageLookupByLibrary.simpleMessage(
+      "設定包含不支援或循環引用的資料。",
+    ),
+    "uiConfigurationQueued": MessageLookupByLibrary.simpleMessage("等待套用設定"),
+    "uiConfirmRestore": MessageLookupByLibrary.simpleMessage("確認還原"),
+    "uiConfirmingWritesLocalConfiguration":
+        MessageLookupByLibrary.simpleMessage("確認後將寫入本機設定。"),
+    "uiConnectOverThisNetworkWithoutAProxyHop":
+        MessageLookupByLibrary.simpleMessage("透過目前網路連線，無須經過代理跳板"),
+    "uiConnectionActiveStatus": MessageLookupByLibrary.simpleMessage("作用中"),
+    "uiConnectionBasics": MessageLookupByLibrary.simpleMessage("基本連線設定"),
+    "uiConnectionPath": MessageLookupByLibrary.simpleMessage("連線路徑"),
+    "uiConnectionRouting": MessageLookupByLibrary.simpleMessage("連線與路由"),
+    "uiConnectionsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "暫時無法讀取連線",
+    ),
+    "uiControllerAccessWasDenied": MessageLookupByLibrary.simpleMessage(
+      "控制器拒絕存取（403）。",
+    ),
+    "uiControllerAuthenticationFailedCheckTheActiveControllerSecret":
+        MessageLookupByLibrary.simpleMessage("控制器驗證失敗（401）。請檢查目前控制器密鑰。"),
+    "uiControllerAuthenticationFailedReconnectTheServiceAndRetry":
+        MessageLookupByLibrary.simpleMessage("本機控制器驗證失敗，請重新連線服務後重試。"),
+    "uiCopyAllResults": MessageLookupByLibrary.simpleMessage("複製所有結果"),
+    "uiCoreRouting": MessageLookupByLibrary.simpleMessage("核心路由"),
+    "uiCouldNotCopyTryAgain": MessageLookupByLibrary.simpleMessage("無法複製，請重試。"),
+    "uiCouldNotImportTheIcon": MessageLookupByLibrary.simpleMessage("無法匯入圖示"),
+    "uiCouldNotLoadQureIconSet": MessageLookupByLibrary.simpleMessage(
+      "無法載入 Qure 圖示集",
+    ),
+    "uiCouldNotLoadRulesRetry": MessageLookupByLibrary.simpleMessage(
+      "無法載入規則 · 重試",
+    ),
+    "uiCouldNotReachTheControllerCheckThatThe":
+        MessageLookupByLibrary.simpleMessage("無法連線至控制器。請確認核心仍在執行。"),
+    "uiCouldNotReadCoreHistoryCheckTheService":
+        MessageLookupByLibrary.simpleMessage("無法讀取核心記錄。請檢查服務後重試。"),
+    "uiCouldNotRemoveSet": MessageLookupByLibrary.simpleMessage("無法移除圖示集"),
+    "uiCouldNotSavePleaseRetry": MessageLookupByLibrary.simpleMessage(
+      "無法儲存，請重試。",
+    ),
+    "uiCouldNotUseTheImageOrSaveSettings": MessageLookupByLibrary.simpleMessage(
+      "無法使用這張圖片或儲存設定。請選擇小於 20 MB 的圖片，並檢查可用儲存空間。",
+    ),
+    "uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis":
+        MessageLookupByLibrary.simpleMessage(
+          "僅統計經過 Fluxora 的流量（含直連），不代表裝置總用量、電信業者帳單或訂閱餘額。\n\n應用程式占比以已觀察到的應用程式流量為基準。無法識別的流量歸入「未知來源」，共用身分合併記錄。記錄暫停、意外結束或日期變更可能造成缺漏，顯示為部分記錄。\n\n記錄僅儲存在本機，不儲存存取位址，也不包含在設定備份中。依當地日期歸檔，每日記錄保留 13 個月，每小時記錄保留 45 天；累計總量持續保留。",
+        ),
+    "uiCoverageAccuracy": MessageLookupByLibrary.simpleMessage("統計範圍與準確性"),
+    "uiCropIcon": MessageLookupByLibrary.simpleMessage("裁切圖示"),
+    "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("目前設定檔"),
+    "uiCustomIcon": MessageLookupByLibrary.simpleMessage("自訂圖示"),
+    "uiDNSIsDisabledInTheCurrentCoreConfiguration":
+        MessageLookupByLibrary.simpleMessage("目前的核心設定已停用 DNS。"),
+    "uiDNSLookup": MessageLookupByLibrary.simpleMessage("DNS 查詢"),
+    "uiDNSOverride": MessageLookupByLibrary.simpleMessage("DNS 覆寫"),
+    "uiDNSQuery": MessageLookupByLibrary.simpleMessage("DNS 查詢"),
+    "uiDNSRespondedWithNoRecordsOfThisType":
+        MessageLookupByLibrary.simpleMessage(
+          "DNS 已回應，但沒有此類型的記錄。請嘗試 IPv4、IPv6 或其他記錄類型。",
+        ),
+    "uiDNSResponseError": MessageLookupByLibrary.simpleMessage("DNS 回應錯誤"),
+    "uiDNSServer": MessageLookupByLibrary.simpleMessage("DNS 伺服器"),
+    "uiDailyUsage": MessageLookupByLibrary.simpleMessage("每日用量"),
+    "uiDay": MessageLookupByLibrary.simpleMessage("日"),
+    "uiDaysThisMonth": MessageLookupByLibrary.simpleMessage("本月每日趨勢"),
+    "uiDedicatedMonochromeFControlledByTraySettings":
+        MessageLookupByLibrary.simpleMessage("專用單色 F，外觀由系統匣設定控制。"),
+    "uiDefaultProfile": MessageLookupByLibrary.simpleMessage("預設設定檔"),
+    "uiDefaultSize": MessageLookupByLibrary.simpleMessage("預設尺寸"),
+    "uiDepth": MessageLookupByLibrary.simpleMessage("景深"),
+    "uiDevelopmentPreview": MessageLookupByLibrary.simpleMessage("開發預覽版"),
+    "uiDirectWARP": MessageLookupByLibrary.simpleMessage("直連 WARP"),
+    "uiDisplayFilters": MessageLookupByLibrary.simpleMessage("顯示與篩選"),
+    "uiDisplayIsLimitedTotalChanges": m111,
+    "uiDisplayMaterial": MessageLookupByLibrary.simpleMessage("顯示與材質"),
+    "uiDownloadShare": MessageLookupByLibrary.simpleMessage("下載占比"),
+    "uiDragToPreview": MessageLookupByLibrary.simpleMessage("拖曳以預覽"),
+    "uiDuration": MessageLookupByLibrary.simpleMessage("耗時"),
+    "uiEDNSOptions": MessageLookupByLibrary.simpleMessage("EDNS 選項"),
+    "uiEditorDraft": MessageLookupByLibrary.simpleMessage("編輯器草稿"),
+    "uiEnableAppRecording": MessageLookupByLibrary.simpleMessage("啟用應用程式用量記錄"),
+    "uiEnableReminder": MessageLookupByLibrary.simpleMessage("啟用提醒"),
+    "uiEnableToSeeUsageByApp": MessageLookupByLibrary.simpleMessage(
+      "啟用後可查看各應用程式的用量",
+    ),
+    "uiEnableTrafficStatistics": MessageLookupByLibrary.simpleMessage("啟用流量統計"),
+    "uiEnterAPositiveQuotaAStartDayFrom": MessageLookupByLibrary.simpleMessage(
+      "請輸入正數額度、1–31 的起算日，並至少選擇一個提醒門檻。",
+    ),
+    "uiEnterAUDPTCPDoHDoTOrDoQ": MessageLookupByLibrary.simpleMessage(
+      "輸入 UDP、TCP、DoH、DoT 或 DoQ 解析器，不得包含憑證、查詢參數或設定片段。",
+    ),
+    "uiEnterAValidDomainNameIncludingIDNOr":
+        MessageLookupByLibrary.simpleMessage("請輸入有效的網域名稱，可包含 IDN 或 Punycode。"),
+    "uiEnterAValidHTTPSURL": MessageLookupByLibrary.simpleMessage(
+      "請輸入有效的 HTTP(S) 網址",
+    ),
+    "uiEnterAValidPortOrPortRange": MessageLookupByLibrary.simpleMessage(
+      "請輸入有效的連接埠或連接埠範圍",
+    ),
+    "uiError": MessageLookupByLibrary.simpleMessage("錯誤"),
+    "uiErrorAgeKeyGeneration": MessageLookupByLibrary.simpleMessage(
+      "無法產生 AGE 金鑰組。",
+    ),
+    "uiErrorAndroidStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "Android 未確認 VPN 服務已停止。",
+    ),
+    "uiErrorBackupAmbiguousEntry": MessageLookupByLibrary.simpleMessage(
+      "備份包含含義不明或不受支援的 ZIP 項目。",
+    ),
+    "uiErrorBackupChecksum": MessageLookupByLibrary.simpleMessage(
+      "備份檔案的校驗和檢查失敗。",
+    ),
+    "uiErrorBackupContentsLimit": MessageLookupByLibrary.simpleMessage(
+      "備份內容超過支援的大小限制。",
+    ),
+    "uiErrorBackupDamaged": MessageLookupByLibrary.simpleMessage("備份已損壞或結構無效。"),
+    "uiErrorBackupEmptyOrTooLarge": MessageLookupByLibrary.simpleMessage(
+      "備份為空或超過 128 MiB。",
+    ),
+    "uiErrorBackupEntryCount": MessageLookupByLibrary.simpleMessage(
+      "備份包含無效數量的項目。",
+    ),
+    "uiErrorBackupEntrySize": MessageLookupByLibrary.simpleMessage(
+      "備份項目超過宣告的大小。",
+    ),
+    "uiErrorBackupExpandedLimit": MessageLookupByLibrary.simpleMessage(
+      "展開後的備份超過支援的大小限制。",
+    ),
+    "uiErrorBackupIdentity": m112,
+    "uiErrorBackupIncomplete": MessageLookupByLibrary.simpleMessage(
+      "備份不完整或包含無效參照。未還原任何內容。",
+    ),
+    "uiErrorBackupIntegrity": MessageLookupByLibrary.simpleMessage(
+      "備份完整性驗證失敗。",
+    ),
+    "uiErrorBackupInvalidScriptList": MessageLookupByLibrary.simpleMessage(
+      "備份中的指令碼清單無效。",
+    ),
+    "uiErrorBackupInvalidZipEntry": MessageLookupByLibrary.simpleMessage(
+      "備份包含無效的 ZIP 項目。",
+    ),
+    "uiErrorBackupItemLimit": m113,
+    "uiErrorBackupLimit": m114,
+    "uiErrorBackupManifest": MessageLookupByLibrary.simpleMessage(
+      "備份清單與檔案不相符。",
+    ),
+    "uiErrorBackupMetadata": m115,
+    "uiErrorBackupMissingConfig": MessageLookupByLibrary.simpleMessage(
+      "備份缺少 config.json。",
+    ),
+    "uiErrorBackupMultipleProfiles": MessageLookupByLibrary.simpleMessage(
+      "某個設定檔有多個內容。",
+    ),
+    "uiErrorBackupRequiredScript": MessageLookupByLibrary.simpleMessage(
+      "缺少必要的指令碼內容。",
+    ),
+    "uiErrorBackupSettingsObject": MessageLookupByLibrary.simpleMessage(
+      "備份設定必須是 JSON 物件。",
+    ),
+    "uiErrorBackupUnsafePath": MessageLookupByLibrary.simpleMessage(
+      "此備份包含不安全的路徑。",
+    ),
+    "uiErrorBackupUnsupportedFormat": MessageLookupByLibrary.simpleMessage(
+      "不支援此備份格式或結構版本。",
+    ),
+    "uiErrorChangeLauncherIcon": MessageLookupByLibrary.simpleMessage(
+      "無法更換啟動器圖示。",
+    ),
+    "uiErrorCompressedResponse": MessageLookupByLibrary.simpleMessage(
+      "壓縮回應無效或不完整。",
+    ),
+    "uiErrorControllerEndpoint": MessageLookupByLibrary.simpleMessage(
+      "本機控制器位址無效，請檢查控制器設定。",
+    ),
+    "uiErrorCoreConfigNotApplied": MessageLookupByLibrary.simpleMessage(
+      "核心設定未套用。",
+    ),
+    "uiErrorCoreConfigSetup": MessageLookupByLibrary.simpleMessage(
+      "核心未確認設定配置。",
+    ),
+    "uiErrorCoreConfigUpdate": MessageLookupByLibrary.simpleMessage(
+      "核心未確認設定更新。",
+    ),
+    "uiErrorCoreDestroyed": MessageLookupByLibrary.simpleMessage("核心服務已銷毀。"),
+    "uiErrorCoreGroupsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "核心代理群組無法使用。",
+    ),
+    "uiErrorCoreInitUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "核心未確認初始化。",
+    ),
+    "uiErrorCoreListenerStop": MessageLookupByLibrary.simpleMessage(
+      "核心未確認接聽器已關閉。",
+    ),
+    "uiErrorCoreNodeSelection": MessageLookupByLibrary.simpleMessage(
+      "核心未確認節點選取。",
+    ),
+    "uiErrorCoreReadyTimeout": m116,
+    "uiErrorCoreStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "核心未確認關閉。",
+    ),
+    "uiErrorCoreSubscriptionRead": MessageLookupByLibrary.simpleMessage(
+      "核心未傳回訂閱設定。",
+    ),
+    "uiErrorCoreSyncUnconfirmed": MessageLookupByLibrary.simpleMessage(
+      "核心未確認狀態同步。",
+    ),
+    "uiErrorCoreTransportDisconnected": MessageLookupByLibrary.simpleMessage(
+      "核心傳輸已中斷。",
+    ),
+    "uiErrorCoreTransportStopping": MessageLookupByLibrary.simpleMessage(
+      "核心傳輸正在關閉。",
+    ),
+    "uiErrorDavAuthentication": MessageLookupByLibrary.simpleMessage(
+      "身分驗證失敗。請檢查使用者名稱與密碼。",
+    ),
+    "uiErrorDavMissingBackup": MessageLookupByLibrary.simpleMessage(
+      "伺服器上找不到備份檔案。",
+    ),
+    "uiErrorDavNetwork": MessageLookupByLibrary.simpleMessage(
+      "網路連線失敗。請檢查網際網路連線與 WebDAV 伺服器位址。",
+    ),
+    "uiErrorDavOperation": m117,
+    "uiErrorDavPermission": MessageLookupByLibrary.simpleMessage(
+      "存取遭拒。請檢查帳號權限。",
+    ),
+    "uiErrorDavStorage": MessageLookupByLibrary.simpleMessage(
+      "伺服器儲存空間已滿。請釋放 WebDAV 伺服器上的空間。",
+    ),
+    "uiErrorDavStoreUnconfirmed": m118,
+    "uiErrorDavTimeout": MessageLookupByLibrary.simpleMessage(
+      "操作逾時。請檢查網路連線，或稍後再試。",
+    ),
+    "uiErrorDelayEmpty": MessageLookupByLibrary.simpleMessage("核心傳回空白延遲回應。"),
+    "uiErrorIconCollectionCount": MessageLookupByLibrary.simpleMessage(
+      "最多可匯入 8 個圖示集合。",
+    ),
+    "uiErrorIconCollectionFormat": MessageLookupByLibrary.simpleMessage(
+      "圖示集合需要名稱，以及包含 name 和 url 欄位的 icons 清單。",
+    ),
+    "uiErrorIconCollectionStorage": MessageLookupByLibrary.simpleMessage(
+      "請先解決已儲存的圖示集合錯誤，再匯入其他集合。",
+    ),
+    "uiErrorIconCollectionTooLarge": MessageLookupByLibrary.simpleMessage(
+      "圖示集合不得超過 2 MiB。",
+    ),
+    "uiErrorIconCollectionTotal": MessageLookupByLibrary.simpleMessage(
+      "匯入的圖示集合總大小不能超過 8 MiB。",
+    ),
+    "uiErrorIconCount": MessageLookupByLibrary.simpleMessage(
+      "每個圖示集合必須包含 1 至 10,000 個圖示。",
+    ),
+    "uiErrorIconEntry": MessageLookupByLibrary.simpleMessage(
+      "每個圖示都需要有效名稱和 HTTP(S) 網址。",
+    ),
+    "uiErrorIconUrl": MessageLookupByLibrary.simpleMessage(
+      "請輸入不含內嵌帳號密碼的 HTTP 或 HTTPS 網址。",
+    ),
+    "uiErrorLauncherIconResponse": MessageLookupByLibrary.simpleMessage(
+      "系統傳回的啟動器圖示資訊無效。",
+    ),
+    "uiErrorLegacyBackupMetadata": MessageLookupByLibrary.simpleMessage(
+      "無法讀取舊版備份資料庫中繼資料。",
+    ),
+    "uiErrorLegacyBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
+      "舊版備份缺少必要的設定檔。",
+    ),
+    "uiErrorMacCoreAuthorization": m119,
+    "uiErrorMrsNotCached": m120,
+    "uiErrorNodeOverrides": MessageLookupByLibrary.simpleMessage("本機節點覆寫資料無效。"),
+    "uiErrorPreviousCoreRunning": MessageLookupByLibrary.simpleMessage(
+      "尚未確認上一個核心執行個體已停止。未啟動新的執行個體。",
+    ),
+    "uiErrorPrivateDnsHostnameInvalid": MessageLookupByLibrary.simpleMessage(
+      "Android 私人 DNS 提供的主機名稱無效，請檢查私人 DNS 設定後重試。",
+    ),
+    "uiErrorPrivateDnsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Android 私人 DNS 無法使用。請重新連線網路並重試，同時保持私人 DNS 開啟。",
+    ),
+    "uiErrorProfileYaml": MessageLookupByLibrary.simpleMessage(
+      "現有設定不是有效的 YAML 設定，未儲存任何節點。",
+    ),
+    "uiErrorProviderReadTimeout": MessageLookupByLibrary.simpleMessage(
+      "讀取提供者節點逾時。",
+    ),
+    "uiErrorResponseEmpty": MessageLookupByLibrary.simpleMessage("伺服器傳回了空白回應。"),
+    "uiErrorResponseTooLarge": MessageLookupByLibrary.simpleMessage(
+      "回應內容超過 64 MiB 大小限制。",
+    ),
+    "uiErrorRestoreFailed": MessageLookupByLibrary.simpleMessage(
+      "備份還原失敗。未驗證的技術細節已隱藏。",
+    ),
+    "uiErrorRestoreIconSettings": MessageLookupByLibrary.simpleMessage(
+      "無法還原之前的圖示設定。",
+    ),
+    "uiErrorRestoreNotDirectory": MessageLookupByLibrary.simpleMessage(
+      "還原目的地不是目錄。",
+    ),
+    "uiErrorRestoreOutsideRoot": MessageLookupByLibrary.simpleMessage(
+      "還原路徑超出資料目錄。",
+    ),
+    "uiErrorRestorePreviewFailed": MessageLookupByLibrary.simpleMessage(
+      "無法準備可靠的還原預覽。請檢查備份格式與本機儲存空間。",
+    ),
+    "uiErrorRestorePreviewStale": MessageLookupByLibrary.simpleMessage(
+      "預覽開啟期間設定已變更。請重新預覽備份。",
+    ),
+    "uiErrorRestoreRedirectedPath": MessageLookupByLibrary.simpleMessage(
+      "還原目的地包含重新導向的路徑。",
+    ),
+    "uiErrorRestoreRollbackIncomplete": MessageLookupByLibrary.simpleMessage(
+      "還原失敗且無法完成復原。資料目錄中已保留還原快照。",
+    ),
+    "uiErrorRestoreRolledBack": MessageLookupByLibrary.simpleMessage(
+      "還原失敗，已還原先前的檔案與設定。",
+    ),
+    "uiErrorRestoreSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "無法儲存還原的設定。",
+    ),
+    "uiErrorRestoreSnapshotLimit": MessageLookupByLibrary.simpleMessage(
+      "本機還原快照超過 256 MiB。",
+    ),
+    "uiErrorRestoreSymbolicLink": MessageLookupByLibrary.simpleMessage(
+      "還原目的地包含符號連結。",
+    ),
+    "uiErrorRollbackSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "無法儲存復原狀態。",
+    ),
+    "uiErrorSaveIconSettings": MessageLookupByLibrary.simpleMessage(
+      "無法儲存圖示設定。",
+    ),
+    "uiErrorSaveNodeOverrides": MessageLookupByLibrary.simpleMessage(
+      "無法儲存本機節點覆寫，請重試。",
+    ),
+    "uiErrorSpeedTestStartService": MessageLookupByLibrary.simpleMessage(
+      "請先啟動服務，再執行測速。",
+    ),
+    "uiErrorSpeedTestUnavailable": MessageLookupByLibrary.simpleMessage(
+      "測速無法使用。",
+    ),
+    "uiErrorUpdateNotificationIcon": MessageLookupByLibrary.simpleMessage(
+      "無法更新通知圖示。",
+    ),
+    "uiErrorWarpProbeTimeout": MessageLookupByLibrary.simpleMessage(
+      "WARP 探測逾時。",
+    ),
+    "uiErrorWarpProbeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "WARP 探測無法使用。",
+    ),
+    "uiErrorsFound": MessageLookupByLibrary.simpleMessage("發現錯誤"),
+    "uiEveryday": MessageLookupByLibrary.simpleMessage("日常網路"),
+    "uiExactByteDetails": MessageLookupByLibrary.simpleMessage("精確位元組明細"),
+    "uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared":
+        MessageLookupByLibrary.simpleMessage(
+          "不含 WARP 帳號、Helper 憑證、執行記錄、共用規則快取、地理資料及系統網路狀態。外部供應來源仍可能需要連網。",
+        ),
+    "uiExclusionEmptyGroup": m121,
+    "uiExpandNavigation": MessageLookupByLibrary.simpleMessage("展開導覽"),
+    "uiExportBackup": MessageLookupByLibrary.simpleMessage("匯出備份"),
+    "uiExportIncompleteBackup": MessageLookupByLibrary.simpleMessage(
+      "匯出不完整的備份",
+    ),
+    "uiFallbackGroup": MessageLookupByLibrary.simpleMessage("容錯群組"),
+    "uiFileIntegrityVerified": MessageLookupByLibrary.simpleMessage(
+      "檔案完整性驗證通過",
+    ),
+    "uiFilterDomains": MessageLookupByLibrary.simpleMessage("篩選網域"),
+    "uiFluid": MessageLookupByLibrary.simpleMessage("流暢"),
+    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m122,
+    "uiFontSize": MessageLookupByLibrary.simpleMessage("字型大小"),
+    "uiFormattingOnly": MessageLookupByLibrary.simpleMessage("僅格式變更"),
+    "uiFreezeView": MessageLookupByLibrary.simpleMessage("暫停重新整理"),
+    "uiFrostStrength": MessageLookupByLibrary.simpleMessage("磨砂強度"),
+    "uiFrostedGlass": MessageLookupByLibrary.simpleMessage("磨砂玻璃"),
+    "uiGroupsMatchingCurrentDefinitions": MessageLookupByLibrary.simpleMessage(
+      "策略群組（符合目前定義）",
+    ),
+    "uiH": MessageLookupByLibrary.simpleMessage("小時"),
+    "uiHTTPSService": MessageLookupByLibrary.simpleMessage("HTTPS 服務"),
+    "uiHaveFun": MessageLookupByLibrary.simpleMessage("暢享 Fluxora"),
+    "uiHighLatency": MessageLookupByLibrary.simpleMessage("延遲偏高"),
+    "uiHistory": MessageLookupByLibrary.simpleMessage("查詢記錄"),
+    "uiHistoryIsReadOnlyOfflineConnectTheService":
+        MessageLookupByLibrary.simpleMessage("離線時僅能查看歷史記錄。連接服務後即可變更設定。"),
+    "uiHit": MessageLookupByLibrary.simpleMessage("命中"),
+    "uiHorizontalPosition": MessageLookupByLibrary.simpleMessage("水平位置"),
+    "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("每小時用量"),
+    "uiIConfirmExportingSecretsInPlaintext":
+        MessageLookupByLibrary.simpleMessage("我確認以明文匯出機密資料"),
+    "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP 資訊"),
+    "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 位址"),
+    "uiIPv4IPv6UseSystemResolutionWithoutStartingThe":
+        MessageLookupByLibrary.simpleMessage(
+          "IPv4 / IPv6 使用系統解析，不必啟動服務。其他類型需要核心。結果可能受系統 DNS、hosts 或 VPN 影響。",
+        ),
+    "uiIPv6Address": MessageLookupByLibrary.simpleMessage("IPv6 位址"),
+    "uiIconImageInvalid": MessageLookupByLibrary.simpleMessage(
+      "無法匯入圖示，請選擇 2 MB 以內的圖片",
+    ),
+    "uiIconLibrary": MessageLookupByLibrary.simpleMessage("圖示庫"),
+    "uiIconSetURL": MessageLookupByLibrary.simpleMessage("圖示集網址"),
+    "uiIconSetsCouldNotBeRead": MessageLookupByLibrary.simpleMessage("無法讀取圖示集"),
+    "uiIconSetsCouldNotBeReadSavedData": m123,
+    "uiIconSettingFailed": MessageLookupByLibrary.simpleMessage("圖示設定失敗"),
+    "uiIdentifiedOnly": MessageLookupByLibrary.simpleMessage("僅顯示可識別的應用程式"),
+    "uiImportFile": MessageLookupByLibrary.simpleMessage("匯入檔案"),
+    "uiImportIconSetFromURL": MessageLookupByLibrary.simpleMessage("從網址匯入圖示集"),
+    "uiImportImage": MessageLookupByLibrary.simpleMessage("匯入圖片"),
+    "uiImportURL": MessageLookupByLibrary.simpleMessage("匯入網址"),
+    "uiIncludedAndExcludedData": MessageLookupByLibrary.simpleMessage(
+      "包含與排除的資料",
+    ),
+    "uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches":
+        MessageLookupByLibrary.simpleMessage(
+          "包含設定、訂閱內容、已下載的代理供應來源快取、指令碼、鏈路設定、節點覆寫和圖示集。",
+        ),
+    "uiIncompleteBackupOrInvalidConfiguration":
+        MessageLookupByLibrary.simpleMessage("備份不完整或含無效設定"),
+    "uiIncompleteRecordsQuotaAlertsAreSuppressed":
+        MessageLookupByLibrary.simpleMessage("記錄不完整，已暫停額度警告。"),
+    "uiInitiatorNotProvided": MessageLookupByLibrary.simpleMessage("發起來源：未提供"),
+    "uiInterfaceMaterial": MessageLookupByLibrary.simpleMessage("介面材質"),
+    "uiInvalidRegularExpression": MessageLookupByLibrary.simpleMessage(
+      "正規表示式無效",
+    ),
+    "uiIpSourcesUnavailable": MessageLookupByLibrary.simpleMessage(
+      "所有公網 IP 查詢來源均未回傳有效資料",
+    ),
+    "uiItems": MessageLookupByLibrary.simpleMessage("項"),
+    "uiKeepsGlobalHistory": MessageLookupByLibrary.simpleMessage("保留總量歷史記錄"),
+    "uiKeepsSessionCountersAndAppRecords": MessageLookupByLibrary.simpleMessage(
+      "保留本次計數與應用程式記錄",
+    ),
+    "uiLastObservation": MessageLookupByLibrary.simpleMessage("最後觀察時間"),
+    "uiLastSaved": MessageLookupByLibrary.simpleMessage("上次儲存"),
+    "uiLatencyNotTested": MessageLookupByLibrary.simpleMessage("尚未測試延遲"),
+    "uiLatencyTestFailed": MessageLookupByLibrary.simpleMessage("延遲測試失敗"),
+    "uiLaunchAnimation": MessageLookupByLibrary.simpleMessage("啟動畫面動畫"),
+    "uiLegacyBackupsFromOtherClientsImportProfilesOnly":
+        MessageLookupByLibrary.simpleMessage("其他用戶端的舊版備份僅會匯入訂閱。"),
+    "uiLegacyFormatNoIntegrityManifest": MessageLookupByLibrary.simpleMessage(
+      "舊格式：沒有完整性清單",
+    ),
+    "uiLensStrength": MessageLookupByLibrary.simpleMessage("透鏡強度"),
+    "uiLifetimeTraffic": MessageLookupByLibrary.simpleMessage("累計總流量"),
+    "uiLightIcon": MessageLookupByLibrary.simpleMessage("淺色圖示"),
+    "uiLine": MessageLookupByLibrary.simpleMessage("行"),
+    "uiLiquidGlass": MessageLookupByLibrary.simpleMessage("液態玻璃"),
+    "uiLive": MessageLookupByLibrary.simpleMessage("即時"),
+    "uiLiveSpeed": MessageLookupByLibrary.simpleMessage("即時速率"),
+    "uiLoadingConfigurationOptions": MessageLookupByLibrary.simpleMessage(
+      "正在載入設定選項",
+    ),
+    "uiLoadingConnections": MessageLookupByLibrary.simpleMessage("正在載入連線…"),
+    "uiLocateCurrentNode": MessageLookupByLibrary.simpleMessage("定位目前節點"),
+    "uiLockedResumeAutomaticSelection": MessageLookupByLibrary.simpleMessage(
+      "已鎖定 · 恢復自動選擇",
+    ),
+    "uiLockedTapAgainToResumeAutomaticSelection":
+        MessageLookupByLibrary.simpleMessage("已鎖定 · 再次點選以恢復自動選擇"),
+    "uiLookingUp": MessageLookupByLibrary.simpleMessage("正在查詢…"),
+    "uiLookup": MessageLookupByLibrary.simpleMessage("主動查詢"),
+    "uiLookupCancelled": MessageLookupByLibrary.simpleMessage("查詢已取消。"),
+    "uiLookupComplete": MessageLookupByLibrary.simpleMessage("查詢完成"),
+    "uiMailServer": MessageLookupByLibrary.simpleMessage("郵件伺服器"),
+    "uiManualLockResumeAutomatic": MessageLookupByLibrary.simpleMessage(
+      "手動鎖定 · 恢復自動選擇",
+    ),
+    "uiMatchIconByName": MessageLookupByLibrary.simpleMessage("依名稱比對圖示"),
+    "uiMatchedRule": MessageLookupByLibrary.simpleMessage("符合的規則"),
+    "uiMilliseconds": m124,
+    "uiMiss": MessageLookupByLibrary.simpleMessage("未命中"),
+    "uiMissingOrInvalidContentsBlockRestore":
+        MessageLookupByLibrary.simpleMessage("內容缺失或無效，無法還原。"),
+    "uiMonochromeFTintedByTheSystem": MessageLookupByLibrary.simpleMessage(
+      "單色 F，由系統著色。",
+    ),
+    "uiMonth": MessageLookupByLibrary.simpleMessage("月"),
+    "uiMonthlyHistory": MessageLookupByLibrary.simpleMessage("每月歷史記錄"),
+    "uiMonthlyStartDay": MessageLookupByLibrary.simpleMessage("每月起算日（1–31）"),
+    "uiMoreDifferences": m125,
+    "uiMoreIssues": m126,
+    "uiMoreProfiles": m127,
+    "uiMotion": MessageLookupByLibrary.simpleMessage("介面動效"),
+    "uiMotionIntensity": MessageLookupByLibrary.simpleMessage("動效強度"),
+    "uiMtuRange": MessageLookupByLibrary.simpleMessage(
+      "MTU 必須介於 1280 與 65535 之間",
+    ),
+    "uiNTPOverride": MessageLookupByLibrary.simpleMessage("NTP 覆寫"),
+    "uiNXDOMAINTheDomainDoesNotExist": MessageLookupByLibrary.simpleMessage(
+      "NXDOMAIN · 網域不存在。",
+    ),
+    "uiNameNotFound": MessageLookupByLibrary.simpleMessage("網域不存在"),
+    "uiNetworkFixFailed": m128,
+    "uiNextPage": MessageLookupByLibrary.simpleMessage("下一頁"),
+    "uiNextPeriod": MessageLookupByLibrary.simpleMessage("下一期"),
+    "uiNoAppRecords": MessageLookupByLibrary.simpleMessage("暫無應用程式記錄"),
+    "uiNoConfirmedErrors": MessageLookupByLibrary.simpleMessage("未發現確定的錯誤"),
+    "uiNoDestinationsSavedHistoryIsKeptWhenOff":
+        MessageLookupByLibrary.simpleMessage("不儲存存取位址，關閉後仍保留歷史記錄。"),
+    "uiNoIconsFound": MessageLookupByLibrary.simpleMessage("找不到圖示"),
+    "uiNoLiveTraffic": MessageLookupByLibrary.simpleMessage("暫無即時流量"),
+    "uiNoMatchingRecords": MessageLookupByLibrary.simpleMessage("沒有符合條件的記錄。"),
+    "uiNoNamedProviderUsesProfileDNSAndroidManages":
+        MessageLookupByLibrary.simpleMessage(
+          "未指定供應商，使用設定檔的 DNS；自動模式由 Android 管理。",
+        ),
+    "uiNoRecords": MessageLookupByLibrary.simpleMessage("無記錄"),
+    "uiNoRecordsOfThisType": MessageLookupByLibrary.simpleMessage("沒有此類型的記錄"),
+    "uiNoRecordsYet": MessageLookupByLibrary.simpleMessage("尚無記錄"),
+    "uiNoRecordsYetStartRecordingThenBrowseNormally":
+        MessageLookupByLibrary.simpleMessage("目前沒有記錄。開始記錄後，正常瀏覽即可。"),
+    "uiNoSettings": MessageLookupByLibrary.simpleMessage("暫無可用設定"),
+    "uiNoTrendRecorded": MessageLookupByLibrary.simpleMessage("暫無趨勢記錄"),
+    "uiNode": m129,
+    "uiNodePath": MessageLookupByLibrary.simpleMessage("路徑"),
+    "uiNodesAndProviders": MessageLookupByLibrary.simpleMessage("節點與提供者"),
+    "uiNotAvailableFromOS": MessageLookupByLibrary.simpleMessage("作業系統未提供"),
+    "uiNotCached": MessageLookupByLibrary.simpleMessage("不快取"),
+    "uiNotProvided": MessageLookupByLibrary.simpleMessage("未提供"),
+    "uiNotRecorded": MessageLookupByLibrary.simpleMessage("尚未記錄"),
+    "uiNotificationSmallIcon": MessageLookupByLibrary.simpleMessage("通知小圖示"),
+    "uiNotifiedThisCycle": MessageLookupByLibrary.simpleMessage("本週期已提醒"),
+    "uiNow": MessageLookupByLibrary.simpleMessage("現在"),
+    "uiObservedPath": MessageLookupByLibrary.simpleMessage("已觀測鏈路"),
+    "uiObservedTerminal": m130,
+    "uiOffLiveSpeedIsUnaffected": MessageLookupByLibrary.simpleMessage(
+      "已關閉 · 即時網速不受影響",
+    ),
+    "uiOffThisDeviceOnly": MessageLookupByLibrary.simpleMessage("已關閉 · 僅限本裝置"),
+    "uiOfflineHistory": MessageLookupByLibrary.simpleMessage("離線歷史記錄"),
+    "uiOmitSecretsAndSubscriptionURLs": MessageLookupByLibrary.simpleMessage(
+      "請勿包含秘密資料與訂閱網址",
+    ),
+    "uiOnlyAppAttributionIsClearedGlobalHistoryIs":
+        MessageLookupByLibrary.simpleMessage("僅清除本機的應用程式歸屬記錄，總量歷史記錄將保留。"),
+    "uiOnlyFluxoraProxyTrafficOnThisDeviceNot":
+        MessageLookupByLibrary.simpleMessage(
+          "僅統計本裝置的 Fluxora 代理流量，不代表電信方案或訂閱餘額。",
+        ),
+    "uiOnlyFormattingCommentsOrMappingKeyOrderChanged":
+        MessageLookupByLibrary.simpleMessage("僅格式、註解或對應鍵的順序變更；解析後的內容相同。"),
+    "uiOnlyThisAppSHistoryAndSessionCounters":
+        MessageLookupByLibrary.simpleMessage("僅清除此應用程式的歷史與本次計數。總量歷史記錄將保留。"),
+    "uiOrderMayAffectBehavior": MessageLookupByLibrary.simpleMessage(
+      " · 順序可能影響行為",
+    ),
+    "uiOtherRules": MessageLookupByLibrary.simpleMessage("其他規則"),
+    "uiOtherSettings": MessageLookupByLibrary.simpleMessage("其他設定"),
+    "uiOverrideCandidatePartial": MessageLookupByLibrary.simpleMessage(
+      "覆寫候選（部分）",
+    ),
+    "uiPREPreview": MessageLookupByLibrary.simpleMessage("PRE · 預覽"),
+    "uiPaddingBytes": m131,
+    "uiPageBackground": MessageLookupByLibrary.simpleMessage("頁面背景"),
+    "uiPagePreview": MessageLookupByLibrary.simpleMessage("頁面預覽"),
+    "uiPartial": MessageLookupByLibrary.simpleMessage(" · 部分記錄"),
+    "uiPartialRecordsObservedTrafficOnly": MessageLookupByLibrary.simpleMessage(
+      "部分記錄：僅統計已觀察到的流量",
+    ),
+    "uiPathUnavailable": MessageLookupByLibrary.simpleMessage("未提供鏈路"),
+    "uiPause": MessageLookupByLibrary.simpleMessage("暫停記錄"),
+    "uiPeakDay": MessageLookupByLibrary.simpleMessage("用量最高日"),
+    "uiPeakHour": MessageLookupByLibrary.simpleMessage("尖峰時段"),
+    "uiPeakMonth": MessageLookupByLibrary.simpleMessage("用量最高月份"),
+    "uiPerRecordedDay": MessageLookupByLibrary.simpleMessage("已記錄日期平均用量"),
+    "uiPerRecordedHour": MessageLookupByLibrary.simpleMessage("已記錄時段平均用量"),
+    "uiPerRecordedMonth": MessageLookupByLibrary.simpleMessage("已記錄月份平均用量"),
+    "uiPreflightFindings": m132,
+    "uiPreviewLaunch": MessageLookupByLibrary.simpleMessage("預覽啟動畫面"),
+    "uiPreviewOnlyNotApplied": MessageLookupByLibrary.simpleMessage(
+      "僅供預覽 · 尚未套用",
+    ),
+    "uiPreviewOnlyNothingApplied": MessageLookupByLibrary.simpleMessage(
+      "僅供預覽，尚未套用",
+    ),
+    "uiPreviewRestore": MessageLookupByLibrary.simpleMessage("預覽還原"),
+    "uiPreviewShortenedCopyTheFullResultsToInspect":
+        MessageLookupByLibrary.simpleMessage("預覽內容已縮短，請複製完整結果以檢查。"),
+    "uiPreviousPage": MessageLookupByLibrary.simpleMessage("上一頁"),
+    "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage("上一期"),
+    "uiPriorityFailed": m133,
+    "uiPrivateNetwork": MessageLookupByLibrary.simpleMessage("區域網路／私人網路"),
+    "uiProbeResponded": MessageLookupByLibrary.simpleMessage("延遲測試已收到回應"),
+    "uiProcessPath": MessageLookupByLibrary.simpleMessage("處理程序路徑"),
+    "uiProcessingBackupOperation": MessageLookupByLibrary.simpleMessage(
+      "正在處理備份操作",
+    ),
+    "uiProfilesScripts": m134,
+    "uiProtocolDetails": MessageLookupByLibrary.simpleMessage("通訊協定詳細資料"),
+    "uiProviderInvalid": MessageLookupByLibrary.simpleMessage("代理提供者設定無效"),
+    "uiProviderNodeAmbiguous": m135,
+    "uiProviderNodeCycle": m136,
+    "uiProviderNodeMissing": m137,
+    "uiProxyService": MessageLookupByLibrary.simpleMessage("代理服務"),
+    "uiProxyUsageReminder": MessageLookupByLibrary.simpleMessage("代理用量提醒"),
+    "uiQuery": MessageLookupByLibrary.simpleMessage("查詢"),
+    "uiQueryDetails": MessageLookupByLibrary.simpleMessage("查詢詳細資料"),
+    "uiQuerySentToGoogle": MessageLookupByLibrary.simpleMessage(
+      "將傳送給 Google 的問題",
+    ),
+    "uiQueryThisDomain": MessageLookupByLibrary.simpleMessage("查詢此網域的 DNS"),
+    "uiQuickSettings": MessageLookupByLibrary.simpleMessage("快速設定"),
+    "uiREFUSEDTheDNSServerRefusedTheQuery":
+        MessageLookupByLibrary.simpleMessage("REFUSED · DNS 伺服器拒絕查詢。"),
+    "uiReading": MessageLookupByLibrary.simpleMessage("閱讀體驗"),
+    "uiReadingSystemSettings": MessageLookupByLibrary.simpleMessage(
+      "正在讀取系統設定…",
+    ),
+    "uiRecordAppTraffic": MessageLookupByLibrary.simpleMessage("記錄各應用程式的流量"),
+    "uiRecordType": MessageLookupByLibrary.simpleMessage("記錄類型"),
+    "uiRecordedByCoreForThisConnectionNotA":
+        MessageLookupByLibrary.simpleMessage("來自核心對此連線的記錄，不代表完整的實體路徑或公網出口。"),
+    "uiRecording": MessageLookupByLibrary.simpleMessage("正在記錄"),
+    "uiRecordingPaused": MessageLookupByLibrary.simpleMessage("已暫停記錄"),
+    "uiRecordingSince": MessageLookupByLibrary.simpleMessage("開始記錄於"),
+    "uiRecordsFound": m138,
+    "uiRecordsUntilPausedOrTheCoreStopsKeeps":
+        MessageLookupByLibrary.simpleMessage(
+          "持續記錄直到暫停或核心停止。記憶體中保留最近 10 分鐘、最多 300 個核心 DNS 要求。主動查詢和應用程式自有的加密 DNS 不包含在內。",
+        ),
+    "uiReducedEffects": MessageLookupByLibrary.simpleMessage("輕量效果 · 無模糊"),
+    "uiRefreshFailedShowingTheLastSnapshot":
+        MessageLookupByLibrary.simpleMessage("重新整理失敗，顯示上次的記錄。"),
+    "uiRefused": MessageLookupByLibrary.simpleMessage("查詢遭拒"),
+    "uiRegularExpression": MessageLookupByLibrary.simpleMessage("正規表示式"),
+    "uiReminderQuotaGiB": MessageLookupByLibrary.simpleMessage("提醒額度（GiB）"),
+    "uiReminderSettingsCouldNotBeReadOrSaved":
+        MessageLookupByLibrary.simpleMessage("無法讀取或儲存提醒設定。請重試。"),
+    "uiRemoveCurrentSet": MessageLookupByLibrary.simpleMessage("移除目前圖示集"),
+    "uiRemoveIconFailed": MessageLookupByLibrary.simpleMessage("無法移除圖示"),
+    "uiReordered": MessageLookupByLibrary.simpleMessage("順序變更"),
+    "uiReplaceImage": MessageLookupByLibrary.simpleMessage("更換圖片"),
+    "uiRequestCancelled": MessageLookupByLibrary.simpleMessage("要求已取消"),
+    "uiRequired": MessageLookupByLibrary.simpleMessage("必填"),
+    "uiResetBackground": MessageLookupByLibrary.simpleMessage("重設背景"),
+    "uiResetLocalReminder": MessageLookupByLibrary.simpleMessage("重設本機提醒"),
+    "uiResetSession": MessageLookupByLibrary.simpleMessage("重設本次計數"),
+    "uiResolutionFailed": MessageLookupByLibrary.simpleMessage("解析失敗"),
+    "uiResolutionInspection": MessageLookupByLibrary.simpleMessage("解析與識別"),
+    "uiResolutionTimedOut": MessageLookupByLibrary.simpleMessage("解析逾時"),
+    "uiResolved": MessageLookupByLibrary.simpleMessage("已解析"),
+    "uiResolvedRecords": MessageLookupByLibrary.simpleMessage("解析結果"),
+    "uiResolver": MessageLookupByLibrary.simpleMessage("解析器"),
+    "uiResponseCodeAuthorityAndEDNSOptions":
+        MessageLookupByLibrary.simpleMessage("回應碼、權威記錄與 EDNS 選項"),
+    "uiRestorePreview": MessageLookupByLibrary.simpleMessage("還原預覽"),
+    "uiResult": MessageLookupByLibrary.simpleMessage("結果"),
+    "uiResumeUpdates": MessageLookupByLibrary.simpleMessage("恢復更新"),
+    "uiRetryReadingSystemIcon": MessageLookupByLibrary.simpleMessage(
+      "重新讀取系統圖示",
+    ),
+    "uiReuseConnections": MessageLookupByLibrary.simpleMessage("重複使用連線"),
+    "uiReviewingConfiguration": MessageLookupByLibrary.simpleMessage("正在檢查設定"),
+    "uiRoutingModeChanged": MessageLookupByLibrary.simpleMessage(
+      "路由模式已變更，請重新開啟切換卡片。",
+    ),
+    "uiRoutingTools": MessageLookupByLibrary.simpleMessage("路由工具"),
+    "uiRuleUnavailable": MessageLookupByLibrary.simpleMessage("未提供規則"),
+    "uiRulesAndProviders": MessageLookupByLibrary.simpleMessage("規則與提供者"),
+    "uiSAgo": MessageLookupByLibrary.simpleMessage("60 秒前"),
+    "uiSaveInAppIcon": MessageLookupByLibrary.simpleMessage("儲存應用程式內的圖示"),
+    "uiSavedColours": MessageLookupByLibrary.simpleMessage("已儲存的配色"),
+    "uiSavedLocallyHistoryIsKeptWhenOff": MessageLookupByLibrary.simpleMessage(
+      "僅儲存在本機，關閉後仍保留歷史記錄。",
+    ),
+    "uiSavedRaw": MessageLookupByLibrary.simpleMessage("已儲存的原始設定"),
+    "uiSavedRawConfigurationEditorDraftOverridesAndRuntime":
+        MessageLookupByLibrary.simpleMessage("已儲存的原始設定 → 編輯器草稿。尚未執行覆寫與執行階段驗證。"),
+    "uiSavedRawConfigurationLocalOverrideCandidateIncludesNode":
+        MessageLookupByLibrary.simpleMessage(
+          "已儲存的原始設定 → 本機覆寫候選。包含節點、規則及已啟用的 DNS 等覆寫；尚未執行指令碼、彙整及平台修補。",
+        ),
+    "uiSavesTheInAppIconDynamicInstalledApp":
+        MessageLookupByLibrary.simpleMessage(
+          "可儲存應用程式內的圖示；此平台不支援動態更換已安裝應用程式的系統圖示。",
+        ),
+    "uiScanForUpToSecondsCancelAnytimeOnly":
+        MessageLookupByLibrary.simpleMessage(
+          "偵測最多 90 秒，可隨時取消。僅顯示目前網路下已驗證的 WARP 出口。",
+        ),
+    "uiScanUnsupported": MessageLookupByLibrary.simpleMessage("此裝置不支援掃碼。"),
+    "uiSchema": MessageLookupByLibrary.simpleMessage("格式版本"),
+    "uiScriptExcerpt": m139,
+    "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage("搜尋應用程式名稱或 ID"),
+    "uiSearchIcons": MessageLookupByLibrary.simpleMessage("搜尋圖示"),
+    "uiSecretChangedHidden": MessageLookupByLibrary.simpleMessage(
+      " · 敏感欄位已變更（已隱藏）",
+    ),
+    "uiSecretChangedValuesAreHidden": MessageLookupByLibrary.simpleMessage(
+      "機密內容已變更，值已隱藏。",
+    ),
+    "uiSelectThisProfileToTestLatency": MessageLookupByLibrary.simpleMessage(
+      "選取此設定檔以測試延遲",
+    ),
+    "uiSelectedConfirmedByCore": MessageLookupByLibrary.simpleMessage(
+      "已選擇 · Core 已確認",
+    ),
+    "uiSelectedNotConfirmedByARunningCore":
+        MessageLookupByLibrary.simpleMessage("已選擇 · 尚未由執行中的 Core 確認"),
+    "uiService": MessageLookupByLibrary.simpleMessage("服務"),
+    "uiServiceIcons": MessageLookupByLibrary.simpleMessage("服務圖示"),
+    "uiServiceLocation": MessageLookupByLibrary.simpleMessage("服務位置"),
+    "uiSession": MessageLookupByLibrary.simpleMessage("本次"),
+    "uiSessionAppUsage": MessageLookupByLibrary.simpleMessage("本次應用程式用量"),
+    "uiSessionTotal": MessageLookupByLibrary.simpleMessage("本次 · 總流量"),
+    "uiSessionTotal2": MessageLookupByLibrary.simpleMessage("本次累計"),
+    "uiSettingsAndReferences": MessageLookupByLibrary.simpleMessage("設定與參照"),
+    "uiSettingsCouldNotBeSavedPleaseRetry":
+        MessageLookupByLibrary.simpleMessage("無法儲存設定，請重試。"),
+    "uiShareOfObservedAppTraffic": MessageLookupByLibrary.simpleMessage(
+      "占已觀察到的應用程式流量比例",
+    ),
+    "uiShared": MessageLookupByLibrary.simpleMessage("共用"),
+    "uiSharedAcrossHomeProxiesProfilesAndSettings":
+        MessageLookupByLibrary.simpleMessage("首頁、代理、設定檔與設定共用背景"),
+    "uiSharedUIDRecordedAsAGroupIndividualApps":
+        MessageLookupByLibrary.simpleMessage(
+          "共用 UID 會合併記錄，無法區分個別應用程式；目前安裝狀態未經核實。",
+        ),
+    "uiShowMore": MessageLookupByLibrary.simpleMessage("顯示更多"),
+    "uiShowMore2": m140,
+    "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
+      "通知列顯示目前節點",
+    ),
+    "uiShowSubscriptionInNotification": MessageLookupByLibrary.simpleMessage(
+      "通知列顯示訂閱",
+    ),
+    "uiShowingTheFirstFindings": MessageLookupByLibrary.simpleMessage(
+      "顯示前 20 項提示。",
+    ),
+    "uiShownInAboutThemePreviewsAndTheDesktop":
+        MessageLookupByLibrary.simpleMessage("用於關於、佈景主題預覽及桌面版側邊欄。"),
+    "uiShownInTheAppAndAvailableAsA": MessageLookupByLibrary.simpleMessage(
+      "顯示於應用程式內，也可新增為主畫面捷徑。",
+    ),
+    "uiSince": MessageLookupByLibrary.simpleMessage("開始於"),
+    "uiSnellV6Mode": MessageLookupByLibrary.simpleMessage("Snell v6 模式"),
+    "uiSnellV6PSKMustBeBytes": MessageLookupByLibrary.simpleMessage(
+      "Snell v6 的 PSK 必須為 12–255 位元組",
+    ),
+    "uiSomeSubscriptionSourcesHaveNoNodesYet":
+        MessageLookupByLibrary.simpleMessage("部分訂閱來源尚無節點"),
+    "uiSourceAndLicense": MessageLookupByLibrary.simpleMessage("來源與授權條款"),
+    "uiSources": MessageLookupByLibrary.simpleMessage("3 個訂閱"),
+    "uiSpeedTest": MessageLookupByLibrary.simpleMessage("網路測速"),
+    "uiSpeedTestUnanswered": MessageLookupByLibrary.simpleMessage("核心未回應測速要求"),
+    "uiSpeedTrend": MessageLookupByLibrary.simpleMessage("速率趨勢"),
+    "uiStartRecording": MessageLookupByLibrary.simpleMessage("開始記錄"),
+    "uiStartTheServiceBeforeRecording": MessageLookupByLibrary.simpleMessage(
+      "請先啟動服務，再開始記錄。",
+    ),
+    "uiStartsANewSessionDisplayBaselineHistoryAnd":
+        MessageLookupByLibrary.simpleMessage("以目前時間重新計算本次顯示用量。歷史記錄與連線將保留。"),
+    "uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease":
+        MessageLookupByLibrary.simpleMessage("統計暫時無法使用，或僅恢復了部分記錄。請重試。"),
+    "uiStatisticsOptions": MessageLookupByLibrary.simpleMessage("統計選項"),
+    "uiStatisticsUnavailableShowingSavedRecords":
+        MessageLookupByLibrary.simpleMessage("統計暫時無法使用，顯示已儲存的記錄。"),
+    "uiStatusUnknown": MessageLookupByLibrary.simpleMessage("狀態未知"),
+    "uiSuccessful": MessageLookupByLibrary.simpleMessage("成功"),
+    "uiSupportAbout": MessageLookupByLibrary.simpleMessage("支援與關於"),
+    "uiSwipeUpToHideDownToShow": MessageLookupByLibrary.simpleMessage(
+      "向上滑動隱藏，向下滑動顯示",
+    ),
+    "uiTerminalNodeUnknown": MessageLookupByLibrary.simpleMessage("末端節點未知"),
+    "uiTestingLatency": MessageLookupByLibrary.simpleMessage("正在測試延遲"),
+    "uiTextRecord": MessageLookupByLibrary.simpleMessage("文字記錄"),
+    "uiTheControllerReturnedAnInvalidDNSResponse":
+        MessageLookupByLibrary.simpleMessage("控制器傳回無效的 DNS 回應。"),
+    "uiTheCoreCouldNotCompleteTheLookupCheck":
+        MessageLookupByLibrary.simpleMessage("核心無法完成查詢。請檢查 DNS 設定後重試。"),
+    "uiTheCoreIsUnavailableLookUpIPv4IPv6":
+        MessageLookupByLibrary.simpleMessage(
+          "核心目前無法使用。可使用系統解析器查詢 IPv4 / IPv6 位址，或啟動服務以取得核心結果。",
+        ),
+    "uiTheDNSServerFailedToResolveTheName":
+        MessageLookupByLibrary.simpleMessage(
+          "DNS 伺服器無法解析名稱（SERVFAIL）。請與其他解析器比較。",
+        ),
+    "uiTheDisplayLimitWasReachedChecksStillCovered":
+        MessageLookupByLibrary.simpleMessage("已達顯示上限；檢查仍涵蓋整份設定。"),
+    "uiTheLauncherDeclinedTheShortcutRequest":
+        MessageLookupByLibrary.simpleMessage("桌面啟動器未接受建立捷徑的請求"),
+    "uiTheLocalControllerIsUnavailableOrItsActive":
+        MessageLookupByLibrary.simpleMessage("本機控制器無法使用，或尚未準備好目前啟用的端點與憑證。"),
+    "uiTheLookupTimedOutRetryOrCheckThe": MessageLookupByLibrary.simpleMessage(
+      "查詢逾時。請重試或檢查目前的 DNS 設定。",
+    ),
+    "uiTheOperationDidNotFinishCheckTheFile":
+        MessageLookupByLibrary.simpleMessage("操作未完成。請檢查檔案與儲存空間權限後重試。"),
+    "uiTheRequestTimedOutRecordingStatusIsUnavailable":
+        MessageLookupByLibrary.simpleMessage("要求逾時，記錄狀態暫時無法使用；請重試。"),
+    "uiTheResponseHasTheTCFlagAnswersMay": MessageLookupByLibrary.simpleMessage(
+      "回應含有 TC 旗標，答案可能不完整。",
+    ),
+    "uiTheSourceIsTheAggregateBaseSubscriptionThe":
+        MessageLookupByLibrary.simpleMessage("來源為彙整的基礎訂閱；完整彙整結果尚未確定。"),
+    "uiTheSystemCouldNotResolveThisAddressCheck":
+        MessageLookupByLibrary.simpleMessage(
+          "系統無法解析此位址。請檢查網路、嘗試其他位址類型，或啟動服務以比較 DNS 解析器。",
+        ),
+    "uiThisCoreDoesNotProvideTheDNSQuery": MessageLookupByLibrary.simpleMessage(
+      "此核心未提供 DNS 查詢 API。",
+    ),
+    "uiThisCoreDoesNotSupportThisRecordType":
+        MessageLookupByLibrary.simpleMessage("此核心不支援這種記錄類型。"),
+    "uiTimeNewestFirst": MessageLookupByLibrary.simpleMessage("時間：最新優先"),
+    "uiTimeOldestFirst": MessageLookupByLibrary.simpleMessage("時間：最舊優先"),
+    "uiToolsResources": MessageLookupByLibrary.simpleMessage("工具與資源"),
+    "uiTotal": MessageLookupByLibrary.simpleMessage("總量"),
+    "uiTraffic": MessageLookupByLibrary.simpleMessage("流量"),
+    "uiTrafficSettings": MessageLookupByLibrary.simpleMessage("流量設定"),
+    "uiTrafficTrend": MessageLookupByLibrary.simpleMessage("流量趨勢"),
+    "uiTrafficTrendUseLeftAndRightArrowsTo":
+        MessageLookupByLibrary.simpleMessage("流量趨勢。可使用左右方向鍵選取。"),
+    "uiTrayIcon": MessageLookupByLibrary.simpleMessage("系統匣圖示"),
+    "uiType": MessageLookupByLibrary.simpleMessage("類型"),
+    "uiUnableToLoadOptions": MessageLookupByLibrary.simpleMessage("無法載入選項"),
+    "uiUnableToStartTheProbeCheckThatThe": MessageLookupByLibrary.simpleMessage(
+      "無法開始偵測。請確認服務已啟動且網路可用。",
+    ),
+    "uiUnassignedDateAllTime": MessageLookupByLibrary.simpleMessage(
+      "未歸屬日期（累計）",
+    ),
+    "uiUnavailableCheckTheNetworkAndTapToRetry":
+        MessageLookupByLibrary.simpleMessage("暫時無法讀取。請檢查網路後點選重試。"),
+    "uiUnidentifiedTrafficIsNotAssignedToOtherApps":
+        MessageLookupByLibrary.simpleMessage("無法識別的流量不會分攤給其他應用程式。"),
+    "uiUnknownHelperError": MessageLookupByLibrary.simpleMessage("輔助服務發生未知錯誤"),
+    "uiUnknownSource": MessageLookupByLibrary.simpleMessage("未知來源"),
+    "uiUnlimitedTraffic": MessageLookupByLibrary.simpleMessage("不限流量"),
+    "uiUnofficialQureStyleSVGSetByAaANDkkReference":
+        MessageLookupByLibrary.simpleMessage(
+          "由 aaANDkk 整理的非官方 Qure Style SVG 圖示集。參考及重繪圖示僅供學習交流，不得用於商業用途；第三方素材仍遵循各自的授權條款。",
+        ),
+    "uiUnshaped": MessageLookupByLibrary.simpleMessage("不整形"),
+    "uiUpdateTheCoreToAVersionThatSupports":
+        MessageLookupByLibrary.simpleMessage("請將核心更新至支援 DNS 查詢記錄的版本。"),
+    "uiUpdating": MessageLookupByLibrary.simpleMessage("正在更新"),
+    "uiUpstreamDNSNotProvided": MessageLookupByLibrary.simpleMessage(
+      "上游 DNS：未提供",
+    ),
+    "uiUrlTestGroup": MessageLookupByLibrary.simpleMessage("自動延遲選擇"),
+    "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage("恢復自動比對"),
+    "uiUseGroup": m141,
+    "uiUsePreset": MessageLookupByLibrary.simpleMessage("使用預設"),
+    "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage(
+      "使用系統位址查詢",
+    ),
+    "uiUsesTheCoreDNSCacheAndPoliciesSee": MessageLookupByLibrary.simpleMessage(
+      "使用核心 DNS 快取與原則。Fake-IP 回應請查看記錄。",
+    ),
+    "uiUsesTheLastDayOfShorterMonthsCalendar":
+        MessageLookupByLibrary.simpleMessage("若當月沒有該日期，則使用當月最後一天。曆月統計保持不變。"),
+    "uiUsesThisResolverForOneLookupWithoutChanging":
+        MessageLookupByLibrary.simpleMessage("僅本次查詢使用此解析器，不會變更設定檔。需要核心服務。"),
+    "uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere":
+        MessageLookupByLibrary.simpleMessage(
+          "驗證通過不保證執行成功。指令碼尚未執行；請只還原可信來源的備份。",
+        ),
+    "uiVerticalPosition": MessageLookupByLibrary.simpleMessage("垂直位置"),
+    "uiViewBackup": MessageLookupByLibrary.simpleMessage("檢視備份"),
+    "uiViewBackups": MessageLookupByLibrary.simpleMessage("檢視備份"),
+    "uiWaitingForDNSRequests": MessageLookupByLibrary.simpleMessage(
+      "正在等待 DNS 要求…",
+    ),
+    "uiWaitingForSamples": MessageLookupByLibrary.simpleMessage("等待取樣"),
+    "uiWakeLock": MessageLookupByLibrary.simpleMessage("保持喚醒"),
+    "uiWarning": MessageLookupByLibrary.simpleMessage("警告"),
+    "uiWarpActive": MessageLookupByLibrary.simpleMessage("WARP 已啟用（warp=on）"),
+    "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Anycast 節點"),
+    "uiWarpDeviceReady": m142,
+    "uiWarpEndpointDetails": m143,
+    "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
+      "• 連線檢測：透過目前的 WARP 出站請求 Cloudflare Trace 及 Google 測試位址，顯示本次檢測的 WARP 狀態、出口 IP 及存取結果；不代表所有應用程式都已透過 WARP 連網。",
+    ),
+    "uiWarpGuideDirect": MessageLookupByLibrary.simpleMessage(
+      "• 直連 WARP：目前網路直接連線至 WARP，需要能夠存取其 WireGuard UDP 端點。",
+    ),
+    "uiWarpGuideEndpoints": MessageLookupByLibrary.simpleMessage(
+      "• 優選端點：選擇可用的 WireGuard 端點並檢測連線；低延遲不代表 WARP 交握或目標網站存取成功。",
+    ),
+    "uiWarpGuideOverProxy": MessageLookupByLibrary.simpleMessage(
+      "• 透過代理路由 WARP：先連線至選取的代理，再連線至 WARP；前置代理須支援 UDP 轉送。此路徑使用 WARP 出口，網站驗證及地區限制仍由目標網站決定。",
+    ),
+    "uiWarpGuideProxyOver": MessageLookupByLibrary.simpleMessage(
+      "• 透過 WARP 路由代理：先連線至 WARP，再連線至代理節點；最終出口仍是代理節點。此模式適用於未設定前置代理的一般節點，保留既有鏈路；能否連線取決於目前網路及節點。",
+    ),
+    "uiWarpHandshakeCompatibility": MessageLookupByLibrary.simpleMessage(
+      "交握相容性",
+    ),
+    "uiWarpHandshakeCompatibilityHint": MessageLookupByLibrary.simpleMessage(
+      "可能改善部分網路的交握逾時。",
+    ),
+    "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
+      "輸入您的 WARP+ 授權金鑰。",
+    ),
+    "uiWarpPlusActive": m144,
+    "uiWarpRuleExample": m145,
+    "uiWarpRulesConfigured": m146,
+    "uiWarpRulesSaved": m147,
+    "uiWarpScanningEndpoints": m148,
+    "uiWarpSelectedEntry": m149,
+    "uiWeek": MessageLookupByLibrary.simpleMessage("週"),
+    "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
+      "加寬視窗即可展開導覽",
+    ),
+    "uiWidgetSize": MessageLookupByLibrary.simpleMessage("小工具尺寸"),
+    "uiZoneInformation": MessageLookupByLibrary.simpleMessage("區域資訊"),
+    "uiZoom": MessageLookupByLibrary.simpleMessage("縮放"),
     "unableToUpdateCurrentProfileDesc": MessageLookupByLibrary.simpleMessage(
       "無法更新目前的設定檔",
     ),
@@ -1993,7 +3953,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("上傳"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("透過 URL 獲取設定檔"),
-    "urlTip": m56,
+    "urlTip": m150,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage("使用全域腳本覆寫"),
     "useHosts": MessageLookupByLibrary.simpleMessage("使用 Hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("使用系統 Hosts"),
@@ -2024,12 +3984,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "本功能不需要任何特殊權限，因為它僅啟用螢幕喚醒鎖，而不是任何 CPU 喚醒鎖，應用會在後台保持必要的活躍，且螢幕不會自動熄滅，這在一些場景下會很有用",
     ),
-    "warpCopied": m57,
-    "warpDiagOk": m58,
-    "warpDialerSet": m59,
-    "warpEdgeNode": m60,
-    "warpFastestChosen": m61,
-    "warpIpChosen": m62,
+    "warpCopied": m151,
+    "warpDiagOk": m152,
+    "warpDialerSet": m153,
+    "warpEdgeNode": m154,
+    "warpFastestChosen": m155,
+    "warpIpChosen": m156,
     "warpModeAll": MessageLookupByLibrary.simpleMessage("全域接管模式"),
     "warpModeAllDesc": MessageLookupByLibrary.simpleMessage(
       "所有代理出站流量全部經過 WARP 進行二次封裝，隱藏真實機場落地 IP",
@@ -2045,8 +4005,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpModeTitle": MessageLookupByLibrary.simpleMessage(
       "分流工作模式 (Routing Mode)",
     ),
-    "warpNoSignature": m63,
-    "warpRegion": m64,
+    "warpNoSignature": m157,
+    "warpRegion": m158,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "透過 WARP 路由代理",
     ),
@@ -2060,14 +4020,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "透過代理路由 WARP (推薦: 機場套 WARP 出口，防送中、解鎖串流與 AI)",
     ),
     "warpStr0": MessageLookupByLibrary.simpleMessage("0 (默認 2408)"),
-    "warpStr1": MessageLookupByLibrary.simpleMessage("1280 (推荐，UDP代理最優)"),
-    "warpStr10": MessageLookupByLibrary.simpleMessage("MTU 已設為 1420 (标准)"),
+    "warpStr1": MessageLookupByLibrary.simpleMessage("1280（推薦，最適合 UDP 代理）"),
+    "warpStr10": MessageLookupByLibrary.simpleMessage("MTU 已設為 1420（標準）"),
     "warpStr100": MessageLookupByLibrary.simpleMessage("通過 WARP 路由代理"),
     "warpStr101": MessageLookupByLibrary.simpleMessage("通過代理路由 WARP"),
     "warpStr102": MessageLookupByLibrary.simpleMessage("重新生成密鑰"),
     "warpStr103": MessageLookupByLibrary.simpleMessage("重置"),
     "warpStr104": MessageLookupByLibrary.simpleMessage("重置為默認配置"),
-    "warpStr105": MessageLookupByLibrary.simpleMessage("🎉 WARP+ 許許證激活成功！"),
+    "warpStr105": MessageLookupByLibrary.simpleMessage("🎉 WARP+ 授權已啟用"),
     "warpStr106": MessageLookupByLibrary.simpleMessage("🎉 官方設備與密鑰生成成功！"),
     "warpStr107": MessageLookupByLibrary.simpleMessage("👑 WARP+ 極速會員設備"),
     "warpStr108": MessageLookupByLibrary.simpleMessage("💡 使用場景與路由模式原理"),
@@ -2083,37 +4043,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr15": MessageLookupByLibrary.simpleMessage("WireGuard 密鑰信息"),
     "warpStr16": MessageLookupByLibrary.simpleMessage("auto (默認)"),
     "warpStr17": MessageLookupByLibrary.simpleMessage("auto 或例如 162.159.193.1"),
-    "warpStr18": MessageLookupByLibrary.simpleMessage("⚠️ 許能送中"),
+    "warpStr18": MessageLookupByLibrary.simpleMessage("⚠️ 地區可能外洩"),
     "warpStr19": MessageLookupByLibrary.simpleMessage("⚡ 一鍵檢測 WARP 真實狀態"),
     "warpStr2": MessageLookupByLibrary.simpleMessage("1360 (适中)"),
-    "warpStr20": MessageLookupByLibrary.simpleMessage("⚡ 跟隨後台主選擇 (推荐)"),
+    "warpStr20": MessageLookupByLibrary.simpleMessage("⚡ 跟隨主選擇（推薦）"),
     "warpStr21": MessageLookupByLibrary.simpleMessage("⚡ 跟隨後台主選擇 (自動匹配當前機場節點)"),
-    "warpStr22": MessageLookupByLibrary.simpleMessage("⚪ 本地密鑰对"),
+    "warpStr22": MessageLookupByLibrary.simpleMessage("⚪ 本機金鑰組"),
     "warpStr23": MessageLookupByLibrary.simpleMessage("✈️ WARP跳板"),
     "warpStr24": MessageLookupByLibrary.simpleMessage("一鍵優選"),
     "warpStr25": MessageLookupByLibrary.simpleMessage(
-      "一鍵生成 X25519 密鑰对並向 Cloudflare 註冊設備",
+      "產生 X25519 金鑰組並向 Cloudflare 註冊裝置",
     ),
-    "warpStr26": MessageLookupByLibrary.simpleMessage("一鍵診診檢測"),
-    "warpStr27": MessageLookupByLibrary.simpleMessage("與切換卡片相同的界面，許看到實時延遲"),
-    "warpStr28": MessageLookupByLibrary.simpleMessage("从節點列表選擇…"),
+    "warpStr26": MessageLookupByLibrary.simpleMessage("執行診斷"),
+    "warpStr27": MessageLookupByLibrary.simpleMessage("與切換卡片相同的介面，可查看即時延遲"),
+    "warpStr28": MessageLookupByLibrary.simpleMessage("從節點清單選擇…"),
     "warpStr29": MessageLookupByLibrary.simpleMessage("優選 IP"),
-    "warpStr3": MessageLookupByLibrary.simpleMessage("1420 (标准)"),
+    "warpStr3": MessageLookupByLibrary.simpleMessage("1420（標準）"),
     "warpStr30": MessageLookupByLibrary.simpleMessage("優選 IP / 域名"),
     "warpStr31": MessageLookupByLibrary.simpleMessage("優選 IP 已保存"),
     "warpStr32": MessageLookupByLibrary.simpleMessage("優選 IP 已重置為 auto"),
     "warpStr33": MessageLookupByLibrary.simpleMessage("優選 IP 掃描"),
     "warpStr34": MessageLookupByLibrary.simpleMessage(
-      "優選 IP 改变的是「入口地址」，影响速度與穩定性；",
+      "優選 IP 變更的是入口位址，會影響速度與穩定性。",
     ),
     "warpStr35": MessageLookupByLibrary.simpleMessage("使用指南與原理解释"),
     "warpStr36": MessageLookupByLibrary.simpleMessage("使用最快"),
     "warpStr37": MessageLookupByLibrary.simpleMessage("保存"),
     "warpStr38": MessageLookupByLibrary.simpleMessage("關閉"),
     "warpStr39": MessageLookupByLibrary.simpleMessage(
-      "出口 IP 由 Cloudflare 就近调度决定，不會因此变化。",
+      "出口 IP 由 Cloudflare 就近路由決定，不會因優選 IP 而改變。",
     ),
-    "warpStr4": MessageLookupByLibrary.simpleMessage("AI 與流媒体解鎖"),
+    "warpStr4": MessageLookupByLibrary.simpleMessage("AI 與串流服務解鎖"),
     "warpStr40": MessageLookupByLibrary.simpleMessage("出口真實 IP"),
     "warpStr41": MessageLookupByLibrary.simpleMessage("前置跳板代理 (Dialer-Proxy)"),
     "warpStr42": MessageLookupByLibrary.simpleMessage("取消"),
@@ -2124,19 +4084,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr47": MessageLookupByLibrary.simpleMessage("尚未添加規則 —— 此模式下規則為空則不分流"),
     "warpStr48": MessageLookupByLibrary.simpleMessage("尚未進行真實有效性檢測"),
     "warpStr49": MessageLookupByLibrary.simpleMessage("已保存密鑰，將在下次握手或註冊時生效"),
-    "warpStr5": MessageLookupByLibrary.simpleMessage("Cloudflare 对端公鑰"),
+    "warpStr5": MessageLookupByLibrary.simpleMessage("Cloudflare 對端公鑰"),
     "warpStr50": MessageLookupByLibrary.simpleMessage("已關閉 WARP"),
     "warpStr51": MessageLookupByLibrary.simpleMessage("已啟用 Cloudflare WARP"),
     "warpStr52": MessageLookupByLibrary.simpleMessage("已開啟 WARP"),
-    "warpStr53": MessageLookupByLibrary.simpleMessage("已清除許許證密鑰"),
+    "warpStr53": MessageLookupByLibrary.simpleMessage("已清除授權金鑰"),
     "warpStr54": MessageLookupByLibrary.simpleMessage("已設為跟隨後台主選擇"),
-    "warpStr55": MessageLookupByLibrary.simpleMessage("已重新生成 Curve25519 密鑰对"),
+    "warpStr55": MessageLookupByLibrary.simpleMessage("已重新產生 Curve25519 金鑰組"),
     "warpStr56": MessageLookupByLibrary.simpleMessage("已重置為默認「通過代理路由 WARP」"),
     "warpStr57": MessageLookupByLibrary.simpleMessage(
-      "當前為「通過 WARP 路由代理」模式：所有機場代理節點均自動級聯經由 WARP 隧道出境連接，能有效拯救被 GFW 阻診的節點，無需额外選擇前置跳板。",
+      "目前為「透過 WARP 路由代理」模式：所有供應商的代理節點都會經由 WARP 通道連線，以連通被 GFW 封鎖的節點，無需另外選擇前置節點。",
     ),
     "warpStr58": MessageLookupByLibrary.simpleMessage("待檢測"),
-    "warpStr59": MessageLookupByLibrary.simpleMessage("想拿到最乾淨的數值，許先關閉代理再掃描。"),
+    "warpStr59": MessageLookupByLibrary.simpleMessage(
+      "若要取得不含代理影響的數值，可先關閉代理再掃描。",
+    ),
     "warpStr6": MessageLookupByLibrary.simpleMessage("DIRECT (直連 Cloudflare)"),
     "warpStr60": MessageLookupByLibrary.simpleMessage("提示：開啟代理時測得的延遲包含隧道開銷。"),
     "warpStr61": MessageLookupByLibrary.simpleMessage("未啟用"),
@@ -2147,14 +4109,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr66": MessageLookupByLibrary.simpleMessage(
       "正在向 Cloudflare 官方註冊設備並生成密鑰...",
     ),
-    "warpStr67": MessageLookupByLibrary.simpleMessage("正在深度診診..."),
+    "warpStr67": MessageLookupByLibrary.simpleMessage("正在執行診斷…"),
     "warpStr68": MessageLookupByLibrary.simpleMessage(
       "正在生成 X25519 密鑰並向 Cloudflare 註冊設備...",
     ),
     "warpStr69": MessageLookupByLibrary.simpleMessage("正在通過官方接口綁定密鑰..."),
-    "warpStr7": MessageLookupByLibrary.simpleMessage("Google 防送中评定"),
+    "warpStr7": MessageLookupByLibrary.simpleMessage("Google 地區外洩檢查"),
     "warpStr70": MessageLookupByLibrary.simpleMessage(
-      "没有探測到許用節點。請檢查網絡，或關閉代理後重試。",
+      "沒有探測到可用節點。請檢查網路，或關閉代理後重試。",
     ),
     "warpStr71": MessageLookupByLibrary.simpleMessage(
       "先經 WARP 連接代理，最終出口仍是代理節點",
@@ -2165,17 +4127,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr73": MessageLookupByLibrary.simpleMessage("激活綁定"),
     "warpStr74": MessageLookupByLibrary.simpleMessage("點擊開啟 WARP 功能"),
     "warpStr75": MessageLookupByLibrary.simpleMessage("生成 WARP 配置"),
-    "warpStr76": MessageLookupByLibrary.simpleMessage("生成完成（已載入內置合法密鑰对）"),
+    "warpStr76": MessageLookupByLibrary.simpleMessage("產生完成（已載入內建的有效金鑰組）"),
     "warpStr77": MessageLookupByLibrary.simpleMessage("直連或普通代理 (warp=off)"),
     "warpStr78": MessageLookupByLibrary.simpleMessage("確定"),
     "warpStr79": MessageLookupByLibrary.simpleMessage("端口"),
-    "warpStr8": MessageLookupByLibrary.simpleMessage("MTU 已設為 1280 (推荐)"),
+    "warpStr8": MessageLookupByLibrary.simpleMessage("MTU 已設為 1280（推薦）"),
     "warpStr80": MessageLookupByLibrary.simpleMessage("端口 (Port)"),
     "warpStr81": MessageLookupByLibrary.simpleMessage("端口號"),
     "warpStr82": MessageLookupByLibrary.simpleMessage("端口已更新"),
     "warpStr83": MessageLookupByLibrary.simpleMessage("端口已重置為 0 (默認 2408)"),
     "warpStr84": MessageLookupByLibrary.simpleMessage("策略組"),
-    "warpStr85": MessageLookupByLibrary.simpleMessage("綁定 WARP+ 許許證密鑰"),
+    "warpStr85": MessageLookupByLibrary.simpleMessage("綁定 WARP+ 授權金鑰"),
     "warpStr86": MessageLookupByLibrary.simpleMessage("自動匹配您在控製面板中選中的當前機場節點"),
     "warpStr87": MessageLookupByLibrary.simpleMessage("自定義規則"),
     "warpStr88": MessageLookupByLibrary.simpleMessage("虛擬 IPv4"),
@@ -2183,7 +4145,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr9": MessageLookupByLibrary.simpleMessage("MTU 已設為 1360"),
     "warpStr90": MessageLookupByLibrary.simpleMessage("規避驗證碼/區域鎖定"),
     "warpStr91": MessageLookupByLibrary.simpleMessage("解綁"),
-    "warpStr92": MessageLookupByLibrary.simpleMessage("許許證密鑰"),
+    "warpStr92": MessageLookupByLibrary.simpleMessage("授權金鑰"),
     "warpStr93": MessageLookupByLibrary.simpleMessage(
       "設置 WireGuard 端口（0 為默認 2408 端口）：",
     ),
@@ -2195,7 +4157,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr97": MessageLookupByLibrary.simpleMessage("連接未完成或檢測超時"),
     "warpStr98": MessageLookupByLibrary.simpleMessage("選擇 WARP 前置跳板"),
     "warpStr99": MessageLookupByLibrary.simpleMessage("選擇 WireGuard MTU"),
-    "warpSwitchedTo": m65,
+    "warpSwitchedTo": m159,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage("未知邊緣節點"),
     "wave": MessageLookupByLibrary.simpleMessage("波浪起伏"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV 設定"),
@@ -2204,6 +4166,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "writeToSystem": MessageLookupByLibrary.simpleMessage("寫入系統"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage("需要管理員權限"),
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage("密碼錯誤或備份已被竄改"),
-    "years": m66,
+    "years": m160,
   };
 }

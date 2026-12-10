@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:fluxora/models/chain_telemetry.dart';
 
@@ -9,26 +10,33 @@ enum StabilityForecast { highlyStable, stable, volatile, critical }
 class AnomalyDetection {
   final bool hasLatencySpike;
   final bool hasFailureBurst;
-  final String? anomalyDescription;
+  final String? _anomalyDescription;
+  final String? Function()? anomalyDescriptionBuilder;
+  String? get anomalyDescription =>
+      anomalyDescriptionBuilder?.call() ?? _anomalyDescription;
 
   const AnomalyDetection({
     required this.hasLatencySpike,
     required this.hasFailureBurst,
-    this.anomalyDescription,
-  });
+    String? anomalyDescription,
+    this.anomalyDescriptionBuilder,
+  }) : _anomalyDescription = anomalyDescription;
 }
 
 @immutable
 class FailureCorrelation {
   final String? highlyCorrelatedNode;
   final String? highlyCorrelatedRole;
-  final String description;
+  final String _description;
+  final String Function()? descriptionBuilder;
+  String get description => descriptionBuilder?.call() ?? _description;
 
   const FailureCorrelation({
     this.highlyCorrelatedNode,
     this.highlyCorrelatedRole,
-    required this.description,
-  });
+    String description = '',
+    this.descriptionBuilder,
+  }) : _description = description;
 }
 
 @immutable
@@ -48,7 +56,7 @@ class ChainAdaptiveInsight {
   });
 
   factory ChainAdaptiveInsight.empty() {
-    return const ChainAdaptiveInsight(
+    return ChainAdaptiveInsight(
       latencyTrend: TrendDirection.insufficientData,
       reliabilityTrend: TrendDirection.insufficientData,
       anomalyDetection: AnomalyDetection(
@@ -56,7 +64,7 @@ class ChainAdaptiveInsight {
         hasFailureBurst: false,
       ),
       failureCorrelation: FailureCorrelation(
-        description: 'Insufficient data for correlation',
+        descriptionBuilder: () => appLocalizations.domainInsightInsufficient,
       ),
       forecast: StabilityForecast.stable,
     );
@@ -136,13 +144,13 @@ class ChainAdaptiveInsight {
       hasBurst = true;
     }
 
-    String? anomalyDesc;
+    String? Function()? anomalyDesc;
     if (hasSpike && hasBurst) {
-      anomalyDesc = 'Critical latency spike and failure burst detected.';
+      anomalyDesc = () => appLocalizations.domainInsightBoth;
     } else if (hasSpike) {
-      anomalyDesc = 'Sudden latency degradation detected.';
+      anomalyDesc = () => appLocalizations.domainInsightLatency;
     } else if (hasBurst) {
-      anomalyDesc = 'Sudden burst of failures detected.';
+      anomalyDesc = () => appLocalizations.domainInsightFailures;
     }
 
     // 3. Failure Correlation
@@ -163,7 +171,8 @@ class ChainAdaptiveInsight {
 
     String? correlatedNode;
     String? correlatedRole;
-    String corrDesc = 'No strong failure correlations found.';
+    String Function() corrDesc = () =>
+        appLocalizations.domainInsightNoCorrelation;
     double highestCorrRate = 0;
 
     nodeFailures.forEach((key, failCount) {
@@ -182,8 +191,10 @@ class ChainAdaptiveInsight {
     });
 
     if (correlatedNode != null) {
-      corrDesc =
-          'Failures are highly correlated with $correlatedRole node: $correlatedNode';
+      corrDesc = () => appLocalizations.domainInsightNodeCorrelation(
+        correlatedNode!,
+        localizedChainRole(correlatedRole!),
+      );
     }
 
     // 4. Stability Forecast
@@ -207,14 +218,22 @@ class ChainAdaptiveInsight {
       anomalyDetection: AnomalyDetection(
         hasLatencySpike: hasSpike,
         hasFailureBurst: hasBurst,
-        anomalyDescription: anomalyDesc,
+        anomalyDescriptionBuilder: anomalyDesc,
       ),
       failureCorrelation: FailureCorrelation(
         highlyCorrelatedNode: correlatedNode,
         highlyCorrelatedRole: correlatedRole,
-        description: corrDesc,
+        descriptionBuilder: corrDesc,
       ),
       forecast: forecast,
     );
   }
 }
+
+/// Display mapping only; serialized telemetry roles remain stable.
+String localizedChainRole(String role) => switch (role.toLowerCase()) {
+  'entry' => appLocalizations.domainEntryRole,
+  'relay' => appLocalizations.domainRelayRole,
+  'exit' => appLocalizations.domainExitRole,
+  _ => role,
+};

@@ -153,7 +153,7 @@ class _LogsViewState extends ConsumerState<LogsView> {
         IconButton(
           onPressed: _handleLogLevelSettings,
           icon: const Icon(Icons.settings_outlined),
-          tooltip: appLocalizations.logLevel,
+          tooltip: context.l10n.logLevel,
         ),
         IconButton(
           style: _autoScrollToEnd
@@ -164,11 +164,11 @@ class _LogsViewState extends ConsumerState<LogsView> {
                 )
               : null,
           onPressed: _toggleAutoScroll,
-          tooltip: appLocalizations.autoScroll,
+          tooltip: context.l10n.autoScroll,
           icon: const Icon(Icons.vertical_align_top_outlined),
         ),
         IconButton(
-          tooltip: appLocalizations.export,
+          tooltip: context.l10n.export,
           onPressed: _handleExport,
           onLongPress: _handleClearLogs,
           icon: const Icon(Icons.save_as_outlined),
@@ -176,7 +176,7 @@ class _LogsViewState extends ConsumerState<LogsView> {
       ],
       onKeywordsUpdate: _onKeywordsUpdate,
       searchState: AppBarSearchState(onSearch: _onSearch),
-      title: appLocalizations.logs,
+      title: context.l10n.logs,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -197,9 +197,9 @@ class _LogsViewState extends ConsumerState<LogsView> {
                 CategoryFilterChip(
                   key: ValueKey(option),
                   label: switch (option) {
-                    null => appLocalizations.filterAll,
-                    'APP' => appLocalizations.app,
-                    'CORE' => appLocalizations.core,
+                    null => context.l10n.filterAll,
+                    'APP' => context.l10n.app,
+                    'CORE' => context.l10n.core,
                     final String name => name,
                   },
                   selected: category == option,
@@ -212,7 +212,7 @@ class _LogsViewState extends ConsumerState<LogsView> {
           Expanded(
             child: !hasLogs
                 ? FluxoraEmptyState(
-                    title: appLocalizations.nullTip(appLocalizations.logs),
+                    title: context.l10n.nullTip(context.l10n.logs),
                   )
                 : ScrollToEndBox(
                     onCancelToEnd: _cancelAutoScroll,
@@ -379,7 +379,6 @@ class LogDetailDialog extends StatelessWidget {
   const LogDetailDialog({super.key, required this.log});
 
   Future<void> _searchWithAi(BuildContext context) async {
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     final payload = log.payload.toLowerCase();
     final topics = const [
       'dns',
@@ -392,11 +391,9 @@ class LogDetailDialog extends StatelessWidget {
     final query = await showDialog<String>(
       context: context,
       builder: (_) => InputDialog(
-        title: chinese ? 'AI 搜索' : 'AI search',
-        labelText: chinese ? '将发送给 Google 的问题' : 'Query sent to Google',
-        hintText: chinese
-            ? '请勿粘贴密钥或订阅链接'
-            : 'Omit secrets and subscription URLs',
+        title: context.l10n.uiAISearch,
+        labelText: context.l10n.uiQuerySentToGoogle,
+        hintText: context.l10n.uiOmitSecretsAndSubscriptionURLs,
         value: ['Mihomo', log.logLevel.name, ...topics].join(' '),
         maxLines: 4,
       ),
@@ -413,22 +410,18 @@ class LogDetailDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.details,
+      title: context.l10n.details,
       actions: [
         TextButton.icon(
           onPressed: () => _searchWithAi(context),
           icon: const Icon(Icons.auto_awesome_outlined),
-          label: Text(
-            Localizations.localeOf(context).languageCode == 'zh'
-                ? 'AI 搜索'
-                : 'AI search',
-          ),
+          label: Text(context.l10n.uiAISearch),
         ),
         TextButton(
           onPressed: () {
             Navigator.of(context).pop(true);
           },
-          child: Text(appLocalizations.confirm),
+          child: Text(context.l10n.confirm),
         ),
       ],
       child: Column(

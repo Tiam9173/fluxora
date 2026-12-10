@@ -559,54 +559,54 @@ class _CoreStatusDialogState extends State<CoreStatusDialog>
     final proxyProvidersText = status != null
         ? _formatCount(status.proxyProviders)
         : '-';
-    final geodataUseText = status?.geodataUse ?? 'None';
+    final geodataUseText = status?.geodataUse ?? context.l10n.none;
 
     final metricItems = <_MetricItem>[
       _MetricItem(
         icon: Icons.rule_rounded,
-        label: appLocalizations.rulesCount,
+        label: context.l10n.rulesCount,
         value: rulesText,
       ),
       _MetricItem(
         icon: Icons.dns_rounded,
-        label: appLocalizations.proxiesCount,
+        label: context.l10n.proxiesCount,
         value: proxiesText,
       ),
       _MetricItem(
         icon: Icons.hub_rounded,
-        label: appLocalizations.proxyGroupsCount,
+        label: context.l10n.proxyGroupsCount,
         value: proxyGroupsText,
       ),
       if ((status?.ruleProviders ?? 0) > 0)
         _MetricItem(
           icon: Icons.library_books_rounded,
-          label: appLocalizations.ruleProvidersCount,
+          label: context.l10n.ruleProvidersCount,
           value: ruleProvidersText,
         ),
       if ((status?.proxyProviders ?? 0) > 0)
         _MetricItem(
           icon: Icons.cloud_sync_rounded,
-          label: appLocalizations.proxyProvidersCount,
+          label: context.l10n.proxyProvidersCount,
           value: proxyProvidersText,
         ),
     ];
 
     return CommonDialog(
-      title: appLocalizations.coreStatus,
+      title: context.l10n.coreStatus,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       actions: [
         TextButton(
           onPressed: () {
             Navigator.of(context, rootNavigator: true).pop();
           },
-          child: Text(appLocalizations.confirm),
+          child: Text(context.l10n.confirm),
         ),
       ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DialogSectionTitle(appLocalizations.memoryAndRuntime),
+          DialogSectionTitle(context.l10n.memoryAndRuntime),
           _buildMemoryCard(
             inUse: inUse,
             reclaimable: reclaimable,
@@ -619,7 +619,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog>
                 child: _buildMiniStatCard(
                   icon: Icons.alt_route_rounded,
                   iconColor: context.colorScheme.primary,
-                  label: appLocalizations.activeGoroutines,
+                  label: context.l10n.activeGoroutines,
                   value: goroutinesText,
                 ),
               ),
@@ -628,13 +628,13 @@ class _CoreStatusDialogState extends State<CoreStatusDialog>
                 child: _buildMiniStatCard(
                   icon: Icons.layers_rounded,
                   iconColor: context.colorScheme.tertiary,
-                  label: appLocalizations.heapObjects,
+                  label: context.l10n.heapObjects,
                   value: heapObjectsText,
                 ),
               ),
             ],
           ),
-          DialogSectionTitle(appLocalizations.profileAndRules),
+          DialogSectionTitle(context.l10n.profileAndRules),
           _buildMetricGrid(metricItems),
           const SizedBox(height: 8),
           _buildGeodataSection(geodataUseText),

@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-10",
+  "branch": "dev",
+  "head": "484af6f2253800f88b094ee1b91c8f206ad924a4",
+  "baseline": {
+    "source": "current local ARB at task audit start; not the older remote snapshot in the handoff",
+    "missingKeyLocalePairs": 512,
+    "languages": {
+      "en": {"total": 1551, "missing": 0, "empty": 0},
+      "zh_CN": {"total": 1551, "missing": 0, "empty": 0},
+      "zh_TC": {"total": 1519, "missing": 32, "empty": 0},
+      "ja": {"total": 1431, "missing": 120, "empty": 0},
+      "ko": {"total": 1431, "missing": 120, "empty": 0},
+      "ru": {"total": 1431, "missing": 120, "empty": 0},
+      "fa": {"total": 1431, "missing": 120, "empty": 0}
+    }
+  },
+  "after": {
+    "ordinaryKeysPerLocale": 2490,
+    "missing": 0,
+    "empty": 0,
+    "resourceErrors": 0,
+    "unresolvedUiLiterals": 0,
+    "reviewCandidates": 3502,
+    "reviewCandidatesByKind": {
+      "Dart human-language literals requiring attribution": 3076,
+      "Native literals requiring attribution": 426
+    },
+    "reasonedAllowlistedLiterals": 328,
+    "sameAsEnglish": {
+      "zh_CN": 10,
+      "zh_TC": 10,
+      "ja": 11,
+      "ko": 10,
+      "ru": 10,
+      "fa": 7
+    },
+    "sameAsEnglishPolicy": "Remaining entries are shared technical terminology, formatter tokens, numbers, or value-only/arrow templates; compare resource source before asserting omission.",
+    "generatedLocalizationFiles": 9,
+    "generationReproducible": true,
+    "androidNativeResources": "7 locales, 41 strings and 1 plural per locale",
+    "macOSMenuLabels": 53
+  },
+  "sourceOfTruth": "arb/intl_en.arb and arb/intl_{locale}.arb; installer custom messages are read from these same files at package render time",
+  "reproduction": [
+    "dart run tool/l10n_audit.dart --report <D-drive task evidence>/audit-release-2.json",
+    "dart run intl_utils:generate",
+    "flutter test --no-pub test/l10n/installer_localizations_test.dart"
+  ],
+  "visualEvidence": {
+    "renderedWidgetTests": 714,
+    "screenshots": 14,
+    "criticalPageScreenshots": 14,
+    "location": "D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261210/screenshots",
+    "coverage": "Seven locales with dark and light home/proxy cards",
+    "retainedEarlierScreenshots": {
+      "ui": 743,
+      "chainWarp": 1058,
+      "location": "D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261209"
+    }
+  },
+  "limitations": [
+    "The 3502 conservative review candidates (3076 Dart, 426 native) are not all manually classified; zero candidates were classified as unresolved UI sink by the static scanner.",
+    "Final full Flutter suite: 4983 passed, 39 skipped by the existing test strategy; l10n suite: 714 passed; audit regression suite: 27 passed; WARP regression suite: 26 passed; Android JVM suite: 80 passed.",
+    "Real Android, macOS, Linux and Windows system UI rendering was not performed.",
+    "Inno Setup 6.7.3 fixture compile succeeds; old unknown ISL keys and deprecated directives still warn, but the previously missing active Simplified/Traditional Chinese wizard message names are supplied. The real installer was not run."
+  ]
+}

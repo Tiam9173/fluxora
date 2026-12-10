@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,9 +8,6 @@ import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/models/traffic_live.dart';
 import 'package:fluxora/providers/app.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
-
-String _t(BuildContext c, String zh, String en) =>
-    Localizations.localeOf(c).languageCode == 'zh' ? zh : en;
 
 /// Subscribes only while visible; it does not poll Core or write history.
 class TrafficLivePanel extends ConsumerStatefulWidget {
@@ -52,10 +50,10 @@ class _TrafficLivePanelState extends ConsumerState<TrafficLivePanel> {
     final stopped = elapsed == null;
     final waiting = !stopped && current == null;
     final status = stopped
-        ? _t(context, '未连接', 'Disconnected')
+        ? context.l10n.connectionDisconnected
         : waiting
-        ? _t(context, '等待采样', 'Waiting for samples')
-        : _t(context, '实时速率', 'Live speed');
+        ? context.l10n.uiWaitingForSamples
+        : context.l10n.uiLiveSpeed;
     final session =
         widget.session ??
         (stopped ? null : TrafficBytes(total.up.value, total.down.value));
@@ -88,13 +86,13 @@ class _TrafficLivePanelState extends ConsumerState<TrafficLivePanel> {
                 box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 260;
             final rates = [
               _rate(
-                _t(context, '上传', 'Upload'),
+                context.l10n.upload,
                 stopped ? 0 : current?.up.value,
                 widget.upColor,
                 Icons.north_rounded,
               ),
               _rate(
-                _t(context, '下载', 'Download'),
+                context.l10n.download,
                 stopped ? 0 : current?.down.value,
                 widget.downColor,
                 Icons.south_rounded,
@@ -125,7 +123,7 @@ class _TrafficLivePanelState extends ConsumerState<TrafficLivePanel> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    _t(context, '速率趋势', 'Speed trend'),
+                    context.l10n.uiSpeedTrend,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   widget.legend,
@@ -139,9 +137,7 @@ class _TrafficLivePanelState extends ConsumerState<TrafficLivePanel> {
                 download: widget.download,
                 upColor: widget.upColor,
                 downColor: widget.downColor,
-                emptyLabel: stopped
-                    ? _t(context, '暂无实时流量', 'No live traffic')
-                    : status,
+                emptyLabel: stopped ? context.l10n.uiNoLiveTraffic : status,
               ),
               const SizedBox(height: 18),
               Divider(
@@ -156,18 +152,18 @@ class _TrafficLivePanelState extends ConsumerState<TrafficLivePanel> {
                 children: [
                   _foot(
                     Icons.swap_vert_rounded,
-                    _t(context, '本次累计', 'Session total'),
+                    context.l10n.uiSessionTotal2,
                     session == null ? '—' : formatTrafficBytes(session.total),
                   ),
                   _foot(
                     Icons.timer_outlined,
-                    _t(context, '连接时长', 'Connected for'),
+                    context.l10n.connectionDuration,
                     stopped ? '—' : duration,
                   ),
                   if (widget.onReset != null)
                     TextButton(
                       onPressed: widget.onReset,
-                      child: Text(_t(context, '重置本次', 'Reset session')),
+                      child: Text(context.l10n.uiResetSession),
                     ),
                 ],
               ),
@@ -224,17 +220,19 @@ class _TrafficLivePanelState extends ConsumerState<TrafficLivePanel> {
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
       const SizedBox(width: 8),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.labelSmall),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
+      Flexible(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: Theme.of(context).textTheme.labelSmall),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ],
   );
@@ -304,11 +302,11 @@ class TrafficRateChart extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                _t(context, '60 秒前', '60s ago'),
+                context.l10n.uiSAgo,
                 style: Theme.of(context).textTheme.labelSmall,
               ),
               Text(
-                _t(context, '现在', 'Now'),
+                context.l10n.uiNow,
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ],

@@ -90,11 +90,8 @@ class _DelayAnimationPreviewBody extends ConsumerWidget {
         ),
         const SizedBox(height: 18),
         Text(
-          appLocalizations.delayAnimationDesc,
-          style: TextStyle(
-            fontSize: 11.5,
-            color: colorScheme.onSurfaceVariant,
-          ),
+          context.l10n.delayAnimationDesc,
+          style: TextStyle(fontSize: 11.5, color: colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 10),
         GridView.builder(

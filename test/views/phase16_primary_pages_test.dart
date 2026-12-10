@@ -166,16 +166,20 @@ void main() {
       binding.container.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.limited;
       await tester.pump();
-      // The compact card keeps the authoritative status; its old explanatory
-      // subtitle was removed. The failure and retry must still be visible.
+      // The compact card shows status; recovery lives in connection details.
       expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
       expect(find.text(appLocalizations.healthHealthy), findsNothing);
       expect(find.byTooltip(_longNode), findsOneWidget);
       expect(find.byTooltip(_longProfile), findsOneWidget);
-      final retry = find.byKey(const ValueKey('connection-retry'));
-      expect(retry, findsOneWidget);
+      expect(find.byKey(const ValueKey('connection-retry')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+      final retry = find.byKey(const ValueKey('details-recheck'));
+      await tester.ensureVisible(retry);
+      expect(retry.hitTestable(), findsOneWidget);
       expect(tester.getSize(retry).width, greaterThanOrEqualTo(48));
       await tester.tap(retry);
+      await tester.pump();
       expect(binding.controller.retries, 1);
       expect(tester.takeException(), isNull);
       await capturePhasePage(

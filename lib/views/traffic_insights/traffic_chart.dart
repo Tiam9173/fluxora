@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -82,10 +83,10 @@ class _TrafficChartState extends State<TrafficChart> {
         : data[_selected!];
     final label = chosen == null
         ? ''
-        : '${chosen.label}  ↑ ${chosen.bytes == null ? '—' : '${formatTrafficBytes(chosen.bytes!.up)} (${chosen.bytes!.up} B)'}  ↓ ${chosen.bytes == null ? '—' : '${formatTrafficBytes(chosen.bytes!.down)} (${chosen.bytes!.down} B)'}${chosen.partial ? (Localizations.localeOf(context).languageCode == 'zh' ? ' · 部分记录' : ' · Partial') : ''}';
+        : '${chosen.label}  ↑ ${chosen.bytes == null ? '—' : '${formatTrafficBytes(chosen.bytes!.up)} (${chosen.bytes!.up} B)'}  ↓ ${chosen.bytes == null ? '—' : '${formatTrafficBytes(chosen.bytes!.down)} (${chosen.bytes!.down} B)'}${chosen.partial ? (context.l10n.uiPartial) : ''}';
     final visibleLabel = chosen == null
         ? ''
-        : '${chosen.label}  ↑ ${chosen.bytes == null ? '—' : formatTrafficBytes(chosen.bytes!.up)}  ↓ ${chosen.bytes == null ? '—' : formatTrafficBytes(chosen.bytes!.down)}${chosen.partial ? (Localizations.localeOf(context).languageCode == 'zh' ? ' · 部分记录' : ' · Partial') : ''}';
+        : '${chosen.label}  ↑ ${chosen.bytes == null ? '—' : formatTrafficBytes(chosen.bytes!.up)}  ↓ ${chosen.bytes == null ? '—' : formatTrafficBytes(chosen.bytes!.down)}${chosen.partial ? (context.l10n.uiPartial) : ''}';
     var maximum = 0;
     for (final p in data) {
       maximum = math.max(
@@ -129,9 +130,7 @@ class _TrafficChartState extends State<TrafficChart> {
           child: Semantics(
             label: label.isEmpty
                 ? (data.any((p) => p.bytes != null)
-                      ? (Localizations.localeOf(context).languageCode == 'zh'
-                            ? '流量趋势，可用左右方向键选择'
-                            : 'Traffic trend. Use left and right arrows to select.')
+                      ? (context.l10n.uiTrafficTrendUseLeftAndRightArrowsTo)
                       : widget.emptyLabel)
                 : label,
             liveRegion: chosen != null,

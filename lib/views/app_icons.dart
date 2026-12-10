@@ -1,5 +1,6 @@
 import 'package:fluxora/common/brand_icons.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/localized_error.dart';
 import 'package:fluxora/plugins/app.dart';
 import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/state.dart';
@@ -10,11 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-bool _chinese(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'zh';
-
-String appIconsTitle(BuildContext context) =>
-    _chinese(context) ? '应用图标' : 'App icons';
+String appIconsTitle(BuildContext context) => context.l10n.uiAppIcons;
 
 class AppIconsItem extends ConsumerWidget {
   const AppIconsItem({super.key});
@@ -27,9 +24,7 @@ class AppIconsItem extends ConsumerWidget {
       leading: const AppBrandIcon(size: 40),
       title: Text(appIconsTitle(context)),
       subtitle: Text(
-        hasCustom
-            ? (_chinese(context) ? '自定义' : 'Custom')
-            : BrandIcons.label(props.appIconStyle, chinese: _chinese(context)),
+        hasCustom ? context.l10n.custom : BrandIcons.label(props.appIconStyle),
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => showExtend(
@@ -57,7 +52,19 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
   bool _busy = false;
   bool _customBusy = false;
   bool _systemKnown = !system.isAndroid;
-  String? _error;
+  Object? _error;
+  Object? _rollbackError;
+
+  String? get _errorText {
+    final error = _error;
+    if (error == null) return null;
+    final l10n = context.l10n;
+    final message = localizedOwnedError(error, l10n) ?? error.formatError;
+    final rollback = _rollbackError;
+    return rollback == null
+        ? message
+        : '$message\n${l10n.uiErrorRestoreIconSettings}\n${rollback.formatError}';
+  }
 
   @override
   void initState() {
@@ -96,7 +103,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
         _error = null;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -107,6 +114,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
     setState(() {
       _busy = true;
       _error = null;
+      _rollbackError = null;
     });
     var changedSystemIcon = false;
     try {
@@ -136,7 +144,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
         globalState.config = nextConfig;
       }
     } catch (error) {
-      var message = error.toString();
+      Object? rollbackFailure;
       if (changedSystemIcon) {
         try {
           if (!await app.setLauncherIcon(
@@ -146,12 +154,17 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
             throw StateError('Icon rollback failed');
           }
         } catch (rollbackError) {
-          message = '$message\n$rollbackError';
+          rollbackFailure = rollbackError;
         }
       }
       // A native failure can include an unsuccessful platform-side rollback.
       if (system.isAndroid && mounted) await _readSystemIcon();
-      if (mounted) setState(() => _error = message);
+      if (mounted) {
+        setState(() {
+          _error = error;
+          _rollbackError = rollbackFailure;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -170,11 +183,9 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
     } catch (_) {
       if (mounted) {
         context.showNotifier(
-          _chinese(context)
-              ? (remove ? '无法移除图标' : '无法导入图标，请选择 2 MB 以内的图片')
-              : (remove
-                    ? 'Could not remove the icon'
-                    : 'Choose a readable image under 2 MB'),
+          remove
+              ? context.l10n.uiRemoveIconFailed
+              : context.l10n.uiIconImageInvalid,
         );
       }
     } finally {
@@ -183,7 +194,6 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
   }
 
   Future<void> _syncCustomShortcut(Uint8List? bytes, {bool pin = false}) async {
-    final chinese = _chinese(context);
     try {
       if (await app.syncCustomShortcut(bytes, pin: pin)) return;
     } catch (_) {
@@ -191,24 +201,20 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
     }
     if (mounted) {
       context.showNotifier(
-        chinese
-            ? '桌面启动器未接受快捷方式请求'
-            : 'The launcher declined the shortcut request',
+        context.l10n.uiTheLauncherDeclinedTheShortcutRequest,
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final chinese = _chinese(context);
-    String tr(String zh, String en) => chinese ? zh : en;
     final props = ref.watch(themeSettingProvider);
     final custom = ref.watch(customAppIconProvider);
     final hasCustom = custom.asData?.value != null;
     final scheme = Theme.of(context).colorScheme;
     final currentStyle = BrandIcons.normalize(props.appIconStyle);
     final changed = currentStyle != _style || props.useDarkIcon != _dark;
-    final mode = props.useDarkIcon ? tr('深色', 'Dark') : tr('浅色', 'Light');
+    final mode = props.useDarkIcon ? context.l10n.dark : context.l10n.light;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -235,7 +241,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              tr('自定义图标', 'Custom icon'),
+                              context.l10n.uiCustomIcon,
                               style: context.textTheme.titleMedium,
                             ),
                           ),
@@ -244,14 +250,10 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                       const SizedBox(height: 10),
                       Text(
                         system.isAndroid
-                            ? tr(
-                                '应用内显示，也可添加到桌面快捷方式。',
-                                'Shown in the app and available as a home screen shortcut.',
-                              )
-                            : tr(
-                                '用于关于、主题预览及桌面侧栏。',
-                                'Shown in About, theme previews and the desktop sidebar.',
-                              ),
+                            ? context.l10n.uiShownInTheAppAndAvailableAsA
+                            : context
+                                  .l10n
+                                  .uiShownInAboutThemePreviewsAndTheDesktop,
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -267,8 +269,8 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                             ),
                             label: Text(
                               hasCustom
-                                  ? tr('更换图片', 'Replace image')
-                                  : tr('导入图片', 'Import image'),
+                                  ? context.l10n.uiReplaceImage
+                                  : context.l10n.uiImportImage,
                             ),
                           ),
                           if (hasCustom)
@@ -277,7 +279,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                               onPressed: _customBusy
                                   ? null
                                   : () => _editCustomIcon(remove: true),
-                              child: Text(tr('恢复预设', 'Use preset')),
+                              child: Text(context.l10n.uiUsePreset),
                             ),
                           if (system.isAndroid && hasCustom)
                             OutlinedButton.icon(
@@ -295,9 +297,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                                       }
                                     },
                               icon: const Icon(Icons.add_to_home_screen),
-                              label: Text(
-                                tr('添加桌面快捷方式', 'Add home screen shortcut'),
-                              ),
+                              label: Text(context.l10n.uiAddHomeScreenShortcut),
                             ),
                         ],
                       ),
@@ -307,7 +307,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
               ),
               const SizedBox(height: 20),
               Text(
-                '${_systemKnown ? tr('当前', 'Current') : tr('上次保存', 'Last saved')}: ${BrandIcons.label(currentStyle, chinese: chinese)} · $mode',
+                '${_systemKnown ? context.l10n.aggregateCurrent : context.l10n.uiLastSaved}: ${BrandIcons.label(currentStyle)} · $mode',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 16),
@@ -328,8 +328,8 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                                   .ceil(),
                         ),
                         label: dark
-                            ? tr('深色图标', 'Dark icon')
-                            : tr('浅色图标', 'Light icon'),
+                            ? context.l10n.darkIcon
+                            : context.l10n.uiLightIcon,
                         onSelected: _busy
                             ? null
                             : (_) => setState(() => _dark = dark),
@@ -359,7 +359,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                             selected: _style == style,
                             enabled: !_busy,
                             button: true,
-                            label: BrandIcons.label(style, chinese: chinese),
+                            label: BrandIcons.label(style),
                             child: CommonCard(
                               key: ValueKey('icon-style-$style'),
                               isSelected: _style == style,
@@ -387,7 +387,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      BrandIcons.label(style, chinese: chinese),
+                                      BrandIcons.label(style),
                                       textAlign: TextAlign.center,
                                     ),
                                     const SizedBox(height: 4),
@@ -413,14 +413,8 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
               const SizedBox(height: 20),
               Text(
                 system.isAndroid
-                    ? tr(
-                        '应用后更换桌面图标，启动器可能稍后刷新。',
-                        'Apply changes the launcher icon. Your launcher may refresh later.',
-                      )
-                    : tr(
-                        '此平台可保存应用内图标；系统安装图标暂不支持动态更换。',
-                        'Saves the in-app icon. Dynamic installed app icons are unavailable on this platform.',
-                      ),
+                    ? context.l10n.uiApplyChangesTheLauncherIconYourLauncherMay
+                    : context.l10n.uiSavesTheInAppIconDynamicInstalledApp,
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
@@ -435,8 +429,8 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                     : const Icon(Icons.check),
                 label: Text(
                   system.isAndroid
-                      ? tr('应用图标', 'Apply icon')
-                      : tr('保存应用内图标', 'Save in-app icon'),
+                      ? context.l10n.uiApplyIcon
+                      : context.l10n.uiSaveInAppIcon,
                 ),
               ),
               if (_error != null) ...[
@@ -444,7 +438,7 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    '${tr('图标设置失败', 'Icon setting failed')}: $_error',
+                    '${context.l10n.uiIconSettingFailed}: $_errorText',
                     style: TextStyle(color: scheme.error),
                   ),
                 ),
@@ -456,15 +450,15 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                             setState(() => _busy = true);
                             _readSystemIcon();
                           },
-                    child: Text(tr('重新读取系统图标', 'Retry reading system icon')),
+                    child: Text(context.l10n.uiRetryReadingSystemIcon),
                   ),
               ],
               const SizedBox(height: 24),
               if (system.isAndroid) const NotificationIconsItem(),
               Text(
                 system.isAndroid
-                    ? tr('快捷磁贴', 'Quick Settings')
-                    : tr('托盘图标', 'Tray icon'),
+                    ? context.l10n.uiQuickSettings
+                    : context.l10n.uiTrayIcon,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 12),
@@ -488,14 +482,10 @@ class _AppIconsViewState extends ConsumerState<AppIconsView> {
                   Expanded(
                     child: Text(
                       system.isAndroid
-                          ? tr(
-                              '单色 F，由系统着色。',
-                              'Monochrome F, tinted by the system.',
-                            )
-                          : tr(
-                              '专用单色 F，外观由托盘设置控制。',
-                              'Dedicated monochrome F, controlled by tray settings.',
-                            ),
+                          ? context.l10n.uiMonochromeFTintedByTheSystem
+                          : context
+                                .l10n
+                                .uiDedicatedMonochromeFControlledByTraySettings,
                     ),
                   ),
                 ],
@@ -518,7 +508,7 @@ class NotificationIconsItem extends ConsumerStatefulWidget {
 class _NotificationIconsItemState extends ConsumerState<NotificationIconsItem> {
   bool _busy = false;
   String? _pendingStyle;
-  String? _error;
+  Object? _error;
 
   Future<void> _select(String style) async {
     final container = ProviderScope.containerOf(context, listen: false);
@@ -550,7 +540,7 @@ class _NotificationIconsItemState extends ConsumerState<NotificationIconsItem> {
       try {
         await app.setNotificationIconStyle(previous);
       } catch (_) {}
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = error);
     } finally {
       if (mounted) {
         setState(() {
@@ -563,7 +553,6 @@ class _NotificationIconsItemState extends ConsumerState<NotificationIconsItem> {
 
   @override
   Widget build(BuildContext context) {
-    final chinese = _chinese(context);
     final scheme = Theme.of(context).colorScheme;
     final style = BrandIcons.normalizeNotification(
       ref.watch(themeSettingProvider).notificationIconStyle,
@@ -574,7 +563,7 @@ class _NotificationIconsItemState extends ConsumerState<NotificationIconsItem> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            chinese ? '通知小图标' : 'Notification small icon',
+            context.l10n.uiNotificationSmallIcon,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 12),
@@ -614,13 +603,16 @@ class _NotificationIconsItemState extends ConsumerState<NotificationIconsItem> {
                             ),
                     ),
                   ),
-                  label: chinese ? item.value.$1 : item.value.$2,
+                  label: item.value,
                   onSelected: _busy ? null : (_) => _select(item.key),
                 ),
             ],
           ),
           if (_error != null)
-            Text(_error!, style: TextStyle(color: scheme.error)),
+            Text(
+              localizedOwnedError(_error!, context.l10n) ?? _error!.formatError,
+              style: TextStyle(color: scheme.error),
+            ),
         ],
       ),
     );

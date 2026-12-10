@@ -1,8 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fluxora">Fluxora</string>
     <string name="core_connected">Подключено</string>
     <string name="core_connecting">Подключение</string>
     <string name="service_running">Сервис запущен</string>
+    <string name="action_start">Запустить</string>
+    <string name="action_stop">Остановить</string>
+    <string name="action_switch">Сменить</string>
+    <string name="action_reset">Сбросить</string>
+    <string name="action_speed_test">Тест скорости</string>
     <string name="core_suspended">Приостановлено</string>
     <string name="smart_auto_stop_service_running">Автостоп запущен</string>
+    <string name="notification_selected_node">Выбранный узел: %1$s</string>
+    <string name="notification_channel_service">Сервис Fluxora</string>
+    <string name="notification_channel_high">Сервис Fluxora с высоким приоритетом</string>
+    <string name="notification_channel_suspended">Приостановленный сервис Fluxora</string>
+    <string name="toast_connected">Fluxora подключена</string>
+    <string name="toast_suspended">Fluxora приостановлена</string>
+    <string name="switch_card_title">Сменить узел</string>
+    <string name="switch_card_profiles">Профили</string>
+    <string name="switch_card_close">Закрыть</string>
+    <string name="switch_card_loading">Загрузка узлов…</string>
+    <string name="switch_card_open_app">Открыть приложение</string>
+    <string name="switch_card_locate">Найти выбранный узел</string>
+    <string name="switch_card_test_latency">Проверить задержку</string>
+    <string name="switch_card_restore_auto_failed">Не удалось вернуть автовыбор: %1$s</string>
+    <string name="switch_card_open_failed">Не удалось открыть приложение: %1$s</string>
+    <string name="switch_card_service_unavailable">Прокси-сервис ещё не готов</string>
+    <string name="switch_card_service_stopped">Сервис остановлен. Откройте приложение, чтобы выбрать узел.</string>
+    <string name="switch_card_load_failed">Не удалось загрузить узлы: %1$s</string>
+    <string name="switch_card_direct">Прямое подключение · Прокси-узел не нужен</string>
+    <string name="switch_card_empty">Нет доступных узлов для переключения</string>
+    <string name="switch_card_locked">%1$s · Закреплён. Нажмите, чтобы вернуть автовыбор.</string>
+    <string name="switch_card_no_selection">В этой группе не выбран узел</string>
+    <string name="switch_card_testing">Проверка задержки…</string>
+    <string name="switch_card_automatic">Ядро автоматически выбирает узлы для этой группы</string>
+    <string name="switch_card_select_failed">Не удалось сменить узел: %1$s</string>
+    <string name="switch_card_unavailable">Недоступно</string>
+    <string name="switch_card_delay">%1$d мс</string>
+    <string name="switch_card_selected">Выбрано: %1$s</string>
+    <string name="error_unknown">Неизвестная ошибка</string>
+    <string name="files_root_summary">Данные приложения</string>
+    <plurals name="switch_card_group_nodes">
+        <item quantity="one">%1$s · %2$d узел</item>
+        <item quantity="few">%1$s · %2$d узла</item>
+        <item quantity="many">%1$s · %2$d узлов</item>
+        <item quantity="other">%1$s · %2$d узла</item>
+    </plurals>
 </resources>

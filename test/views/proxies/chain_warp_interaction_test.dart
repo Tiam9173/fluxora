@@ -348,17 +348,29 @@ void main() {
     expect(chainProxyManager.config.createDedicatedGroup, !before);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(tester.widget<Switch>(toggle).onChanged, isNull);
+
+    expect(chainProxyManager.isApplying, isTrue);
     release.complete();
-    for (var i = 0; i < 100 && chainProxyManager.isApplying; i++) {
-      await tester.pump();
+    // Atomic rollback performs real host file I/O. Keep pumping the test zone
+    // while yielding to the host, with a generous ceiling for loaded suites.
+    final rollback = Stopwatch()..start();
+    while (chainProxyManager.isApplying &&
+        rollback.elapsed < const Duration(seconds: 30)) {
+      await tester.pump(const Duration(milliseconds: 16));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
     }
+    expect(chainProxyManager.isApplying, isFalse);
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(toggle).value, before);
     expect(tester.widget<Switch>(toggle).onChanged, isNotNull);
-    expect(find.textContaining('已恢复之前的配置'), findsWidgets);
+    expect(
+      find.text(
+        appLocalizations.domainConfigRestored(appLocalizations.chainProxy),
+      ),
+      findsWidgets,
+    );
     if (const bool.fromEnvironment('FEEDBACK_CAPTURE')) {
       await captureFlutterFrame(
         tester,
@@ -436,7 +448,12 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.byType(ProfileChainDialog), findsOneWidget);
-      expect(find.textContaining('链路配置保存失败'), findsWidgets);
+      expect(
+        find.text(
+          appLocalizations.domainConfigSaveFailed(appLocalizations.proxyChains),
+        ),
+        findsWidgets,
+      );
       final save = find.widgetWithText(
         FilledButton,
         appLocalizations.saveAndApply,

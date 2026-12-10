@@ -10,6 +10,7 @@ import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
 import 'package:fluxora/widgets/fluxora/fluxora.dart';
+import '../../support/test_localizations.dart';
 
 /// Two related items:
 ///
@@ -79,6 +80,9 @@ void main() {
           isRestartingCoreProvider.overrideWith((ref) => false),
         ],
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           theme: ThemeData(
             extensions: [
               FluxoraMaterial(

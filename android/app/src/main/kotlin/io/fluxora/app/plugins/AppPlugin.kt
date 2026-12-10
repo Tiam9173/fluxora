@@ -26,6 +26,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import io.fluxora.app.FluxoraApplication
+import io.fluxora.app.AppLocale
 import io.fluxora.app.GlobalState
 import io.fluxora.app.QuickControlActivity
 import io.fluxora.app.LauncherIcons
@@ -165,22 +166,23 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         return IconCompat.createWithBitmap(bitmap)
     }
 
-    private fun initShortcuts(labels: Map<*, *>) {
+    fun refreshLocalizedShortcuts() {
+        val context = AppLocale.context(FluxoraApplication.getAppContext())
         // Keep the ID so upgrades update existing launcher/pinned shortcuts.
         val switchShortcut = ShortcutInfoCompat.Builder(FluxoraApplication.getAppContext(), "toggle")
-            .setShortLabel(labels["toggle"]?.toString() ?: "Switch")
+            .setShortLabel(context.getString(R.string.action_switch))
             .setIcon(createBitmapIcon(FluxoraApplication.getAppContext(), R.drawable.ic_shortcut_toggle))
             .setIntent(FluxoraApplication.getAppContext().getActionIntent("CHANGE"))
             .build()
 
         val startShortcut = ShortcutInfoCompat.Builder(FluxoraApplication.getAppContext(), "start")
-            .setShortLabel(labels["start"]?.toString() ?: "Start")
+            .setShortLabel(context.getString(R.string.action_start))
             .setIcon(createBitmapIcon(FluxoraApplication.getAppContext(), R.drawable.ic_shortcut_start))
             .setIntent(FluxoraApplication.getAppContext().getActionIntent("START"))
             .build()
 
         val stopShortcut = ShortcutInfoCompat.Builder(FluxoraApplication.getAppContext(), "stop")
-            .setShortLabel(labels["stop"]?.toString() ?: "Stop")
+            .setShortLabel(context.getString(R.string.action_stop))
             .setIcon(createBitmapIcon(FluxoraApplication.getAppContext(), R.drawable.ic_shortcut_stop))
             .setIntent(FluxoraApplication.getAppContext().getActionIntent("STOP"))
             .build()
@@ -249,6 +251,18 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
+            "setAppLocale" -> {
+                val locale = call.argument<String>("locale")
+                if (locale == null || AppLocale.normalize(locale) == null) {
+                    result.error("INVALID_LOCALE", "Unsupported app locale", null)
+                    return
+                }
+                runCatching {
+                    AppLocale.set(FluxoraApplication.getAppContext(), locale)
+                    true
+                }.onSuccess { result.success(it) }
+                    .onFailure { result.error("LOCALE_SYNC_FAILED", it.message, null) }
+            }
             "moveTaskToBack" -> {
                 activityRef?.get()?.moveTaskToBack(true)
                 result.success(true)
@@ -286,8 +300,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 }
             }
             "initShortcuts" -> {
-                val labels = call.arguments as? Map<String, String> ?: emptyMap()
-                initShortcuts(labels)
+                refreshLocalizedShortcuts()
                 result.success(true)
             }
             "getPackages" -> scope.launch {

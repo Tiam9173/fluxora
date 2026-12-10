@@ -1,9 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fluxora">Fluxora</string>
     <string name="core_connected">已連線</string>
     <string name="core_connecting">正在連線</string>
-    <string name="service_running">服務正在運行中</string>
+    <string name="service_running">服務正在執行</string>
+    <string name="action_start">啟動</string>
+    <string name="action_stop">停止</string>
+    <string name="action_switch">切換</string>
+    <string name="action_reset">重設</string>
+    <string name="action_speed_test">測速</string>
     <string name="core_suspended">已暫停</string>
-    <string name="smart_auto_stop_service_running">智能啟停運行中</string>
+    <string name="smart_auto_stop_service_running">智慧啟停執行中</string>
     <string name="notification_selected_node">已選節點：%1$s</string>
+    <string name="notification_channel_service">Fluxora 服務</string>
+    <string name="notification_channel_high">Fluxora 高優先順序服務</string>
+    <string name="notification_channel_suspended">Fluxora 暫停中的服務</string>
+    <string name="toast_connected">Fluxora 已連線</string>
+    <string name="toast_suspended">Fluxora 已暫停</string>
+    <string name="switch_card_title">切換節點</string>
+    <string name="switch_card_profiles">訂閱</string>
+    <string name="switch_card_close">關閉</string>
+    <string name="switch_card_loading">正在讀取節點…</string>
+    <string name="switch_card_open_app">開啟應用程式</string>
+    <string name="switch_card_locate">尋找目前節點</string>
+    <string name="switch_card_test_latency">測試延遲</string>
+    <string name="switch_card_restore_auto_failed">恢復自動選擇失敗：%1$s</string>
+    <string name="switch_card_open_failed">無法開啟應用程式：%1$s</string>
+    <string name="switch_card_service_unavailable">代理服務尚未就緒</string>
+    <string name="switch_card_service_stopped">服務未啟動，可開啟應用程式選擇節點</string>
+    <string name="switch_card_load_failed">讀取節點失敗：%1$s</string>
+    <string name="switch_card_direct">直連模式 · 無需選擇代理節點</string>
+    <string name="switch_card_empty">沒有可切換的節點</string>
+    <string name="switch_card_locked">%1$s · 已鎖定，點選恢復自動選擇</string>
+    <string name="switch_card_no_selection">目前群組尚未選擇節點</string>
+    <string name="switch_card_testing">正在測試延遲…</string>
+    <string name="switch_card_automatic">此策略群組由核心自動分配節點</string>
+    <string name="switch_card_select_failed">切換節點失敗：%1$s</string>
+    <string name="switch_card_unavailable">無法使用</string>
+    <string name="switch_card_delay">%1$d 毫秒</string>
+    <string name="switch_card_selected">已選：%1$s</string>
+    <string name="error_unknown">未知錯誤</string>
+    <string name="files_root_summary">應用程式資料</string>
+    <plurals name="switch_card_group_nodes">
+        <item quantity="other">%1$s · %2$d 個節點</item>
+    </plurals>
 </resources>

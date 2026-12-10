@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:fluxora/common/provider_route_nodes.dart';
@@ -7,17 +8,20 @@ import 'package:fluxora/common/curve25519.dart';
 import 'chain_proxy.dart';
 
 enum WarpMode {
-  googleAndAi(
-    '智能防送中与 AI 解锁 (推荐)',
-    '针对 Google、OpenAI、Claude、Gemini 等平台套 WARP 出口，其余保持机场原生高速',
-  ),
-  all('全局接管模式', '所有代理出站流量全部经过 WARP 进行二次封装，隐藏真实机场落地 IP'),
-  custom('自定义规则分流', '根据指定域名或 IP 规则决定是否通过 WARP 出口');
+  googleAndAi,
+  all,
+  custom;
 
-  final String label;
-  final String description;
-
-  const WarpMode(this.label, this.description);
+  String get label => switch (this) {
+    googleAndAi => appLocalizations.warpModeSmart,
+    all => appLocalizations.warpModeAll,
+    custom => appLocalizations.warpModeCustom,
+  };
+  String get description => switch (this) {
+    googleAndAi => appLocalizations.warpModeSmartDesc,
+    all => appLocalizations.warpModeAllDesc,
+    custom => appLocalizations.warpModeCustomDesc,
+  };
 
   static WarpMode fromString(String? val) {
     if (val == null) return WarpMode.googleAndAi;
@@ -31,14 +35,20 @@ enum WarpMode {
 }
 
 enum WarpRoutingMode {
-  direct('直连 WARP', '当前网络直接连接 WARP，无需代理跳板'),
-  warpOverProxy('通过代理路由 WARP', '先经支持 UDP 转发的代理，再通过 WARP 访问目标'),
-  proxyOverWarp('通过 WARP 路由代理', '先经 WARP 连接代理，最终出口仍是代理节点');
+  direct,
+  warpOverProxy,
+  proxyOverWarp;
 
-  final String label;
-  final String description;
-
-  const WarpRoutingMode(this.label, this.description);
+  String get label => switch (this) {
+    direct => appLocalizations.uiDirectWARP,
+    warpOverProxy => appLocalizations.warpRouteWarpOverProxy,
+    proxyOverWarp => appLocalizations.warpRouteProxyOverWarp,
+  };
+  String get description => switch (this) {
+    direct => appLocalizations.domainWarpDirectHint,
+    warpOverProxy => appLocalizations.warpStr72,
+    proxyOverWarp => appLocalizations.warpStr71,
+  };
 
   static WarpRoutingMode fromString(String? val) {
     if (val == null) return WarpRoutingMode.warpOverProxy;
@@ -578,7 +588,7 @@ class WarpConfig {
       (group) => group is Map && generatedGroupNames.contains(group['name']),
     );
     if (existingProxyCollision || groupCollision) {
-      throw FormatException('WARP 生成名称与现有配置冲突');
+      throw FormatException(appLocalizations.domainWarpNameConflict);
     }
 
     // Preserve original membership and ordering before adding a manual exit.
@@ -672,13 +682,15 @@ class WarpConfig {
         configuredHop.toUpperCase() != 'DIRECT' &&
         !isHopSpecificProxy &&
         !isHopGroup) {
-      throw FormatException('WARP 前置节点 [$configuredHop] 不存在或形成循环');
+      throw FormatException(
+        appLocalizations.domainWarpEntryInvalid(configuredHop),
+      );
     }
     if (routingMode == WarpRoutingMode.warpOverProxy &&
         configuredHop.isEmpty &&
         airportProxyNames.isEmpty &&
         providerNames.isEmpty) {
-      throw const FormatException('WARP 前置节点列表为空');
+      throw FormatException(appLocalizations.domainWarpEntryEmpty);
     }
 
     final String effectiveHop =
@@ -722,7 +734,7 @@ class WarpConfig {
                 ? List<String>.from(airportProxyNames)
                 : <String>[]);
       if (hopProxies.isEmpty && providerNames.isEmpty) {
-        throw const FormatException('WARP 前置节点列表为空，不能自动回退到直连');
+        throw FormatException(appLocalizations.domainNoEntryDirectFallback);
       }
 
       final dedicatedHopMap = <String, dynamic>{
@@ -850,7 +862,20 @@ class WarpStatusReport {
   final String warpType; // off, on, plus
   final int? latencyMs;
   final bool isGoogleAntiRedirect;
-  final String googleStatus;
+  final String rawGoogleStatus;
+  final String Function()? googleStatusBuilder;
+  String get googleStatus =>
+      googleStatusBuilder?.call() ??
+      switch (rawGoogleStatus) {
+        '未测试' => appLocalizations.domainNotTested,
+        '连接正常' => appLocalizations.domainGoogleConnected,
+        'Google 返回重定向' => appLocalizations.domainGoogleRedirect,
+        'Google 返回区域重定向' => appLocalizations.domainGoogleRegionalRedirect,
+        _ =>
+          rawGoogleStatus.startsWith('Google connectivity check')
+              ? appLocalizations.domainGoogleCheckFailed(rawGoogleStatus)
+              : rawGoogleStatus,
+      };
   final DateTime testedAt;
   final String? rawTrace;
 
@@ -863,39 +888,43 @@ class WarpStatusReport {
     required this.warpType,
     this.latencyMs,
     required this.isGoogleAntiRedirect,
-    required this.googleStatus,
+    required String googleStatus,
+    this.googleStatusBuilder,
     required this.testedAt,
     this.rawTrace,
-  });
+  }) : rawGoogleStatus = googleStatus;
 
-  /// Readable Chinese city name for Cloudflare 3-letter IATA airport codes
+  /// Localized city label for Cloudflare 3-letter IATA airport codes.
   String get coloCityName {
     final c = colo.toUpperCase().trim();
     return switch (c) {
-      'HKG' => '中国香港 (Hong Kong)',
-      'TPE' => '中国台湾 (Taipei)',
-      'NRT' => '日本东京成田 (Tokyo Narita)',
-      'HND' => '日本东京羽田 (Tokyo Haneda)',
-      'KIX' => '日本大阪 (Osaka)',
-      'ICN' => '韩国首尔仁川 (Seoul)',
-      'SIN' => '新加坡 (Singapore)',
-      'BKK' => '泰国曼谷 (Bangkok)',
-      'KUL' => '马来西亚吉隆坡 (Kuala Lumpur)',
-      'SJC' => '美国圣何塞 (San Jose)',
-      'LAX' => '美国洛杉矶 (Los Angeles)',
-      'SFO' => '美国旧金山 (San Francisco)',
-      'SEA' => '美国西雅图 (Seattle)',
-      'ORD' => '美国芝加哥 (Chicago)',
-      'DFW' => '美国达拉斯 (Dallas)',
-      'JFK' || 'EWR' => '美国纽约 (New York)',
-      'IAD' => '美国华盛顿 (Washington)',
-      'FRA' => '德国法兰克福 (Frankfurt)',
-      'LHR' => '英国伦敦 (London)',
-      'AMS' => '荷兰阿姆斯特丹 (Amsterdam)',
-      'CDG' => '法国巴黎 (Paris)',
-      'SYD' => '澳大利亚悉尼 (Sydney)',
-      'MEL' => '澳大利亚墨尔本 (Melbourne)',
-      _ => c.isNotEmpty ? '边缘节点 $c' : '未知边缘节点',
+      'HKG' => appLocalizations.domainColoHkg,
+      'TPE' => appLocalizations.domainColoTpe,
+      'NRT' => appLocalizations.domainColoNrt,
+      'HND' => appLocalizations.domainColoHnd,
+      'KIX' => appLocalizations.domainColoKix,
+      'ICN' => appLocalizations.domainColoIcn,
+      'SIN' => appLocalizations.domainColoSin,
+      'BKK' => appLocalizations.domainColoBkk,
+      'KUL' => appLocalizations.domainColoKul,
+      'SJC' => appLocalizations.domainColoSjc,
+      'LAX' => appLocalizations.domainColoLax,
+      'SFO' => appLocalizations.domainColoSfo,
+      'SEA' => appLocalizations.domainColoSea,
+      'ORD' => appLocalizations.domainColoOrd,
+      'DFW' => appLocalizations.domainColoDfw,
+      'JFK' || 'EWR' => appLocalizations.domainColoJfk,
+      'IAD' => appLocalizations.domainColoIad,
+      'FRA' => appLocalizations.domainColoFra,
+      'LHR' => appLocalizations.domainColoLhr,
+      'AMS' => appLocalizations.domainColoAms,
+      'CDG' => appLocalizations.domainColoCdg,
+      'SYD' => appLocalizations.domainColoSyd,
+      'MEL' => appLocalizations.domainColoMel,
+      _ =>
+        c.isNotEmpty
+            ? appLocalizations.warpEdgeNode(c)
+            : appLocalizations.warpUnknownColo,
     };
   }
 
@@ -904,6 +933,7 @@ class WarpStatusReport {
     required int? latencyMs,
     required bool googleOk,
     required String googleDetail,
+    String Function()? googleDetailBuilder,
   }) {
     final lines = LineSplitter.split(traceText);
     final map = <String, String>{};
@@ -932,12 +962,16 @@ class WarpStatusReport {
       latencyMs: latencyMs,
       isGoogleAntiRedirect: googleOk,
       googleStatus: googleDetail,
+      googleStatusBuilder: googleDetailBuilder,
       testedAt: DateTime.now(),
       rawTrace: traceText,
     );
   }
 
-  factory WarpStatusReport.failure(String message) {
+  factory WarpStatusReport.failure(
+    String message, {
+    String Function()? messageBuilder,
+  }) {
     return WarpStatusReport(
       isSuccess: false,
       isWarpActive: false,
@@ -947,6 +981,7 @@ class WarpStatusReport {
       warpType: 'off',
       isGoogleAntiRedirect: false,
       googleStatus: message,
+      googleStatusBuilder: messageBuilder,
       testedAt: DateTime.now(),
     );
   }

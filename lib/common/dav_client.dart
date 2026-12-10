@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:dio/dio.dart';
 import 'package:webdav_client/webdav_client.dart';
@@ -165,6 +166,54 @@ List<BackupEntry> selectPrunableBackups(
   final versioned = entries.where((e) => e.isVersioned).toList();
   if (versioned.length <= maxVersions) return const [];
   return versioned.sublist(maxVersions);
+}
+
+/// Display labels are resolved at failure time; operation tokens, retry
+/// decisions and the original diagnostic logged by the client stay unchanged.
+String localizedWebDavFailure(
+  String operationName,
+  Object error,
+  AppLocalizations l10n,
+) {
+  final operation = switch (operationName) {
+    'backup' => l10n.backup,
+    'recovery' => l10n.recovery,
+    'list' => l10n.list,
+    'delete' => l10n.delete,
+    _ => operationName,
+  };
+  return l10n.uiErrorDavOperation(_localizedWebDavError(error, l10n), operation);
+}
+
+String _localizedWebDavError(Object error, AppLocalizations l10n) {
+  final errorStr = error.toString();
+
+  // Retain the existing classification order. It affects display only.
+  if (errorStr.contains('SocketException') || errorStr.contains('Connection')) {
+    return l10n.uiErrorDavNetwork;
+  }
+  if (errorStr.contains('401') || errorStr.contains('Unauthorized')) {
+    return l10n.uiErrorDavAuthentication;
+  }
+  if (errorStr.contains('403') || errorStr.contains('Forbidden')) {
+    return l10n.uiErrorDavPermission;
+  }
+  if (errorStr.contains('404') || errorStr.contains('Not Found')) {
+    return l10n.uiErrorDavMissingBackup;
+  }
+  if (errorStr.contains('timeout') || errorStr.contains('Timeout')) {
+    return l10n.uiErrorDavTimeout;
+  }
+  if (errorStr.contains('507') || errorStr.contains('Insufficient Storage')) {
+    return l10n.uiErrorDavStorage;
+  }
+  final storeFailure = RegExp(
+    r'^Exception: Could not store a new backup after ([0-9]+) attempts$',
+  ).firstMatch(errorStr);
+  if (storeFailure != null && storeFailure.end == errorStr.length) {
+    return l10n.uiErrorDavStoreUnconfirmed(storeFailure.group(1)!);
+  }
+  return errorStr;
 }
 
 class DAVClient {
@@ -414,7 +463,7 @@ class DAVClient {
           commonPrint.log(
             'WebDAV $operationName failed after $maxAttempts attempts: $e',
           );
-          throw 'WebDAV $operationName failed: ${_formatError(e)}';
+          throw localizedWebDavFailure(operationName, e, appLocalizations);
         }
 
         commonPrint.log(
@@ -426,37 +475,10 @@ class DAVClient {
       }
     }
 
-    throw 'WebDAV $operationName failed: unexpected error';
-  }
-
-  String _formatError(dynamic error) {
-    final errorStr = error.toString();
-
-    if (errorStr.contains('SocketException') ||
-        errorStr.contains('Connection')) {
-      return 'Network connection failed. Please check your internet connection and WebDAV server address.';
-    }
-
-    if (errorStr.contains('401') || errorStr.contains('Unauthorized')) {
-      return 'Authentication failed. Please check your username and password.';
-    }
-
-    if (errorStr.contains('403') || errorStr.contains('Forbidden')) {
-      return 'Access denied. Please check your account permissions.';
-    }
-
-    if (errorStr.contains('404') || errorStr.contains('Not Found')) {
-      return 'Backup file not found on server.';
-    }
-
-    if (errorStr.contains('timeout') || errorStr.contains('Timeout')) {
-      return 'Operation timed out. Please check your network connection or try again later.';
-    }
-
-    if (errorStr.contains('507') || errorStr.contains('Insufficient Storage')) {
-      return 'Server storage is full. Please free up space on your WebDAV server.';
-    }
-
-    return errorStr;
+    throw localizedWebDavFailure(
+      operationName,
+      appLocalizations.unknown,
+      appLocalizations,
+    );
   }
 }

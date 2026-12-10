@@ -315,10 +315,10 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                       children: [
                         Expanded(
                           child: Tooltip(
-                            message: appLocalizations.quickControlApplication,
+                            message: context.l10n.quickControlApplication,
                             child: Semantics(
                               button: true,
-                              label: appLocalizations.quickControlApplication,
+                              label: context.l10n.quickControlApplication,
                               enabled: !_openingApplication,
                               child: InkWell(
                                 onTap: _openingApplication
@@ -357,7 +357,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                           ),
                         ),
                         IconButton(
-                          tooltip: appLocalizations.quickControlSettings,
+                          tooltip: context.l10n.quickControlSettings,
                           onPressed: () => navigate(
                             QuickControlPage.settings,
                             showQuickControlSettings,
@@ -365,7 +365,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                           icon: const Icon(Icons.tune_rounded),
                         ),
                         IconButton(
-                          tooltip: appLocalizations.close,
+                          tooltip: context.l10n.close,
                           onPressed: onClose,
                           icon: const Icon(Icons.close_rounded),
                         ),
@@ -469,7 +469,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                     if (prefs.showMode) ...[
                       const SizedBox(height: 18),
                       Text(
-                        appLocalizations.mode,
+                        context.l10n.mode,
                         style: Theme.of(context).textTheme.labelMedium
                             ?.copyWith(color: colors.onSurfaceVariant),
                       ),
@@ -501,8 +501,8 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                       if (prefs.showSystemProxy && proxyUnknown)
                         CheckboxListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(appLocalizations.systemProxy),
-                          subtitle: Text(appLocalizations.quickControlUnknown),
+                          title: Text(context.l10n.systemProxy),
+                          subtitle: Text(context.l10n.quickControlUnknown),
                           tristate: true,
                           value: null,
                           onChanged: busy
@@ -518,11 +518,9 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                       else if (prefs.showSystemProxy)
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(appLocalizations.systemProxy),
+                          title: Text(context.l10n.systemProxy),
                           subtitle: !system.isWindows
-                              ? Text(
-                                  appLocalizations.quickControlProxyUnavailable,
-                                )
+                              ? Text(context.l10n.quickControlProxyUnavailable)
                               : null,
                           value: started
                               ? proxyObserved?.actualState ==
@@ -539,8 +537,8 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                       if (prefs.showTun && tunUnknown)
                         CheckboxListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(appLocalizations.tun),
-                          subtitle: Text(appLocalizations.quickControlUnknown),
+                          title: Text(context.l10n.tun),
+                          subtitle: Text(context.l10n.quickControlUnknown),
                           tristate: true,
                           value: null,
                           onChanged: busy
@@ -552,7 +550,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                       else if (prefs.showTun)
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(appLocalizations.tun),
+                          title: Text(context.l10n.tun),
                           value: started
                               ? tunObserved?.actualState ==
                                     TunActualState.enabled
@@ -573,7 +571,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                         if (prefs.showNode) ...[
                           action(
                             Icons.swap_horiz_rounded,
-                            appLocalizations.switchProxy,
+                            context.l10n.switchProxy,
                             busy || selection.group.isEmpty
                                 ? null
                                 : () => navigate(
@@ -586,7 +584,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                         if (prefs.showDiagnostics) ...[
                           action(
                             Icons.monitor_heart_outlined,
-                            appLocalizations.quickControlDiagnostics,
+                            context.l10n.quickControlDiagnostics,
                             () => navigate(
                               QuickControlPage.diagnostics,
                               showQuickControlDiagnostics,
@@ -596,7 +594,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                         ],
                         action(
                           Icons.tune_rounded,
-                          appLocalizations.settings,
+                          context.l10n.settings,
                           () => navigate(
                             QuickControlPage.settings,
                             showQuickControlSettings,
@@ -632,10 +630,10 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                       ),
                       label: Text(
                         cancelStart
-                            ? appLocalizations.quickControlCancelStart
+                            ? context.l10n.quickControlCancelStart
                             : canStop
-                            ? appLocalizations.stop
-                            : appLocalizations.start,
+                            ? context.l10n.stop
+                            : context.l10n.start,
                       ),
                     ),
                   ],
@@ -731,7 +729,7 @@ class _QuickControlFloatingPanelState
     Widget detail(QuickControlPage page) => switch (page) {
       QuickControlPage.settings => AdaptiveSheetScaffold(
         type: SheetType.page,
-        title: appLocalizations.quickControlSettings,
+        title: context.l10n.quickControlSettings,
         body: QuickControlSettings(onShowControl: home),
       ),
       QuickControlPage.nodes => Material(
@@ -921,13 +919,13 @@ class _QuickTraffic extends ConsumerWidget {
             children: [
               metric(
                 Icons.south_rounded,
-                appLocalizations.download,
+                context.l10n.download,
                 available ? '${traffic!.down}/s' : '—',
               ),
               const SizedBox(width: 16),
               metric(
                 Icons.north_rounded,
-                appLocalizations.upload,
+                context.l10n.upload,
                 available ? '${traffic!.up}/s' : '—',
               ),
             ],
@@ -949,7 +947,7 @@ class QuickControlSettings extends ConsumerStatefulWidget {
 
 class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
   bool _saving = false;
-  String? _saveError;
+  Object? _saveError;
 
   Future<void> update(QuickControlPreferences value) async {
     if (_saving) return;
@@ -961,7 +959,7 @@ class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
       await ref.read(appSettingProvider.notifier).updateQuickControl(value);
     } catch (error) {
       if (mounted) {
-        setState(() => _saveError = redactDiagnosticText(error.toString()));
+        setState(() => _saveError = error);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -972,33 +970,29 @@ class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
   Widget build(BuildContext context) {
     final prefs = ref.watch(appSettingProvider.select((s) => s.quickControl));
     final rows = <(String, String, bool)>[
-      ('showMode', appLocalizations.quickControlShowMode, prefs.showMode),
-      ('showNode', appLocalizations.quickControlShowNode, prefs.showNode),
+      ('showMode', context.l10n.quickControlShowMode, prefs.showMode),
+      ('showNode', context.l10n.quickControlShowNode, prefs.showNode),
       if (system.isDesktop) ...[
         (
           'showSystemProxy',
-          appLocalizations.quickControlShowProxy,
+          context.l10n.quickControlShowProxy,
           prefs.showSystemProxy,
         ),
-        ('showTun', appLocalizations.quickControlShowTun, prefs.showTun),
+        ('showTun', context.l10n.quickControlShowTun, prefs.showTun),
       ],
       (
         'showDiagnostics',
-        appLocalizations.quickControlShowDiagnostics,
+        context.l10n.quickControlShowDiagnostics,
         prefs.showDiagnostics,
       ),
-      ('showSpeed', appLocalizations.quickControlShowSpeed, prefs.showSpeed),
+      ('showSpeed', context.l10n.quickControlShowSpeed, prefs.showSpeed),
       if (system.isAndroid)
         (
           'tileLongPressQuickControl',
-          appLocalizations.quickControlTileLongPress,
+          context.l10n.quickControlTileLongPress,
           prefs.tileLongPressQuickControl,
         ),
-      (
-        'confirmStop',
-        appLocalizations.quickControlConfirmStop,
-        prefs.confirmStop,
-      ),
+      ('confirmStop', context.l10n.quickControlConfirmStop, prefs.confirmStop),
     ];
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -1006,7 +1000,7 @@ class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
         FilledButton.tonalIcon(
           onPressed: widget.onShowControl ?? showQuickControl,
           icon: const Icon(Icons.space_dashboard_rounded),
-          label: Text(appLocalizations.quickControlTitle),
+          label: Text(context.l10n.quickControlTitle),
         ),
         const SizedBox(height: 16),
         GlassSurface(
@@ -1019,8 +1013,7 @@ class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
                       title: Text(row.$2),
                       subtitle: row.$1 == 'tileLongPressQuickControl'
                           ? Text(
-                              appLocalizations
-                                  .quickControlTileLongPressDescription,
+                              context.l10n.quickControlTileLongPressDescription,
                             )
                           : null,
                       value: row.$3,
@@ -1039,7 +1032,7 @@ class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
             child: Semantics(
               liveRegion: true,
               child: Text(
-                error,
+                redactDiagnosticText(error.formatError),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
@@ -1047,10 +1040,10 @@ class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
         if (system.isDesktop) ...[
           const SizedBox(height: 20),
           if (system.isLinux)
-            Text(appLocalizations.quickControlLinuxMenu)
+            Text(context.l10n.quickControlLinuxMenu)
           else ...[
             Text(
-              appLocalizations.leftClickBehavior,
+              context.l10n.leftClickBehavior,
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 8),
@@ -1061,19 +1054,19 @@ class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
               items: [
                 DropdownMenuItem(
                   value: '',
-                  child: Text(appLocalizations.quickControlLegacyClick),
+                  child: Text(context.l10n.quickControlLegacyClick),
                 ),
                 DropdownMenuItem(
                   value: 'application',
-                  child: Text(appLocalizations.quickControlApplication),
+                  child: Text(context.l10n.quickControlApplication),
                 ),
                 DropdownMenuItem(
                   value: 'menu',
-                  child: Text(appLocalizations.quickControlMenu),
+                  child: Text(context.l10n.quickControlMenu),
                 ),
                 DropdownMenuItem(
                   value: 'controlCenter',
-                  child: Text(appLocalizations.quickControlTitle),
+                  child: Text(context.l10n.quickControlTitle),
                 ),
               ],
               onChanged: _saving
@@ -1083,7 +1076,7 @@ class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
             if (system.isMacOS)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(appLocalizations.quickControlInApp),
+                child: Text(context.l10n.quickControlInApp),
               ),
           ],
         ],
@@ -1093,7 +1086,7 @@ class _QuickControlSettingsState extends ConsumerState<QuickControlSettings> {
               ? null
               : () => update(const QuickControlPreferences()),
           icon: const Icon(Icons.restore_rounded),
-          label: Text(appLocalizations.quickControlRestore),
+          label: Text(context.l10n.quickControlRestore),
         ),
       ],
     );

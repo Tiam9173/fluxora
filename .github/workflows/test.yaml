@@ -5,7 +5,8 @@
 # `build.yaml` and is triggered only by `v*` tags; this workflow deliberately
 # excludes tags so the two never run the same event.
 #
-# Scope: static checks only — no signing, no packaging, no artifacts, no release.
+# Scope: static checks and tests; the l10n JSON report is the only diagnostic
+# artifact. No signing, application packaging or release.
 name: test
 
 on:
@@ -84,6 +85,25 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: L10N audit regression tests
+        run: flutter test --no-pub tool/tests/l10n_audit_test.dart
+
+      - name: L10N resources and user-visible literals
+        run: dart run tool/l10n_audit.dart --report build/l10n-audit.json
+
+      - name: L10N audit report
+        if: always() && hashFiles('build/l10n-audit.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: l10n-audit
+          path: build/l10n-audit.json
+          retention-days: 14
+
+      - name: Verify generated localizations
+        run: |
+          dart run intl_utils:generate
+          git diff --exit-code -- lib/l10n
 
       - name: Generate models
         run: dart run build_runner build -d

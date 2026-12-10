@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/curve25519.dart';
+import 'package:fluxora/common/localized_error.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/manager/profile_chain_manager.dart';
@@ -30,8 +31,10 @@ class WarpManager extends ChangeNotifier {
   Future<void> _configQueue = Future.value();
   int _configVersion = 0;
   int _enableRequest = 0;
-  String? registrationError;
-  String? configError;
+  String Function()? _registrationError;
+  String? get registrationError => _registrationError?.call();
+  String Function()? _configError;
+  String? get configError => _configError?.call();
 
   WarpManager._internal();
 
@@ -111,14 +114,16 @@ class WarpManager extends ChangeNotifier {
       await AtomicConfigStorage(filePath).save(config);
     } catch (e) {
       commonPrint.log('WarpManager: Failed to save config: $e');
-      configError = 'WARP 配置保存失败，更改未生效';
+      _configError = () => appLocalizations.domainConfigSaveFailed('WARP');
       // Best-effort user notice — it must NEVER mask the real failure.
       // `globalState.showNotifier` goes through `GlobalKey.currentContext`,
       // which itself throws when no widget binding is initialized (unit tests,
       // headless startup), so it is contained here rather than left to replace
       // the save error with a binding error.
       try {
-        globalState.showNotifier('WARP 配置保存失败，更改未生效');
+        globalState.showNotifier(
+          appLocalizations.domainConfigSaveFailed('WARP'),
+        );
       } catch (_) {}
       rethrow;
     }
@@ -156,13 +161,13 @@ class WarpManager extends ChangeNotifier {
   }) async {
     final previous = _config;
     final updated = updater(previous);
-    configError = null;
+    _configError = null;
     await _saveConfig(updated.toJson());
     // Runtime generation reads the candidate, but UI success waits for apply.
     _config = updated;
     _configVersion++;
     _latestReport = null;
-    configError = null;
+    _configError = null;
     final profileChain = profileChainManager.getChain(
       globalState.config.currentProfileId ?? '',
     );
@@ -187,9 +192,10 @@ class WarpManager extends ChangeNotifier {
       try {
         await _saveConfig(previous.toJson());
         if (applyRuntime) await _reloadRuntimeConfig();
-        configError = 'WARP 配置应用失败，已恢复之前的配置';
+        _configError = () => appLocalizations.domainConfigRestored('WARP');
       } catch (_) {
-        configError = 'WARP 配置恢复未完成，请停止服务后重试';
+        _configError = () =>
+            appLocalizations.domainConfigRestoreIncomplete('WARP');
         notifyListeners();
         throw StateError(configError!);
       }
@@ -346,9 +352,7 @@ class WarpManager extends ChangeNotifier {
       request.write(jsonEncode(body));
       final response = await request.close();
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException(
-          'Cloudflare registration HTTP ${response.statusCode}',
-        );
+        throw _WarpRegistrationHttpException(response.statusCode);
       }
       final bytes = <int>[];
       await for (final chunk in response) {
@@ -407,7 +411,7 @@ class WarpManager extends ChangeNotifier {
 
   Future<bool> _register(String? license, bool renewKeys) async {
     _isRegistering = true;
-    registrationError = null;
+    _registrationError = null;
     notifyListeners();
     try {
       final previous = _config;
@@ -471,13 +475,15 @@ class WarpManager extends ChangeNotifier {
       return true;
     } catch (error) {
       // Response bodies may contain account tokens; never put them in logs or UI.
-      registrationError = error is TimeoutException
-          ? 'WARP 注册超时，请检查当前网络后重试'
+      _registrationError = () => error is TimeoutException
+          ? appLocalizations.domainWarpRegistrationTimeout
+          : error is _WarpRegistrationHttpException
+          ? appLocalizations.domainWarpRegistrationHttp(error.statusCode)
           : error is HttpException
-          ? error.message
+          ? localizedOwnedError(error, appLocalizations) ?? error.message
           : error is FormatException
-          ? 'WARP 注册响应不完整，已保留原配置'
-          : 'WARP 配置未能应用，请重试';
+          ? appLocalizations.domainWarpRegistrationInvalid
+          : appLocalizations.domainWarpApplyFailed;
       commonPrint.log('WarpManager: $registrationError');
       return false;
     } finally {
@@ -509,7 +515,7 @@ class WarpManager extends ChangeNotifier {
 
   Future<void> prepareEndpointScan() async {
     if (!clashCore.hasLiveProcess) {
-      throw StateError('WARP probe requires a running service');
+      throw StateError(appLocalizations.domainWarpServiceRequired);
     }
     await _getProbeIdentity();
   }
@@ -517,7 +523,10 @@ class WarpManager extends ChangeNotifier {
   Future<WarpStatusReport> _probeEndpoint(String server, int port) async {
     final c = _config;
     if (!c.hasRegisteredIdentity) {
-      return WarpStatusReport.failure('请先生成 WARP 配置');
+      return WarpStatusReport.failure(
+        '',
+        messageBuilder: () => appLocalizations.domainWarpNeedConfig,
+      );
     }
     final hop =
         c.routingMode != WarpRoutingMode.warpOverProxy ||
@@ -546,7 +555,10 @@ class WarpManager extends ChangeNotifier {
         googleDetail: '未测试',
       );
     } catch (_) {
-      return WarpStatusReport.failure('WARP 隧道未能连通');
+      return WarpStatusReport.failure(
+        '',
+        messageBuilder: () => appLocalizations.domainWarpTunnelFailed,
+      );
     }
   }
 
@@ -555,9 +567,10 @@ class WarpManager extends ChangeNotifier {
     final config = _config;
     _isTesting = true;
     notifyListeners();
+    final serviceReady = config.enable && clashCore.hasLiveProcess;
     try {
-      if (!config.enable || !clashCore.hasLiveProcess) {
-        throw StateError('请先启动服务并启用 WARP');
+      if (!serviceReady) {
+        throw StateError(appLocalizations.domainWarpStartFirst);
       }
       // Probe the named WARP outbound, regardless of the current group selection.
       final data = await clashCore.probeWarp(name: config.proxyName);
@@ -570,7 +583,12 @@ class WarpManager extends ChangeNotifier {
       if (version == _configVersion) _latestReport = report;
       return report;
     } catch (error) {
-      final report = WarpStatusReport.failure('WARP 检测失败: $error');
+      final report = WarpStatusReport.failure(
+        '',
+        messageBuilder: () => !serviceReady
+            ? appLocalizations.domainWarpStartFirst
+            : appLocalizations.domainWarpCheckFailed(error.toString()),
+      );
       if (version == _configVersion) _latestReport = report;
       return report;
     } finally {
@@ -590,6 +608,13 @@ class WarpManager extends ChangeNotifier {
       protectedRuleCount: protectedRuleCount,
     );
   }
+}
+
+class _WarpRegistrationHttpException extends HttpException {
+  _WarpRegistrationHttpException(this.statusCode)
+    : super('Cloudflare registration HTTP $statusCode');
+
+  final int statusCode;
 }
 
 final warpManager = WarpManager();

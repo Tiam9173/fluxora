@@ -18,6 +18,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/fluxora/fluxora.dart';
 import 'package:fluxora/widgets/sheet.dart';
+import '../support/test_localizations.dart';
 
 /// Phase 1C-2 B6 — the two split-sheet empty states in
 /// `lib/views/profiles/scripts.dart`.
@@ -122,9 +123,9 @@ void main() {
           reason: '${entry.key} 应有且仅有一个 FluxoraEmptyState 调用',
         );
         expect(
-          sheet.contains('title: appLocalizations.noStatusAvailable'),
+          sheet.contains('title: context.l10n.noStatusAvailable'),
           isTrue,
-          reason: '标题表达式必须原样保留',
+          reason: '空态标题必须从当前界面的语言环境读取',
         );
         expect(
           sheet.contains('compact: true'),
@@ -165,9 +166,7 @@ void main() {
     for (final textScale in const [1.0, 1.4]) {
       final scale = '${size.width}x${size.height} + ${textScale}x';
 
-      testWidgets('compact 空态在 sheet Expanded 槽位内无溢出 @ $scale', (
-        tester,
-      ) async {
+      testWidgets('compact 空态在 sheet Expanded 槽位内无溢出 @ $scale', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -177,6 +176,9 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               child: MaterialApp(
+                locale: testLocale,
+                supportedLocales: testSupportedLocales,
+                localizationsDelegates: testLocalizationsDelegates,
                 home: Builder(
                   builder: (ctx) => MediaQuery(
                     data: MediaQuery.of(
@@ -232,11 +234,7 @@ void main() {
         // body × 1.4 ≈ 28px), so the content never grows toward the slot
         // height and nothing can overflow.
         final titleSize = tester.getSize(titleFinder);
-        expect(
-          titleSize.height,
-          lessThan(40),
-          reason: '标题必须保持单行紧凑高度',
-        );
+        expect(titleSize.height, lessThan(40), reason: '标题必须保持单行紧凑高度');
       });
     }
   }

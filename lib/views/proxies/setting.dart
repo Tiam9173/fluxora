@@ -271,10 +271,9 @@ class ProxiesSetting extends StatelessWidget {
   }
 
   List<Widget> _buildIconSetSetting(BuildContext context) {
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
-    final title = chinese ? '内置图标集' : 'Built-in icon sets';
-    final servicesLabel = chinese ? '服务图标' : 'Service icons';
-    final clearLabel = chinese ? '清空自定义图标' : 'Clear custom icons';
+    final title = context.l10n.uiBuiltInIconSets;
+    final servicesLabel = context.l10n.uiServiceIcons;
+    final clearLabel = context.l10n.uiClearCustomIcons;
     bool sameMap(Map<String, String> a, Map<String, String> b) {
       if (a.length != b.length) return false;
       for (final entry in a.entries) {
@@ -353,9 +352,7 @@ class ProxiesSetting extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      Localizations.localeOf(context).languageCode == 'zh'
-                          ? '卡片预览'
-                          : 'Card preview',
+                      context.l10n.uiCardPreview,
                       style: context.textTheme.labelLarge,
                     ),
                     const SizedBox(height: 12),
@@ -374,13 +371,7 @@ class ProxiesSetting extends StatelessWidget {
                                 child: SizedBox(
                                   height: getItemHeight(style.cardType),
                                   child: FluxoraProxyTile(
-                                    name:
-                                        Localizations.localeOf(
-                                              context,
-                                            ).languageCode ==
-                                            'zh'
-                                        ? '节点名称 · 0${index + 1}'
-                                        : 'Node · 0${index + 1}',
+                                    name: context.l10n.uiNode(index + 1),
                                     protocol: 'VLESS',
                                     compact: true,
                                     padding: const EdgeInsets.symmetric(
@@ -453,7 +444,7 @@ class ProxiesSetting extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: generateSection(
                   plain: true,
-                  title: appLocalizations.reset,
+                  title: context.l10n.reset,
                   items: [
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -461,12 +452,10 @@ class ProxiesSetting extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
                           icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                          label: Text(appLocalizations.reset),
+                          label: Text(context.l10n.reset),
                           onPressed: () async {
                             final res = await globalState.showMessage(
-                              message: TextSpan(
-                                text: appLocalizations.resetTip,
-                              ),
+                              message: TextSpan(text: context.l10n.resetTip),
                             );
                             if (res != true) return;
                             final iconMap =

@@ -121,9 +121,7 @@ class TrafficUsage extends ConsumerWidget {
                       children: [
                         if (!compact)
                           Text(
-                            Localizations.localeOf(context).languageCode == 'zh'
-                                ? '本次 · 总流量'
-                                : 'Session · total',
+                            context.l10n.uiSessionTotal,
                             style: context.textTheme.bodySmall?.copyWith(
                               color: context.colorScheme.onSurfaceVariant,
                             ),

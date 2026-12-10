@@ -12,6 +12,7 @@ import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/logs.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import '../support/test_localizations.dart';
 
 /// The mobile shell reserves the floating dock through **one** helper,
 /// `getFloatingBottomBarReserveHeight` (`constant.dart:63`). These tests pin that
@@ -115,7 +116,12 @@ void main() {
             for (var i = 0; i < 30; i++) Log.app('line-$i'),
           ]),
         ],
-        child: MaterialApp(home: seedGlobals(const HomePage())),
+        child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
+          home: seedGlobals(const HomePage()),
+        ),
       ),
     );
     await tester.pump();
@@ -189,9 +195,7 @@ void main() {
       // Cross-check against the dock's own painted height rather than the
       // constant, so a future dock resize cannot silently break this.
       final bottom = await logsBottomPadding(tester);
-      final dockHeight = tester
-          .getRect(find.byType(AuroraBottomNavBar))
-          .height;
+      final dockHeight = tester.getRect(find.byType(AuroraBottomNavBar)).height;
 
       expect(
         bottom,
@@ -297,7 +301,10 @@ void main() {
         Builder(
           builder: (ctx) {
             fabReserve = getFloatingBottomBarFABReserveHeight(ctx);
-            return CommonScaffold(title: 'typing', body: const SizedBox.expand());
+            return CommonScaffold(
+              title: 'typing',
+              body: const SizedBox.expand(),
+            );
           },
         ),
       );

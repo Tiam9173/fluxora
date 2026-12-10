@@ -125,8 +125,8 @@ class _TunnelDialogState extends State<_TunnelDialog> {
     return GlassAlertDialog(
       title: Text(
         widget.tunnel == null
-            ? appLocalizations.addTunnel
-            : appLocalizations.editTunnel,
+            ? context.l10n.addTunnel
+            : context.l10n.editTunnel,
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -135,32 +135,32 @@ class _TunnelDialogState extends State<_TunnelDialog> {
             TextField(
               controller: _networkController,
               decoration: InputDecoration(
-                labelText: appLocalizations.tunnelNetwork,
-                hintText: appLocalizations.tunnelNetworkHint,
+                labelText: context.l10n.tunnelNetwork,
+                hintText: context.l10n.tunnelNetworkHint,
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _addressController,
               decoration: InputDecoration(
-                labelText: appLocalizations.tunnelAddress,
-                hintText: appLocalizations.tunnelAddressHint,
+                labelText: context.l10n.tunnelAddress,
+                hintText: context.l10n.tunnelAddressHint,
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _targetController,
               decoration: InputDecoration(
-                labelText: appLocalizations.tunnelTarget,
-                hintText: appLocalizations.tunnelTargetHint,
+                labelText: context.l10n.tunnelTarget,
+                hintText: context.l10n.tunnelTargetHint,
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _proxyController,
               decoration: InputDecoration(
-                labelText: appLocalizations.tunnelProxy,
-                hintText: appLocalizations.tunnelProxyHint,
+                labelText: context.l10n.tunnelProxy,
+                hintText: context.l10n.tunnelProxyHint,
               ),
             ),
           ],
@@ -169,7 +169,7 @@ class _TunnelDialogState extends State<_TunnelDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(appLocalizations.cancel),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () {
@@ -185,7 +185,7 @@ class _TunnelDialogState extends State<_TunnelDialog> {
             if (address.isEmpty || target.isEmpty) {
               if (context.mounted) {
                 context.showSnackBar(
-                  appLocalizations.emptyTip(appLocalizations.tunnelAddress),
+                  context.l10n.emptyTip(context.l10n.tunnelAddress),
                 );
               }
               return;
@@ -202,7 +202,7 @@ class _TunnelDialogState extends State<_TunnelDialog> {
             widget.onSave(newTunnel);
             Navigator.of(context).pop();
           },
-          child: Text(appLocalizations.save),
+          child: Text(context.l10n.save),
         ),
       ],
     );
@@ -220,7 +220,7 @@ class TunnelListView extends ConsumerWidget {
 
     return Scaffold(
       body: tunnels.isEmpty
-          ? Center(child: FluxoraEmptyState(title: appLocalizations.noData))
+          ? Center(child: FluxoraEmptyState(title: context.l10n.noData))
           : ListView(
               padding: const EdgeInsets.only(top: 16),
               children: [const TunnelListWidget()],

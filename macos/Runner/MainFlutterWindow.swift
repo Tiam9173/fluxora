@@ -30,6 +30,30 @@ class MainFlutterWindow: NSWindow {
         RegisterGeneratedPlugins(registry: flutterViewController)
 
         FlutterMethodChannel(
+            name: "fluxora/localization",
+            binaryMessenger: flutterViewController.engine.binaryMessenger
+        ).setMethodCallHandler { call, result in
+            guard call.method == "updateMenu",
+                  let labels = call.arguments as? [String: String] else {
+                result(FlutterMethodNotImplemented)
+                return
+            }
+            func update(_ menu: NSMenu) {
+                for item in menu.items {
+                    if let identifier = item.identifier?.rawValue,
+                       identifier.hasPrefix("fluxora."),
+                       let title = labels[identifier] {
+                        item.title = title
+                        item.submenu?.title = title
+                    }
+                    if let submenu = item.submenu { update(submenu) }
+                }
+            }
+            if let menu = NSApp.mainMenu { update(menu) }
+            result(nil)
+        }
+
+        FlutterMethodChannel(
             name: "fluxora/application_icon",
             binaryMessenger: flutterViewController.engine.binaryMessenger
         ).setMethodCallHandler { call, result in

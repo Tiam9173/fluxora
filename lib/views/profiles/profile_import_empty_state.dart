@@ -25,7 +25,7 @@ class ProfileImportEmptyState extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 360),
               child: FluxoraEmptyState(
-                title: appLocalizations.nullTip(appLocalizations.profiles),
+                title: context.l10n.nullTip(context.l10n.profiles),
                 illustration: SizedBox(
                   width: 104,
                   height: 88,
@@ -69,7 +69,7 @@ class ProfileImportEmptyState extends StatelessWidget {
                   key: const ValueKey('import-first-profile'),
                   onPressed: () => showAddProfileSheet(context),
                   icon: const Icon(Icons.add_rounded),
-                  label: Text(appLocalizations.addProfile),
+                  label: Text(context.l10n.addProfile),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(148, 48),
                   ),

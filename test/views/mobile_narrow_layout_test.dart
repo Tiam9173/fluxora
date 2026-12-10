@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -37,6 +36,7 @@ import 'package:fluxora/views/profiles/add_profile.dart';
 import 'package:fluxora/views/profiles/override_profile.dart';
 import 'package:fluxora/views/profiles/profile_nodes_view.dart';
 import 'package:fluxora/views/resources.dart';
+import '../support/test_localizations.dart';
 
 /// item 4 — narrow-screen / large-text-scale adaptation.
 ///
@@ -110,11 +110,14 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: testLocale,
+            supportedLocales: testSupportedLocales,
+            localizationsDelegates: testLocalizationsDelegates,
             home: Builder(
               builder: (ctx) => MediaQuery(
-                data: MediaQuery.of(ctx).copyWith(
-                  textScaler: TextScaler.linear(textScale),
-                ),
+                data: MediaQuery.of(
+                  ctx,
+                ).copyWith(textScaler: TextScaler.linear(textScale)),
                 child: child,
               ),
             ),
@@ -126,11 +129,7 @@ void main() {
     await tester.pump();
   }
 
-  for (final size in const [
-    Size(360, 640),
-    Size(320, 640),
-    Size(280, 560),
-  ]) {
+  for (final size in const [Size(360, 640), Size(320, 640), Size(280, 560)]) {
     testWidgets(
       'ProfileNodesView 空态操作按钮不溢出 @ ${size.width}x${size.height} + 1.4x',
       (tester) async {
@@ -161,18 +160,13 @@ void main() {
   };
 
   for (final entry in configPages.entries) {
-    for (final size in const [
-      Size(360, 640),
-      Size(320, 640),
-      Size(280, 560),
-    ]) {
-      testWidgets(
-        '${entry.key} 不溢出 @ ${size.width}x${size.height} + 1.4x',
-        (tester) async {
-          await pumpAt(tester, size, 1.4, entry.value);
-          expect(tester.takeException(), isNull);
-        },
-      );
+    for (final size in const [Size(360, 640), Size(320, 640), Size(280, 560)]) {
+      testWidgets('${entry.key} 不溢出 @ ${size.width}x${size.height} + 1.4x', (
+        tester,
+      ) async {
+        await pumpAt(tester, size, 1.4, entry.value);
+        expect(tester.takeException(), isNull);
+      });
     }
   }
 
@@ -180,13 +174,12 @@ void main() {
   // Resources` title switch. With no providers it falls back to the plain title,
   // which is the state most likely to be hit and the one that must not overflow.
   for (final size in const [Size(360, 640), Size(320, 640), Size(280, 560)]) {
-    testWidgets(
-      'ResourcesView 不溢出 @ ${size.width}x${size.height} + 1.4x',
-      (tester) async {
-        await pumpAt(tester, size, 1.4, seedGlobals(const ResourcesView()));
-        expect(tester.takeException(), isNull);
-      },
-    );
+    testWidgets('ResourcesView 不溢出 @ ${size.width}x${size.height} + 1.4x', (
+      tester,
+    ) async {
+      await pumpAt(tester, size, 1.4, seedGlobals(const ResourcesView()));
+      expect(tester.takeException(), isNull);
+    });
   }
 
   // ── dialog titles built from `Row([Icon, Text])` ───────────────────────────
@@ -251,9 +244,7 @@ void main() {
         tester,
         size,
         1.4,
-        CustomScrollView(
-          slivers: [RuleContent(maxWidth: size.width - 104)],
-        ),
+        CustomScrollView(slivers: [RuleContent(maxWidth: size.width - 104)]),
       );
       expect(tester.takeException(), isNull);
     });

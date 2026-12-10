@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'chain_reliability_stats.dart';
 import 'latency_state.dart';
 import '../services/network_fingerprint_provider.dart';
@@ -10,16 +11,19 @@ import 'package:fluxora/services/chain_probe_service.dart';
 /// 备用候选节点在链式拓扑中的角色
 enum FallbackCandidateRole {
   /// 入口节点（第一跳 / 前置跳板）
-  entry('入口节点'),
+  entry,
 
   /// 中转节点（第二跳 / 三跳模式中转）
-  relay('中转节点'),
+  relay,
 
   /// 落地出口（两跳模式第二跳 / 三跳模式第三跳）
-  exit('落地出口');
+  exit;
 
-  final String label;
-  const FallbackCandidateRole(this.label);
+  String get label => switch (this) {
+    entry => appLocalizations.domainEntryRole,
+    relay => appLocalizations.domainRelayRole,
+    exit => appLocalizations.domainExitRole,
+  };
 
   static FallbackCandidateRole fromString(String? val) {
     if (val == null) return FallbackCandidateRole.exit;

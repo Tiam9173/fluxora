@@ -10,31 +10,44 @@ import 'package:fluxora/models/chain_telemetry.dart';
 import 'package:fluxora/services/chain_telemetry_service.dart';
 
 enum HopRole {
-  hop1Entry('第一跳（入口/中转）'),
-  hop2Relay('第二跳（中转）'),
-  hop2Exit('第二跳（出口/落地）'),
-  hop3Exit('第三跳（出口/落地）'),
-  finalExit('最终全链路出口');
+  hop1Entry,
+  hop2Relay,
+  hop2Exit,
+  hop3Exit,
+  finalExit;
 
-  final String label;
-  const HopRole(this.label);
+  String get label => switch (this) {
+    hop1Entry => appLocalizations.domainHop1Entry,
+    hop2Relay => appLocalizations.domainHop2Relay,
+    hop2Exit => appLocalizations.domainHop2Exit,
+    hop3Exit => appLocalizations.domainHop3Exit,
+    finalExit => appLocalizations.domainFinalExit,
+  };
 }
 
 enum ChainHealthStatus {
-  unknown('未检测'),
-  checking('检测中'),
-  healthy('正常'),
-  degraded('部分受限'),
-  failed('异常'),
-  unavailable('不可用'),
-  cancelled('已取消'),
+  unknown,
+  checking,
+  healthy,
+  degraded,
+  failed,
+  unavailable,
+  cancelled,
 
   /// 没有配置这一跳。和 failed 严格区分：链路是完整的，只是没接上这一环，
   /// 标红会让人以为节点坏了，实际是缺配置。
-  unconfigured('未配置');
+  unconfigured;
 
-  final String label;
-  const ChainHealthStatus(this.label);
+  String get label => switch (this) {
+    unknown => appLocalizations.domainNotTested,
+    checking => appLocalizations.testingHealth,
+    healthy => appLocalizations.healthHealthy,
+    degraded => appLocalizations.healthWarning,
+    failed => appLocalizations.healthError,
+    unavailable => appLocalizations.domainUnavailable,
+    cancelled => appLocalizations.domainCancelled,
+    unconfigured => appLocalizations.domainUnconfigured,
+  };
 
   bool get isHealthy => this == ChainHealthStatus.healthy;
   bool get isDegraded => this == ChainHealthStatus.degraded;
@@ -61,21 +74,31 @@ class ChainProbeErrorCodes {
 }
 
 enum HopProbeStatus {
-  unknown('未知'),
-  checking('检测中'),
-  healthy('正常'),
-  warning('告警'),
-  failed('失败'),
-  timeout('超时'),
-  degraded('部分受限'),
-  unavailable('不可用'),
-  cancelled('已取消'),
+  unknown,
+  checking,
+  healthy,
+  warning,
+  failed,
+  timeout,
+  degraded,
+  unavailable,
+  cancelled,
 
   /// 没配置这一跳。和 failed 严格区分：链路是完整的，只是缺配置。
-  unconfigured('未配置');
+  unconfigured;
 
-  final String label;
-  const HopProbeStatus(this.label);
+  String get label => switch (this) {
+    unknown => appLocalizations.unknown,
+    checking => appLocalizations.testingHealth,
+    healthy => appLocalizations.healthHealthy,
+    warning => appLocalizations.domainWarning,
+    failed => appLocalizations.chainFailed,
+    timeout => appLocalizations.chainTimeout,
+    degraded => appLocalizations.healthWarning,
+    unavailable => appLocalizations.domainUnavailable,
+    cancelled => appLocalizations.domainCancelled,
+    unconfigured => appLocalizations.domainUnconfigured,
+  };
 
   ChainHealthStatus toHealthStatus() {
     return switch (this) {
@@ -95,16 +118,19 @@ enum HopProbeStatus {
 
 enum IpObservationStatus {
   /// 真实通过探针或该跳对外发出的请求观测到的公网 IP
-  observed('已观测'),
+  observed,
 
   /// 在当前级联封装下，由于流量直接在隧道内部封装转发，无法直接观测中间跳的公网 IP
-  unavailable('不可直接观测（内部隧道传输）'),
+  unavailable,
 
   /// 当前 Mihomo 架构不支持无感提取该跳的独立公网 IP，严禁伪造
-  unsupported('暂不支持独立提取（需独立回环探针）');
+  unsupported;
 
-  final String label;
-  const IpObservationStatus(this.label);
+  String get label => switch (this) {
+    observed => appLocalizations.domainObserved,
+    unavailable => appLocalizations.domainInternalTunnel,
+    unsupported => appLocalizations.domainIndependentProbeRequired,
+  };
 }
 
 class HopProbeState {
@@ -118,10 +144,17 @@ class HopProbeState {
   final int? latencyMs;
   final PublicIpInfo? observedPublicIp;
   final IpObservationStatus ipStatus;
-  final String? ipStatusReason;
-  final String? errorMessage;
+  final String? _ipStatusReason;
+  final String? Function()? ipStatusReasonBuilder;
+  String? get ipStatusReason =>
+      ipStatusReasonBuilder?.call() ?? _ipStatusReason;
+  final String? _errorMessage;
+  final String? Function()? errorMessageBuilder;
+  String? get errorMessage => errorMessageBuilder?.call() ?? _errorMessage;
   final String? errorCode;
-  final String? diagnosticTip;
+  final String? _diagnosticTip;
+  final String? Function()? diagnosticTipBuilder;
+  String? get diagnosticTip => diagnosticTipBuilder?.call() ?? _diagnosticTip;
   final DateTime? testedAt;
 
   int? get latency => latencyMs;
@@ -140,12 +173,18 @@ class HopProbeState {
     this.latencyMs,
     this.observedPublicIp,
     this.ipStatus = IpObservationStatus.unavailable,
-    this.ipStatusReason,
-    this.errorMessage,
+    String? ipStatusReason,
+    this.ipStatusReasonBuilder,
+    String? errorMessage,
+    this.errorMessageBuilder,
     this.errorCode,
-    this.diagnosticTip,
+    String? diagnosticTip,
+    this.diagnosticTipBuilder,
     this.testedAt,
-  }) : healthStatus =
+  }) : _diagnosticTip = diagnosticTip,
+       _errorMessage = errorMessage,
+       _ipStatusReason = ipStatusReason,
+       healthStatus =
            healthStatus ??
            (status == HopProbeStatus.healthy
                ? ChainHealthStatus.healthy
@@ -173,9 +212,12 @@ class HopProbeState {
     PublicIpInfo? observedPublicIp,
     IpObservationStatus? ipStatus,
     String? ipStatusReason,
+    String? Function()? ipStatusReasonBuilder,
     String? errorMessage,
+    String? Function()? errorMessageBuilder,
     String? errorCode,
     String? diagnosticTip,
+    String? Function()? diagnosticTipBuilder,
     DateTime? testedAt,
   }) {
     return HopProbeState(
@@ -189,10 +231,19 @@ class HopProbeState {
       latencyMs: latencyMs ?? this.latencyMs,
       observedPublicIp: observedPublicIp ?? this.observedPublicIp,
       ipStatus: ipStatus ?? this.ipStatus,
-      ipStatusReason: ipStatusReason ?? this.ipStatusReason,
-      errorMessage: errorMessage ?? this.errorMessage,
+      ipStatusReason: ipStatusReason ?? _ipStatusReason,
+      ipStatusReasonBuilder:
+          ipStatusReasonBuilder ??
+          (ipStatusReason == null ? this.ipStatusReasonBuilder : null),
+      errorMessage: errorMessage ?? _errorMessage,
+      errorMessageBuilder:
+          errorMessageBuilder ??
+          (errorMessage == null ? this.errorMessageBuilder : null),
       errorCode: errorCode ?? this.errorCode,
-      diagnosticTip: diagnosticTip ?? this.diagnosticTip,
+      diagnosticTip: diagnosticTip ?? _diagnosticTip,
+      diagnosticTipBuilder:
+          diagnosticTipBuilder ??
+          (diagnosticTip == null ? this.diagnosticTipBuilder : null),
       testedAt: testedAt ?? this.testedAt,
     );
   }
@@ -269,7 +320,10 @@ class ChainProbeReport {
   final int? totalChainLatencyMs;
   final List<HopProbeState> hops;
   final HopProbeState? finalExit;
-  final String? rootCauseAnalysis;
+  final String? _rootCauseAnalysis;
+  final String? Function()? rootCauseAnalysisBuilder;
+  String? get rootCauseAnalysis =>
+      rootCauseAnalysisBuilder?.call() ?? _rootCauseAnalysis;
   final int? failureHop;
   final String? errorCode;
   final bool isCancelled;
@@ -289,13 +343,15 @@ class ChainProbeReport {
     this.totalChainLatencyMs,
     required this.hops,
     this.finalExit,
-    this.rootCauseAnalysis,
+    String? rootCauseAnalysis,
+    this.rootCauseAnalysisBuilder,
     this.failureHop,
     this.errorCode,
     this.isCancelled = false,
     this.attemptCount = 1,
     required this.timestamp,
-  }) : healthStatus =
+  }) : _rootCauseAnalysis = rootCauseAnalysis,
+       healthStatus =
            healthStatus ??
            (isCancelled
                ? ChainHealthStatus.cancelled
@@ -325,7 +381,7 @@ class ChainProbeReport {
       healthStatus: ChainHealthStatus.cancelled,
       hops: const [],
       errorCode: ChainProbeErrorCodes.cancelled,
-      rootCauseAnalysis: '用户取消了链路健康检测',
+      rootCauseAnalysisBuilder: () => appLocalizations.domainProbeCancelled,
       isCancelled: true,
       attemptCount: attemptCount,
       timestamp: timestamp,
@@ -340,6 +396,7 @@ class ChainProbeReport {
     List<HopProbeState>? hops,
     HopProbeState? finalExit,
     String? rootCauseAnalysis,
+    String? Function()? rootCauseAnalysisBuilder,
     int? failureHop,
     String? errorCode,
     bool? isCancelled,
@@ -353,7 +410,10 @@ class ChainProbeReport {
       totalChainLatencyMs: totalChainLatencyMs ?? this.totalChainLatencyMs,
       hops: hops ?? this.hops,
       finalExit: finalExit ?? this.finalExit,
-      rootCauseAnalysis: rootCauseAnalysis ?? this.rootCauseAnalysis,
+      rootCauseAnalysis: rootCauseAnalysis ?? _rootCauseAnalysis,
+      rootCauseAnalysisBuilder:
+          rootCauseAnalysisBuilder ??
+          (rootCauseAnalysis == null ? this.rootCauseAnalysisBuilder : null),
       failureHop: failureHop ?? this.failureHop,
       errorCode: errorCode ?? this.errorCode,
       isCancelled: isCancelled ?? this.isCancelled,
@@ -536,7 +596,8 @@ class ChainProbeService implements IChainProbeService {
         hops: const [],
         failureHop: validation.affectedHop,
         errorCode: ChainProbeErrorCodes.topologyInvalid,
-        rootCauseAnalysis: '链路拓扑非法: ${validation.message}',
+        rootCauseAnalysisBuilder: () =>
+            appLocalizations.domainProbeTopologyInvalid(validation.message),
         timestamp: now,
       );
 
@@ -593,10 +654,12 @@ class ChainProbeService implements IChainProbeService {
               ? ChainHealthStatus.checking
               : ChainHealthStatus.unknown,
           ipStatus: IpObservationStatus.unavailable,
-          ipStatusReason: i == 0
-              ? '第一跳作为前置代理，后续流量直接经由加密隧道发往中转/落地节点，出口流量未在此处解密观测'
-              : '中转跳的流量全程在隧道内，无法单独观测其出口 IP',
-          diagnosticTip: i == 0 ? '正在检测入口节点连通性...' : '等待前置跳检测完成...',
+          ipStatusReasonBuilder: () => i == 0
+              ? appLocalizations.domainEntryIpHidden
+              : appLocalizations.domainRelayIpHidden,
+          diagnosticTipBuilder: () => i == 0
+              ? appLocalizations.domainCheckEntry
+              : appLocalizations.domainWaitUpstream,
           testedAt: now,
         ),
       HopProbeState(
@@ -609,8 +672,8 @@ class ChainProbeService implements IChainProbeService {
         status: HopProbeStatus.unknown,
         healthStatus: ChainHealthStatus.unknown,
         ipStatus: IpObservationStatus.unavailable,
-        ipStatusReason: '最后一跳作为最终出口，请参考下方最终全链路出口观测结果',
-        diagnosticTip: '等待前置跳检测完成...',
+        ipStatusReasonBuilder: () => appLocalizations.domainExitIpSeeFinal,
+        diagnosticTipBuilder: () => appLocalizations.domainWaitUpstream,
         testedAt: now,
       ),
     ];
@@ -657,15 +720,19 @@ class ChainProbeService implements IChainProbeService {
       status: hop1Status,
       healthStatus: hop1HealthStatus,
       latencyMs: hop1Delay,
-      errorMessage: hop1Healthy
+      errorMessageBuilder: () => hop1Healthy
           ? null
-          : (hop1Timeout ? '入口节点 [$hop1] 连接超时' : '入口节点 [$hop1] 握手失败或网络不可达'),
+          : (hop1Timeout
+                ? appLocalizations.domainNodeTimeout(hop1)
+                : appLocalizations.domainNodeHandshakeFailed(hop1)),
       errorCode: hop1Healthy
           ? ChainProbeErrorCodes.none
           : (hop1Timeout
                 ? ChainProbeErrorCodes.hop1Timeout
                 : ChainProbeErrorCodes.hop1Failed),
-      diagnosticTip: hop1Healthy ? '入口连通顺畅' : '请检查第一跳节点服务器状态或本地宽带连通性',
+      diagnosticTipBuilder: () => hop1Healthy
+          ? appLocalizations.domainEntryHealthy
+          : appLocalizations.domainEntryCheckHint,
       testedAt: DateTime.now(),
     );
     onHopUpdate?.call(hops[0]);
@@ -675,17 +742,24 @@ class ChainProbeService implements IChainProbeService {
     );
 
     if (!hop1Healthy) {
-      final failureReason = hop1Timeout
-          ? '第一跳 [$hop1] 连通失败（连接超时），导致整条链路无法建立'
-          : '第一跳 [$hop1] 连通失败，导致整条链路无法建立';
+      String failureReason() => hop1Timeout
+          ? appLocalizations.domainHopBlockedChain(
+              appLocalizations.domainNodeTimeout(hop1),
+              1,
+            )
+          : appLocalizations.domainHopBlockedChain(
+              appLocalizations.domainNodeHandshakeFailed(hop1),
+              1,
+            );
 
       for (int i = 1; i < hops.length; i++) {
         hops[i] = hops[i].copyWith(
           status: HopProbeStatus.unavailable,
           healthStatus: ChainHealthStatus.unavailable,
-          errorMessage: '上游第一跳中断导致此跳无法连接',
+          errorMessageBuilder: () =>
+              appLocalizations.domainUpstreamInterrupted(1),
           errorCode: ChainProbeErrorCodes.upstreamFailed,
-          diagnosticTip: '需先修复入口第一跳网络连通性',
+          diagnosticTipBuilder: () => appLocalizations.domainFixUpstream(1),
           testedAt: DateTime.now(),
         );
         onHopUpdate?.call(hops[i]);
@@ -698,11 +772,11 @@ class ChainProbeService implements IChainProbeService {
         nodeAddress: mode == ChainHopMode.threeHop ? hop3 : hop2,
         status: HopProbeStatus.unavailable,
         healthStatus: ChainHealthStatus.unavailable,
-        errorMessage: failureReason,
+        errorMessageBuilder: () => failureReason(),
         errorCode: hop1Timeout
             ? ChainProbeErrorCodes.hop1Timeout
             : ChainProbeErrorCodes.hop1Failed,
-        diagnosticTip: '链路前置跳故障，无法建立端到端连接',
+        diagnosticTipBuilder: () => appLocalizations.domainUpstreamFailed,
         testedAt: DateTime.now(),
       );
 
@@ -716,7 +790,7 @@ class ChainProbeService implements IChainProbeService {
         errorCode: hop1Timeout
             ? ChainProbeErrorCodes.hop1Timeout
             : ChainProbeErrorCodes.hop1Failed,
-        rootCauseAnalysis: failureReason,
+        rootCauseAnalysisBuilder: () => failureReason(),
         timestamp: DateTime.now(),
       );
 
@@ -728,7 +802,7 @@ class ChainProbeService implements IChainProbeService {
           errorCode: hop1Timeout
               ? ChainProbeErrorCodes.hop1Timeout
               : ChainProbeErrorCodes.hop1Failed,
-          message: '探测失败: $failureReason',
+          message: '探测失败: ${failureReason()}',
           metadata: {'hopMode': mode.name},
         ),
       );
@@ -768,17 +842,19 @@ class ChainProbeService implements IChainProbeService {
                   : HopProbeStatus.failed),
         healthStatus: ok ? ChainHealthStatus.healthy : ChainHealthStatus.failed,
         latencyMs: ok ? hopDelay : null,
-        errorMessage: ok
+        errorMessageBuilder: () => ok
             ? null
             : (hopDelay == null
-                  ? '中转节点 [${frontChain[i]}] 连接超时'
-                  : '中转节点 [${frontChain[i]}] 握手失败'),
+                  ? appLocalizations.domainNodeTimeout(frontChain[i])
+                  : appLocalizations.domainNodeHandshakeFailed(frontChain[i])),
         errorCode: ok
             ? ChainProbeErrorCodes.none
             : (hopDelay == null
                   ? ChainProbeErrorCodes.hop2Timeout
                   : ChainProbeErrorCodes.hop2Failed),
-        diagnosticTip: ok ? '中转节点连通顺畅' : '请检查该中转节点状态',
+        diagnosticTipBuilder: () => ok
+            ? appLocalizations.domainRelayHealthy
+            : appLocalizations.domainRelayCheckHint,
         testedAt: DateTime.now(),
       );
       onHopUpdate?.call(hops[i]);
@@ -788,17 +864,22 @@ class ChainProbeService implements IChainProbeService {
       if (!ok) {
         final int failedHop = i + 1;
         final bool timedOut = hopDelay == null;
-        final String failureReason =
-            '第$failedHop跳中转节点 [${frontChain[i]}] '
-            '${timedOut ? '连接超时' : '握手失败'}，导致后续出口无法建立';
+        String failureReason() => appLocalizations.domainHopBlockedChain(
+          timedOut
+              ? appLocalizations.domainNodeTimeout(frontChain[i])
+              : appLocalizations.domainNodeHandshakeFailed(frontChain[i]),
+          failedHop,
+        );
 
         for (var downstream = i + 1; downstream < hops.length; downstream++) {
           hops[downstream] = hops[downstream].copyWith(
             status: HopProbeStatus.unavailable,
             healthStatus: ChainHealthStatus.unavailable,
-            errorMessage: '上游第$failedHop跳中断导致此跳无法连接',
+            errorMessageBuilder: () =>
+                appLocalizations.domainUpstreamInterrupted(failedHop),
             errorCode: ChainProbeErrorCodes.upstreamFailed,
-            diagnosticTip: '需先修复第$failedHop跳中转网络连通性',
+            diagnosticTipBuilder: () =>
+                appLocalizations.domainFixUpstream(failedHop),
             testedAt: DateTime.now(),
           );
           onHopUpdate?.call(hops[downstream]);
@@ -811,9 +892,9 @@ class ChainProbeService implements IChainProbeService {
           nodeAddress: exitNode,
           status: HopProbeStatus.unavailable,
           healthStatus: ChainHealthStatus.unavailable,
-          errorMessage: failureReason,
+          errorMessageBuilder: () => failureReason(),
           errorCode: ChainProbeErrorCodes.upstreamFailed,
-          diagnosticTip: '上游中转跳故障，无法建立端到端连接',
+          diagnosticTipBuilder: () => appLocalizations.domainUpstreamFailed,
           testedAt: DateTime.now(),
         );
 
@@ -827,7 +908,7 @@ class ChainProbeService implements IChainProbeService {
           errorCode: timedOut
               ? ChainProbeErrorCodes.hop2Timeout
               : ChainProbeErrorCodes.hop2Failed,
-          rootCauseAnalysis: failureReason,
+          rootCauseAnalysisBuilder: () => failureReason(),
           timestamp: DateTime.now(),
         );
 
@@ -839,7 +920,7 @@ class ChainProbeService implements IChainProbeService {
             errorCode: timedOut
                 ? ChainProbeErrorCodes.hop2Timeout
                 : ChainProbeErrorCodes.hop2Failed,
-            message: '探测失败: $failureReason',
+            message: '探测失败: ${failureReason()}',
             metadata: {'hopMode': mode.name},
           ),
         );
@@ -853,9 +934,9 @@ class ChainProbeService implements IChainProbeService {
     hops[exitIndex] = hops[exitIndex].copyWith(
       status: HopProbeStatus.checking,
       healthStatus: ChainHealthStatus.checking,
-      diagnosticTip: mode == ChainHopMode.threeHop
-          ? '正在检测中转节点连通性...'
-          : '正在检测落地出口连通性...',
+      diagnosticTipBuilder: () => mode == ChainHopMode.threeHop
+          ? appLocalizations.domainCheckRelay
+          : appLocalizations.domainCheckExit,
       testedAt: DateTime.now(),
     );
     onHopUpdate?.call(hops[exitIndex]);
@@ -879,7 +960,7 @@ class ChainProbeService implements IChainProbeService {
       hops[exitIndex] = hops[exitIndex].copyWith(
         status: HopProbeStatus.unconfigured,
         healthStatus: ChainHealthStatus.failed,
-        diagnosticTip: '未配置落地出口节点，链路到中转为止是通的',
+        diagnosticTipBuilder: () => appLocalizations.domainNoExitRelayWorks,
         errorMessage: null,
         testedAt: DateTime.now(),
       );
@@ -890,7 +971,7 @@ class ChainProbeService implements IChainProbeService {
         hops: List.unmodifiable(hops),
         finalExit: null,
         errorCode: ChainProbeErrorCodes.none,
-        rootCauseAnalysis: '未配置落地出口节点',
+        rootCauseAnalysisBuilder: () => appLocalizations.domainNoExit,
         timestamp: DateTime.now(),
       );
       onProgress?.call(unconfiguredReport);
@@ -927,15 +1008,15 @@ class ChainProbeService implements IChainProbeService {
       status: hop2Status,
       healthStatus: hop2HealthStatus,
       latencyMs: hop2Delay,
-      errorMessage: hop2Healthy
+      errorMessageBuilder: () => hop2Healthy
           ? null
           : (mode == ChainHopMode.threeHop
                 ? (hop2Timeout
-                      ? '第二跳中转节点 [$hop2] 连接超时'
-                      : '第二跳中转节点 [$hop2] 握手失败')
+                      ? appLocalizations.domainNodeTimeout(hop2)
+                      : appLocalizations.domainNodeHandshakeFailed(hop2))
                 : (hop2Timeout
-                      ? '第二跳落地出口节点 [$hop2] 连接超时'
-                      : '第二跳落地出口节点 [$hop2] 握手失败')),
+                      ? appLocalizations.domainNodeTimeout(hop2)
+                      : appLocalizations.domainNodeHandshakeFailed(hop2))),
       errorCode: hop2Healthy
           ? ChainProbeErrorCodes.none
           : (mode == ChainHopMode.threeHop
@@ -945,23 +1026,31 @@ class ChainProbeService implements IChainProbeService {
                 : (hop2Timeout
                       ? ChainProbeErrorCodes.exitTimeout
                       : ChainProbeErrorCodes.exitFailed)),
-      diagnosticTip: hop2Healthy
-          ? (mode == ChainHopMode.threeHop ? '中转连通顺畅' : '落地出口连通顺畅')
+      diagnosticTipBuilder: () => hop2Healthy
+          ? (mode == ChainHopMode.threeHop
+                ? appLocalizations.domainRelayHealthy
+                : appLocalizations.domainExitHealthy)
           : (mode == ChainHopMode.threeHop
-                ? '建议更换中转跳节点或核查配置'
-                : '建议更换落地出口节点或核查账号凭据'),
+                ? appLocalizations.domainRelayCheckHint
+                : appLocalizations.domainExitCheckHint),
       testedAt: DateTime.now(),
     );
     onHopUpdate?.call(hops[exitIndex]);
 
     if (!hop2Healthy) {
-      final failureReason = mode == ChainHopMode.threeHop
+      String failureReason() => mode == ChainHopMode.threeHop
           ? (hop2Timeout
-                ? '最后一跳落地出口节点 [$exitNode] 连接超时'
-                : '最后一跳落地出口节点 [$exitNode] 握手失败')
+                ? appLocalizations.domainNodeTimeout(exitNode)
+                : appLocalizations.domainNodeHandshakeFailed(exitNode))
           : (hop2Timeout
-                ? '第一跳就绪，但第二跳落地节点 [$hop2] 握手失败（连接超时）'
-                : '第一跳就绪，但第二跳落地节点 [$hop2] 握手失败');
+                ? appLocalizations.domainHopBlockedChain(
+                    appLocalizations.domainNodeTimeout(hop2),
+                    2,
+                  )
+                : appLocalizations.domainHopBlockedChain(
+                    appLocalizations.domainNodeHandshakeFailed(hop2),
+                    2,
+                  ));
 
       final finalExit = HopProbeState(
         hopIndex: exitIndex + 1,
@@ -970,13 +1059,13 @@ class ChainProbeService implements IChainProbeService {
         nodeAddress: exitNode,
         status: HopProbeStatus.failed,
         healthStatus: ChainHealthStatus.failed,
-        errorMessage: failureReason,
+        errorMessageBuilder: () => failureReason(),
         // This probe targets exitNode in every topology, so the failure is
         // always an exit failure and the failed index is the exit's own index.
         errorCode: hop2Timeout
             ? ChainProbeErrorCodes.exitTimeout
             : ChainProbeErrorCodes.exitFailed,
-        diagnosticTip: '出口节点连接异常，全链路建立失败',
+        diagnosticTipBuilder: () => appLocalizations.domainExitFailed,
         testedAt: DateTime.now(),
       );
 
@@ -990,7 +1079,7 @@ class ChainProbeService implements IChainProbeService {
         errorCode: hop2Timeout
             ? ChainProbeErrorCodes.exitTimeout
             : ChainProbeErrorCodes.exitFailed,
-        rootCauseAnalysis: failureReason,
+        rootCauseAnalysisBuilder: () => failureReason(),
         timestamp: DateTime.now(),
       );
 
@@ -1002,7 +1091,7 @@ class ChainProbeService implements IChainProbeService {
           errorCode: hop2Timeout
               ? ChainProbeErrorCodes.exitTimeout
               : ChainProbeErrorCodes.exitFailed,
-          message: '探测失败: $failureReason',
+          message: '探测失败: ${failureReason()}',
           metadata: {'hopMode': mode.name},
         ),
       );
@@ -1019,7 +1108,7 @@ class ChainProbeService implements IChainProbeService {
       hops[exitIndex + 1] = hops[exitIndex + 1].copyWith(
         status: HopProbeStatus.checking,
         healthStatus: ChainHealthStatus.checking,
-        diagnosticTip: '正在检测落地出口节点连通性...',
+        diagnosticTipBuilder: () => appLocalizations.domainCheckExit,
         testedAt: DateTime.now(),
       );
       onHopUpdate?.call(hops[exitIndex + 1]);
@@ -1067,25 +1156,33 @@ class ChainProbeService implements IChainProbeService {
         status: hop3Status,
         healthStatus: hop3HealthStatus,
         latencyMs: hop3Delay,
-        errorMessage: hop3Healthy
+        errorMessageBuilder: () => hop3Healthy
             ? null
             : (hop3Timeout
-                  ? '最后一跳落地出口节点 [$hop3] 连接超时'
-                  : '最后一跳落地出口节点 [$hop3] 无法建立连接或认证失败'),
+                  ? appLocalizations.domainNodeTimeout(hop3)
+                  : appLocalizations.domainNodeAuthFailed(hop3)),
         errorCode: hop3Healthy
             ? ChainProbeErrorCodes.none
             : (hop3Timeout
                   ? ChainProbeErrorCodes.exitTimeout
                   : ChainProbeErrorCodes.exitFailed),
-        diagnosticTip: hop3Healthy ? '落地出口连通顺畅' : '请核实落地住宅节点的有效性与账号凭据',
+        diagnosticTipBuilder: () => hop3Healthy
+            ? appLocalizations.domainExitHealthy
+            : appLocalizations.domainExitCheckHint,
         testedAt: DateTime.now(),
       );
       onHopUpdate?.call(hops[exitIndex + 1]);
 
       if (!hop3Healthy) {
-        final failureReason = hop3Timeout
-            ? '前两跳畅通，但最后一跳落地出口节点 [$hop3] 连接超时'
-            : '前两跳畅通，但最后一跳落地出口节点 [$hop3] 无法建立连接或认证失败';
+        String failureReason() => hop3Timeout
+            ? appLocalizations.domainHopBlockedChain(
+                appLocalizations.domainNodeTimeout(hop3),
+                3,
+              )
+            : appLocalizations.domainHopBlockedChain(
+                appLocalizations.domainNodeAuthFailed(hop3),
+                3,
+              );
 
         final finalExit = HopProbeState(
           hopIndex: 3,
@@ -1094,11 +1191,11 @@ class ChainProbeService implements IChainProbeService {
           nodeAddress: hop3,
           status: HopProbeStatus.failed,
           healthStatus: ChainHealthStatus.failed,
-          errorMessage: failureReason,
+          errorMessageBuilder: () => failureReason(),
           errorCode: hop3Timeout
               ? ChainProbeErrorCodes.exitTimeout
               : ChainProbeErrorCodes.exitFailed,
-          diagnosticTip: '出口落地节点异常，链路无法访问外网',
+          diagnosticTipBuilder: () => appLocalizations.domainExitFailed,
           testedAt: DateTime.now(),
         );
 
@@ -1112,7 +1209,7 @@ class ChainProbeService implements IChainProbeService {
           errorCode: hop3Timeout
               ? ChainProbeErrorCodes.exitTimeout
               : ChainProbeErrorCodes.exitFailed,
-          rootCauseAnalysis: failureReason,
+          rootCauseAnalysisBuilder: () => failureReason(),
           timestamp: DateTime.now(),
         );
 
@@ -1124,7 +1221,7 @@ class ChainProbeService implements IChainProbeService {
             errorCode: hop3Timeout
                 ? ChainProbeErrorCodes.exitTimeout
                 : ChainProbeErrorCodes.exitFailed,
-            message: '探测失败: $failureReason',
+            message: '探测失败: ${failureReason()}',
             metadata: {'hopMode': mode.name},
           ),
         );
@@ -1142,7 +1239,7 @@ class ChainProbeService implements IChainProbeService {
     final bool isChainFullyConnected = lastHopStatus == HopProbeStatus.healthy;
 
     PublicIpInfo? exitIpInfo;
-    String? ipProbeError;
+    String? Function()? ipProbeError;
     bool ipApiUnavailable = false;
 
     if (isChainFullyConnected && checkExitPublicIp) {
@@ -1163,7 +1260,7 @@ class ChainProbeService implements IChainProbeService {
         );
         if (exitIpInfo == null) {
           ipApiUnavailable = true;
-          ipProbeError = '公网 IP 探测服务未返回有效数据';
+          ipProbeError = () => appLocalizations.domainIpNoData;
         }
       } else {
         final ipRes = await _ipService.fetchPublicIp(
@@ -1174,7 +1271,7 @@ class ChainProbeService implements IChainProbeService {
         if (ipRes.isSuccess && ipRes.data != null) {
           exitIpInfo = ipRes.data;
         } else {
-          ipProbeError = ipRes.message;
+          ipProbeError = () => ipRes.message;
           ipApiUnavailable = true;
         }
       }
@@ -1188,47 +1285,48 @@ class ChainProbeService implements IChainProbeService {
     // If transport is healthy but IP API failed, chain is DEGRADED (transport functional), NOT failed!
     final ChainHealthStatus finalOverallHealth;
     final String? finalErrorCode;
-    final String? finalRootCause;
+    final String? Function() finalRootCause;
     final HopProbeStatus finalExitProbeStatus;
     final ChainHealthStatus finalExitHealthStatus;
     final IpObservationStatus finalIpStatus;
-    final String? finalIpReason;
+    final String? Function() finalIpReason;
 
     if (isChainFullyConnected) {
       if (exitIpInfo != null) {
         finalOverallHealth = ChainHealthStatus.healthy;
         finalErrorCode = ChainProbeErrorCodes.none;
-        finalRootCause = null;
+        finalRootCause = () => null;
         finalExitProbeStatus = HopProbeStatus.healthy;
         finalExitHealthStatus = ChainHealthStatus.healthy;
         finalIpStatus = IpObservationStatus.observed;
-        finalIpReason = '成功通过完整链式隧道测得最终互联网呈现公网出口 IP';
+        finalIpReason = () => appLocalizations.domainIpObserved;
       } else if (ipApiUnavailable) {
         finalOverallHealth = ChainHealthStatus.degraded;
         finalErrorCode = ChainProbeErrorCodes.ipApiUnavailable;
-        finalRootCause =
-            '代理链路传输层已正常建立，但公网 IP 查询服务超时或不可用 (${ipProbeError ?? "无响应"})';
+        finalRootCause = () => appLocalizations.domainIpUnavailableTransportOk(
+          ipProbeError?.call() ?? appLocalizations.domainRequestNoResponse,
+        );
         finalExitProbeStatus = HopProbeStatus.warning;
         finalExitHealthStatus = ChainHealthStatus.degraded;
         finalIpStatus = IpObservationStatus.unavailable;
-        finalIpReason = '链路传输层畅通，但公网 IP 查询源未能响应有效数据';
+        finalIpReason = () => appLocalizations.domainIpUnavailableReason;
       } else {
         finalOverallHealth = ChainHealthStatus.healthy;
         finalErrorCode = ChainProbeErrorCodes.none;
-        finalRootCause = null;
+        finalRootCause = () => null;
         finalExitProbeStatus = HopProbeStatus.healthy;
         finalExitHealthStatus = ChainHealthStatus.healthy;
         finalIpStatus = IpObservationStatus.unavailable;
-        finalIpReason = '未执行公网 IP 嗅探';
+        finalIpReason = () => appLocalizations.domainIpNotProbed;
       }
     } else {
       finalOverallHealth = ChainHealthStatus.failed;
       finalErrorCode = ChainProbeErrorCodes.unknown;
-      finalRootCause = '链路中断，未能完成全跳连通';
+      finalRootCause = () => appLocalizations.domainChainInterrupted;
       finalExitProbeStatus = HopProbeStatus.failed;
       finalExitHealthStatus = ChainHealthStatus.failed;
       finalIpStatus = IpObservationStatus.unavailable;
-      finalIpReason = '链路中断，无法探测出口 IP';
+      finalIpReason = () => appLocalizations.domainIpBlockedByChain;
     }
 
     final finalExit = HopProbeState(
@@ -1241,16 +1339,17 @@ class ChainProbeService implements IChainProbeService {
       latencyMs: lastHopDelay,
       observedPublicIp: exitIpInfo,
       ipStatus: finalIpStatus,
-      ipStatusReason: finalIpReason,
-      errorMessage: finalOverallHealth == ChainHealthStatus.failed
-          ? finalRootCause
+      ipStatusReasonBuilder: () => finalIpReason(),
+      errorMessageBuilder: () => finalOverallHealth == ChainHealthStatus.failed
+          ? finalRootCause()
           : null,
       errorCode: finalErrorCode,
-      diagnosticTip: finalOverallHealth == ChainHealthStatus.healthy
-          ? '全链路健康就绪'
+      diagnosticTipBuilder: () =>
+          finalOverallHealth == ChainHealthStatus.healthy
+          ? appLocalizations.domainChainHealthy
           : (finalOverallHealth == ChainHealthStatus.degraded
-                ? '代理传输畅通，外网流量可正常代理；如需查看公网IP，请检查查询源连通性'
-                : '请根据各跳断点排障提示检查相关节点配置'),
+                ? appLocalizations.domainTransportOkHint
+                : appLocalizations.domainCheckFailedHopsHint),
       testedAt: now,
     );
 
@@ -1262,7 +1361,7 @@ class ChainProbeService implements IChainProbeService {
       hops: List.unmodifiable(hops),
       finalExit: finalExit,
       errorCode: finalErrorCode,
-      rootCauseAnalysis: finalRootCause,
+      rootCauseAnalysisBuilder: () => finalRootCause(),
       timestamp: now,
     );
 
@@ -1293,7 +1392,7 @@ class ChainProbeService implements IChainProbeService {
               : config.hop2Node,
           role: 'Exit',
           errorCode: finalErrorCode,
-          message: '探测失败: $finalRootCause',
+          message: '探测失败: ${finalRootCause()}',
           metadata: {'hopMode': mode.name},
         ),
       );

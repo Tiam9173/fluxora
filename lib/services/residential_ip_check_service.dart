@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -27,7 +28,9 @@ enum ProxyAuthentication { notChecked, verified, notRequired, rejected }
 
 class ResidentialIpCheckResult {
   final ResidentialIpVerdict verdict;
-  final String message;
+  final String? _message;
+  String get message =>
+      _message ?? ResidentialIpCheckService.describeVerdict(verdict);
   final ProxyAuthentication authentication;
   final bool tunnelEstablished;
   final String? exitIp;
@@ -38,7 +41,7 @@ class ResidentialIpCheckResult {
 
   const ResidentialIpCheckResult({
     required this.verdict,
-    required this.message,
+    String? message,
     this.authentication = ProxyAuthentication.notChecked,
     this.tunnelEstablished = false,
     this.exitIp,
@@ -46,7 +49,7 @@ class ResidentialIpCheckResult {
     this.isp,
     this.looksHosted,
     this.latencyMs,
-  });
+  }) : _message = message;
 
   bool get isUsable => const {
     ResidentialIpVerdict.usable,
@@ -241,7 +244,6 @@ class ResidentialIpCheckService {
         );
         return ResidentialIpCheckResult(
           verdict: verdict,
-          message: describeVerdict(verdict),
           authentication: auth,
           tunnelEstablished: tunnel,
           exitIp: ip,
@@ -273,7 +275,6 @@ class ResidentialIpCheckService {
       };
       return ResidentialIpCheckResult(
         verdict: verdict,
-        message: describeVerdict(verdict),
         authentication: auth,
         tunnelEstablished: tunnel,
         latencyMs: watch.elapsedMilliseconds,
@@ -301,24 +302,31 @@ class ResidentialIpCheckService {
         : ResidentialIpVerdict.usable;
   }
 
-  static String describeVerdict(ResidentialIpVerdict verdict) =>
-      switch (verdict) {
-        ResidentialIpVerdict.usable => '代理可用，已通过 HTTPS 获取出口 IP',
-        ResidentialIpVerdict.hosted => '代理可用，IP 数据源将出口标记为机房或代理',
-        ResidentialIpVerdict.mismatch => '代理可用，出口 IP 与预期不一致',
-        ResidentialIpVerdict.authFailed => '代理拒绝了认证，请核对账号密码及供应商访问权限',
-        ResidentialIpVerdict.unreachable => '连接失败或被对端关闭，未能完成检测',
-        ResidentialIpVerdict.timedOut => '检测超时，可检查网络或稍后重试',
-        ResidentialIpVerdict.targetFailed => '代理无法连接检测目标',
-        ResidentialIpVerdict.protocolError => '代理协议响应无效，请核对协议和端口',
-        ResidentialIpVerdict.unsupported =>
-          '此检测支持 SOCKS5 和 HTTP Basic；其他协议请用内核节点测试',
-        ResidentialIpVerdict.cancelled => '检测已取消',
-        ResidentialIpVerdict.invalidInput =>
-          '地址、端口或认证格式无效；SOCKS5 账号密码须各为 1–255 个 UTF-8 字节',
-        ResidentialIpVerdict.invalidResponse => '出口查询服务返回无效响应，可稍后重试',
-        ResidentialIpVerdict.certificateError => 'TLS 握手或证书验证失败',
-      };
+  static String describeVerdict(
+    ResidentialIpVerdict verdict,
+  ) => switch (verdict) {
+    ResidentialIpVerdict.usable => appLocalizations.domainResidentialUsable,
+    ResidentialIpVerdict.hosted => appLocalizations.domainResidentialHosted,
+    ResidentialIpVerdict.mismatch => appLocalizations.domainResidentialMismatch,
+    ResidentialIpVerdict.authFailed =>
+      appLocalizations.domainResidentialAuthFailed,
+    ResidentialIpVerdict.unreachable =>
+      appLocalizations.domainResidentialUnreachable,
+    ResidentialIpVerdict.timedOut => appLocalizations.domainResidentialTimeout,
+    ResidentialIpVerdict.targetFailed =>
+      appLocalizations.domainResidentialTargetFailed,
+    ResidentialIpVerdict.protocolError =>
+      appLocalizations.domainResidentialProtocolError,
+    ResidentialIpVerdict.unsupported =>
+      appLocalizations.domainResidentialUnsupported,
+    ResidentialIpVerdict.cancelled => appLocalizations.domainProbeCancelled,
+    ResidentialIpVerdict.invalidInput =>
+      appLocalizations.domainResidentialInvalidInput,
+    ResidentialIpVerdict.invalidResponse =>
+      appLocalizations.domainResidentialInvalidResponse,
+    ResidentialIpVerdict.certificateError =>
+      appLocalizations.domainResidentialCertificateError,
+  };
 }
 
 class _ProbeFailure implements Exception {

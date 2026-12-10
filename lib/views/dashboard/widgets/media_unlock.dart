@@ -137,8 +137,9 @@ class _MediaUnlockState extends ConsumerState<MediaUnlock> {
         child: SizedBox(
           height: 6.ap,
           child: LinearProgressIndicator(
-            backgroundColor:
-                context.colorScheme.primary.withValues(alpha: 0.12),
+            backgroundColor: context.colorScheme.primary.withValues(
+              alpha: 0.12,
+            ),
             valueColor: AlwaysStoppedAnimation<Color>(
               context.colorScheme.primary.withValues(alpha: 0.6),
             ),
@@ -184,12 +185,16 @@ class _MediaUnlockState extends ConsumerState<MediaUnlock> {
     bool isItemTesting = false,
     required bool colorfulIcons,
   }) {
-    final isTesting = isItemTesting ||
+    final isTesting =
+        isItemTesting ||
         (isLoading &&
             (result == null || result.status == MediaUnlockStatus.testing));
     final status = isTesting
         ? MediaUnlockStatus.testing
-        : (result?.status ?? (isLoading ? MediaUnlockStatus.testing : MediaUnlockStatus.unknown));
+        : (result?.status ??
+              (isLoading
+                  ? MediaUnlockStatus.testing
+                  : MediaUnlockStatus.unknown));
     final color = status.statusColor(context.colorScheme);
     final latency = result?.latency;
     final String statusDisplay;
@@ -209,7 +214,8 @@ class _MediaUnlockState extends ConsumerState<MediaUnlock> {
       statusDisplay = _getStatusText(status, platform);
     }
 
-    final isError = status == MediaUnlockStatus.blocked ||
+    final isError =
+        status == MediaUnlockStatus.blocked ||
         status == MediaUnlockStatus.failed;
 
     final Widget icon;
@@ -279,17 +285,12 @@ class _MediaUnlockState extends ConsumerState<MediaUnlock> {
               child: Container(
                 width: 6.ap,
                 height: 6.ap,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
             ),
           ),
           SizedBox(width: 10.ap),
-          Expanded(
-            child: _buildLatencyBar(status, latency, context),
-          ),
+          Expanded(child: _buildLatencyBar(status, latency, context)),
           SizedBox(width: 10.ap),
           SizedBox(
             width: 52.ap,
@@ -332,8 +333,9 @@ class _MediaUnlockState extends ConsumerState<MediaUnlock> {
         valueListenable: mediaUnlockState.state,
         builder: (context, state, _) {
           final theme = Theme.of(context);
-          final isWidgetLoading =
-              displayedPlatforms.any(state.testingPlatforms.contains);
+          final isWidgetLoading = displayedPlatforms.any(
+            state.testingPlatforms.contains,
+          );
           if (!identical(_lastTheme, theme) ||
               _shouldRebuildCard(
                 newState: state,
@@ -345,98 +347,97 @@ class _MediaUnlockState extends ConsumerState<MediaUnlock> {
             _lastDisplayedPlatforms = displayedPlatforms;
             _lastColorfulIcons = colorfulIcons;
             _cachedCard = CommonCard(
-            onPressed: () {
-              showExtend(
-                context,
-                builder: (_, type) => MediaUnlockPage(type: type),
-              );
-            },
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16.ap, 10.ap, 8.ap, 6.ap),
-                  child: Row(
-                    children: [
-                      const SectionIcon(Icons.link_rounded, size: 24),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          appLocalizations.mediaUnlock,
-                          style: context.textTheme.titleSmall?.copyWith(
-                            color: context.colorScheme.onSurfaceVariant,
+              onPressed: () {
+                showExtend(
+                  context,
+                  builder: (_, type) => MediaUnlockPage(type: type),
+                );
+              },
+              child: Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16.ap, 10.ap, 8.ap, 6.ap),
+                    child: Row(
+                      children: [
+                        const SectionIcon(Icons.link_rounded, size: 24),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            context.l10n.mediaUnlock,
+                            style: context.textTheme.titleSmall?.copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      SizedBox(
-                        width: 24.ap,
-                        height: 24.ap,
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          onPressed: isWidgetLoading
-                              ? null
-                              : () => mediaUnlockState.checkPlatforms(
+                        SizedBox(
+                          width: 24.ap,
+                          height: 24.ap,
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            onPressed: isWidgetLoading
+                                ? null
+                                : () => mediaUnlockState.checkPlatforms(
                                     displayedPlatforms,
                                     force: true,
                                   ),
-                          icon: isWidgetLoading
-                              // The spinner animates continuously; without its
-                              // own layer every frame repaints the whole card.
-                              ? RepaintBoundary(
-                                  child: SizedBox(
-                                    width: 13.ap,
-                                    height: 13.ap,
-                                    child: SpinKitRing(
-                                      color: context.colorScheme.primary,
-                                      lineWidth: 1.5,
-                                      size: 13.ap,
+                            icon: isWidgetLoading
+                                // The spinner animates continuously; without its
+                                // own layer every frame repaints the whole card.
+                                ? RepaintBoundary(
+                                    child: SizedBox(
+                                      width: 13.ap,
+                                      height: 13.ap,
+                                      child: SpinKitRing(
+                                        color: context.colorScheme.primary,
+                                        lineWidth: 1.5,
+                                        size: 13.ap,
+                                      ),
                                     ),
+                                  )
+                                : Icon(
+                                    Icons.sync,
+                                    size: 16.ap,
+                                    color: context.colorScheme.onSurfaceVariant,
                                   ),
-                                )
-                              : Icon(
-                                  Icons.sync,
-                                  size: 16.ap,
-                                  color: context.colorScheme.onSurfaceVariant,
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.ap),
-                  child: Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: context.colorScheme.outlineVariant.withValues(
-                      alpha: 0.2,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(16.ap, 6.ap, 16.ap, 8.ap),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        for (final p in displayedPlatforms)
-                          _buildPlatformRow(
-                            p,
-                            state.results[p],
-                            state.isLoading,
-                            context,
-                            isItemTesting:
-                                state.testingPlatforms.contains(p),
-                            colorfulIcons: colorfulIcons,
                           ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-              ],
-            ),
-          );
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16.ap),
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: context.colorScheme.outlineVariant.withValues(
+                        alpha: 0.2,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16.ap, 6.ap, 16.ap, 8.ap),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          for (final p in displayedPlatforms)
+                            _buildPlatformRow(
+                              p,
+                              state.results[p],
+                              state.isLoading,
+                              context,
+                              isItemTesting: state.testingPlatforms.contains(p),
+                              colorfulIcons: colorfulIcons,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
           }
           return _cachedCard!;
         },

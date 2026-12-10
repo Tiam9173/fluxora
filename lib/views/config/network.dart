@@ -41,7 +41,7 @@ class VPNItem extends ConsumerWidget {
     );
     return ListItem.switchItem(
       title: const Text('VPN'),
-      subtitle: Text(appLocalizations.vpnEnableDesc),
+      subtitle: Text(context.l10n.vpnEnableDesc),
       delegate: SwitchDelegate(
         value: enable,
         onChanged: (value) async {
@@ -64,12 +64,12 @@ class TUNItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.tun),
+      title: Text(context.l10n.tun),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(appLocalizations.tunDesc),
+          Text(context.l10n.tunDesc),
           const SizedBox(height: 4),
           // P2.6-F: the switch above is the *desired* state; this line reports
           // the OS's *actual* state. The two are never conflated.
@@ -213,8 +213,8 @@ class AllowBypassItem extends ConsumerWidget {
       vpnSettingProvider.select((state) => state.allowBypass),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.allowBypass),
-      subtitle: Text(appLocalizations.allowBypassDesc),
+      title: Text(context.l10n.allowBypass),
+      subtitle: Text(context.l10n.allowBypassDesc),
       delegate: SwitchDelegate(
         value: allowBypass,
         onChanged: (bool value) async {
@@ -237,16 +237,14 @@ class VpnSystemProxyItem extends ConsumerWidget {
       vpnSettingProvider.select((state) => state.systemProxy),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.systemProxy),
-      subtitle: Text(appLocalizations.vpnSystemProxyDesc),
+      title: Text(context.l10n.systemProxy),
+      subtitle: Text(context.l10n.vpnSystemProxyDesc),
       delegate: SwitchDelegate(
         value: systemProxy,
         onChanged: (bool value) async {
           if (value) {
             final res = await globalState.showMessage(
-              message: TextSpan(
-                text: appLocalizations.vpnSystemProxyConfirmDesc,
-              ),
+              message: TextSpan(text: context.l10n.vpnSystemProxyConfirmDesc),
             );
             if (res != true) return;
           }
@@ -372,7 +370,10 @@ class _SystemProxyStatusLineState extends ConsumerState<SystemProxyStatusLine> {
           status == SystemProxyStatusKind.off) {
         return const SizedBox.shrink();
       }
-      return Tooltip(message: text, child: Icon(icon, size: 16, color: color));
+      return Tooltip(
+        message: text,
+        child: Icon(icon, size: 16, color: color),
+      );
     }
 
     return Row(
@@ -401,12 +402,12 @@ class SystemProxyItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.systemProxy),
+      title: Text(context.l10n.systemProxy),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(appLocalizations.systemProxyDesc),
+          Text(context.l10n.systemProxyDesc),
           const SizedBox(height: 4),
           const SystemProxyStatusLine(),
         ],
@@ -434,7 +435,7 @@ class AutoSetSystemDnsItem extends ConsumerWidget {
     final canSetSystemDns = autoSetSystemDnsState.a;
     final autoSetSystemDns = autoSetSystemDnsState.b;
     return ListItem.switchItem(
-      title: Text(appLocalizations.autoSetSystemDns),
+      title: Text(context.l10n.autoSetSystemDns),
       delegate: SwitchDelegate(
         value: autoSetSystemDns,
         onChanged: canSetSystemDns
@@ -461,8 +462,8 @@ class StrictRouteItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.strictRoute),
-      subtitle: Text(appLocalizations.strictRouteDesc),
+      title: Text(context.l10n.strictRoute),
+      subtitle: Text(context.l10n.strictRouteDesc),
       delegate: SwitchDelegate(
         value: strictRoute,
         onChanged: (value) async {
@@ -491,8 +492,8 @@ class IcmpForwardingItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.icmpForwarding),
-      subtitle: Text(appLocalizations.icmpForwardingDesc),
+      title: Text(context.l10n.icmpForwarding),
+      subtitle: Text(context.l10n.icmpForwardingDesc),
       delegate: SwitchDelegate(
         value: icmpForwarding,
         onChanged: (value) async {
@@ -522,8 +523,8 @@ class DnsHijackItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.dnsHijack),
-      subtitle: Text(appLocalizations.dnsHijackDesc),
+      title: Text(context.l10n.dnsHijack),
+      subtitle: Text(context.l10n.dnsHijackDesc),
       delegate: SwitchDelegate(
         value: dnsHijack,
         onChanged: (value) async {
@@ -553,16 +554,16 @@ class EndpointIndependentNatItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.endpointIndependentNat),
-      subtitle: Text(appLocalizations.endpointIndependentNatDesc),
+      title: Text(context.l10n.endpointIndependentNat),
+      subtitle: Text(context.l10n.endpointIndependentNatDesc),
       delegate: SwitchDelegate(
         value: endpointIndependentNat,
         onChanged: (value) async {
           if (value) {
             final res = await globalState.showMessage(
-              title: appLocalizations.tip,
+              title: context.l10n.tip,
               message: TextSpan(
-                text: appLocalizations.endpointIndependentNatConfirmDesc,
+                text: context.l10n.endpointIndependentNatConfirmDesc,
               ),
             );
             if (res != true) return;
@@ -589,7 +590,7 @@ class TunStackItem extends ConsumerWidget {
     );
 
     return ListItem.options(
-      title: Text(appLocalizations.stackMode),
+      title: Text(context.l10n.stackMode),
       subtitle: Text(stack.name),
       delegate: OptionsDelegate<TunStack>(
         value: stack,
@@ -604,7 +605,7 @@ class TunStackItem extends ConsumerWidget {
               .updateState((state) => state.copyWith.tun(stack: value));
           await _handleNetworkConfigChange(ref);
         },
-        title: appLocalizations.stackMode,
+        title: context.l10n.stackMode,
       ),
     );
   }
@@ -635,8 +636,8 @@ class TunDnsModeItem extends ConsumerWidget {
     );
 
     return ListItem.options(
-      title: Text(appLocalizations.tunDnsMode),
-      subtitle: Text(appLocalizations.tunDnsModeDesc),
+      title: Text(context.l10n.tunDnsMode),
+      subtitle: Text(context.l10n.tunDnsModeDesc),
       delegate: OptionsDelegate<String>(
         value: mode,
         options: _values,
@@ -650,7 +651,7 @@ class TunDnsModeItem extends ConsumerWidget {
               .updateState((state) => state.copyWith.tun(dnsMode: value));
           await _handleNetworkConfigChange(ref);
         },
-        title: appLocalizations.tunDnsMode,
+        title: context.l10n.tunDnsMode,
       ),
     );
   }
@@ -665,12 +666,21 @@ class MtuItem extends ConsumerWidget {
     int currentMtu,
   ) async {
     String inputValue = '$currentMtu';
-    String? errorText;
+
     final controller = TextEditingController(text: inputValue);
 
     final result = await globalState.showCommonDialog<bool>(
       child: StatefulBuilder(
         builder: (context, setState) {
+          final l10n = context.l10n;
+          final number = int.tryParse(inputValue);
+          final errorText = inputValue.isEmpty
+              ? l10n.emptyTip('MTU')
+              : number == null
+              ? l10n.numberTip('MTU')
+              : number < 1280 || number > 65535
+              ? l10n.uiMtuRange
+              : null;
           return CommonDialog(
             title: 'MTU',
             actions: [
@@ -678,7 +688,7 @@ class MtuItem extends ConsumerWidget {
                 onPressed: () {
                   Navigator.of(context).pop(false);
                 },
-                child: Text(appLocalizations.cancel),
+                child: Text(l10n.cancel),
               ),
               TextButton(
                 onPressed: errorText == null && inputValue.isNotEmpty
@@ -686,7 +696,7 @@ class MtuItem extends ConsumerWidget {
                         Navigator.of(context).pop(true);
                       }
                     : null,
-                child: Text(appLocalizations.confirm),
+                child: Text(l10n.confirm),
               ),
             ],
             child: TextField(
@@ -698,30 +708,7 @@ class MtuItem extends ConsumerWidget {
                 errorText: errorText,
                 hintText: '1280-65535',
               ),
-              onChanged: (value) {
-                inputValue = value;
-                // Real-time validation
-                if (value.isEmpty) {
-                  setState(() {
-                    errorText = appLocalizations.emptyTip('MTU');
-                  });
-                } else {
-                  final intValue = int.tryParse(value);
-                  if (intValue == null) {
-                    setState(() {
-                      errorText = appLocalizations.numberTip('MTU');
-                    });
-                  } else if (intValue < 1280 || intValue > 65535) {
-                    setState(() {
-                      errorText = 'MTU Must be 1280-65535';
-                    });
-                  } else {
-                    setState(() {
-                      errorText = null;
-                    });
-                  }
-                }
-              },
+              onChanged: (value) => setState(() => inputValue = value),
               onSubmitted: (value) {
                 if (errorText == null && value.isNotEmpty) {
                   Navigator.of(context).pop(true);
@@ -759,13 +746,13 @@ class MtuItem extends ConsumerWidget {
 
     return ListItem.options(
       title: const Text('MTU'),
-      subtitle: Text(isCustom ? '$mtu (${appLocalizations.custom})' : '$mtu'),
+      subtitle: Text(isCustom ? '$mtu (${context.l10n.custom})' : '$mtu'),
       delegate: OptionsDelegate<String>(
         value: isCustom ? 'custom' : '$mtu',
         options: ['1480', '4064', '9000', 'custom'],
         textBuilder: (value) {
           if (value == 'custom') {
-            return '${appLocalizations.custom}...';
+            return '${context.l10n.custom}...';
           }
           return value;
         },
@@ -801,8 +788,8 @@ class BypassDomainItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.bypassDomain),
-      subtitle: Text(appLocalizations.bypassDomainDesc),
+      title: Text(context.l10n.bypassDomain),
+      subtitle: Text(context.l10n.bypassDomainDesc),
       delegate: NextDelegate(
         blur: false,
         actions: [
@@ -811,8 +798,8 @@ class BypassDomainItem extends StatelessWidget {
               return IconButton(
                 onPressed: () async {
                   final res = await globalState.showMessage(
-                    title: appLocalizations.reset,
-                    message: TextSpan(text: appLocalizations.resetTip),
+                    title: context.l10n.reset,
+                    message: TextSpan(text: context.l10n.resetTip),
                   );
                   if (res != true) {
                     return;
@@ -824,20 +811,20 @@ class BypassDomainItem extends StatelessWidget {
                             state.copyWith(bypassDomain: defaultBypassDomain),
                       );
                 },
-                tooltip: appLocalizations.reset,
+                tooltip: context.l10n.reset,
                 icon: const Icon(Icons.replay),
               );
             },
           ),
         ],
-        title: appLocalizations.bypassDomain,
+        title: context.l10n.bypassDomain,
         widget: Consumer(
           builder: (_, ref, _) {
             final bypassDomain = ref.watch(
               networkSettingProvider.select((state) => state.bypassDomain),
             );
             return ListInputPage(
-              title: appLocalizations.bypassDomain,
+              title: context.l10n.bypassDomain,
               items: bypassDomain,
               titleBuilder: (item) => Text(item),
               onChange: (items) {
@@ -932,14 +919,14 @@ class BypassPrivateRouteItem extends ConsumerWidget {
           // the switch row by 13 px at 280 dp under the app's 1.4x text scale.
           Flexible(
             child: Text(
-              appLocalizations.bypassPrivateRoute,
+              context.l10n.bypassPrivateRoute,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           if (system.isDesktop) ...[
             const SizedBox(width: 6),
             Tooltip(
-              message: appLocalizations.edit,
+              message: context.l10n.edit,
               child: InkResponse(
                 radius: 16,
                 onTap: () => _showEditPage(context, ref),
@@ -953,7 +940,7 @@ class BypassPrivateRouteItem extends ConsumerWidget {
           ],
         ],
       ),
-      subtitle: Text(appLocalizations.bypassPrivateRouteDesc),
+      subtitle: Text(context.l10n.bypassPrivateRouteDesc),
       delegate: SwitchDelegate(
         value: bypassPrivateRoute,
         onChanged: (value) async {
@@ -969,7 +956,7 @@ class BypassPrivateRouteItem extends ConsumerWidget {
   }
 }
 
-final networkItems = [
+List<Widget> _networkItems(BuildContext context) => [
   if (system.isAndroid) ...generateSection(items: const [VPNItem()]),
   if (system.isAndroid)
     ...generateSection(
@@ -978,11 +965,11 @@ final networkItems = [
     ),
   if (system.isDesktop)
     ...generateSection(
-      title: appLocalizations.system,
+      title: context.l10n.system,
       items: [SystemProxyItem(), BypassDomainItem()],
     ),
   ...generateSection(
-    title: appLocalizations.options,
+    title: context.l10n.options,
     items: [
       if (system.isDesktop) const TUNItem(),
       if (system.isMacOS || system.isLinux) const AutoSetSystemDnsItem(),
@@ -1003,6 +990,6 @@ class NetworkListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return generateListView(networkItems);
+    return generateListView(_networkItems(context));
   }
 }

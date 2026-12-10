@@ -27,8 +27,8 @@ class SmartAutoStopSection extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ListItem.switchItem(
-          title: Text(appLocalizations.smartAutoStop),
-          subtitle: Text(appLocalizations.smartAutoStopDesc),
+          title: Text(context.l10n.smartAutoStop),
+          subtitle: Text(context.l10n.smartAutoStopDesc),
           delegate: SwitchDelegate(
             value: smartAutoStop,
             onChanged: (bool value) async {
@@ -51,14 +51,14 @@ class SmartAutoStopSection extends ConsumerWidget {
             endIndent: 16,
           ),
           ListItem.input(
-            title: Text(appLocalizations.networkMatch),
+            title: Text(context.l10n.networkMatch),
             subtitle: Text(
               smartAutoStopNetworks.isEmpty
-                  ? appLocalizations.networkMatchHint
+                  ? context.l10n.networkMatchHint
                   : smartAutoStopNetworks,
             ),
             delegate: InputDelegate(
-              title: appLocalizations.networkMatch,
+              title: context.l10n.networkMatch,
               value: smartAutoStopNetworks,
               onChanged: (String? value) {
                 if (value != null) {
@@ -73,8 +73,8 @@ class SmartAutoStopSection extends ConsumerWidget {
                 if (value == null || value.isEmpty) return null;
                 return NetworkMatcher.getValidationError(
                   value,
-                  invalidFormatMsg: appLocalizations.invalidIpFormat,
-                  tooManyRulesMsg: appLocalizations.tooManyRules,
+                  invalidFormatMsg: context.l10n.invalidIpFormat,
+                  tooManyRulesMsg: context.l10n.tooManyRules,
                 );
               },
             ),
@@ -94,8 +94,8 @@ class DozeSuspendItem extends ConsumerWidget {
       vpnSettingProvider.select((state) => state.dozeSuspend),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.dozeSuspend),
-      subtitle: Text(appLocalizations.dozeSuspendDesc),
+      title: Text(context.l10n.dozeSuspend),
+      subtitle: Text(context.l10n.dozeSuspendDesc),
       delegate: SwitchDelegate(
         value: dozeSuspend,
         onChanged: (bool value) {
@@ -117,8 +117,8 @@ class StoreFixItem extends ConsumerWidget {
       vpnSettingProvider.select((state) => state.storeFix),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.storeFix),
-      subtitle: Text(appLocalizations.storeFixDesc),
+      title: Text(context.l10n.storeFix),
+      subtitle: Text(context.l10n.storeFixDesc),
       delegate: SwitchDelegate(
         value: storeFix,
         onChanged: (bool value) async {
@@ -155,8 +155,8 @@ class QuickResponseItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.quickResponse),
-      subtitle: Text(appLocalizations.quickResponseDesc),
+      title: Text(context.l10n.quickResponse),
+      subtitle: Text(context.l10n.quickResponseDesc),
       delegate: SwitchDelegate(
         value: quickResponse,
         onChanged: (bool value) async {
@@ -242,8 +242,8 @@ class NetworkFixItem extends ConsumerWidget {
       vpnSettingProvider.select((state) => state.networkFix),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.networkFix),
-      subtitle: Text(appLocalizations.networkFixDesc),
+      title: Text(context.l10n.networkFix),
+      subtitle: Text(context.l10n.networkFixDesc),
       delegate: SwitchDelegate(
         value: networkFix,
         onChanged: (bool value) async {
@@ -255,7 +255,7 @@ class NetworkFixItem extends ConsumerWidget {
                 .updateState((state) => state.copyWith(networkFix: value));
           } catch (e) {
             if (context.mounted) {
-              context.showSnackBar('Network fix failed: $e');
+              context.showSnackBar(context.l10n.uiNetworkFixFailed(e));
             }
           }
         },
@@ -274,8 +274,8 @@ class HighPriorityItem extends ConsumerWidget {
     );
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.highPriority),
-      subtitle: Text(appLocalizations.highPriorityDesc),
+      title: Text(context.l10n.highPriority),
+      subtitle: Text(context.l10n.highPriorityDesc),
       delegate: SwitchDelegate(
         value: enableHighPriority,
         onChanged: (bool value) async {
@@ -291,7 +291,7 @@ class HighPriorityItem extends ConsumerWidget {
             } catch (e) {
               commonPrint.log('Set process priority error: $e');
               if (context.mounted) {
-                context.showSnackBar('Failed to set process priority: $e');
+                context.showSnackBar(context.l10n.uiPriorityFailed(e));
               }
             }
           }
@@ -386,8 +386,8 @@ class _BatteryOptimizationItemState
     final isIgnoring = _isIgnoring;
 
     return ListItem.switchItem(
-      title: Text(appLocalizations.batteryOptimization),
-      subtitle: Text(appLocalizations.batteryOptimizationDesc),
+      title: Text(context.l10n.batteryOptimization),
+      subtitle: Text(context.l10n.batteryOptimizationDesc),
       delegate: SwitchDelegate(
         value: isIgnoring ?? false,
         onChanged: (value) => _handleSwitchChanged(context, value),
@@ -407,8 +407,8 @@ class LoopbackProtectionSection extends ConsumerWidget {
       vpnSettingProvider.select((state) => state.loopbackProtection),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.loopbackProtection),
-      subtitle: Text(appLocalizations.loopbackProtectionDesc),
+      title: Text(context.l10n.loopbackProtection),
+      subtitle: Text(context.l10n.loopbackProtectionDesc),
       delegate: SwitchDelegate(
         value: loopbackProtection,
         onChanged: (bool value) async {
@@ -446,8 +446,8 @@ class DisableQuicSection extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ListItem.switchItem(
-          title: Text(appLocalizations.disableQuic),
-          subtitle: Text(appLocalizations.disableQuicDesc),
+          title: Text(context.l10n.disableQuic),
+          subtitle: Text(context.l10n.disableQuicDesc),
           delegate: SwitchDelegate(
             value: disableQuic,
             onChanged: (bool value) async {
@@ -471,8 +471,8 @@ class DisableQuicSection extends ConsumerWidget {
             endIndent: 16,
           ),
           ListItem.switchItem(
-            title: Text(appLocalizations.excludeChina),
-            subtitle: Text(appLocalizations.excludeChinaDesc),
+            title: Text(context.l10n.excludeChina),
+            subtitle: Text(context.l10n.excludeChinaDesc),
             delegate: SwitchDelegate(
               value: excludeChina,
               onChanged: (bool value) async {
@@ -524,8 +524,8 @@ class HighPriorityNotificationItem extends ConsumerWidget {
       vpnSettingProvider.select((state) => state.highPriorityNotification),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.notificationHighPriority),
-      subtitle: Text(appLocalizations.notificationHighPriorityDesc),
+      title: Text(context.l10n.notificationHighPriority),
+      subtitle: Text(context.l10n.notificationHighPriorityDesc),
       delegate: SwitchDelegate(
         value: highPriority,
         onChanged: (bool value) async {
@@ -554,21 +554,12 @@ class NotificationContentSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(vpnSettingProvider);
     final notifier = ref.read(vpnSettingProvider.notifier);
-    final locale = Localizations.localeOf(context);
-    String label(String zh, String zhTw, String en) =>
-        locale.languageCode != 'zh'
-        ? en
-        : locale.countryCode == 'TW' || locale.scriptCode == 'Hant'
-        ? zhTw
-        : zh;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         ListItem.switchItem(
-          title: Text(
-            label('通知栏显示订阅', '通知列顯示訂閱', 'Show subscription in notification'),
-          ),
+          title: Text(context.l10n.uiShowSubscriptionInNotification),
           delegate: SwitchDelegate(
             value: settings.notificationShowProfile,
             onChanged: (value) => notifier.updateState(
@@ -577,13 +568,7 @@ class NotificationContentSection extends ConsumerWidget {
           ),
         ),
         ListItem.switchItem(
-          title: Text(
-            label(
-              '通知栏显示当前节点',
-              '通知列顯示目前節點',
-              'Show selected node in notification',
-            ),
-          ),
+          title: Text(context.l10n.uiShowSelectedNodeInNotification),
           delegate: SwitchDelegate(
             value: settings.notificationShowNode,
             onChanged: (value) => notifier.updateState(
@@ -592,7 +577,7 @@ class NotificationContentSection extends ConsumerWidget {
           ),
         ),
         ListItem.switchItem(
-          title: Text(appLocalizations.networkSpeedNotification),
+          title: Text(context.l10n.networkSpeedNotification),
           delegate: SwitchDelegate(
             value: settings.networkSpeedNotification,
             onChanged: (value) => notifier.updateState(
@@ -655,7 +640,7 @@ class TraySection extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ListItem(
-          title: Text(appLocalizations.quickControlSettings),
+          title: Text(context.l10n.quickControlSettings),
           leading: const Icon(Icons.tune_rounded),
           onTap: showQuickControlSettings,
         ),
@@ -663,11 +648,11 @@ class TraySection extends ConsumerWidget {
           title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(appLocalizations.trayEnhancement),
+              Text(context.l10n.trayEnhancement),
               if (showClickBehaviorSetting) ...[
                 const SizedBox(width: 6),
                 Tooltip(
-                  message: appLocalizations.trayClickBehavior,
+                  message: context.l10n.trayClickBehavior,
                   child: InkResponse(
                     radius: 16,
                     onTap: () => _showTrayClickBehaviorDialog(
@@ -686,7 +671,7 @@ class TraySection extends ConsumerWidget {
               ],
             ],
           ),
-          subtitle: Text(appLocalizations.trayEnhancementDesc),
+          subtitle: Text(context.l10n.trayEnhancementDesc),
           delegate: SwitchDelegate(
             value: trayEnhancement,
             onChanged: (bool value) async {
@@ -712,8 +697,8 @@ class TraySection extends ConsumerWidget {
             endIndent: 16,
           ),
           ListItem.switchItem(
-            title: Text(appLocalizations.enableTraySpeed),
-            subtitle: Text(appLocalizations.enableTraySpeedDesc),
+            title: Text(context.l10n.enableTraySpeed),
+            subtitle: Text(context.l10n.enableTraySpeedDesc),
             delegate: SwitchDelegate(
               value: enableTraySpeed,
               onChanged: (bool value) async {
@@ -773,11 +758,11 @@ class _TrayClickBehaviorDialogState extends State<_TrayClickBehaviorDialog> {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.trayClickBehavior,
+      title: context.l10n.trayClickBehavior,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(appLocalizations.cancel),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: () {
@@ -785,7 +770,7 @@ class _TrayClickBehaviorDialogState extends State<_TrayClickBehaviorDialog> {
               context,
             ).pop((leftBehavior: _leftBehavior, rightBehavior: _rightBehavior));
           },
-          child: Text(appLocalizations.confirm),
+          child: Text(context.l10n.confirm),
         ),
       ],
       child: Column(
@@ -793,7 +778,7 @@ class _TrayClickBehaviorDialogState extends State<_TrayClickBehaviorDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            appLocalizations.leftClickBehavior,
+            context.l10n.leftClickBehavior,
             style: context.textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
@@ -808,7 +793,7 @@ class _TrayClickBehaviorDialogState extends State<_TrayClickBehaviorDialog> {
           ),
           const SizedBox(height: 20),
           Text(
-            appLocalizations.rightClickBehavior,
+            context.l10n.rightClickBehavior,
             style: context.textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
@@ -848,7 +833,7 @@ class OtherSettingView extends ConsumerWidget {
     ];
 
     if (items.isEmpty) {
-      return const Center(child: Text('No settings available'));
+      return Center(child: Text(context.l10n.uiNoSettings));
     }
 
     return generateListView(generateSection(items: items));

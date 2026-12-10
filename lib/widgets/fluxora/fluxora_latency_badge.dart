@@ -2,6 +2,7 @@
 // `lib/common/utils.dart` can depend on this file for the shared latency
 // semantics without creating a barrel cycle.
 import 'package:fluxora/common/tokens/tokens.dart';
+import 'package:fluxora/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 
 /// Latency tiers used by [FluxoraLatencyBadge].
@@ -50,7 +51,7 @@ class FluxoraLatencyBadge extends StatelessWidget {
     super.key,
     required this.delay,
     this.onTap,
-    this.timeoutLabel = 'Timeout',
+    this.timeoutLabel,
     this.tintBackground = true,
     this.dense = false,
   });
@@ -68,7 +69,7 @@ class FluxoraLatencyBadge extends StatelessWidget {
   final VoidCallback? onTap;
 
   /// Shown when [delay] is negative.
-  final String timeoutLabel;
+  final String? timeoutLabel;
 
   /// Draws the soft tonal background. Turn off for a bare coloured label.
   final bool tintBackground;
@@ -124,11 +125,15 @@ class FluxoraLatencyBadge extends StatelessWidget {
     return colorFor(Theme.of(context).brightness, tier);
   }
 
-  String get _text {
+  String _text(BuildContext context) {
     final value = delay;
     if (value == null) return '—';
     if (value == 0) return '…';
-    if (value < 0) return timeoutLabel;
+    if (value < 0) {
+      return timeoutLabel ??
+          (AppLocalizations.maybeOf(context) ?? AppLocalizations())
+              .timeoutLabel;
+    }
     return '$value ms';
   }
 
@@ -136,6 +141,7 @@ class FluxoraLatencyBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final tier = tierOf(delay);
     final color = colorOf(context, tier);
+    final text = _text(context);
 
     final pill = Container(
       padding: EdgeInsets.symmetric(
@@ -147,7 +153,7 @@ class FluxoraLatencyBadge extends StatelessWidget {
         borderRadius: FluxoraRadius.xsAll,
       ),
       child: Text(
-        _text,
+        text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style:
@@ -165,11 +171,11 @@ class FluxoraLatencyBadge extends StatelessWidget {
     );
 
     if (onTap == null) {
-      return Semantics(label: _text, child: pill);
+      return Semantics(label: text, child: pill);
     }
     return Semantics(
       button: true,
-      label: _text,
+      label: text,
       child: InkWell(
         onTap: onTap,
         borderRadius: FluxoraRadius.xsAll,

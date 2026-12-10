@@ -9,6 +9,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.annotation.RequiresApi
 import io.fluxora.app.GlobalState
+import io.fluxora.app.AppLocale
 import io.fluxora.app.RunState
 import io.fluxora.app.R
 import io.fluxora.app.TempActivity
@@ -53,10 +54,11 @@ class FluxoraTileService : TileService() {
             if (GlobalState.isSpeedNotificationEnabled && !isLocked && GlobalState.currentProfileName.isNotEmpty()) {
                 label = GlobalState.currentProfileName
             } else {
-                label = getString(R.string.fluxora)
+                label = AppLocale.text(this@FluxoraTileService, R.string.fluxora)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                subtitle = if (GlobalState.isSmartStopped) getString(R.string.core_suspended) else null
+                subtitle = if (GlobalState.isSmartStopped)
+                    AppLocale.text(this@FluxoraTileService, R.string.core_suspended) else null
             }
             updateTile()
         }

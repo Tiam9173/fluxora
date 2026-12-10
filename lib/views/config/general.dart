@@ -21,10 +21,10 @@ class LogLevelItem extends ConsumerWidget {
     );
     return ListItem<LogLevel>.options(
       leading: const CoreConfigIcon(Icons.receipt_long_outlined),
-      title: Text(appLocalizations.logLevel),
+      title: Text(context.l10n.logLevel),
       subtitle: Text(logLevel.name),
       delegate: OptionsDelegate<LogLevel>(
-        title: appLocalizations.logLevel,
+        title: context.l10n.logLevel,
         options: LogLevel.values,
         onChanged: (LogLevel? value) {
           if (value == null) {
@@ -65,16 +65,14 @@ class _UaItemState extends ConsumerState<UaItem> {
     return ListItem(
       leading: const CoreConfigIcon(Icons.badge_outlined),
       title: const Text('UA'),
-      subtitle: Text(
-        isCustom ? appLocalizations.custom : appLocalizations.defaultText,
-      ),
+      subtitle: Text(isCustom ? context.l10n.custom : context.l10n.defaultText),
       onTap: () async {
         final notifier = ref.read(patchClashConfigProvider.notifier);
         final result = await globalState.showCommonDialog<_UaOption>(
           child: _UaDialog(isCustom: isCustom),
         );
 
-        if (result == null) return;
+        if (result == null || !context.mounted) return;
 
         switch (result.type) {
           case _UaOptionType.default_:
@@ -82,12 +80,12 @@ class _UaItemState extends ConsumerState<UaItem> {
           case _UaOptionType.custom:
             final customUa = await globalState.showCommonDialog<String>(
               child: InputDialog(
-                title: appLocalizations.custom,
+                title: context.l10n.custom,
                 value: _lastCustomUa,
                 hintText: 'Clash.Meta',
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return appLocalizations.emptyTip('UA');
+                    return context.l10n.emptyTip('UA');
                   }
                   return null;
                 },
@@ -155,7 +153,7 @@ class _UaDialog extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      appLocalizations.defaultText,
+                      context.l10n.defaultText,
                       style: context.textTheme.bodyMedium,
                     ),
                   ],
@@ -193,7 +191,7 @@ class _UaDialog extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      appLocalizations.custom,
+                      context.l10n.custom,
                       style: context.textTheme.bodyMedium,
                     ),
                   ],
@@ -217,20 +215,20 @@ class KeepAliveIntervalItem extends ConsumerWidget {
     );
     return ListItem.input(
       leading: const CoreConfigIcon(Icons.timer_outlined),
-      title: Text(appLocalizations.keepAliveIntervalDesc),
-      subtitle: Text('$keepAliveInterval ${appLocalizations.seconds}'),
+      title: Text(context.l10n.keepAliveIntervalDesc),
+      subtitle: Text('$keepAliveInterval ${context.l10n.seconds}'),
       delegate: InputDelegate(
-        title: appLocalizations.keepAliveIntervalDesc,
-        suffixText: appLocalizations.seconds,
+        title: context.l10n.keepAliveIntervalDesc,
+        suffixText: context.l10n.seconds,
         resetValue: '$defaultKeepAliveInterval',
         value: '$keepAliveInterval',
         validator: (String? value) {
           if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(appLocalizations.interval);
+            return context.l10n.emptyTip(context.l10n.interval);
           }
           final intValue = int.tryParse(value);
           if (intValue == null) {
-            return appLocalizations.numberTip(appLocalizations.interval);
+            return context.l10n.numberTip(context.l10n.interval);
           }
           return null;
         },
@@ -261,7 +259,7 @@ class TestUrlItem extends ConsumerWidget {
 
     return ListItem(
       leading: const CoreConfigIcon(Icons.speed_rounded),
-      title: Text(appLocalizations.testUrl),
+      title: Text(context.l10n.testUrl),
       subtitle: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Text(testUrl),
@@ -286,7 +284,7 @@ class _TestUrlDialog extends ConsumerWidget {
     final isPresetUrl = presetTestUrls.contains(currentUrl);
 
     return CommonDialog(
-      title: appLocalizations.testUrl,
+      title: context.l10n.testUrl,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -298,7 +296,7 @@ class _TestUrlDialog extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  appLocalizations.overrideTestUrl,
+                  context.l10n.overrideTestUrl,
                   style: context.textTheme.bodyMedium,
                 ),
                 Switch(
@@ -384,19 +382,15 @@ class _TestUrlDialog extends ConsumerWidget {
                 Navigator.of(context, rootNavigator: true).pop();
                 final customUrl = await globalState.showCommonDialog<String>(
                   child: InputDialog(
-                    title: appLocalizations.customUrl,
+                    title: context.l10n.customUrl,
                     value: isPresetUrl ? '' : currentUrl,
                     resetValue: defaultTestUrl,
                     validator: (String? inputValue) {
                       if (inputValue == null || inputValue.isEmpty) {
-                        return appLocalizations.emptyTip(
-                          appLocalizations.testUrl,
-                        );
+                        return context.l10n.emptyTip(context.l10n.testUrl);
                       }
                       if (!inputValue.isUrl) {
-                        return appLocalizations.urlTip(
-                          appLocalizations.testUrl,
-                        );
+                        return context.l10n.urlTip(context.l10n.testUrl);
                       }
                       return null;
                     },
@@ -435,7 +429,7 @@ class _TestUrlDialog extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        appLocalizations.customUrl,
+                        context.l10n.customUrl,
                         style: context.textTheme.bodyMedium,
                       ),
                     ),
@@ -465,7 +459,7 @@ class PortItem extends ConsumerWidget {
     );
     return ListItem(
       leading: const CoreConfigIcon(Icons.settings_input_component_outlined),
-      title: Text(appLocalizations.port),
+      title: Text(context.l10n.port),
       subtitle: Text('$mixedPort'),
       onTap: () {
         handleShowPortDialog();
@@ -484,8 +478,8 @@ class PortFallbackItem extends ConsumerWidget {
     );
     return ListItem.switchItem(
       leading: const CoreConfigIcon(Icons.swap_horiz_rounded),
-      title: Text(appLocalizations.portFallback),
-      subtitle: Text(appLocalizations.portFallbackDesc),
+      title: Text(context.l10n.portFallback),
+      subtitle: Text(context.l10n.portFallbackDesc),
       delegate: SwitchDelegate(
         value: portFallback,
         onChanged: (bool value) async {
@@ -509,7 +503,7 @@ class Ipv6Item extends ConsumerWidget {
     return ListItem.switchItem(
       leading: const CoreConfigIcon(Icons.language_rounded),
       title: const Text('IPv6'),
-      subtitle: Text(appLocalizations.ipv6Desc),
+      subtitle: Text(context.l10n.ipv6Desc),
       delegate: SwitchDelegate(
         value: ipv6,
         onChanged: (bool value) async {
@@ -546,9 +540,9 @@ class AllowLanItem extends ConsumerWidget {
           // Flexible, not a bare Text: with `MainAxisSize.min` the label cannot
           // shrink, so a long translation at a large text scale overflows the row
           // on a narrow screen. This lets the title wrap instead.
-          Flexible(child: Text(appLocalizations.allowLan)),
+          Flexible(child: Text(context.l10n.allowLan)),
           Tooltip(
-            message: appLocalizations.userAuth,
+            message: context.l10n.userAuth,
             child: Material(
               color: Colors.transparent,
               child: InkResponse(
@@ -568,7 +562,7 @@ class AllowLanItem extends ConsumerWidget {
           ),
         ],
       ),
-      subtitle: Text(appLocalizations.allowLanDesc),
+      subtitle: Text(context.l10n.allowLanDesc),
       delegate: SwitchDelegate(
         value: allowLan,
         onChanged: (bool value) async {
@@ -592,8 +586,8 @@ class UnifiedDelayItem extends ConsumerWidget {
 
     return ListItem.switchItem(
       leading: const CoreConfigIcon(Icons.equalizer_rounded),
-      title: Text(appLocalizations.unifiedDelay),
-      subtitle: Text(appLocalizations.unifiedDelayDesc),
+      title: Text(context.l10n.unifiedDelay),
+      subtitle: Text(context.l10n.unifiedDelayDesc),
       delegate: SwitchDelegate(
         value: unifiedDelay,
         onChanged: (bool value) async {
@@ -619,8 +613,8 @@ class FindProcessItem extends ConsumerWidget {
 
     return ListItem.switchItem(
       leading: const CoreConfigIcon(Icons.manage_search_rounded),
-      title: Text(appLocalizations.findProcessMode),
-      subtitle: Text(appLocalizations.findProcessModeDesc),
+      title: Text(context.l10n.findProcessMode),
+      subtitle: Text(context.l10n.findProcessModeDesc),
       delegate: SwitchDelegate(
         value: findProcess,
         onChanged: (bool value) async {
@@ -649,8 +643,8 @@ class TcpConcurrentItem extends ConsumerWidget {
     );
     return ListItem.switchItem(
       leading: const CoreConfigIcon(Icons.call_split_rounded),
-      title: Text(appLocalizations.tcpConcurrent),
-      subtitle: Text(appLocalizations.tcpConcurrentDesc),
+      title: Text(context.l10n.tcpConcurrent),
+      subtitle: Text(context.l10n.tcpConcurrentDesc),
       delegate: SwitchDelegate(
         value: tcpConcurrent,
         onChanged: (value) async {
@@ -675,8 +669,8 @@ class GeodataLoaderItem extends ConsumerWidget {
     );
     return ListItem.switchItem(
       leading: const CoreConfigIcon(Icons.memory_rounded),
-      title: Text(appLocalizations.geodataLoader),
-      subtitle: Text(appLocalizations.geodataLoaderDesc),
+      title: Text(context.l10n.geodataLoader),
+      subtitle: Text(context.l10n.geodataLoaderDesc),
       delegate: SwitchDelegate(
         value: isMemconservative,
         onChanged: (bool value) async {
@@ -712,8 +706,8 @@ class TolerateRuleProviderItem extends ConsumerWidget {
       children: [
         ListItem.switchItem(
           leading: const CoreConfigIcon(Icons.fact_check_outlined),
-          title: Text(appLocalizations.tolerateRuleProviderErrors),
-          subtitle: Text(appLocalizations.tolerateRuleProviderErrorsDesc),
+          title: Text(context.l10n.tolerateRuleProviderErrors),
+          subtitle: Text(context.l10n.tolerateRuleProviderErrorsDesc),
           delegate: SwitchDelegate(
             value: tolerate,
             onChanged: (bool value) {
@@ -772,7 +766,7 @@ class RuleProviderWarningNotice extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  appLocalizations.ruleProviderWarningsTitle,
+                  context.l10n.ruleProviderWarningsTitle,
                   style: context.textTheme.bodyMedium?.copyWith(
                     color: onColor,
                     fontWeight: FontWeight.w600,
@@ -824,8 +818,8 @@ class ExternalControllerItem extends ConsumerWidget {
       children: [
         ListItem.switchItem(
           leading: const CoreConfigIcon(Icons.terminal_rounded),
-          title: Text(appLocalizations.externalController),
-          subtitle: Text(appLocalizations.externalControllerDesc),
+          title: Text(context.l10n.externalController),
+          subtitle: Text(context.l10n.externalControllerDesc),
           delegate: SwitchDelegate(
             value: hasExternalController,
             onChanged: (bool value) async {
@@ -868,8 +862,8 @@ class ExternalControllerItem extends ConsumerWidget {
         // 上网端口自动避让，但控制器保持固定便于调试。
         ListItem.switchItem(
           leading: const CoreConfigIcon(Icons.settings_ethernet_rounded),
-          title: Text(appLocalizations.controllerPortFallback),
-          subtitle: Text(appLocalizations.controllerPortFallbackDesc),
+          title: Text(context.l10n.controllerPortFallback),
+          subtitle: Text(context.l10n.controllerPortFallbackDesc),
           delegate: SwitchDelegate(
             value: ref.watch(
               vpnSettingProvider.select(
@@ -900,9 +894,9 @@ class ExternalControllerItem extends ConsumerWidget {
           ),
           ListItem(
             leading: const CoreConfigIcon(Icons.key_rounded),
-            title: Text(appLocalizations.controlSecret),
+            title: Text(context.l10n.controlSecret),
             subtitle: Text(
-              secret.isEmpty ? appLocalizations.controlSecretDesc : secret,
+              secret.isEmpty ? context.l10n.controlSecretDesc : secret,
             ),
             trailing: secret.isNotEmpty
                 ? Row(
@@ -910,16 +904,16 @@ class ExternalControllerItem extends ConsumerWidget {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.open_in_new),
-                        tooltip: appLocalizations.onlinePanel,
+                        tooltip: context.l10n.onlinePanel,
                         onPressed: () => openWebDashboard(context),
                       ),
                       IconButton(
                         icon: const Icon(Icons.copy),
-                        tooltip: appLocalizations.copy,
+                        tooltip: context.l10n.copy,
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: secret));
                           if (context.mounted) {
-                            context.showSnackBar(appLocalizations.secretCopied);
+                            context.showSnackBar(context.l10n.secretCopied);
                           }
                         },
                       ),
@@ -976,9 +970,9 @@ class _SecretDialogState extends ConsumerState<_SecretDialog> {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.controlSecret,
+      title: context.l10n.controlSecret,
       actions: [
-        TextButton(onPressed: _handleSave, child: Text(appLocalizations.save)),
+        TextButton(onPressed: _handleSave, child: Text(context.l10n.save)),
       ],
       child: Form(
         key: _formKey,
@@ -988,8 +982,8 @@ class _SecretDialogState extends ConsumerState<_SecretDialog> {
             controller: _controller,
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
-              labelText: appLocalizations.controlSecret,
-              hintText: appLocalizations.controlSecretDesc,
+              labelText: context.l10n.controlSecret,
+              hintText: context.l10n.controlSecretDesc,
             ),
           ),
         ),
@@ -1008,11 +1002,11 @@ class RestartCoreItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ListItem(
       leading: const CoreConfigIcon(Icons.restart_alt_rounded),
-      title: Text(appLocalizations.restartCore),
-      subtitle: Text(appLocalizations.restartCoreDesc),
+      title: Text(context.l10n.restartCore),
+      subtitle: Text(context.l10n.restartCoreDesc),
       onTap: () async {
         final res = await globalState.showMessage(
-          message: TextSpan(text: appLocalizations.restartCoreTip),
+          message: TextSpan(text: context.l10n.restartCoreTip),
         );
         if (res != true) return;
         await globalState.appController.restartCore();
@@ -1049,8 +1043,8 @@ class _RestartCoreKeepServiceItemState
   @override
   Widget build(BuildContext context) {
     return ListItem.switchItem(
-      title: Text(appLocalizations.generalKeepService),
-      subtitle: Text(appLocalizations.generalKeepServiceDesc),
+      title: Text(context.l10n.generalKeepService),
+      subtitle: Text(context.l10n.generalKeepServiceDesc),
       delegate: SwitchDelegate(
         value: globalState.restartCoreKeepsService,
         onChanged: (value) async {
@@ -1181,7 +1175,7 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.port,
+      title: context.l10n.port,
       actions: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1194,12 +1188,12 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
               children: [
                 TextButton(
                   onPressed: _handleReset,
-                  child: Text(appLocalizations.reset),
+                  child: Text(context.l10n.reset),
                 ),
                 const SizedBox(width: 4),
                 TextButton(
                   onPressed: _handleUpdate,
-                  child: Text(appLocalizations.submit),
+                  child: Text(context.l10n.submit),
                 ),
               ],
             ),
@@ -1228,27 +1222,21 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                   },
                   decoration: InputDecoration(
                     border: const OutlineInputBorder(),
-                    labelText: appLocalizations.mixedPort,
+                    labelText: context.l10n.mixedPort,
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return appLocalizations.emptyTip(
-                        appLocalizations.mixedPort,
-                      );
+                      return context.l10n.emptyTip(context.l10n.mixedPort);
                     }
                     final port = int.tryParse(value);
                     if (port == null) {
-                      return appLocalizations.numberTip(
-                        appLocalizations.mixedPort,
-                      );
+                      return context.l10n.numberTip(context.l10n.mixedPort);
                     }
                     if (port == 0) {
                       return null;
                     }
                     if (port < 1024 || port > 49151) {
-                      return appLocalizations.portTip(
-                        appLocalizations.mixedPort,
-                      );
+                      return context.l10n.portTip(context.l10n.mixedPort);
                     }
                     final ports = [
                       _portController.text,
@@ -1257,7 +1245,7 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                       _redirPortController.text,
                     ].map((item) => item.trim());
                     if (ports.contains(value.trim())) {
-                      return appLocalizations.portConflictTip;
+                      return context.l10n.portConflictTip;
                     }
                     return null;
                   },
@@ -1273,23 +1261,21 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                     },
                     decoration: InputDecoration(
                       border: const OutlineInputBorder(),
-                      labelText: appLocalizations.port,
+                      labelText: context.l10n.port,
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return appLocalizations.emptyTip(appLocalizations.port);
+                        return context.l10n.emptyTip(context.l10n.port);
                       }
                       final port = int.tryParse(value);
                       if (port == null) {
-                        return appLocalizations.numberTip(
-                          appLocalizations.port,
-                        );
+                        return context.l10n.numberTip(context.l10n.port);
                       }
                       if (port == 0) {
                         return null;
                       }
                       if (port < 1024 || port > 49151) {
-                        return appLocalizations.portTip(appLocalizations.port);
+                        return context.l10n.portTip(context.l10n.port);
                       }
                       final ports = [
                         _mixedPortController.text,
@@ -1298,7 +1284,7 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                         _redirPortController.text,
                       ].map((item) => item.trim());
                       if (ports.contains(value.trim())) {
-                        return appLocalizations.portConflictTip;
+                        return context.l10n.portConflictTip;
                       }
                       return null;
                     },
@@ -1313,27 +1299,21 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                     },
                     decoration: InputDecoration(
                       border: const OutlineInputBorder(),
-                      labelText: appLocalizations.socksPort,
+                      labelText: context.l10n.socksPort,
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return appLocalizations.emptyTip(
-                          appLocalizations.socksPort,
-                        );
+                        return context.l10n.emptyTip(context.l10n.socksPort);
                       }
                       final port = int.tryParse(value);
                       if (port == null) {
-                        return appLocalizations.numberTip(
-                          appLocalizations.socksPort,
-                        );
+                        return context.l10n.numberTip(context.l10n.socksPort);
                       }
                       if (port == 0) {
                         return null;
                       }
                       if (port < 1024 || port > 49151) {
-                        return appLocalizations.portTip(
-                          appLocalizations.socksPort,
-                        );
+                        return context.l10n.portTip(context.l10n.socksPort);
                       }
                       final ports = [
                         _portController.text,
@@ -1342,7 +1322,7 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                         _redirPortController.text,
                       ].map((item) => item.trim());
                       if (ports.contains(value.trim())) {
-                        return appLocalizations.portConflictTip;
+                        return context.l10n.portConflictTip;
                       }
                       return null;
                     },
@@ -1357,27 +1337,21 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                     },
                     decoration: InputDecoration(
                       border: const OutlineInputBorder(),
-                      labelText: appLocalizations.redirPort,
+                      labelText: context.l10n.redirPort,
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return appLocalizations.emptyTip(
-                          appLocalizations.redirPort,
-                        );
+                        return context.l10n.emptyTip(context.l10n.redirPort);
                       }
                       final port = int.tryParse(value);
                       if (port == null) {
-                        return appLocalizations.numberTip(
-                          appLocalizations.redirPort,
-                        );
+                        return context.l10n.numberTip(context.l10n.redirPort);
                       }
                       if (port == 0) {
                         return null;
                       }
                       if (port < 1024 || port > 49151) {
-                        return appLocalizations.portTip(
-                          appLocalizations.redirPort,
-                        );
+                        return context.l10n.portTip(context.l10n.redirPort);
                       }
                       final ports = [
                         _portController.text,
@@ -1386,7 +1360,7 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                         _mixedPortController.text,
                       ].map((item) => item.trim());
                       if (ports.contains(value.trim())) {
-                        return appLocalizations.portConflictTip;
+                        return context.l10n.portConflictTip;
                       }
                       return null;
                     },
@@ -1401,27 +1375,21 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                     },
                     decoration: InputDecoration(
                       border: const OutlineInputBorder(),
-                      labelText: appLocalizations.tproxyPort,
+                      labelText: context.l10n.tproxyPort,
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return appLocalizations.emptyTip(
-                          appLocalizations.tproxyPort,
-                        );
+                        return context.l10n.emptyTip(context.l10n.tproxyPort);
                       }
                       final port = int.tryParse(value);
                       if (port == null) {
-                        return appLocalizations.numberTip(
-                          appLocalizations.tproxyPort,
-                        );
+                        return context.l10n.numberTip(context.l10n.tproxyPort);
                       }
                       if (port == 0) {
                         return null;
                       }
                       if (port < 1024 || port > 49151) {
-                        return appLocalizations.portTip(
-                          appLocalizations.tproxyPort,
-                        );
+                        return context.l10n.portTip(context.l10n.tproxyPort);
                       }
                       final ports = [
                         _portController.text,
@@ -1430,7 +1398,7 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                         _redirPortController.text,
                       ].map((item) => item.trim());
                       if (ports.contains(value.trim())) {
-                        return appLocalizations.portConflictTip;
+                        return context.l10n.portConflictTip;
                       }
 
                       return null;
@@ -1483,8 +1451,8 @@ class _ForceLoopbackControllerItemState
   Widget build(BuildContext context) {
     return ListItem.switchItem(
       leading: const CoreConfigIcon(Icons.settings_ethernet_rounded),
-      title: Text(appLocalizations.generalCardCoreTitle),
-      subtitle: Text(appLocalizations.generalCardCoreDesc),
+      title: Text(context.l10n.generalCardCoreTitle),
+      subtitle: Text(context.l10n.generalCardCoreDesc),
       delegate: SwitchDelegate(value: _enabled, onChanged: _set),
     );
   }

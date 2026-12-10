@@ -66,8 +66,8 @@ extension ManualProtocolExt on ManualProtocol {
     ManualProtocol.naive => 'Naïve (NaiveProxy)',
     ManualProtocol.socks5 => 'SOCKS5',
     ManualProtocol.http => 'HTTP(S)',
-    ManualProtocol.direct => 'Direct (直连)',
-    ManualProtocol.custom => 'Custom Config (自定义配置)',
+    ManualProtocol.direct => appLocalizations.direct,
+    ManualProtocol.custom => appLocalizations.custom,
   };
 
   String get typeKey => switch (this) {

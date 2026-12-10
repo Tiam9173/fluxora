@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -19,7 +20,6 @@ class TrafficComposition extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
     final theme = Theme.of(context);
     final total = bytes?.total ?? 0;
     final ratio = total > 0 ? bytes!.down / total : 0.0;
@@ -57,10 +57,10 @@ class TrafficComposition extends StatelessWidget {
     );
     final directions = Column(
       children: [
-        metric(zh ? '上传' : 'Upload', bytes?.up, Icons.north_rounded, upColor),
+        metric(context.l10n.upload, bytes?.up, Icons.north_rounded, upColor),
         const SizedBox(height: 16),
         metric(
-          zh ? '下载' : 'Download',
+          context.l10n.download,
           bytes?.down,
           Icons.south_rounded,
           downColor,
@@ -68,7 +68,7 @@ class TrafficComposition extends StatelessWidget {
         if (!lifetime) ...[
           const SizedBox(height: 16),
           metric(
-            zh ? '总量' : 'Total',
+            context.l10n.uiTotal,
             bytes?.total,
             Icons.swap_vert_rounded,
             theme.colorScheme.primary,
@@ -77,7 +77,7 @@ class TrafficComposition extends StatelessWidget {
       ],
     );
     Widget ring(double dimension) => Semantics(
-      label: '${zh ? '下载占比' : 'Download share'} $percent',
+      label: '${context.l10n.uiDownloadShare} $percent',
       child: SizedBox.square(
         dimension: dimension,
         child: CustomPaint(
@@ -92,10 +92,7 @@ class TrafficComposition extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  zh ? '下载占比' : 'Download',
-                  style: theme.textTheme.labelSmall,
-                ),
+                Text(context.l10n.download, style: theme.textTheme.labelSmall),
                 const SizedBox(height: 4),
                 Text(
                   percent,
@@ -119,7 +116,7 @@ class TrafficComposition extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      zh ? '累计总流量' : 'Lifetime traffic',
+                      context.l10n.uiLifetimeTraffic,
                       style: theme.textTheme.labelLarge,
                     ),
                     const SizedBox(height: 6),
@@ -178,7 +175,7 @@ class TrafficComposition extends StatelessWidget {
                           const SizedBox(width: 24),
                           Expanded(
                             child: metric(
-                              zh ? '上传' : 'Upload',
+                              context.l10n.upload,
                               bytes?.up,
                               Icons.north_rounded,
                               upColor,
@@ -187,7 +184,7 @@ class TrafficComposition extends StatelessWidget {
                           const SizedBox(width: 16),
                           Expanded(
                             child: metric(
-                              zh ? '下载' : 'Download',
+                              context.l10n.download,
                               bytes?.down,
                               Icons.south_rounded,
                               downColor,
@@ -224,7 +221,7 @@ class TrafficComposition extends StatelessWidget {
                     children: [
                       Expanded(
                         child: metric(
-                          zh ? '上传' : 'Upload',
+                          context.l10n.upload,
                           bytes?.up,
                           Icons.north_rounded,
                           upColor,
@@ -232,7 +229,7 @@ class TrafficComposition extends StatelessWidget {
                       ),
                       Expanded(
                         child: metric(
-                          zh ? '下载' : 'Download',
+                          context.l10n.download,
                           bytes?.down,
                           Icons.south_rounded,
                           downColor,
@@ -240,7 +237,7 @@ class TrafficComposition extends StatelessWidget {
                       ),
                       Expanded(
                         child: metric(
-                          zh ? '总量' : 'Total',
+                          context.l10n.uiTotal,
                           bytes?.total,
                           Icons.swap_vert_rounded,
                           theme.colorScheme.primary,

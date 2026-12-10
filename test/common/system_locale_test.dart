@@ -11,8 +11,8 @@ void main() {
   group('utils.getSystemLocale', () {
     /// Overrides the platform locale for the duration of one test.
     void usePlatformLocale(WidgetTester tester, Locale locale) {
-      tester.platformDispatcher.localeTestValue = locale;
-      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      tester.platformDispatcher.localesTestValue = [locale];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     }
 
     testWidgets('the POSIX `C` locale falls back to English', (tester) async {
@@ -22,7 +22,9 @@ void main() {
       expect(utils.getSystemLocale().languageCode, 'en');
     });
 
-    testWidgets('an unsupported language falls back to English', (tester) async {
+    testWidgets('an unsupported language falls back to English', (
+      tester,
+    ) async {
       usePlatformLocale(tester, const Locale('de'));
 
       expect(utils.getSystemLocale().languageCode, 'en');
@@ -38,29 +40,28 @@ void main() {
       usePlatformLocale(tester, const Locale('zh', 'CN'));
       expect(utils.getSystemLocale(), const Locale('zh', 'CN'));
 
-      tester.platformDispatcher.localeTestValue = const Locale('zh', 'TW');
+      tester.platformDispatcher.localesTestValue = const [Locale('zh', 'TW')];
       expect(utils.getSystemLocale(), const Locale('zh', 'TC'));
 
-      tester.platformDispatcher.localeTestValue = const Locale('zh', 'HK');
+      tester.platformDispatcher.localesTestValue = const [Locale('zh', 'HK')];
       expect(utils.getSystemLocale(), const Locale('zh', 'TC'));
 
-      tester.platformDispatcher.localeTestValue = const Locale('zh', 'MO');
+      tester.platformDispatcher.localesTestValue = const [Locale('zh', 'MO')];
       expect(utils.getSystemLocale(), const Locale('zh', 'TC'));
 
-      tester.platformDispatcher.localeTestValue = const Locale.fromSubtags(
-        languageCode: 'zh',
-        scriptCode: 'Hant',
-      );
+      tester.platformDispatcher.localesTestValue = const [
+        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+      ];
       expect(utils.getSystemLocale(), const Locale('zh', 'TC'));
 
       // Plain `zh` without a region stays Simplified.
-      tester.platformDispatcher.localeTestValue = const Locale('zh');
+      tester.platformDispatcher.localesTestValue = const [Locale('zh')];
       expect(utils.getSystemLocale(), const Locale('zh', 'CN'));
     });
 
     testWidgets('every other supported language is preserved', (tester) async {
       for (final code in ['ja', 'ko', 'ru', 'fa']) {
-        tester.platformDispatcher.localeTestValue = Locale(code);
+        usePlatformLocale(tester, Locale(code));
 
         expect(
           utils.getSystemLocale().languageCode,
@@ -76,6 +77,44 @@ void main() {
   /// locale so every caller falls back to `getSystemLocale()`; parsing it as a
   /// real language would try to load a locale literally named "system".
   group('utils.getLocaleForString — "follow system" sentinel', () {
+    testWidgets('BCP47 aliases preserve legacy storage and supported locales', (
+      tester,
+    ) async {
+      for (final tag in [
+        'zh_TC',
+        'zh_TW',
+        'zh-HK',
+        'zh_MO',
+        'zh-Hant',
+        'zh-Hant-TW',
+      ]) {
+        expect(
+          utils.getLocaleForString(tag),
+          const Locale('zh', 'TC'),
+          reason: tag,
+        );
+      }
+      expect(utils.getLocaleForString('zh-Hans-HK'), const Locale('zh', 'CN'));
+      for (final tag in ['en_US', 'en-GB']) {
+        expect(utils.getLocaleForString(tag), const Locale('en'));
+      }
+      expect(utils.getLocaleForString('fa-IR'), const Locale('fa'));
+      expect(utils.getLocaleForString('not-a-locale'), const Locale('en'));
+      expect(utils.getLocaleForString(''), isNull);
+    });
+
+    testWidgets('follow system chooses first supported system language', (
+      tester,
+    ) async {
+      tester.platformDispatcher.localesTestValue = const [
+        Locale('de'),
+        Locale('ja'),
+        Locale('en'),
+      ];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      expect(utils.getSystemLocale(), const Locale('ja'));
+    });
+
     testWidgets('null (never chosen) yields no locale', (tester) async {
       expect(utils.getLocaleForString(null), isNull);
     });

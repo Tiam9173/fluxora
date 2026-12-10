@@ -394,12 +394,12 @@ class AppSidebarContainer extends ConsumerWidget {
         final sidebarWidth = extended
             ? AuroraNavigationRail.extendedWidth
             : AuroraNavigationRail.collapsedWidth;
-        final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
         final toggleLabel = !canExpand
-            ? (chinese ? '窗口加宽后可展开导航' : 'Widen the window to expand navigation')
+            ? (context.l10n.uiWidenTheWindowToExpandNavigation)
             : (extended
-                  ? (chinese ? '收起导航' : 'Collapse navigation')
-                  : (chinese ? '展开导航' : 'Expand navigation'));
+                  ? (context.l10n.uiCollapseNavigation)
+                  : (context.l10n.uiExpandNavigation));
         final layout = Row(
           children: [
             // Animating this width would relayout every kept page each frame.

@@ -64,21 +64,18 @@ class ThemeView extends ConsumerWidget {
         effectiveLocale.languageCode == 'zh' ||
         effectiveLocale.languageCode == 'en';
 
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     final showNavigationSetting =
         ref.watch(isMobileViewProvider) && !globalState.isAndroidTV;
     final appearance = _ThemePanel(
-      title: chinese ? '显示与材质' : 'Display & material',
+      title: context.l10n.uiDisplayMaterial,
       children: [
         _ThemeModeItem(),
         const _SurfaceStyleItem(),
         const _EffectsItem(),
         if (showNavigationSetting)
           SwitchListTile.adaptive(
-            title: Text(chinese ? '自动隐藏导航栏' : 'Auto-hide navigation bar'),
-            subtitle: Text(
-              chinese ? '上滑隐藏，下滑显示' : 'Swipe up to hide, down to show',
-            ),
+            title: Text(context.l10n.uiAutoHideNavigationBar),
+            subtitle: Text(context.l10n.uiSwipeUpToHideDownToShow),
             value: ref.watch(
               themeSettingProvider.select((p) => p.autoHideNavigationBar),
             ),
@@ -90,7 +87,7 @@ class ThemeView extends ConsumerWidget {
       ],
     );
     final palette = _ThemePanel(
-      title: chinese ? '配色工作台' : 'Colour studio',
+      title: context.l10n.uiColourStudio,
       children: [_ColorSourceItem(), _PrimaryColorItem()],
     );
     return LayoutBuilder(
@@ -122,12 +119,12 @@ class ThemeView extends ConsumerWidget {
                   ],
                   const SizedBox(height: 16),
                   _ThemePanel(
-                    title: chinese ? '页面背景' : 'Page background',
+                    title: context.l10n.uiPageBackground,
                     children: const [BackgroundSettings()],
                   ),
                   const SizedBox(height: 16),
                   _ThemePanel(
-                    title: chinese ? '品牌标识' : 'Brand identity',
+                    title: context.l10n.uiBrandIdentity,
                     children: [
                       const AppIconsItem(),
                       if (system.isWindows) _TrayIconInvertItem(),
@@ -135,7 +132,7 @@ class ThemeView extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   _ThemePanel(
-                    title: chinese ? '阅读体验' : 'Reading',
+                    title: context.l10n.uiReading,
                     children: [
                       if (shouldShowHarmonyFont) _HarmonyFontItem(),
                       _TextScaleFactorItem(),
@@ -165,7 +162,7 @@ class _EffectsItemState extends ConsumerState<_EffectsItem> {
   @override
   Widget build(BuildContext context) {
     final props = ref.watch(themeSettingProvider);
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
     void motion(FluxoraMotionStyle style) => ref
         .read(themeSettingProvider.notifier)
         .updateState((s) => s.copyWith(motionStyle: style));
@@ -194,22 +191,20 @@ class _EffectsItemState extends ConsumerState<_EffectsItem> {
               props.surfaceStyle == FluxoraSurfaceStyle.liquid) ...[
             Text(
               props.surfaceStyle == FluxoraSurfaceStyle.liquid
-                  ? (chinese ? '透镜强度' : 'Lens strength')
-                  : (chinese ? '磨砂强度' : 'Frost strength'),
+                  ? (context.l10n.uiLensStrength)
+                  : (context.l10n.uiFrostStrength),
               style: context.textTheme.titleSmall,
             ),
             Text(
               props.surfaceStyle == FluxoraSurfaceStyle.liquid
-                  ? (chinese
-                        ? '调节背景折射与边缘厚度'
-                        : 'Background lensing and edge depth')
-                  : (chinese ? '调节模糊、填充与高光' : 'Blur, tint and highlights'),
+                  ? (context.l10n.uiBackgroundLensingAndEdgeDepth)
+                  : (context.l10n.uiBlurTintAndHighlights),
               style: context.textTheme.bodySmall,
             ),
             if (props.surfaceStyle == FluxoraSurfaceStyle.liquid &&
                 !LiquidBackdrop.supportsRefraction)
               Text(
-                chinese ? '此设备使用兼容透镜' : 'Compatible lens on this device',
+                context.l10n.uiCompatibleLensOnThisDevice,
                 style: context.textTheme.bodySmall,
               ),
             Slider(
@@ -231,10 +226,7 @@ class _EffectsItemState extends ConsumerState<_EffectsItem> {
             ),
             if (props.surfaceStyle == FluxoraSurfaceStyle.liquid) ...[
               const SizedBox(height: 12),
-              Text(
-                chinese ? '通透度' : 'Clarity',
-                style: context.textTheme.titleSmall,
-              ),
+              Text(context.l10n.uiClarity, style: context.textTheme.titleSmall),
               Slider(
                 key: const ValueKey('glass-clarity'),
                 value:
@@ -253,20 +245,17 @@ class _EffectsItemState extends ConsumerState<_EffectsItem> {
               ),
             ],
           ],
-          Text(
-            chinese ? '界面动效' : 'Motion',
-            style: context.textTheme.titleSmall,
-          ),
+          Text(context.l10n.uiMotion, style: context.textTheme.titleSmall),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (final entry in [
-                (FluxoraMotionStyle.system, chinese ? '跟随系统' : 'System'),
-                (FluxoraMotionStyle.fluid, chinese ? '流畅' : 'Fluid'),
-                (FluxoraMotionStyle.depth, chinese ? '景深' : 'Depth'),
-                (FluxoraMotionStyle.off, chinese ? '关闭' : 'Off'),
+                (FluxoraMotionStyle.system, context.l10n.system),
+                (FluxoraMotionStyle.fluid, context.l10n.uiFluid),
+                (FluxoraMotionStyle.depth, context.l10n.uiDepth),
+                (FluxoraMotionStyle.off, context.l10n.profileChainInactive),
               ])
                 ChoiceChip(
                   key: ValueKey('motion-${entry.$1.name}'),
@@ -279,7 +268,7 @@ class _EffectsItemState extends ConsumerState<_EffectsItem> {
           if (props.motionStyle != FluxoraMotionStyle.off) ...[
             const SizedBox(height: 16),
             Text(
-              chinese ? '动效强度' : 'Motion intensity',
+              context.l10n.uiMotionIntensity,
               style: context.textTheme.titleSmall,
             ),
             Slider(
@@ -334,7 +323,7 @@ class _EffectsItemState extends ConsumerState<_EffectsItem> {
           ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            title: Text(chinese ? '开屏动画' : 'Launch animation'),
+            title: Text(context.l10n.uiLaunchAnimation),
             value: props.launchAnimation,
             onChanged: (value) => ref
                 .read(themeSettingProvider.notifier)
@@ -342,7 +331,7 @@ class _EffectsItemState extends ConsumerState<_EffectsItem> {
           ),
           TextButton.icon(
             icon: const Icon(Icons.play_arrow_rounded),
-            label: Text(chinese ? '预览开屏' : 'Preview launch'),
+            label: Text(context.l10n.uiPreviewLaunch),
             onPressed: () => showDialog<void>(
               context: context,
               builder: (_) => Dialog(
@@ -354,7 +343,7 @@ class _EffectsItemState extends ConsumerState<_EffectsItem> {
                     child: Center(
                       child: TextButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        child: Text(appLocalizations.confirm),
+                        child: Text(context.l10n.confirm),
                       ),
                     ),
                   ),
@@ -504,9 +493,7 @@ class _GlassPreviewState extends State<_GlassPreview> {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    Localizations.localeOf(context).languageCode == 'zh'
-                        ? '左右拖动预览'
-                        : 'Drag to preview',
+                    context.l10n.uiDragToPreview,
                     style: context.textTheme.labelSmall,
                   ),
                 ),
@@ -545,7 +532,7 @@ class _ThemePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
     return CommonCard(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -566,7 +553,7 @@ class _ThemePreview extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  chinese ? '外观预览' : 'Appearance preview',
+                  context.l10n.uiAppearancePreview,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
@@ -604,16 +591,16 @@ class _SurfaceStyleItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final style = ref.watch(themeSettingProvider.select((s) => s.surfaceStyle));
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
     final names = {
-      FluxoraSurfaceStyle.classic: chinese ? '经典' : 'Classic',
-      FluxoraSurfaceStyle.hybrid: chinese ? '磨砂玻璃' : 'Frosted glass',
-      FluxoraSurfaceStyle.liquid: chinese ? '液态玻璃' : 'Liquid glass',
-      FluxoraSurfaceStyle.reduced: chinese ? '轻量 · 无模糊' : 'Reduced effects',
+      FluxoraSurfaceStyle.classic: context.l10n.uiClassic,
+      FluxoraSurfaceStyle.hybrid: context.l10n.uiFrostedGlass,
+      FluxoraSurfaceStyle.liquid: context.l10n.uiLiquidGlass,
+      FluxoraSurfaceStyle.reduced: context.l10n.uiReducedEffects,
     };
     return ItemCard(
       info: Info(
-        label: chinese ? '界面材质' : 'Interface material',
+        label: context.l10n.uiInterfaceMaterial,
         iconData: Icons.layers_outlined,
       ),
       child: Padding(
@@ -679,22 +666,22 @@ class _ThemeModeItem extends ConsumerWidget {
       ThemeModeItem(
         themeMode: ThemeMode.system,
         iconData: Icons.auto_mode,
-        label: appLocalizations.auto,
+        label: context.l10n.auto,
       ),
       ThemeModeItem(
         themeMode: ThemeMode.light,
         iconData: Icons.light_mode_outlined,
-        label: appLocalizations.light,
+        label: context.l10n.light,
       ),
       ThemeModeItem(
         themeMode: ThemeMode.dark,
         iconData: Icons.dark_mode_outlined,
-        label: appLocalizations.dark,
+        label: context.l10n.dark,
       ),
     ];
     return ItemCard(
       info: Info(
-        label: appLocalizations.themeMode,
+        label: context.l10n.themeMode,
         iconData: Icons.brightness_high,
       ),
       child: Wrap(
@@ -859,7 +846,6 @@ class _PrimaryColorItemState extends ConsumerState<_PrimaryColorItem> {
     final primaryColors = [null, ...vm4.b];
     final schemeVariant = vm4.c;
     final isEquals = vm4.d;
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
 
     void select(int? color) {
       setState(() => _removablePrimaryColor = null);
@@ -879,10 +865,7 @@ class _PrimaryColorItemState extends ConsumerState<_PrimaryColorItem> {
         return true;
       },
       child: ItemCard(
-        info: Info(
-          label: appLocalizations.colorSchemes,
-          iconData: Icons.palette,
-        ),
+        info: Info(label: context.l10n.colorSchemes, iconData: Icons.palette),
         actions: genActions([
           if (_removablePrimaryColor == null)
             FilledButton(
@@ -898,7 +881,7 @@ class _PrimaryColorItemState extends ConsumerState<_PrimaryColorItem> {
                   _removablePrimaryColor = null;
                 });
               },
-              child: Text(appLocalizations.cancel),
+              child: Text(context.l10n.cancel),
             ),
           if (_removablePrimaryColor == null && !isEquals)
             IconButton.filledTonal(
@@ -933,9 +916,7 @@ class _PrimaryColorItemState extends ConsumerState<_PrimaryColorItem> {
                                 .ceil(),
                         excludeFromSemantics: true,
                       ),
-                      label: Text(
-                        BrandIcons.label(preset.key, chinese: chinese),
-                      ),
+                      label: Text(BrandIcons.label(preset.key)),
                       selected: preset.value == primaryColor,
                       onSelected: (_) => select(preset.value),
                     ),
@@ -943,7 +924,7 @@ class _PrimaryColorItemState extends ConsumerState<_PrimaryColorItem> {
               ),
               const SizedBox(height: FluxoraSpacing.lg),
               Text(
-                chinese ? '已保存配色' : 'Saved colours',
+                context.l10n.uiSavedColours,
                 style: context.textTheme.titleSmall,
               ),
               const SizedBox(height: FluxoraSpacing.sm),
@@ -1035,7 +1016,7 @@ class _PrueBlackItem extends ConsumerWidget {
       leading: const SectionIcon(Icons.contrast_rounded),
       horizontalTitleGap: 12,
       title: Text(
-        appLocalizations.pureBlackMode,
+        context.l10n.pureBlackMode,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
           color: context.colorScheme.onSurfaceVariant,
         ),
@@ -1064,13 +1045,13 @@ class _HarmonyFontItem extends ConsumerWidget {
       leading: const SectionIcon(Icons.font_download_rounded),
       horizontalTitleGap: 12,
       title: Text(
-        appLocalizations.harmonyFont,
+        context.l10n.harmonyFont,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
           color: context.colorScheme.onSurfaceVariant,
         ),
       ),
       subtitle: Text(
-        appLocalizations.harmonyFontDesc,
+        context.l10n.harmonyFontDesc,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: context.colorScheme.onSurfaceVariant.withOpacity(0.7),
         ),
@@ -1099,13 +1080,13 @@ class _TrayIconInvertItem extends ConsumerWidget {
       leading: const SectionIcon(Icons.invert_colors_rounded),
       horizontalTitleGap: 12,
       title: Text(
-        appLocalizations.trayIconInvert,
+        context.l10n.trayIconInvert,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
           color: context.colorScheme.onSurfaceVariant,
         ),
       ),
       subtitle: Text(
-        appLocalizations.trayIconInvertDesc,
+        context.l10n.trayIconInvertDesc,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: context.colorScheme.onSurfaceVariant.withOpacity(0.7),
         ),
@@ -1141,7 +1122,7 @@ class _TextScaleFactorItem extends ConsumerWidget {
             leading: const SectionIcon(Icons.text_fields_rounded),
             horizontalTitleGap: 12,
             title: Text(
-              appLocalizations.textScale,
+              context.l10n.textScale,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 color: context.colorScheme.onSurfaceVariant,
               ),
@@ -1255,19 +1236,19 @@ class _PaletteDialogState extends State<_PaletteDialog> {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.palette,
+      title: context.l10n.palette,
       actions: [
         TextButton(
           onPressed: () {
             Navigator.of(context).pop();
           },
-          child: Text(appLocalizations.cancel),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () {
             Navigator.of(context).pop(_controller.value.toARGB32());
           },
-          child: Text(appLocalizations.confirm),
+          child: Text(context.l10n.confirm),
         ),
       ],
       child: Column(
@@ -1291,17 +1272,15 @@ class _PaletteDialogState extends State<_PaletteDialog> {
                   final customColorStr = await globalState
                       .showCommonDialog<String>(
                         child: InputDialog(
-                          title: appLocalizations.color,
+                          title: context.l10n.color,
                           value: _controller.value.hex,
                           hintText: '#000000 / rgb(0,0,0)',
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return appLocalizations.emptyTip(
-                                appLocalizations.color,
-                              );
+                              return context.l10n.emptyTip(context.l10n.color);
                             }
                             if (_parseColor(value) == null) {
-                              return appLocalizations.formatError;
+                              return context.l10n.formatError;
                             }
                             return null;
                           },
@@ -1455,17 +1434,17 @@ class _ColorSourceItem extends ConsumerWidget {
       ColorSourceItem(
         colorSource: ColorSource.system,
         iconData: Icons.smartphone_outlined,
-        label: appLocalizations.system,
+        label: context.l10n.system,
       ),
       ColorSourceItem(
         colorSource: ColorSource.custom,
         iconData: Icons.colorize_outlined,
-        label: appLocalizations.custom,
+        label: context.l10n.custom,
       ),
     ];
     return ItemCard(
       info: Info(
-        label: appLocalizations.themeColor,
+        label: context.l10n.themeColor,
         iconData: Icons.palette_outlined,
       ),
       child: Column(
@@ -1504,7 +1483,7 @@ class _ColorSourceItem extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                appLocalizations.colorSourceSystemUnavailable,
+                context.l10n.colorSourceSystemUnavailable,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),

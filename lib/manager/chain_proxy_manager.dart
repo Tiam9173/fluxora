@@ -52,7 +52,8 @@ class ChainProxyManager extends ChangeNotifier {
   static ChainProxyManager? _instance;
   ChainProxyConfig _config = const ChainProxyConfig();
   Future<void> _configQueue = Future.value();
-  String? configError;
+  String Function()? _configError;
+  String? get configError => _configError?.call();
   bool _initialized = false;
   Future<void>? _initialization;
   bool _isApplying = false;
@@ -318,7 +319,7 @@ class ChainProxyManager extends ChangeNotifier {
       final relay = _config.hop2Node.trim();
       final exit = _config.hop3Node.trim();
       if (fronts.isEmpty || relay.isEmpty || exit.isEmpty) {
-        configError = '旧版三跳配置不完整，已保留原配置，请检查入口、中转与出口';
+        _configError = () => appLocalizations.domainLegacyChainIncomplete;
       } else {
         try {
           await updateConfig(
@@ -329,7 +330,8 @@ class ChainProxyManager extends ChangeNotifier {
             ),
           );
         } catch (error) {
-          configError ??= '旧版链路转换失败，已保留原配置';
+          _configError ??= () =>
+              appLocalizations.domainLegacyChainMigrationFailed;
           commonPrint.log(
             'ChainProxyManager: legacy hop migration failed: $error',
           );
@@ -489,11 +491,12 @@ class ChainProxyManager extends ChangeNotifier {
   }) async {
     final previous = _config;
     final updated = updater(previous);
-    configError = null;
+    _configError = null;
     try {
       await _saveConfig(updated);
     } catch (_) {
-      configError = '链式配置保存失败，更改未生效';
+      _configError = () =>
+          appLocalizations.domainConfigSaveFailed(appLocalizations.chainProxy);
       rethrow;
     }
     _config =
@@ -502,7 +505,7 @@ class ChainProxyManager extends ChangeNotifier {
     // Cancelling the previous probe must not publish that candidate early.
     cancelCurrentProbe(publishState: false);
     _lastProbeReport = null;
-    configError = null;
+    _configError = null;
     final applyRuntime =
         reloadCore &&
         (previous.enable || updated.enable) &&
@@ -512,7 +515,7 @@ class ChainProxyManager extends ChangeNotifier {
         await _reloadRuntimeConfig();
         if (selectChain && !await _autoSelectChainGroup()) {
           await _restoreConfig(previous, reloadCore: true);
-          configError = '链式代理未被选中，已恢复之前的配置';
+          _configError = () => appLocalizations.domainChainNotSelected;
           notifyListeners();
           return false;
         }
@@ -520,9 +523,12 @@ class ChainProxyManager extends ChangeNotifier {
     } catch (error, stack) {
       try {
         await _restoreConfig(previous, reloadCore: applyRuntime);
-        configError = '链式配置应用失败，已恢复之前的配置';
+        _configError = () =>
+            appLocalizations.domainConfigRestored(appLocalizations.chainProxy);
       } catch (_) {
-        configError = '链式配置恢复未完成，请停止服务后重试';
+        _configError = () => appLocalizations.domainConfigRestoreIncomplete(
+          appLocalizations.chainProxy,
+        );
         notifyListeners();
         throw StateError(configError!);
       }
@@ -868,14 +874,15 @@ class ChainProxyManager extends ChangeNotifier {
               return TargetHealthResult(
                 service: target,
                 isSuccess: false,
-                error: '请求超时或无响应',
+                errorBuilder: () => appLocalizations.domainRequestNoResponse,
               );
             }
           } catch (e) {
             return TargetHealthResult(
               service: target,
               isSuccess: false,
-              error: '连通失败: $e',
+              errorBuilder: () =>
+                  appLocalizations.domainConnectionFailed(e.toString()),
             );
           }
         });
@@ -893,23 +900,24 @@ class ChainProxyManager extends ChangeNotifier {
             : null;
 
         HealthStatus status;
-        String diagnosticTips;
+        String Function() diagnosticTips;
 
         if (successCount >= 5) {
           status = HealthStatus.healthy;
-          diagnosticTips = '检测目标可连接；服务账号可用性与住宅属性仍需分别确认。';
+          diagnosticTips = () => appLocalizations.domainTargetsReachable;
           if (identical(config, _config)) setDelayForProxy(proxy.id, minDelay);
         } else if (successCount > 0) {
           status = HealthStatus.warning;
           final failedNames = results
               .where((r) => !r.isSuccess)
               .map((r) => r.service.label)
-              .join('、');
-          diagnosticTips = '部分目标平台访问受限（$failedNames），基础连通正常，请根据需要选择性使用。';
+              .join(', ');
+          diagnosticTips = () =>
+              appLocalizations.domainTargetsLimited(failedNames);
           if (identical(config, _config)) setDelayForProxy(proxy.id, minDelay);
         } else {
           status = HealthStatus.error;
-          diagnosticTips = '所有目标服务均不可达。请检查所选前置节点及落地代理；可在编辑窗口测试账号和出口。';
+          diagnosticTips = () => appLocalizations.domainTargetsUnreachable;
           if (identical(config, _config)) setDelayForProxy(proxy.id, -1);
         }
 
@@ -918,7 +926,7 @@ class ChainProxyManager extends ChangeNotifier {
           proxyName: proxy.name,
           status: status,
           targets: results,
-          diagnosticTips: diagnosticTips,
+          diagnosticTipsBuilder: diagnosticTips,
           testedAt: DateTime.now(),
           minDelay: minDelay,
           avgDelay: avgDelay,
@@ -936,7 +944,8 @@ class ChainProxyManager extends ChangeNotifier {
             : direct.isUsable || direct.tunnelEstablished
             ? HealthStatus.warning
             : HealthStatus.error;
-        final diagnosticTips = '${direct.message}。直连检测不代表前置链路可用，启动服务后可测试指定节点。';
+        String diagnosticTips() =>
+            appLocalizations.domainDirectProbeCaveat(direct.message);
         if (identical(config, _config)) {
           setDelayForProxy(proxy.id, direct.isUsable ? direct.latencyMs : -1);
         }
@@ -945,7 +954,7 @@ class ChainProxyManager extends ChangeNotifier {
           proxyId: proxy.id,
           proxyName: proxy.name,
           status: status,
-          diagnosticTips: diagnosticTips,
+          diagnosticTipsBuilder: diagnosticTips,
           testedAt: DateTime.now(),
           minDelay: direct.isUsable ? direct.latencyMs : null,
           avgDelay: direct.isUsable ? direct.latencyMs : null,
@@ -962,7 +971,8 @@ class ChainProxyManager extends ChangeNotifier {
         proxyId: proxy.id,
         proxyName: proxy.name,
         status: HealthStatus.error,
-        diagnosticTips: '体检执行异常: $e',
+        diagnosticTipsBuilder: () =>
+            appLocalizations.domainProbeException(e.toString()),
         testedAt: DateTime.now(),
       );
       if (identical(config, _config)) {
@@ -1308,7 +1318,7 @@ class ChainProxyManager extends ChangeNotifier {
         .where((e) => e.isNotEmpty)
         .toList();
     if (cleaned.toSet().length != cleaned.length) {
-      throw const FormatException('同一条链路不能重复使用同一个节点');
+      throw FormatException(appLocalizations.domainDuplicateNode);
     }
     return config.copyWith(
       frontHops: cleaned,
@@ -1321,7 +1331,9 @@ class ChainProxyManager extends ChangeNotifier {
       updateConfig((c) => _withFrontHops(c, hops));
 
   Future<void> addFrontHop(String name) => updateConfig((c) {
-    if (name.trim().isEmpty) throw const FormatException('请选择中转节点');
+    if (name.trim().isEmpty) {
+      throw FormatException(appLocalizations.domainChooseRelay);
+    }
     return _withFrontHops(c, [...c.effectiveFrontHops, name]);
   });
 
@@ -1337,7 +1349,7 @@ class ChainProxyManager extends ChangeNotifier {
     // Following the main selector represents the whole single entry. It must
     // not silently remove a relay or change a multi-hop path.
     if (name.trim().isEmpty && (index != 0 || hops.length > 1)) {
-      throw const FormatException('多跳链路需要为每一跳选择明确的节点');
+      throw FormatException(appLocalizations.domainExplicitHops);
     }
     if (hops.isEmpty && index == 0) {
       hops.add(name);

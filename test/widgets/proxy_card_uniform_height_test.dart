@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_latency_badge.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_proxy_tile.dart';
+import '../support/test_localizations.dart';
 
 /// Card rhythm in the proxies grid.
 ///
@@ -22,6 +23,9 @@ void main() {
   const cardHeight = 84.0;
 
   Widget host(Widget child) => MaterialApp(
+    locale: testLocale,
+    supportedLocales: testSupportedLocales,
+    localizationsDelegates: testLocalizationsDelegates,
     home: Scaffold(
       body: Center(
         child: SizedBox(width: cardWidth, height: cardHeight, child: child),
@@ -50,6 +54,9 @@ void main() {
   ) async {
     // A roomy box: centring must not be able to hide the difference.
     Widget tallHost(Widget child) => MaterialApp(
+      locale: testLocale,
+      supportedLocales: testSupportedLocales,
+      localizationsDelegates: testLocalizationsDelegates,
       home: Scaffold(
         body: Center(
           child: SizedBox(width: cardWidth, height: 160, child: child),

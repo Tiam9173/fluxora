@@ -21,7 +21,7 @@ class Ipv6Switch extends StatelessWidget {
             builder: (_, type) {
               return AdaptiveSheetScaffold(
                 type: type,
-                title: appLocalizations.general,
+                title: context.l10n.general,
                 body: generateListView(generalItems),
               );
             },
@@ -38,7 +38,7 @@ class Ipv6Switch extends StatelessWidget {
                 flex: 1,
                 child: TooltipText(
                   text: Text(
-                    appLocalizations.switchLabel,
+                    context.l10n.switchLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(

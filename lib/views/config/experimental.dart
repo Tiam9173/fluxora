@@ -11,8 +11,8 @@ class OverrideExperimentalItem extends ConsumerWidget {
   Widget build(BuildContext context, ref) {
     final override = ref.watch(overrideExperimentalProvider);
     return ListItem.switchItem(
-      title: Text(appLocalizations.overrideExperimental),
-      subtitle: Text(appLocalizations.overrideExperimentalDesc),
+      title: Text(context.l10n.overrideExperimental),
+      subtitle: Text(context.l10n.overrideExperimentalDesc),
       delegate: SwitchDelegate(
         value: override,
         onChanged: (bool value) async {
@@ -34,7 +34,7 @@ class QuicGoDisableGsoItem extends ConsumerWidget {
       ),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.quicGoDisableGso),
+      title: Text(context.l10n.quicGoDisableGso),
       delegate: SwitchDelegate(
         value: value,
         onChanged: (bool newValue) async {
@@ -64,7 +64,7 @@ class QuicGoDisableEcnItem extends ConsumerWidget {
       ),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.quicGoDisableEcn),
+      title: Text(context.l10n.quicGoDisableEcn),
       delegate: SwitchDelegate(
         value: value,
         onChanged: (bool newValue) async {
@@ -94,7 +94,7 @@ class DialerIp4pConvertItem extends ConsumerWidget {
       ),
     );
     return ListItem.switchItem(
-      title: Text(appLocalizations.dialerIp4pConvert),
+      title: Text(context.l10n.dialerIp4pConvert),
       delegate: SwitchDelegate(
         value: value,
         onChanged: (bool newValue) async {
@@ -113,10 +113,10 @@ class DialerIp4pConvertItem extends ConsumerWidget {
   }
 }
 
-final experimentalItems = <Widget>[
+List<Widget> _experimentalItems(BuildContext context) => <Widget>[
   ...generateSection(items: const [OverrideExperimentalItem()]),
   ...generateSection(
-    title: appLocalizations.options,
+    title: context.l10n.options,
     items: const [
       QuicGoDisableGsoItem(),
       QuicGoDisableEcnItem(),
@@ -130,6 +130,6 @@ class ExperimentalListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    return generateListView(experimentalItems);
+    return generateListView(_experimentalItems(context));
   }
 }

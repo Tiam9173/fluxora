@@ -1,14 +1,16 @@
+import 'app_localizations.dart';
+
 /// Stable IDs are shared with Android aliases and the asset generator.
 abstract final class BrandIcons {
-  static const styles = {
-    'official': ('官方默认', 'Official'),
-    'classic': ('经典', 'Classic'),
-    'aqua': ('水色', 'Aqua'),
-    'premium': ('高级版', 'Premium'),
-    'speed': ('极速', 'Speed'),
-    'sky': ('天空', 'Sky'),
-    'sunset': ('日落', 'Sunset'),
-    'blue_night': ('蓝夜', 'Blue night'),
+  static Map<String, String> get styles => {
+    'official': appLocalizations.extraBrandOfficial,
+    'classic': appLocalizations.extraBrandClassic,
+    'aqua': appLocalizations.extraBrandAqua,
+    'premium': appLocalizations.extraBrandPremium,
+    'speed': appLocalizations.extraBrandSpeed,
+    'sky': appLocalizations.extraBrandSky,
+    'sunset': appLocalizations.extraBrandSunset,
+    'blue_night': appLocalizations.extraBrandBlueNight,
   };
 
   // Sampled from the gradient and orbit accents in the bundled icon artwork.
@@ -23,10 +25,10 @@ abstract final class BrandIcons {
     'blue_night': 0xFF01316C,
   };
 
-  static const notificationStyles = {
-    'flow': ('轨道 F', 'Orbit F'),
-    'plain': ('极简 F', 'Minimal F'),
-    'outline': ('线框 F', 'Outline F'),
+  static Map<String, String> get notificationStyles => {
+    'flow': appLocalizations.extraBrandOrbitF,
+    'plain': appLocalizations.extraBrandMinimalF,
+    'outline': appLocalizations.extraBrandOutlineF,
   };
 
   static String normalizeNotification(String style) =>
@@ -35,10 +37,7 @@ abstract final class BrandIcons {
   static String normalize(String style) =>
       styles.containsKey(style) ? style : 'official';
 
-  static String label(String style, {required bool chinese}) {
-    final names = styles[normalize(style)]!;
-    return chinese ? names.$1 : names.$2;
-  }
+  static String label(String style) => styles[normalize(style)]!;
 
   static String asset(String style, bool dark) =>
       'assets/images/brand/brand_${normalize(style)}_${dark ? 'dark' : 'light'}.webp';

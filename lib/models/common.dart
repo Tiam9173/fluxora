@@ -1,3 +1,4 @@
+import 'package:fluxora/common/localized_format.dart';
 // ignore_for_file: invalid_annotation_target
 
 import 'dart:io';
@@ -379,9 +380,9 @@ class TrafficValue {
   String get show => '$showValue $showUnit';
 
   String get shortShow =>
-      '${trafficValueShow.value.fixed(decimals: 1)} $showUnit';
+      '${localizedDecimal(trafficValueShow.value, decimals: 1)} $showUnit';
 
-  String get showValue => trafficValueShow.value.fixed();
+  String get showValue => localizedDecimal(trafficValueShow.value, decimals: 2);
 
   String get showUnit => trafficValueShow.unit.name;
 

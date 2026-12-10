@@ -173,7 +173,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
         actions: [
           IconButton(
             onPressed: () => updateExternalProviders(ref, context),
-            tooltip: appLocalizations.update,
+            tooltip: context.l10n.update,
             icon: const Icon(Icons.sync_rounded),
           ),
         ],
@@ -185,13 +185,13 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
       actionsInCapsule: true,
       // With providers present the title becomes the switch; without them there
       // is nothing to switch to, so it stays plain text.
-      title: hasProviders ? null : appLocalizations.resources,
+      title: hasProviders ? null : context.l10n.resources,
       titleWidget: hasProviders ? _buildTitle() : null,
       actions: [
         IconButton(
           icon: const Icon(Icons.replay_rounded),
           onPressed: _handleResetAll,
-          tooltip: appLocalizations.reset,
+          tooltip: context.l10n.reset,
         ),
         IconButton(
           icon: isUpdating
@@ -205,7 +205,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
                 )
               : const Icon(Icons.sync_rounded),
           onPressed: isUpdating ? null : _handleSyncAll,
-          tooltip: appLocalizations.syncAll,
+          tooltip: context.l10n.syncAll,
         ),
       ],
       body: ListView(
@@ -226,7 +226,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
                 ),
               ),
               ListItem(
-                title: Text(appLocalizations.onlinePanel),
+                title: Text(context.l10n.onlinePanel),
                 subtitle: const OptionalResourceControls(
                   resource: OptionalResource.dashboard,
                 ),
@@ -263,7 +263,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
     if (newUrl != null && newUrl != url && mounted) {
       try {
         if (!newUrl.isUrl) {
-          throw 'Invalid url';
+          throw const FormatException('Invalid url');
         }
         ref.read(patchClashConfigProvider.notifier).updateState((state) {
           final map = state.geoXUrl.toJson();
@@ -274,7 +274,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
       } catch (e) {
         globalState.showMessage(
           title: geoItem.label,
-          message: TextSpan(text: e.toString()),
+          message: TextSpan(text: e.formatError),
           cancelable: false,
         );
       }
@@ -368,7 +368,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                     children: [
                       CommonChip(
                         avatar: const Icon(Icons.edit_rounded),
-                        label: appLocalizations.edit,
+                        label: context.l10n.edit,
                         onPressed: isSyncing ? null : () => _updateUrl(url),
                       ),
                       Row(
@@ -388,7 +388,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                                 )
                               : CommonChip(
                                   avatar: const Icon(Icons.sync_rounded),
-                                  label: appLocalizations.sync,
+                                  label: context.l10n.sync,
                                   onPressed: _handleUpdateGeoDataItem,
                                 ),
                         ],
@@ -447,16 +447,10 @@ class _UpdateGeoUrlFormDialogState extends State<UpdateGeoUrlFormDialog> {
       actions: [
         if (widget.defaultValue != null &&
             urlController.value.text != widget.defaultValue) ...[
-          TextButton(
-            onPressed: _handleReset,
-            child: Text(appLocalizations.reset),
-          ),
+          TextButton(onPressed: _handleReset, child: Text(context.l10n.reset)),
           const SizedBox(width: 4),
         ],
-        TextButton(
-          onPressed: _handleUpdate,
-          child: Text(appLocalizations.submit),
-        ),
+        TextButton(onPressed: _handleUpdate, child: Text(context.l10n.submit)),
       ],
       child: Wrap(
         runSpacing: 16,

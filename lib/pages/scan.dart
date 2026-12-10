@@ -80,19 +80,19 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
 
   Future<void> _checkCameraPermission() async {
     if (_permissionChecking) return; // Prevent concurrent checks
-    
+
     setState(() {
       _permissionChecking = true;
     });
-    
+
     final granted = await app.hasCameraPermission();
     if (!mounted) return;
-    
+
     setState(() {
       _permissionDenied = !granted;
       _permissionChecking = false;
     });
-    
+
     if (!granted) {
       if (controller.value.isRunning) {
         await controller.stop();
@@ -268,19 +268,20 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
 
   /// Build error view
   Widget _buildErrorView(BuildContext context, MobileScannerException error) {
-    String errorMessage = 'Camera init failed';
+    String errorMessage = context.l10n.uiCameraUnavailable;
     switch (error.errorCode) {
       case MobileScannerErrorCode.controllerUninitialized:
-        errorMessage = 'Camera uninitialized';
+        errorMessage = context.l10n.uiCameraUnavailable;
         break;
       case MobileScannerErrorCode.genericError:
-        errorMessage = 'Camera error';
+        errorMessage = context.l10n.uiCameraError;
         break;
       case MobileScannerErrorCode.unsupported:
-        errorMessage = 'Scan not supported';
+        errorMessage = context.l10n.uiScanUnsupported;
         break;
       default:
-        errorMessage = error.errorDetails?.message ?? 'Unknown error';
+        errorMessage =
+            error.errorDetails?.message ?? context.l10n.uiCameraError;
     }
 
     return Container(

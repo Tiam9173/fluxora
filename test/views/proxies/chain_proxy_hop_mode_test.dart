@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:fluxora/models/chain_proxy.dart';
 import 'package:fluxora/views/proxies/chain_proxy_view.dart';
 
@@ -122,7 +123,7 @@ void main() {
       );
       final error = hopChainValidationError(config, available);
       expect(error, isNotNull);
-      expect(error, contains('不能使用同一个节点'));
+      expect(error, appLocalizations.domainHopsDuplicate(2, 'SG-01', 3));
     });
 
     test('10. entry == exit → refused', () {
@@ -134,7 +135,7 @@ void main() {
       );
       final error = hopChainValidationError(config, available);
       expect(error, isNotNull);
-      expect(error, contains('不能使用同一个节点'));
+      expect(error, appLocalizations.domainHopsDuplicate(1, 'HK-01', 3));
     });
 
     test('11. exit node no longer exists → refused (the stale-node case)', () {
@@ -146,7 +147,7 @@ void main() {
       );
       final error = hopChainValidationError(config, available);
       expect(error, isNotNull);
-      expect(error, contains('不存在'));
+      expect(error, appLocalizations.domainHopUnavailable(3, 'GONE-99'));
     });
 
     test('12. DIRECT is a reserved name for the relay slot → refused', () {
@@ -170,7 +171,7 @@ void main() {
       );
       final error = hopChainValidationError(config, null);
       expect(error, isNotNull);
-      expect(error, contains('不能使用同一个节点'));
+      expect(error, appLocalizations.domainHopsDuplicate(2, 'SG-01', 3));
     });
 
     test('14. availability is skipped (not faked) when the set is unknown', () {

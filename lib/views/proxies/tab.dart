@@ -316,7 +316,7 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
 
     if (groups.isEmpty) {
       return FluxoraEmptyState(
-        title: appLocalizations.nullTip(appLocalizations.proxies),
+        title: context.l10n.nullTip(context.l10n.proxies),
       );
     }
     // Keep the controller in step with the group count *and* with the switch
@@ -750,7 +750,7 @@ class _DelayTestButtonState extends ConsumerState<DelayTestButton>
               ),
               label: Transform.scale(
                 scale: contentScale,
-                child: Text(appLocalizations.startTest),
+                child: Text(context.l10n.startTest),
               ),
             ),
             if (showLoading)

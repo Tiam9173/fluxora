@@ -148,6 +148,7 @@ void main() {
           child: Consumer(
             builder: (context, ref, _) {
               final props = ref.watch(themeSettingProvider);
+              final locale = ref.watch(appSettingProvider).locale;
               return MaterialApp(
                 debugShowCheckedModeBanner: false,
                 theme: fluxoraMaterialTheme(
@@ -167,14 +168,16 @@ void main() {
                   backgroundShade: props.backgroundShade,
                   backgroundCardOpacity: props.backgroundCardOpacity,
                 ),
-                locale: const Locale('zh', 'CN'),
+                locale: materialLocale(
+                  utils.getLocaleForString(locale) ?? const Locale('zh', 'CN'),
+                ),
                 localizationsDelegates: const [
-                  AppLocalizations.delegate,
+                  FluxoraLocalizationDelegate(),
                   GlobalMaterialLocalizations.delegate,
                   GlobalWidgetsLocalizations.delegate,
                   GlobalCupertinoLocalizations.delegate,
                 ],
-                supportedLocales: AppLocalizations.delegate.supportedLocales,
+                supportedLocales: FluxoraLocalizationDelegate.supportedLocales,
                 home: Builder(
                   builder: (context) {
                     globalState.theme = CommonTheme.of(context, scale);
@@ -214,6 +217,37 @@ void main() {
     await flushImages(tester);
     return container;
   }
+
+  testWidgets('visible image error follows locale without resetting the page', (
+    tester,
+  ) async {
+    final container = await pump(tester, selected: false);
+    picker.path = '${root.path}/bad.png';
+    await tester.runAsync(
+      () => File(picker.path!).writeAsString('not an image'),
+    );
+    await tester.runAsync(
+      () => tester.tap(find.byKey(const ValueKey('background-pick'))),
+    );
+    await flushImages(tester);
+    final state = tester.state(find.byType(BackgroundSettings));
+    final previousMessage =
+        AppLocalizations.current.uiCouldNotUseTheImageOrSaveSettings;
+    expect(find.text(previousMessage), findsOneWidget);
+    for (final locale in ['ja', 'ru', 'fa', 'zh_TC']) {
+      container
+          .read(appSettingProvider.notifier)
+          .updateState((value) => value.copyWith(locale: locale));
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(BackgroundSettings)), same(state));
+      expect(
+        find.text(AppLocalizations.current.uiCouldNotUseTheImageOrSaveSettings),
+        findsOneWidget,
+      );
+      expect(find.text(previousMessage), findsNothing);
+      expect(container.read(themeSettingProvider).backgroundImage, isNull);
+    }
+  });
 
   for (final platform in TargetPlatform.values.where(
     (p) => p != TargetPlatform.fuchsia,

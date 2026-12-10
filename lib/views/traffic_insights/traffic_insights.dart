@@ -12,13 +12,10 @@ import 'package:fluxora/services/traffic_insights.dart';
 import 'package:fluxora/services/traffic_app_icons.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
 import 'package:fluxora/widgets/tab.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'traffic_chart.dart';
 import 'traffic_live_panel.dart';
 import 'traffic_composition.dart';
-
-String _t(BuildContext c, String zh, String en) =>
-    Localizations.localeOf(c).languageCode == 'zh' ? zh : en;
 
 class TrafficInsightsView extends StatefulWidget {
   final TrafficRepository? repository;
@@ -196,11 +193,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            _t(
-              context,
-              '本设备 Fluxora 代理用量已达到提醒额度的 ${reached.last}%。',
-              'Fluxora proxy usage on this device reached ${reached.last}% of your reminder quota.',
-            ),
+            context.l10n.uiFluxoraProxyUsageOnThisDeviceReachedOf(reached.last),
           ),
         ),
       );
@@ -228,22 +221,18 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(_t(c, '重置本地提醒', 'Reset local reminder')),
+        title: Text(c.l10n.uiResetLocalReminder),
         content: Text(
-          _t(
-            c,
-            '仅清除提醒设置与提醒记录，恢复为关闭。流量历史保持不变。',
-            'Clears reminder settings and delivery markers, and turns reminders off. Traffic history is kept.',
-          ),
+          c.l10n.uiClearsReminderSettingsAndDeliveryMarkersAndTurns,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: Text(_t(c, '取消', 'Cancel')),
+            child: Text(c.l10n.nodeDetailCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: Text(_t(c, '确认', 'Confirm')),
+            child: Text(c.l10n.confirm),
           ),
         ],
       ),
@@ -367,11 +356,11 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: Text(_t(c, '取消', 'Cancel')),
+            child: Text(c.l10n.nodeDetailCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: Text(_t(c, '确认', 'Confirm')),
+            child: Text(c.l10n.confirm),
           ),
         ],
       ),
@@ -382,11 +371,11 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   String _period(TrafficPeriod p) => switch (p) {
     // Per-app counters are session bytes, not independently sampled rates.
     TrafficPeriod.session =>
-      _nested ? _t(context, '本次', 'Session') : _t(context, '实时', 'Live'),
-    TrafficPeriod.today => _t(context, '日', 'Day'),
-    TrafficPeriod.week => _t(context, '周', 'Week'),
-    TrafficPeriod.month => _t(context, '月', 'Month'),
-    TrafficPeriod.all => _t(context, '累计', 'All'),
+      _nested ? context.l10n.uiSession : context.l10n.uiLive,
+    TrafficPeriod.today => context.l10n.uiDay,
+    TrafficPeriod.week => context.l10n.uiWeek,
+    TrafficPeriod.month => context.l10n.uiMonth,
+    TrafficPeriod.all => context.l10n.filterAll,
   };
   String _date(DateTime v) => DateFormat.yMMMd(
     Localizations.localeOf(context).toString(),
@@ -406,12 +395,12 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   ) => switch (_range.period) {
     TrafficPeriod.session =>
       l == null
-          ? _t(context, '尚未记录', 'No records yet')
+          ? context.l10n.uiNoRecordsYet
           : '${_date(l.sessionSince)} · ${DateFormat.Hm().format(l.sessionSince.toLocal())}',
     TrafficPeriod.all =>
       l == null
-          ? _t(context, '尚未记录', 'No records yet')
-          : '${_t(context, '开始于', 'Since')} ${_date(_historyStart(l, app))}',
+          ? context.l10n.uiNoRecordsYet
+          : '${context.l10n.uiSince} ${_date(_historyStart(l, app))}',
     TrafficPeriod.month => DateFormat.yMMMM(
       Localizations.localeOf(context).toString(),
     ).format(_range.start),
@@ -468,12 +457,12 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
               .take(5)
               .toList();
     final title = _settings
-        ? _t(context, '流量设置', 'Traffic settings')
+        ? context.l10n.uiTrafficSettings
         : app != null
         ? _appName(app)
         : _apps
-        ? _t(context, '应用流量', 'App usage')
-        : _t(context, '流量统计', 'Traffic statistics');
+        ? context.l10n.uiAppUsage
+        : context.l10n.trafficUsage;
     Widget section(Widget child) => SliverToBoxAdapter(
       child: Padding(padding: const EdgeInsets.only(bottom: 12), child: child),
     );
@@ -494,49 +483,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                 children: [
                   Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 8, 4),
-                    child: Row(
-                      children: [
-                        if (_nested)
-                          IconButton(
-                            tooltip: app != null
-                                ? _t(context, '返回排行榜', 'Back to ranking')
-                                : _t(context, '返回', 'Back'),
-                            onPressed: _back,
-                            icon: const BackButtonIcon(),
-                          )
-                        else
-                          const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Icon(Icons.bar_chart_rounded),
-                          ),
-                        Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: _t(context, '刷新', 'Refresh'),
-                          onPressed: _busy ? null : _refresh,
-                          icon: const Icon(Icons.refresh_rounded),
-                        ),
-                        if (!_settings)
-                          IconButton(
-                            tooltip: _t(context, '统计选项', 'Statistics options'),
-                            onPressed: () => _navigate(() => _settings = true),
-                            icon: const Icon(Icons.more_horiz_rounded),
-                          ),
-                        if (!_nested)
-                          IconButton(
-                            tooltip: _t(context, '关闭', 'Close'),
-                            onPressed: _back,
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                      ],
-                    ),
+                    child: _header(title, app),
                   ),
                   Expanded(
                     child: Scrollbar(
@@ -568,16 +515,12 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                     section(
                                       _notice(
                                         _failure == 'write_failed'
-                                            ? _t(
-                                                context,
-                                                '保存失败，请重试。',
-                                                'Could not save. Please retry.',
-                                              )
-                                            : _t(
-                                                context,
-                                                '统计暂时不可用，显示已有记录。',
-                                                'Statistics unavailable. Showing saved records.',
-                                              ),
+                                            ? context
+                                                  .l10n
+                                                  .uiCouldNotSavePleaseRetry
+                                            : context
+                                                  .l10n
+                                                  .uiStatisticsUnavailableShowingSavedRecords,
                                         retry: true,
                                       ),
                                     ),
@@ -604,11 +547,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                           processPath: _iconPaths[app.key],
                                         ),
                                         title: Text(
-                                          _t(
-                                            context,
-                                            '应用信息',
-                                            'App information',
-                                          ),
+                                          context.l10n.uiAppInformation,
                                         ),
                                         children: [
                                           ListTile(
@@ -617,23 +556,17 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                               _appName(app),
                                             ),
                                             subtitle: Text(
-                                              '${_t(context, '开始记录于', 'Recording since')} ${_date(app.since)}\n${_identityDescription(app)}',
+                                              '${context.l10n.uiRecordingSince} ${_date(app.since)}\n${_identityDescription(app)}',
                                             ),
                                           ),
                                           TextButton.icon(
                                             onPressed: canChange
                                                 ? () => _confirm(
                                                     'clearApps',
-                                                    _t(
-                                                      context,
-                                                      '清除此应用记录',
-                                                      'Clear this app',
-                                                    ),
-                                                    _t(
-                                                      context,
-                                                      '仅清除此应用的历史和本次计数，总量历史保留。',
-                                                      'Only this app’s history and session counters are cleared. Global history is kept.',
-                                                    ),
+                                                    context.l10n.uiClearThisApp,
+                                                    context
+                                                        .l10n
+                                                        .uiOnlyThisAppSHistoryAndSessionCounters,
                                                     key: app.key,
                                                   )
                                                 : null,
@@ -641,11 +574,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                               Icons.delete_outline_rounded,
                                             ),
                                             label: Text(
-                                              _t(
-                                                context,
-                                                '清除此应用记录',
-                                                'Clear this app',
-                                              ),
+                                              context.l10n.uiClearThisApp,
                                             ),
                                           ),
                                         ],
@@ -664,11 +593,8 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                               MainAxisAlignment.center,
                                           children: [
                                             IconButton(
-                                              tooltip: _t(
-                                                context,
-                                                '上一页',
-                                                'Previous page',
-                                              ),
+                                              tooltip:
+                                                  context.l10n.uiPreviousPage,
                                               onPressed: page == 0
                                                   ? null
                                                   : () => _navigate(
@@ -682,11 +608,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                               '${page + 1} / $pageCount · ${sorted.length}',
                                             ),
                                             IconButton(
-                                              tooltip: _t(
-                                                context,
-                                                '下一页',
-                                                'Next page',
-                                              ),
+                                              tooltip: context.l10n.uiNextPage,
                                               onPressed: page + 1 >= pageCount
                                                   ? null
                                                   : () => _navigate(
@@ -789,17 +711,101 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     );
   }
 
+  Widget _header(String title, TrafficApp? app) => LayoutBuilder(
+    builder: (context, constraints) {
+      final heading = Row(
+        children: [
+          if (_nested)
+            IconButton(
+              tooltip: app != null
+                  ? context.l10n.uiBackToRanking
+                  : context.l10n.back,
+              onPressed: _back,
+              icon: const BackButtonIcon(),
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Icon(Icons.bar_chart_rounded),
+            ),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      );
+      final actions = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: context.l10n.refresh,
+            onPressed: _busy ? null : _refresh,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          if (!_settings)
+            IconButton(
+              tooltip: context.l10n.uiStatisticsOptions,
+              onPressed: () => _navigate(() => _settings = true),
+              icon: const Icon(Icons.more_horiz_rounded),
+            ),
+          if (!_nested)
+            IconButton(
+              tooltip: context.l10n.nodeDetailClose,
+              onPressed: _back,
+              icon: const Icon(Icons.close_rounded),
+            ),
+        ],
+      );
+      if (constraints.maxWidth < 420 &&
+          MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            Align(alignment: AlignmentDirectional.centerEnd, child: actions),
+          ],
+        );
+      }
+      return Row(
+        children: [
+          Expanded(child: heading),
+          actions,
+        ],
+      );
+    },
+  );
+
   Widget _periodControl() => LayoutBuilder(
     builder: (context, box) {
       final scheme = Theme.of(context).colorScheme;
       final scale = MediaQuery.textScalerOf(context).scale(1);
-      final chinese = Localizations.localeOf(context).languageCode == 'zh';
-      final width = math.max(box.maxWidth, (chinese ? 260 : 400) * scale);
+      final style = Theme.of(
+        context,
+      ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
+      var contentWidth = 8.0;
+      for (final period in TrafficPeriod.values) {
+        final painter = TextPainter(
+          text: TextSpan(text: _period(period), style: style),
+          textScaler: MediaQuery.textScalerOf(context),
+          textDirection: Directionality.of(context),
+          maxLines: 1,
+        )..layout();
+        contentWidth += painter.width + 32;
+        painter.dispose();
+      }
+      final width = math.max(box.maxWidth, contentWidth);
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: SizedBox(
           width: width,
           child: CommonTabBar<TrafficPeriod>(
+            proportionalWidth: true,
             groupValue: _range.period,
             onValueChanged: (period) {
               if (period == null) return;
@@ -822,6 +828,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                   child: Center(
                     child: Text(
                       _period(period),
+                      softWrap: false,
                       maxLines: 1,
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         color: period == _range.period
@@ -856,7 +863,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
       children: [
         if (calendar)
           IconButton(
-            tooltip: _t(context, '上一期', 'Previous period'),
+            tooltip: context.l10n.uiPreviousPeriod,
             onPressed: previous == null
                 ? null
                 : () => setState(() {
@@ -879,17 +886,13 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 8),
             child: Text(
-              _t(context, '离线历史', 'Offline history'),
+              context.l10n.uiOfflineHistory,
               style: Theme.of(context).textTheme.labelSmall,
             ),
           ),
         if (partial)
           Tooltip(
-            message: _t(
-              context,
-              '部分记录，仅统计已观察到的流量',
-              'Partial records: observed traffic only',
-            ),
+            message: context.l10n.uiPartialRecordsObservedTrafficOnly,
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Icon(
@@ -901,7 +904,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
           ),
         if (calendar)
           IconButton(
-            tooltip: _t(context, '下一期', 'Next period'),
+            tooltip: context.l10n.uiNextPeriod,
             onPressed: next == null
                 ? null
                 : () => setState(() {
@@ -927,24 +930,46 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Icon(Icons.apps_rounded, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                _range.period == TrafficPeriod.session
-                    ? _t(context, '本次应用用量', 'Session app usage')
-                    : _t(context, '应用流量排行', 'App ranking'),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            if (!_apps)
-              TextButton(
-                onPressed: () => _navigate(() => _apps = true),
-                child: Text(_t(context, '全部', 'All apps')),
-              ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final title = Row(
+              children: [
+                const Icon(Icons.apps_rounded, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _range.period == TrafficPeriod.session
+                        ? context.l10n.uiSessionAppUsage
+                        : context.l10n.uiAppRanking,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            );
+            final action = TextButton(
+              onPressed: () => _navigate(() => _apps = true),
+              child: Text(context.l10n.allApps),
+            );
+            if (_apps) return title;
+            if (constraints.maxWidth < 400) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  title,
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: action,
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: title),
+                action,
+              ],
+            );
+          },
         ),
         if (ledger == null || (!ledger.appsEnabled && ledger.apps.isEmpty))
           _appOptIn(canChange && ledger?.enabled == true)
@@ -952,7 +977,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(
-              _t(context, '暂无应用记录', 'No app records'),
+              context.l10n.uiNoAppRecords,
               textAlign: TextAlign.center,
             ),
           )
@@ -969,7 +994,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
       Expanded(child: Text(text, style: Theme.of(context).textTheme.bodySmall)),
       if (retry)
         IconButton(
-          tooltip: _t(context, '重试', 'Retry'),
+          tooltip: context.l10n.retry,
           onPressed: _refresh,
           icon: const Icon(Icons.refresh_rounded),
         ),
@@ -979,20 +1004,15 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     builder: (context, box) {
       final scale = MediaQuery.textScalerOf(context).scale(1);
       final values = [
+        (context.l10n.upload, report?.bytes?.up, Icons.north_rounded, _up),
         (
-          _t(context, '上传', 'Upload'),
-          report?.bytes?.up,
-          Icons.north_rounded,
-          _up,
-        ),
-        (
-          _t(context, '下载', 'Download'),
+          context.l10n.download,
           report?.bytes?.down,
           Icons.south_rounded,
           _down,
         ),
         (
-          _t(context, '总量', 'Total'),
+          context.l10n.uiTotal,
           report?.bytes?.total,
           Icons.swap_vert_rounded,
           Theme.of(context).colorScheme.primary,
@@ -1014,7 +1034,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                 ),
                 child: Tooltip(
                   message: bytes == null
-                      ? _t(context, '尚未记录', 'Not recorded')
+                      ? context.l10n.uiNotRecorded
                       : '$title · $bytes B',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1066,25 +1086,13 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
           builder: (context, box) {
             final title = Text(
               _nested
-                  ? _t(context, '流量趋势', 'Traffic trend')
+                  ? context.l10n.uiTrafficTrend
                   : switch (_range.period) {
-                      TrafficPeriod.today => _t(
-                        context,
-                        '时段分布',
-                        'Hourly usage',
-                      ),
-                      TrafficPeriod.week => _t(context, '每日用量', 'Daily usage'),
-                      TrafficPeriod.month => _t(
-                        context,
-                        '月内趋势',
-                        'Days this month',
-                      ),
-                      TrafficPeriod.all => _t(
-                        context,
-                        '月度趋势',
-                        'Monthly history',
-                      ),
-                      _ => _t(context, '流量趋势', 'Traffic trend'),
+                      TrafficPeriod.today => context.l10n.uiHourlyUsage,
+                      TrafficPeriod.week => context.l10n.uiDailyUsage,
+                      TrafficPeriod.month => context.l10n.uiDaysThisMonth,
+                      TrafficPeriod.all => context.l10n.uiMonthlyHistory,
+                      _ => context.l10n.uiTrafficTrend,
                     },
               style: Theme.of(context).textTheme.titleSmall,
             );
@@ -1115,7 +1123,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
           download: _download,
           upColor: _up,
           downColor: _down,
-          emptyLabel: _t(context, '暂无趋势记录', 'No trend recorded'),
+          emptyLabel: context.l10n.uiNoTrendRecorded,
         ),
         if (!_nested && report != null) _periodHighlights(report),
       ],
@@ -1126,13 +1134,13 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     spacing: 2,
     children: [
       _legend(
-        _t(context, '上传', 'Upload'),
+        context.l10n.upload,
         _up,
         _upload,
         (v) => setState(() => _upload = v),
       ),
       _legend(
-        _t(context, '下载', 'Download'),
+        context.l10n.download,
         _down,
         _download,
         (v) => setState(() => _download = v),
@@ -1154,15 +1162,15 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     final average =
         observed.fold(0, (sum, p) => sum + p.bytes!.total) ~/ observed.length;
     final peakLabel = _range.period == TrafficPeriod.today
-        ? _t(context, '高峰时段', 'Peak hour')
+        ? context.l10n.uiPeakHour
         : _range.period == TrafficPeriod.all
-        ? _t(context, '最高月份', 'Peak month')
-        : _t(context, '最高用量日', 'Peak day');
+        ? context.l10n.uiPeakMonth
+        : context.l10n.uiPeakDay;
     final averageLabel = _range.period == TrafficPeriod.today
-        ? _t(context, '已记录时段均量', 'Per recorded hour')
+        ? context.l10n.uiPerRecordedHour
         : _range.period == TrafficPeriod.all
-        ? _t(context, '已记录月均', 'Per recorded month')
-        : _t(context, '已记录日均', 'Per recorded day');
+        ? context.l10n.uiPerRecordedMonth
+        : context.l10n.uiPerRecordedDay;
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(
@@ -1224,27 +1232,15 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     ),
   );
   String _appName(TrafficApp app) => app.key == 'unknown'
-      ? _t(context, '未知来源', 'Unknown source')
+      ? context.l10n.uiUnknownSource
       : app.status == 'shared'
-      ? '${_t(context, '共享', 'Shared')} ${app.name}'
+      ? '${context.l10n.uiShared} ${app.name}'
       : app.name;
   String _identityDescription(TrafficApp app) => app.key == 'unknown'
-      ? _t(
-          context,
-          '来源无法识别，未分摊给其他应用。',
-          'Unidentified traffic is not assigned to other apps.',
-        )
+      ? context.l10n.uiUnidentifiedTrafficIsNotAssignedToOtherApps
       : app.status == 'shared'
-      ? _t(
-          context,
-          '共享 UID 合并记录，无法拆分到单个应用；当前安装状态未核实。',
-          'Shared UID recorded as a group; individual apps and current installation are not verified.',
-        )
-      : _t(
-          context,
-          '来自 Core 的应用身份；当前安装状态未核实。',
-          'App identity supplied by Core; current installation is not verified.',
-        );
+      ? context.l10n.uiSharedUIDRecordedAsAGroupIndividualApps
+      : context.l10n.uiAppIdentitySuppliedByCoreCurrentInstallationIs;
 
   Widget _appOptIn(bool enabled) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1252,13 +1248,13 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          _t(context, '开启后查看各应用用量', 'Enable to see usage by app'),
+          context.l10n.uiEnableToSeeUsageByApp,
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 10),
         FilledButton.tonal(
           onPressed: enabled ? () => _change('apps', enabled: true) : null,
-          child: Text(_t(context, '开启按应用记录', 'Enable app recording')),
+          child: Text(context.l10n.uiEnableAppRecording),
         ),
       ],
     ),
@@ -1267,7 +1263,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        '${ledger.enabled && ledger.appsEnabled ? _t(context, '正在记录', 'Recording') : _t(context, '已暂停记录', 'Recording paused')} · ${_date(ledger.appsSince)}',
+        '${ledger.enabled && ledger.appsEnabled ? context.l10n.uiRecording : context.l10n.uiRecordingPaused} · ${_date(ledger.appsSince)}',
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 12),
@@ -1276,7 +1272,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
         key: const ValueKey('traffic-search'),
         decoration: InputDecoration(
           prefixIcon: const Icon(Icons.search_rounded),
-          labelText: _t(context, '搜索应用名称或 ID', 'Search app name or ID'),
+          labelText: context.l10n.uiSearchAppNameOrID,
         ),
         onChanged: (v) => setState(() {
           _search = v;
@@ -1293,10 +1289,10 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
               shape: const StadiumBorder(),
               label: Text(
                 i == 0
-                    ? _t(context, '总量', 'Total')
+                    ? context.l10n.uiTotal
                     : i == 1
-                    ? _t(context, '上传', 'Upload')
-                    : _t(context, '下载', 'Download'),
+                    ? context.l10n.upload
+                    : context.l10n.download,
               ),
               selected: _sort == i,
               onSelected: (_) => setState(() {
@@ -1306,7 +1302,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
             ),
           FilterChip(
             shape: const StadiumBorder(),
-            label: Text(_t(context, '仅可识别', 'Identified only')),
+            label: Text(context.l10n.uiIdentifiedOnly),
             selected: _knownOnly,
             onSelected: (v) => setState(() {
               _knownOnly = v;
@@ -1370,11 +1366,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                     message:
                         '↑ ${formatTrafficBytes(bytes.up)}  ↓ ${formatTrafficBytes(bytes.down)}',
                     child: Semantics(
-                      label: _t(
-                        context,
-                        '占已观察应用流量',
-                        'Share of observed app traffic',
-                      ),
+                      label: context.l10n.uiShareOfObservedAppTraffic,
                       value: share == null
                           ? '—'
                           : '${(share * 100).toStringAsFixed(1)}%',
@@ -1430,12 +1422,8 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
 
   Future<void> _resetSession() => _confirm(
     'resetSession',
-    _t(context, '重置本次', 'Reset session'),
-    _t(
-      context,
-      '仅从当前时刻重新显示本次计数，历史与代理连接保持不变。',
-      'Starts a new session display baseline. History and your connection are kept.',
-    ),
+    context.l10n.uiResetSession,
+    context.l10n.uiStartsANewSessionDisplayBaselineHistoryAnd,
   );
 
   Widget _reminderCard() {
@@ -1453,7 +1441,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  _t(context, '代理用量提醒', 'Proxy usage reminder'),
+                  context.l10n.uiProxyUsageReminder,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -1463,7 +1451,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
           const SizedBox(height: 10),
           Text(
             !_reminder.enabled
-                ? _t(context, '已关闭 · 仅本设备', 'Off · this device only')
+                ? context.l10n.uiOffThisDeviceOnly
                 : '${usage?.bytes == null ? '—' : formatTrafficBytes(usage!.bytes!.total)} / ${limit == null ? '—' : formatTrafficBytes(limit)}',
           ),
           if (_reminder.enabled && usage != null) ...[
@@ -1474,30 +1462,20 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
             ),
             if (!usage.complete)
               Text(
-                _t(
-                  context,
-                  '统计不完整，暂停额度告警。',
-                  'Incomplete records; quota alerts are suppressed.',
-                ),
+                context.l10n.uiIncompleteRecordsQuotaAlertsAreSuppressed,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             if (usage.firstRecorded != null)
               Text(
-                '${_t(context, '可计算记录', 'Available records')}: ${_date(usage.firstRecorded!)} — ${_date(usage.lastRecorded!)}',
+                '${context.l10n.uiAvailableRecords}: ${_date(usage.firstRecorded!)} — ${_date(usage.lastRecorded!)}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             if (_reminderThreshold != null)
-              Text(
-                '${_t(context, '本周期已提醒', 'Notified this cycle')}: $_reminderThreshold%',
-              ),
+              Text('${context.l10n.uiNotifiedThisCycle}: $_reminderThreshold%'),
           ],
           if (_reminderError != null)
             Text(
-              _t(
-                context,
-                '提醒设置读取或保存失败，可重试。',
-                'Reminder settings could not be read or saved. Retry.',
-              ),
+              context.l10n.uiReminderSettingsCouldNotBeReadOrSaved,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
         ],
@@ -1509,15 +1487,11 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
     child: SwitchListTile.adaptive(
       key: const ValueKey('traffic-recording-switch'),
-      title: Text(_t(context, '启用流量统计', 'Enable traffic statistics')),
+      title: Text(context.l10n.uiEnableTrafficStatistics),
       subtitle: Text(
         ledger?.enabled == true
-            ? _t(
-                context,
-                '仅保存在本机，关闭后保留历史',
-                'Saved locally. History is kept when off.',
-              )
-            : _t(context, '已关闭 · 实时网速不受影响', 'Off · live speed is unaffected'),
+            ? context.l10n.uiSavedLocallyHistoryIsKeptWhenOff
+            : context.l10n.uiOffLiveSpeedIsUnaffected,
       ),
       value: ledger?.enabled == true,
       onChanged: canChange && ledger != null
@@ -1533,16 +1507,10 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
       if (_failure != null)
         _notice(
           _failure == 'write_failed'
-              ? _t(
-                  context,
-                  '设置未保存，请重试。',
-                  'Settings could not be saved. Please retry.',
-                )
-              : _t(
-                  context,
-                  '统计暂时不可用或仅恢复了部分记录，请重试。',
-                  'Statistics are unavailable or only partly recovered. Please retry.',
-                ),
+              ? context.l10n.uiSettingsCouldNotBeSavedPleaseRetry
+              : context
+                    .l10n
+                    .uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease,
           retry: true,
         ),
       const SizedBox(height: 16),
@@ -1551,19 +1519,13 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
         TextButton.icon(
           onPressed: _resetReminder,
           icon: const Icon(Icons.restart_alt_rounded),
-          label: Text(_t(context, '重置本地提醒', 'Reset local reminder')),
+          label: Text(context.l10n.uiResetLocalReminder),
         ),
       const SizedBox(height: 20),
       SwitchListTile.adaptive(
         contentPadding: EdgeInsets.zero,
-        title: Text(_t(context, '按应用记录', 'Record app traffic')),
-        subtitle: Text(
-          _t(
-            context,
-            '不记录访问地址，关闭后保留历史',
-            'No destinations saved. History is kept when off.',
-          ),
-        ),
+        title: Text(context.l10n.uiRecordAppTraffic),
+        subtitle: Text(context.l10n.uiNoDestinationsSavedHistoryIsKeptWhenOff),
         value: ledger?.appsEnabled == true,
         onChanged: enabled && ledger?.enabled == true
             ? (v) => _change('apps', enabled: v)
@@ -1573,56 +1535,40 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.restart_alt_rounded),
-        title: Text(_t(context, '重置本次', 'Reset session')),
+        title: Text(context.l10n.uiResetSession),
         enabled: enabled,
         onTap: enabled ? _resetSession : null,
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.history_rounded),
-        title: Text(_t(context, '清空统计历史', 'Clear traffic history')),
-        subtitle: Text(
-          _t(context, '保留本次计数与应用记录', 'Keeps session counters and app records'),
-        ),
+        title: Text(context.l10n.uiClearTrafficHistory),
+        subtitle: Text(context.l10n.uiKeepsSessionCountersAndAppRecords),
         enabled: enabled,
         onTap: enabled
             ? () => _confirm(
                 'clearGlobal',
-                _t(context, '清空统计历史', 'Clear traffic history'),
-                _t(
-                  context,
-                  '今日、周、月及累计历史将被清空。本次计数、应用记录和代理连接保持不变。',
-                  'Clears day, week, month and all-time history. Session counters, app records and the connection stay unchanged.',
-                ),
+                context.l10n.uiClearTrafficHistory,
+                context.l10n.uiClearsDayWeekMonthAndAllTimeHistory,
               )
             : null,
       ),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.delete_outline_rounded),
-        title: Text(_t(context, '清除应用记录', 'Clear app records')),
-        subtitle: Text(_t(context, '保留总量历史', 'Keeps global history')),
+        title: Text(context.l10n.uiClearAppRecords),
+        subtitle: Text(context.l10n.uiKeepsGlobalHistory),
         enabled: enabled,
         onTap: enabled
             ? () => _confirm(
                 'clearApps',
-                _t(context, '清除应用记录', 'Clear app records'),
-                _t(
-                  context,
-                  '仅清除本地应用归属历史，总量历史保留。',
-                  'Only app attribution is cleared. Global history is kept.',
-                ),
+                context.l10n.uiClearAppRecords,
+                context.l10n.uiOnlyAppAttributionIsClearedGlobalHistoryIs,
               )
             : null,
       ),
       if (_snapshot?.online != true)
-        _notice(
-          _t(
-            context,
-            '离线仅查看历史，连接服务后可修改设置。',
-            'History is read-only offline. Connect the service to change settings.',
-          ),
-        ),
+        _notice(context.l10n.uiHistoryIsReadOnlyOfflineConnectTheService),
     ],
   );
 
@@ -1632,16 +1578,14 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   ) => ExpansionTile(
     tilePadding: EdgeInsets.zero,
     leading: const Icon(Icons.shield_outlined),
-    title: Text(_t(context, '统计范围与准确性', 'Coverage & accuracy')),
+    title: Text(context.l10n.uiCoverageAccuracy),
     children: [
       Align(
         alignment: Alignment.centerLeft,
         child: Text(
-          _t(
-            context,
-            '仅统计经过 Fluxora 的流量（含直连），不代表设备总用量、运营商账单或订阅余额。\n\n应用占比以已观察到的应用流量为基准。无法识别的归入“未知来源”，共享身份合并记录。采集暂停、异常退出或日期变化可能造成缺口，显示为部分记录。\n\n记录仅存于本机，不保存访问地址，不随配置备份。按当地日期归档，保留 13 个月每日记录、45 天小时记录；累计总量保留。',
-            'Counts traffic through Fluxora, including direct connections. This is not device-wide usage, carrier billing or subscription balance.\n\nApp shares use observed app traffic. Unidentified traffic stays unknown; shared identities are grouped. Pauses, unexpected exits and date changes can leave partial records.\n\nStored locally without destinations and excluded from configuration backups. Local daily records are kept for 13 months, hourly records for 45 days, and all-time totals are retained.',
-          ),
+          context
+              .l10n
+              .uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis,
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
@@ -1650,7 +1594,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
         Align(
           alignment: Alignment.centerLeft,
           child: Text(
-            '${_t(context, '未归属日期（累计）', 'Unassigned date (all time)')}: ${formatTrafficBytes(report?.unassigned.total ?? ledger.history.unassigned.total)}\n${_t(context, '最后记录', 'Last observation')}: ${_date(ledger.updated)} ${DateFormat.Hms().format(ledger.updated.toLocal())}',
+            '${context.l10n.uiUnassignedDateAllTime}: ${formatTrafficBytes(report?.unassigned.total ?? ledger.history.unassigned.total)}\n${context.l10n.uiLastObservation}: ${_date(ledger.updated)} ${DateFormat.Hms().format(ledger.updated.toLocal())}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -1668,7 +1612,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
             return Align(
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                '${_t(context, '本期应用识别率', 'App attribution this period')}: ${observed == 0 ? '—' : '${(known / observed * 100).toStringAsFixed(1)}%'}',
+                '${context.l10n.uiAppAttributionThisPeriod}: ${observed == 0 ? '—' : '${(known / observed * 100).toStringAsFixed(1)}%'}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             );
@@ -1680,7 +1624,7 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   Widget _byteDetails(TrafficReport report) => ExpansionTile(
     tilePadding: EdgeInsets.zero,
     leading: const Icon(Icons.table_rows_rounded),
-    title: Text(_t(context, '原始字节明细', 'Exact byte details')),
+    title: Text(context.l10n.uiExactByteDetails),
     children: [
       for (final point in report.points)
         ListTile(

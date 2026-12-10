@@ -27,14 +27,16 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
   CancelToken? _cancelToken;
   int _received = 0;
   int _total = 0;
-  String? _error;
+  bool _downloadFailed = false;
+  bool _installPermissionRequired = false;
   bool _working = false;
   File? _verifiedInstaller;
 
   Future<void> _downloadAndInstall() async {
     setState(() {
       _working = true;
-      _error = null;
+      _downloadFailed = false;
+      _installPermissionRequired = false;
       _received = 0;
       _total = 0;
     });
@@ -70,7 +72,7 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
         if (result == 'permission-required') {
           setState(() {
             _working = false;
-            _error = appLocalizations.installPermissionRequired;
+            _installPermissionRequired = true;
           });
           return;
         }
@@ -102,10 +104,8 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
       if (!token.isCancelled && mounted) {
         setState(() {
           _working = false;
-          _error =
-              error is DioException && error.type == DioExceptionType.cancel
-              ? null
-              : appLocalizations.updateDownloadFailed;
+          _downloadFailed =
+              !(error is DioException && error.type == DioExceptionType.cancel);
         });
       }
     } finally {
@@ -128,17 +128,14 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
         ? (_received / _total).clamp(0.0, 1.0).toDouble()
         : null;
     return CommonDialog(
-      title: appLocalizations.discoverNewVersion,
+      title: context.l10n.discoverNewVersion,
       maxWidth: 480,
       actions: [
-        TextButton(
-          onPressed: _cancelOrClose,
-          child: Text(appLocalizations.cancel),
-        ),
+        TextButton(onPressed: _cancelOrClose, child: Text(context.l10n.cancel)),
         FilledButton.icon(
           onPressed: _working ? null : _downloadAndInstall,
           icon: const Icon(Icons.download_rounded),
-          label: Text(appLocalizations.downloadAndInstall),
+          label: Text(context.l10n.downloadAndInstall),
         ),
       ],
       child: ConstrainedBox(
@@ -217,16 +214,18 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
               const SizedBox(height: 6),
               Text(
                 progress == null
-                    ? appLocalizations.preparingInstall
+                    ? context.l10n.preparingInstall
                     : '${(progress * 100).round()}%  ·  '
                           '${_formatBytes(_received)} / ${_formatBytes(_total)}',
                 textAlign: TextAlign.center,
               ),
             ],
-            if (_error != null) ...[
+            if (_downloadFailed || _installPermissionRequired) ...[
               const SizedBox(height: 8),
               Text(
-                _error!,
+                _installPermissionRequired
+                    ? context.l10n.installPermissionRequired
+                    : context.l10n.updateDownloadFailed,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],

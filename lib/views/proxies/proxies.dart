@@ -51,7 +51,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   bool _isTab = false;
 
   List<Widget> _buildActions({required bool hasGroups}) {
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     final showHiddenItems = ref.watch(
       proxiesStyleSettingProvider.select((state) => state.showHiddenItems),
     );
@@ -99,7 +98,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
             PopupMenuItemData(
               icon: Icons.tune,
               label: appLocalizations.settings,
-              section: chinese ? '显示与筛选' : 'Display & filters',
+              section: context.l10n.uiDisplayFilters,
               onPressed: () {
                 showSheet(
                   context: context,
@@ -175,7 +174,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
             PopupMenuItemData(
               icon: Icons.alt_route,
               label: appLocalizations.chainProxy,
-              section: chinese ? '路由工具' : 'Routing tools',
+              section: context.l10n.uiRoutingTools,
               onPressed: () {
                 showExtend(
                   context,
@@ -229,11 +228,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
                             onPressed: () async {
                               await showProxyIconLibrary(context);
                             },
-                            tooltip:
-                                Localizations.localeOf(context).languageCode ==
-                                    'zh'
-                                ? '图标库'
-                                : 'Icon library',
+                            tooltip: context.l10n.uiIconLibrary,
                             icon: const Icon(Icons.collections_outlined),
                           ),
                         ],
@@ -354,12 +349,12 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         alignment: Alignment.topCenter,
         child: FluxoraEmptyState(
           icon: Icons.hub_outlined,
-          title: appLocalizations.noProxy,
+          title: context.l10n.noProxy,
           action: FilledButton.icon(
             onPressed: () =>
                 globalState.appController.toPage(PageLabel.profiles),
             icon: const Icon(Icons.folder_open_outlined),
-            label: Text(appLocalizations.profiles),
+            label: Text(context.l10n.profiles),
           ),
         ),
       ),
@@ -372,7 +367,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       actionsInCapsule: true,
       floatingActionButton: hasGroups && !applying ? _buildFAB() : null,
       actions: _buildActions(hasGroups: hasGroups && !applying),
-      title: appLocalizations.proxies,
+      title: context.l10n.proxies,
       searchState: hasGroups ? AppBarSearchState(onSearch: _onSearch) : null,
       body: applying
           ? Center(
@@ -388,9 +383,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
                           : const CircularProgressIndicator(),
                       const SizedBox(height: 16),
                       Text(
-                        Localizations.localeOf(context).languageCode == 'zh'
-                            ? '正在应用配置'
-                            : 'Applying configuration',
+                        context.l10n.uiApplyingConfiguration,
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -405,9 +398,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
                   MaterialBanner(
                     dividerColor: Colors.transparent,
                     content: Text(
-                      Localizations.localeOf(context).languageCode == 'zh'
-                          ? '部分订阅源尚无节点'
-                          : 'Some subscription sources have no nodes yet',
+                      context.l10n.uiSomeSubscriptionSourcesHaveNoNodesYet,
                     ),
                     actions: [
                       TextButton(
@@ -416,7 +407,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
                           context,
                           type: 'Proxy',
                         ),
-                        child: Text(appLocalizations.update),
+                        child: Text(context.l10n.update),
                       ),
                     ],
                   ),
@@ -436,10 +427,10 @@ class _IconConfigView extends ConsumerWidget {
       proxiesStyleSettingProvider.select((state) => state.iconMap),
     );
     return MapInputPage(
-      title: appLocalizations.iconConfiguration,
+      title: context.l10n.iconConfiguration,
       map: iconMap,
-      keyLabel: appLocalizations.regExp,
-      valueLabel: appLocalizations.icon,
+      keyLabel: context.l10n.regExp,
+      valueLabel: context.l10n.icon,
       titleBuilder: (item) => EmojiText(item.key),
       leadingBuilder: (item) => Container(
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/models/chain_fallback_pool.dart';
 import 'package:fluxora/models/chain_proxy.dart';
@@ -306,7 +307,7 @@ void main() {
       await manager.init();
       expect(manager.config.hopMode, ChainHopMode.threeHop);
       expect(manager.config.hop2Node, 'Relay');
-      expect(manager.configError, contains('不完整'));
+      expect(manager.configError, appLocalizations.domainLegacyChainIncomplete);
       expect(
         (await AtomicConfigStorage(configPath).load())!['hop2Node'],
         'Relay',

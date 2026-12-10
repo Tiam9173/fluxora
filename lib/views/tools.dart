@@ -237,19 +237,12 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         onTap: (_, _) => showQuickControlSettings(),
       ),
       _SearchItem(
-        title: Localizations.localeOf(context).languageCode == 'zh'
-            ? 'DNS 查询'
-            : 'DNS query',
+        title: context.l10n.uiDNSQuery,
         subtitle: 'DNS · A · AAAA · CNAME · TXT · MX · NS',
         category: settingsCategory,
         leading: const _SettingsIcon(Icons.manage_search_outlined),
-        onTap: (context, _) => _pushPage(
-          context,
-          Localizations.localeOf(context).languageCode == 'zh'
-              ? 'DNS 查询'
-              : 'DNS query',
-          const DnsQueriesView(),
-        ),
+        onTap: (context, _) =>
+            _pushPage(context, context.l10n.uiDNSQuery, const DnsQueriesView()),
       ),
       _SearchItem(
         title: appLocalizations.language,
@@ -1443,13 +1436,12 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     final searchResults = _query.isEmpty
         ? const <Widget>[]
         : _buildSearchResults(searchItems);
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
 
     final items = [
       _buildModernSection(
         context,
         id: 'settings-appearance',
-        title: chinese ? '外观与操作' : 'Appearance & controls',
+        title: context.l10n.uiAppearanceControls,
         items: [
           _ThemeItem(),
           _LocaleItem(),
@@ -1459,7 +1451,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _buildModernSection(
         context,
         id: 'settings-routing',
-        title: chinese ? '连接与路由' : 'Connection & routing',
+        title: context.l10n.uiConnectionRouting,
         items: [
           const _ChainProxyItem(),
           const _WarpProxyItem(),
@@ -1468,9 +1460,9 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           _ConfigItem(),
           ListItem.next(
             leading: const _SettingsIcon(Icons.manage_search_outlined),
-            title: Text(chinese ? 'DNS 查询' : 'DNS query'),
+            title: Text(context.l10n.uiDNSQuery),
             delegate: NextDelegate(
-              title: chinese ? 'DNS 查询' : 'DNS query',
+              title: context.l10n.uiDNSQuery,
               builder: (_) => const DnsQueriesView(),
             ),
           ),
@@ -1479,16 +1471,16 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _buildModernSection(
         context,
         id: 'settings-application',
-        title: chinese ? '应用与数据' : 'Application & data',
+        title: context.l10n.uiApplicationData,
         items: [
           ListItem(
             leading: const _SettingsIcon(Icons.space_dashboard_rounded),
-            title: Text(appLocalizations.quickControlTitle),
+            title: Text(context.l10n.quickControlTitle),
             onTap: showQuickControl,
           ),
           ListItem(
             leading: const _SettingsIcon(Icons.tune_rounded),
-            title: Text(appLocalizations.quickControlSettings),
+            title: Text(context.l10n.quickControlSettings),
             onTap: showQuickControlSettings,
           ),
           _SettingItem(),
@@ -1505,7 +1497,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           return _buildModernSection(
             context,
             id: 'settings-resources',
-            title: chinese ? '工具与资源' : 'Tools & resources',
+            title: context.l10n.uiToolsResources,
             items: state.navigationItems
                 .map((item) => _buildNavigationMenuItem(item))
                 .toList(),
@@ -1515,14 +1507,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _buildModernSection(
         context,
         id: 'settings-support',
-        title: chinese ? '支持与关于' : 'Support & about',
+        title: context.l10n.uiSupportAbout,
         items: [_InfoItem(), _DisclaimerItem(), if (vm2.b) _DeveloperItem()],
       ),
     ];
 
     return CommonScaffold(
       actionsInCapsule: true,
-      title: appLocalizations.settings,
+      title: context.l10n.settings,
       searchState: AppBarSearchState(onSearch: _onSearchChanged),
       body: Center(
         child: ConstrainedBox(
@@ -1603,10 +1595,10 @@ class _LocaleItem extends ConsumerWidget {
         utils.getLocaleForString(locale) ?? _systemLocaleOption;
     return ListItem<Locale>.options(
       leading: const _SettingsIcon(Icons.language_outlined),
-      title: Text(appLocalizations.language),
+      title: Text(context.l10n.language),
       subtitle: Text(_getLocaleString(currentLocale)),
       delegate: OptionsDelegate(
-        title: appLocalizations.language,
+        title: context.l10n.language,
         options: _localeOptions,
         onChanged: (Locale? locale) {
           if (locale == null) return;
@@ -1634,9 +1626,9 @@ class _ThemeItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: const _SettingsIcon(Icons.palette_outlined),
-      title: Text(appLocalizations.theme),
+      title: Text(context.l10n.theme),
       delegate: NextDelegate(
-        title: appLocalizations.theme,
+        title: context.l10n.theme,
         builder: (_) => const ThemeView(),
       ),
     );
@@ -1650,9 +1642,9 @@ class _BackupItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: const _SettingsIcon(Icons.cloud_sync_outlined),
-      title: Text(appLocalizations.backupAndRecovery),
+      title: Text(context.l10n.backupAndRecovery),
       delegate: NextDelegate(
-        title: appLocalizations.backupAndRecovery,
+        title: context.l10n.backupAndRecovery,
         builder: (_) => const BackupAndRecovery(),
       ),
     );
@@ -1680,10 +1672,10 @@ class _ChainProxyItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: const _SettingsIcon(Icons.alt_route),
-      title: Text(appLocalizations.chainProxy),
-      subtitle: Text(appLocalizations.chainProxyDesc),
+      title: Text(context.l10n.chainProxy),
+      subtitle: Text(context.l10n.chainProxyDesc),
       delegate: NextDelegate(
-        title: appLocalizations.chainProxy,
+        title: context.l10n.chainProxy,
         builder: (_) => const ChainProxyView(),
       ),
     );
@@ -1697,9 +1689,9 @@ class _HotkeyItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: const _SettingsIcon(Icons.keyboard_outlined),
-      title: Text(appLocalizations.hotkeyManagement),
+      title: Text(context.l10n.hotkeyManagement),
       delegate: NextDelegate(
-        title: appLocalizations.hotkeyManagement,
+        title: context.l10n.hotkeyManagement,
         builder: (_) => const HotKeyView(),
       ),
     );
@@ -1713,8 +1705,8 @@ class _LoopbackItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem(
       leading: const _SettingsIcon(Icons.lock_outline_rounded),
-      title: Text(appLocalizations.loopback),
-      subtitle: Text(appLocalizations.loopbackDesc),
+      title: Text(context.l10n.loopback),
+      subtitle: Text(context.l10n.loopbackDesc),
       onTap: () {
         windows?.runas(
           '"${join(dirname(Platform.resolvedExecutable), "FluxoraLoopbackManager.exe")}"',
@@ -1733,10 +1725,10 @@ class _AccessItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: const _SettingsIcon(Icons.view_list),
-      title: Text(appLocalizations.accessControl),
-      subtitle: Text(appLocalizations.accessControlDesc),
+      title: Text(context.l10n.accessControl),
+      subtitle: Text(context.l10n.accessControlDesc),
       delegate: NextDelegate(
-        title: appLocalizations.appAccessControl,
+        title: context.l10n.appAccessControl,
         builder: (_) => const AccessView(),
       ),
     );
@@ -1750,10 +1742,10 @@ class _ConfigItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: CoreConfigIcon.general,
-      title: Text(appLocalizations.basicConfig),
-      subtitle: Text(appLocalizations.basicConfigDesc),
+      title: Text(context.l10n.basicConfig),
+      subtitle: Text(context.l10n.basicConfigDesc),
       delegate: NextDelegate(
-        title: appLocalizations.basicConfig,
+        title: context.l10n.basicConfig,
         builder: (_) => const ConfigView(),
       ),
     );
@@ -1767,10 +1759,10 @@ class _OtherSettingItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: const _SettingsIcon(Icons.settings_suggest_outlined),
-      title: Text(appLocalizations.otherSettings),
-      subtitle: Text(appLocalizations.otherSettingsDesc),
+      title: Text(context.l10n.otherSettings),
+      subtitle: Text(context.l10n.otherSettingsDesc),
       delegate: NextDelegate(
-        title: appLocalizations.otherSettings,
+        title: context.l10n.otherSettings,
         builder: (_) => const OtherSettingView(),
       ),
     );
@@ -1784,9 +1776,9 @@ class _SettingItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: const _SettingsIcon(Icons.settings_outlined),
-      title: Text(appLocalizations.application),
+      title: Text(context.l10n.application),
       delegate: NextDelegate(
-        title: appLocalizations.application,
+        title: context.l10n.application,
         builder: (_) => const ApplicationSettingView(),
       ),
     );
@@ -1800,7 +1792,7 @@ class _DisclaimerItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem(
       leading: const _SettingsIcon(Icons.gavel),
-      title: Text(appLocalizations.disclaimer),
+      title: Text(context.l10n.disclaimer),
       onTap: () async {
         final isDisclaimerAccepted = await globalState.appController
             .showDisclaimer();
@@ -1819,9 +1811,9 @@ class _InfoItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: const _SettingsIcon(Icons.info_outline_rounded),
-      title: Text(appLocalizations.about),
+      title: Text(context.l10n.about),
       delegate: NextDelegate(
-        title: appLocalizations.about,
+        title: context.l10n.about,
         builder: (_) => const AboutView(),
       ),
     );
@@ -1835,9 +1827,9 @@ class _DeveloperItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem.next(
       leading: const _SettingsIcon(Icons.developer_board_outlined),
-      title: Text(appLocalizations.developerMode),
+      title: Text(context.l10n.developerMode),
       delegate: NextDelegate(
-        title: appLocalizations.developerMode,
+        title: context.l10n.developerMode,
         builder: (_) => const DeveloperView(),
       ),
     );

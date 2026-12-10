@@ -617,7 +617,6 @@ class _AddDashboardWidgetModalState extends State<_AddDashboardWidgetModal> {
 
   @override
   Widget build(BuildContext context) {
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     return LayoutBuilder(
       builder: (context, constraints) => GridView.builder(
         shrinkWrap: true,
@@ -641,7 +640,7 @@ class _AddDashboardWidgetModalState extends State<_AddDashboardWidgetModal> {
                 key: ValueKey('layout-option-${type.name}-${option.name}'),
                 label: Text(
                   option == DashboardWidgetLayout.original
-                      ? (chinese ? '默认' : 'Default')
+                      ? (context.l10n.noAnimation)
                       : option.label,
                 ),
                 selected: option == layout,
@@ -707,7 +706,7 @@ class _AddDashboardWidgetModalState extends State<_AddDashboardWidgetModal> {
                         key: ValueKey('add-${type.name}'),
                         onPressed: () => widget.onAdd(item, layout),
                         icon: const Icon(Icons.add_rounded),
-                        label: Text(chinese ? '添加' : 'Add'),
+                        label: Text(context.l10n.add),
                       ),
                     ],
                   ),
@@ -754,7 +753,7 @@ class _DashboardTitleDialogState extends State<_DashboardTitleDialog> {
 
   late final TextEditingController _controller;
   late int? _color;
-  String? _errorText;
+  bool _titleTooLong = false;
 
   @override
   void initState() {
@@ -776,9 +775,9 @@ class _DashboardTitleDialogState extends State<_DashboardTitleDialog> {
     }
     setState(() {
       if (len > 20) {
-        _errorText = appLocalizations.titleTooLong;
+        _titleTooLong = true;
       } else {
-        _errorText = null;
+        _titleTooLong = false;
       }
     });
   }
@@ -786,16 +785,16 @@ class _DashboardTitleDialogState extends State<_DashboardTitleDialog> {
   @override
   Widget build(BuildContext context) {
     return CommonDialog(
-      title: appLocalizations.customDashboardTitle,
+      title: context.l10n.customDashboardTitle,
       actions: [
         TextButton(
           onPressed: () {
             Navigator.of(context).pop();
           },
-          child: Text(appLocalizations.cancel),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
-          onPressed: _errorText == null
+          onPressed: !_titleTooLong
               ? () {
                   Navigator.of(context).pop(
                     _DashboardTitleResult(
@@ -805,7 +804,7 @@ class _DashboardTitleDialogState extends State<_DashboardTitleDialog> {
                   );
                 }
               : null,
-          child: Text(appLocalizations.confirm),
+          child: Text(context.l10n.confirm),
         ),
       ],
       child: Padding(
@@ -817,15 +816,15 @@ class _DashboardTitleDialogState extends State<_DashboardTitleDialog> {
             TextField(
               controller: _controller,
               decoration: InputDecoration(
-                hintText: 'Have fun with Fluxora',
-                errorText: _errorText,
+                hintText: context.l10n.uiHaveFun,
+                errorText: _titleTooLong ? context.l10n.titleTooLong : null,
                 border: const OutlineInputBorder(),
               ),
               onChanged: _validate,
             ),
             const SizedBox(height: 14),
             Text(
-              appLocalizations.titleColor,
+              context.l10n.titleColor,
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

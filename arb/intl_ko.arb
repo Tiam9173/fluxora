@@ -1,4 +1,19 @@
 {
+  "uiErrorAgeKeyGeneration": "AGE 키 쌍을 생성하지 못했습니다.",
+  "uiErrorPrivateDnsHostnameInvalid": "Android 비공개 DNS 호스트 이름이 올바르지 않습니다. 비공개 DNS 설정을 확인하고 다시 시도하세요.",
+  "uiErrorProfileYaml": "기존 프로필이 올바른 YAML 설정이 아닙니다. 노드가 저장되지 않았습니다.",
+  "uiErrorNodeOverrides": "로컬 노드 덮어쓰기 데이터가 올바르지 않습니다.",
+  "uiErrorSaveNodeOverrides": "로컬 노드 덮어쓰기를 저장하지 못했습니다. 다시 시도하세요.",
+  "uiErrorResponseTooLarge": "응답이 64 MiB 크기 제한을 초과합니다.",
+  "uiErrorResponseEmpty": "서버가 빈 응답을 반환했습니다.",
+  "uiErrorCompressedResponse": "압축된 응답이 올바르지 않거나 불완전합니다.",
+  "uiErrorControllerEndpoint": "로컬 컨트롤러 주소가 올바르지 않습니다. 컨트롤러 설정을 확인하세요.",
+  "uiErrorIconCollectionFormat": "아이콘 모음에는 이름과 name 및 url 필드가 있는 icons 목록이 필요합니다.",
+  "uiErrorIconCount": "아이콘 모음에는 1~10,000개의 아이콘이 있어야 합니다.",
+  "uiErrorIconEntry": "각 아이콘에는 유효한 이름과 HTTP(S) URL이 필요합니다.",
+  "uiErrorIconUrl": "인증 정보가 포함되지 않은 HTTP 또는 HTTPS URL을 입력하세요.",
+  "uiErrorIconCollectionCount": "아이콘 모음은 최대 8개까지 가져올 수 있습니다.",
+  "uiErrorIconCollectionTotal": "가져온 아이콘 모음의 총 크기는 8 MiB 이하여야 합니다.",
   "rule": "규칙",
   "global": "글로벌",
   "direct": "직접 연결",
@@ -463,17 +478,17 @@
   "fakeipFilter": "FakeIP 필터 목록",
   "fakeipTtl": "FakeIP TTL",
   "defaultNameserver": "기본 네임서버",
-  "defaultNameserverDesc": "DNS 서버 자체 해동에 사용",
+  "defaultNameserverDesc": "DNS 서버의 도메인 이름 해석에 사용",
   "nameserver": "네임서버",
-  "nameserverDesc": "도메인 이름 해동에 사용",
+  "nameserverDesc": "도메인 이름 해석에 사용",
   "useHosts": "Hosts 사용",
   "useSystemHosts": "시스템 Hosts 사용",
   "nameserverPolicy": "네임서버 정책",
   "nameserverPolicyDesc": "특정 도메인용 DNS 정책 지정",
   "proxyNameserver": "프록시용 네임서버",
-  "proxyNameserverDesc": "프록시 노드의 도메인 해동에 사용",
+  "proxyNameserverDesc": "프록시 노드의 도메인 이름 해석에 사용",
   "directNameserver": "직접 연결용 네임서버",
-  "directNameserverDesc": "직접 연결 아웃바운드 도메인 해동에 사용",
+  "directNameserverDesc": "직접 연결할 도메인 이름 해석에 사용",
   "directNameserverFollowPolicy": "직접 연결 DNS도 정책 준수",
   "fallback": "폴백 DNS",
   "fallbackDesc": "주로 해외 도메인 해석에 사용",
@@ -679,6 +694,21 @@
   "wakelock": "화면 켜짐 고정",
   "wakelockDescription": "화면 자동 꺼짐을 방지하는 스크린 웨이크록을 활성화합니다. 백그라운드 작업을 유지할 때 유용합니다.",
   "tunEnableRequireAdmin": "TUN 가상 어댑터 기능을 사용하려면 관리자(ROOT) 권한이 필요합니다",
+  "uiErrorMacCoreAuthorization": "{coreName}을(를) 승인할 수 없습니다. macOS가 앱을 차단한 경우 다음 명령을 실행하세요: xattr -dr com.apple.quarantine /Applications/{appName}.app",
+  "@uiErrorMacCoreAuthorization": {
+    "description": "Fluxora UI: macOS 코어 권한 복구 안내",
+    "placeholders": {
+      "coreName": { "type": "Object" },
+      "appName": { "type": "Object" }
+    }
+  },
+  "uiErrorLauncherIconResponse": "시스템에서 유효하지 않은 런처 아이콘 응답을 반환했습니다.",
+  "uiErrorSaveIconSettings": "아이콘 설정을 저장하지 못했습니다.",
+  "uiErrorRestoreIconSettings": "이전 아이콘 설정을 복원하지 못했습니다.",
+  "uiErrorUpdateNotificationIcon": "알림 아이콘을 업데이트하지 못했습니다.",
+  "uiErrorChangeLauncherIcon": "런처 아이콘을 변경하지 못했습니다.",
+  "uiErrorIconCollectionTooLarge": "아이콘 모음은 2 MiB 이하여야 합니다.",
+  "uiErrorIconCollectionStorage": "다른 아이콘 모음을 가져오기 전에 저장된 아이콘 모음 오류를 해결하세요.",
   "restartTip": "TUN 재시작 후 적용됩니다",
   "restart": "재시작",
   "restartCoreTitle": "코어 재시작",
@@ -751,7 +781,7 @@
   "allocatedMemory": "할당됨",
   "reclaimableMemory": "회수 가능",
   "activeGoroutines": "Goroutines",
-  "heapObjects": "Objects",
+  "heapObjects": "힙 객체",
   "profileAndRules": "프로필 및 규칙",
   "rulesCount": "라우팅 규칙",
   "proxiesCount": "프록시 노드",
@@ -781,7 +811,7 @@
   "mediaUnlocked": "잠금 해제됨",
   "limitedUnlock": "오리지널만",
   "notUnlocked": "잠김",
-  "checkFailed": "Timeout",
+  "checkFailed": "시간 초과",
   "testing": "검사 중",
   "flagged": "표시됨",
   "chainProbeNow": "체인 검사",
@@ -797,26 +827,26 @@
   "chainHopExitNode": "3번째 홉(출구 노드)",
   "chainHopIncomplete": "3홉 체인이 불완전합니다: 중계 노드와 출구 노드를 선택하세요",
   "chainHopMode": "체인 홉 수",
-  "chainHopModeDesc": "2홉은 「前置跳板 → 랜딩 출구」; 3홉은 중계 노드를 추가로 삽입합니다",
+  "chainHopModeDesc": "2홉은 입구 노드에서 출구 노드로 연결합니다. 3홉은 중간에 중계 노드를 추가합니다.",
   "chainHopNotSelected": "선택 안 함",
   "chainHopRelayNode": "2번째 홉(중계 노드)",
   "chainHopUnavailable": "사용 가능한 노드 목록을 읽지 못해 노드 가용성을 검증하지 못했습니다",
   "chainProxy": "체인 프록시",
-  "chainProxyDesc": "前置跳板과 정적 주거용 IP 랜딩 프록시를 설정합니다",
+  "chainProxyDesc": "입구 노드와 고정 주거용 IP 출구 프록시를 설정합니다",
   "cipher": "암호화 방식",
   "clearInvalidProxies": "사용 불가 노드 정리",
   "clearedInvalidCount": "유효하지 않은 노드 {count}개를 정리했습니다",
   "confirmClearInvalid": "검사에서 사용 불가로 판정된 주거용 IP를 모두 정리하시겠습니까?",
   "dedicatedGroup": "전용 체인 프록시 그룹 생성",
   "dedicatedGroupDesc": "프록시 페이지에 「🔗 체인 프록시」 독립 정책 그룹 카드를 생성합니다",
-  "defaultDialerProxy": "기본 前置跳板",
-  "defaultDialerProxyDesc": "랜딩 프록시가 기본으로 사용하는 前置 노드 또는 정책 그룹(노드 선택 그룹 설정 권장)",
+  "defaultDialerProxy": "기본 입구 노드",
+  "defaultDialerProxyDesc": "출구 프록시가 기본으로 사용하는 입구 노드 또는 정책 그룹입니다. 노드 선택 그룹을 권장합니다.",
   "descending": "내림차순",
   "diagnosticAdvice": "스마트 진단 제안",
-  "directConnection": "DIRECT(跳板 없이 직결)",
+  "directConnection": "DIRECT(입구 노드 없이 직접 연결)",
   "emptyLandingTip": "랜딩 주거용 노드가 없습니다. 주요 주거용 IP 제공업체(IPRoyal, LunaProxy, Oxylabs 등)의 일반 형식을 한 번에 붙여넣어 가져올 수 있습니다.",
   "enableChainProxy": "체인 프록시 사용",
-  "enableChainProxyDesc": "前置 노드를 경유해 중계하여 랜딩 프록시에 연결하고, 네트워크 제한을 우회하면서 실제 주거용 출구를 유지합니다",
+  "enableChainProxyDesc": "입구 노드를 경유해 출구 프록시에 연결하여 네트워크 제한을 우회하면서 주거용 IP 출구를 유지합니다",
   "failover": "장애 조치",
   "failoverEnableFirst": "먼저 체인 프록시를 사용 설정하세요",
   "failoverFailed": "장애 조치 실패: {reason}",
@@ -838,10 +868,10 @@
   "healthReport": "주거용 IP 연결성 보고서",
   "healthUntested": "미검사",
   "healthWarning": "일부 제한",
-  "hop": "跳板",
+  "hop": "입구 노드",
   "importSuccessCount": "랜딩 프록시 노드 {count}개를 가져왔습니다",
   "duplicateNodeSkipped": "중복된 노드 이름을 건너뛰었습니다(이름은 고유해야 합니다)",
-  "inheritDefaultDialer": "전역 기본 跳板 상속",
+  "inheritDefaultDialer": "전역 기본 입구 노드 사용",
   "inputProxyTextHint": "주거용 IP 정보를 붙여넣으세요. 예:\n198.51.100.1:8000:username:password\n또는 socks5://user:pass@198.51.100.1:8000\n여러 줄 일괄 붙여넣기 지원",
   "landingProxies": "랜딩 주거용 노드",
   "noInvalidProxies": "현재 사용 불가한 유효하지 않은 노드가 없습니다",
@@ -855,10 +885,10 @@
   "quickImportDesc": "IP:포트:사용자:비밀번호, 링크 등 형식을 한 번에 가져오기",
   "retest": "다시 검사",
   "roleEntry": "입구 노드",
-  "roleExit": "랜딩 출구",
+  "roleExit": "출구 노드",
   "roleRelay": "중계 노드",
   "serverAddress": "서버 주소",
-  "specificDialerProxy": "전용 跳板 지정",
+  "specificDialerProxy": "전용 입구 노드 지정",
   "systemProxyActualOff": "시스템 실제 프록시가 꺼져 있습니다",
   "systemProxyActualOn": "시스템 실제 프록시가 켜져 있습니다",
   "systemProxyActualStatus": "시스템 실제 상태",
@@ -871,7 +901,7 @@
   "testCurrentProxy": "가용성 테스트",
   "testingHealth": "확인 중...",
   "topologyClient": "로컬 클라이언트",
-  "topologyHop": "前置跳板",
+  "topologyHop": "입구 노드",
   "topologyLanding": "주거용 랜딩",
   "topologyRelay": "중계 노드",
   "topologyTarget": "대상 서비스",
@@ -1123,7 +1153,7 @@
   "warpStr54": "메인 선택 따르기로 설정했습니다",
   "warpStr55": "Curve25519 키 쌍을 다시 생성했습니다",
   "warpStr56": "기본값인 '프록시를 통한 WARP'로 되돌렸습니다",
-  "warpStr57": "'프록시를 통한 WARP' 모드: 모든 프로바이더 노드가 WARP 터널을 거쳐 연결되어 GFW에 차단된 노드를 복구합니다. 다이얼러를 선택할 필요가 없습니다.",
+  "warpStr57": "'WARP를 통한 프록시' 모드: 모든 제공자 노드가 WARP 터널을 통해 연결되어 GFW에 차단된 노드에 접근할 수 있게 합니다. 입구 노드를 별도로 선택할 필요가 없습니다.",
   "warpStr58": "확인 안 됨",
   "warpStr59": "가장 깨끗한 값을 얻으려면 스캔 전에 프록시를 끄세요.",
   "warpStr60": "참고: 프록시를 켠 상태의 지연에는 터널 오버헤드가 포함됩니다.",
@@ -1166,8 +1196,8 @@
   "warpStr97": "연결 미완료 또는 확인 시간 초과",
   "warpStr98": "WARP 다이얼러 선택",
   "warpStr99": "WireGuard MTU 선택",
-  "warpStr100": "프록시를 통한 WARP",
-  "warpStr101": "WARP를 통한 프록시",
+  "warpStr100": "WARP를 통해 프록시에 연결",
+  "warpStr101": "프록시를 통해 WARP에 연결",
   "warpStr102": "키 다시 생성",
   "warpStr103": "초기화",
   "warpStr104": "기본 설정으로 초기화",
@@ -1286,7 +1316,7 @@
   "tvLocalFile": "로컬 설정 파일",
   "tvPushing": "전송 중…",
   "tvReadingPushing": "읽고 전송 중…",
-  "tvPickFile": "​.yaml / .yml 설정 선택",
+  "tvPickFile": ".yaml / .yml 설정 선택",
   "tvSubscriptionUrl": "구독 링크",
   "tvSubscriptionUrlLabel": "구독 링크 (URL)",
   "tvNeedUrl": "먼저 구독 링크를 입력하세요",
@@ -1429,5 +1459,4484 @@
   "optionalMrsDescription": "선택적 오프라인 규칙입니다. 미리 다운로드하면 인터넷 연결 없이 번들 규칙을 사용할 수 있습니다.",
   "optionalDashboardDescription": "웹 대시보드를 처음 열 때 다운로드합니다. 저장된 파일은 오프라인에서도 사용할 수 있습니다.",
   "optionalResourceReady": "다운로드됨 · 오프라인 사용 가능",
-  "optionalResourceFailed": "다운로드하지 못했습니다. 연결을 확인하고 다시 시도하세요."
+  "optionalResourceFailed": "다운로드하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+  "localProxyOnly": "로컬 프록시만 사용",
+  "switchCard": "전환 카드",
+  "aggregateAddDescription": "기본 프로필에 다른 구독의 노드를 추가합니다",
+  "profileDragSort": "카드를 끌어서 정렬",
+  "profileDragSortHint": "카드를 길게 누른 후 이동하세요. 변경 사항은 자동 저장됩니다.",
+  "profileSortDone": "완료",
+  "profileUserAgent": "구독 User-Agent",
+  "profileUserAgentHint": "기본값 (Fluxora)",
+  "profileUserAgentInvalid": "출력 가능한 ASCII 문자를 한 줄로 입력하세요.",
+  "profileSkipCertVerifyHint": "이 구독 다운로드에만 적용됩니다. 연결이 안전하지 않을 수 있습니다.",
+  "connectionStatus": "연결 상태",
+  "connectionDisconnected": "연결 끊김",
+  "connectionConnected": "연결됨",
+  "connectionAwaitingCheck": "네트워크 확인 전",
+  "connectionPathVerified": "검사한 경로에 연결 가능",
+  "connectionLimited": "연결 제한됨",
+  "connectionNoSelection": "선택한 노드 없음",
+  "connectionOperationFailed": "작업 실패",
+  "connectionOpenDetails": "세부 정보에서 오류 확인",
+  "connectionResolvedNode": "확인된 노드",
+  "connectionLastIp": "마지막 네트워크 검사 IP",
+  "connectionCheckScope": "지연 시간과 네트워크 검사는 검사한 경로만 나타냅니다. IP 결과는 노드 변경 전의 값일 수 있습니다.",
+  "connectionEnabled": "켜짐",
+  "connectionDisabled": "꺼짐",
+  "connectionDetails": "연결 세부 정보",
+  "connectionExit": "네트워크 출구",
+  "connectionEnvironment": "네트워크 환경",
+  "connectionHealth": "연결 상태 점검",
+  "connectionAdvanced": "고급 연결 정보",
+  "connectionDeviceZone": "기기 시간대",
+  "connectionExitZone": "추정 출구 시간대",
+  "connectionZoneDifference": "시차",
+  "connectionZoneNote": "IP 위치에 따른 추정값입니다. 시간대 차이가 정보 유출을 의미하지는 않습니다.",
+  "connectionOffsetEstimate": "검사 당시 시차로 추정",
+  "connectionZoneUnknown": "확인할 수 없음",
+  "connectionUntested": "검사 전",
+  "connectionStale": "이전 검사 · 만료됨",
+  "connectionObserved": "검사 결과",
+  "connectionExitScope": "이 IP는 검사 요청의 출구입니다. 규칙 모드에서는 다른 트래픽이 다른 경로를 사용할 수 있습니다.",
+  "connectionDirectScope": "이 검사는 기기 네트워크에 직접 연결했습니다. 프록시 출구가 아닙니다.",
+  "connectionDomesticScope": "현재 네트워크 규칙을 사용한 국내 조회 결과입니다.",
+  "connectionBrowser": "브라우저 환경",
+  "connectionBrowserRequired": "브라우저 필요 · 검사 전",
+  "connectionTakeover": "시스템 네트워크 처리",
+  "connectionProxyPath": "프록시 경로",
+  "connectionDns": "DNS 조회",
+  "connectionDnsLookup": "DNS 조회하기",
+  "connectionRefresh": "다시 검사",
+  "connectionRegion": "출구 위치",
+  "connectionDetectedAt": "검사 시각",
+  "connectionSource": "출처",
+  "connectionDownload": "다운로드 속도",
+  "connectionUpload": "업로드 속도",
+  "connectionDnsConfig": "DNS 재정의 요약",
+  "connectionProfileDns": "프로필과 스크립트를 따릅니다. 실행 중인 DNS는 확인하지 않았습니다.",
+  "connectionKnownTopology": "설정된 토폴로지 · 경로 검증 아님",
+  "connectionNoSnapshot": "실행 상태 정보 없음",
+  "connectionDnsScope": "이 도메인, 레코드 유형, 리졸버만 검사했습니다. DNS 유출 검사는 아닙니다.",
+  "connectionSameZone": "현재 시차 동일",
+  "connectionCurrentNode": "현재 노드",
+  "connectionDuration": "연결 시간",
+  "proxyCheckInvalidAddress": "올바른 서버와 포트(1–65535)를 입력하세요.",
+  "proxyCheckStartService": "현재 연결로 검사하려면 먼저 서비스를 시작하세요.",
+  "proxyCheckDirect": "직접 연결",
+  "proxyCheckCurrentRoute": "현재 연결",
+  "proxyCheckDirectHint": "진입 노드를 거치지 않고 인증 정보와 HTTPS 출구를 직접 확인합니다.",
+  "proxyCheckCurrentRouteHint": "실행 중인 규칙으로 이 프록시에 연결한 후 인증 정보와 HTTPS 출구를 확인합니다. 설정된 모든 홉을 검사하지는 않습니다.",
+  "proxyCheckAuthVerified": "인증: 인증 정보 승인됨",
+  "proxyCheckAuthNotRequired": "인증: 필요 없음, 비밀번호는 확인되지 않음",
+  "proxyCheckAuthRejected": "인증: 거부됨",
+  "proxyCheckAuthUnknown": "인증: 확인 전",
+  "proxyCheckExit": "출구 IP",
+  "proxyCheckResidentialUnknown": "주거용 IP 여부: IP 데이터 출처에서 확인되지 않음",
+  "processNamesHint": "한 줄에 패키지 또는 프로세스 이름 하나",
+  "processNamesInvalid": "쉼표나 제어 문자 없이 한 줄에 패키지 또는 프로세스 이름 하나를 입력하세요.",
+  "quickControlTitle": "빠른 제어",
+  "quickControlSettings": "빠른 제어 설정",
+  "quickControlShowMode": "프록시 모드 표시",
+  "quickControlShowNode": "노드 전환 표시",
+  "quickControlShowProxy": "시스템 프록시 표시",
+  "quickControlShowTun": "TUN 스위치 표시",
+  "quickControlShowDiagnostics": "연결 진단 표시",
+  "quickControlShowSpeed": "실시간 트래픽 표시",
+  "quickControlTileLongPress": "타일을 길게 눌러 빠른 제어 열기",
+  "quickControlTileLongPressDescription": "끄면 Fluxora 앱을 엽니다.",
+  "quickControlConfirmStop": "중지 전 확인",
+  "quickControlStopQuestion": "현재 연결을 중지할까요?",
+  "quickControlLegacyClick": "기존 동작 유지",
+  "quickControlApplication": "Fluxora 열기",
+  "quickControlMenu": "시스템 메뉴",
+  "quickControlRestore": "빠른 제어 기본값 복원",
+  "quickControlUnconfirmed": "시스템이 변경을 확인하지 않았습니다. 연결 세부 정보를 확인하세요.",
+  "quickControlInApp": "이 플랫폼에서는 Fluxora 안에서 열립니다.",
+  "quickControlLinuxMenu": "트레이 클릭은 데스크톱 환경에서 관리합니다. 메뉴나 이 페이지에서 빠른 제어를 여세요.",
+  "quickControlMoreNodes": "더 많은 노드…",
+  "quickControlDiagnostics": "연결 진단",
+  "quickControlUnknown": "미확인",
+  "quickControlCancelStart": "연결 취소",
+  "quickControlProxyUnavailable": "이 플랫폼에서는 시스템 프록시 전환을 지원하지 않습니다.",
+  "profileChainEditorTitle": "프록시 체인 설정",
+  "profileChainDraftPreview": "경로 초안",
+  "profileChainUnsaved": "저장 안 됨",
+  "profileChainInactive": "꺼짐",
+  "profileChainEnableTitle": "이 프로필의 체인 사용",
+  "profileChainEnableHint": "선택한 진입 및 출구 사용",
+  "profileChainDisabledHint": "선택은 유지되며 체인은 활성화되지 않습니다",
+  "profileChainPreRole": "진입 프록시",
+  "profileChainLandingRole": "출구 프록시",
+  "profileChainChoose": "노드 선택",
+  "profileChainMissingNode": "이 노드는 프로필에 없습니다. 다른 노드를 선택하세요.",
+  "profileChainDeferredNode": "동적 설정: 적용 시 확인",
+  "profileChainEmpty": "이 프로필에 노드가 없습니다. 설정을 먼저 확인하세요.",
+  "profileChainInvalidPath": "경로 참조가 충돌합니다. 선택한 노드를 확인하세요.",
+  "profileChainWarpMissing": "먼저 WARP 키를 설정하세요",
+  "profileChainLoading": "프로필 노드 읽는 중…",
+  "profileChainSaving": "저장 및 적용 중…",
+  "profileChainPolicy": "정책 그룹",
+  "profileChainGlobalOverride": "전역 체인이 활성화되어 있습니다. 이 프로필의 설정은 유지됩니다",
+  "profileChainWarpEntry": "WARP 진입",
+  "profileChainWarpExit": "WARP 출구",
+  "uiWidenTheWindowToExpandNavigation": "창 너비를 넓히면 탐색 메뉴를 펼칠 수 있습니다",
+  "@uiWidenTheWindowToExpandNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiCollapseNavigation": "탐색 메뉴 접기",
+  "@uiCollapseNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiExpandNavigation": "탐색 메뉴 펼치기",
+  "@uiExpandNavigation": {
+    "description": "Fluxora UI: lib/manager/app_manager.dart"
+  },
+  "uiCouldNotImportTheIcon": "아이콘을 가져올 수 없습니다",
+  "@uiCouldNotImportTheIcon": {
+    "description": "Fluxora UI: lib/manager/window_manager.dart"
+  },
+  "uiFontSize": "글꼴 크기",
+  "@uiFontSize": {
+    "description": "Fluxora UI: lib/pages/editor.dart"
+  },
+  "uiTheLauncherDeclinedTheShortcutRequest": "런처가 바로가기 생성 요청을 거부했습니다",
+  "@uiTheLauncherDeclinedTheShortcutRequest": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiCustomIcon": "사용자 지정 아이콘",
+  "@uiCustomIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiShownInTheAppAndAvailableAsA": "앱 안에 표시되며 홈 화면 바로가기로도 추가할 수 있습니다.",
+  "@uiShownInTheAppAndAvailableAsA": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiShownInAboutThemePreviewsAndTheDesktop": "앱 정보, 테마 미리보기, 데스크톱 사이드바에 표시됩니다.",
+  "@uiShownInAboutThemePreviewsAndTheDesktop": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiReplaceImage": "이미지 교체",
+  "@uiReplaceImage": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiImportImage": "이미지 가져오기",
+  "@uiImportImage": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiUsePreset": "프리셋 사용",
+  "@uiUsePreset": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiAddHomeScreenShortcut": "홈 화면 바로가기 추가",
+  "@uiAddHomeScreenShortcut": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiLastSaved": "마지막 저장",
+  "@uiLastSaved": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiLightIcon": "밝은 아이콘",
+  "@uiLightIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiApplyChangesTheLauncherIconYourLauncherMay": "적용하면 런처 아이콘이 변경됩니다. 런처에 반영되기까지 시간이 걸릴 수 있습니다.",
+  "@uiApplyChangesTheLauncherIconYourLauncherMay": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiSavesTheInAppIconDynamicInstalledApp": "앱 내부 아이콘을 저장합니다. 이 플랫폼에서는 설치된 앱의 시스템 아이콘을 동적으로 변경할 수 없습니다.",
+  "@uiSavesTheInAppIconDynamicInstalledApp": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiApplyIcon": "아이콘 적용",
+  "@uiApplyIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiSaveInAppIcon": "앱 내부 아이콘 저장",
+  "@uiSaveInAppIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiIconSettingFailed": "아이콘 설정 실패",
+  "@uiIconSettingFailed": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiRetryReadingSystemIcon": "시스템 아이콘 다시 읽기",
+  "@uiRetryReadingSystemIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiQuickSettings": "빠른 설정",
+  "@uiQuickSettings": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiTrayIcon": "트레이 아이콘",
+  "@uiTrayIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiMonochromeFTintedByTheSystem": "단색 F이며 시스템이 색상을 지정합니다.",
+  "@uiMonochromeFTintedByTheSystem": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiDedicatedMonochromeFControlledByTraySettings": "트레이 전용 단색 F이며 모양은 트레이 설정을 따릅니다.",
+  "@uiDedicatedMonochromeFControlledByTraySettings": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiNotificationSmallIcon": "알림 작은 아이콘",
+  "@uiNotificationSmallIcon": {
+    "description": "Fluxora UI: lib/views/app_icons.dart"
+  },
+  "uiCouldNotUseTheImageOrSaveSettings": "이미지를 사용하거나 설정을 저장할 수 없습니다. 20 MB 미만의 이미지를 선택하고 저장 공간을 확인하세요.",
+  "@uiCouldNotUseTheImageOrSaveSettings": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiSharedAcrossHomeProxiesProfilesAndSettings": "홈, 프록시, 프로필, 설정에서 배경 공유",
+  "@uiSharedAcrossHomeProxiesProfilesAndSettings": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiPagePreview": "페이지 미리보기",
+  "@uiPagePreview": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiChangeImage": "이미지 변경",
+  "@uiChangeImage": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiChooseImage": "이미지 선택",
+  "@uiChooseImage": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiResetBackground": "배경 초기화",
+  "@uiResetBackground": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiBackgroundBlur": "배경 흐림",
+  "@uiBackgroundBlur": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiBackgroundShade": "배경 음영",
+  "@uiBackgroundShade": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiCardOpacity": "카드 불투명도",
+  "@uiCardOpacity": {
+    "description": "Fluxora UI: lib/views/background_settings.dart"
+  },
+  "uiTheOperationDidNotFinishCheckTheFile": "작업이 완료되지 않았습니다. 파일과 저장소 권한을 확인한 후 다시 시도하세요.",
+  "@uiTheOperationDidNotFinishCheckTheFile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiProcessingBackupOperation": "백업 작업 처리 중",
+  "@uiProcessingBackupOperation": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiCheckingConnection": "연결 확인 중…",
+  "@uiCheckingConnection": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiViewBackups": "백업 보기",
+  "@uiViewBackups": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiPreviewRestore": "복원 미리보기",
+  "@uiPreviewRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiViewBackup": "백업 보기",
+  "@uiViewBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiBackupContents": "백업 내용",
+  "@uiBackupContents": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExportBackup": "백업 내보내기",
+  "@uiExportBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExportIncompleteBackup": "불완전한 백업 내보내기",
+  "@uiExportIncompleteBackup": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiFileIntegrityVerified": "파일 무결성 확인 완료",
+  "@uiFileIntegrityVerified": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiLegacyFormatNoIntegrityManifest": "이전 형식: 무결성 매니페스트 없음",
+  "@uiLegacyFormatNoIntegrityManifest": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiSchema": "형식 버전",
+  "@uiSchema": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiProfilesScripts": "프로필 {value0}개 · 스크립트 {value1}개",
+  "@uiProfilesScripts": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      },
+      "value1": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCompleteWithinTheIncludedScope": "포함된 범위 내에서 완전히 복원 가능",
+  "@uiCompleteWithinTheIncludedScope": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncompleteBackupOrInvalidConfiguration": "백업이 불완전하거나 설정이 유효하지 않습니다",
+  "@uiIncompleteBackupOrInvalidConfiguration": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncludedAndExcludedData": "포함 및 제외 데이터",
+  "@uiIncludedAndExcludedData": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches": "설정, 프로필 본문, 다운로드된 프록시 제공자 캐시, 스크립트, 체인 설정, 노드 재정의 및 아이콘 모음이 포함됩니다.",
+  "@uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared": "WARP 계정, 헬퍼 인증 정보, 실행 기록, 공유 규칙 캐시, 지리 데이터 및 시스템 네트워크 상태는 제외됩니다. 외부 제공자는 여전히 네트워크 연결이 필요할 수 있습니다.",
+  "@uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiLegacyBackupsFromOtherClientsImportProfilesOnly": "다른 클라이언트의 이전 형식 백업에서는 프로필만 가져옵니다.",
+  "@uiLegacyBackupsFromOtherClientsImportProfilesOnly": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere": "검증을 통과해도 정상 실행이 보장되지는 않습니다. 스크립트는 실행하지 않았습니다. 신뢰할 수 있는 백업만 복원하세요.",
+  "@uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreIssues": "문제가 {value0}개 더 있습니다.",
+  "@uiMoreIssues": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPreflightFindings": "사전 검사 알림 {value0}개",
+  "@uiPreflightFindings": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiShowingTheFirstFindings": "처음 20개 항목을 표시합니다.",
+  "@uiShowingTheFirstFindings": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreProfiles": "프로필 더 보기 ({value0})",
+  "@uiMoreProfiles": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRestorePreview": "복원 미리보기",
+  "@uiRestorePreview": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConfirmRestore": "복원 확인",
+  "@uiConfirmRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiPreviewOnlyNothingApplied": "미리보기만 표시하며 아직 적용되지 않았습니다",
+  "@uiPreviewOnlyNothingApplied": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConfirmingWritesLocalConfiguration": "확인하면 로컬 설정에 기록됩니다.",
+  "@uiConfirmingWritesLocalConfiguration": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMissingOrInvalidContentsBlockRestore": "내용이 누락되었거나 유효하지 않아 복원할 수 없습니다.",
+  "@uiMissingOrInvalidContentsBlockRestore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiSettingsAndReferences": "설정 및 참조",
+  "@uiSettingsAndReferences": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiMoreDifferences": "차이점 더 보기 ({value0})",
+  "@uiMoreDifferences": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChanges": "변경 사항 {value0}개",
+  "@uiChanges": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiSecretChangedValuesAreHidden": "비밀 정보가 변경되었습니다. 값은 숨겨져 있습니다.",
+  "@uiSecretChangedValuesAreHidden": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiShowMore": "더 보기",
+  "@uiShowMore": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiDisplayIsLimitedTotalChanges": "일부만 표시됩니다. 전체 변경 사항은 {value0}개입니다.",
+  "@uiDisplayIsLimitedTotalChanges": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": "백업에는 구독 인증 정보, 비밀번호 및 스크립트가 포함됩니다. 외부에 노출되지 않도록 보관하세요. 분실한 비밀번호는 복구할 수 없습니다.",
+  "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiIConfirmExportingSecretsInPlaintext": "비밀 정보를 평문으로 내보내는 데 동의합니다",
+  "@uiIConfirmExportingSecretsInPlaintext": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
+  },
+  "uiConnectionBasics": "기본 연결 설정",
+  "@uiConnectionBasics": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiResolutionInspection": "이름 해석 및 식별",
+  "@uiResolutionInspection": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiAdvancedCapabilities": "고급 기능",
+  "@uiAdvancedCapabilities": {
+    "description": "Fluxora UI: lib/views/config/config.dart"
+  },
+  "uiReadingSystemSettings": "시스템 설정 읽는 중…",
+  "@uiReadingSystemSettings": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiUnavailableCheckTheNetworkAndTapToRetry": "현재 읽을 수 없습니다. 네트워크를 확인한 후 탭하여 다시 시도하세요.",
+  "@uiUnavailableCheckTheNetworkAndTapToRetry": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiNoNamedProviderUsesProfileDNSAndroidManages": "지정된 제공자가 없습니다. 프로필의 DNS를 사용하며 자동 모드는 Android가 관리합니다.",
+  "@uiNoNamedProviderUsesProfileDNSAndroidManages": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiAppQueriesUseThisProviderWithoutFallbackOnly": "{value0}\n앱의 쿼리는 대체 DNS 없이 이 제공자를 사용합니다. 제공자 주소를 확인할 때만 네트워크 DNS를 사용합니다. 프로필, 스크립트 및 WARP의 다른 DNS 설정은 일시 중단되며 기존 설정은 보존됩니다. LAN 이름을 해석하지 못할 수 있습니다. 여기서는 시스템의 DoT 검증 여부를 확인하지 않습니다.",
+  "@uiAppQueriesUseThisProviderWithoutFallbackOnly": {
+    "description": "Fluxora UI: lib/views/config/dns.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiAndroidPrivateDNS": "Android 비공개 DNS",
+  "@uiAndroidPrivateDNS": {
+    "description": "Fluxora UI: lib/views/config/dns.dart"
+  },
+  "uiCloseConnection": "연결 닫기",
+  "@uiCloseConnection": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiAnyProtocol": "모든 프로토콜",
+  "@uiAnyProtocol": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiRefreshFailedShowingTheLastSnapshot": "새로고침에 실패했습니다. 마지막 상태를 표시합니다.",
+  "@uiRefreshFailedShowingTheLastSnapshot": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiLoadingConnections": "연결 불러오는 중…",
+  "@uiLoadingConnections": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiConnectionsUnavailable": "연결 정보를 사용할 수 없습니다",
+  "@uiConnectionsUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/connections.dart"
+  },
+  "uiRuleUnavailable": "규칙 정보 없음",
+  "@uiRuleUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiPathUnavailable": "경로 정보 없음",
+  "@uiPathUnavailable": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiNotProvided": "제공되지 않음",
+  "@uiNotProvided": {
+    "description": "Fluxora UI: lib/views/connection/item.dart, lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiClosed": "종료됨",
+  "@uiClosed": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiStatusUnknown": "상태 알 수 없음",
+  "@uiStatusUnknown": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiQueryThisDomain": "이 도메인 DNS 조회",
+  "@uiQueryThisDomain": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiDNSQuery": "DNS 조회",
+  "@uiDNSQuery": {
+    "description": "Fluxora UI: lib/views/connection/item.dart, lib/views/tools.dart"
+  },
+  "uiProcessPath": "프로세스 경로",
+  "@uiProcessPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiApplicationSource": "앱 / 출처",
+  "@uiApplicationSource": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiMatchedRule": "일치한 규칙",
+  "@uiMatchedRule": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiGroupsMatchingCurrentDefinitions": "현재 정의와 일치하는 그룹",
+  "@uiGroupsMatchingCurrentDefinitions": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiObservedPath": "관측된 경로",
+  "@uiObservedPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiConnectionPath": "연결 경로",
+  "@uiConnectionPath": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiTerminalNodeUnknown": "최종 노드 알 수 없음",
+  "@uiTerminalNodeUnknown": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiObservedTerminal": "관측된 최종 노드: {value0}",
+  "@uiObservedTerminal": {
+    "description": "Fluxora UI: lib/views/connection/item.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRecordedByCoreForThisConnectionNotA": "이 연결에 대해 코어가 기록한 정보이며 전체 물리 경로나 공용망 출구를 나타내지는 않습니다.",
+  "@uiRecordedByCoreForThisConnectionNotA": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "uiCoreRouting": "코어 라우팅",
+  "@uiCoreRouting": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiSpeedTest": "속도 테스트",
+  "@uiSpeedTest": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiCloseTestContinues": "닫기, 테스트는 계속 진행",
+  "@uiCloseTestContinues": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/speed_test_card.dart"
+  },
+  "uiSessionTotal": "현재 세션 · 총 트래픽",
+  "@uiSessionTotal": {
+    "description": "Fluxora UI: lib/views/dashboard/widgets/traffic_usage.dart"
+  },
+  "uiWidgetSize": "위젯 크기",
+  "@uiWidgetSize": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_layout_menu.dart"
+  },
+  "uiDefaultSize": "기본 크기",
+  "@uiDefaultSize": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_layout_menu.dart"
+  },
+  "uiEveryday": "일상 네트워크",
+  "@uiEveryday": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiProxyService": "프록시 서비스",
+  "@uiProxyService": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiWakeLock": "절전 방지",
+  "@uiWakeLock": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiDNSOverride": "DNS 재정의",
+  "@uiDNSOverride": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiNTPOverride": "NTP 재정의",
+  "@uiNTPOverride": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiService": "서비스",
+  "@uiService": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiAvailable": "사용 가능",
+  "@uiAvailable": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiDefaultProfile": "기본 프로필",
+  "@uiDefaultProfile": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiSources": "구독 3개",
+  "@uiSources": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiTraffic": "트래픽",
+  "@uiTraffic": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiCurrentProfile": "현재 프로필",
+  "@uiCurrentProfile": {
+    "description": "Fluxora UI: lib/views/dashboard/widget_preview.dart"
+  },
+  "uiUpdateTheCoreToAVersionThatSupports": "DNS 기록을 지원하는 버전으로 코어를 업데이트하세요.",
+  "@uiUpdateTheCoreToAVersionThatSupports": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiStartTheServiceBeforeRecording": "기록을 시작하기 전에 서비스를 시작하세요.",
+  "@uiStartTheServiceBeforeRecording": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiControllerAuthenticationFailedReconnectTheServiceAndRetry": "컨트롤러 인증에 실패했습니다. 서비스에 다시 연결한 후 재시도하세요.",
+  "@uiControllerAuthenticationFailedReconnectTheServiceAndRetry": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTheRequestTimedOutRecordingStatusIsUnavailable": "요청 시간이 초과되었습니다. 기록 상태를 사용할 수 없습니다. 다시 시도하세요.",
+  "@uiTheRequestTimedOutRecordingStatusIsUnavailable": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCouldNotReadCoreHistoryCheckTheService": "코어 기록을 읽을 수 없습니다. 서비스를 확인한 후 다시 시도하세요.",
+  "@uiCouldNotReadCoreHistoryCheckTheService": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCache": "캐시",
+  "@uiCache": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolver": "리졸버",
+  "@uiResolver": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiUnknownSource": "알 수 없는 출처",
+  "@uiUnknownSource": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCancelled": "취소됨",
+  "@uiCancelled": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiNoRecords": "기록 없음",
+  "@uiNoRecords": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolved": "해석 완료",
+  "@uiResolved": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNameNotFound": "도메인이 존재하지 않음",
+  "@uiNameNotFound": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRefused": "조회 거부됨",
+  "@uiRefused": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiQueryDetails": "조회 세부정보",
+  "@uiQueryDetails": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCouldNotCopyTryAgain": "복사할 수 없습니다. 다시 시도하세요.",
+  "@uiCouldNotCopyTryAgain": {
+    "description": "Fluxora UI: lib/views/dns_events.dart, lib/views/dns_queries.dart"
+  },
+  "uiAnswers": "답변 {value0}개",
+  "@uiAnswers": {
+    "description": "Fluxora UI: lib/views/dns_events.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiUpstreamDNSNotProvided": "업스트림 DNS: 제공되지 않음",
+  "@uiUpstreamDNSNotProvided": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiInitiatorNotProvided": "시작자: 제공되지 않음",
+  "@uiInitiatorNotProvided": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiHit": "적중",
+  "@uiHit": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiMiss": "미적중",
+  "@uiMiss": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolutionTimedOut": "해석 시간 초과",
+  "@uiResolutionTimedOut": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRequestCancelled": "요청이 취소됨",
+  "@uiRequestCancelled": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResolutionFailed": "해석 실패",
+  "@uiResolutionFailed": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiRecordsUntilPausedOrTheCoreStopsKeeps": "일시 중지하거나 코어가 중지할 때까지 기록합니다. 최근 10분 동안의 코어 DNS 요청을 최대 300개까지 메모리에 보관합니다. 수동 조회와 앱 자체 암호화 DNS는 제외됩니다.",
+  "@uiRecordsUntilPausedOrTheCoreStopsKeeps": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiPause": "기록 일시 중지",
+  "@uiPause": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiStartRecording": "기록 시작",
+  "@uiStartRecording": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiFreezeView": "보기 고정",
+  "@uiFreezeView": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResumeUpdates": "업데이트 재개",
+  "@uiResumeUpdates": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiFilterDomains": "도메인 필터",
+  "@uiFilterDomains": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiCached": "캐시됨",
+  "@uiCached": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiSuccessful": "성공",
+  "@uiSuccessful": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiAllTypes": "모든 유형",
+  "@uiAllTypes": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiAllSources": "모든 출처",
+  "@uiAllSources": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTimeNewestFirst": "시간: 최신순",
+  "@uiTimeNewestFirst": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiTimeOldestFirst": "시간: 오래된 순",
+  "@uiTimeOldestFirst": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNoMatchingRecords": "일치하는 기록이 없습니다.",
+  "@uiNoMatchingRecords": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiWaitingForDNSRequests": "DNS 요청 대기 중…",
+  "@uiWaitingForDNSRequests": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiNoRecordsYetStartRecordingThenBrowseNormally": "아직 기록이 없습니다. 기록을 시작한 후 평소처럼 탐색하세요.",
+  "@uiNoRecordsYetStartRecordingThenBrowseNormally": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiType": "유형",
+  "@uiType": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiResult": "결과",
+  "@uiResult": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiDuration": "소요 시간",
+  "@uiDuration": {
+    "description": "Fluxora UI: lib/views/dns_events.dart"
+  },
+  "uiDNSLookup": "DNS 조회",
+  "@uiDNSLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEnterAUDPTCPDoHDoTOrDoQ": "인증 정보, 쿼리 매개변수 또는 구성 조각 없이 UDP, TCP, DoH, DoT 또는 DoQ 리졸버를 입력하세요.",
+  "@uiEnterAUDPTCPDoHDoTOrDoQ": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEnterAValidDomainNameIncludingIDNOr": "IDN 또는 Punycode를 포함한 유효한 도메인 이름을 입력하세요.",
+  "@uiEnterAValidDomainNameIncludingIDNOr": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiThisCoreDoesNotSupportThisRecordType": "이 코어는 이 레코드 유형을 지원하지 않습니다.",
+  "@uiThisCoreDoesNotSupportThisRecordType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheCoreIsUnavailableLookUpIPv4IPv6": "코어를 사용할 수 없습니다. 시스템 리졸버로 IPv4 / IPv6 주소를 조회하거나 서비스를 시작해 코어 결과를 확인하세요.",
+  "@uiTheCoreIsUnavailableLookUpIPv4IPv6": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheSystemCouldNotResolveThisAddressCheck": "시스템에서 이 주소를 해석할 수 없습니다. 네트워크를 확인하거나 다른 주소 유형을 시도하거나 서비스를 시작해 DNS 리졸버를 비교하세요.",
+  "@uiTheSystemCouldNotResolveThisAddressCheck": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheLocalControllerIsUnavailableOrItsActive": "로컬 컨트롤러를 사용할 수 없거나 활성 엔드포인트와 자격 증명이 준비되지 않았습니다.",
+  "@uiTheLocalControllerIsUnavailableOrItsActive": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSIsDisabledInTheCurrentCoreConfiguration": "현재 코어 구성에서 DNS가 비활성화되어 있습니다.",
+  "@uiDNSIsDisabledInTheCurrentCoreConfiguration": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiControllerAuthenticationFailedCheckTheActiveControllerSecret": "컨트롤러 인증 실패(401). 현재 활성 컨트롤러의 인증 키를 확인하세요.",
+  "@uiControllerAuthenticationFailedCheckTheActiveControllerSecret": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiControllerAccessWasDenied": "컨트롤러 액세스가 거부되었습니다(403).",
+  "@uiControllerAccessWasDenied": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheLookupTimedOutRetryOrCheckThe": "조회 시간이 초과되었습니다. 다시 시도하거나 현재 DNS 구성을 확인하세요.",
+  "@uiTheLookupTimedOutRetryOrCheckThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookupCancelled": "조회가 취소되었습니다.",
+  "@uiLookupCancelled": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiThisCoreDoesNotProvideTheDNSQuery": "이 코어는 DNS 쿼리 API를 제공하지 않습니다.",
+  "@uiThisCoreDoesNotProvideTheDNSQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCouldNotReachTheControllerCheckThatThe": "컨트롤러에 연결할 수 없습니다. 코어가 계속 실행 중인지 확인하세요.",
+  "@uiCouldNotReachTheControllerCheckThatThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheControllerReturnedAnInvalidDNSResponse": "컨트롤러가 잘못된 DNS 응답을 반환했습니다.",
+  "@uiTheControllerReturnedAnInvalidDNSResponse": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheCoreCouldNotCompleteTheLookupCheck": "코어에서 조회를 완료할 수 없습니다. DNS 구성을 확인한 후 다시 시도하세요.",
+  "@uiTheCoreCouldNotCompleteTheLookupCheck": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUsesTheCoreDNSCacheAndPoliciesSee": "코어 DNS 캐시와 정책을 사용합니다. Fake-IP 응답은 기록에서 확인하세요.",
+  "@uiUsesTheCoreDNSCacheAndPoliciesSee": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv4IPv6UseSystemResolutionWithoutStartingThe": "IPv4 / IPv6은 서비스를 시작하지 않고 시스템 해석을 사용합니다. 다른 유형에는 코어가 필요합니다. 결과는 시스템 DNS, hosts 또는 VPN의 영향을 받을 수 있습니다.",
+  "@uiIPv4IPv6UseSystemResolutionWithoutStartingThe": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUsesThisResolverForOneLookupWithoutChanging": "프로필을 변경하지 않고 한 번의 조회에 이 리졸버를 사용합니다. 코어 서비스가 필요합니다.",
+  "@uiUsesThisResolverForOneLookupWithoutChanging": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSRespondedWithNoRecordsOfThisType": "DNS가 응답했지만 이 유형의 레코드가 없습니다. IPv4, IPv6 또는 다른 레코드 유형을 시도하세요.",
+  "@uiDNSRespondedWithNoRecordsOfThisType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiRecordsFound": "레코드 {value0}개 찾음",
+  "@uiRecordsFound": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiTheDNSServerFailedToResolveTheName": "DNS 서버가 이름을 해석하지 못했습니다(SERVFAIL). 다른 리졸버와 비교해 보세요.",
+  "@uiTheDNSServerFailedToResolveTheName": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNXDOMAINTheDomainDoesNotExist": "NXDOMAIN · 도메인이 존재하지 않습니다.",
+  "@uiNXDOMAINTheDomainDoesNotExist": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiREFUSEDTheDNSServerRefusedTheQuery": "REFUSED · DNS 서버가 쿼리를 거부했습니다.",
+  "@uiREFUSEDTheDNSServerRefusedTheQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv4Address": "IPv4 주소",
+  "@uiIPv4Address": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPv6Address": "IPv6 주소",
+  "@uiIPv6Address": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiAliasTarget": "별칭 대상",
+  "@uiAliasTarget": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiMailServer": "메일 서버",
+  "@uiMailServer": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTextRecord": "텍스트 레코드",
+  "@uiTextRecord": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiHTTPSService": "HTTPS 서비스",
+  "@uiHTTPSService": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiServiceLocation": "서비스 위치",
+  "@uiServiceLocation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiZoneInformation": "영역 정보",
+  "@uiZoneInformation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiEDNSOptions": "EDNS 옵션",
+  "@uiEDNSOptions": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCacheLifetimeUnavailable": "캐시 유효 시간 정보 없음",
+  "@uiCacheLifetimeUnavailable": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNotCached": "캐시하지 않음",
+  "@uiNotCached": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiH": "시간",
+  "@uiH": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCache2": "캐시 {value0}",
+  "@uiCache2": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDNSServer": "DNS 서버",
+  "@uiDNSServer": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiRecordType": "레코드 유형",
+  "@uiRecordType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiQuery": "쿼리",
+  "@uiQuery": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookingUp": "조회 중…",
+  "@uiLookingUp": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiIPInformation": "IP 정보",
+  "@uiIPInformation": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiProtocolDetails": "프로토콜 세부정보",
+  "@uiProtocolDetails": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiResponseCodeAuthorityAndEDNSOptions": "응답 코드, 권한 있는 DNS 레코드 및 EDNS 옵션",
+  "@uiResponseCodeAuthorityAndEDNSOptions": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNotAvailableFromOS": "운영체제에서 제공하지 않음",
+  "@uiNotAvailableFromOS": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiPaddingBytes": "패딩 {value0}바이트",
+  "@uiPaddingBytes": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPreviewShortenedCopyTheFullResultsToInspect": "미리보기가 축약되었습니다. 확인하려면 전체 결과를 복사하세요.",
+  "@uiPreviewShortenedCopyTheFullResultsToInspect": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookup": "수동 조회",
+  "@uiLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiHistory": "조회 기록",
+  "@uiHistory": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiUseSystemAddressLookup": "시스템 주소 조회 사용",
+  "@uiUseSystemAddressLookup": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiNoRecordsOfThisType": "이 유형의 레코드 없음",
+  "@uiNoRecordsOfThisType": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiLookupComplete": "조회 완료",
+  "@uiLookupComplete": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiDNSResponseError": "DNS 응답 오류",
+  "@uiDNSResponseError": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiTheResponseHasTheTCFlagAnswersMay": "응답에 TC 플래그가 있어 답변이 불완전할 수 있습니다.",
+  "@uiTheResponseHasTheTCFlagAnswersMay": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiCopyAllResults": "모든 결과 복사",
+  "@uiCopyAllResults": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiResolvedRecords": "조회된 레코드",
+  "@uiResolvedRecords": {
+    "description": "Fluxora UI: lib/views/dns_queries.dart"
+  },
+  "uiAISearch": "AI 검색",
+  "@uiAISearch": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiQuerySentToGoogle": "Google로 보낼 쿼리",
+  "@uiQuerySentToGoogle": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiOmitSecretsAndSubscriptionURLs": "비밀 정보와 구독 URL을 포함하지 마세요",
+  "@uiOmitSecretsAndSubscriptionURLs": {
+    "description": "Fluxora UI: lib/views/logs.dart"
+  },
+  "uiShowSubscriptionInNotification": "알림에 구독 표시",
+  "@uiShowSubscriptionInNotification": {
+    "description": "Fluxora UI: lib/views/other_setting.dart"
+  },
+  "uiShowSelectedNodeInNotification": "알림에 선택한 노드 표시",
+  "@uiShowSelectedNodeInNotification": {
+    "description": "Fluxora UI: lib/views/other_setting.dart"
+  },
+  "uiConfigReview": "설정 검토 및 비교",
+  "@uiConfigReview": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiReviewingConfiguration": "구성 검토 중",
+  "@uiReviewingConfiguration": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCannotReadSavedConfiguration": "저장된 구성을 읽을 수 없습니다",
+  "@uiCannotReadSavedConfiguration": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCheckThatTheFileExistsIsReadableAnd": "파일이 존재하고 읽을 수 있으며 16 MiB 이하인지 확인하세요.",
+  "@uiCheckThatTheFileExistsIsReadableAnd": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiNodesAndProviders": "노드 및 제공자",
+  "@uiNodesAndProviders": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOtherSettings": "기타 설정",
+  "@uiOtherSettings": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiReordered": "순서 변경",
+  "@uiReordered": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiFormattingOnly": "서식만 변경",
+  "@uiFormattingOnly": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiPreviewOnlyNotApplied": "미리 보기 전용 · 적용되지 않음",
+  "@uiPreviewOnlyNotApplied": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRawConfigurationEditorDraftOverridesAndRuntime": "저장된 원본 설정 → 편집기 초안. 덮어쓰기 및 실행 시 검증은 아직 수행되지 않았습니다.",
+  "@uiSavedRawConfigurationEditorDraftOverridesAndRuntime": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRawConfigurationLocalOverrideCandidateIncludesNode": "저장된 원본 설정 → 로컬 덮어쓰기 후보. 노드, 규칙 및 활성화된 DNS 덮어쓰기를 포함합니다. 스크립트, 통합 및 플랫폼 패치는 아직 실행되지 않았습니다.",
+  "@uiSavedRawConfigurationLocalOverrideCandidateIncludesNode": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiTheSourceIsTheAggregateBaseSubscriptionThe": "원본은 통합의 기본 구독이며, 전체 통합 결과는 아직 알 수 없습니다.",
+  "@uiTheSourceIsTheAggregateBaseSubscriptionThe": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSavedRaw": "저장된 원본 설정",
+  "@uiSavedRaw": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiEditorDraft": "편집기 초안",
+  "@uiEditorDraft": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOverrideCandidatePartial": "덮어쓰기 후보(일부)",
+  "@uiOverrideCandidatePartial": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiChanges2": "차이점",
+  "@uiChanges2": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCategory": "분류",
+  "@uiCategory": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiAConfigCouldNotBeParsedAReliable": "설정을 분석할 수 없어 신뢰할 수 있는 차이를 표시할 수 없습니다.",
+  "@uiAConfigCouldNotBeParsedAReliable": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOnlyFormattingCommentsOrMappingKeyOrderChanged": "서식, 주석 또는 매핑 키 순서만 변경되었으며, 분석된 내용은 동일합니다.",
+  "@uiOnlyFormattingCommentsOrMappingKeyOrderChanged": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiShowMore2": "더 보기({value0})",
+  "@uiShowMore2": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiTheDisplayLimitWasReachedChecksStillCovered": "표시 한도에 도달했지만 검사는 전체 설정을 대상으로 수행되었습니다.",
+  "@uiTheDisplayLimitWasReachedChecksStillCovered": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiError": "오류",
+  "@uiError": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiWarning": "경고",
+  "@uiWarning": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiErrorsFound": "오류 발견",
+  "@uiErrorsFound": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiNoConfirmedErrors": "확인된 오류 없음",
+  "@uiNoConfirmedErrors": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiItems": "개",
+  "@uiItems": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiLine": "줄",
+  "@uiLine": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiSecretChangedHidden": " · 민감한 정보 변경됨(숨김)",
+  "@uiSecretChangedHidden": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiOrderMayAffectBehavior": " · 순서가 동작에 영향을 줄 수 있음",
+  "@uiOrderMayAffectBehavior": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCandidate": "후보",
+  "@uiCandidate": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiCouldNotLoadRulesRetry": "규칙을 불러오지 못함 · 다시 시도",
+  "@uiCouldNotLoadRulesRetry": {
+    "description": "Fluxora UI: lib/views/profiles/override_profile.dart"
+  },
+  "uiConfigurationQueued": "설정 적용 대기 중",
+  "@uiConfigurationQueued": {
+    "description": "Fluxora UI: lib/views/profiles/profiles.dart"
+  },
+  "uiUpdating": "업데이트 중",
+  "@uiUpdating": {
+    "description": "Fluxora UI: lib/views/profiles/profiles.dart"
+  },
+  "uiSnellV6Mode": "Snell v6 모드",
+  "@uiSnellV6Mode": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiReuseConnections": "연결 재사용",
+  "@uiReuseConnections": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiSnellV6PSKMustBeBytes": "Snell v6 PSK는 12–255바이트여야 합니다",
+  "@uiSnellV6PSKMustBeBytes": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiEnterAValidPortOrPortRange": "유효한 포트 또는 포트 범위를 입력하세요",
+  "@uiEnterAValidPortOrPortRange": {
+    "description": "Fluxora UI: lib/views/profiles/profile_nodes_view.dart"
+  },
+  "uiUnableToLoadOptions": "옵션을 불러올 수 없음",
+  "@uiUnableToLoadOptions": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiLoadingConfigurationOptions": "설정 옵션 불러오는 중",
+  "@uiLoadingConfigurationOptions": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiOtherRules": "기타 규칙",
+  "@uiOtherRules": {
+    "description": "Fluxora UI: lib/views/profiles/scripts.dart"
+  },
+  "uiLockedTapAgainToResumeAutomaticSelection": "고정됨 · 다시 누르면 자동 선택 재개",
+  "@uiLockedTapAgainToResumeAutomaticSelection": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiAutomaticallySelected": "자동 선택됨",
+  "@uiAutomaticallySelected": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiSelectedConfirmedByCore": "선택됨 · Core에서 확인됨",
+  "@uiSelectedConfirmedByCore": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiSelectedNotConfirmedByARunningCore": "선택됨 · 실행 중인 Core에서 아직 확인되지 않음",
+  "@uiSelectedNotConfirmedByARunningCore": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiLockedResumeAutomaticSelection": "고정됨 · 자동 선택 재개",
+  "@uiLockedResumeAutomaticSelection": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiAutomaticLockCurrentNode": "자동 선택 · 현재 노드 고정",
+  "@uiAutomaticLockCurrentNode": {
+    "description": "Fluxora UI: lib/views/proxies/card.dart"
+  },
+  "uiIconLibrary": "아이콘 라이브러리",
+  "@uiIconLibrary": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart, lib/views/proxies/proxies.dart"
+  },
+  "uiIconSetsCouldNotBeRead": "아이콘 모음을 읽지 못했습니다",
+  "@uiIconSetsCouldNotBeRead": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiIconSetsCouldNotBeReadSavedData": "아이콘 모음을 읽지 못했습니다. 저장된 데이터는 변경되지 않았습니다: {value0}",
+  "@uiIconSetsCouldNotBeReadSavedData": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiCouldNotLoadQureIconSet": "Qure 아이콘 모음을 불러오지 못했습니다",
+  "@uiCouldNotLoadQureIconSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportIconSetFromURL": "URL에서 아이콘 모음 가져오기",
+  "@uiImportIconSetFromURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiIconSetURL": "아이콘 모음 URL",
+  "@uiIconSetURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiEnterAValidHTTPSURL": "유효한 HTTP(S) URL을 입력하세요",
+  "@uiEnterAValidHTTPSURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiASetWithThisNameAlreadyExists": "같은 이름의 아이콘 모음이 이미 있습니다. 기존 모음을 먼저 제거하세요",
+  "@uiASetWithThisNameAlreadyExists": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiCouldNotRemoveSet": "아이콘 모음을 제거하지 못했습니다",
+  "@uiCouldNotRemoveSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiMatchIconByName": "이름으로 아이콘 매칭",
+  "@uiMatchIconByName": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRegularExpression": "정규 표현식",
+  "@uiRegularExpression": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRequired": "필수",
+  "@uiRequired": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiInvalidRegularExpression": "유효하지 않은 정규 표현식",
+  "@uiInvalidRegularExpression": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiRemoveCurrentSet": "현재 아이콘 모음 제거",
+  "@uiRemoveCurrentSet": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiSearchIcons": "아이콘 검색",
+  "@uiSearchIcons": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiClearSearch": "검색 지우기",
+  "@uiClearSearch": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportFile": "파일 가져오기",
+  "@uiImportFile": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiImportURL": "URL 가져오기",
+  "@uiImportURL": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiUnofficialQureStyleSVGSetByAaANDkkReference": "aaANDkk의 비공식 Qure Style SVG 모음입니다. 참조하거나 다시 그린 아이콘은 학습용이며 상업적으로 사용할 수 없습니다. 제3자 자료에는 각 자료의 라이선스가 적용됩니다.",
+  "@uiUnofficialQureStyleSVGSetByAaANDkkReference": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiNoIconsFound": "아이콘을 찾을 수 없습니다",
+  "@uiNoIconsFound": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiUseAutomaticMatch": "자동 매칭 사용",
+  "@uiUseAutomaticMatch": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiSourceAndLicense": "출처 및 라이선스",
+  "@uiSourceAndLicense": {
+    "description": "Fluxora UI: lib/views/proxies/icon_library.dart"
+  },
+  "uiChangeGroupIcon": "그룹 아이콘 변경",
+  "@uiChangeGroupIcon": {
+    "description": "Fluxora UI: lib/views/proxies/list.dart"
+  },
+  "uiLocateCurrentNode": "현재 노드 찾기",
+  "@uiLocateCurrentNode": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiSelectThisProfileToTestLatency": "이 프로필을 선택하면 지연 시간을 테스트할 수 있습니다",
+  "@uiSelectThisProfileToTestLatency": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiManualLockResumeAutomatic": "수동 고정 · 자동 선택 재개",
+  "@uiManualLockResumeAutomatic": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
+  },
+  "uiUseGroup": "그룹 {value0} 사용",
+  "@uiUseGroup": {
+    "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDisplayFilters": "표시 및 필터",
+  "@uiDisplayFilters": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiRoutingTools": "라우팅 도구",
+  "@uiRoutingTools": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiApplyingConfiguration": "설정 적용 중",
+  "@uiApplyingConfiguration": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiSomeSubscriptionSourcesHaveNoNodesYet": "일부 구독 소스에 아직 노드가 없습니다",
+  "@uiSomeSubscriptionSourcesHaveNoNodesYet": {
+    "description": "Fluxora UI: lib/views/proxies/proxies.dart"
+  },
+  "uiBuiltInIconSets": "기본 제공 아이콘 모음",
+  "@uiBuiltInIconSets": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiServiceIcons": "서비스 아이콘",
+  "@uiServiceIcons": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiClearCustomIcons": "사용자 지정 아이콘 지우기",
+  "@uiClearCustomIcons": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiCardPreview": "카드 미리 보기",
+  "@uiCardPreview": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart"
+  },
+  "uiNode": "노드 · 0{value0}",
+  "@uiNode": {
+    "description": "Fluxora UI: lib/views/proxies/setting.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiDirectWARP": "WARP 직접 연결",
+  "@uiDirectWARP": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiConnectOverThisNetworkWithoutAProxyHop": "프록시를 거치지 않고 현재 네트워크로 연결합니다",
+  "@uiConnectOverThisNetworkWithoutAProxyHop": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiUnableToStartTheProbeCheckThatThe": "검사를 시작할 수 없습니다. 서비스가 실행 중이고 네트워크를 사용할 수 있는지 확인하세요.",
+  "@uiUnableToStartTheProbeCheckThatThe": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiScanForUpToSecondsCancelAnytimeOnly": "최대 90초 동안 검사하며 언제든 취소할 수 있습니다. 현재 네트워크에서 확인된 WARP 출구만 표시합니다.",
+  "@uiScanForUpToSecondsCancelAnytimeOnly": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiDisplayMaterial": "표시 및 재질",
+  "@uiDisplayMaterial": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAutoHideNavigationBar": "탐색 표시줄 자동 숨기기",
+  "@uiAutoHideNavigationBar": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiSwipeUpToHideDownToShow": "위로 밀면 숨기고 아래로 밀면 표시",
+  "@uiSwipeUpToHideDownToShow": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiColourStudio": "색상 편집",
+  "@uiColourStudio": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiPageBackground": "페이지 배경",
+  "@uiPageBackground": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBrandIdentity": "브랜드 아이덴티티",
+  "@uiBrandIdentity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiReading": "읽기 환경",
+  "@uiReading": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLensStrength": "렌즈 효과 강도",
+  "@uiLensStrength": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFrostStrength": "반투명 효과 강도",
+  "@uiFrostStrength": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBackgroundLensingAndEdgeDepth": "배경 굴절과 가장자리 깊이 조정",
+  "@uiBackgroundLensingAndEdgeDepth": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiBlurTintAndHighlights": "흐림, 색조 및 하이라이트 조정",
+  "@uiBlurTintAndHighlights": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiCompatibleLensOnThisDevice": "이 기기에서는 호환 렌즈 효과 사용",
+  "@uiCompatibleLensOnThisDevice": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiClarity": "선명도",
+  "@uiClarity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiMotion": "동작 효과",
+  "@uiMotion": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFluid": "부드러움",
+  "@uiFluid": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiDepth": "깊이",
+  "@uiDepth": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiMotionIntensity": "동작 효과 강도",
+  "@uiMotionIntensity": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLaunchAnimation": "시작 애니메이션",
+  "@uiLaunchAnimation": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiPreviewLaunch": "시작 화면 미리 보기",
+  "@uiPreviewLaunch": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiDragToPreview": "드래그하여 미리 보기",
+  "@uiDragToPreview": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAppearancePreview": "모양 미리 보기",
+  "@uiAppearancePreview": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiClassic": "클래식",
+  "@uiClassic": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiFrostedGlass": "반투명 유리",
+  "@uiFrostedGlass": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiLiquidGlass": "리퀴드 글래스",
+  "@uiLiquidGlass": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiReducedEffects": "효과 줄이기 · 흐림 없음",
+  "@uiReducedEffects": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiInterfaceMaterial": "인터페이스 재질",
+  "@uiInterfaceMaterial": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiSavedColours": "저장된 색상",
+  "@uiSavedColours": {
+    "description": "Fluxora UI: lib/views/theme.dart"
+  },
+  "uiAppearanceControls": "모양 및 조작",
+  "@uiAppearanceControls": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiConnectionRouting": "연결 및 라우팅",
+  "@uiConnectionRouting": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiApplicationData": "앱 및 데이터",
+  "@uiApplicationData": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiToolsResources": "도구 및 리소스",
+  "@uiToolsResources": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiSupportAbout": "지원 및 정보",
+  "@uiSupportAbout": {
+    "description": "Fluxora UI: lib/views/tools.dart"
+  },
+  "uiPartial": " · 일부 기록",
+  "@uiPartial": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_chart.dart"
+  },
+  "uiTrafficTrendUseLeftAndRightArrowsTo": "트래픽 추이입니다. 왼쪽 및 오른쪽 화살표 키로 선택하세요.",
+  "@uiTrafficTrendUseLeftAndRightArrowsTo": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_chart.dart"
+  },
+  "uiTotal": "합계",
+  "@uiTotal": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart, lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDownloadShare": "다운로드 비율",
+  "@uiDownloadShare": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart"
+  },
+  "uiLifetimeTraffic": "누적 총 트래픽",
+  "@uiLifetimeTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_composition.dart"
+  },
+  "uiFluxoraProxyUsageOnThisDeviceReachedOf": "이 기기의 Fluxora 프록시 사용량이 알림 한도의 {value0}%에 도달했습니다.",
+  "@uiFluxoraProxyUsageOnThisDeviceReachedOf": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiResetLocalReminder": "로컬 알림 초기화",
+  "@uiResetLocalReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearsReminderSettingsAndDeliveryMarkersAndTurns": "알림 설정과 전송 기록을 지우고 알림을 끕니다. 트래픽 기록은 유지됩니다.",
+  "@uiClearsReminderSettingsAndDeliveryMarkersAndTurns": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSession": "이번 세션",
+  "@uiSession": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiLive": "실시간",
+  "@uiLive": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDay": "일",
+  "@uiDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiWeek": "주",
+  "@uiWeek": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiMonth": "월",
+  "@uiMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoRecordsYet": "아직 기록 없음",
+  "@uiNoRecordsYet": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSince": "시작 시점",
+  "@uiSince": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiTrafficSettings": "트래픽 설정",
+  "@uiTrafficSettings": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppUsage": "앱 사용량",
+  "@uiAppUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiBackToRanking": "순위로 돌아가기",
+  "@uiBackToRanking": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiStatisticsOptions": "통계 옵션",
+  "@uiStatisticsOptions": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCouldNotSavePleaseRetry": "저장하지 못했습니다. 다시 시도하세요.",
+  "@uiCouldNotSavePleaseRetry": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiStatisticsUnavailableShowingSavedRecords": "통계를 사용할 수 없습니다. 저장된 기록을 표시합니다.",
+  "@uiStatisticsUnavailableShowingSavedRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppInformation": "앱 정보",
+  "@uiAppInformation": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordingSince": "기록 시작 시점",
+  "@uiRecordingSince": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearThisApp": "이 앱 기록 지우기",
+  "@uiClearThisApp": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOnlyThisAppSHistoryAndSessionCounters": "이 앱의 기록과 이번 세션의 카운터만 지웁니다. 전체 기록은 유지됩니다.",
+  "@uiOnlyThisAppSHistoryAndSessionCounters": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPreviousPage": "이전 페이지",
+  "@uiPreviousPage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNextPage": "다음 페이지",
+  "@uiNextPage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPreviousPeriod": "이전 기간",
+  "@uiPreviousPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOfflineHistory": "오프라인 기록",
+  "@uiOfflineHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPartialRecordsObservedTrafficOnly": "일부 기록: 관측된 트래픽만 포함",
+  "@uiPartialRecordsObservedTrafficOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNextPeriod": "다음 기간",
+  "@uiNextPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSessionAppUsage": "이번 세션의 앱 사용량",
+  "@uiSessionAppUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppRanking": "앱 트래픽 순위",
+  "@uiAppRanking": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoAppRecords": "앱 기록 없음",
+  "@uiNoAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNotRecorded": "기록되지 않음",
+  "@uiNotRecorded": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiTrafficTrend": "트래픽 추이",
+  "@uiTrafficTrend": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiHourlyUsage": "시간대별 사용량",
+  "@uiHourlyUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDailyUsage": "일별 사용량",
+  "@uiDailyUsage": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiDaysThisMonth": "이번 달 일별 추이",
+  "@uiDaysThisMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiMonthlyHistory": "월별 기록",
+  "@uiMonthlyHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoTrendRecorded": "추이 기록 없음",
+  "@uiNoTrendRecorded": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakHour": "최대 사용 시간대",
+  "@uiPeakHour": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakMonth": "최대 사용 월",
+  "@uiPeakMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeakDay": "최대 사용 일",
+  "@uiPeakDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedHour": "기록된 시간대의 평균",
+  "@uiPerRecordedHour": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedMonth": "기록된 월의 평균",
+  "@uiPerRecordedMonth": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPerRecordedDay": "기록된 일의 평균",
+  "@uiPerRecordedDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiShared": "공유",
+  "@uiShared": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUnidentifiedTrafficIsNotAssignedToOtherApps": "식별되지 않은 트래픽은 다른 앱에 할당하지 않습니다.",
+  "@uiUnidentifiedTrafficIsNotAssignedToOtherApps": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSharedUIDRecordedAsAGroupIndividualApps": "공유 UID는 하나로 기록되어 개별 앱으로 구분할 수 없습니다. 현재 설치 상태는 확인되지 않았습니다.",
+  "@uiSharedUIDRecordedAsAGroupIndividualApps": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppIdentitySuppliedByCoreCurrentInstallationIs": "앱 식별 정보는 Core에서 제공하며, 현재 설치 상태는 확인되지 않았습니다.",
+  "@uiAppIdentitySuppliedByCoreCurrentInstallationIs": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableToSeeUsageByApp": "앱별 사용량을 보려면 활성화하세요",
+  "@uiEnableToSeeUsageByApp": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableAppRecording": "앱별 기록 활성화",
+  "@uiEnableAppRecording": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecording": "기록 중",
+  "@uiRecording": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordingPaused": "기록 일시 중지됨",
+  "@uiRecordingPaused": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSearchAppNameOrID": "앱 이름 또는 ID 검색",
+  "@uiSearchAppNameOrID": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiIdentifiedOnly": "식별된 항목만",
+  "@uiIdentifiedOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiShareOfObservedAppTraffic": "관측된 앱 트래픽의 비율",
+  "@uiShareOfObservedAppTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiResetSession": "이번 세션 초기화",
+  "@uiResetSession": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiStartsANewSessionDisplayBaselineHistoryAnd": "현재 시점을 기준으로 이번 세션의 표시 카운터를 다시 시작합니다. 기록과 연결은 유지됩니다.",
+  "@uiStartsANewSessionDisplayBaselineHistoryAnd": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiProxyUsageReminder": "프록시 사용량 알림",
+  "@uiProxyUsageReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiOffThisDeviceOnly": "꺼짐 · 이 기기만",
+  "@uiOffThisDeviceOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiIncompleteRecordsQuotaAlertsAreSuppressed": "기록이 불완전하여 한도 알림이 중지됩니다.",
+  "@uiIncompleteRecordsQuotaAlertsAreSuppressed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAvailableRecords": "사용 가능한 기록",
+  "@uiAvailableRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNotifiedThisCycle": "이번 주기에 알림 완료",
+  "@uiNotifiedThisCycle": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiReminderSettingsCouldNotBeReadOrSaved": "알림 설정을 읽거나 저장하지 못했습니다. 다시 시도하세요.",
+  "@uiReminderSettingsCouldNotBeReadOrSaved": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiEnableTrafficStatistics": "트래픽 통계 활성화",
+  "@uiEnableTrafficStatistics": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSavedLocallyHistoryIsKeptWhenOff": "기기에 저장됩니다. 꺼도 기록은 유지됩니다.",
+  "@uiSavedLocallyHistoryIsKeptWhenOff": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOffLiveSpeedIsUnaffected": "꺼짐 · 실시간 속도에는 영향 없음",
+  "@uiOffLiveSpeedIsUnaffected": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiSettingsCouldNotBeSavedPleaseRetry": "설정을 저장하지 못했습니다. 다시 시도하세요.",
+  "@uiSettingsCouldNotBeSavedPleaseRetry": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart, lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease": "통계를 사용할 수 없거나 일부만 복구되었습니다. 다시 시도하세요.",
+  "@uiStatisticsAreUnavailableOrOnlyPartlyRecoveredPlease": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiRecordAppTraffic": "앱 트래픽 기록",
+  "@uiRecordAppTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoDestinationsSavedHistoryIsKeptWhenOff": "접속 주소는 저장하지 않습니다. 꺼도 기록은 유지됩니다.",
+  "@uiNoDestinationsSavedHistoryIsKeptWhenOff": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearTrafficHistory": "트래픽 기록 지우기",
+  "@uiClearTrafficHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiKeepsSessionCountersAndAppRecords": "이번 세션의 카운터와 앱 기록 유지",
+  "@uiKeepsSessionCountersAndAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearsDayWeekMonthAndAllTimeHistory": "일별, 주별, 월별 및 전체 누적 기록을 지웁니다. 이번 세션의 카운터, 앱 기록 및 연결은 유지됩니다.",
+  "@uiClearsDayWeekMonthAndAllTimeHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiClearAppRecords": "앱 기록 지우기",
+  "@uiClearAppRecords": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiKeepsGlobalHistory": "전체 기록 유지",
+  "@uiKeepsGlobalHistory": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiOnlyAppAttributionIsClearedGlobalHistoryIs": "로컬 앱별 분류 기록만 지웁니다. 전체 기록은 유지됩니다.",
+  "@uiOnlyAppAttributionIsClearedGlobalHistoryIs": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiHistoryIsReadOnlyOfflineConnectTheService": "오프라인에서는 기록을 볼 수만 있습니다. 설정을 변경하려면 서비스에 연결하세요.",
+  "@uiHistoryIsReadOnlyOfflineConnectTheService": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCoverageAccuracy": "통계 범위 및 정확도",
+  "@uiCoverageAccuracy": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis": "직접 연결을 포함하여 Fluxora를 통과하는 트래픽만 집계합니다. 기기 전체 사용량, 통신사 청구액 또는 구독 잔여량을 나타내지 않습니다.\n\n앱별 비율은 관측된 앱 트래픽을 기준으로 계산합니다. 식별되지 않은 트래픽은 '알 수 없음'으로 남고, 공유 식별 정보는 하나로 기록됩니다. 기록 일시 중지, 예기치 않은 종료 및 날짜 변경으로 일부 기록이 누락될 수 있습니다.\n\n기록은 기기에만 저장되며 접속 주소를 포함하지 않고 설정 백업에서도 제외됩니다. 현지 날짜를 기준으로 보관하며 일별 기록은 13개월, 시간별 기록은 45일 동안 유지합니다. 전체 누적 합계는 계속 보존됩니다.",
+  "@uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUnassignedDateAllTime": "날짜 미지정(누적)",
+  "@uiUnassignedDateAllTime": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiLastObservation": "마지막 관측",
+  "@uiLastObservation": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiAppAttributionThisPeriod": "이 기간의 앱 식별률",
+  "@uiAppAttributionThisPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiExactByteDetails": "정확한 바이트 세부 정보",
+  "@uiExactByteDetails": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiWaitingForSamples": "샘플 대기 중",
+  "@uiWaitingForSamples": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiLiveSpeed": "실시간 속도",
+  "@uiLiveSpeed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSpeedTrend": "속도 추이",
+  "@uiSpeedTrend": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiNoLiveTraffic": "실시간 트래픽 없음",
+  "@uiNoLiveTraffic": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSessionTotal2": "이번 세션 합계",
+  "@uiSessionTotal2": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiSAgo": "60초 전",
+  "@uiSAgo": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiNow": "지금",
+  "@uiNow": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_live_panel.dart"
+  },
+  "uiEnterAPositiveQuotaAStartDayFrom": "0보다 큰 한도와 1–31일 사이의 시작일을 입력하고 알림 임계값을 하나 이상 선택하세요.",
+  "@uiEnterAPositiveQuotaAStartDayFrom": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiOnlyFluxoraProxyTrafficOnThisDeviceNot": "이 기기의 Fluxora 프록시 트래픽만 집계합니다. 통신사 요금제나 구독 잔여량이 아닙니다.",
+  "@uiOnlyFluxoraProxyTrafficOnThisDeviceNot": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiEnableReminder": "알림 활성화",
+  "@uiEnableReminder": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiReminderQuotaGiB": "알림 한도(GiB)",
+  "@uiReminderQuotaGiB": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiMonthlyStartDay": "매월 시작일(1–31)",
+  "@uiMonthlyStartDay": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiUsesTheLastDayOfShorterMonthsCalendar": "해당 날짜가 없는 달에는 마지막 날을 사용합니다. 달력 기준 월별 통계는 유지됩니다.",
+  "@uiUsesTheLastDayOfShorterMonthsCalendar": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiCheckedWhenThisTrafficPageRefreshesInThe": "트래픽 페이지가 화면에 표시된 상태로 새로 고쳐질 때 확인하며, 알림은 앱 안에 표시됩니다. 백그라운드, 화면 꺼짐 또는 시스템 알림을 사용할 수 없는 상태에서는 제때 전달된다고 보장하지 않습니다. 기록이 불완전하면 한도 알림을 보내지 않습니다.",
+  "@uiCheckedWhenThisTrafficPageRefreshesInThe": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_reminder_editor.dart"
+  },
+  "uiCropIcon": "아이콘 자르기",
+  "@uiCropIcon": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiZoom": "확대/축소",
+  "@uiZoom": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiHorizontalPosition": "가로 위치",
+  "@uiHorizontalPosition": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiVerticalPosition": "세로 위치",
+  "@uiVerticalPosition": {
+    "description": "Fluxora UI: lib/widgets/app_icon_crop.dart"
+  },
+  "uiProbeResponded": "지연 시간 테스트 응답 수신",
+  "@uiProbeResponded": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiTestingLatency": "지연 시간 테스트 중",
+  "@uiTestingLatency": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiLatencyTestFailed": "지연 시간 테스트 실패",
+  "@uiLatencyTestFailed": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiHighLatency": "높은 지연 시간",
+  "@uiHighLatency": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiLatencyNotTested": "지연 시간 테스트 안 함",
+  "@uiLatencyNotTested": {
+    "description": "Fluxora UI: lib/widgets/fluxora/fluxora_proxy_tile.dart"
+  },
+  "uiDevelopmentPreview": "개발 미리 보기",
+  "@uiDevelopmentPreview": {
+    "description": "Fluxora UI: lib/widgets/preview_badge.dart"
+  },
+  "uiPREPreview": "PRE · 미리 보기",
+  "@uiPREPreview": {
+    "description": "Fluxora UI: lib/widgets/preview_badge.dart"
+  },
+  "extraBackupMissingProfile": "프로필 본문이 없습니다.",
+  "@extraBackupMissingProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:513, lib/common/backup_archive.dart:326"
+  },
+  "extraBackupMissingBackground": "사용자 지정 페이지 배경 이미지가 없습니다.",
+  "@extraBackupMissingBackground": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:514, lib/common/backup_archive.dart:268"
+  },
+  "extraBackupMissingDecryptionKey": "암호화된 프로필의 복호화 키가 저장되어 있지 않습니다.",
+  "@extraBackupMissingDecryptionKey": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:515, lib/common/backup_archive.dart:362"
+  },
+  "extraBackupInvalidProfile": "프로필이 설정 사전 검사를 통과하지 못했습니다.",
+  "@extraBackupInvalidProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:516, lib/common/backup_archive.dart:369"
+  },
+  "extraBackupMissingScript": "스크립트 본문이 없어 완전히 복원할 수 없습니다.",
+  "@extraBackupMissingScript": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:517, lib/common/backup_archive.dart:462"
+  },
+  "extraBackupMissingCurrentScript": "선택한 스크립트가 없습니다.",
+  "@extraBackupMissingCurrentScript": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:518, lib/common/backup_archive.dart:469"
+  },
+  "extraBackupMissingCurrentProfile": "선택한 프로필이 이 백업에 없습니다.",
+  "@extraBackupMissingCurrentProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:519, lib/common/backup_archive.dart:403"
+  },
+  "extraBackupMissingAggregateSource": "집계 설정이 참조하는 프로필이 없습니다.",
+  "@extraBackupMissingAggregateSource": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:520, lib/common/backup_archive.dart:425"
+  },
+  "extraBackupMissingCurrentAggregate": "선택한 집계 설정이 없습니다.",
+  "@extraBackupMissingCurrentAggregate": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:521, lib/common/backup_archive.dart:435"
+  },
+  "extraBackupMissingChainProfile": "체인이 참조하는 프로필이 없습니다.",
+  "@extraBackupMissingChainProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:522, lib/common/backup_archive.dart:480"
+  },
+  "extraBackupMissingLocalProvider": "로컬 파일 제공자가 필요한 경로에 포함되어 있지 않습니다.",
+  "@extraBackupMissingLocalProvider": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:523, lib/common/backup_archive.dart:392"
+  },
+  "extraBackupInvalidSettingsSchema": "저장된 설정이 지원되는 형식과 일치하지 않습니다.",
+  "@extraBackupInvalidSettingsSchema": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:527, lib/common/backup_archive.dart:495"
+  },
+  "extraBackupMissingOverrideProfile": "로컬 노드 재정의가 참조하는 프로필이 없습니다.",
+  "@extraBackupMissingOverrideProfile": {
+    "description": "Fluxora UI: lib/views/backup_and_recovery.dart:528, lib/common/backup_archive.dart:337"
+  },
+  "extraBrandOfficial": "공식",
+  "@extraBrandOfficial": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:4"
+  },
+  "extraBrandClassic": "클래식",
+  "@extraBrandClassic": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:5"
+  },
+  "extraBrandAqua": "아쿠아",
+  "@extraBrandAqua": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:6"
+  },
+  "extraBrandPremium": "프리미엄",
+  "@extraBrandPremium": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:7"
+  },
+  "extraBrandSpeed": "스피드",
+  "@extraBrandSpeed": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:8"
+  },
+  "extraBrandSky": "하늘",
+  "@extraBrandSky": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:9"
+  },
+  "extraBrandSunset": "일몰",
+  "@extraBrandSunset": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:10"
+  },
+  "extraBrandBlueNight": "푸른 밤",
+  "@extraBrandBlueNight": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:11"
+  },
+  "extraBrandOrbitF": "궤도 F",
+  "@extraBrandOrbitF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:27"
+  },
+  "extraBrandMinimalF": "미니멀 F",
+  "@extraBrandMinimalF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:28"
+  },
+  "extraBrandOutlineF": "윤곽 F",
+  "@extraBrandOutlineF": {
+    "description": "Fluxora UI: lib/common/brand_icons.dart:29"
+  },
+  "@global": {
+    "description": "Fluxora UI: arb/intl_fa.arb:3"
+  },
+  "@success": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:566, arb/intl_zh_TC.arb:563"
+  },
+  "@heapObjects": {
+    "description": "Fluxora UI: arb/intl_en.arb:758, arb/intl_zh_CN.arb:759, arb/intl_zh_TC.arb:755, arb/intl_ja.arb:754, arb/intl_ko.arb:754, arb/intl_ru.arb:754, arb/intl_fa.arb:754"
+  },
+  "@checkFailed": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:789, arb/intl_zh_TC.arb:785, arb/intl_ja.arb:784, arb/intl_ko.arb:784, arb/intl_ru.arb:784, arb/intl_fa.arb:784"
+  },
+  "@experimental": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:444, arb/intl_zh_TC.arb:441"
+  },
+  "@sniffer": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:405, arb/intl_zh_TC.arb:402"
+  },
+  "@tunnel": {
+    "description": "Fluxora UI: arb/intl_zh_CN.arb:428, arb/intl_zh_TC.arb:425"
+  },
+  "@defaultNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:466, arb/intl_fa.arb:466"
+  },
+  "@nameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:468, arb/intl_fa.arb:468"
+  },
+  "@proxyNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:474, arb/intl_fa.arb:474"
+  },
+  "@directNameserverDesc": {
+    "description": "Fluxora UI: arb/intl_ko.arb:476, arb/intl_fa.arb:476"
+  },
+  "@forceDnsMapping": {
+    "description": "Fluxora UI: arb/intl_ru.arb:407"
+  },
+  "@forceDnsMappingDesc": {
+    "description": "Fluxora UI: arb/intl_ru.arb:408"
+  },
+  "@ipRiskStale": {
+    "description": "Fluxora UI: arb/intl_fa.arb:1002"
+  },
+  "@chainHopModeDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:800, arb/intl_ko.arb:800, arb/intl_fa.arb:800"
+  },
+  "@chainProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:805, arb/intl_ko.arb:805, arb/intl_fa.arb:805"
+  },
+  "@defaultDialerProxy": {
+    "description": "Fluxora UI: arb/intl_ja.arb:812, arb/intl_ko.arb:812"
+  },
+  "@defaultDialerProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:813, arb/intl_ko.arb:813"
+  },
+  "@directConnection": {
+    "description": "Fluxora UI: arb/intl_ja.arb:816, arb/intl_ko.arb:816"
+  },
+  "@enableChainProxyDesc": {
+    "description": "Fluxora UI: arb/intl_ja.arb:819, arb/intl_ko.arb:819"
+  },
+  "@hop": {
+    "description": "Fluxora UI: arb/intl_ja.arb:841, arb/intl_ko.arb:841"
+  },
+  "@inheritDefaultDialer": {
+    "description": "Fluxora UI: arb/intl_ja.arb:844, arb/intl_ko.arb:844"
+  },
+  "@specificDialerProxy": {
+    "description": "Fluxora UI: arb/intl_ja.arb:861, arb/intl_ko.arb:861"
+  },
+  "@topologyHop": {
+    "description": "Fluxora UI: arb/intl_ja.arb:874, arb/intl_ko.arb:874"
+  },
+  "@roleExit": {
+    "description": "Fluxora UI: arb/intl_ja.arb:858, arb/intl_ko.arb:858, arb/intl_fa.arb:858"
+  },
+  "@warpStr1": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1071"
+  },
+  "@warpStr3": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1073"
+  },
+  "@warpStr4": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1074"
+  },
+  "@warpStr5": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1075"
+  },
+  "@warpStr7": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1077"
+  },
+  "@warpStr8": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1078"
+  },
+  "@warpStr10": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1080"
+  },
+  "@warpStr18": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1088"
+  },
+  "@warpStr20": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1090"
+  },
+  "@warpStr22": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1092"
+  },
+  "@warpStr25": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1095"
+  },
+  "@warpStr26": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1096"
+  },
+  "@warpStr27": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1097"
+  },
+  "@warpStr28": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1098"
+  },
+  "@warpStr34": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1104"
+  },
+  "@warpStr39": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1109"
+  },
+  "@warpStr53": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1123"
+  },
+  "@warpStr55": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1125"
+  },
+  "@warpStr57": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1127, arb/intl_ja.arb:1126, arb/intl_ko.arb:1126, arb/intl_fa.arb:1126"
+  },
+  "@warpStr59": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1129"
+  },
+  "@warpStr60": {
+    "description": "Fluxora UI: arb/intl_fa.arb:1129"
+  },
+  "@warpStr67": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1137"
+  },
+  "@warpStr70": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1140"
+  },
+  "@warpStr76": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1146"
+  },
+  "@warpStr85": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1155"
+  },
+  "@warpStr92": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1162"
+  },
+  "@warpStr100": {
+    "description": "Fluxora UI: arb/intl_ja.arb:1169, arb/intl_ko.arb:1169, arb/intl_fa.arb:1169"
+  },
+  "@warpStr101": {
+    "description": "Fluxora UI: arb/intl_ja.arb:1170, arb/intl_ko.arb:1170, arb/intl_fa.arb:1170"
+  },
+  "@warpStr105": {
+    "description": "Fluxora UI: arb/intl_zh_TC.arb:1175"
+  },
+  "uiAppIcons": "앱 아이콘",
+  "@uiAppIcons": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiBuiltInServices": "기본 제공 서비스",
+  "@uiBuiltInServices": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiRulesAndProviders": "규칙 및 제공자",
+  "@uiRulesAndProviders": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiPrivateNetwork": "LAN / 사설 네트워크",
+  "@uiPrivateNetwork": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiCameraUnavailable": "카메라를 초기화할 수 없습니다.",
+  "@uiCameraUnavailable": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiCameraError": "카메라 오류",
+  "@uiCameraError": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiScanUnsupported": "이 기기에서는 스캔을 지원하지 않습니다.",
+  "@uiScanUnsupported": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNoSettings": "사용 가능한 설정이 없습니다",
+  "@uiNoSettings": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNetworkFixFailed": "네트워크 복구 실패: {value0}",
+  "@uiNetworkFixFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiPriorityFailed": "프로세스 우선순위를 변경할 수 없습니다: {value0}",
+  "@uiPriorityFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiRoutingModeChanged": "라우팅 모드가 변경되었습니다. 전환 카드를 다시 여세요.",
+  "@uiRoutingModeChanged": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUnknownHelperError": "보조 서비스에서 알 수 없는 오류 발생",
+  "@uiUnknownHelperError": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiNodePath": "경로",
+  "@uiNodePath": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUnshaped": "트래픽 셰이핑 안 함",
+  "@uiUnshaped": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiHaveFun": "Fluxora를 즐겨보세요",
+  "@uiHaveFun": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeServices": "서비스",
+  "@nativeServices": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHide": "Fluxora 가리기",
+  "@nativeHide": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHideOthers": "기타 가리기",
+  "@nativeHideOthers": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowAll": "모두 보기",
+  "@nativeShowAll": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeQuit": "Fluxora 종료",
+  "@nativeQuit": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeAbout": "Fluxora 정보",
+  "@nativeAbout": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativePasteMatch": "붙여넣고 스타일 일치시킴",
+  "@nativePasteMatch": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFind": "찾기",
+  "@nativeFind": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindReplace": "찾기 및 대치…",
+  "@nativeFindReplace": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindNext": "다음 찾기",
+  "@nativeFindNext": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindPrevious": "이전 찾기",
+  "@nativeFindPrevious": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFindSelection": "선택 부분으로 찾기",
+  "@nativeFindSelection": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeJumpSelection": "선택 부분으로 이동",
+  "@nativeJumpSelection": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpellingGrammar": "맞춤법 및 문법",
+  "@nativeSpellingGrammar": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpelling": "맞춤법",
+  "@nativeSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowSpelling": "맞춤법 및 문법 보기",
+  "@nativeShowSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckDocument": "지금 문서 검사",
+  "@nativeCheckDocument": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckTyping": "입력하는 동안 맞춤법 검사",
+  "@nativeCheckTyping": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCheckGrammar": "맞춤법과 문법 함께 검사",
+  "@nativeCheckGrammar": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCorrectSpelling": "자동으로 맞춤법 수정",
+  "@nativeCorrectSpelling": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSubstitutions": "대치",
+  "@nativeSubstitutions": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeShowSubstitutions": "대치 보기",
+  "@nativeShowSubstitutions": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartCopy": "스마트 복사/붙여넣기",
+  "@nativeSmartCopy": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartQuotes": "스마트 인용 부호",
+  "@nativeSmartQuotes": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartDashes": "스마트 대시",
+  "@nativeSmartDashes": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSmartLinks": "스마트 링크",
+  "@nativeSmartLinks": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeDataDetectors": "데이터 탐색기",
+  "@nativeDataDetectors": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeTextReplacement": "텍스트 대치",
+  "@nativeTextReplacement": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeTransformations": "변환",
+  "@nativeTransformations": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeUpperCase": "대문자로 변경",
+  "@nativeUpperCase": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeLowerCase": "소문자로 변경",
+  "@nativeLowerCase": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCapitalize": "첫 글자를 대문자로 변경",
+  "@nativeCapitalize": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeSpeech": "말하기",
+  "@nativeSpeech": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeStartSpeaking": "말하기 시작",
+  "@nativeStartSpeaking": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeStopSpeaking": "말하기 중단",
+  "@nativeStopSpeaking": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeView": "보기",
+  "@nativeView": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeFullScreen": "전체 화면 시작",
+  "@nativeFullScreen": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeWindow": "윈도우",
+  "@nativeWindow": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeCloseWindow": "윈도우 닫기",
+  "@nativeCloseWindow": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeBringAllFront": "모두 앞으로 가져오기",
+  "@nativeBringAllFront": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "nativeHelp": "도움말",
+  "@nativeHelp": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "relativeYearsAgo": "{count, plural, other{{count}년 전}}",
+  "@relativeYearsAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeMonthsAgo": "{count, plural, other{{count}개월 전}}",
+  "@relativeMonthsAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeDaysAgo": "{count, plural, other{{count}일 전}}",
+  "@relativeDaysAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeHoursAgo": "{count, plural, other{{count}시간 전}}",
+  "@relativeHoursAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "relativeMinutesAgo": "{count, plural, other{{count}분 전}}",
+  "@relativeMinutesAgo": {
+    "description": "Fluxora UI: lib/common/datetime.dart",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "uiRemoveIconFailed": "아이콘을 제거할 수 없습니다",
+  "@uiRemoveIconFailed": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiIconImageInvalid": "읽을 수 있는 2 MB 미만 이미지를 선택하세요",
+  "@uiIconImageInvalid": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiProviderInvalid": "프록시 제공자 설정이 잘못되었습니다",
+  "@uiProviderInvalid": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiProviderNodeMissing": "노드 [{value0}]이 구독에 없습니다. 다시 선택하세요.",
+  "@uiProviderNodeMissing": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiProviderNodeAmbiguous": "여러 제공자에 [{value0}]이 있습니다. 별도 그룹이나 노드 접두사를 사용하세요.",
+  "@uiProviderNodeAmbiguous": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiProviderNodeCycle": "선택한 노드에 순환 종속성이 있습니다: {value0}",
+  "@uiProviderNodeCycle": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiExclusionEmptyGroup": "노드 제외 시 그룹 {value0}이 비게 됩니다. 일치 범위를 줄이세요.",
+  "@uiExclusionEmptyGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiIpSourcesUnavailable": "공인 IP 서비스에서 유효한 데이터를 받지 못했습니다.",
+  "@uiIpSourcesUnavailable": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiSpeedTestUnanswered": "코어가 속도 테스트에 응답하지 않았습니다.",
+  "@uiSpeedTestUnanswered": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiScriptExcerpt": "스크립트 앞부분: {value0}",
+  "@uiScriptExcerpt": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu",
+    "placeholders": {
+      "value0": {
+        "type": "Object"
+      }
+    }
+  },
+  "tvPushSubtitle": "Android TV에 설정 보내기",
+  "@tvPushSubtitle": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiConfigScriptReferenceUnknownMessage": "참조 대상이 활성 스크립트에서 생성될 수 있지만 이번에는 실행하지 않았습니다.",
+  "@uiConfigScriptReferenceUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptReferenceUnknownAdvice": "스크립트 출력을 확인한 뒤 참조가 유효한지 판단하세요.",
+  "@uiConfigScriptReferenceUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEncryptedInputMessage": "저장된 프로필은 암호화되어 있으며 검사 중에 복호화하지 않았습니다.",
+  "@uiConfigEncryptedInputMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEncryptedInputAdvice": "백업과 함께 복호화 키를 보관하세요. 구조 검사에는 복호화된 후보가 필요합니다.",
+  "@uiConfigEncryptedInputAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:encrypted_input, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyConfigMessage": "설정이 비어 있습니다.",
+  "@uiConfigEmptyConfigMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyConfigAdvice": "적용하기 전에 의도한 상태인지 확인하세요.",
+  "@uiConfigEmptyConfigAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_config, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigInputLimitMessage": "설정이 검사 한도인 16 MiB를 초과합니다.",
+  "@uiConfigInputLimitMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigInputLimitAdvice": "설정을 나누거나 크기를 줄인 뒤 검사하세요.",
+  "@uiConfigInputLimitAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:input_limit, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRootMappingMessage": "설정의 루트는 텍스트 키가 있는 매핑이어야 합니다.",
+  "@uiConfigRootMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRootMappingAdvice": "문서 루트에 YAML 매핑 또는 JSON 객체를 사용하세요.",
+  "@uiConfigRootMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:root_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSyntaxMessage": "YAML 또는 JSON 문서를 해석할 수 없습니다.",
+  "@uiConfigSyntaxMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSyntaxAdvice": "들여쓰기, 따옴표, 괄호 및 중복 키를 확인하세요.",
+  "@uiConfigSyntaxAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:syntax, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigUnsupportedDocumentMessage": "문서에 지원하지 않는 값이나 순환 참조가 있습니다.",
+  "@uiConfigUnsupportedDocumentMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigUnsupportedDocumentAdvice": "일반 매핑, 목록, 스칼라 값을 사용하고 순환 별칭을 제거하세요.",
+  "@uiConfigUnsupportedDocumentAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:unsupported_document, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigListTypeMessage": "이 필드는 목록이어야 합니다.",
+  "@uiConfigListTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigListTypeAdvice": "YAML 목록으로 바꾸거나 선택 사항인 필드를 제거하세요.",
+  "@uiConfigListTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:list_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMappingTypeMessage": "이 필드는 매핑이어야 합니다.",
+  "@uiConfigMappingTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMappingTypeAdvice": "이름과 설정이 있는 항목을 사용하세요.",
+  "@uiConfigMappingTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:mapping_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEntryMappingMessage": "항목은 매핑이어야 합니다.",
+  "@uiConfigEntryMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEntryMappingAdvice": "이름, 유형 및 해당 설정을 입력하세요.",
+  "@uiConfigEntryMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:entry_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRequiredTextMessage": "필수 텍스트 필드가 없거나 비어 있습니다.",
+  "@uiConfigRequiredTextMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRequiredTextAdvice": "비어 있지 않은 텍스트를 입력하세요.",
+  "@uiConfigRequiredTextAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:required_text, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameMessage": "이 노드 또는 그룹 이름은 이미 정의되어 있습니다.",
+  "@uiConfigDuplicateNameMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameAdvice": "각 노드와 그룹에 고유한 이름을 사용하고 참조도 갱신하세요.",
+  "@uiConfigDuplicateNameAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:duplicate_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigBuiltinNameMessage": "이 이름은 기본 제공 정책과 중복됩니다.",
+  "@uiConfigBuiltinNameMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigBuiltinNameAdvice": "정책 참조가 모호해지지 않도록 다른 이름을 사용하세요.",
+  "@uiConfigBuiltinNameAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:builtin_name, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderMappingMessage": "프로바이더는 매핑이어야 합니다.",
+  "@uiConfigProviderMappingMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderMappingAdvice": "유형과 소스를 입력하세요.",
+  "@uiConfigProviderMappingAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_mapping, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderUnloadedMessage": "프로바이더 내용과 실행 시 확장되는 노드는 불러오지 않았습니다.",
+  "@uiConfigProviderUnloadedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderUnloadedAdvice": "프로바이더 내용은 별도로 확인하세요. 이 검사에서는 다운로드하지 않습니다.",
+  "@uiConfigProviderUnloadedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_unloaded, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceTypeMessage": "정책 참조는 비어 있지 않은 텍스트여야 합니다.",
+  "@uiConfigReferenceTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceTypeAdvice": "기존 노드, 그룹 또는 기본 제공 정책을 선택하세요.",
+  "@uiConfigReferenceTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSelfReferenceMessage": "이 정책은 자기 자신을 참조합니다.",
+  "@uiConfigSelfReferenceMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSelfReferenceAdvice": "자기 참조를 제거하세요.",
+  "@uiConfigSelfReferenceAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:self_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingReferenceMessage": "참조한 노드 또는 그룹이 정의되어 있지 않습니다.",
+  "@uiConfigMissingReferenceMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingReferenceAdvice": "이름의 철자를 확인하거나 누락된 대상을 추가하세요.",
+  "@uiConfigMissingReferenceAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_reference, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderReferenceUnknownMessage": "이 참조 대상은 로컬에 없으며 프로바이더에서 제공될 수 있습니다.",
+  "@uiConfigProviderReferenceUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigProviderReferenceUnknownAdvice": "이름과 프로바이더 내용을 확인하세요. 아직 유효하지 않다고 판단할 수 없습니다.",
+  "@uiConfigProviderReferenceUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:provider_reference_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigPortRangeMessage": "포트는 1부터 65535까지의 정수여야 합니다.",
+  "@uiConfigPortRangeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigPortRangeAdvice": "유효한 포트를 입력하세요.",
+  "@uiConfigPortRangeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:port_range, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigTlsVerificationDisabledMessage": "TLS 인증서 검증이 꺼져 있습니다.",
+  "@uiConfigTlsVerificationDisabledMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigTlsVerificationDisabledAdvice": "서버가 지원하면 인증서 검증을 켜세요.",
+  "@uiConfigTlsVerificationDisabledAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:tls_verification_disabled, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingProviderMessage": "참조한 프록시 프로바이더가 정의되어 있지 않습니다.",
+  "@uiConfigMissingProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingProviderAdvice": "프로바이더 정의를 추가하거나 이 참조를 제거하세요.",
+  "@uiConfigMissingProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigGroupTypeUnknownMessage": "이 프록시 그룹 유형은 로컬 검사 대상이 아닙니다.",
+  "@uiConfigGroupTypeUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigGroupTypeUnknownAdvice": "설치된 Core가 이 유형을 지원하는지 확인하세요.",
+  "@uiConfigGroupTypeUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:group_type_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyGroupMessage": "프록시 그룹에 구성원 소스가 없습니다.",
+  "@uiConfigEmptyGroupMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEmptyGroupAdvice": "노드, 그룹 또는 프로바이더를 추가하세요.",
+  "@uiConfigEmptyGroupAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:empty_group, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDynamicMembersMessage": "최종 구성원은 실행 시 확장 및 필터에 따라 달라집니다.",
+  "@uiConfigDynamicMembersMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDynamicMembersAdvice": "설정을 적용한 뒤 실제 구성원을 확인하세요.",
+  "@uiConfigDynamicMembersAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dynamic_members, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRelayProviderMessage": "프로바이더 업데이트로 중계 홉 수와 순서가 바뀔 수 있습니다.",
+  "@uiConfigRelayProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRelayProviderAdvice": "사용 전에 실제 체인을 확인하세요.",
+  "@uiConfigRelayProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:relay_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceCycleMessage": "노드, 그룹 또는 하위 규칙 참조가 순환합니다.",
+  "@uiConfigReferenceCycleMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigReferenceCycleAdvice": "참조 하나를 제거해 순환을 끊으세요.",
+  "@uiConfigReferenceCycleAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:reference_cycle, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleTypeMessage": "규칙은 비어 있지 않은 텍스트여야 합니다.",
+  "@uiConfigRuleTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleTypeAdvice": "지원되는 규칙 동작, 일치 값 및 대상을 입력하세요.",
+  "@uiConfigRuleTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleActionUnknownMessage": "로컬 파서가 이 규칙 동작을 인식하지 못합니다.",
+  "@uiConfigRuleActionUnknownMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleActionUnknownAdvice": "Core의 지원 여부를 확인하세요. 이 규칙의 대상은 추정하지 않았습니다.",
+  "@uiConfigRuleActionUnknownAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_action_unknown, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingSubRuleMessage": "참조한 하위 규칙이 정의되어 있지 않습니다.",
+  "@uiConfigMissingSubRuleMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingSubRuleAdvice": "하위 규칙 정의를 추가하거나 참조를 수정하세요.",
+  "@uiConfigMissingSubRuleAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_sub_rule, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleValueMessage": "규칙에 일치 값이 없습니다.",
+  "@uiConfigRuleValueMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleValueAdvice": "이 규칙에 필요한 도메인, 네트워크, 조건 또는 프로바이더를 입력하세요.",
+  "@uiConfigRuleValueAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_value, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingRuleProviderMessage": "참조한 규칙 프로바이더가 정의되어 있지 않습니다.",
+  "@uiConfigMissingRuleProviderMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigMissingRuleProviderAdvice": "규칙 프로바이더 정의를 추가하거나 참조를 수정하세요.",
+  "@uiConfigMissingRuleProviderAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:missing_rule_provider, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSubRuleListMessage": "하위 규칙은 규칙 목록을 포함해야 합니다.",
+  "@uiConfigSubRuleListMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigSubRuleListAdvice": "이 값을 규칙 목록으로 바꾸세요.",
+  "@uiConfigSubRuleListAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:sub_rule_list, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleAliasConflictMessage": "이전 형식과 현재 형식의 규칙 필드가 함께 있습니다.",
+  "@uiConfigRuleAliasConflictMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuleAliasConflictAdvice": "규칙 소스가 명확하도록 rules 필드 하나만 남기세요.",
+  "@uiConfigRuleAliasConflictAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:rule_alias_conflict, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsEnableTypeMessage": "DNS 활성화 필드는 불리언이어야 합니다.",
+  "@uiConfigDnsEnableTypeMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsEnableTypeAdvice": "따옴표 없이 true 또는 false를 사용하세요.",
+  "@uiConfigDnsEnableTypeAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_enable_type, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsListEntryMessage": "DNS 목록 항목은 비어 있지 않은 텍스트여야 합니다.",
+  "@uiConfigDnsListEntryMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsListEntryAdvice": "각 리졸버 주소 또는 필터 항목을 확인하세요.",
+  "@uiConfigDnsListEntryAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_list_entry, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsNameserverEmptyMessage": "DNS가 켜져 있지만 네임서버가 명시되어 있지 않습니다.",
+  "@uiConfigDnsNameserverEmptyMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDnsNameserverEmptyAdvice": "적용하기 전에 DNS 덮어쓰기와 Core 기본 동작을 확인하세요.",
+  "@uiConfigDnsNameserverEmptyAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:dns_nameserver_empty, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigLanWithoutAuthMessage": "프록시 인증 없이 LAN 접근이 허용되어 있습니다.",
+  "@uiConfigLanWithoutAuthMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigLanWithoutAuthAdvice": "바인딩 주소와 인증 설정을 확인하세요.",
+  "@uiConfigLanWithoutAuthAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:lan_without_auth, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptNotExecutedMessage": "활성 스크립트를 검사 중에 실행하지 않았습니다.",
+  "@uiConfigScriptNotExecutedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigScriptNotExecutedAdvice": "이 후보는 일부만 포함합니다. 최종 스크립트 출력은 검증되지 않았습니다.",
+  "@uiConfigScriptNotExecutedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:script_not_executed, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEffectiveConfigPartialMessage": "이 후보에는 실행 시점, 통합 및 플랫폼 패치가 포함되지 않습니다.",
+  "@uiConfigEffectiveConfigPartialMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigEffectiveConfigPartialAdvice": "해당 설정은 별도로 확인하세요. 최종 Core 설정이 아닙니다.",
+  "@uiConfigEffectiveConfigPartialAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:effective_config_partial, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuntimeNotVerifiedMessage": "읽기 전용 사전 검사로 실행 성공을 입증할 수는 없습니다.",
+  "@uiConfigRuntimeNotVerifiedMessage": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigRuntimeNotVerifiedAdvice": "설정을 명시적으로 적용한 뒤 실제 Core와 프로바이더 동작을 확인하세요.",
+  "@uiConfigRuntimeNotVerifiedAdvice": {
+    "description": "Fluxora UI: lib/common/config_preflight.dart:runtime_not_verified, lib/views/profiles/config_review.dart, lib/views/backup_and_recovery.dart"
+  },
+  "uiConfigDuplicateNameAt": "이 노드 또는 그룹 이름은 {path}에 이미 정의되어 있습니다.",
+  "@uiConfigDuplicateNameAt": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConfigRuleProviderAdvice": "규칙 프로바이더의 유형, 동작 및 소스를 입력하세요.",
+  "@uiConfigRuleProviderAdvice": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart"
+  },
+  "uiConfigReviewSummary": "{outcome} · 발견 항목: {count}",
+  "@uiConfigReviewSummary": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "outcome": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConfigIssuePosition": "{line}행, {column}열",
+  "@uiConfigIssuePosition": {
+    "description": "Fluxora UI: lib/views/profiles/config_review.dart",
+    "placeholders": {
+      "column": {
+        "type": "Object"
+      },
+      "line": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLandingList": "출구 노드 목록",
+  "@uiChainLandingList": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainTwoHopMode": "2홉 모드",
+  "@uiChainTwoHopMode": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainThreeHopMode": "3홉 모드",
+  "@uiChainThreeHopMode": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainExitSource": "{name} (소스: {source})",
+  "@uiChainExitSource": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainProbeTarget": "검사 대상",
+  "@uiChainProbeTarget": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainDefault204": "기본 204 엔드포인트",
+  "@uiChainDefault204": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainIpUnavailable": "가져오지 못함",
+  "@uiChainIpUnavailable": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainFailedHop": "실패한 홉",
+  "@uiChainFailedHop": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainSegmentFailed": "{role} ({name}) 검사에 실패했습니다. 이 구간을 사용할 수 없습니다.",
+  "@uiChainSegmentFailed": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLandingHelp": "• 출구 노드: 중계 홉을 거친 뒤 연결을 시작하는 노드입니다. 대상에는 이 출구 노드의 네트워크 특성이 표시됩니다.",
+  "@uiChainLandingHelp": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart"
+  },
+  "uiChainParsedNodes": "감지한 노드: {count} · {names}",
+  "@uiChainParsedNodes": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "names": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainStartHealthCheck": "아래의 “{action}”을 눌러 상태 검사를 시작하세요.",
+  "@uiChainStartHealthCheck": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "action": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiChainLatencySummary": "응답 지연: 최저 {best} ms · 평균 {average} ms",
+  "@uiChainLatencySummary": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "average": {
+        "type": "Object"
+      },
+      "best": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiMilliseconds": "{value} ms",
+  "@uiMilliseconds": {
+    "description": "Fluxora UI: lib/views/proxies/chain_proxy_view.dart",
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpScanningEndpoints": "Cloudflare 엔드포인트 검사 중… {done}/{total}",
+  "@uiWarpScanningEndpoints": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpLicensePrompt": "WARP+ 라이선스 키를 입력하세요.",
+  "@uiWarpLicensePrompt": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideDirect": "• WARP에 직접 연결: 현재 네트워크에서 연결하며 WireGuard UDP 엔드포인트에 접근할 수 있어야 합니다.",
+  "@uiWarpGuideDirect": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideOverProxy": "• 프록시를 통한 WARP: 선택한 프록시에 연결한 뒤 WARP에 연결합니다. 진입 프록시는 UDP 전달을 지원해야 합니다. WARP 출구를 사용하지만 웹사이트 인증과 지역 제한은 대상 사이트에 따라 달라집니다.",
+  "@uiWarpGuideOverProxy": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideProxyOver": "• WARP를 통한 프록시: WARP에 연결한 뒤 프록시 노드에 연결합니다. 최종 출구는 프록시 노드입니다. 진입 프록시가 없는 일반 노드에 적용되며 기존 체인은 유지됩니다. 연결 여부는 네트워크와 노드에 따라 달라집니다.",
+  "@uiWarpGuideProxyOver": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideEndpoints": "• 우선 엔드포인트: 사용 가능한 WireGuard 엔드포인트를 선택하고 연결을 검사합니다. 지연이 낮아도 WARP 핸드셰이크나 웹사이트 접근 성공을 보장하지는 않습니다.",
+  "@uiWarpGuideEndpoints": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpGuideCheck": "• 연결 검사: 현재 WARP 아웃바운드로 Cloudflare Trace와 Google 테스트 주소를 요청해 WARP 상태, 출구 IP 및 접근 결과를 표시합니다. 모든 앱이 WARP를 사용한다는 뜻은 아닙니다.",
+  "@uiWarpGuideCheck": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpActive": "WARP 활성화됨 (warp=on)",
+  "@uiWarpActive": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpAnycastNode": "Anycast 노드",
+  "@uiWarpAnycastNode": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpDeviceReady": "기기 준비 완료 (ID: {id}). 눌러서 다시 생성하세요.",
+  "@uiWarpDeviceReady": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpHandshakeCompatibility": "핸드셰이크 호환성",
+  "@uiWarpHandshakeCompatibility": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpHandshakeCompatibilityHint": "일부 네트워크의 핸드셰이크 시간 초과를 개선할 수 있습니다.",
+  "@uiWarpHandshakeCompatibilityHint": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart"
+  },
+  "uiWarpPlusActive": "👑 WARP+ (활성화됨): {license}",
+  "@uiWarpPlusActive": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "license": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRulesConfigured": "설정된 규칙: {count}",
+  "@uiWarpRulesConfigured": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRuleExample": "한 줄에 완전한 Clash 규칙 하나를 입력하세요. 예:\n{rule}",
+  "@uiWarpRuleExample": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "rule": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpRulesSaved": "사용자 지정 규칙 저장됨: {count}",
+  "@uiWarpRulesSaved": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpSelectedEntry": "✈️ 선택한 진입 노드: {node}",
+  "@uiWarpSelectedEntry": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiWarpEndpointDetails": "엔드포인트: {endpoint} · MTU: {mtu} · Reserved: {reserved}",
+  "@uiWarpEndpointDetails": {
+    "description": "Fluxora UI: lib/views/proxies/warp_view.dart",
+    "placeholders": {
+      "endpoint": {
+        "type": "Object"
+      },
+      "mtu": {
+        "type": "Object"
+      },
+      "reserved": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigSaveFailed": "{feature} 설정을 저장하지 못했습니다. 변경 사항이 적용되지 않았습니다.",
+  "@domainConfigSaveFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:497, lib/manager/profile_chain_manager.dart:152, lib/manager/profile_chain_manager.dart:225, lib/manager/warp_manager.dart:116, lib/manager/warp_manager.dart:123",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigRestored": "{feature} 설정을 적용하지 못했습니다. 이전 설정으로 복원했습니다.",
+  "@domainConfigRestored": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:524, lib/manager/profile_chain_manager.dart:244, lib/manager/warp_manager.dart:192",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainConfigRestoreIncomplete": "{feature} 설정 복원이 완료되지 않았습니다. 서비스를 중지한 후 다시 시도하세요.",
+  "@domainConfigRestoreIncomplete": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:526, lib/manager/profile_chain_manager.dart:246, lib/manager/warp_manager.dart:194",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainLegacyChainIncomplete": "기존 3홉 설정이 불완전하여 원래 설정을 유지했습니다. 입구, 중계, 출구를 확인하세요.",
+  "@domainLegacyChainIncomplete": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:322"
+  },
+  "domainLegacyChainMigrationFailed": "기존 체인을 변환하지 못해 원래 설정을 유지했습니다.",
+  "@domainLegacyChainMigrationFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:333"
+  },
+  "domainChainNotSelected": "체인 프록시가 선택되지 않아 이전 설정으로 복원했습니다.",
+  "@domainChainNotSelected": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:516"
+  },
+  "domainRequestNoResponse": "요청 시간이 초과되었거나 응답이 없습니다.",
+  "@domainRequestNoResponse": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:872, lib/services/chain_probe_service.dart:1255"
+  },
+  "domainConnectionFailed": "연결 실패: {details}",
+  "@domainConnectionFailed": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:879",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTargetsReachable": "검사 대상에 연결할 수 있습니다. 서비스 계정 접근과 주거용 IP 속성은 별도로 확인해야 합니다.",
+  "@domainTargetsReachable": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:901"
+  },
+  "domainTargetsLimited": "일부 대상 접근이 제한됩니다({targets}). 기본 연결은 정상입니다. 필요에 따라 사용 가능한 서비스를 선택하세요.",
+  "@domainTargetsLimited": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:909",
+    "placeholders": {
+      "targets": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTargetsUnreachable": "모든 대상 서비스에 연결할 수 없습니다. 입구와 출구 프록시를 확인하고 편집 화면에서 계정과 출구를 검사하세요.",
+  "@domainTargetsUnreachable": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:913"
+  },
+  "domainDirectProbeCaveat": "{result} 직접 연결 검사는 상위 체인의 동작을 확인하지 않습니다. 서비스를 시작한 후 선택한 노드를 검사하세요.",
+  "@domainDirectProbeCaveat": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:940",
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProbeException": "검사 실패: {details}",
+  "@domainProbeException": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:966",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDuplicateNode": "한 체인에서 같은 노드를 여러 번 사용할 수 없습니다.",
+  "@domainDuplicateNode": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1312, lib/models/chain_proxy.dart:1281"
+  },
+  "domainChooseRelay": "중계 노드를 선택하세요.",
+  "@domainChooseRelay": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1325"
+  },
+  "domainExplicitHops": "다중 홉 체인의 각 홉에 특정 노드를 선택하세요.",
+  "@domainExplicitHops": {
+    "description": "Fluxora UI: lib/manager/chain_proxy_manager.dart:1341"
+  },
+  "domainProfileNoNodes": "프로필에 사용 가능한 노드가 없어 체인 설정을 적용할 수 없습니다.",
+  "@domainProfileNoNodes": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:316"
+  },
+  "domainProfileNodeMissing": "{role} 노드 {node}이(가) 현재 프로필에 없습니다. 다시 선택하세요.",
+  "@domainProfileNodeMissing": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:335",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNameCollision": "생성된 이름이 기존 설정과 충돌합니다: {name}",
+  "@domainNameCollision": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:350, lib/manager/profile_chain_manager.dart:483, lib/models/chain_proxy.dart:195, lib/models/chain_proxy.dart:1303, lib/models/chain_proxy.dart:1316, lib/models/chain_proxy.dart:1322",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryGroupCoversAll": "입구 그룹에 모든 노드가 포함되어 있습니다. 별도 입구 그룹이나 체인 프록시 입구를 선택하세요.",
+  "@domainEntryGroupCoversAll": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:380"
+  },
+  "domainEntryUnavailable": "입구 노드 {node}을(를) 사용할 수 없습니다. 다시 선택하세요.",
+  "@domainEntryUnavailable": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:391",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDynamicExitUnsupported": "동적 제공자 노드를 일괄 출구로 사용할 수 없습니다. 특정 노드를 선택하세요.",
+  "@domainDynamicExitUnsupported": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:438"
+  },
+  "domainExitGroupOverlaps": "출구 그룹이 입구 노드와 겹칩니다. 별도 출구 그룹이나 단일 노드를 선택하세요.",
+  "@domainExitGroupOverlaps": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:444"
+  },
+  "domainTooManyChains": "출구 그룹에서 너무 많은 체인이 생성됩니다. 그룹을 줄이거나 단일 노드를 선택하세요.",
+  "@domainTooManyChains": {
+    "description": "Fluxora UI: lib/manager/profile_chain_manager.dart:447"
+  },
+  "domainWarpRegistrationTimeout": "WARP 등록 시간이 초과되었습니다. 네트워크를 확인하고 다시 시도하세요.",
+  "@domainWarpRegistrationTimeout": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:477"
+  },
+  "domainWarpRegistrationInvalid": "WARP 등록 응답이 불완전하여 원래 설정을 유지했습니다.",
+  "@domainWarpRegistrationInvalid": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:481"
+  },
+  "domainWarpApplyFailed": "WARP 설정을 적용하지 못했습니다. 다시 시도하세요.",
+  "@domainWarpApplyFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:482"
+  },
+  "domainWarpNeedConfig": "먼저 WARP 설정을 생성하세요.",
+  "@domainWarpNeedConfig": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:522"
+  },
+  "domainWarpTunnelFailed": "WARP 터널을 연결하지 못했습니다.",
+  "@domainWarpTunnelFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:551"
+  },
+  "domainWarpStartFirst": "먼저 서비스를 시작하고 WARP를 활성화하세요.",
+  "@domainWarpStartFirst": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:562"
+  },
+  "domainWarpServiceRequired": "WARP를 검사하기 전에 서비스를 시작하세요.",
+  "@domainWarpServiceRequired": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:514"
+  },
+  "domainWarpCheckFailed": "WARP 검사 실패: {details}",
+  "@domainWarpCheckFailed": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:575",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNotTested": "검사하지 않음",
+  "@domainNotTested": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:548, lib/manager/warp_manager.dart:570, lib/services/chain_probe_service.dart:42"
+  },
+  "domainResidentialUsable": "프록시가 작동하며 HTTPS로 출구 IP를 확인했습니다.",
+  "@domainResidentialUsable": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:306"
+  },
+  "domainResidentialHosted": "프록시가 작동하며 IP 데이터 소스가 출구를 데이터 센터 또는 프록시로 분류합니다.",
+  "@domainResidentialHosted": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:307"
+  },
+  "domainResidentialMismatch": "프록시는 작동하지만 출구 IP가 예상 IP와 다릅니다.",
+  "@domainResidentialMismatch": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:308"
+  },
+  "domainResidentialAuthFailed": "프록시가 인증을 거부했습니다. 계정 정보와 제공자 접근 권한을 확인하세요.",
+  "@domainResidentialAuthFailed": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:309"
+  },
+  "domainResidentialUnreachable": "연결에 실패했거나 상대 측이 연결을 닫아 검사를 완료하지 못했습니다.",
+  "@domainResidentialUnreachable": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:310"
+  },
+  "domainResidentialTimeout": "검사 시간이 초과되었습니다. 네트워크를 확인하거나 나중에 다시 시도하세요.",
+  "@domainResidentialTimeout": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:311"
+  },
+  "domainResidentialTargetFailed": "프록시가 검사 대상에 연결할 수 없습니다.",
+  "@domainResidentialTargetFailed": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:312"
+  },
+  "domainResidentialProtocolError": "프록시 프로토콜 응답이 잘못되었습니다. 프로토콜과 포트를 확인하세요.",
+  "@domainResidentialProtocolError": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:313"
+  },
+  "domainResidentialUnsupported": "이 검사는 SOCKS5와 HTTP Basic을 지원합니다. 다른 프로토콜은 코어 노드 검사를 사용하세요.",
+  "@domainResidentialUnsupported": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:315"
+  },
+  "domainProbeCancelled": "검사가 취소되었습니다.",
+  "@domainProbeCancelled": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:316, lib/models/chain_retry.dart:160, lib/services/chain_probe_service.dart:372"
+  },
+  "domainResidentialInvalidInput": "주소, 포트 또는 인증 형식이 잘못되었습니다. SOCKS5 사용자 이름과 비밀번호는 각각 UTF-8 기준 1~255바이트여야 합니다.",
+  "@domainResidentialInvalidInput": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:318"
+  },
+  "domainResidentialInvalidResponse": "출구 IP 조회 서비스가 잘못된 응답을 반환했습니다. 나중에 다시 시도하세요.",
+  "@domainResidentialInvalidResponse": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:319"
+  },
+  "domainResidentialCertificateError": "TLS 핸드셰이크 또는 인증서 검증에 실패했습니다.",
+  "@domainResidentialCertificateError": {
+    "description": "Fluxora UI: lib/services/residential_ip_check_service.dart:320"
+  },
+  "domainProxyCycle": "프록시 체인에 순환 종속성이 있습니다: {details}",
+  "@domainProxyCycle": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:189, lib/models/chain_proxy.dart:806",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainGroupStaticFilter": "정책 그룹 {name}에 정적 제외 필터가 있습니다. 입구 그룹으로 사용하세요.",
+  "@domainGroupStaticFilter": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:206",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProviderMissing": "프록시 제공자를 찾을 수 없습니다: {name}",
+  "@domainProviderMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:242",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeMissing": "프록시 노드를 찾을 수 없습니다: {name}",
+  "@domainNodeMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:278, lib/models/chain_proxy.dart:1227, lib/models/chain_proxy.dart:1268",
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainChainNodeMissing": "체인의 중계 또는 출구 노드가 없습니다.",
+  "@domainChainNodeMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1231"
+  },
+  "domainNoEntryDirectFallback": "입구 노드 목록이 비어 있습니다. 직접 연결로 자동 전환할 수 없습니다.",
+  "@domainNoEntryDirectFallback": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1431"
+  },
+  "domainLandingEntryMissing": "출구 노드 {exit}의 입구 노드 {entry}이(가) 없습니다.",
+  "@domainLandingEntryMissing": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1635",
+    "placeholders": {
+      "entry": {
+        "type": "Object"
+      },
+      "exit": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainTwoHop": "2홉 모드",
+  "@domainTwoHop": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:557"
+  },
+  "domainThreeHop": "3홉 모드",
+  "@domainThreeHop": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:558"
+  },
+  "domainTopologyValid": "체인 토폴로지가 유효합니다.",
+  "@domainTopologyValid": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:593"
+  },
+  "domainHopRequired": "{role}의 노드를 선택하세요.",
+  "@domainHopRequired": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:645, lib/models/chain_proxy.dart:654, lib/models/chain_proxy.dart:655, lib/models/chain_proxy.dart:663",
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopReserved": "{hop}번 홉에 시스템 예약 이름 또는 체인 그룹 이름을 사용할 수 없습니다: {node}",
+  "@domainHopReserved": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:680, lib/models/chain_proxy.dart:687, lib/models/chain_proxy.dart:694",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopsDuplicate": "{first}번과 {second}번 홉에 같은 노드를 사용할 수 없습니다: {node}",
+  "@domainHopsDuplicate": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:703, lib/models/chain_proxy.dart:712, lib/models/chain_proxy.dart:719",
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHopUnavailable": "{hop}번 홉 노드 {node}이(가) 사용 가능한 프록시 목록에 없습니다.",
+  "@domainHopUnavailable": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:731, lib/models/chain_proxy.dart:738, lib/models/chain_proxy.dart:745",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      },
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainHop1Entry": "1번 홉 (입구 / 중계)",
+  "@domainHop1Entry": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:645, lib/services/chain_probe_service.dart:20"
+  },
+  "domainHop2Relay": "2번 홉 (중계)",
+  "@domainHop2Relay": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:654, lib/services/chain_probe_service.dart:21"
+  },
+  "domainHop2Exit": "2번 홉 (출구)",
+  "@domainHop2Exit": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:655, lib/services/chain_probe_service.dart:22"
+  },
+  "domainHop3Exit": "3번 홉 (출구)",
+  "@domainHop3Exit": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:663, lib/services/chain_probe_service.dart:23"
+  },
+  "domainFinalExit": "전체 체인의 최종 출구",
+  "@domainFinalExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:24"
+  },
+  "domainUnconfigured": "설정되지 않음",
+  "@domainUnconfigured": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:49, lib/services/chain_probe_service.dart:100"
+  },
+  "domainObserved": "관측됨",
+  "@domainObserved": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:130"
+  },
+  "domainInternalTunnel": "직접 관측 불가 (내부 터널 전송)",
+  "@domainInternalTunnel": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:131"
+  },
+  "domainIndependentProbeRequired": "독립 추출 미지원 (별도 루프백 프로브 필요)",
+  "@domainIndependentProbeRequired": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:132"
+  },
+  "domainEntryRole": "입구 노드",
+  "@domainEntryRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:23"
+  },
+  "domainRelayRole": "중계 노드",
+  "@domainRelayRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:24"
+  },
+  "domainExitRole": "출구 노드",
+  "@domainExitRole": {
+    "description": "Fluxora UI: lib/models/chain_fallback_pool.dart:25"
+  },
+  "domainRetryAttempt": "검사 중 ({attempt}/{total})…",
+  "@domainRetryAttempt": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:155",
+    "placeholders": {
+      "attempt": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainRetryWait": "네트워크가 불안정합니다. {seconds}초 후 재시도 ({attempt}/{total})…",
+  "@domainRetryWait": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:157",
+    "placeholders": {
+      "attempt": {
+        "type": "Object"
+      },
+      "seconds": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainRetryFailed": "{attempts}회 시도 후 검사에 실패했습니다.",
+  "@domainRetryFailed": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:159",
+    "placeholders": {
+      "attempts": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainProbeCompleted": "검사 완료",
+  "@domainProbeCompleted": {
+    "description": "Fluxora UI: lib/models/chain_retry.dart:158"
+  },
+  "domainTargetCloudflare": "기본 네트워크 및 CDN 연결",
+  "@domainTargetCloudflare": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1985"
+  },
+  "domainTargetGoogle": "Google 검색 및 기본 서비스",
+  "@domainTargetGoogle": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1986"
+  },
+  "domainTargetOpenai": "ChatGPT 및 언어 모델 서비스",
+  "@domainTargetOpenai": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1987"
+  },
+  "domainTargetTiktok": "짧은 동영상 및 소셜 미디어",
+  "@domainTargetTiktok": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1988"
+  },
+  "domainTargetAmazon": "해외 쇼핑 및 결제",
+  "@domainTargetAmazon": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1989"
+  },
+  "domainTargetYoutube": "4K 스트리밍 및 오디오/비디오 전송",
+  "@domainTargetYoutube": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:1990"
+  },
+  "domainHealthHealthy": "검사한 모든 서비스에 연결할 수 있습니다.",
+  "@domainHealthHealthy": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2043"
+  },
+  "domainHealthLimited": "기본 연결은 작동하지만 일부 대상 시간이 초과되었습니다.",
+  "@domainHealthLimited": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2044"
+  },
+  "domainHealthUnavailable": "연결 또는 인증에 실패했습니다.",
+  "@domainHealthUnavailable": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2045"
+  },
+  "domainHealthChecking": "대상 서비스 연결을 검사하고 있습니다.",
+  "@domainHealthChecking": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2046"
+  },
+  "domainHealthUntested": "아직 가용성을 검사하지 않았습니다.",
+  "@domainHealthUntested": {
+    "description": "Fluxora UI: lib/models/chain_proxy.dart:2047"
+  },
+  "domainProbeTopologyInvalid": "체인 토폴로지가 잘못되었습니다: {details}",
+  "@domainProbeTopologyInvalid": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:585",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryIpHidden": "입구는 후속 트래픽을 암호화 터널로 전달합니다. 여기서는 출구 트래픽을 복호화하거나 관측하지 않습니다.",
+  "@domainEntryIpHidden": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:643"
+  },
+  "domainRelayIpHidden": "중계 트래픽은 터널 내부에 있어 출구 IP를 별도로 관측할 수 없습니다.",
+  "@domainRelayIpHidden": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:644"
+  },
+  "domainExitIpSeeFinal": "마지막 홉입니다. 공인 IP는 아래 전체 체인의 최종 출구 관측 결과를 확인하세요.",
+  "@domainExitIpSeeFinal": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:658"
+  },
+  "domainCheckEntry": "입구 노드 연결 검사 중…",
+  "@domainCheckEntry": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:645"
+  },
+  "domainWaitUpstream": "상위 홉 검사 완료 대기 중…",
+  "@domainWaitUpstream": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:645, lib/services/chain_probe_service.dart:659"
+  },
+  "domainNodeTimeout": "노드 {node} 연결 시간이 초과되었습니다.",
+  "@domainNodeTimeout": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:820, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:979, lib/services/chain_probe_service.dart:982, lib/services/chain_probe_service.dart:1005, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1118, lib/services/chain_probe_service.dart:1132",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeHandshakeFailed": "노드 {node} 연결 또는 핸드셰이크에 실패했습니다.",
+  "@domainNodeHandshakeFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:708, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:821, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:980, lib/services/chain_probe_service.dart:983, lib/services/chain_probe_service.dart:1006, lib/services/chain_probe_service.dart:1009",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainNodeAuthFailed": "노드 {node} 연결 또는 인증에 실패했습니다.",
+  "@domainNodeAuthFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1119, lib/services/chain_probe_service.dart:1133",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainEntryHealthy": "입구 연결이 정상입니다.",
+  "@domainEntryHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:714"
+  },
+  "domainEntryCheckHint": "입구 서버와 로컬 네트워크 연결을 확인하세요.",
+  "@domainEntryCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:714"
+  },
+  "domainHopBlockedChain": "{hop}번 홉 실패({details})로 이후 체인을 연결할 수 없습니다.",
+  "@domainHopBlockedChain": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:725, lib/services/chain_probe_service.dart:726, lib/services/chain_probe_service.dart:838, lib/services/chain_probe_service.dart:1008, lib/services/chain_probe_service.dart:1009, lib/services/chain_probe_service.dart:1132, lib/services/chain_probe_service.dart:1133",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      },
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainUpstreamInterrupted": "상위 {hop}번 홉이 실패하여 이 홉을 연결할 수 없습니다.",
+  "@domainUpstreamInterrupted": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:732, lib/services/chain_probe_service.dart:844",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainFixUpstream": "먼저 {hop}번 홉의 연결을 복구하세요.",
+  "@domainFixUpstream": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:734, lib/services/chain_probe_service.dart:846",
+    "placeholders": {
+      "hop": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainUpstreamFailed": "상위 홉 장애로 종단 간 연결을 설정할 수 없습니다.",
+  "@domainUpstreamFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:751, lib/services/chain_probe_service.dart:861"
+  },
+  "domainRelayHealthy": "중계 연결이 정상입니다.",
+  "@domainRelayHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:994"
+  },
+  "domainRelayCheckHint": "중계 노드와 설정을 확인하거나 다른 중계를 선택하세요.",
+  "@domainRelayCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:827, lib/services/chain_probe_service.dart:996"
+  },
+  "domainCheckRelay": "중계 노드 연결 검사 중…",
+  "@domainCheckRelay": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:902"
+  },
+  "domainCheckExit": "출구 노드 연결 검사 중…",
+  "@domainCheckExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:903, lib/services/chain_probe_service.dart:1067"
+  },
+  "domainNoExitRelayWorks": "출구 노드가 설정되지 않았습니다. 중계까지의 체인은 연결됩니다.",
+  "@domainNoExitRelayWorks": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:927"
+  },
+  "domainNoExit": "출구 노드가 설정되지 않았습니다.",
+  "@domainNoExit": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:927, lib/services/chain_probe_service.dart:938"
+  },
+  "domainExitHealthy": "출구 연결이 정상입니다.",
+  "@domainExitHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:994, lib/services/chain_probe_service.dart:1125"
+  },
+  "domainExitCheckHint": "출구 노드와 계정 정보를 확인하거나 다른 출구를 선택하세요.",
+  "@domainExitCheckHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:997, lib/services/chain_probe_service.dart:1125"
+  },
+  "domainExitFailed": "출구 노드 장애로 체인이 인터넷에 연결할 수 없습니다.",
+  "@domainExitFailed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1024, lib/services/chain_probe_service.dart:1146"
+  },
+  "domainIpNoData": "공인 IP 서비스가 유효한 데이터를 반환하지 않았습니다.",
+  "@domainIpNoData": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1211"
+  },
+  "domainIpObserved": "전체 체인 터널을 통해 공인 출구 IP를 관측했습니다.",
+  "@domainIpObserved": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1250"
+  },
+  "domainIpUnavailableTransportOk": "체인 전송은 정상이지만 공인 IP 서비스 시간이 초과되었거나 사용할 수 없습니다: {details}",
+  "@domainIpUnavailableTransportOk": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1255",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainIpUnavailableReason": "체인 전송은 정상이지만 공인 IP 조회 소스가 유효한 데이터를 반환하지 않았습니다.",
+  "@domainIpUnavailableReason": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1259"
+  },
+  "domainIpNotProbed": "공인 IP를 검사하지 않았습니다.",
+  "@domainIpNotProbed": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1267"
+  },
+  "domainChainInterrupted": "모든 홉이 연결되기 전에 체인이 중단되었습니다.",
+  "@domainChainInterrupted": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1272"
+  },
+  "domainIpBlockedByChain": "체인이 중단되어 출구 IP를 검사할 수 없습니다.",
+  "@domainIpBlockedByChain": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1276"
+  },
+  "domainChainHealthy": "전체 체인이 정상적으로 준비되었습니다.",
+  "@domainChainHealthy": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1295"
+  },
+  "domainTransportOkHint": "프록시 전송이 정상입니다. 공인 IP를 보려면 IP 조회 서비스 연결을 확인하세요.",
+  "@domainTransportOkHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1297"
+  },
+  "domainCheckFailedHopsHint": "각 홉의 문제 해결 안내에 따라 해당 노드 설정을 확인하세요.",
+  "@domainCheckFailedHopsHint": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:1298"
+  },
+  "domainUnavailable": "사용 불가",
+  "@domainUnavailable": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:47, lib/services/chain_probe_service.dart:98"
+  },
+  "domainWarning": "경고",
+  "@domainWarning": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:94"
+  },
+  "domainCancelled": "취소됨",
+  "@domainCancelled": {
+    "description": "Fluxora UI: lib/services/chain_probe_service.dart:48, lib/services/chain_probe_service.dart:99"
+  },
+  "domainWarpDirectHint": "현재 네트워크에서 입구 프록시 없이 WARP에 직접 연결합니다.",
+  "@domainWarpDirectHint": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:44"
+  },
+  "domainWarpNameConflict": "생성된 WARP 이름이 기존 설정과 충돌합니다.",
+  "@domainWarpNameConflict": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:587"
+  },
+  "domainWarpEntryInvalid": "WARP 입구 노드 {node}이(가) 없거나 순환을 만듭니다.",
+  "@domainWarpEntryInvalid": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:681",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainWarpEntryEmpty": "WARP 입구 노드 목록이 비어 있습니다.",
+  "@domainWarpEntryEmpty": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:687"
+  },
+  "domainWarpRegistrationHttp": "Cloudflare 등록 실패 (HTTP {status}).",
+  "@domainWarpRegistrationHttp": {
+    "description": "Fluxora UI: lib/manager/warp_manager.dart:355",
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainGoogleConnected": "Google에 연결할 수 있습니다.",
+  "@domainGoogleConnected": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:863"
+  },
+  "domainGoogleRedirect": "Google이 리디렉션을 반환했습니다.",
+  "@domainGoogleRedirect": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:864"
+  },
+  "domainGoogleRegionalRedirect": "Google이 지역 리디렉션을 반환했습니다.",
+  "@domainGoogleRegionalRedirect": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:865"
+  },
+  "domainGoogleCheckFailed": "Google 연결 검사 실패: {details}",
+  "@domainGoogleCheckFailed": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:867",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainInsightInsufficient": "상관관계 분석에 필요한 데이터가 부족합니다",
+  "@domainInsightInsufficient": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:66"
+  },
+  "domainInsightBoth": "심각한 지연 급증과 집중적인 오류가 감지되었습니다.",
+  "@domainInsightBoth": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:148"
+  },
+  "domainInsightLatency": "갑작스러운 지연 악화가 감지되었습니다.",
+  "@domainInsightLatency": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:150"
+  },
+  "domainInsightFailures": "갑작스러운 오류 급증이 감지되었습니다.",
+  "@domainInsightFailures": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:152"
+  },
+  "domainInsightNoCorrelation": "강한 오류 상관관계가 발견되지 않았습니다.",
+  "@domainInsightNoCorrelation": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:173"
+  },
+  "domainInsightNodeCorrelation": "오류가 {role}와(과) 높은 상관관계를 보입니다: {node}",
+  "@domainInsightNodeCorrelation": {
+    "description": "Fluxora UI: lib/models/chain_insight.dart:193",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      },
+      "role": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDecisionPause": "체인 프록시 일시 중지",
+  "@domainDecisionPause": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:49, lib/models/chain_decision.dart:51"
+  },
+  "domainDecisionPauseHint": "체인이 매우 불안정합니다. 기본 연결 복구를 위해 일시 중지를 고려하세요.",
+  "@domainDecisionPauseHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:51"
+  },
+  "domainDecisionReplaceEntry": "입구 노드 교체",
+  "@domainDecisionReplaceEntry": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:74"
+  },
+  "domainDecisionReplaceRelay": "중계 노드 교체",
+  "@domainDecisionReplaceRelay": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:75"
+  },
+  "domainDecisionReplaceExit": "출구 노드 교체",
+  "@domainDecisionReplaceExit": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:76"
+  },
+  "domainDecisionNodeHint": "노드 {node}의 최근 이벤트에서 실패율이 60%를 넘습니다.",
+  "@domainDecisionNodeHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:78",
+    "placeholders": {
+      "node": {
+        "type": "Object"
+      }
+    }
+  },
+  "domainDecisionMonitor": "주의 깊게 관찰",
+  "@domainDecisionMonitor": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:91, lib/models/chain_decision.dart:93"
+  },
+  "domainDecisionMonitorHint": "체인에 지연 급증 또는 산발적인 오류가 발생하고 있습니다. 특정 노드는 아직 확인되지 않았습니다.",
+  "@domainDecisionMonitorHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:93"
+  },
+  "domainDecisionOptimal": "정상 작동",
+  "@domainDecisionOptimal": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:103, lib/models/chain_decision.dart:104"
+  },
+  "domainDecisionOptimalHint": "체인 프록시가 정상적으로 작동하고 있습니다.",
+  "@domainDecisionOptimalHint": {
+    "description": "Fluxora UI: lib/models/chain_decision.dart:104"
+  },
+  "domainColoHkg": "홍콩",
+  "@domainColoHkg": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:892"
+  },
+  "domainColoTpe": "타이베이, 대만",
+  "@domainColoTpe": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:893"
+  },
+  "domainColoNrt": "도쿄 나리타, 일본",
+  "@domainColoNrt": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:894"
+  },
+  "domainColoHnd": "도쿄 하네다, 일본",
+  "@domainColoHnd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:895"
+  },
+  "domainColoKix": "오사카, 일본",
+  "@domainColoKix": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:896"
+  },
+  "domainColoIcn": "서울 인천, 대한민국",
+  "@domainColoIcn": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:897"
+  },
+  "domainColoSin": "싱가포르",
+  "@domainColoSin": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:898"
+  },
+  "domainColoBkk": "방콕, 태국",
+  "@domainColoBkk": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:899"
+  },
+  "domainColoKul": "쿠알라룸푸르, 말레이시아",
+  "@domainColoKul": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:900"
+  },
+  "domainColoSjc": "산호세, 미국",
+  "@domainColoSjc": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:901"
+  },
+  "domainColoLax": "로스앤젤레스, 미국",
+  "@domainColoLax": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:902"
+  },
+  "domainColoSfo": "샌프란시스코, 미국",
+  "@domainColoSfo": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:903"
+  },
+  "domainColoSea": "시애틀, 미국",
+  "@domainColoSea": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:904"
+  },
+  "domainColoOrd": "시카고, 미국",
+  "@domainColoOrd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:905"
+  },
+  "domainColoDfw": "댈러스, 미국",
+  "@domainColoDfw": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:906"
+  },
+  "domainColoJfk": "뉴욕, 미국",
+  "@domainColoJfk": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:907"
+  },
+  "domainColoIad": "워싱턴, 미국",
+  "@domainColoIad": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:908"
+  },
+  "domainColoFra": "프랑크푸르트, 독일",
+  "@domainColoFra": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:909"
+  },
+  "domainColoLhr": "런던, 영국",
+  "@domainColoLhr": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:910"
+  },
+  "domainColoAms": "암스테르담, 네덜란드",
+  "@domainColoAms": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:911"
+  },
+  "domainColoCdg": "파리, 프랑스",
+  "@domainColoCdg": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:912"
+  },
+  "domainColoSyd": "시드니, 호주",
+  "@domainColoSyd": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:913"
+  },
+  "domainColoMel": "멜버른, 호주",
+  "@domainColoMel": {
+    "description": "Fluxora UI: lib/models/warp_config.dart:914"
+  },
+  "uiFallbackGroup": "폴백 그룹",
+  "@uiFallbackGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiUrlTestGroup": "지연 시간에 따른 자동 선택",
+  "@uiUrlTestGroup": {
+    "description": "Fluxora UI: Flutter shared UI / macOS native menu"
+  },
+  "uiMtuRange": "MTU는 1280에서 65535 사이여야 합니다",
+  "@uiMtuRange": {
+    "description": "Fluxora UI: lib/views/config/network.dart"
+  },
+  "uiErrorBackupUnsafePath": "이 백업에 안전하지 않은 경로가 있습니다.",
+  "@uiErrorBackupUnsafePath": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupEmptyOrTooLarge": "백업이 비어 있거나 128MiB를 초과합니다.",
+  "@uiErrorBackupEmptyOrTooLarge": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupEntryCount": "백업 항목 수가 올바르지 않습니다.",
+  "@uiErrorBackupEntryCount": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupInvalidZipEntry": "백업에 잘못된 ZIP 항목이 있습니다.",
+  "@uiErrorBackupInvalidZipEntry": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupAmbiguousEntry": "백업에 모호하거나 지원되지 않는 ZIP 항목이 있습니다.",
+  "@uiErrorBackupAmbiguousEntry": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupExpandedLimit": "압축을 푼 백업이 지원되는 크기 제한을 초과합니다.",
+  "@uiErrorBackupExpandedLimit": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupChecksum": "백업 파일의 체크섬 확인에 실패했습니다.",
+  "@uiErrorBackupChecksum": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupMissingConfig": "백업에 config.json이 없습니다.",
+  "@uiErrorBackupMissingConfig": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart"
+  },
+  "uiErrorBackupSettingsObject": "백업 설정은 JSON 객체여야 합니다.",
+  "@uiErrorBackupSettingsObject": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupUnsupportedFormat": "이 백업 형식 또는 스키마 버전은 지원되지 않습니다.",
+  "@uiErrorBackupUnsupportedFormat": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupManifest": "백업 매니페스트가 파일과 일치하지 않습니다.",
+  "@uiErrorBackupManifest": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupIntegrity": "백업 무결성 확인에 실패했습니다.",
+  "@uiErrorBackupIntegrity": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupMetadata": "{feature} 메타데이터가 올바르지 않습니다.",
+  "@uiErrorBackupMetadata": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupIdentity": "{feature} 식별자가 잘못되었거나 중복되었습니다.",
+  "@uiErrorBackupIdentity": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart",
+    "placeholders": {
+      "feature": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupMultipleProfiles": "프로필에 본문이 두 개 이상 있습니다.",
+  "@uiErrorBackupMultipleProfiles": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupInvalidScriptList": "백업 스크립트 목록이 올바르지 않습니다.",
+  "@uiErrorBackupInvalidScriptList": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorBackupDamaged": "백업이 손상되었거나 구조가 올바르지 않습니다.",
+  "@uiErrorBackupDamaged": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart, lib/controller.dart"
+  },
+  "uiErrorBackupEntrySize": "백업 항목이 선언된 크기를 초과합니다.",
+  "@uiErrorBackupEntrySize": {
+    "description": "Fluxora UI: lib/common/backup_archive.dart"
+  },
+  "uiErrorRestoreOutsideRoot": "복원 경로가 데이터 디렉터리를 벗어납니다.",
+  "@uiErrorRestoreOutsideRoot": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreSymbolicLink": "복원 대상에 심볼릭 링크가 있습니다.",
+  "@uiErrorRestoreSymbolicLink": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRedirectedPath": "복원 대상에 리디렉션된 경로가 있습니다.",
+  "@uiErrorRestoreRedirectedPath": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreNotDirectory": "복원 대상이 디렉터리가 아닙니다.",
+  "@uiErrorRestoreNotDirectory": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreSnapshotLimit": "로컬 복원 스냅샷이 256MiB를 초과합니다.",
+  "@uiErrorRestoreSnapshotLimit": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRollbackIncomplete": "복원에 실패했고 롤백을 완료할 수 없습니다. 데이터 디렉터리에 복구 스냅샷을 보관했습니다.",
+  "@uiErrorRestoreRollbackIncomplete": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorRestoreRolledBack": "복원에 실패했습니다. 이전 파일과 설정을 복원했습니다.",
+  "@uiErrorRestoreRolledBack": {
+    "description": "Fluxora UI: lib/common/backup_transaction.dart"
+  },
+  "uiErrorBackupContentsLimit": "백업 내용이 지원되는 크기 제한을 초과합니다.",
+  "@uiErrorBackupContentsLimit": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupItemLimit": "{item}이(가) {limit} 제한을 초과합니다.",
+  "@uiErrorBackupItemLimit": {
+    "description": "Fluxora UI: lib/controller.dart",
+    "placeholders": {
+      "item": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorBackupLimit": "백업이 {limit} 제한을 초과합니다.",
+  "@uiErrorBackupLimit": {
+    "description": "Fluxora UI: lib/controller.dart",
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorRestorePreviewFailed": "신뢰할 수 있는 복원 미리보기를 준비할 수 없습니다. 백업 형식과 로컬 저장소를 확인하세요.",
+  "@uiErrorRestorePreviewFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestorePreviewStale": "미리보기가 열려 있는 동안 설정이 변경되었습니다. 백업을 다시 미리 보세요.",
+  "@uiErrorRestorePreviewStale": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupIncomplete": "백업이 불완전하거나 잘못된 참조가 있습니다. 아무것도 복원되지 않았습니다.",
+  "@uiErrorBackupIncomplete": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestoreFailed": "백업 복원에 실패했습니다. 확인되지 않은 기술 세부 정보는 숨겨집니다.",
+  "@uiErrorRestoreFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorBackupRequiredScript": "필수 스크립트 본문이 없습니다.",
+  "@uiErrorBackupRequiredScript": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRestoreSaveFailed": "복원한 설정을 저장할 수 없습니다.",
+  "@uiErrorRestoreSaveFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorRollbackSaveFailed": "롤백 상태를 저장할 수 없습니다.",
+  "@uiErrorRollbackSaveFailed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorLegacyBackupMetadata": "레거시 백업 데이터베이스 메타데이터를 읽을 수 없습니다.",
+  "@uiErrorLegacyBackupMetadata": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorLegacyBackupMissingProfile": "레거시 백업에 필요한 프로필이 없습니다.",
+  "@uiErrorLegacyBackupMissingProfile": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorPrivateDnsUnavailable": "Android 비공개 DNS를 사용할 수 없습니다. 비공개 DNS를 켠 상태로 네트워크에 다시 연결한 후 재시도하세요.",
+  "@uiErrorPrivateDnsUnavailable": {
+    "description": "Fluxora UI: lib/common/utils.dart"
+  },
+  "uiErrorCoreConfigNotApplied": "코어 구성이 적용되지 않았습니다.",
+  "@uiErrorCoreConfigNotApplied": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreGroupsUnavailable": "코어 프록시 그룹을 사용할 수 없습니다.",
+  "@uiErrorCoreGroupsUnavailable": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorAndroidStopUnconfirmed": "Android에서 VPN 서비스 중지를 확인하지 못했습니다.",
+  "@uiErrorAndroidStopUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreInitUnconfirmed": "코어가 초기화를 확인하지 않았습니다.",
+  "@uiErrorCoreInitUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorCoreSyncUnconfirmed": "코어가 상태 동기화를 확인하지 않았습니다.",
+  "@uiErrorCoreSyncUnconfirmed": {
+    "description": "Fluxora UI: lib/controller.dart"
+  },
+  "uiErrorPreviousCoreRunning": "이전 코어 인스턴스의 중지가 확인되지 않았습니다. 새 인스턴스는 시작되지 않았습니다.",
+  "@uiErrorPreviousCoreRunning": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreDestroyed": "코어 서비스가 이미 종료되었습니다.",
+  "@uiErrorCoreDestroyed": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreTransportStopping": "코어 전송이 종료되는 중입니다.",
+  "@uiErrorCoreTransportStopping": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreTransportDisconnected": "코어 전송 연결이 끊겼습니다.",
+  "@uiErrorCoreTransportDisconnected": {
+    "description": "Fluxora UI: lib/clash/service.dart"
+  },
+  "uiErrorCoreStopUnconfirmed": "코어가 종료를 확인하지 않았습니다.",
+  "@uiErrorCoreStopUnconfirmed": {
+    "description": "Fluxora UI: lib/clash/service.dart, lib/clash/core.dart"
+  },
+  "uiErrorCoreListenerStop": "코어가 리스너 종료를 확인하지 않았습니다.",
+  "@uiErrorCoreListenerStop": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorCoreConfigUpdate": "코어가 구성 업데이트를 확인하지 않았습니다.",
+  "@uiErrorCoreConfigUpdate": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreSubscriptionRead": "코어가 구독 구성을 반환하지 않았습니다.",
+  "@uiErrorCoreSubscriptionRead": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreConfigSetup": "코어가 구성 설정을 확인하지 않았습니다.",
+  "@uiErrorCoreConfigSetup": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorCoreNodeSelection": "코어가 노드 선택을 확인하지 않았습니다.",
+  "@uiErrorCoreNodeSelection": {
+    "description": "Fluxora UI: lib/clash/interface.dart"
+  },
+  "uiErrorProviderReadTimeout": "프로바이더 노드 읽기 시간이 초과되었습니다.",
+  "@uiErrorProviderReadTimeout": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorWarpProbeTimeout": "WARP 프로브 시간이 초과되었습니다.",
+  "@uiErrorWarpProbeTimeout": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorWarpProbeUnavailable": "WARP 프로브를 사용할 수 없습니다.",
+  "@uiErrorWarpProbeUnavailable": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorDelayEmpty": "코어가 빈 지연 응답을 반환했습니다.",
+  "@uiErrorDelayEmpty": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorSpeedTestStartService": "속도 테스트를 실행하기 전에 서비스를 시작하세요.",
+  "@uiErrorSpeedTestStartService": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorSpeedTestUnavailable": "속도 테스트를 사용할 수 없습니다.",
+  "@uiErrorSpeedTestUnavailable": {
+    "description": "Fluxora UI: lib/clash/core.dart"
+  },
+  "uiErrorCoreReadyTimeout": "코어가 {milliseconds}ms 안에 준비되지 않았습니다.",
+  "@uiErrorCoreReadyTimeout": {
+    "description": "Fluxora UI: lib/clash/service.dart",
+    "placeholders": {
+      "milliseconds": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiConnectionActiveStatus": "활성",
+  "@uiConnectionActiveStatus": {
+    "description": "Fluxora UI: lib/views/connection/item.dart active connection status"
+  },
+  "tvInvalidRequest": "요청을 처리할 수 없습니다.",
+  "@tvInvalidRequest": {
+    "description": "Fluxora UI: lib/views/profiles/tv_qr_import_dialog.dart phone-side upload error"
+  },
+  "uiErrorDavOperation": "WebDAV {operation} 실패: {details}",
+  "@uiErrorDavOperation":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart",
+    "placeholders": {
+      "details": {
+        "type": "Object"
+      },
+      "operation": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorDavNetwork": "네트워크 연결에 실패했습니다. 인터넷 연결과 WebDAV 서버 주소를 확인하세요.",
+  "@uiErrorDavNetwork":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavAuthentication": "인증에 실패했습니다. 사용자 이름과 비밀번호를 확인하세요.",
+  "@uiErrorDavAuthentication":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavPermission": "접근이 거부되었습니다. 계정 권한을 확인하세요.",
+  "@uiErrorDavPermission":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavMissingBackup": "서버에서 백업 파일을 찾을 수 없습니다.",
+  "@uiErrorDavMissingBackup":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavTimeout": "작업 시간이 초과되었습니다. 네트워크 연결을 확인하거나 나중에 다시 시도하세요.",
+  "@uiErrorDavTimeout":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavStorage": "서버 저장 공간이 가득 찼습니다. WebDAV 서버의 공간을 확보하세요.",
+  "@uiErrorDavStorage":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart"
+  },
+  "uiErrorDavStoreUnconfirmed": "{attempts}번 시도한 후에도 서버에서 새 백업을 확인할 수 없습니다.",
+  "@uiErrorDavStoreUnconfirmed":   {
+    "description": "Fluxora UI: lib/common/dav_client.dart",
+    "placeholders": {
+      "attempts": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiErrorMrsNotCached": "MRS 규칙이 캐시되지 않았습니다. 인터넷에 연결하여 {settings} > {resources}에서 MRS를 다운로드한 후 다시 시도하세요.",
+  "@uiErrorMrsNotCached":   {
+    "description": "Fluxora UI: lib/common/optional_resources.dart:285, lib/common/localized_error.dart",
+    "placeholders": {
+      "resources": {
+        "type": "Object"
+      },
+      "settings": {
+        "type": "Object"
+      }
+    }
+  },
+  "installerShuttingDownRunningApp": "실행 중인 {displayName} 종료 중…",
+  "@installerShuttingDownRunningApp": {
+    "description": "Windows installer message; generated from ARB during packaging.",
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "installerManagedHelperDetected": "이 설치 프로그램은 기존의 보호된 Fluxora 도우미 서비스를 업데이트할 수 없습니다. 파일을 복사하기 전에 설치가 중지되었습니다.\n\n기존 서비스 실행 파일:",
+  "@installerManagedHelperDetected": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  },
+  "installerHelperStateUnknown": "기존 Fluxora 도우미 서비스의 설정을 읽을 수 없어 설치가 중지되었습니다. 복사된 파일은 없습니다.",
+  "@installerHelperStateUnknown": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  },
+  "installerLegacyHelperDetected": "이전 버전의 Fluxora 도우미 서비스가 사용자가 쓸 수 있는 폴더에 등록되어 있습니다. 안전하지 않은 구성이므로 덮어쓰지 않습니다.\n\n변경된 내용은 없습니다. 복구하려면 관리자 권한 명령 프롬프트에서 다음 명령을 실행한 후 다시 설치하세요:\n\n    sc stop {helperServiceName}\n    sc delete {helperServiceName}\n\n기존 서비스 실행 파일:",
+  "@installerLegacyHelperDetected": {
+    "description": "Windows installer message; generated from ARB during packaging.",
+    "placeholders": {
+      "helperServiceName": {
+        "type": "String"
+      }
+    }
+  },
+  "uiAggregateSourceUnreadable": "원본 구독을 읽을 수 없습니다",
+  "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
+  "uiUnlimitedTraffic": "무제한 트래픽",
+  "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "installerRemoveUserDataPrompt": "모든 사용자 데이터를 삭제하시겠습니까?\n\n다음 항목이 삭제됩니다:\n• 구성 파일\n• 프로필 및 구독\n• 설정 및 환경설정\n• 레지스트리 항목\n\n이 작업은 되돌릴 수 없습니다.",
+  "@installerRemoveUserDataPrompt": {
+    "description": "Windows installer message; generated from ARB during packaging."
+  }
 }

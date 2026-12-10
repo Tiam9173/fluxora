@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/views/dashboard/widgets/traffic_detail.dart';
 import 'package:fluxora/views/traffic_insights/traffic_insights.dart';
@@ -103,7 +104,7 @@ void main() {
           tester,
           'card_${platform.name}_${brightness.name}',
         );
-        await tap(tester, find.text('全部'));
+        await tap(tester, find.text(appLocalizations.allApps));
         await tap(tester, find.text('DEMO Browser'));
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
@@ -167,7 +168,7 @@ void main() {
     await tester.tap(find.text('流量统计'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tap(tester, find.text('全部'));
+    await tap(tester, find.text(appLocalizations.allApps));
     await tap(tester, find.byKey(const ValueKey('traffic-search')));
     await tester.enterText(
       find.byKey(const ValueKey('traffic-search')),

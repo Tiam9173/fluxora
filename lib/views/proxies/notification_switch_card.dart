@@ -276,9 +276,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
       maxWidth: 440,
       title:
           widget.title ??
-          (fromHome
-              ? appLocalizations.cardNodeSelect
-              : appLocalizations.switchProxy),
+          (fromHome ? context.l10n.cardNodeSelect : context.l10n.switchProxy),
       titleTrailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -287,9 +285,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
             constraints: widget.onSelect == null
                 ? null
                 : const BoxConstraints(minWidth: 48, minHeight: 48),
-            tooltip: Localizations.localeOf(context).languageCode == 'zh'
-                ? '定位当前节点'
-                : 'Locate current node',
+            tooltip: context.l10n.uiLocateCurrentNode,
             icon: const Icon(Icons.my_location_rounded, size: 20),
             onPressed:
                 currentGroup == null || busy || _selecting || query.isNotEmpty
@@ -321,7 +317,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
           if (widget.onOpenProfiles != null && widget.onSelect == null)
             IconButton(
               key: const ValueKey('switch-card-profiles'),
-              tooltip: appLocalizations.profiles,
+              tooltip: context.l10n.profiles,
               onPressed: _selecting || busy ? null : widget.onOpenProfiles,
               icon: const Icon(Icons.folder_open_outlined),
             ),
@@ -329,12 +325,10 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
             IconButton(
               key: const ValueKey('hop-delay-test'),
               tooltip: _testing
-                  ? appLocalizations.testing
+                  ? context.l10n.testing
                   : !sourceIsActive
-                  ? (Localizations.localeOf(context).languageCode == 'zh'
-                        ? '切换到此配置后可测试延迟'
-                        : 'Select this profile to test latency')
-                  : appLocalizations.startTest,
+                  ? (context.l10n.uiSelectThisProfileToTestLatency)
+                  : context.l10n.startTest,
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed:
                   sourceIsActive &&
@@ -363,7 +357,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
           if (widget.onSelect == null)
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: appLocalizations.startTest,
+              tooltip: context.l10n.startTest,
               onPressed: currentGroup == null || _testing || _selecting || busy
                   ? null
                   : () async {
@@ -400,9 +394,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
               globalState.navigatorKey.currentState?.pop();
             }
           },
-          child: Text(
-            fromHome ? appLocalizations.close : appLocalizations.confirm,
-          ),
+          child: Text(fromHome ? context.l10n.close : context.l10n.confirm),
         ),
         if (canStart)
           FilledButton(
@@ -414,7 +406,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                     Navigator.of(context).pop();
                     widget.onStart?.call();
                   },
-            child: Text(appLocalizations.start),
+            child: Text(context.l10n.start),
           ),
       ],
       overrideScroll: true,
@@ -482,7 +474,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        profile?.label ?? appLocalizations.profiles,
+                        profile?.label ?? context.l10n.profiles,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -573,13 +565,10 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                   Expanded(
                     child: Text(
                       selectedMap[currentGroup.name]?.isNotEmpty == true
-                          ? (Localizations.localeOf(context).languageCode ==
-                                    'zh'
-                                ? '手动锁定 · 点击恢复自动'
-                                : 'Manual lock · resume automatic')
+                          ? (context.l10n.uiManualLockResumeAutomatic)
                           : (currentGroup.type == GroupType.Fallback
-                                ? 'Fallback'
-                                : 'URL test'),
+                                ? context.l10n.uiFallbackGroup
+                                : context.l10n.uiUrlTestGroup),
                       style: context.textTheme.bodySmall,
                     ),
                   ),
@@ -659,7 +648,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                 decoration: InputDecoration(
                   isDense: true,
                   prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                  hintText: appLocalizations.search,
+                  hintText: context.l10n.search,
                   suffixIcon: _searchController.text.isEmpty
                       ? null
                       : IconButton(
@@ -695,11 +684,7 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
             ListTile(
               dense: true,
               leading: const Icon(Icons.account_tree_outlined, size: 18),
-              title: Text(
-                Localizations.localeOf(context).languageCode == 'zh'
-                    ? '使用策略组 ${currentGroup.name}'
-                    : 'Use group ${currentGroup.name}',
-              ),
+              title: Text(context.l10n.uiUseGroup(currentGroup.name)),
               trailing: sourceIsActive
                   ? _DelayChip(
                       name: currentGroup.name,
@@ -731,12 +716,12 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                     padding: const EdgeInsets.all(FluxoraSpacing.xl),
                     child: Text(
                       busy
-                          ? appLocalizations.init
+                          ? context.l10n.init
                           : direct
-                          ? appLocalizations.direct
+                          ? context.l10n.direct
                           : query.isNotEmpty && nodes.isNotEmpty
-                          ? appLocalizations.nodeNoMatches
-                          : appLocalizations.noProxy,
+                          ? context.l10n.nodeNoMatches
+                          : context.l10n.noProxy,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -879,7 +864,7 @@ class _DelayChip extends ConsumerWidget {
         : ref.watch(getDelayProvider(proxyName: name, testUrl: url));
     return FluxoraLatencyBadge(
       delay: delay,
-      timeoutLabel: appLocalizations.timeoutLabel,
+      timeoutLabel: context.l10n.timeoutLabel,
       dense: true,
     );
   }

@@ -27,21 +27,21 @@ class _ConfigViewState extends State<ConfigView> {
   Widget build(BuildContext context) {
     List<Widget> items = [
       ListItem.next(
-        title: Text(appLocalizations.general),
-        subtitle: Text(appLocalizations.generalDesc),
+        title: Text(context.l10n.general),
+        subtitle: Text(context.l10n.generalDesc),
         leading: CoreConfigIcon.general,
         delegate: NextDelegate(
-          title: appLocalizations.general,
+          title: context.l10n.general,
           builder: (_) => const GeneralListView(),
           blur: false,
         ),
       ),
       ListItem.next(
-        title: Text(appLocalizations.network),
-        subtitle: Text(appLocalizations.networkDesc),
+        title: Text(context.l10n.network),
+        subtitle: Text(context.l10n.networkDesc),
         leading: CoreConfigIcon.network,
         delegate: NextDelegate(
-          title: appLocalizations.network,
+          title: context.l10n.network,
           blur: false,
           actions: [
             Consumer(
@@ -49,8 +49,8 @@ class _ConfigViewState extends State<ConfigView> {
                 return IconButton(
                   onPressed: () async {
                     final res = await globalState.showMessage(
-                      title: appLocalizations.reset,
-                      message: TextSpan(text: appLocalizations.resetTip),
+                      title: context.l10n.reset,
+                      message: TextSpan(text: context.l10n.resetTip),
                     );
                     if (res != true) {
                       return;
@@ -72,7 +72,7 @@ class _ConfigViewState extends State<ConfigView> {
                           ),
                         );
                   },
-                  tooltip: appLocalizations.reset,
+                  tooltip: context.l10n.reset,
                   icon: const Icon(Icons.replay),
                 );
               },
@@ -83,7 +83,7 @@ class _ConfigViewState extends State<ConfigView> {
       ),
       ListItem.next(
         title: const Text('DNS'),
-        subtitle: Text(appLocalizations.dnsDesc),
+        subtitle: Text(context.l10n.dnsDesc),
         leading: CoreConfigIcon.dns,
         delegate: NextDelegate(
           title: 'DNS',
@@ -93,8 +93,8 @@ class _ConfigViewState extends State<ConfigView> {
                 return IconButton(
                   onPressed: () async {
                     final res = await globalState.showMessage(
-                      title: appLocalizations.reset,
-                      message: TextSpan(text: appLocalizations.resetTip),
+                      title: context.l10n.reset,
+                      message: TextSpan(text: context.l10n.resetTip),
                     );
                     if (res != true) {
                       return;
@@ -105,7 +105,7 @@ class _ConfigViewState extends State<ConfigView> {
                           (state) => state.copyWith(dns: defaultDns),
                         );
                   },
-                  tooltip: appLocalizations.reset,
+                  tooltip: context.l10n.reset,
                   icon: const Icon(Icons.replay),
                 );
               },
@@ -117,7 +117,7 @@ class _ConfigViewState extends State<ConfigView> {
       ),
       ListItem.next(
         title: const Text('NTP'),
-        subtitle: Text(appLocalizations.ntpDesc),
+        subtitle: Text(context.l10n.ntpDesc),
         leading: CoreConfigIcon.ntp,
         delegate: NextDelegate(
           title: 'NTP',
@@ -127,8 +127,8 @@ class _ConfigViewState extends State<ConfigView> {
                 return IconButton(
                   onPressed: () async {
                     final res = await globalState.showMessage(
-                      title: appLocalizations.reset,
-                      message: TextSpan(text: appLocalizations.resetTip),
+                      title: context.l10n.reset,
+                      message: TextSpan(text: context.l10n.resetTip),
                     );
                     if (res != true) {
                       return;
@@ -139,7 +139,7 @@ class _ConfigViewState extends State<ConfigView> {
                           (state) => state.copyWith(ntp: defaultNtp),
                         );
                   },
-                  tooltip: appLocalizations.reset,
+                  tooltip: context.l10n.reset,
                   icon: const Icon(Icons.replay),
                 );
               },
@@ -151,7 +151,7 @@ class _ConfigViewState extends State<ConfigView> {
       ),
       ListItem.next(
         title: const Text('Hosts'),
-        subtitle: Text(appLocalizations.hostsDesc),
+        subtitle: Text(context.l10n.hostsDesc),
         leading: CoreConfigIcon.hosts,
         delegate: NextDelegate(
           blur: false,
@@ -186,19 +186,19 @@ class _ConfigViewState extends State<ConfigView> {
         ),
       ),
       ListItem.next(
-        title: Text(appLocalizations.sniffer),
-        subtitle: Text(appLocalizations.snifferDesc),
+        title: Text(context.l10n.sniffer),
+        subtitle: Text(context.l10n.snifferDesc),
         leading: CoreConfigIcon.sniffer,
         delegate: NextDelegate(
-          title: appLocalizations.sniffer,
+          title: context.l10n.sniffer,
           actions: [
             Consumer(
               builder: (_, ref, _) {
                 return IconButton(
                   onPressed: () async {
                     final res = await globalState.showMessage(
-                      title: appLocalizations.reset,
-                      message: TextSpan(text: appLocalizations.resetTip),
+                      title: context.l10n.reset,
+                      message: TextSpan(text: context.l10n.resetTip),
                     );
                     if (res != true) {
                       return;
@@ -209,7 +209,7 @@ class _ConfigViewState extends State<ConfigView> {
                           (state) => state.copyWith(sniffer: defaultSniffer),
                         );
                   },
-                  tooltip: appLocalizations.reset,
+                  tooltip: context.l10n.reset,
                   icon: const Icon(Icons.replay),
                 );
               },
@@ -220,19 +220,19 @@ class _ConfigViewState extends State<ConfigView> {
         ),
       ),
       ListItem.next(
-        title: Text(appLocalizations.tunnel),
-        subtitle: Text(appLocalizations.tunnelDesc),
+        title: Text(context.l10n.tunnel),
+        subtitle: Text(context.l10n.tunnelDesc),
         leading: CoreConfigIcon.tunnel,
         delegate: NextDelegate(
-          title: appLocalizations.tunnel,
+          title: context.l10n.tunnel,
           actions: [
             Consumer(
               builder: (_, ref, _) {
                 return IconButton(
                   onPressed: () async {
                     final res = await globalState.showMessage(
-                      title: appLocalizations.reset,
-                      message: TextSpan(text: appLocalizations.resetTip),
+                      title: context.l10n.reset,
+                      message: TextSpan(text: context.l10n.resetTip),
                     );
                     if (res != true) {
                       return;
@@ -243,7 +243,7 @@ class _ConfigViewState extends State<ConfigView> {
                           (state) => state.copyWith(tunnels: defaultTunnel),
                         );
                   },
-                  tooltip: appLocalizations.reset,
+                  tooltip: context.l10n.reset,
                   icon: const Icon(Icons.replay),
                 );
               },
@@ -254,19 +254,19 @@ class _ConfigViewState extends State<ConfigView> {
         ),
       ),
       ListItem.next(
-        title: Text(appLocalizations.experimental),
-        subtitle: Text(appLocalizations.experimentalDesc),
+        title: Text(context.l10n.experimental),
+        subtitle: Text(context.l10n.experimentalDesc),
         leading: CoreConfigIcon.experimental,
         delegate: NextDelegate(
-          title: appLocalizations.experimental,
+          title: context.l10n.experimental,
           actions: [
             Consumer(
               builder: (_, ref, _) {
                 return IconButton(
                   onPressed: () async {
                     final res = await globalState.showMessage(
-                      title: appLocalizations.reset,
-                      message: TextSpan(text: appLocalizations.resetTip),
+                      title: context.l10n.reset,
+                      message: TextSpan(text: context.l10n.resetTip),
                     );
                     if (res != true) {
                       return;
@@ -278,7 +278,7 @@ class _ConfigViewState extends State<ConfigView> {
                               state.copyWith(experimental: defaultExperimental),
                         );
                   },
-                  tooltip: appLocalizations.reset,
+                  tooltip: context.l10n.reset,
                   icon: const Icon(Icons.replay),
                 );
               },
@@ -290,18 +290,17 @@ class _ConfigViewState extends State<ConfigView> {
       ),
     ];
 
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
     return generateListView([
       ...generateSection(
-        title: chinese ? '连接基础' : 'Connection basics',
+        title: context.l10n.uiConnectionBasics,
         items: items.sublist(0, 2),
       ),
       ...generateSection(
-        title: chinese ? '解析与识别' : 'Resolution & inspection',
+        title: context.l10n.uiResolutionInspection,
         items: items.sublist(2, 5),
       ),
       ...generateSection(
-        title: chinese ? '高级能力' : 'Advanced capabilities',
+        title: context.l10n.uiAdvancedCapabilities,
         items: items.sublist(5),
       ),
     ]);

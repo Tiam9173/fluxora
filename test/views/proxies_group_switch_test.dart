@@ -11,6 +11,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/tab.dart';
+import '../support/test_localizations.dart';
 
 /// Phase 04.3 — the proxy **group** switch (`views/proxies/tab.dart`).
 ///
@@ -193,6 +194,9 @@ void main() {
           isMobileViewProvider.overrideWith((ref) => mobile),
         ],
         child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
           home: Consumer(
             builder: (ctx, ref, _) {
               globalState.theme = CommonTheme.of(ctx, 1.0);

@@ -141,7 +141,7 @@ class JavaScriptRuntimeManager {
     final flat = scriptContent.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (flat.isEmpty) return '';
     final head = flat.length > 80 ? flat.substring(0, 80) : flat;
-    return ' | 脚本开头: $head';
+    return ' | ${appLocalizations.uiScriptExcerpt(head)}';
   }
 
   /// 把脚本里的 `console.*` 输出转到 App 日志，方便用户排查自己的脚本。

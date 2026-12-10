@@ -1,0 +1,587 @@
+{
+  "version": 1,
+  "terms": [
+    {
+      "text": "Fluxora",
+      "reason": "Product trademark is unchanged across supported locales."
+    },
+    {
+      "text": "Core X",
+      "reason": "Engine product name is unchanged across supported locales."
+    },
+    {
+      "text": "DNS",
+      "reason": "Standard protocol acronym, not natural-language interface text."
+    },
+    {
+      "text": "HTTP",
+      "reason": "Standard protocol acronym, not natural-language interface text."
+    },
+    {
+      "text": "HTTPS",
+      "reason": "Standard protocol acronym, not natural-language interface text."
+    },
+    {
+      "text": "TCP",
+      "reason": "Standard transport protocol acronym."
+    },
+    {
+      "text": "UDP",
+      "reason": "Standard transport protocol acronym."
+    },
+    {
+      "text": "TLS",
+      "reason": "Standard security protocol acronym."
+    },
+    {
+      "text": "VPN",
+      "reason": "Standard network acronym used in all supported locales."
+    },
+    {
+      "text": "TUN",
+      "reason": "Kernel network interface name is a technical identifier."
+    },
+    {
+      "text": "URL",
+      "reason": "Standard resource address acronym."
+    },
+    {
+      "text": "IP",
+      "reason": "Standard Internet Protocol acronym."
+    },
+    {
+      "text": "IPv4",
+      "reason": "Standard protocol version identifier."
+    },
+    {
+      "text": "IPv6",
+      "reason": "Standard protocol version identifier."
+    },
+    {
+      "text": "WARP",
+      "reason": "Cloudflare service trademark, not a translatable label."
+    },
+    {
+      "text": "QUIC",
+      "reason": "Standard transport protocol identifier."
+    },
+    {
+      "text": "ASN",
+      "reason": "Standard autonomous system number acronym."
+    },
+    {
+      "text": "SOCKS5",
+      "reason": "Standard proxy protocol identifier."
+    },
+    {
+      "text": "SNI",
+      "reason": "Standard TLS Server Name Indication acronym."
+    },
+    {
+      "text": "ALPN",
+      "reason": "Standard TLS Application-Layer Protocol Negotiation acronym."
+    },
+    {
+      "text": "MTU",
+      "reason": "Standard maximum transmission unit acronym."
+    },
+    {
+      "text": "UUID",
+      "reason": "Standard identifier format acronym."
+    },
+    {
+      "text": "ID",
+      "reason": "Technical identifier abbreviation used consistently in the app."
+    },
+    {
+      "text": "GitHub",
+      "reason": "GitHub service trademark and project-host link target."
+    },
+    {
+      "text": "FlClash",
+      "reason": "Upstream FlClash project trademark in attribution links."
+    },
+    {
+      "text": "Bettbox",
+      "reason": "Bettbox upstream project trademark in attribution links."
+    },
+    {
+      "text": "Mihomo",
+      "reason": "Mihomo core project trademark and compatible client identifier."
+    },
+    {
+      "text": "Clash",
+      "reason": "Clash client identifier used as an exact User-Agent preset."
+    },
+    {
+      "text": "Chrome",
+      "reason": "Chrome browser trademark used as an exact User-Agent preset."
+    },
+    {
+      "text": "Clash.Meta",
+      "reason": "Exact Clash.Meta client User-Agent preset, sent to subscription servers."
+    },
+    {
+      "text": "NTP",
+      "reason": "Standard Network Time Protocol acronym."
+    },
+    {
+      "text": "FCM",
+      "reason": "Firebase Cloud Messaging service acronym."
+    },
+    {
+      "text": "UA",
+      "reason": "Technical User-Agent abbreviation for the HTTP header setting."
+    },
+    {
+      "text": "GeoSite",
+      "reason": "Domain classification database format identifier."
+    },
+    {
+      "text": "MMDB",
+      "reason": "MaxMind binary geolocation database format identifier."
+    },
+    {
+      "text": "MRS",
+      "reason": "Mihomo rule-set binary format identifier."
+    },
+    {
+      "text": "WebSocket",
+      "reason": "Standard WebSocket transport protocol name."
+    },
+    {
+      "text": "gRPC",
+      "reason": "Standard gRPC transport protocol name."
+    },
+    {
+      "text": "HTTPUpgrade",
+      "reason": "Exact HTTP Upgrade transport identifier used by the core."
+    },
+    {
+      "text": "REALITY",
+      "reason": "REALITY TLS camouflage protocol name."
+    }
+  ],
+  "literals": [
+    {
+      "file": "lib/application.dart",
+      "text": "native locale sync",
+      "reason": "runDetachedTask diagnostic label is used only in commonPrint.log on failure; it is not presented as a UI label."
+    },
+    {
+      "file": "lib/application.dart",
+      "text": "app integrations",
+      "reason": "runDetachedTask diagnostic label is used only in commonPrint.log on failure; it is not presented as a UI label."
+    },
+    {
+      "file": "lib/application.dart",
+      "text": "notification action",
+      "reason": "runDetachedTask diagnostic label is used only in commonPrint.log on failure; it is not presented as a UI label."
+    },
+    {
+      "file": "lib/application.dart",
+      "text": "profile auto-update",
+      "reason": "runDetachedTask diagnostic label is used only in commonPrint.log on failure; it is not presented as a UI label."
+    },
+    {
+      "file": "lib/application.dart",
+      "text": "native menu locale",
+      "reason": "runDetachedTask diagnostic label is used only in commonPrint.log on failure; it is not presented as a UI label."
+    },
+    {
+      "file": "lib/common/measure.dart",
+      "text": "X",
+      "reason": "Offscreen TextPainter height sample for the selected font; the character is never mounted in the interface."
+    },
+    {
+      "file": "lib/common/navigation.dart",
+      "text": "connectionsDesc",
+      "reason": "NavigationItem stores the existing ARB lookup key; ToolsView resolves it through Intl.message before display."
+    },
+    {
+      "file": "lib/common/navigation.dart",
+      "text": "resourcesDesc",
+      "reason": "NavigationItem stores the existing ARB lookup key; ToolsView resolves it through Intl.message before display."
+    },
+    {
+      "file": "lib/common/navigation.dart",
+      "text": "scriptDesc",
+      "reason": "NavigationItem stores the existing ARB lookup key; ToolsView resolves it through Intl.message before display."
+    },
+    {
+      "file": "lib/common/navigation.dart",
+      "text": "logsDesc",
+      "reason": "NavigationItem stores the existing ARB lookup key; ToolsView resolves it through Intl.message before display."
+    },
+    {
+      "file": "lib/common/tray.dart",
+      "text": "$env:http_proxy=\"{…}\"\n$env:https_proxy=\"{…}\"\n$env:all_proxy=\"{…}\"",
+      "reason": "Executable PowerShell proxy environment commands copied to the clipboard; shell keywords and environment variable names must remain unchanged."
+    },
+    {
+      "file": "lib/common/tray.dart",
+      "text": "set http_proxy={…}\nset https_proxy={…}\nset all_proxy={…}",
+      "reason": "Executable cmd.exe proxy environment commands copied to the clipboard; shell keywords and environment variable names must remain unchanged."
+    },
+    {
+      "file": "lib/common/tray.dart",
+      "text": "export http_proxy={…}\nexport https_proxy={…}\nexport all_proxy={…}",
+      "reason": "Executable POSIX shell proxy environment commands copied to the clipboard; shell keywords and environment variable names must remain unchanged."
+    },
+    {
+      "file": "lib/common/tray.dart",
+      "text": "set -gx http_proxy {…}\nset -gx https_proxy {…}\nset -gx all_proxy {…}",
+      "reason": "Executable fish proxy environment commands copied to the clipboard; shell keywords and environment variable names must remain unchanged."
+    },
+    {
+      "file": "lib/state.dart",
+      "text": "warmup",
+      "reason": "warmupCommonDialog mounts this sample in Offstage(offstage: true) and removes it after one frame; it is not displayed."
+    },
+    {
+      "file": "lib/pages/editor.dart",
+      "text": "Aa",
+      "reason": "Case-sensitivity toggle glyph pair illustrating uppercase and lowercase letters; this is a symbol, not an English word."
+    },
+    {
+      "file": "lib/views/app_icons.dart",
+      "text": "Fluxora F",
+      "reason": "Product mark identifier composed of the Fluxora trademark and the F letterform."
+    },
+    {
+      "file": "lib/views/config/config.dart",
+      "text": "Hosts",
+      "reason": "Hosts is the technical host-name mapping table/file name in DNS configuration; entries and addresses remain protocol data."
+    },
+    {
+      "file": "lib/views/tools.dart",
+      "text": "Hosts",
+      "reason": "Hosts is the technical host-name mapping table/file name in DNS configuration; entries and addresses remain protocol data."
+    },
+    {
+      "file": "lib/views/config/dns.dart",
+      "text": "PreferH3",
+      "reason": "Exact prefer-h3 DNS configuration option name for HTTP/3 preference; the surrounding explanation is localized."
+    },
+    {
+      "file": "lib/views/config/dns.dart",
+      "text": "Geoip",
+      "reason": "GeoIP database category identifier; database names and protocol values are not translated."
+    },
+    {
+      "file": "lib/views/tools.dart",
+      "text": "PreferH3",
+      "reason": "Exact prefer-h3 DNS configuration option name for HTTP/3 preference; the surrounding explanation is localized."
+    },
+    {
+      "file": "lib/views/tools.dart",
+      "text": "Geoip",
+      "reason": "GeoIP database category identifier; database names and protocol values are not translated."
+    },
+    {
+      "file": "lib/views/dashboard/widgets/connection_details.dart",
+      "text": "Mihomo Core X",
+      "reason": "Combined core product names; Mihomo and Core X are trademarks/engine identifiers."
+    },
+    {
+      "file": "lib/pages/media_unlock.dart",
+      "text": "{…}ms",
+      "reason": "Millisecond SI unit symbol with numeric data and already localized labels; no natural-language literal remains."
+    },
+    {
+      "file": "lib/views/dashboard/widgets/connection_details.dart",
+      "text": "{…} ms",
+      "reason": "Millisecond SI unit symbol with numeric data and already localized labels; no natural-language literal remains."
+    },
+    {
+      "file": "lib/views/dashboard/widgets/speed_test_card.dart",
+      "text": "{…} {…}ms · {…} {…}ms",
+      "reason": "Millisecond SI unit symbol with numeric data and already localized labels; no natural-language literal remains."
+    },
+    {
+      "file": "lib/views/dns_events.dart",
+      "text": "{…} ms",
+      "reason": "Millisecond SI unit symbol with numeric data and already localized labels; no natural-language literal remains."
+    },
+    {
+      "file": "lib/views/dns_events.dart",
+      "text": "{…}\n{…} · {…}\n{…} · {…} ms\n{…}\n{…}",
+      "reason": "Millisecond SI unit symbol with numeric data and already localized labels; no natural-language literal remains."
+    },
+    {
+      "file": "lib/views/dns_events.dart",
+      "text": "{…} · {…} ms",
+      "reason": "Millisecond SI unit symbol with numeric data and already localized labels; no natural-language literal remains."
+    },
+    {
+      "file": "lib/views/dns_queries.dart",
+      "text": "{…} ms",
+      "reason": "Millisecond SI unit symbol with numeric data and already localized labels; no natural-language literal remains."
+    },
+    {
+      "file": "lib/views/proxies/chain_proxy_view.dart",
+      "text": "{…} ms",
+      "reason": "Millisecond SI unit symbol with numeric data and already localized labels; no natural-language literal remains."
+    },
+    {
+      "file": "lib/views/proxies/delay_animation_preview.dart",
+      "text": "365 ms",
+      "reason": "Millisecond SI unit symbol with numeric data and already localized labels; no natural-language literal remains."
+    },
+    {
+      "file": "lib/views/dashboard/widgets/traffic_usage.dart",
+      "text": "{…} · {…} B",
+      "reason": "Byte unit symbol B appended to exact numeric data and localized labels; B is a technical unit, not an English label."
+    },
+    {
+      "file": "lib/views/dashboard/widgets/traffic_usage.dart",
+      "text": "{…} B",
+      "reason": "Byte unit symbol B appended to exact numeric data and localized labels; B is a technical unit, not an English label."
+    },
+    {
+      "file": "lib/views/traffic_insights/traffic_chart.dart",
+      "text": "{…} ({…} B)",
+      "reason": "Byte unit symbol B appended to exact numeric data and localized labels; B is a technical unit, not an English label."
+    },
+    {
+      "file": "lib/views/traffic_insights/traffic_insights.dart",
+      "text": "{…} · {…} B",
+      "reason": "Byte unit symbol B appended to exact numeric data and localized labels; B is a technical unit, not an English label."
+    },
+    {
+      "file": "lib/views/traffic_insights/traffic_insights.dart",
+      "text": "↑ {…} B   ↓ {…} B",
+      "reason": "Byte unit symbol B appended to exact numeric data and localized labels; B is a technical unit, not an English label."
+    },
+    {
+      "file": "lib/views/traffic_insights/traffic_live_panel.dart",
+      "text": "{…}/s",
+      "reason": "Per-second rate unit symbol with localized byte formatting; directional arrows identify traffic direction."
+    },
+    {
+      "file": "lib/views/traffic_insights/traffic_live_panel.dart",
+      "text": "↑ {…}/s · ↓ {…}/s",
+      "reason": "Per-second rate unit symbol with localized byte formatting; directional arrows identify traffic direction."
+    },
+    {
+      "file": "lib/views/traffic_insights/traffic_reminder_editor.dart",
+      "text": "1 GiB = 1,073,741,824 B",
+      "reason": "Exact IEC binary unit definition with unit symbols GiB and B, shown as a mathematical equality."
+    },
+    {
+      "file": "lib/views/dns_queries.dart",
+      "text": "1.1.1.1 / https://dns.example/dns-query",
+      "reason": "Illustrative DNS IP address and DNS-over-HTTPS endpoint syntax; addresses must not be translated."
+    },
+    {
+      "file": "lib/views/dns_queries.dart",
+      "text": "example.com",
+      "reason": "Reserved example domain used as a DNS lookup input sample."
+    },
+    {
+      "file": "lib/views/dns_queries.dart",
+      "text": "RCODE: {…}",
+      "reason": "DNS wire-protocol response code name and numeric code; detailed status is displayed separately."
+    },
+    {
+      "file": "lib/views/dns_queries.dart",
+      "text": "HTTP {…}",
+      "reason": "Standard HTTP protocol acronym followed by the response status number."
+    },
+    {
+      "file": "lib/views/profiles/aggregate_view.dart",
+      "text": "DOMAIN,example.com,DIRECT",
+      "reason": "Mihomo rule syntax sample with exact DOMAIN and DIRECT keywords."
+    },
+    {
+      "file": "lib/views/profiles/edit_profile.dart",
+      "text": "https://example.com",
+      "reason": "Reserved example URL demonstrating a subscription address."
+    },
+    {
+      "file": "lib/views/profiles/edit_profile.dart",
+      "text": "AGE-SECRET-KEY-...",
+      "reason": "AGE secret-key encoding prefix shown as an input format example; not an actual credential."
+    },
+    {
+      "file": "lib/views/profiles/profile_chain_dialog.dart",
+      "text": "WireGuard · WARP",
+      "reason": "WireGuard protocol and Cloudflare WARP service names."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "{…}\nvmess://, vless://, ss://, ssr://, trojan://, hy2://, hysteria://, tuic://, wireguard://, snell://, mierus://, anytls://, ssh://, shadow-tls://, socks5://, http://, direct://",
+      "reason": "Localized description followed by exact supported URI scheme syntax."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "aes-256-gcm",
+      "reason": "Standard AEAD cipher identifier, used as a protocol field sample."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "xtls-rprx-vision",
+      "reason": "Exact VLESS flow identifier expected by the core."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "name: Custom_01\ntype: wireguard\nserver: 1.2.3.4\n...",
+      "reason": "YAML configuration sample; protocol keys and example values must stay valid."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "DIRECT_NODE",
+      "reason": "Example machine node identifier used in a proxy configuration."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "/ws",
+      "reason": "Example WebSocket URL path, which is case-sensitive protocol input."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "aes-256-gcm / chacha20-poly1305",
+      "reason": "Exact cipher identifier alternatives accepted by the core."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "30 Mbps",
+      "reason": "Numeric bandwidth input sample with the standard megabits-per-second unit."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "100 Mbps",
+      "reason": "Numeric bandwidth input sample with the standard megabits-per-second unit."
+    },
+    {
+      "file": "lib/views/proxies/warp_view.dart",
+      "text": "xxxx-xxxx-xxxx-xxxx",
+      "reason": "Shape of an example WARP license input, with no actual key content."
+    },
+    {
+      "file": "lib/views/proxies/warp_view.dart",
+      "text": "Cloudflare Anycast",
+      "reason": "Cloudflare service name and Anycast network-routing technique name."
+    },
+    {
+      "file": "lib/views/proxies/warp_view.dart",
+      "text": "OpenAI / Claude / Gemini",
+      "reason": "Third-party AI service product names in the routing preset."
+    },
+    {
+      "file": "lib/views/proxies/warp_view.dart",
+      "text": "DOMAIN-SUFFIX,example.com,{…}",
+      "reason": "Mihomo routing rule syntax: exact DOMAIN-SUFFIX keyword and example domain."
+    },
+    {
+      "file": "lib/views/proxies/warp_view.dart",
+      "text": "MTU: {…}",
+      "reason": "Standard maximum transmission unit acronym followed by its numeric value."
+    },
+    {
+      "file": "lib/views/theme.dart",
+      "text": "#000000 / rgb(0,0,0)",
+      "reason": "Hexadecimal and RGB color input syntax samples; parser tokens must remain unchanged."
+    },
+    {
+      "file": "lib/views/tools.dart",
+      "text": "DNS · A · AAAA · CNAME · TXT · MX · NS",
+      "reason": "DNS protocol name and standard DNS record-type identifiers."
+    },
+    {
+      "file": "lib/views/tools.dart",
+      "text": "Cloudflare WARP",
+      "reason": "Cloudflare WARP service trademark."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "Jmin",
+      "reason": "Exact AmneziaWG protocol parameter identifier in the advanced configuration form; it identifies a field in the wire/config specification."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "Jmax",
+      "reason": "Exact AmneziaWG protocol parameter identifier in the advanced configuration form; it identifies a field in the wire/config specification."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "S1",
+      "reason": "Exact AmneziaWG protocol parameter identifier in the advanced configuration form; it identifies a field in the wire/config specification."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "S2",
+      "reason": "Exact AmneziaWG protocol parameter identifier in the advanced configuration form; it identifies a field in the wire/config specification."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "H1",
+      "reason": "Exact AmneziaWG protocol parameter identifier in the advanced configuration form; it identifies a field in the wire/config specification."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "H2",
+      "reason": "Exact AmneziaWG protocol parameter identifier in the advanced configuration form; it identifies a field in the wire/config specification."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "H3",
+      "reason": "Exact AmneziaWG protocol parameter identifier in the advanced configuration form; it identifies a field in the wire/config specification."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "H4",
+      "reason": "Exact AmneziaWG protocol parameter identifier in the advanced configuration form; it identifies a field in the wire/config specification."
+    },
+    {
+      "file": "lib/widgets/preview_badge.dart",
+      "text": "PRE",
+      "reason": "User-required preview release brand mark; its Tooltip and Semantics label use localized ARB messages."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "Short ID",
+      "reason": "Exact REALITY Short ID protocol configuration field name, retained to match upstream protocol documentation."
+    },
+    {
+      "file": "lib/views/profiles/profile_nodes_view.dart",
+      "text": "Flow",
+      "reason": "Exact VLESS Flow protocol configuration field name, retained to match upstream protocol documentation."
+    },
+    {
+      "file": "lib/views/profiles/tv_qr_import_dialog.dart",
+      "text": "Invalid request",
+      "reason": "Stable LAN HTTP response value retained for client compatibility; phone UI renders localized summaries and maps known validation errors."
+    },
+    {
+      "file": "lib/views/profiles/tv_qr_import_dialog.dart",
+      "text": "ok",
+      "reason": "Stable LAN HTTP response value retained for client compatibility; phone UI renders localized summaries and maps known validation errors."
+    },
+    {
+      "file": "lib/services/chain_probe_service.dart",
+      "text": "发起 {…} 链路健康检测",
+      "reason": "Stored in in-memory ChainTelemetryEvent.message. No production consumer renders message or displayTitle; diagnostic Markdown and support telemetry JSON export event type and metadata but omit message."
+    },
+    {
+      "file": "lib/services/chain_probe_service.dart",
+      "text": "探测失败: 链路拓扑非法 ({…})",
+      "reason": "Stored in in-memory ChainTelemetryEvent.message. No production consumer renders message or displayTitle; diagnostic Markdown and support telemetry JSON export event type and metadata but omit message."
+    },
+    {
+      "file": "lib/services/chain_probe_service.dart",
+      "text": "探测失败: {…}",
+      "reason": "Stored in in-memory ChainTelemetryEvent.message. No production consumer renders message or displayTitle; diagnostic Markdown and support telemetry JSON export event type and metadata but omit message."
+    },
+    {
+      "file": "lib/services/chain_probe_service.dart",
+      "text": "链路代理连通，但公网 IP 嗅探失败",
+      "reason": "Stored in in-memory ChainTelemetryEvent.message. No production consumer renders message or displayTitle; diagnostic Markdown and support telemetry JSON export event type and metadata but omit message."
+    },
+    {
+      "file": "lib/services/chain_probe_service.dart",
+      "text": "链路连通性检测通过",
+      "reason": "Stored in in-memory ChainTelemetryEvent.message. No production consumer renders message or displayTitle; diagnostic Markdown and support telemetry JSON export event type and metadata but omit message."
+    }
+  ]
+}

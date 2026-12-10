@@ -1,3 +1,4 @@
+import 'package:fluxora/common/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/enum/enum.dart';
@@ -21,9 +22,9 @@ class DashboardWidgetLayoutMenu extends ConsumerWidget {
         (state) => state.dashboardWidgetLayouts[widgetType.name],
       ),
     );
-    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+
     return PopupMenuButton<DashboardWidgetLayout>(
-      tooltip: chinese ? '组件尺寸' : 'Widget size',
+      tooltip: context.l10n.uiWidgetSize,
       icon: const Icon(Icons.aspect_ratio_rounded, size: 19),
       constraints: const BoxConstraints(minWidth: 160),
       onSelected: (layout) {
@@ -51,7 +52,7 @@ class DashboardWidgetLayoutMenu extends ConsumerWidget {
                 ),
             child: Text(
               layout == DashboardWidgetLayout.original
-                  ? (chinese ? '默认尺寸' : 'Default size')
+                  ? (context.l10n.uiDefaultSize)
                   : layout.label,
             ),
           ),

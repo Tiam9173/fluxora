@@ -19,10 +19,8 @@ class BackgroundSettings extends ConsumerStatefulWidget {
 class _BackgroundSettingsState extends ConsumerState<BackgroundSettings> {
   final _store = BackgroundImageStore();
   bool _busy = false;
-  String? _error;
+  bool _hasError = false;
   double? _blur, _shade, _opacity;
-
-  bool get _chinese => Localizations.localeOf(context).languageCode == 'zh';
 
   Future<void> _save(ThemeProps Function(ThemeProps) update) async {
     final notifier = ref.read(themeSettingProvider.notifier);
@@ -33,17 +31,13 @@ class _BackgroundSettingsState extends ConsumerState<BackgroundSettings> {
     if (_busy) return;
     setState(() {
       _busy = true;
-      _error = null;
+      _hasError = false;
     });
     try {
       await action();
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error = _chinese
-              ? '无法使用这张图片或保存设置。请选择 20 MB 以内的图片，并检查存储空间。'
-              : 'Could not use the image or save settings. Choose an image under 20 MB and check available storage.',
-        );
+        setState(() => _hasError = true);
       }
     } finally {
       if (mounted) {
@@ -155,9 +149,7 @@ class _BackgroundSettingsState extends ConsumerState<BackgroundSettings> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          _chinese
-              ? '首页、代理、配置和设置共用背景'
-              : 'Shared across Home, Proxies, Profiles and Settings',
+          context.l10n.uiSharedAcrossHomeProxiesProfilesAndSettings,
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -186,7 +178,7 @@ class _BackgroundSettingsState extends ConsumerState<BackgroundSettings> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              _chinese ? '页面预览' : 'Page preview',
+                              context.l10n.uiPagePreview,
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
@@ -210,8 +202,8 @@ class _BackgroundSettingsState extends ConsumerState<BackgroundSettings> {
               icon: const Icon(Icons.add_photo_alternate_rounded),
               label: Text(
                 hasImage
-                    ? (_chinese ? '更换图片' : 'Change image')
-                    : (_chinese ? '选择图片' : 'Choose image'),
+                    ? (context.l10n.uiChangeImage)
+                    : (context.l10n.uiChooseImage),
               ),
             ),
             if (hasImage)
@@ -219,7 +211,7 @@ class _BackgroundSettingsState extends ConsumerState<BackgroundSettings> {
                 key: const ValueKey('background-reset'),
                 onPressed: _busy ? null : _reset,
                 icon: const Icon(Icons.restart_alt_rounded),
-                label: Text(_chinese ? '恢复默认' : 'Reset background'),
+                label: Text(context.l10n.uiResetBackground),
               ),
           ],
         ),
@@ -228,12 +220,15 @@ class _BackgroundSettingsState extends ConsumerState<BackgroundSettings> {
             padding: EdgeInsets.only(top: 12),
             child: LinearProgressIndicator(),
           ),
-        if (_error != null)
+        if (_hasError)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Semantics(
               liveRegion: true,
-              child: Text(_error!, style: TextStyle(color: scheme.error)),
+              child: Text(
+                context.l10n.uiCouldNotUseTheImageOrSaveSettings,
+                style: TextStyle(color: scheme.error),
+              ),
             ),
           ),
         if (hasImage) ...[
@@ -241,14 +236,14 @@ class _BackgroundSettingsState extends ConsumerState<BackgroundSettings> {
           if (currentMaterial.style != FluxoraSurfaceStyle.reduced)
             adjustment(
               'background-blur',
-              _chinese ? '背景模糊' : 'Background blur',
+              context.l10n.uiBackgroundBlur,
               material.imageBlur,
               (v) => setState(() => _blur = v),
               (v) => _run(() => _save((s) => s.copyWith(backgroundBlur: v))),
             ),
           adjustment(
             'background-shade',
-            _chinese ? '背景遮罩' : 'Background shade',
+            context.l10n.uiBackgroundShade,
             material.imageShade,
             (v) => setState(() => _shade = v),
             (v) => _run(() => _save((s) => s.copyWith(backgroundShade: v))),
@@ -256,7 +251,7 @@ class _BackgroundSettingsState extends ConsumerState<BackgroundSettings> {
           if (currentMaterial.style != FluxoraSurfaceStyle.reduced)
             adjustment(
               'background-card-opacity',
-              _chinese ? '卡片不透明度' : 'Card opacity',
+              context.l10n.uiCardOpacity,
               material.cardOpacity,
               (v) => setState(() => _opacity = v),
               (v) => _run(
