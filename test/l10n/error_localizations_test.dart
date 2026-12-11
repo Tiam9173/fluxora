@@ -58,6 +58,7 @@ void main() {
         'Empty HTTP response body',
         'Invalid gzip response',
         'Invalid gzip response: fixture decoder detail',
+        'Invalid deflate response: fixture decoder detail',
         'Truncated gzip response',
         'Invalid local controller endpoint',
         'Invalid local dashboard endpoint',
@@ -65,6 +66,16 @@ void main() {
         'Invalid Android Private DNS hostname',
         'Cannot save background settings',
         'Android VPN stop was not acknowledged',
+        'Android service is unavailable',
+        'Android service IPC is not connected',
+        'Android service IPC failed after 3 attempts',
+        'Unable to reconnect to the VPN service',
+        'Android service initialization was not acknowledged',
+        'Could not initialize the core configuration directory',
+        'Invalid provider',
+        'Unnamed provider node',
+        'Duplicate provider node name',
+        'Unknown group provider',
       ];
       final english = <String, String?>{};
       for (final locale in _locales) {
@@ -73,7 +84,8 @@ void main() {
           final error = FormatException(message);
           final text = localizedOwnedError(error, AppLocalizations.current);
           expect(text, isNotNull, reason: '$locale: $message');
-          if (message.startsWith('Invalid gzip response: ')) {
+          if (message.startsWith('Invalid gzip response: ') ||
+              message.startsWith('Invalid deflate response: ')) {
             expect(text, contains('fixture decoder detail'));
             expect(
               text,
@@ -501,6 +513,33 @@ void main() {
         );
         expect(localizedOwnedError(unrelatedException, l10n), isNull);
         expect(unrelatedException.formatError, unrelatedException.toString());
+      }
+    },
+  );
+
+  test(
+    'dynamic startup failures preserve user labels and follow current locale',
+    () async {
+      const name = 'Example "node"\n東京';
+      final aggregate = StateError(
+        'Aggregate "$name" has no source subscription',
+      );
+      final script = StateError('Script "$name" has no saved content');
+      const dialer = FormatException('Unknown aggregate dialer target: $name');
+      for (final locale in _locales) {
+        await AppLocalizations.load(locale);
+        final l10n = AppLocalizations.current;
+        expect(aggregate.formatError, '${l10n.aggregateSourceMissing}: $name');
+        expect(script.formatError, l10n.uiScriptContentMissing(name));
+        expect(dialer.formatError, l10n.domainNodeMissing(name));
+        for (final error in [aggregate, script, dialer]) {
+          expect(error.formatErrorLog, error.toString());
+        }
+        expect(localizedOwnedError(aggregate.message, l10n), isNull);
+        expect(
+          localizedOwnedError(StateError('${script.message} extra'), l10n),
+          isNull,
+        );
       }
     },
   );

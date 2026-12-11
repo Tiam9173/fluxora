@@ -300,14 +300,21 @@ class TrafficRateChart extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                context.l10n.uiSAgo,
-                style: Theme.of(context).textTheme.labelSmall,
+              Flexible(
+                child: Text(
+                  context.l10n.uiSAgo,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
               ),
-              Text(
-                context.l10n.uiNow,
-                style: Theme.of(context).textTheme.labelSmall,
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  context.l10n.uiNow,
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
               ),
             ],
           ),

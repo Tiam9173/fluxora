@@ -5935,6 +5935,16 @@
   "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
   "uiUnlimitedTraffic": "通信量無制限",
   "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "uiNetworkEthernet": "有線ネットワーク",
+  "uiNetworkCellular": "モバイルネットワーク",
+  "uiQuickStartFailed": "起動できませんでした：{reason}",
+  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "uiPrivateDnsRefreshFailed": "プライベート DNS を更新できませんでした。有効にしたまま再接続して、もう一度お試しください。",
+  "uiAndroidServiceUnavailable": "Android VPN サービスを利用できません。再接続して、もう一度お試しください。",
+  "uiAndroidServiceInitFailed": "Android VPN サービスの初期化が完了しませんでした。",
+  "uiCoreDirectoryUnavailable": "コアの設定ディレクトリを準備できません。",
+  "uiScriptContentMissing": "スクリプト「{name}」の内容が保存されていません。",
+  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
   "installerRemoveUserDataPrompt": "すべてのユーザーデータを削除しますか？\n\n以下が削除されます：\n• 設定ファイル\n• プロファイルとサブスクリプション\n• 設定と環境設定\n• レジストリの項目\n\nこの操作は取り消せません。",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."

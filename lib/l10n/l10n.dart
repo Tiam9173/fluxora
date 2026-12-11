@@ -23083,6 +23083,86 @@ class AppLocalizations {
     );
   }
 
+  /// `Ethernet`
+  String get uiNetworkEthernet {
+    return Intl.message(
+      'Ethernet',
+      name: 'uiNetworkEthernet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cellular`
+  String get uiNetworkCellular {
+    return Intl.message(
+      'Cellular',
+      name: 'uiNetworkCellular',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not start: {reason}`
+  String uiQuickStartFailed(String reason) {
+    return Intl.message(
+      'Could not start: $reason',
+      name: 'uiQuickStartFailed',
+      desc: '',
+      args: [reason],
+    );
+  }
+
+  /// `Private DNS could not be updated. Reconnect and try again; keep Private DNS enabled.`
+  String get uiPrivateDnsRefreshFailed {
+    return Intl.message(
+      'Private DNS could not be updated. Reconnect and try again; keep Private DNS enabled.',
+      name: 'uiPrivateDnsRefreshFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The Android VPN service is unavailable. Reconnect and try again.`
+  String get uiAndroidServiceUnavailable {
+    return Intl.message(
+      'The Android VPN service is unavailable. Reconnect and try again.',
+      name: 'uiAndroidServiceUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The Android VPN service did not finish initializing.`
+  String get uiAndroidServiceInitFailed {
+    return Intl.message(
+      'The Android VPN service did not finish initializing.',
+      name: 'uiAndroidServiceInitFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unable to prepare the core configuration directory.`
+  String get uiCoreDirectoryUnavailable {
+    return Intl.message(
+      'Unable to prepare the core configuration directory.',
+      name: 'uiCoreDirectoryUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Script "{name}" has no saved content.`
+  String uiScriptContentMissing(String name) {
+    return Intl.message(
+      'Script "$name" has no saved content.',
+      name: 'uiScriptContentMissing',
+      desc: '',
+      args: [name],
+    );
+  }
+
   /// `Do you want to remove all user data?\n\nThis will remove:\n• Configuration files\n• Profiles and subscriptions\n• Settings and preferences\n• Registry entries\n\nThis action cannot be undone.`
   String get installerRemoveUserDataPrompt {
     return Intl.message(

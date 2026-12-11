@@ -5935,6 +5935,16 @@
   "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
   "uiUnlimitedTraffic": "不限流量",
   "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "uiNetworkEthernet": "有线网络",
+  "uiNetworkCellular": "移动网络",
+  "uiQuickStartFailed": "启动失败：{reason}",
+  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "uiPrivateDnsRefreshFailed": "无法更新私人 DNS。请重新连接后重试，并保持私人 DNS 开启。",
+  "uiAndroidServiceUnavailable": "Android VPN 服务不可用。请重新连接后重试。",
+  "uiAndroidServiceInitFailed": "Android VPN 服务未能完成初始化。",
+  "uiCoreDirectoryUnavailable": "无法准备内核配置目录。",
+  "uiScriptContentMissing": "脚本“{name}”尚未保存内容。",
+  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
   "installerRemoveUserDataPrompt": "是否要删除所有用户数据？\n\n这将删除：\n• 配置文件\n• 代理配置与订阅\n• 设置和偏好\n• 注册表记录\n\n此操作无法撤销。",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."

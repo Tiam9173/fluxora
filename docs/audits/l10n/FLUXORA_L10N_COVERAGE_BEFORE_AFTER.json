@@ -1,7 +1,8 @@
 {
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "branch": "dev",
   "head": "484af6f2253800f88b094ee1b91c8f206ad924a4",
+  "incrementalReviewBase": "f624935e309aee2eaa519bae00dcf146b929ad1d",
   "baseline": {
     "source": "current local ARB at task audit start; not the older remote snapshot in the handoff",
     "missingKeyLocalePairs": 512,
@@ -16,15 +17,15 @@
     }
   },
   "after": {
-    "ordinaryKeysPerLocale": 2490,
+    "ordinaryKeysPerLocale": 2498,
     "missing": 0,
     "empty": 0,
     "resourceErrors": 0,
     "unresolvedUiLiterals": 0,
-    "reviewCandidates": 3502,
+    "reviewCandidates": 3504,
     "reviewCandidatesByKind": {
-      "Dart human-language literals requiring attribution": 3076,
-      "Native literals requiring attribution": 426
+      "Dart human-language literals requiring attribution": 3077,
+      "Native literals requiring attribution": 427
     },
     "reasonedAllowlistedLiterals": 328,
     "sameAsEnglish": {
@@ -48,10 +49,10 @@
     "flutter test --no-pub test/l10n/installer_localizations_test.dart"
   ],
   "visualEvidence": {
-    "renderedWidgetTests": 714,
-    "screenshots": 14,
-    "criticalPageScreenshots": 14,
-    "location": "D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261210/screenshots",
+    "renderedWidgetTests": 718,
+    "screenshots": 32,
+    "criticalPageScreenshots": 32,
+    "locations": ["D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261210/screenshots", "D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261210/review-screenshots"],
     "coverage": "Seven locales with dark and light home/proxy cards",
     "retainedEarlierScreenshots": {
       "ui": 743,
@@ -60,9 +61,10 @@
     }
   },
   "limitations": [
-    "The 3502 conservative review candidates (3076 Dart, 426 native) are not all manually classified; zero candidates were classified as unresolved UI sink by the static scanner.",
-    "Final full Flutter suite: 4983 passed, 39 skipped by the existing test strategy; l10n suite: 714 passed; audit regression suite: 27 passed; WARP regression suite: 26 passed; Android JVM suite: 80 passed.",
+    "The 3504 conservative review candidates (3077 Dart, 427 native) are not all manually classified; zero candidates were classified as unresolved UI sink by the static scanner.",
+    "Current l10n suite: 718 passed; audit regression suite: 27 passed; WARP regression suite: 26 passed; Android JVM suite: 82 passed; flutter analyze passed. The incremental full Flutter suite did not complete: the profile-switch test exceeded its existing five-second wait under parallel load around test 1,956; isolated rerun passed 85 with 11 existing skips. The prior 4,983/39 full-suite result belongs to an earlier snapshot and is not claimed for this one.",
     "Real Android, macOS, Linux and Windows system UI rendering was not performed.",
+    "Additional 18 widget screenshots cover seven-language LAN type labels and Persian narrow live-chart layouts; they are widget renders, not native-device screenshots.",
     "Inno Setup 6.7.3 fixture compile succeeds; old unknown ISL keys and deprecated directives still warn, but the previously missing active Simplified/Traditional Chinese wizard message names are supplied. The real installer was not run."
   ]
 }

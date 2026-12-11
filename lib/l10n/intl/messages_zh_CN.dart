@@ -304,52 +304,56 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m137(value0) => "所选节点 [${value0}] 已不在订阅中，请重新选择";
 
-  static String m138(value0) => "找到 ${value0} 条解析结果";
+  static String m138(reason) => "启动失败：${reason}";
 
-  static String m139(value0) => "脚本开头：${value0}";
+  static String m139(value0) => "找到 ${value0} 条解析结果";
 
-  static String m140(value0) => "显示更多（${value0}）";
+  static String m140(name) => "脚本“${name}”尚未保存内容。";
 
-  static String m141(value0) => "使用策略组 ${value0}";
+  static String m141(value0) => "脚本开头：${value0}";
 
-  static String m142(id) => "设备已就绪（ID：${id}），点击可重新生成。";
+  static String m142(value0) => "显示更多（${value0}）";
 
-  static String m143(endpoint, mtu, reserved) =>
+  static String m143(value0) => "使用策略组 ${value0}";
+
+  static String m144(id) => "设备已就绪（ID：${id}），点击可重新生成。";
+
+  static String m145(endpoint, mtu, reserved) =>
       "端点：${endpoint} · MTU：${mtu} · Reserved：${reserved}";
 
-  static String m144(license) => "👑 WARP+（已激活）：${license}";
+  static String m146(license) => "👑 WARP+（已激活）：${license}";
 
-  static String m145(rule) => "每行输入一条完整的 Clash 规则，例如：\n${rule}";
+  static String m147(rule) => "每行输入一条完整的 Clash 规则，例如：\n${rule}";
 
-  static String m146(count) => "已配置 ${count} 条规则";
+  static String m148(count) => "已配置 ${count} 条规则";
 
-  static String m147(count) => "已保存 ${count} 条自定义规则";
+  static String m149(count) => "已保存 ${count} 条自定义规则";
 
-  static String m148(done, total) => "正在探测 Cloudflare 节点… ${done}/${total}";
+  static String m150(done, total) => "正在探测 Cloudflare 节点… ${done}/${total}";
 
-  static String m149(node) => "✈️ 指定前置节点：${node}";
+  static String m151(node) => "✈️ 指定前置节点：${node}";
 
-  static String m150(label) => "${label}必须为URL";
+  static String m152(label) => "${label}必须为URL";
 
-  static String m151(label) => "已复制 ${label}";
+  static String m153(label) => "已复制 ${label}";
 
-  static String m152(colo, ip) => "🎉 诊断成功！WARP 已生效 (机房: ${colo}, 出口: ${ip})";
+  static String m154(colo, ip) => "🎉 诊断成功！WARP 已生效 (机房: ${colo}, 出口: ${ip})";
 
-  static String m153(name) => "已指定前置跳板为 ${name}";
+  static String m155(name) => "已指定前置跳板为 ${name}";
 
-  static String m154(code) => "边缘节点 ${code}";
+  static String m156(code) => "边缘节点 ${code}";
 
-  static String m155(ip) => "已选用最快节点 ${ip}";
+  static String m157(ip) => "已选用最快节点 ${ip}";
 
-  static String m156(ip) => "已选用 ${ip}";
+  static String m158(ip) => "已选用 ${ip}";
 
-  static String m157(ip) => "提示：已连接出口 ${ip}，但未检测到 WARP 签名，请确认跳板配置";
+  static String m159(ip) => "提示：已连接出口 ${ip}，但未检测到 WARP 签名，请确认跳板配置";
 
-  static String m158(loc) => "归属地: ${loc}";
+  static String m160(loc) => "归属地: ${loc}";
 
-  static String m159(label) => "已切换为 ${label}";
+  static String m161(label) => "已切换为 ${label}";
 
-  static String m160(count) => "${Intl.plural(count, other: '年')}";
+  static String m162(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2647,6 +2651,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAndroidPrivateDNS": MessageLookupByLibrary.simpleMessage(
       "Android 私人 DNS",
     ),
+    "uiAndroidServiceInitFailed": MessageLookupByLibrary.simpleMessage(
+      "Android VPN 服务未能完成初始化。",
+    ),
+    "uiAndroidServiceUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Android VPN 服务不可用。请重新连接后重试。",
+    ),
     "uiAnswers": m99,
     "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("不限协议"),
     "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
@@ -3022,6 +3032,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiControllerAuthenticationFailedReconnectTheServiceAndRetry":
         MessageLookupByLibrary.simpleMessage("本地控制器鉴权失败，请重新连接服务后重试。"),
     "uiCopyAllResults": MessageLookupByLibrary.simpleMessage("复制全部结果"),
+    "uiCoreDirectoryUnavailable": MessageLookupByLibrary.simpleMessage(
+      "无法准备内核配置目录。",
+    ),
     "uiCoreRouting": MessageLookupByLibrary.simpleMessage("内核路由"),
     "uiCouldNotCopyTryAgain": MessageLookupByLibrary.simpleMessage("无法复制，请重试"),
     "uiCouldNotImportTheIcon": MessageLookupByLibrary.simpleMessage("无法导入图标"),
@@ -3490,6 +3503,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "NXDOMAIN · 域名不存在。",
     ),
     "uiNameNotFound": MessageLookupByLibrary.simpleMessage("域名不存在"),
+    "uiNetworkCellular": MessageLookupByLibrary.simpleMessage("移动网络"),
+    "uiNetworkEthernet": MessageLookupByLibrary.simpleMessage("有线网络"),
     "uiNetworkFixFailed": m128,
     "uiNextPage": MessageLookupByLibrary.simpleMessage("下一页"),
     "uiNextPeriod": MessageLookupByLibrary.simpleMessage("下一期"),
@@ -3577,6 +3592,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiPreviousPage": MessageLookupByLibrary.simpleMessage("上一页"),
     "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage("上一期"),
     "uiPriorityFailed": m133,
+    "uiPrivateDnsRefreshFailed": MessageLookupByLibrary.simpleMessage(
+      "无法更新私人 DNS。请重新连接后重试，并保持私人 DNS 开启。",
+    ),
     "uiPrivateNetwork": MessageLookupByLibrary.simpleMessage("局域网／私有网络"),
     "uiProbeResponded": MessageLookupByLibrary.simpleMessage("延迟测试已响应"),
     "uiProcessPath": MessageLookupByLibrary.simpleMessage("进程路径"),
@@ -3598,6 +3616,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiQueryThisDomain": MessageLookupByLibrary.simpleMessage("DNS 查询此域名"),
     "uiQuickSettings": MessageLookupByLibrary.simpleMessage("快捷磁贴"),
+    "uiQuickStartFailed": m138,
     "uiREFUSEDTheDNSServerRefusedTheQuery":
         MessageLookupByLibrary.simpleMessage("REFUSED · DNS 服务器拒绝查询。"),
     "uiReading": MessageLookupByLibrary.simpleMessage("阅读体验"),
@@ -3611,7 +3630,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiRecording": MessageLookupByLibrary.simpleMessage("正在记录"),
     "uiRecordingPaused": MessageLookupByLibrary.simpleMessage("已暂停记录"),
     "uiRecordingSince": MessageLookupByLibrary.simpleMessage("开始记录于"),
-    "uiRecordsFound": m138,
+    "uiRecordsFound": m139,
     "uiRecordsUntilPausedOrTheCoreStopsKeeps":
         MessageLookupByLibrary.simpleMessage(
           "开启后持续记录至手动暂停或内核结束。仅保留内核 DNS 最近 10 分钟、最多 300 条；主动查询与应用自带加密 DNS 不计入。",
@@ -3676,7 +3695,8 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "uiScanUnsupported": MessageLookupByLibrary.simpleMessage("此设备不支持扫码。"),
     "uiSchema": MessageLookupByLibrary.simpleMessage("格式版本"),
-    "uiScriptExcerpt": m139,
+    "uiScriptContentMissing": m140,
+    "uiScriptExcerpt": m141,
     "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage("搜索应用名称或 ID"),
     "uiSearchIcons": MessageLookupByLibrary.simpleMessage("搜索图标"),
     "uiSecretChangedHidden": MessageLookupByLibrary.simpleMessage(
@@ -3714,7 +3734,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "共享 UID 合并记录，无法拆分到单个应用；当前安装状态未核实。",
         ),
     "uiShowMore": MessageLookupByLibrary.simpleMessage("显示更多"),
-    "uiShowMore2": m140,
+    "uiShowMore2": m142,
     "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
       "通知栏显示当前节点",
     ),
@@ -3838,7 +3858,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiUrlTestGroup": MessageLookupByLibrary.simpleMessage("自动延迟选择"),
     "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage("恢复自动匹配"),
-    "uiUseGroup": m141,
+    "uiUseGroup": m143,
     "uiUsePreset": MessageLookupByLibrary.simpleMessage("恢复预设"),
     "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage("用系统查询地址"),
     "uiUsesTheCoreDNSCacheAndPoliciesSee": MessageLookupByLibrary.simpleMessage(
@@ -3861,8 +3881,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarning": MessageLookupByLibrary.simpleMessage("警告"),
     "uiWarpActive": MessageLookupByLibrary.simpleMessage("WARP 已启用（warp=on）"),
     "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Anycast 节点"),
-    "uiWarpDeviceReady": m142,
-    "uiWarpEndpointDetails": m143,
+    "uiWarpDeviceReady": m144,
+    "uiWarpEndpointDetails": m145,
     "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
       "• 连接检测：通过当前 WARP 出站请求 Cloudflare Trace 和 Google 测试地址，显示本次检测的 WARP 状态、出口 IP 和访问结果；不代表所有应用都已通过 WARP 联网。",
     ),
@@ -3887,12 +3907,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
       "输入您的 WARP+ 许可证密钥。",
     ),
-    "uiWarpPlusActive": m144,
-    "uiWarpRuleExample": m145,
-    "uiWarpRulesConfigured": m146,
-    "uiWarpRulesSaved": m147,
-    "uiWarpScanningEndpoints": m148,
-    "uiWarpSelectedEntry": m149,
+    "uiWarpPlusActive": m146,
+    "uiWarpRuleExample": m147,
+    "uiWarpRulesConfigured": m148,
+    "uiWarpRulesSaved": m149,
+    "uiWarpScanningEndpoints": m150,
+    "uiWarpSelectedEntry": m151,
     "uiWeek": MessageLookupByLibrary.simpleMessage("周"),
     "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "窗口加宽后可展开导航",
@@ -3919,7 +3939,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("上传"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("通过 URL 获取配置文件"),
-    "urlTip": m150,
+    "urlTip": m152,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage("使用全局脚本覆写"),
     "useHosts": MessageLookupByLibrary.simpleMessage("使用Hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("使用系统 Hosts"),
@@ -3950,12 +3970,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "本功能不需要任何特殊权限，因为它仅启用屏幕唤醒锁，而不是任何 CPU 唤醒锁，应用会在后台保持必要的活跃，且屏幕不会自动熄灭，这在一些场景下会很有用",
     ),
-    "warpCopied": m151,
-    "warpDiagOk": m152,
-    "warpDialerSet": m153,
-    "warpEdgeNode": m154,
-    "warpFastestChosen": m155,
-    "warpIpChosen": m156,
+    "warpCopied": m153,
+    "warpDiagOk": m154,
+    "warpDialerSet": m155,
+    "warpEdgeNode": m156,
+    "warpFastestChosen": m157,
+    "warpIpChosen": m158,
     "warpModeAll": MessageLookupByLibrary.simpleMessage("全局接管模式"),
     "warpModeAllDesc": MessageLookupByLibrary.simpleMessage(
       "所有代理出站流量全部经过 WARP 进行二次封装，隐藏真实机场落地 IP",
@@ -3971,8 +3991,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpModeTitle": MessageLookupByLibrary.simpleMessage(
       "分流工作模式 (Routing Mode)",
     ),
-    "warpNoSignature": m157,
-    "warpRegion": m158,
+    "warpNoSignature": m159,
+    "warpRegion": m160,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "通过 WARP 路由代理",
     ),
@@ -4121,7 +4141,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr97": MessageLookupByLibrary.simpleMessage("连接未完成或检测超时"),
     "warpStr98": MessageLookupByLibrary.simpleMessage("选择 WARP 前置跳板"),
     "warpStr99": MessageLookupByLibrary.simpleMessage("选择 WireGuard MTU"),
-    "warpSwitchedTo": m159,
+    "warpSwitchedTo": m161,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage("未知边缘节点"),
     "wave": MessageLookupByLibrary.simpleMessage("波浪起伏"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV 配置"),
@@ -4130,6 +4150,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "writeToSystem": MessageLookupByLibrary.simpleMessage("写入系统"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage("需要管理员权限"),
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage("密码错误或备份已被篡改"),
-    "years": m160,
+    "years": m162,
   };
 }

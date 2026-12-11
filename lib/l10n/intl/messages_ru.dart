@@ -358,57 +358,62 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m137(value0) =>
       "Узла [${value0}] больше нет в подписке. Выберите его заново.";
 
-  static String m138(value0) => "Найдено записей: ${value0}";
+  static String m138(reason) => "Не удалось запустить: ${reason}";
 
-  static String m139(value0) => "Начало скрипта: ${value0}";
+  static String m139(value0) => "Найдено записей: ${value0}";
 
-  static String m140(value0) => "Показать ещё (${value0})";
+  static String m140(name) =>
+      "У скрипта «${name}» нет сохранённого содержимого.";
 
-  static String m141(value0) => "Использовать группу ${value0}";
+  static String m141(value0) => "Начало скрипта: ${value0}";
 
-  static String m142(id) =>
+  static String m142(value0) => "Показать ещё (${value0})";
+
+  static String m143(value0) => "Использовать группу ${value0}";
+
+  static String m144(id) =>
       "Устройство готово (ID: ${id}); нажмите для повторного создания.";
 
-  static String m143(endpoint, mtu, reserved) =>
+  static String m145(endpoint, mtu, reserved) =>
       "Адрес: ${endpoint} · MTU: ${mtu} · Reserved: ${reserved}";
 
-  static String m144(license) => "👑 WARP+ (активен): ${license}";
+  static String m146(license) => "👑 WARP+ (активен): ${license}";
 
-  static String m145(rule) =>
+  static String m147(rule) =>
       "Введите по одному полному правилу Clash на строку, например:\n${rule}";
 
-  static String m146(count) => "Настроено правил: ${count}";
+  static String m148(count) => "Настроено правил: ${count}";
 
-  static String m147(count) => "Сохранено пользовательских правил: ${count}";
+  static String m149(count) => "Сохранено пользовательских правил: ${count}";
 
-  static String m148(done, total) =>
+  static String m150(done, total) =>
       "Проверка адресов Cloudflare… ${done}/${total}";
 
-  static String m149(node) => "✈️ Выбранный входной узел: ${node}";
+  static String m151(node) => "✈️ Выбранный входной узел: ${node}";
 
-  static String m150(label) => "${label} должен быть URL";
+  static String m152(label) => "${label} должен быть URL";
 
-  static String m151(label) => "Скопировано: ${label}";
+  static String m153(label) => "Скопировано: ${label}";
 
-  static String m152(colo, ip) =>
+  static String m154(colo, ip) =>
       "🎉 Диагностика пройдена. WARP работает (узел: ${colo}, выход: ${ip})";
 
-  static String m153(name) => "Диалер: ${name}";
+  static String m155(name) => "Диалер: ${name}";
 
-  static String m154(code) => "Пограничный узел ${code}";
+  static String m156(code) => "Пограничный узел ${code}";
 
-  static String m155(ip) => "Используется самый быстрый узел: ${ip}";
+  static String m157(ip) => "Используется самый быстрый узел: ${ip}";
 
-  static String m156(ip) => "Используется ${ip}";
+  static String m158(ip) => "Используется ${ip}";
 
-  static String m157(ip) =>
+  static String m159(ip) =>
       "Примечание: подключено к выходу ${ip}, но подпись WARP не найдена — проверьте диалер";
 
-  static String m158(loc) => "Регион: ${loc}";
+  static String m160(loc) => "Регион: ${loc}";
 
-  static String m159(label) => "Переключено на ${label}";
+  static String m161(label) => "Переключено на ${label}";
 
-  static String m160(count) =>
+  static String m162(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', many: 'лет', other: 'лет')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3789,6 +3794,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAndroidPrivateDNS": MessageLookupByLibrary.simpleMessage(
       "Частный DNS Android",
     ),
+    "uiAndroidServiceInitFailed": MessageLookupByLibrary.simpleMessage(
+      "Инициализация службы VPN Android не завершена.",
+    ),
+    "uiAndroidServiceUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Служба VPN Android недоступна. Переподключитесь и повторите попытку.",
+    ),
     "uiAnswers": m99,
     "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("Любой протокол"),
     "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
@@ -4275,6 +4286,9 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "uiCopyAllResults": MessageLookupByLibrary.simpleMessage(
       "Скопировать все результаты",
+    ),
+    "uiCoreDirectoryUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подготовить каталог конфигурации ядра.",
     ),
     "uiCoreRouting": MessageLookupByLibrary.simpleMessage("Маршрутизация ядра"),
     "uiCouldNotCopyTryAgain": MessageLookupByLibrary.simpleMessage(
@@ -4872,6 +4886,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "NXDOMAIN · Домен не существует.",
     ),
     "uiNameNotFound": MessageLookupByLibrary.simpleMessage("Домен не найден"),
+    "uiNetworkCellular": MessageLookupByLibrary.simpleMessage("Мобильная сеть"),
+    "uiNetworkEthernet": MessageLookupByLibrary.simpleMessage("Проводная сеть"),
     "uiNetworkFixFailed": m128,
     "uiNextPage": MessageLookupByLibrary.simpleMessage("Следующая страница"),
     "uiNextPeriod": MessageLookupByLibrary.simpleMessage("Следующий период"),
@@ -5023,6 +5039,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Предыдущий период",
     ),
     "uiPriorityFailed": m133,
+    "uiPrivateDnsRefreshFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось обновить частный DNS. Переподключитесь и повторите попытку, не отключая частный DNS.",
+    ),
     "uiPrivateNetwork": MessageLookupByLibrary.simpleMessage(
       "Локальная / частная сеть",
     ),
@@ -5060,6 +5079,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiQuickSettings": MessageLookupByLibrary.simpleMessage(
       "Быстрые настройки",
     ),
+    "uiQuickStartFailed": m138,
     "uiREFUSEDTheDNSServerRefusedTheQuery":
         MessageLookupByLibrary.simpleMessage(
           "REFUSED · DNS-сервер отклонил запрос.",
@@ -5081,7 +5101,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Запись приостановлена",
     ),
     "uiRecordingSince": MessageLookupByLibrary.simpleMessage("Начало записи"),
-    "uiRecordsFound": m138,
+    "uiRecordsFound": m139,
     "uiRecordsUntilPausedOrTheCoreStopsKeeps":
         MessageLookupByLibrary.simpleMessage(
           "Записывает запросы до паузы или остановки ядра. В памяти хранится до 300 DNS-запросов ядра за последние 10 минут. Ручные запросы и зашифрованный DNS самих приложений не учитываются.",
@@ -5200,7 +5220,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Сканирование на этом устройстве не поддерживается.",
     ),
     "uiSchema": MessageLookupByLibrary.simpleMessage("Версия формата"),
-    "uiScriptExcerpt": m139,
+    "uiScriptContentMissing": m140,
+    "uiScriptExcerpt": m141,
     "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage(
       "Поиск по названию или ID приложения",
     ),
@@ -5254,7 +5275,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "Приложения с общим UID записываются вместе и не разделяются; текущий статус установки не проверен.",
         ),
     "uiShowMore": MessageLookupByLibrary.simpleMessage("Показать ещё"),
-    "uiShowMore2": m140,
+    "uiShowMore2": m142,
     "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
       "Показывать выбранный узел в уведомлении",
     ),
@@ -5450,7 +5471,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage(
       "Использовать автоматический подбор",
     ),
-    "uiUseGroup": m141,
+    "uiUseGroup": m143,
     "uiUsePreset": MessageLookupByLibrary.simpleMessage(
       "Использовать готовый вариант",
     ),
@@ -5495,8 +5516,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "WARP активен (warp=on)",
     ),
     "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Узел Anycast"),
-    "uiWarpDeviceReady": m142,
-    "uiWarpEndpointDetails": m143,
+    "uiWarpDeviceReady": m144,
+    "uiWarpEndpointDetails": m145,
     "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
       "• Проверка соединения: запросы к Cloudflare Trace и тестовому адресу Google через текущий выход WARP показывают состояние WARP, выходной IP и результат доступа. Это не означает, что все приложения используют WARP.",
     ),
@@ -5521,12 +5542,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
       "Введите лицензионный ключ WARP+.",
     ),
-    "uiWarpPlusActive": m144,
-    "uiWarpRuleExample": m145,
-    "uiWarpRulesConfigured": m146,
-    "uiWarpRulesSaved": m147,
-    "uiWarpScanningEndpoints": m148,
-    "uiWarpSelectedEntry": m149,
+    "uiWarpPlusActive": m146,
+    "uiWarpRuleExample": m147,
+    "uiWarpRulesConfigured": m148,
+    "uiWarpRulesSaved": m149,
+    "uiWarpScanningEndpoints": m150,
+    "uiWarpSelectedEntry": m151,
     "uiWeek": MessageLookupByLibrary.simpleMessage("Неделя"),
     "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "Увеличьте ширину окна, чтобы развернуть навигацию",
@@ -5561,7 +5582,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("Отправка"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Получить профиль по URL"),
-    "urlTip": m150,
+    "urlTip": m152,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "Глобальное переопределение",
     ),
@@ -5604,12 +5625,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "Эта функция не требует специальных разрешений, так как использует только блокировку пробуждения экрана, а не CPU. Приложение остаётся активным в фоне, экран не гаснет автоматически, что полезно в некоторых сценариях.",
     ),
-    "warpCopied": m151,
-    "warpDiagOk": m152,
-    "warpDialerSet": m153,
-    "warpEdgeNode": m154,
-    "warpFastestChosen": m155,
-    "warpIpChosen": m156,
+    "warpCopied": m153,
+    "warpDiagOk": m154,
+    "warpDialerSet": m155,
+    "warpEdgeNode": m156,
+    "warpFastestChosen": m157,
+    "warpIpChosen": m158,
     "warpModeAll": MessageLookupByLibrary.simpleMessage(
       "Весь трафик через WARP",
     ),
@@ -5631,8 +5652,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpModeTitle": MessageLookupByLibrary.simpleMessage(
       "Режим маршрутизации",
     ),
-    "warpNoSignature": m157,
-    "warpRegion": m158,
+    "warpNoSignature": m159,
+    "warpRegion": m160,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "Прокси через WARP",
     ),
@@ -5885,7 +5906,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "warpStr98": MessageLookupByLibrary.simpleMessage("Выберите WARP-диалер"),
     "warpStr99": MessageLookupByLibrary.simpleMessage("Выберите MTU WireGuard"),
-    "warpSwitchedTo": m159,
+    "warpSwitchedTo": m161,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage("Неизвестный узел"),
     "wave": MessageLookupByLibrary.simpleMessage("Волна"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
@@ -5902,6 +5923,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage(
       "Неверный пароль или резервная копия изменена",
     ),
-    "years": m160,
+    "years": m162,
   };
 }

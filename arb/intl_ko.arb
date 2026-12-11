@@ -5935,6 +5935,16 @@
   "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
   "uiUnlimitedTraffic": "무제한 트래픽",
   "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "uiNetworkEthernet": "유선 네트워크",
+  "uiNetworkCellular": "모바일 네트워크",
+  "uiQuickStartFailed": "시작할 수 없습니다: {reason}",
+  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "uiPrivateDnsRefreshFailed": "비공개 DNS를 업데이트하지 못했습니다. 비공개 DNS를 켜 둔 상태에서 다시 연결한 후 재시도하세요.",
+  "uiAndroidServiceUnavailable": "Android VPN 서비스를 사용할 수 없습니다. 다시 연결한 후 재시도하세요.",
+  "uiAndroidServiceInitFailed": "Android VPN 서비스 초기화가 완료되지 않았습니다.",
+  "uiCoreDirectoryUnavailable": "코어 설정 디렉터리를 준비할 수 없습니다.",
+  "uiScriptContentMissing": "스크립트 \"{name}\"에 저장된 내용이 없습니다.",
+  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
   "installerRemoveUserDataPrompt": "모든 사용자 데이터를 삭제하시겠습니까?\n\n다음 항목이 삭제됩니다:\n• 구성 파일\n• 프로필 및 구독\n• 설정 및 환경설정\n• 레지스트리 항목\n\n이 작업은 되돌릴 수 없습니다.",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."

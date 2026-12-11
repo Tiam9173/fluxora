@@ -320,53 +320,57 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m137(value0) => "ノード [${value0}] はサブスクリプションにありません。選択し直してください。";
 
-  static String m138(value0) => "レコードが ${value0} 件見つかりました";
+  static String m138(reason) => "起動できませんでした：${reason}";
 
-  static String m139(value0) => "スクリプトの冒頭：${value0}";
+  static String m139(value0) => "レコードが ${value0} 件見つかりました";
 
-  static String m140(value0) => "さらに表示（${value0}）";
+  static String m140(name) => "スクリプト「${name}」の内容が保存されていません。";
 
-  static String m141(value0) => "グループ ${value0} を使用";
+  static String m141(value0) => "スクリプトの冒頭：${value0}";
 
-  static String m142(id) => "デバイスの準備完了（ID：${id}）。押すと再生成します。";
+  static String m142(value0) => "さらに表示（${value0}）";
 
-  static String m143(endpoint, mtu, reserved) =>
+  static String m143(value0) => "グループ ${value0} を使用";
+
+  static String m144(id) => "デバイスの準備完了（ID：${id}）。押すと再生成します。";
+
+  static String m145(endpoint, mtu, reserved) =>
       "エンドポイント：${endpoint} · MTU：${mtu} · Reserved：${reserved}";
 
-  static String m144(license) => "👑 WARP+（有効）：${license}";
+  static String m146(license) => "👑 WARP+（有効）：${license}";
 
-  static String m145(rule) => "1 行に 1 つの完全な Clash ルールを入力してください。例：\n${rule}";
+  static String m147(rule) => "1 行に 1 つの完全な Clash ルールを入力してください。例：\n${rule}";
 
-  static String m146(count) => "設定済みのルール：${count}";
+  static String m148(count) => "設定済みのルール：${count}";
 
-  static String m147(count) => "カスタムルールを保存しました：${count}";
+  static String m149(count) => "カスタムルールを保存しました：${count}";
 
-  static String m148(done, total) => "Cloudflare エンドポイントを確認中… ${done}/${total}";
+  static String m150(done, total) => "Cloudflare エンドポイントを確認中… ${done}/${total}";
 
-  static String m149(node) => "✈️ 選択した入口ノード：${node}";
+  static String m151(node) => "✈️ 選択した入口ノード：${node}";
 
-  static String m150(label) => "${label} は有効なURLである必要があります";
+  static String m152(label) => "${label} は有効なURLである必要があります";
 
-  static String m151(label) => "${label} をコピーしました";
+  static String m153(label) => "${label} をコピーしました";
 
-  static String m152(colo, ip) => "🎉 診断成功！WARP は有効です (拠点: ${colo}, 出口: ${ip})";
+  static String m154(colo, ip) => "🎉 診断成功！WARP は有効です (拠点: ${colo}, 出口: ${ip})";
 
-  static String m153(name) => "ダイヤラーを ${name} に設定しました";
+  static String m155(name) => "ダイヤラーを ${name} に設定しました";
 
-  static String m154(code) => "エッジ拠点 ${code}";
+  static String m156(code) => "エッジ拠点 ${code}";
 
-  static String m155(ip) => "最速ノード ${ip} を使用します";
+  static String m157(ip) => "最速ノード ${ip} を使用します";
 
-  static String m156(ip) => "${ip} を使用します";
+  static String m158(ip) => "${ip} を使用します";
 
-  static String m157(ip) =>
+  static String m159(ip) =>
       "注意：出口 ${ip} に接続しましたが WARP 署名がありません。ダイヤラー設定を確認してください";
 
-  static String m158(loc) => "地域: ${loc}";
+  static String m160(loc) => "地域: ${loc}";
 
-  static String m159(label) => "${label} に切り替えました";
+  static String m161(label) => "${label} に切り替えました";
 
-  static String m160(count) => "${Intl.plural(count, other: '年')}";
+  static String m162(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2956,6 +2960,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAndroidPrivateDNS": MessageLookupByLibrary.simpleMessage(
       "Android のプライベート DNS",
     ),
+    "uiAndroidServiceInitFailed": MessageLookupByLibrary.simpleMessage(
+      "Android VPN サービスの初期化が完了しませんでした。",
+    ),
+    "uiAndroidServiceUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Android VPN サービスを利用できません。再接続して、もう一度お試しください。",
+    ),
     "uiAnswers": m99,
     "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("すべてのプロトコル"),
     "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
@@ -3363,6 +3373,9 @@ class MessageLookup extends MessageLookupByLibrary {
           "コントローラーの認証に失敗しました。サービスに再接続して再試行してください。",
         ),
     "uiCopyAllResults": MessageLookupByLibrary.simpleMessage("すべての結果をコピー"),
+    "uiCoreDirectoryUnavailable": MessageLookupByLibrary.simpleMessage(
+      "コアの設定ディレクトリを準備できません。",
+    ),
     "uiCoreRouting": MessageLookupByLibrary.simpleMessage("コアのルーティング"),
     "uiCouldNotCopyTryAgain": MessageLookupByLibrary.simpleMessage(
       "コピーできませんでした。もう一度お試しください。",
@@ -3869,6 +3882,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "NXDOMAIN · ドメインが存在しません。",
     ),
     "uiNameNotFound": MessageLookupByLibrary.simpleMessage("ドメインが存在しません"),
+    "uiNetworkCellular": MessageLookupByLibrary.simpleMessage("モバイルネットワーク"),
+    "uiNetworkEthernet": MessageLookupByLibrary.simpleMessage("有線ネットワーク"),
     "uiNetworkFixFailed": m128,
     "uiNextPage": MessageLookupByLibrary.simpleMessage("次のページ"),
     "uiNextPeriod": MessageLookupByLibrary.simpleMessage("次の期間"),
@@ -3980,6 +3995,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiPreviousPage": MessageLookupByLibrary.simpleMessage("前のページ"),
     "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage("前の期間"),
     "uiPriorityFailed": m133,
+    "uiPrivateDnsRefreshFailed": MessageLookupByLibrary.simpleMessage(
+      "プライベート DNS を更新できませんでした。有効にしたまま再接続して、もう一度お試しください。",
+    ),
     "uiPrivateNetwork": MessageLookupByLibrary.simpleMessage(
       "LAN／プライベートネットワーク",
     ),
@@ -4007,6 +4025,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "このドメインの DNS を照会",
     ),
     "uiQuickSettings": MessageLookupByLibrary.simpleMessage("クイック設定"),
+    "uiQuickStartFailed": m138,
     "uiREFUSEDTheDNSServerRefusedTheQuery":
         MessageLookupByLibrary.simpleMessage("REFUSED · DNS サーバーがクエリを拒否しました。"),
     "uiReading": MessageLookupByLibrary.simpleMessage("読みやすさ"),
@@ -4022,7 +4041,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiRecording": MessageLookupByLibrary.simpleMessage("記録中"),
     "uiRecordingPaused": MessageLookupByLibrary.simpleMessage("記録を一時停止中"),
     "uiRecordingSince": MessageLookupByLibrary.simpleMessage("記録開始"),
-    "uiRecordsFound": m138,
+    "uiRecordsFound": m139,
     "uiRecordsUntilPausedOrTheCoreStopsKeeps":
         MessageLookupByLibrary.simpleMessage(
           "一時停止するかコアが停止するまで記録します。コアへの DNS リクエストは最大 300 件、直近 10 分間をメモリに保持します。手動照会とアプリ独自の暗号化 DNS は対象外です。",
@@ -4103,7 +4122,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "このデバイスはスキャンに対応していません。",
     ),
     "uiSchema": MessageLookupByLibrary.simpleMessage("形式バージョン"),
-    "uiScriptExcerpt": m139,
+    "uiScriptContentMissing": m140,
+    "uiScriptExcerpt": m141,
     "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage(
       "アプリ名または ID を検索",
     ),
@@ -4143,7 +4163,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "共有 UID はまとめて記録されるため、個々のアプリに分けられません。現在のインストール状況は未確認です。",
         ),
     "uiShowMore": MessageLookupByLibrary.simpleMessage("さらに表示"),
-    "uiShowMore2": m140,
+    "uiShowMore2": m142,
     "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
       "通知に選択したノードを表示",
     ),
@@ -4290,7 +4310,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiUrlTestGroup": MessageLookupByLibrary.simpleMessage("遅延による自動選択"),
     "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage("自動照合に戻す"),
-    "uiUseGroup": m141,
+    "uiUseGroup": m143,
     "uiUsePreset": MessageLookupByLibrary.simpleMessage("プリセットを使う"),
     "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage(
       "システムでアドレスを検索",
@@ -4321,8 +4341,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarning": MessageLookupByLibrary.simpleMessage("警告"),
     "uiWarpActive": MessageLookupByLibrary.simpleMessage("WARP が有効です（warp=on）"),
     "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Anycast ノード"),
-    "uiWarpDeviceReady": m142,
-    "uiWarpEndpointDetails": m143,
+    "uiWarpDeviceReady": m144,
+    "uiWarpEndpointDetails": m145,
     "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
       "• 接続チェック：現在の WARP アウトバウンドから Cloudflare Trace と Google のテスト先にアクセスし、WARP の状態、出口 IP、アクセス結果を表示します。すべてのアプリが WARP を使っていることを示すものではありません。",
     ),
@@ -4347,12 +4367,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
       "WARP+ のライセンスキーを入力してください。",
     ),
-    "uiWarpPlusActive": m144,
-    "uiWarpRuleExample": m145,
-    "uiWarpRulesConfigured": m146,
-    "uiWarpRulesSaved": m147,
-    "uiWarpScanningEndpoints": m148,
-    "uiWarpSelectedEntry": m149,
+    "uiWarpPlusActive": m146,
+    "uiWarpRuleExample": m147,
+    "uiWarpRulesConfigured": m148,
+    "uiWarpRulesSaved": m149,
+    "uiWarpScanningEndpoints": m150,
+    "uiWarpSelectedEntry": m151,
     "uiWeek": MessageLookupByLibrary.simpleMessage("週"),
     "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "ウィンドウの幅を広げるとナビゲーションを展開できます",
@@ -4383,7 +4403,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("送信"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URLから設定を取得"),
-    "urlTip": m150,
+    "urlTip": m152,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "グローバルスクリプトオーバーライドを使用",
     ),
@@ -4416,12 +4436,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "画面の自動消灯を防ぐ画面ウェイクロックを有効にします（CPUウェイクは使用しません）。バックグラウンド処理を維持したい場合に便利です。",
     ),
-    "warpCopied": m151,
-    "warpDiagOk": m152,
-    "warpDialerSet": m153,
-    "warpEdgeNode": m154,
-    "warpFastestChosen": m155,
-    "warpIpChosen": m156,
+    "warpCopied": m153,
+    "warpDiagOk": m154,
+    "warpDialerSet": m155,
+    "warpEdgeNode": m156,
+    "warpFastestChosen": m157,
+    "warpIpChosen": m158,
     "warpModeAll": MessageLookupByLibrary.simpleMessage("全トラフィックを WARP 経由"),
     "warpModeAllDesc": MessageLookupByLibrary.simpleMessage(
       "すべてのプロキシ通信を WARP で再カプセル化し、プロバイダの実出口 IP を隠します",
@@ -4437,8 +4457,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpModeTitle": MessageLookupByLibrary.simpleMessage(
       "分流モード (Routing Mode)",
     ),
-    "warpNoSignature": m157,
-    "warpRegion": m158,
+    "warpNoSignature": m159,
+    "warpRegion": m160,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "WARP 経由でプロキシ",
     ),
@@ -4611,7 +4631,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr97": MessageLookupByLibrary.simpleMessage("接続未完了または確認がタイムアウト"),
     "warpStr98": MessageLookupByLibrary.simpleMessage("WARP ダイヤラーを選択"),
     "warpStr99": MessageLookupByLibrary.simpleMessage("WireGuard MTU を選択"),
-    "warpSwitchedTo": m159,
+    "warpSwitchedTo": m161,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage("不明なエッジ拠点"),
     "wave": MessageLookupByLibrary.simpleMessage("ウェーブ"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV設定"),
@@ -4622,6 +4642,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage(
       "パスワードが違うか、バックアップが改ざんされています",
     ),
-    "years": m160,
+    "years": m162,
   };
 }
