@@ -220,6 +220,8 @@ func NewTransport(dialRaw DialRawFunc, wrapTLS WrapTLSFunc, dialQUIC DialQUICFun
 			}
 			return wrapped, nil
 		},
+		// Coalesce concurrent cold-start and reconnect dials onto one H2 connection.
+		MaxConnsPerHost: 1,
 		IdleConnTimeout: ConnIdleTimeout,
 		Protocols:       protocols,
 		HTTP2: &http.HTTP2Config{
