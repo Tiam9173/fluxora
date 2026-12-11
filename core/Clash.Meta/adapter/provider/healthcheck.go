@@ -213,11 +213,27 @@ func (hc *HealthCheck) execute(b *errgroup.Group, url, uid string, option *extra
 				return nil
 			}
 			log.Debugln("Health Checking, proxy: %s, url: %s, id: {%s}", p.Name(), url, uid)
-			runHealthProbe(hc.ctx, p, url, expectedStatus, hc.timeout)
+			observation := runHealthProbe(
+				hc.ctx,
+				p,
+				url,
+				expectedStatus,
+				hc.timeout,
+			)
 			if hc.ctx.Err() != nil {
 				return nil
 			}
-			log.Debugln("Health Checked, proxy: %s, url: %s, alive: %t, delay: %d ms uid: {%s}", p.Name(), url, p.AliveForTestUrl(url), p.LastDelayForTestUrl(url), uid)
+			outcome := "success"
+			if observation.timedOut {
+				outcome = "timeout"
+			} else if observation.errorType != "" {
+				outcome = "error"
+			} else if observation.noDelay {
+				outcome = "no_delay_result"
+			} else if observation.cancelled {
+				outcome = "cancelled"
+			}
+			log.Debugln("Health Checked, proxy: %s, url: %s, alive: %t, delay: %d ms queue_ms: %d probe_ms: %d wait_ms: %d coalesced: %t outcome: %s error_type: %s uid: {%s}", p.Name(), url, p.AliveForTestUrl(url), p.LastDelayForTestUrl(url), observation.queue.Milliseconds(), observation.probe.Milliseconds(), observation.elapsed.Milliseconds(), observation.coalesced, outcome, observation.errorType, uid)
 			return nil
 		})
 	}

@@ -92,6 +92,7 @@ void main() {
       profiles: [Profile(id: 'fixture', autoUpdateDuration: Duration(days: 1))],
     );
     globalState.appState = AppState(
+      isInit: true,
       viewSize: const Size(400, 800),
       brightness: Brightness.dark,
       requests: FixedList(10),

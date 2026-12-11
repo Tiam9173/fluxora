@@ -133,6 +133,7 @@ abstract class ClashHandlerInterface with ClashInterface {
   Map<String, Completer> callbackCompleterMap = {};
   int _activeDelayTests = 0;
   int _delayEpoch = 0;
+  int _delaySequence = 0;
   final _delayWaiters = Queue<Completer<void>>();
 
   void _retireDelayTests() {
@@ -178,6 +179,11 @@ abstract class ClashHandlerInterface with ClashInterface {
 
   FutureOr<void> sendMessage(String message);
 
+  /// Transports can associate an RPC with the connection that actually sent it.
+  FutureOr<void> sendRequest(String id, String message) => sendMessage(message);
+
+  void onRequestFinished(String id) {}
+
   FutureOr<void> reStart();
 
   FutureOr<bool> destroy();
@@ -188,6 +194,22 @@ abstract class ClashHandlerInterface with ClashInterface {
     Duration? timeout,
     FutureOr<T> Function()? onTimeout,
     T? defaultValue,
+  }) => _invoke<T>(
+    method: method,
+    data: data,
+    timeout: timeout,
+    onTimeout: onTimeout,
+    defaultValue: defaultValue,
+  );
+
+  Future<T> _invoke<T>({
+    required ActionMethod method,
+    dynamic data,
+    Duration? timeout,
+    FutureOr<T> Function()? onTimeout,
+    T? defaultValue,
+    bool timeoutAfterSend = false,
+    void Function(Duration elapsed)? onRequestSent,
   }) async {
     final id = '${method.name}#${utils.id}';
 
@@ -204,31 +226,53 @@ abstract class ClashHandlerInterface with ClashInterface {
       }
     }
 
-    unawaited(
-      Future<void>.sync(
-        () => sendMessage(
-          json.encode(Action(id: id, method: method, data: data)),
-        ),
-      ).catchError((Object error, StackTrace stack) {
-        final completer = callbackCompleterMap[id];
-        if (completer != null && !completer.isCompleted) {
-          completer.completeError(error, stack);
-        }
-      }),
-    );
+    final completer = callbackCompleterMap[id] as Completer<T>;
+    final sendTimer = onRequestSent == null ? null : (Stopwatch()..start());
+    final sendFuture =
+        Future<void>.sync(
+              () => sendRequest(
+                id,
+                json.encode(Action(id: id, method: method, data: data)),
+              ),
+            )
+            .then<void>((_) {
+              if (sendTimer != null) {
+                onRequestSent?.call(sendTimer.elapsed);
+              }
+            })
+            .catchError((Object error, StackTrace stack) {
+              if (!completer.isCompleted) {
+                completer.completeError(error, stack);
+              }
+            });
+    try {
+      if (timeoutAfterSend) {
+        // Readiness/reconnect time is not part of the network probe budget.
+        // Retiring the RPC during a restart also releases this wait immediately.
+        await Future.any<void>([
+          sendFuture,
+          completer.future.then<void>(
+            (_) {},
+            onError: (Object _, StackTrace _) {},
+          ),
+        ]).timeout(const Duration(seconds: 30));
+      } else {
+        unawaited(sendFuture);
+      }
 
-    return (callbackCompleterMap[id] as Completer<T>).safeFuture(
-      timeout: timeout,
-      onLast: () {
-        callbackCompleterMap.remove(id);
-      },
-      onTimeout:
-          onTimeout ??
-          () {
-            return mDefaultValue;
-          },
-      functionName: id,
-    );
+      return await completer.safeFuture(
+        timeout: timeout,
+        onTimeout:
+            onTimeout ??
+            () {
+              return mDefaultValue;
+            },
+        functionName: id,
+      );
+    } finally {
+      callbackCompleterMap.remove(id);
+      onRequestFinished(id);
+    }
   }
 
   @override
@@ -479,10 +523,15 @@ abstract class ClashHandlerInterface with ClashInterface {
   @override
   Future<String> asyncTestDelay(String url, String proxyName) async {
     final epoch = _delayEpoch;
+    final requestId = '$epoch.${++_delaySequence}';
+    final requestTimer = Stopwatch()..start();
+    var queueMs = 0;
     if (_activeDelayTests >= maxConcurrentDelayTests) {
+      final queueTimer = Stopwatch()..start();
       final ready = Completer<void>();
       _delayWaiters.add(ready);
       await ready.future;
+      queueMs = queueTimer.elapsedMilliseconds;
       if (epoch != _delayEpoch) return '';
     } else {
       _activeDelayTests++;
@@ -497,15 +546,57 @@ abstract class ClashHandlerInterface with ClashInterface {
       'timeout': timeout.inMilliseconds,
       'test-url': url,
     };
+    final rpcTimer = Stopwatch()..start();
+    int? dispatchMs;
+    var rpcTimedOut = false;
     try {
-      return await invoke<String>(
+      final result = await _invoke<String>(
         method: ActionMethod.asyncTestDelay,
         data: json.encode(delayParams),
         timeout: rpcDeadline,
+        timeoutAfterSend: true,
+        onRequestSent: (elapsed) => dispatchMs = elapsed.inMilliseconds,
         onTimeout: () {
+          rpcTimedOut = true;
           return json.encode(Delay(name: proxyName, value: -1, url: url));
         },
       );
+      if (result.isNotEmpty) {
+        final delay = Delay.fromJson(
+          json.decode(result) as Map<String, Object?>,
+        );
+        if ((delay.value ?? -1) < 0) {
+          final outcome = rpcTimedOut
+              ? 'rpc_timeout'
+              : delay.timedOut == true
+              ? 'core_probe_timeout'
+              : 'core_failure_unclassified';
+          final rpcElapsedMs = rpcTimer.elapsedMilliseconds;
+          final responseWaitMs = dispatchMs == null
+              ? -1
+              : (rpcElapsedMs - dispatchMs!).clamp(0, rpcElapsedMs);
+          commonPrint.log(
+            '[DelayProbe] request=$requestId outcome=$outcome queue_ms=$queueMs '
+            'dispatch_ms=${dispatchMs ?? -1} response_wait_ms=$responseWaitMs '
+            'rpc_elapsed_ms=$rpcElapsedMs total_ms=${requestTimer.elapsedMilliseconds} '
+            'timeout_ms=${timeout.inMilliseconds}',
+          );
+        }
+      }
+      return result;
+    } catch (error) {
+      final outcome = dispatchMs == null
+          ? error is TimeoutException
+                ? 'transport_ready_timeout'
+                : 'transport_error'
+          : 'response_decode_error';
+      commonPrint.log(
+        '[DelayProbe] request=$requestId outcome=$outcome '
+        'error_type=${error.runtimeType} queue_ms=$queueMs '
+        'dispatch_ms=${dispatchMs ?? -1} rpc_elapsed_ms=${rpcTimer.elapsedMilliseconds} '
+        'total_ms=${requestTimer.elapsedMilliseconds}',
+      );
+      rethrow;
     } finally {
       if (epoch == _delayEpoch) {
         if (_delayWaiters.isEmpty) {

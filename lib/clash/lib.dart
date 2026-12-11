@@ -49,12 +49,17 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
   static const _serviceInitTimeout = Duration(seconds: 6);
   Completer<bool> _canSendCompleter = Completer();
   Future<void>? _ipcConnectFuture;
+  Future<bool>? _destroyFuture;
+  bool _transportStopped = false;
+  final _requestPorts = <String, SendPort>{};
   SendPort? sendPort;
   final receiverPort = ReceivePort();
 
   ClashLib._internal() {
     receiverPort.listen((message) {
       if (message is SendPort) {
+        if (_transportStopped) return;
+        if (sendPort != message) _retirePort(sendPort);
         if (_canSendCompleter.isCompleted) {
           sendPort = null;
           _canSendCompleter = Completer();
@@ -101,16 +106,19 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
   }
 
   Future<void> _initService() async {
+    _ensureTransportActive();
     _registerMainPort(receiverPort.sendPort);
     final native = service;
     if (native == null) throw StateError('Android service is unavailable');
     final alreadyRunning = await native.isServiceEngineRunning().timeout(
       _serviceCallTimeout,
     );
+    _ensureTransportActive();
     if (alreadyRunning) {
       await native.reconnectIpc().timeout(_serviceCallTimeout);
     } else {
       await native.destroy().timeout(_serviceCallTimeout);
+      _ensureTransportActive();
       if (await native.init().timeout(_serviceInitTimeout) != true) {
         throw StateError('Android service initialization was not acknowledged');
       }
@@ -120,10 +128,12 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
 
   Future<void> _waitForIpc() async {
     for (var attempt = 0; attempt < 3; attempt++) {
+      _ensureTransportActive();
       final connected = await _canSendCompleter.future.timeout(
         const Duration(seconds: 2),
         onTimeout: () => false,
       );
+      _ensureTransportActive();
       if (connected) return;
       if (attempt < 2) {
         commonPrint.log(
@@ -147,6 +157,21 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
 
   /// A closed SendPort silently drops messages; rebind before a profile apply.
   Future<void> refreshIpc() async {
+    final destroying = _destroyFuture;
+    if (destroying != null) await destroying;
+    final previousConnection = _ipcConnectFuture;
+    if (_transportStopped && previousConnection != null) {
+      // Keep the stop guard until the old native await has unwound. Otherwise
+      // a late "engine absent" reply can destroy/recreate the next session.
+      try {
+        await previousConnection;
+      } catch (_) {
+        // Its caller retains the failure; this explicit rebind gets a new try.
+      }
+    }
+    if (globalState.isExiting) throw StateError('Android IPC is shutting down');
+    _transportStopped = false;
+    _retirePort(sendPort);
     sendPort = null;
     _registerMainPort(receiverPort.sendPort);
     await _connectService();
@@ -157,13 +182,50 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
   }
 
   @override
-  destroy() async {
-    await service?.destroy();
-    return true;
+  Future<bool> destroy() {
+    final pending = _destroyFuture;
+    if (pending != null) return pending;
+    _transportStopped = true;
+    _retirePort(sendPort);
+    sendPort = null;
+    if (!_canSendCompleter.isCompleted) _canSendCompleter.complete(false);
+    _canSendCompleter = Completer<bool>()..complete(false);
+    late final Future<bool> operation;
+    operation =
+        (() async {
+          if (await service?.destroy().timeout(_serviceCallTimeout) != true) {
+            throw StateError('Android service shutdown was not acknowledged');
+          }
+          return true;
+        })().whenComplete(() {
+          if (identical(_destroyFuture, operation)) _destroyFuture = null;
+        });
+    return _destroyFuture = operation;
   }
 
   @override
   reStart() => refreshIpc();
+
+  @override
+  Future<bool> get isInit async {
+    Future<bool> read() => invoke<bool>(
+      method: ActionMethod.getIsInit,
+      timeout: _serviceCallTimeout,
+      onTimeout: () => throw TimeoutException(
+        'Android Core initialization query did not reply',
+        _serviceCallTimeout,
+      ),
+    );
+    try {
+      return await read();
+    } on TimeoutException {
+      // A closed SendPort silently accepts messages. Retry only this cheap,
+      // read-only query after rebinding; never replay lifecycle commands.
+      _ensureTransportActive();
+      await refreshIpc();
+      return read();
+    }
+  }
 
   @override
   Future<Result> getConfig(String path, {String? ageSecretKey}) async {
@@ -179,34 +241,70 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
 
   @override
   Future<bool> shutdown() async {
-    await super.shutdown();
-    destroy();
-    return true;
+    try {
+      return await super.shutdown();
+    } finally {
+      // Relaunch must not race a still-pending destroy of the previous engine.
+      await destroy();
+    }
   }
 
   @override
-  sendMessage(String message) async {
-    if ((json.decode(message) as Map)['method'] ==
-        ActionMethod.trafficInsights.name) {
-      final currentPort = sendPort;
-      if (currentPort == null) throw StateError('Statistics IPC is offline');
-      currentPort.send(message);
-      return;
+  Future<void> sendMessage(String message) => _sendMessage(message);
+
+  @override
+  Future<void> sendRequest(String id, String message) =>
+      _sendMessage(message, requestId: id);
+
+  @override
+  void onRequestFinished(String id) => _requestPorts.remove(id);
+
+  void _ensureTransportActive({bool allowExit = false}) {
+    if (_transportStopped || (globalState.isExiting && !allowExit)) {
+      throw StateError('Android IPC is shutting down');
     }
-    if (!await _canSendCompleter.future) {
-      commonPrint.log('ClashLib: IPC is unavailable, reconnecting');
-      await refreshIpc();
+  }
+
+  void _retirePort(SendPort? port) {
+    if (port == null) return;
+    for (final entry in _requestPorts.entries.toList()) {
+      if (entry.value != port) continue;
+      _requestPorts.remove(entry.key);
+      final pending = callbackCompleterMap[entry.key];
+      if (pending != null && !pending.isCompleted) {
+        pending.completeError(StateError('Android Core IPC was disconnected'));
+      }
+    }
+  }
+
+  Future<void> _sendMessage(String message, {String? requestId}) async {
+    final method = (json.decode(message) as Map)['method'];
+    final closing = method == ActionMethod.shutdown.name;
+    _ensureTransportActive(allowExit: closing);
+    if (method != ActionMethod.trafficInsights.name) {
+      final ready = await _canSendCompleter.future;
+      _ensureTransportActive(allowExit: closing);
+      if (!ready) {
+        // A final shutdown may use a live IPC link, but must never start one.
+        if (closing) throw StateError('Android service IPC is not connected');
+        commonPrint.log('ClashLib: IPC is unavailable, reconnecting');
+        await refreshIpc();
+      }
     }
     final currentPort = sendPort;
     if (currentPort == null) {
       throw StateError('Android service IPC is not connected');
     }
+    if (requestId != null) {
+      final pending = callbackCompleterMap[requestId];
+      if (pending == null || pending.isCompleted) return;
+      _requestPorts[requestId] = currentPort;
+    }
     try {
       currentPort.send(message);
     } catch (e) {
-      commonPrint.log('ClashLib: sendMessage failed: $e, reconnecting IPC');
-      await refreshIpc();
-      sendPort?.send(message);
+      _retirePort(currentPort);
+      rethrow;
     }
   }
 

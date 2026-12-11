@@ -24,6 +24,7 @@ import 'application.dart';
 import 'clash/core.dart';
 import 'clash/lib.dart';
 import 'common/common.dart';
+import 'common/startup_timing.dart';
 import 'common/startup_cancellation.dart';
 import 'common/external_control.dart';
 import 'common/network_matcher.dart';
@@ -36,6 +37,7 @@ ReceivePort? _messageReceiverPort;
 Future<void> main(List<String> args) async {
   globalState.isService = false;
   WidgetsFlutterBinding.ensureInitialized();
+  StartupTiming.begin();
 
   // Portable builds must not write the plugin's default settings file
   // (`%APPDATA%\Fluxora\Fluxora\shared_preferences.json`): the Windows store
@@ -89,27 +91,98 @@ Future<void> main(List<String> args) async {
   // R7-15.1 the waiters fail fast, but an uncaught throw here would still skip
   // `runApp()` — so the failure is captured, logged with its stack, and shown in
   // the UI once the first frame is up.
-  final startupError = await runStartupTasks(
-    initApp: () => globalState.initApp(version),
-    preload: () => clashCore.preload(),
-  );
+  Object? preloadError;
+  var firstFrameRendered = false;
+  void reportPreloadError(Object error) {
+    preloadError = error;
+    if (!firstFrameRendered) return;
+    globalState.showNotifier(
+      '${appLocalizations.ipCheckCoreNotReady}: ${error.formatError}',
+    );
+  }
 
+  final startupError = await runStartupTasks(
+    initApp: () async {
+      final localStateTimer = Stopwatch()..start();
+      await globalState.initApp(version);
+      StartupTiming.mark(
+        'local_state_ready',
+        duration: localStateTimer.elapsed,
+      );
+    },
+    preload: () async {
+      final transportTimer = Stopwatch()..start();
+      try {
+        final ready = await clashCore.preload();
+        StartupTiming.mark(
+          ready ? 'core_transport_ready' : 'core_transport_not_ready',
+          duration: transportTimer.elapsed,
+        );
+        return ready;
+      } catch (_) {
+        StartupTiming.mark(
+          'core_transport_failed',
+          duration: transportTimer.elapsed,
+        );
+        rethrow;
+      }
+    },
+    waitForPreload: false,
+    onPreloadError: reportPreloadError,
+  );
   await _runApp(startupError: startupError);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    StartupTiming.flush(commonPrint.log);
+    StartupTiming.mark('first_frame', log: commonPrint.log);
+    firstFrameRendered = true;
+    final error = preloadError;
+    if (startupError == null && error != null) reportPreloadError(error);
+  });
 }
 
-/// Runs the two futures that must both succeed before the UI comes up.
+/// Runs local initialization and starts Core transport readiness concurrently.
 ///
-/// Returns `null` on success and the error on failure — it **never rethrows**,
-/// which is what lets `main()` reach `_runApp()` instead of dying before
-/// `runApp()` and leaving a blank window. The exception *and* its stack are
-/// logged here; only the exception is handed to the UI.
+/// By default this preserves the historical wait-for-both behavior. The main
+/// app path opts out of waiting for the Core transport so it can render its
+/// initializing state while Core starts. Any deferred Core failure is reported
+/// through [onPreloadError]; local initialization errors still reach the UI.
 ///
 /// Extracted from `main()` so the failure path can be tested without launching
 /// the app.
 Future<Object?> runStartupTasks({
   required Future<void> Function() initApp,
   required Future<bool> Function() preload,
+  bool waitForPreload = true,
+  void Function(Object error)? onPreloadError,
 }) async {
+  if (!waitForPreload) {
+    final preloadTask = Future<bool>.sync(preload).then<void>((ready) {
+      if (!ready) throw StateError('Core service IPC is not ready');
+    });
+    unawaited(
+      preloadTask.then<void>(
+        (_) {},
+        onError: (Object error, StackTrace stack) {
+          commonPrint.log('Core startup failed: $error\n$stack');
+          try {
+            onPreloadError?.call(error);
+          } catch (callbackError) {
+            commonPrint.log(
+              'Could not surface Core startup failure: $callbackError',
+            );
+          }
+        },
+      ),
+    );
+    try {
+      await initApp();
+      return null;
+    } catch (e, st) {
+      commonPrint.log('Local startup failed: $e\n$st');
+      return e;
+    }
+  }
+
   try {
     await Future.wait<void>([
       initApp(),
