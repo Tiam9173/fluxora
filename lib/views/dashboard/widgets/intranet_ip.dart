@@ -203,7 +203,12 @@ class _LanSettingsBodyState extends ConsumerState<_LanSettingsBody> {
         _buildRow(
           icon: _networkIcon(info.type),
           label: context.l10n.networkType,
-          value: info.type.isEmpty ? placeholder : info.type,
+          value: switch (info.type) {
+            '' => placeholder,
+            'Ethernet' => context.l10n.uiNetworkEthernet,
+            'Cellular' => context.l10n.uiNetworkCellular,
+            _ => info.type,
+          },
         ),
         _buildRow(
           icon: Icons.lan_rounded,

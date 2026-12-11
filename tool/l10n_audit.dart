@@ -516,10 +516,13 @@ const _uiCalls = {
   'showToast',
   'showSnackBar',
   'showMessage',
+  'showNotifier',
   'showError',
   'showWarning',
   'showNotification',
   'showTip',
+  'tip',
+  'tipLocalized',
   'showNotice',
   'showConfirm',
 };

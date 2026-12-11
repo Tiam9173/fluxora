@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:fluxora/common/app_localizations.dart';
 import 'package:fluxora/common/system.dart';
+import 'package:fluxora/l10n/intl/messages_all.dart' show initializeMessages;
+import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -118,6 +120,18 @@ class App {
   Future<bool?> tip(String? message) async {
     if (message == null || message.isEmpty) return false;
     return await methodChannel.invokeMethod<bool>('tip', {'message': message});
+  }
+
+  /// A running service isolate can outlive a language change in the UI.
+  /// Resolve the shared native selection at display time, without changing
+  /// this isolate's default locale or the stored user setting.
+  Future<bool?> tipLocalized(String Function(AppLocalizations) message) async {
+    if (!system.isAndroid) return tip(message(appLocalizations));
+    final tag = await methodChannel.invokeMethod<String>('getAppLocale');
+    final canonical = Intl.canonicalizedLocale(tag ?? 'en');
+    final locale = canonical == 'zh_TW' ? 'zh_TC' : canonical;
+    await initializeMessages(locale);
+    return tip(Intl.withLocale(locale, () => message(appLocalizations)));
   }
 
   Future<bool?> initShortcuts() async {

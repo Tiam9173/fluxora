@@ -354,56 +354,60 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m137(value0) =>
       "Node [${value0}] is no longer in the subscription. Select it again.";
 
-  static String m138(value0) => "${value0} records found";
+  static String m138(reason) => "Could not start: ${reason}";
 
-  static String m139(value0) => "Script excerpt: ${value0}";
+  static String m139(value0) => "${value0} records found";
 
-  static String m140(value0) => "Show more (${value0})";
+  static String m140(name) => "Script \"${name}\" has no saved content.";
 
-  static String m141(value0) => "Use group ${value0}";
+  static String m141(value0) => "Script excerpt: ${value0}";
 
-  static String m142(id) => "Device ready (ID: ${id}); tap to regenerate.";
+  static String m142(value0) => "Show more (${value0})";
 
-  static String m143(endpoint, mtu, reserved) =>
+  static String m143(value0) => "Use group ${value0}";
+
+  static String m144(id) => "Device ready (ID: ${id}); tap to regenerate.";
+
+  static String m145(endpoint, mtu, reserved) =>
       "Endpoint: ${endpoint} · MTU: ${mtu} · Reserved: ${reserved}";
 
-  static String m144(license) => "👑 WARP+ (active): ${license}";
+  static String m146(license) => "👑 WARP+ (active): ${license}";
 
-  static String m145(rule) =>
+  static String m147(rule) =>
       "Enter one complete Clash rule per line, for example:\n${rule}";
 
-  static String m146(count) => "Configured rules: ${count}";
+  static String m148(count) => "Configured rules: ${count}";
 
-  static String m147(count) => "Custom rules saved: ${count}";
+  static String m149(count) => "Custom rules saved: ${count}";
 
-  static String m148(done, total) =>
+  static String m150(done, total) =>
       "Probing Cloudflare endpoints… ${done}/${total}";
 
-  static String m149(node) => "✈️ Selected entry node: ${node}";
+  static String m151(node) => "✈️ Selected entry node: ${node}";
 
-  static String m150(label) => "${label} must be a URL";
+  static String m152(label) => "${label} must be a URL";
 
-  static String m151(label) => "Copied ${label}";
+  static String m153(label) => "Copied ${label}";
 
-  static String m152(colo, ip) =>
+  static String m154(colo, ip) =>
       "🎉 Diagnostics passed. WARP is active (colo: ${colo}, exit: ${ip})";
 
-  static String m153(name) => "Dialer set to ${name}";
+  static String m155(name) => "Dialer set to ${name}";
 
-  static String m154(code) => "Edge node ${code}";
+  static String m156(code) => "Edge node ${code}";
 
-  static String m155(ip) => "Using the fastest node: ${ip}";
+  static String m157(ip) => "Using the fastest node: ${ip}";
 
-  static String m156(ip) => "Using ${ip}";
+  static String m158(ip) => "Using ${ip}";
 
-  static String m157(ip) =>
+  static String m159(ip) =>
       "Note: connected to exit ${ip} but no WARP signature was found - check the dialer";
 
-  static String m158(loc) => "Region: ${loc}";
+  static String m160(loc) => "Region: ${loc}";
 
-  static String m159(label) => "Switched to ${label}";
+  static String m161(label) => "Switched to ${label}";
 
-  static String m160(count) =>
+  static String m162(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3640,6 +3644,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAndroidPrivateDNS": MessageLookupByLibrary.simpleMessage(
       "Android Private DNS",
     ),
+    "uiAndroidServiceInitFailed": MessageLookupByLibrary.simpleMessage(
+      "The Android VPN service did not finish initializing.",
+    ),
+    "uiAndroidServiceUnavailable": MessageLookupByLibrary.simpleMessage(
+      "The Android VPN service is unavailable. Reconnect and try again.",
+    ),
     "uiAnswers": m99,
     "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("Any protocol"),
     "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
@@ -4104,6 +4114,9 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "uiCopyAllResults": MessageLookupByLibrary.simpleMessage(
       "Copy all results",
+    ),
+    "uiCoreDirectoryUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Unable to prepare the core configuration directory.",
     ),
     "uiCoreRouting": MessageLookupByLibrary.simpleMessage("Core routing"),
     "uiCouldNotCopyTryAgain": MessageLookupByLibrary.simpleMessage(
@@ -4669,6 +4682,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "NXDOMAIN · The domain does not exist.",
     ),
     "uiNameNotFound": MessageLookupByLibrary.simpleMessage("Name not found"),
+    "uiNetworkCellular": MessageLookupByLibrary.simpleMessage("Cellular"),
+    "uiNetworkEthernet": MessageLookupByLibrary.simpleMessage("Ethernet"),
     "uiNetworkFixFailed": m128,
     "uiNextPage": MessageLookupByLibrary.simpleMessage("Next page"),
     "uiNextPeriod": MessageLookupByLibrary.simpleMessage("Next period"),
@@ -4798,6 +4813,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiPreviousPage": MessageLookupByLibrary.simpleMessage("Previous page"),
     "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage("Previous period"),
     "uiPriorityFailed": m133,
+    "uiPrivateDnsRefreshFailed": MessageLookupByLibrary.simpleMessage(
+      "Private DNS could not be updated. Reconnect and try again; keep Private DNS enabled.",
+    ),
     "uiPrivateNetwork": MessageLookupByLibrary.simpleMessage(
       "LAN / Private network",
     ),
@@ -4829,6 +4847,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Query this domain",
     ),
     "uiQuickSettings": MessageLookupByLibrary.simpleMessage("Quick Settings"),
+    "uiQuickStartFailed": m138,
     "uiREFUSEDTheDNSServerRefusedTheQuery":
         MessageLookupByLibrary.simpleMessage(
           "REFUSED · The DNS server refused the query.",
@@ -4850,7 +4869,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Recording paused",
     ),
     "uiRecordingSince": MessageLookupByLibrary.simpleMessage("Recording since"),
-    "uiRecordsFound": m138,
+    "uiRecordsFound": m139,
     "uiRecordsUntilPausedOrTheCoreStopsKeeps":
         MessageLookupByLibrary.simpleMessage(
           "Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.",
@@ -4957,7 +4976,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Scanning is not supported on this device.",
     ),
     "uiSchema": MessageLookupByLibrary.simpleMessage("Schema"),
-    "uiScriptExcerpt": m139,
+    "uiScriptContentMissing": m140,
+    "uiScriptExcerpt": m141,
     "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage(
       "Search app name or ID",
     ),
@@ -5009,7 +5029,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "Shared UID recorded as a group; individual apps and current installation are not verified.",
         ),
     "uiShowMore": MessageLookupByLibrary.simpleMessage("Show more"),
-    "uiShowMore2": m140,
+    "uiShowMore2": m142,
     "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
       "Show selected node in notification",
     ),
@@ -5193,7 +5213,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage(
       "Use automatic match",
     ),
-    "uiUseGroup": m141,
+    "uiUseGroup": m143,
     "uiUsePreset": MessageLookupByLibrary.simpleMessage("Use preset"),
     "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage(
       "Use system address lookup",
@@ -5230,8 +5250,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "WARP is active (warp=on)",
     ),
     "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Anycast node"),
-    "uiWarpDeviceReady": m142,
-    "uiWarpEndpointDetails": m143,
+    "uiWarpDeviceReady": m144,
+    "uiWarpEndpointDetails": m145,
     "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
       "• Connection check: requests Cloudflare Trace and the Google test address through the current WARP outbound, showing its WARP status, exit IP and access result. This does not prove that all apps use WARP.",
     ),
@@ -5256,12 +5276,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
       "Enter your WARP+ license key.",
     ),
-    "uiWarpPlusActive": m144,
-    "uiWarpRuleExample": m145,
-    "uiWarpRulesConfigured": m146,
-    "uiWarpRulesSaved": m147,
-    "uiWarpScanningEndpoints": m148,
-    "uiWarpSelectedEntry": m149,
+    "uiWarpPlusActive": m146,
+    "uiWarpRuleExample": m147,
+    "uiWarpRulesConfigured": m148,
+    "uiWarpRulesSaved": m149,
+    "uiWarpScanningEndpoints": m150,
+    "uiWarpSelectedEntry": m151,
     "uiWeek": MessageLookupByLibrary.simpleMessage("Week"),
     "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "Widen the window to expand navigation",
@@ -5294,7 +5314,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
-    "urlTip": m150,
+    "urlTip": m152,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "Use Global Script Override",
     ),
@@ -5333,12 +5353,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "Keeps the screen on and app active in the background without requiring special CPU wakelock permissions.",
     ),
-    "warpCopied": m151,
-    "warpDiagOk": m152,
-    "warpDialerSet": m153,
-    "warpEdgeNode": m154,
-    "warpFastestChosen": m155,
-    "warpIpChosen": m156,
+    "warpCopied": m153,
+    "warpDiagOk": m154,
+    "warpDialerSet": m155,
+    "warpEdgeNode": m156,
+    "warpFastestChosen": m157,
+    "warpIpChosen": m158,
     "warpModeAll": MessageLookupByLibrary.simpleMessage(
       "Route everything through WARP",
     ),
@@ -5358,8 +5378,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Routes Google, OpenAI, Claude and Gemini through WARP; everything else keeps the provider\'s native speed",
     ),
     "warpModeTitle": MessageLookupByLibrary.simpleMessage("Routing mode"),
-    "warpNoSignature": m157,
-    "warpRegion": m158,
+    "warpNoSignature": m159,
+    "warpRegion": m160,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "Route the proxy through WARP",
     ),
@@ -5590,7 +5610,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr99": MessageLookupByLibrary.simpleMessage(
       "Choose the WireGuard MTU",
     ),
-    "warpSwitchedTo": m159,
+    "warpSwitchedTo": m161,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage(
       "Unknown edge node",
     ),
@@ -5607,6 +5627,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage(
       "Wrong password or the backup was tampered with",
     ),
-    "years": m160,
+    "years": m162,
   };
 }

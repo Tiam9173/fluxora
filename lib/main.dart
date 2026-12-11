@@ -321,7 +321,7 @@ Future<void> _runApp({Object? startupError}) async {
     // rather than swallowed — the log in `main()` carries the stack.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       globalState.showNotifier(
-        '${appLocalizations.ipCheckCoreNotReady}: $startupError',
+        '${appLocalizations.ipCheckCoreNotReady}: ${startupError.formatError}',
       );
     });
   }
@@ -420,7 +420,7 @@ Future<void> _service(List<String> flags) async {
           final cancellation = Completer<void>();
           tileStartCancellation = cancellation;
           try {
-            await app.tip(appLocalizations.startVpn);
+            await app.tipLocalized((l10n) => l10n.startVpn);
             checkStartupCancellation(cancellation);
             if (!await clashLibHandler.startListener()) {
               throw StateError(appLocalizations.checkError);
@@ -439,7 +439,7 @@ Future<void> _service(List<String> flags) async {
             await globalState.handleStop();
           } catch (error) {
             await globalState.handleStop();
-            await app.tip(error.formatError);
+            await app.tipLocalized((_) => error.formatError);
           } finally {
             if (identical(tileStartCancellation, cancellation)) {
               tileStartCancellation = null;
@@ -454,7 +454,7 @@ Future<void> _service(List<String> flags) async {
           if (!quickStartCancellation.isCompleted) {
             quickStartCancellation.complete();
           }
-          await app.tip(appLocalizations.stopVpn);
+          await app.tipLocalized((l10n) => l10n.stopVpn);
           await globalState.handleStop();
         },
         onReconnectIpc: () {
@@ -476,9 +476,7 @@ Future<void> _service(List<String> flags) async {
             await clashLibHandler.refreshAndroidPrivateDns();
           } catch (error) {
             commonPrint.log('Service: Private DNS refresh failed: $error');
-            await app.tip(
-              'Private DNS could not be updated. Reconnect and retry.',
-            );
+            await app.tipLocalized((l10n) => l10n.uiPrivateDnsRefreshFailed);
           }
           await checkSmartAutoStop();
         },
@@ -524,7 +522,7 @@ Future<void> _service(List<String> flags) async {
         ? _initCodeForge()
         : Future<void>.value();
     await Future.wait([ClashCore.initGeo(), codeForgeInit]);
-    app.tip(appLocalizations.startVpn);
+    app.tipLocalized((l10n) => l10n.startVpn);
     final homeDirPath = await appPath.homeDirPath;
     final version = await system.version;
     final clashConfig = globalState.config.patchClashConfig.copyWith.tun(
@@ -537,7 +535,9 @@ Future<void> _service(List<String> flags) async {
         if (profileId == null) {
           // headless 引擎没有任何界面，静默 return 等于"磁贴按了没反应"。
           // 至少要让用户知道为什么没起来。
-          await app.tip('Quick start failed: no profile selected');
+          await app.tipLocalized(
+            (l10n) => l10n.uiQuickStartFailed(l10n.noProfileInEffect),
+          );
           await vpn?.stop();
           return;
         }
@@ -556,7 +556,9 @@ Future<void> _service(List<String> flags) async {
         commonPrint.log(res);
         if (res.isNotEmpty) {
           commonPrint.log('QuickStart failed with error: $res');
-          await app.tip('Quick start failed: $res');
+          await app.tipLocalized(
+            (l10n) => l10n.uiQuickStartFailed(res.formatError),
+          );
           await vpn?.stop();
           return;
         }
@@ -601,7 +603,9 @@ Future<void> _service(List<String> flags) async {
       } catch (e) {
         if (quickStartCancellation.isCompleted) return;
         commonPrint.log('Fatal error during service background start: $e');
-        await app.tip('Quick start failed: $e');
+        await app.tipLocalized(
+          (l10n) => l10n.uiQuickStartFailed(e.formatError),
+        );
         await globalState.handleStop();
       }
     });

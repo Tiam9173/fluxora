@@ -5935,6 +5935,16 @@
   "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
   "uiUnlimitedTraffic": "بدون محدودیت",
   "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "uiNetworkEthernet": "شبکهٔ سیمی",
+  "uiNetworkCellular": "شبکهٔ همراه",
+  "uiQuickStartFailed": "راه‌اندازی ناموفق بود: {reason}",
+  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "uiPrivateDnsRefreshFailed": "به‌روزرسانی DNS خصوصی ممکن نشد. با روشن نگه‌داشتن DNS خصوصی، دوباره متصل شوید و تلاش کنید.",
+  "uiAndroidServiceUnavailable": "سرویس VPN اندروید در دسترس نیست. دوباره متصل شوید و تلاش کنید.",
+  "uiAndroidServiceInitFailed": "مقداردهی اولیهٔ سرویس VPN اندروید کامل نشد.",
+  "uiCoreDirectoryUnavailable": "آماده‌سازی پوشهٔ تنظیمات هسته ممکن نشد.",
+  "uiScriptContentMissing": "اسکریپت «{name}» محتوای ذخیره‌شده‌ای ندارد.",
+  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
   "installerRemoveUserDataPrompt": "همهٔ داده‌های کاربر حذف شوند؟\n\nاین موارد حذف خواهند شد:\n• فایل‌های پیکربندی\n• پروفایل‌ها و اشتراک‌ها\n• تنظیمات و ترجیحات\n• ورودی‌های رجیستری\n\nاین کار قابل بازگشت نیست.",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."

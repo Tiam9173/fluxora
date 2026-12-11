@@ -5935,6 +5935,16 @@
   "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
   "uiUnlimitedTraffic": "Без ограничений",
   "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "uiNetworkEthernet": "Проводная сеть",
+  "uiNetworkCellular": "Мобильная сеть",
+  "uiQuickStartFailed": "Не удалось запустить: {reason}",
+  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "uiPrivateDnsRefreshFailed": "Не удалось обновить частный DNS. Переподключитесь и повторите попытку, не отключая частный DNS.",
+  "uiAndroidServiceUnavailable": "Служба VPN Android недоступна. Переподключитесь и повторите попытку.",
+  "uiAndroidServiceInitFailed": "Инициализация службы VPN Android не завершена.",
+  "uiCoreDirectoryUnavailable": "Не удалось подготовить каталог конфигурации ядра.",
+  "uiScriptContentMissing": "У скрипта «{name}» нет сохранённого содержимого.",
+  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
   "installerRemoveUserDataPrompt": "Удалить все пользовательские данные?\n\nБудут удалены:\n• Файлы конфигурации\n• Профили и подписки\n• Настройки и предпочтения\n• Записи реестра\n\nЭто действие нельзя отменить.",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."

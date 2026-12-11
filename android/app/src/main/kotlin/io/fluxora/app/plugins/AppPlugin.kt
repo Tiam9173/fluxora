@@ -251,6 +251,10 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
+            "getAppLocale" -> result.success(
+                AppLocale.context(FluxoraApplication.getAppContext())
+                    .resources.configuration.locales[0].toLanguageTag()
+            )
             "setAppLocale" -> {
                 val locale = call.argument<String>("locale")
                 if (locale == null || AppLocale.normalize(locale) == null) {

@@ -48,7 +48,9 @@ class Tile {
         globalState.showNotifier(message);
       } else {
         try {
-          await app.tip(message);
+          await app.tipLocalized(
+            (_) => redactDiagnosticText(error.formatError),
+          );
         } catch (tipError) {
           commonPrint.log('Could not show tile error: ${tipError.runtimeType}');
         }

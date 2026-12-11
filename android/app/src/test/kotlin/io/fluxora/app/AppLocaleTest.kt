@@ -64,6 +64,25 @@ class AppLocaleTest {
     }
 
     @Test
+    fun backgroundEngineReadsTheCurrentResolvedLocale() {
+        for ((saved, expected) in listOf(
+            "en" to "en", "zh_CN" to "zh-CN", "zh_TC" to "zh-TW",
+            "ja" to "ja", "ko" to "ko", "ru" to "ru", "fa" to "fa"
+        )) {
+            assertEquals(true, select(saved))
+            var current: Any? = null
+            AppPlugin().onMethodCall(MethodCall("getAppLocale", null),
+                object : MethodChannel.Result {
+                    override fun success(value: Any?) { current = value }
+                    override fun error(code: String, message: String?, details: Any?) { fail(code) }
+                    override fun notImplemented() { fail("getAppLocale not implemented") }
+                })
+            assertEquals(expected, current)
+        }
+        assertNull(shadowOf(context).nextStartedService)
+    }
+
+    @Test
     fun selectedLanguageReachesNotificationEvenBeforeFlutterPushesLabels() = runBlocking {
         assertEquals(true, select("ja"))
         val service = Robolectric.buildService(FluxoraService::class.java).get()

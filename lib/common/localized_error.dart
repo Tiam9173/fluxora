@@ -63,6 +63,19 @@ String? localizedOwnedError(Object error, AppLocalizations l10n) {
     'WARP registration unavailable' => l10n.domainWarpApplyFailed,
     'Invalid Android Private DNS hostname' =>
       l10n.uiErrorPrivateDnsHostnameInvalid,
+    'Android service is unavailable' ||
+    'Android service IPC is not connected' ||
+    'Android service IPC failed after 3 attempts' ||
+    'Unable to reconnect to the VPN service' =>
+      l10n.uiAndroidServiceUnavailable,
+    'Android service initialization was not acknowledged' =>
+      l10n.uiAndroidServiceInitFailed,
+    'Could not initialize the core configuration directory' =>
+      l10n.uiCoreDirectoryUnavailable,
+    'Invalid provider' ||
+    'Unnamed provider node' ||
+    'Duplicate provider node name' ||
+    'Unknown group provider' => '${l10n.uiProviderInvalid}\n$message',
     'WARP response too large' ||
     'Invalid WARP response' => l10n.domainWarpRegistrationInvalid,
     'Android VPN stop was not acknowledged' =>
@@ -247,13 +260,38 @@ String? localizedOwnedError(Object error, AppLocalizations l10n) {
   }
 
   if (error is FormatException &&
-      message.startsWith('Invalid gzip response: ')) {
+      (message.startsWith('Invalid gzip response: ') ||
+          message.startsWith('Invalid deflate response: '))) {
     return '${l10n.uiErrorCompressedResponse}\n$message';
   }
 
-  if (error is FormatException &&
-      message.startsWith('Invalid gzip response: ')) {
-    return '${l10n.uiErrorCompressedResponse}\n$message';
+  // These wrappers contain a user-supplied label. Translate only typed,
+  // complete application errors and preserve the label verbatim.
+  if (error is StateError) {
+    const aggregatePrefix = 'Aggregate "';
+    const aggregateSuffix = '" has no source subscription';
+    if (message.startsWith(aggregatePrefix) &&
+        message.endsWith(aggregateSuffix)) {
+      final name = message.substring(
+        aggregatePrefix.length,
+        message.length - aggregateSuffix.length,
+      );
+      return '${l10n.aggregateSourceMissing}: $name';
+    }
+    const scriptPrefix = 'Script "';
+    const scriptSuffix = '" has no saved content';
+    if (message.startsWith(scriptPrefix) && message.endsWith(scriptSuffix)) {
+      return l10n.uiScriptContentMissing(
+        message.substring(
+          scriptPrefix.length,
+          message.length - scriptSuffix.length,
+        ),
+      );
+    }
+  }
+  const dialerPrefix = 'Unknown aggregate dialer target: ';
+  if (error is FormatException && message.startsWith(dialerPrefix)) {
+    return l10n.domainNodeMissing(message.substring(dialerPrefix.length));
   }
 
   // The only variable raw message owned here is a nonnegative millisecond

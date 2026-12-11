@@ -6686,6 +6686,16 @@
   "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
   "uiUnlimitedTraffic": "Unlimited",
   "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "uiNetworkEthernet": "Ethernet",
+  "uiNetworkCellular": "Cellular",
+  "uiQuickStartFailed": "Could not start: {reason}",
+  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "uiPrivateDnsRefreshFailed": "Private DNS could not be updated. Reconnect and try again; keep Private DNS enabled.",
+  "uiAndroidServiceUnavailable": "The Android VPN service is unavailable. Reconnect and try again.",
+  "uiAndroidServiceInitFailed": "The Android VPN service did not finish initializing.",
+  "uiCoreDirectoryUnavailable": "Unable to prepare the core configuration directory.",
+  "uiScriptContentMissing": "Script \"{name}\" has no saved content.",
+  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
   "installerRemoveUserDataPrompt": "Do you want to remove all user data?\n\nThis will remove:\n• Configuration files\n• Profiles and subscriptions\n• Settings and preferences\n• Registry entries\n\nThis action cannot be undone.",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."

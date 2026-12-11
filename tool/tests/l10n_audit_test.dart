@@ -330,6 +330,9 @@ void main() {
     () {
       final findings = audit.scanDartSource(r'''
       Widget build() {
+        app.tip('Background startup failed');
+        app.tipLocalized((_) => 'Background callback failed');
+        globalState.showNotifier('New app notice');
         final message = 'New indirect failure';
         return Column(children: [Text('New action'), Text(message),
           Tooltip(message: 'New tooltip', child: Text(l10n.title)),
@@ -341,6 +344,9 @@ void main() {
         findings.where((f) => f['blocking'] == true).map((f) => f['text']),
         containsAll([
           'New action',
+          'Background startup failed',
+          'Background callback failed',
+          'New app notice',
           'New indirect failure',
           'New tooltip',
           'Invalid input',

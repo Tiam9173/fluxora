@@ -19,6 +19,7 @@ import 'package:fluxora/views/dns_queries.dart';
 import 'package:fluxora/views/other_setting.dart';
 import 'package:fluxora/views/quick_control.dart';
 import 'package:fluxora/views/traffic_insights/traffic_insights.dart';
+import 'package:fluxora/views/traffic_insights/traffic_live_panel.dart';
 import 'package:fluxora/views/traffic_insights/traffic_reminder_editor.dart';
 import 'package:fluxora/widgets/tab.dart';
 
@@ -227,6 +228,40 @@ void main() {
   });
   setUp(resetPhaseAcceptance);
   tearDown(() => System.platformOverride = null);
+
+  testWidgets('traffic timeline wraps wide RTL labels', (tester) async {
+    await _pumpPage(
+      tester,
+      Builder(
+        builder: (context) => Theme(
+          data: Theme.of(context).copyWith(
+            textTheme: Theme.of(
+              context,
+            ).textTheme.apply(fontFamily: 'Ahem', fontFamilyFallback: const []),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: TrafficRateChart(
+              samples: const [],
+              now: DateTime(2026, 12, 10),
+              upload: true,
+              download: true,
+              upColor: Colors.teal,
+              downColor: Colors.purple,
+              emptyLabel: '',
+            ),
+          ),
+        ),
+      ),
+      locale: const Locale('fa'),
+      width: 320,
+      scale: 1.6,
+    );
+    expect(find.text(appLocalizations.uiSAgo), findsOneWidget);
+    expect(find.text(appLocalizations.uiNow), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
 
   for (final locale in _locales) {
     final localeName = locale.toString();
