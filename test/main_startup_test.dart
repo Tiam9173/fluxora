@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +101,30 @@ void main() {
       reason: 'the caller must not proceed while a task is still running',
     );
   });
+
+  test(
+    'can render after local state while Core transport is still starting',
+    () async {
+      final preload = Completer<bool>();
+      Object? preloadError;
+      var startupReturned = false;
+      final startup = runStartupTasks(
+        initApp: () async {},
+        preload: () => preload.future,
+        waitForPreload: false,
+        onPreloadError: (error) => preloadError = error,
+      ).whenComplete(() => startupReturned = true);
+
+      await Future<void>.delayed(Duration.zero);
+
+      expect(startupReturned, isTrue);
+      expect(preloadError, isNull);
+      preload.complete(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(preloadError, isA<StateError>());
+      await startup;
+    },
+  );
 
   test(
     'a later failure still surfaces after the other task finished',

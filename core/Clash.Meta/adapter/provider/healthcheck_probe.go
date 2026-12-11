@@ -2,6 +2,8 @@ package provider
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -21,9 +23,25 @@ type healthProbeKey struct {
 }
 
 type healthProbeFlight struct {
-	done    chan struct{}
-	cancel  context.CancelFunc
-	waiters int
+	done      chan struct{}
+	cancel    context.CancelFunc
+	waiters   int
+	queue     time.Duration
+	probe     time.Duration
+	noDelay   bool
+	errorType string
+	timedOut  bool
+}
+
+type healthProbeObservation struct {
+	coalesced bool
+	queue     time.Duration
+	probe     time.Duration
+	elapsed   time.Duration
+	noDelay   bool
+	errorType string
+	timedOut  bool
+	cancelled bool
 }
 
 var healthProbes = struct {
@@ -32,13 +50,15 @@ var healthProbes = struct {
 	flights map[healthProbeKey]*healthProbeFlight
 }{slots: make(chan struct{}, healthProbeConcurrency), flights: make(map[healthProbeKey]*healthProbeFlight)}
 
-func runHealthProbe(ctx context.Context, proxy C.Proxy, url string, status utils.IntRanges[uint16], timeout time.Duration) {
+func runHealthProbe(ctx context.Context, proxy C.Proxy, url string, status utils.IntRanges[uint16], timeout time.Duration) healthProbeObservation {
+	started := time.Now()
 	if ctx.Err() != nil {
-		return
+		return healthProbeObservation{cancelled: true}
 	}
 	key := healthProbeKey{proxy: proxy, url: url, status: status.String(), timeout: timeout}
 	healthProbes.Lock()
 	flight := healthProbes.flights[key]
+	coalesced := flight != nil
 	if flight == nil {
 		probeCtx, cancel := context.WithCancel(context.Background())
 		flight = &healthProbeFlight{done: make(chan struct{}), cancel: cancel}
@@ -53,6 +73,7 @@ func runHealthProbe(ctx context.Context, proxy C.Proxy, url string, status utils
 				close(flight.done)
 				healthProbes.Unlock()
 			}()
+			queuedAt := time.Now()
 			select {
 			case healthProbes.slots <- struct{}{}:
 				defer func() { <-healthProbes.slots }()
@@ -62,18 +83,36 @@ func runHealthProbe(ctx context.Context, proxy C.Proxy, url string, status utils
 			if probeCtx.Err() != nil {
 				return
 			}
+			flight.queue = time.Since(queuedAt)
 			// Queueing for a slot does not consume the node's handshake budget.
 			probeCtx, end := context.WithTimeout(probeCtx, timeout)
 			defer end()
-			_, _ = proxy.URLTest(probeCtx, url, status)
+			probeStarted := time.Now()
+			delay, err := proxy.URLTest(probeCtx, url, status)
+			flight.probe = time.Since(probeStarted)
+			flight.noDelay = err == nil && (delay == 0 || delay == ^uint16(0))
+			flight.timedOut = errors.Is(err, context.DeadlineExceeded)
+			if err != nil {
+				flight.errorType = fmt.Sprintf("%T", err)
+			}
 		}()
 	}
 	flight.waiters++
 	healthProbes.Unlock()
+	observation := healthProbeObservation{coalesced: coalesced}
 	select {
 	case <-ctx.Done():
+		observation.cancelled = true
 	case <-flight.done:
+		// The closed channel publishes these fields; a cancelled waiter must
+		// not read them while the shared probe is still running.
+		observation.queue = flight.queue
+		observation.probe = flight.probe
+		observation.noDelay = flight.noDelay
+		observation.errorType = flight.errorType
+		observation.timedOut = flight.timedOut
 	}
+	observation.elapsed = time.Since(started)
 	healthProbes.Lock()
 	flight.waiters--
 	if flight.waiters == 0 {
@@ -83,4 +122,5 @@ func runHealthProbe(ctx context.Context, proxy C.Proxy, url string, status utils
 		}
 	}
 	healthProbes.Unlock()
+	return observation
 }

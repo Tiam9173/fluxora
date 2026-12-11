@@ -60,7 +60,10 @@ void main() {
   late _DelayCore core;
   late WidgetRef ref;
 
-  Future<void> setupBatch(WidgetTester tester) async {
+  Future<void> setupBatch(
+    WidgetTester tester, {
+    bool initialized = true,
+  }) async {
     globalState.appState = AppState(
       viewSize: Size.zero,
       brightness: Brightness.dark,
@@ -95,6 +98,7 @@ void main() {
         ),
       ),
     );
+    ref.read(initProvider.notifier).value = initialized;
   }
 
   testWidgets('finishing a node starts the next while a slow node runs', (
@@ -116,6 +120,18 @@ void main() {
     expect(core.requests, ['slow', 'fast', 'third', 'fourth']);
     expect(core.peak, 2);
     expect(callbacks, 4);
+  });
+
+  testWidgets('does not dispatch delay probes before app initialization', (
+    tester,
+  ) async {
+    await setupBatch(tester, initialized: false);
+    core.completeImmediately = true;
+
+    await delayTest(nodes);
+
+    expect(core.requests, isEmpty);
+    expect(ref.read(delayDataSourceProvider), isEmpty);
   });
 
   testWidgets('batch retries a hidden node and shows it only after success', (

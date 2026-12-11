@@ -28,6 +28,8 @@ class _Paths extends Fake
 }
 
 class _Core extends Fake implements ClashHandlerInterface {
+  int proxyReads = 0;
+  int emptyProxyReads = 0;
   bool acceptInit = false;
   bool acceptState = false;
   bool initialized = false;
@@ -66,6 +68,32 @@ class _Core extends Fake implements ClashHandlerInterface {
   void startLog() {}
   @override
   void stopLog() {}
+
+  @override
+  Future<Map> getProxies() async {
+    proxyReads++;
+    if (emptyProxyReads-- > 0) return {};
+    return {
+      'GLOBAL': {
+        'name': 'GLOBAL',
+        'type': 'Selector',
+        'now': 'Select',
+        'all': ['Select'],
+      },
+      'Select': {
+        'name': 'Select',
+        'type': 'Selector',
+        'now': 'node',
+        'all': ['node'],
+      },
+      'node': {'name': 'node', 'type': 'Shadowsocks'},
+    };
+  }
+
+  @override
+  Future<String> getExternalProviders() async => '[]';
+  @override
+  Future<String> getMode() async => 'rule';
 }
 
 class _Controller extends AppController {
@@ -94,10 +122,88 @@ class _Controller extends AppController {
   }
 }
 
+class _GroupRefreshController extends AppController {
+  _GroupRefreshController(super.context, super.ref);
+
+  @override
+  Future<void> updateTray([
+    bool focus = false,
+    bool silent = false,
+    bool force = false,
+  ]) async {}
+
+  @override
+  Future<void> initializeConnectionState() => updateGroups();
+
+  @override
+  Future<void> autoUpdateProfiles() {
+    // Stop before any window or network integration; group reads use real code.
+    throw StateError('Group initialization boundary reached');
+  }
+}
+
 void main() {
   setUpAll(() async {
     await AppLocalizations.load(const Locale('en'));
   });
+
+  for (final firstReadFails in [false, true]) {
+    testWidgets(
+      'startup reuses only successful group refreshes: failure=$firstReadFails',
+      (tester) async {
+        final originalCore = clashCore.clashInterface;
+        final core = _Core()
+          ..initialized = true
+          ..emptyProxyReads = firstReadFails ? 4 : 0;
+        clashCore.clashInterface = core;
+        globalState.config = const Config(themeProps: ThemeProps());
+        globalState.appState = AppState(
+          viewSize: const Size(1200, 800),
+          brightness: Brightness.light,
+          version: 1,
+          requests: FixedList(10),
+          logs: FixedList(10),
+          traffics: FixedList(10),
+          totalTraffic: Traffic(),
+          systemUiOverlayStyle: const SystemUiOverlayStyle(),
+        );
+        late _GroupRefreshController controller;
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              home: Consumer(
+                builder: (context, ref, _) {
+                  controller = _GroupRefreshController(context, ref);
+                  globalState.appController = controller;
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ),
+        );
+        final originalErrorHandler = FlutterError.onError;
+        addTearDown(() {
+          controller.dispose();
+          clashCore.clashInterface = originalCore;
+          FlutterError.onError = originalErrorHandler;
+        });
+        await tester.runAsync(
+          () => expectLater(
+            controller.init(),
+            throwsA(
+              isA<StateError>().having(
+                (e) => e.message,
+                'boundary',
+                'Group initialization boundary reached',
+              ),
+            ),
+          ),
+        );
+        expect(core.proxyReads, firstReadFails ? 5 : 1);
+        expect(controller.ref.read(groupsProvider), isNotEmpty);
+      },
+    );
+  }
 
   for (final stage in ['initialization', 'state synchronization']) {
     testWidgets('rejected core $stage cannot continue startup', (tester) async {

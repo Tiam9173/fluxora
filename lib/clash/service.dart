@@ -181,6 +181,7 @@ class ClashService extends ClashHandlerInterface {
       socketCompleter.isCompleted;
 
   Completer<void>? _restartCompleter;
+  final _requestConnections = <String, Completer<Socket>>{};
 
   TransportType _transportType = TransportType.unixSocket;
   String? _socketPath;
@@ -411,7 +412,19 @@ class ClashService extends ClashHandlerInterface {
     runZonedGuarded(
       () async {
         await for (final socket in server) {
+          if (_teardownRequested ||
+              _isDestroying ||
+              !identical(server, _server)) {
+            socket.destroy();
+            continue;
+          }
           await _destroySocket();
+          if (_teardownRequested ||
+              _isDestroying ||
+              !identical(server, _server)) {
+            socket.destroy();
+            continue;
+          }
           final connection = socketCompleter;
           connection.complete(socket);
           _bridgeClosed = false;
@@ -420,16 +433,21 @@ class ClashService extends ClashHandlerInterface {
               .transform(FrameDecoderTransformer())
               .listen(
                 (data) {
+                  if (!identical(connection, socketCompleter) ||
+                      _bridgeClosed) {
+                    return;
+                  }
                   handleResult(ActionResult.fromJson(json.decode(data)));
                 },
                 onError: (error) {
+                  _retireConnection(connection);
+                  socket.destroy();
                   if (_isDestroying || globalState.isExiting) return;
                   commonPrint.log('Frame decode error: $error');
                 },
                 onDone: () {
-                  if (identical(connection, socketCompleter)) {
-                    _bridgeClosed = true;
-                  }
+                  _retireConnection(connection);
+                  socket.destroy();
                   commonPrint.log('Socket connection closed');
                 },
               );
@@ -444,6 +462,7 @@ class ClashService extends ClashHandlerInterface {
 
   @override
   Future<void> reStart({bool requireHelper = false}) async {
+    if (_teardownRequested) throw StateError('ClashService was destroyed');
     final completer = Completer<void>();
     final previous = _restartCompleter;
     _restartCompleter = completer;
@@ -525,6 +544,7 @@ class ClashService extends ClashHandlerInterface {
     }
 
     socketCompleter = Completer();
+    _bridgeClosed = false;
 
     // A previous `shutdown()` released the listener. Handing the core a path
     // whose file is gone and whose listener is closed would make its
@@ -808,17 +828,31 @@ class ClashService extends ClashHandlerInterface {
   destroy() async {
     _isDestroying = true;
     _teardownRequested = true;
+    _failRequests(callbackCompleterMap.keys.toList());
     // Acts on the ownership token, not on `serverCompleter`: awaiting a bind
     // that never completes used to hang destroy() forever, and awaiting one
     // that failed would rethrow the bind error out of a teardown path.
-    await _releaseOwnedSocket();
+    try {
+      await _destroySocket();
+    } finally {
+      await _releaseOwnedSocket();
+    }
     return true;
   }
 
   @override
-  sendMessage(String message) async {
-    if (_isDestroying || globalState.isExiting) {
-      return;
+  Future<void> sendMessage(String message) => _sendMessage(message);
+
+  @override
+  Future<void> sendRequest(String id, String message) =>
+      _sendMessage(message, requestId: id);
+
+  @override
+  void onRequestFinished(String id) => _requestConnections.remove(id);
+
+  Future<void> _sendMessage(String message, {String? requestId}) async {
+    if (_isDestroying || globalState.isExiting || _teardownRequested) {
+      throw StateError('Core transport is shutting down');
     }
     // Restart replaces socketCompleter. Reading it before the restart settles
     // leaves this request waiting on a future no connection will ever complete.
@@ -831,27 +865,42 @@ class ClashService extends ClashHandlerInterface {
     final failure = lastStartFailure;
     if (failure != null) throw failure;
     if (_bridgeClosed) throw StateError('Core transport is disconnected');
-    final socket = await socketCompleter.future.timeout(coreReadyTimeout);
-    try {
-      final frame = FrameCodec.encode(message);
-      socket.add(frame);
-    } on SocketException catch (e) {
-      if (_isDestroying || globalState.isExiting || isStarting) {
-        commonPrint.log(
-          'Ignored message send on closed socket during transition: $e',
-        );
-        return;
-      }
-      rethrow;
-    } on StateError catch (e) {
-      if (_isDestroying || globalState.isExiting || isStarting) {
-        commonPrint.log(
-          'Ignored message send on closed socket during transition: $e',
-        );
-        return;
-      }
-      rethrow;
+    final connection = socketCompleter;
+    final socket = await connection.future.timeout(coreReadyTimeout);
+    if (_isDestroying ||
+        globalState.isExiting ||
+        _teardownRequested ||
+        _bridgeClosed ||
+        !identical(connection, socketCompleter) ||
+        _restartCompleter != null) {
+      throw StateError('Core transport changed before the request was sent');
     }
+    if (requestId != null) {
+      final pending = callbackCompleterMap[requestId];
+      if (pending == null || pending.isCompleted) return;
+      _requestConnections[requestId] = connection;
+    }
+    socket.add(FrameCodec.encode(message));
+  }
+
+  void _failRequests(Iterable<String> ids) {
+    for (final id in ids) {
+      _requestConnections.remove(id);
+      final pending = callbackCompleterMap[id];
+      if (pending != null && !pending.isCompleted) {
+        pending.completeError(StateError('Core transport is disconnected'));
+      }
+    }
+  }
+
+  void _retireConnection(Completer<Socket> connection) {
+    if (identical(connection, socketCompleter)) _bridgeClosed = true;
+    // Calls waiting for a new restart have not been sent on this connection.
+    // Only fail its own RPCs; an old onDone must not affect the replacement.
+    _failRequests([
+      for (final entry in _requestConnections.entries)
+        if (identical(entry.value, connection)) entry.key,
+    ]);
   }
 
   Future<void> _deleteSocketFile() async {
@@ -895,6 +944,7 @@ class ClashService extends ClashHandlerInterface {
   Future<void> _destroySocket() async {
     final previous = socketCompleter;
     if (!previous.isCompleted) return;
+    _retireConnection(previous);
     socketCompleter = Completer();
     // Retire the generation before closing it, so its onDone cannot mark a
     // replacement connection dead. Pending writes on a retired IPC transport
@@ -906,6 +956,7 @@ class ClashService extends ClashHandlerInterface {
   @override
   shutdown() async {
     _isDestroying = true;
+    _failRequests(callbackCompleterMap.keys.toList());
     try {
       if (system.isWindows && _coreStartedViaHelper) {
         // Only release the claim after the owner confirms the process exited.

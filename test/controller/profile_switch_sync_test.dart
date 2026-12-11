@@ -71,6 +71,7 @@ class _Core extends Fake
   Completer<String>? pendingExternalProviders;
   int proxyReads = 0;
   final privateDnsUpdates = <String>[];
+  final delayRequests = <(String, String)>[];
   String privateDnsError = '';
   @override
   Future<T> invoke<T>({
@@ -257,6 +258,12 @@ class _Core extends Fake
 
   @override
   Future<String> getMode() async => 'rule';
+  @override
+  Future<String> asyncTestDelay(String url, String proxyName) async {
+    delayRequests.add((url, proxyName));
+    return jsonEncode(Delay(name: proxyName, url: url, value: 42));
+  }
+
   @override
   Future<String> getTraffic() async {
     trafficReadStarted?.complete();
@@ -1348,6 +1355,39 @@ rules: ['MATCH,Select']
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('startup delay retry waits for app initialization', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    ref.read(initProvider.notifier).value = false;
+    controller.connectionProbeForTest = () async => true;
+
+    await tester.runAsync(() => controller.updateStatus(true));
+    await waitForStartupGroups(tester);
+    final group = ref.read(groupsProvider).getGroup('Select')!;
+    controller.setDelay(
+      Delay(
+        name: 'A-node',
+        url: controller.getRealTestUrl(group.testUrl),
+        value: -1,
+      ),
+      background: true,
+    );
+    expect(core.delayRequests, isEmpty);
+
+    ref.read(initProvider.notifier).value = true;
+    controller.drainPendingStartupDelayRetryForTest();
+    await tester.runAsync(() async {
+      for (var i = 0; i < 100 && core.delayRequests.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    expect(core.delayRequests, hasLength(1));
+
+    await tester.runAsync(() => controller.updateStatus(false));
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('a failed short startup check loads nodes for manual recovery', (
     tester,

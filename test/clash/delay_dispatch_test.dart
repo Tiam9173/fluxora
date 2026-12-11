@@ -4,6 +4,7 @@ import 'dart:convert';
 
 // ignore: depend_on_referenced_packages
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/enum/enum.dart';
@@ -71,7 +72,204 @@ class _QueuedCore extends ClashHandlerInterface {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _SlowTransportCore extends ClashHandlerInterface {
+  _SlowTransportCore({this.sendDelay = const Duration(seconds: 9)});
+  final Duration sendDelay;
+
+  @override
+  Future<void> sendMessage(String message) async {
+    final action = Action.fromJson(jsonDecode(message));
+    if (action.method != ActionMethod.asyncTestDelay) return;
+    await Future<void>.delayed(sendDelay);
+    final params = jsonDecode(action.data as String) as Map<String, dynamic>;
+    Timer(const Duration(seconds: 4), () {
+      handleResult(
+        ActionResult(
+          id: action.id,
+          method: action.method,
+          data: jsonEncode(
+            Delay(
+              name: params['proxy-name'] as String,
+              url: params['test-url'] as String,
+              value: 123,
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FailedTransportCore extends ClashHandlerInterface {
+  @override
+  Future<void> sendMessage(String message) async {
+    throw StateError('transport unavailable');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _PendingTransportCore extends ClashHandlerInterface {
+  final sending = Completer<void>();
+
+  @override
+  Future<void> sendMessage(String message) => sending.future;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ResponseCore extends ClashHandlerInterface {
+  _ResponseCore(this.response);
+  final Delay response;
+
+  @override
+  void sendMessage(String message) {
+    final action = Action.fromJson(jsonDecode(message));
+    scheduleMicrotask(
+      () => handleResult(
+        ActionResult(
+          id: action.id,
+          method: action.method,
+          data: jsonEncode(response),
+        ),
+      ),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  test(
+    'unresponsive transport releases delay callbacks within a bounded wait',
+    () {
+      fakeAsync((clock) {
+        final core = _PendingTransportCore();
+        Object? failure;
+        core
+            .asyncTestDelay('https://example.test/204', 'waiting')
+            .then<void>((_) {}, onError: (Object error) => failure = error);
+        clock.elapse(const Duration(seconds: 31));
+        expect(failure, isA<TimeoutException>());
+        expect(core.callbackCompleterMap, isEmpty);
+        core.sending.complete();
+        clock.flushMicrotasks();
+      });
+    },
+  );
+
+  test(
+    'failure diagnostics distinguish Core and RPC timeouts without secrets',
+    () async {
+      final messages = <String>[];
+      final originalPrint = debugPrint;
+      debugPrint = (message, {wrapWidth}) {
+        if (message != null) messages.add(message);
+      };
+      addTearDown(() => debugPrint = originalPrint);
+      const privateName = 'private-node-name';
+      const privateUrl = 'https://private.test/204?token=private-token';
+      for (final timedOut in [true, false]) {
+        final result = Delay(
+          name: privateName,
+          url: privateUrl,
+          value: -1,
+          timedOut: timedOut,
+        );
+        final core = _ResponseCore(result);
+        expect(
+          await core.asyncTestDelay(privateUrl, privateName),
+          jsonEncode(result),
+        );
+      }
+      fakeAsync((clock) {
+        _QueuedCore().asyncTestDelay(privateUrl, 'silent-$privateName');
+        clock.elapse(const Duration(seconds: 13));
+      });
+      expect(
+        messages.where((m) => m.contains('outcome=core_probe_timeout')),
+        hasLength(1),
+      );
+      expect(
+        messages.where((m) => m.contains('outcome=core_failure_unclassified')),
+        hasLength(1),
+      );
+      expect(
+        messages.where((m) => m.contains('outcome=rpc_timeout')),
+        hasLength(1),
+      );
+      for (final message in messages) {
+        expect(message, isNot(contains(privateName)));
+        expect(message, isNot(contains('private.test')));
+        expect(message, isNot(contains('private-token')));
+        expect(message, contains('queue_ms='));
+      }
+    },
+  );
+
+  test('cold and warm probes keep their full budget across five runs', () {
+    for (var run = 0; run < 5; run++) {
+      for (final sendDelay in [const Duration(seconds: 9), Duration.zero]) {
+        fakeAsync((clock) {
+          final core = _SlowTransportCore(sendDelay: sendDelay);
+          final oldBudgetCore = _SlowTransportCore(sendDelay: sendDelay);
+          String? response;
+          String? oldBudgetResponse;
+          oldBudgetCore
+              .invoke<String>(
+                method: ActionMethod.asyncTestDelay,
+                data: jsonEncode({
+                  'test-url': 'https://example.test/204',
+                  'proxy-name': 'slow-transport',
+                  'timeout': 10000,
+                }),
+                timeout: const Duration(seconds: 12),
+                onTimeout: () => jsonEncode(
+                  const Delay(
+                    name: 'slow-transport',
+                    url: 'https://example.test/204',
+                    value: -1,
+                  ),
+                ),
+              )
+              .then((value) => oldBudgetResponse = value);
+          core
+              .asyncTestDelay('https://example.test/204', 'slow-transport')
+              .then((value) => response = value);
+
+          clock.flushMicrotasks();
+          clock.elapse(sendDelay);
+          clock.flushMicrotasks();
+          clock.elapse(const Duration(seconds: 4));
+          clock.flushMicrotasks();
+
+          expect(Delay.fromJson(jsonDecode(response!)).value, 123);
+          expect(
+            Delay.fromJson(jsonDecode(oldBudgetResponse!)).value,
+            sendDelay == Duration.zero ? 123 : -1,
+          );
+          expect(core.callbackCompleterMap, isEmpty);
+          expect(oldBudgetCore.callbackCompleterMap, isEmpty);
+        });
+      }
+    }
+  });
+
+  test('failed transport sends retire their pending delay callback', () async {
+    final core = _FailedTransportCore();
+    await expectLater(
+      core.asyncTestDelay('https://example.test/204', 'offline'),
+      throwsA(isA<StateError>()),
+    );
+    expect(core.callbackCompleterMap, isEmpty);
+  });
+
   test('stopping retires pending probes before a new batch starts', () {
     fakeAsync((clock) {
       final core = _QueuedCore();

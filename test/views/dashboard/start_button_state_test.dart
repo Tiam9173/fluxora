@@ -43,6 +43,7 @@ class _ControllableController extends AppController {
   bool? lastRequestedStart;
   int restartCoreCalls = 0;
   int initializationRetries = 0;
+  int autoDelayRequests = 0;
   Completer<void>? pendingInitialization;
   int refreshConnectionCheckCalls = 0;
   bool? lastConnectionCheckWasImmediate;
@@ -50,6 +51,11 @@ class _ControllableController extends AppController {
   bool delegateHealthCheck = false;
   Completer<void>? pending;
   Object? failure;
+
+  @override
+  Future<void> autoDelayTestAfterStart() async {
+    autoDelayRequests++;
+  }
 
   @override
   void refreshConnectionCheck({bool immediate = false}) {
@@ -207,6 +213,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     globalState.appState = globalState.appState.copyWith(
+      isInit: isInit,
       viewSize: size,
       brightness: brightness,
     );
@@ -219,7 +226,7 @@ void main() {
           warpProvider.overrideWith((ref) => _DetailsWarp()),
           startButtonSelectorStateProvider.overrideWith(
             (ref) => StartButtonSelectorState(
-              isInit: isInit || ref.watch(initProvider),
+              isInit: ref.watch(initProvider),
               hasProfile: hasProfile,
             ),
           ),
@@ -323,6 +330,40 @@ void main() {
     );
   }
 
+  testWidgets(
+    'headless auto-delay remains pending until initialization is ready',
+    (tester) async {
+      final controller = await pumpHero(tester, isInit: false);
+      final previousStartTime = globalState.startTime;
+      System.platformOverride = 'android';
+      globalState.startTime = DateTime.now().subtract(
+        const Duration(seconds: 1),
+      );
+      controller.bindingRef.read(appSettingProvider.notifier).value = controller
+          .bindingRef
+          .read(appSettingProvider)
+          .copyWith(smartDelayLaunch: true);
+      addTearDown(() => globalState.startTime = previousStartTime);
+      await tester.runAsync(() async {
+        await preferences.markPendingAutoDelayTest();
+        try {
+          await controller.consumePendingAutoDelayTest();
+          expect(await preferences.hasPendingAutoDelayTest(), isTrue);
+          expect(controller.autoDelayRequests, 0);
+          controller.bindingRef.read(initProvider.notifier).value = true;
+          await controller.consumePendingAutoDelayTest();
+          expect(await preferences.hasPendingAutoDelayTest(), isFalse);
+          expect(controller.autoDelayRequests, 1);
+          await controller.consumePendingAutoDelayTest();
+          expect(controller.autoDelayRequests, 1);
+        } finally {
+          await preferences.consumePendingAutoDelayTest();
+          controller.dispose();
+        }
+      });
+    },
+  );
+
   for (final brightness in Brightness.values) {
     testWidgets(
       'initialization failure can retry without toggling VPN $brightness',
@@ -334,6 +375,7 @@ void main() {
         );
         final power = find.byKey(const ValueKey('connection-power'));
         expect(tester.widget<InkResponse>(power).onTap, isNull);
+        expect(controller.canTestProxyDelay, isFalse);
         controller.bindingRef
                 .read(connectionOperationErrorProvider.notifier)
                 .state =
@@ -355,6 +397,7 @@ void main() {
         expect(controller.initializationRetries, 1);
         controller.pendingInitialization!.complete();
         await tester.pumpAndSettle();
+        expect(controller.canTestProxyDelay, isTrue);
         expect(
           find.text(appLocalizations.connectionDisconnected),
           findsOneWidget,
@@ -674,7 +717,9 @@ void main() {
         expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
         expect(controller.restartCoreCalls, 0);
         expect(ref.read(selectedMapProvider), {'节点选择': 'node'});
-        await tester.pump(const Duration(seconds: 1));
+        detectionState.cancel();
+        controller.dispose();
+        await tester.pump(const Duration(seconds: 2));
       },
     );
   }
@@ -698,6 +743,9 @@ void main() {
     expect(probes, 2);
     expect(find.text(appLocalizations.connectionConnected), findsOneWidget);
     expect(controller.restartCoreCalls, 0);
+    detectionState.cancel();
+    controller.dispose();
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets(

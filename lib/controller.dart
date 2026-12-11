@@ -39,6 +39,7 @@ import 'common/config_diff.dart';
 import 'common/config_preflight.dart';
 import 'common/common.dart';
 import 'common/startup_cancellation.dart';
+import 'common/startup_timing.dart';
 import 'common/external_control.dart';
 import 'common/flclash_database_extractor.dart';
 import 'common/profile_recovery.dart';
@@ -86,6 +87,8 @@ class AppController {
   final Lock _coreLifecycleLock = Lock(reentrant: true);
   int _backgroundLoadVersion = 0;
   String? _pendingStartupProfileId;
+  bool _pendingStartupDelayRetry = false;
+  int? _groupsRefreshGeneration;
 
   int _updateGroupsRetryCount = 0;
   int? _updatingGroupsGeneration;
@@ -96,7 +99,8 @@ class AppController {
       !_disposed &&
       _cancelStart == null &&
       !_ref.read(isRestartingCoreProvider) &&
-      _ref.read(connectionTargetProvider) == null;
+      _ref.read(connectionTargetProvider) == null &&
+      _ref.read(initProvider);
   int _groupDelayGeneration = 0;
   int get groupDelayGeneration => _groupDelayGeneration;
   ({int mixedPort, ExternalControllerStatus controller})? _appliedPortSettings;
@@ -241,6 +245,8 @@ class AppController {
     _backgroundTimeoutCounts.clear();
     _coreGeneration++;
     _backgroundLoadVersion++;
+    _groupsRefreshGeneration = null;
+    _pendingStartupDelayRetry = false;
     _pendingStartupProfileId = null;
     _connectionCheckGeneration++;
     _connectionCheckClient?.close(force: true);
@@ -438,6 +444,7 @@ class AppController {
       } finally {
         if (!_disposed && context.mounted && generation == _connectionIntent) {
           _ref.read(connectionTargetProvider.notifier).state = null;
+          if (isStart) _drainPendingStartupDelayRetry();
         }
       }
     });
@@ -527,7 +534,8 @@ class AppController {
     );
     final totalStartupMs = startupTimer.elapsedMilliseconds;
     commonPrint.log(
-      '[Startup] config=${configReadyMs}ms '
+      '[Startup] session=${StartupTiming.session} '
+      'stage=vpn_proxy_start_ready config=${configReadyMs}ms '
       'activation=${totalStartupMs - configReadyMs}ms '
       'total=${totalStartupMs}ms',
     );
@@ -554,6 +562,28 @@ class AppController {
   @visibleForTesting
   bool get canCheckConnectionForTest =>
       _canCheckConnection(_connectionCheckGeneration);
+
+  void _requestStartupDelayRetry() {
+    if (_disposed || !context.mounted) return;
+    if (!_ref.read(initProvider) ||
+        _ref.read(connectionTargetProvider) == true ||
+        _cancelStart != null) {
+      _pendingStartupDelayRetry = true;
+      return;
+    }
+    if (!canTestProxyDelay) return;
+    unawaited(testCurrentProxyDelay(startup: true, onlyIfTimedOut: true));
+  }
+
+  void _drainPendingStartupDelayRetry() {
+    if (!_pendingStartupDelayRetry || !canTestProxyDelay) return;
+    _pendingStartupDelayRetry = false;
+    unawaited(testCurrentProxyDelay(startup: true, onlyIfTimedOut: true));
+  }
+
+  @visibleForTesting
+  void drainPendingStartupDelayRetryForTest() =>
+      _drainPendingStartupDelayRetry();
 
   Timer? _ipRefreshTimer;
   int _connectionCheckGeneration = 0;
@@ -646,7 +676,7 @@ class AppController {
     final awaitingStartupData = _pendingStartupProfileId != null;
     if (reachable || retries > 0) _loadPendingStartupData();
     if (reachable && !awaitingStartupData) {
-      unawaited(testCurrentProxyDelay(startup: true, onlyIfTimedOut: true));
+      _requestStartupDelayRetry();
     }
     if (reachable || retries >= 3) return;
 
@@ -721,10 +751,9 @@ class AppController {
 
         if (groups.isNotEmpty) {
           _ref.read(groupsProvider.notifier).value = groups;
+          _groupsRefreshGeneration = generation;
           if (_ref.read(connectionCheckProvider) == ConnectionCheck.reachable) {
-            unawaited(
-              testCurrentProxyDelay(startup: true, onlyIfTimedOut: true),
-            );
+            _requestStartupDelayRetry();
           }
         }
       } catch (e) {
@@ -1145,11 +1174,14 @@ class AppController {
   /// becomes available, where the result is visible; a marker older than the
   /// Preferences max-age is discarded without probing.
   Future<void> consumePendingAutoDelayTest() async {
-    if (!system.isAndroid) return;
+    if (!system.isAndroid || _disposed || !context.mounted) return;
     if (!_ref.read(appSettingProvider).smartDelayLaunch) {
       await preferences.consumePendingAutoDelayTest();
       return;
     }
+    // UI attachment can precede profile and group readiness. Keep the native
+    // one-shot marker for the initialization completion callback in that case.
+    if (!_ref.read(initProvider)) return;
     if (!await preferences.hasPendingAutoDelayTest()) return;
 
     // A cold quick start can still be bringing the service up when the UI
@@ -1158,6 +1190,7 @@ class AppController {
       await Future<void>.delayed(const Duration(seconds: 3));
       if (!globalState.isStart) return;
     }
+    if (_disposed || !context.mounted || !_ref.read(initProvider)) return;
     if (!await preferences.consumePendingAutoDelayTest()) return;
     await autoDelayTestAfterStart();
   }
@@ -2143,6 +2176,7 @@ class AppController {
       }
 
       _ref.read(groupsProvider.notifier).value = newGroups;
+      _groupsRefreshGeneration = generation;
       _updateGroupsRetryCount = 0;
       _updateGroupsRetryTimer?.cancel();
       _updateGroupsRetryTimer = null;
@@ -3013,6 +3047,10 @@ class AppController {
     try {
       await _initializeApplication(retry: retry);
     } catch (error) {
+      StartupTiming.mark(
+        'controller_initialization_failed',
+        log: commonPrint.log,
+      );
       if (!_disposed && context.mounted) {
         stopCoreWatchdog();
         _ref.read(connectionOperationErrorProvider.notifier).state =
@@ -3024,6 +3062,8 @@ class AppController {
 
   Future<void> _initializeApplication({required bool retry}) async {
     if (_disposed || !context.mounted) return;
+    final initializationTimer = Stopwatch()..start();
+    StartupTiming.mark('controller_initialization_start', log: commonPrint.log);
     FlutterError.onError = (details) {
       if (kDebugMode) {
         FlutterError.dumpErrorToConsole(details);
@@ -3052,6 +3092,7 @@ class AppController {
     await updateTray(true);
     if (_disposed || !context.mounted) return;
 
+    final coreTimer = Stopwatch()..start();
     await _coreLifecycleLock.synchronized(() async {
       if (_disposed || !context.mounted) return;
       try {
@@ -3066,10 +3107,18 @@ class AppController {
       }
     });
     if (_disposed || !context.mounted) return;
+    StartupTiming.mark(
+      'core_ready',
+      log: commonPrint.log,
+      duration: coreTimer.elapsed,
+    );
     startCoreWatchdog();
+    final connectionTimer = Stopwatch()..start();
+    var connectionStateRecovered = false;
     try {
       await initializeConnectionState();
     } catch (e) {
+      connectionStateRecovered = true;
       commonPrint.log('Connection initialization failed: $e');
       if (_disposed || !context.mounted) return;
       // A failed UI attachment must never reload a live or pending Android
@@ -3082,11 +3131,27 @@ class AppController {
         }
       }
     }
+    StartupTiming.mark(
+      connectionStateRecovered
+          ? 'connection_state_recovery'
+          : 'connection_state_ready',
+      log: commonPrint.log,
+      duration: connectionTimer.elapsed,
+    );
 
     if (_disposed || !context.mounted) return;
-    await updateGroups();
+    final groupsTimer = Stopwatch()..start();
+    if (_groupsRefreshGeneration != _coreGeneration) {
+      await updateGroups();
+    }
+    StartupTiming.mark(
+      _groupsRefreshGeneration == _coreGeneration
+          ? 'proxy_groups_ready'
+          : 'proxy_groups_pending',
+      log: commonPrint.log,
+      duration: groupsTimer.elapsed,
+    );
     if (_disposed || !context.mounted) return;
-    unawaited(consumePendingAutoDelayTest());
 
     autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
     autoUpdateProfiles();
@@ -3122,6 +3187,21 @@ class AppController {
       );
     }
     _ref.read(initProvider.notifier).value = true;
+    unawaited(consumePendingAutoDelayTest());
+    StartupTiming.mark(
+      'controller_ready',
+      log: commonPrint.log,
+      duration: initializationTimer.elapsed,
+    );
+    if (globalState.isStart) {
+      StartupTiming.mark('vpn_proxy_ready', log: commonPrint.log);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed && context.mounted && _ref.read(initProvider)) {
+        StartupTiming.mark('home_interactive', log: commonPrint.log);
+      }
+    });
+    _drainPendingStartupDelayRetry();
     if (_localIpRequest == 0 &&
         _ref
             .read(dashboardStateProvider)

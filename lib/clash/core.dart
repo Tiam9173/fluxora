@@ -15,14 +15,14 @@ import 'package:path/path.dart';
 
 /// item 6 — map one Go-side `logEntry` to a Fluxora [Log].
 ///
-/// The Go bridge stamps every history entry with `Time` (ms since epoch),
+/// The Go bridge stamps every history entry with `time` (ms since epoch),
 /// because mihomo's own `log.Event` carries no timestamp. `Log.fromJson` cannot
 /// be used here: its `dateTime` converter ignores the input and returns
 /// "now" (`_logDateTime` in models/common.dart), which would make the whole
 /// history look like it just happened. Top-level so `Isolate.run` can capture
 /// it.
 Log _logFromHistoryEntry(Map<String, Object?> entry) {
-  final timeMs = entry['Time'];
+  final timeMs = entry['time'] ?? entry['Time'];
   final dateTime = timeMs is int
       ? DateTime.fromMillisecondsSinceEpoch(timeMs).showFull
       : DateTime.now().showFull;
@@ -85,11 +85,7 @@ class ClashCore {
     if (!await homeDir.exists()) {
       await homeDir.create(recursive: true);
     }
-    const geoFileNameList = [
-      mmdbFileName,
-      geoSiteFileName,
-      asnFileName,
-    ];
+    const geoFileNameList = [mmdbFileName, geoSiteFileName, asnFileName];
     try {
       for (final geoFileName in geoFileNameList) {
         final geoFile = File(join(homePath, geoFileName));

@@ -19,6 +19,15 @@ type lifecycleProbe struct {
 	release chan struct{}
 }
 
+type fixedDelayProbe struct {
+	C.Proxy
+	value uint16
+}
+
+func (p *fixedDelayProbe) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
+	return p.value, nil
+}
+
 func (p *lifecycleProbe) Name() string                      { return "lifecycle-probe" }
 func (p *lifecycleProbe) AliveForTestUrl(string) bool       { return true }
 func (p *lifecycleProbe) LastDelayForTestUrl(string) uint16 { return 42 }
@@ -145,6 +154,93 @@ func TestHealthProbeGlobalBudgetAndFreshRetry(t *testing.T) {
 	runHealthProbe(ctx, proxies[0], "https://fixture.invalid/204", nil, time.Second)
 	if proxies[0].calls.Load() != 2 {
 		t.Fatal("manual retry reused a completed result")
+	}
+}
+
+func TestHealthProbeObservationReportsCoalescingAndTimeout(t *testing.T) {
+	started, release := make(chan struct{}, 2), make(chan struct{})
+	p := &lifecycleProbe{started: started, release: release}
+	ctx := context.Background()
+	firstResult := make(chan healthProbeObservation, 1)
+	secondResult := make(chan healthProbeObservation, 1)
+	var status utils.IntRanges[uint16]
+
+	go func() {
+		firstResult <- runHealthProbe(
+			ctx,
+			p,
+			"https://fixture.invalid/204",
+			nil,
+			time.Second,
+		)
+	}()
+	<-started
+	go func() {
+		secondResult <- runHealthProbe(
+			ctx,
+			p,
+			"https://fixture.invalid/204",
+			nil,
+			time.Second,
+		)
+	}()
+	key := healthProbeKey{
+		proxy:   p,
+		url:     "https://fixture.invalid/204",
+		status:  status.String(),
+		timeout: time.Second,
+	}
+	deadline := time.Now().Add(time.Second)
+	for {
+		healthProbes.Lock()
+		flight := healthProbes.flights[key]
+		joined := flight != nil && flight.waiters == 2
+		healthProbes.Unlock()
+		if joined {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("second caller did not join the in-flight probe")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	close(release)
+
+	first, second := <-firstResult, <-secondResult
+	if first.coalesced || !second.coalesced {
+		t.Fatalf("coalescing observations = (%t, %t), want (false, true)", first.coalesced, second.coalesced)
+	}
+	if first.probe <= 0 || second.probe != first.probe {
+		t.Fatalf("shared probe durations = (%s, %s)", first.probe, second.probe)
+	}
+	if p.calls.Load() != 1 {
+		t.Fatalf("coalesced probe count = %d, want 1", p.calls.Load())
+	}
+
+	timeout := runHealthProbe(
+		context.Background(),
+		&lifecycleProbe{
+			started: make(chan struct{}, 1),
+			release: make(chan struct{}),
+		},
+		"https://fixture.invalid/204",
+		status,
+		10*time.Millisecond,
+	)
+	if !timeout.timedOut || timeout.errorType == "" {
+		t.Fatalf("timeout observation = %+v, want timeout and an error type", timeout)
+	}
+	for _, value := range []uint16{0, ^uint16(0)} {
+		observation := runHealthProbe(
+			context.Background(),
+			&fixedDelayProbe{value: value},
+			fmt.Sprintf("https://fixture.invalid/%d", value),
+			status,
+			time.Second,
+		)
+		if !observation.noDelay {
+			t.Fatalf("sentinel delay %d observation = %+v", value, observation)
+		}
 	}
 }
 
