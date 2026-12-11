@@ -52,14 +52,23 @@ func TestAndroidPrivateDNSOverlayRestoresSourceWithoutMutatingIt(t *testing.T) {
 		first.DNS.DefaultNameserver[0] != "system" || first.DNS.RespectRules ||
 		first.DNS.NameServer[0] != "tls://private.example:853#DIRECT" ||
 		!reflect.DeepEqual(first.DNS.NameServer, first.DNS.ProxyServerNameserver) ||
-		!reflect.DeepEqual(first.DNS.NameServer, first.DNS.DirectNameServer) {
+		!reflect.DeepEqual(first.DNS.NameServer, first.DNS.DirectNameServer) ||
+		!reflect.DeepEqual(first.Rule, []string{
+			"AND,((DOMAIN,private.example),(NETWORK,TCP),(DST-PORT,853)),DIRECT",
+			"MATCH,DIRECT",
+		}) {
 		t.Fatalf("strict overlay is incomplete: %+v", first.DNS)
 	}
 	second, err := withAndroidPrivateDNS(first, "next.example")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(second.Rule) != 2 || len(second.DNS.FakeIPFilterBypass) != 1 || second.DNS.FakeIPFilterBypass[0] != "next.example" {
+	if !reflect.DeepEqual(second.Rule, []string{
+		"AND,((DOMAIN,next.example),(NETWORK,TCP),(DST-PORT,853)),DIRECT",
+		"MATCH,DIRECT",
+	}) ||
+		len(second.DNS.FakeIPFilterBypass) != 1 ||
+		second.DNS.FakeIPFilterBypass[0] != "next.example" {
 		t.Fatal("previous provider leaked into the next overlay")
 	}
 	restored, err := withAndroidPrivateDNS(second, "")
@@ -113,6 +122,9 @@ func TestAndroidPrivateDNSRuntimeKeepsProxyStateAndRollsBackFailure(t *testing.T
 	if !resolver.AndroidPrivateDNS.Load() {
 		t.Fatal("adapter DNS restriction was not published")
 	}
+	if currentConfig.DNS.AndroidPrivateDNSHost != "private.example" {
+		t.Fatal("DoT validation route did not receive the strict provider")
+	}
 	if err := updateAndroidPrivateDNS("private.example"); err != nil {
 		t.Fatal(err)
 	}
@@ -145,6 +157,9 @@ func TestAndroidPrivateDNSRuntimeKeepsProxyStateAndRollsBackFailure(t *testing.T
 	}
 	if resolver.AndroidPrivateDNS.Load() {
 		t.Fatal("adapter DNS restriction was not restored")
+	}
+	if currentConfig.DNS.AndroidPrivateDNSHost != "" {
+		t.Fatal("DoT validation route retained the old provider")
 	}
 	if isRunning {
 		t.Fatal("DNS refresh started listeners")
