@@ -3,6 +3,8 @@ package dns
 import (
 	"io"
 	"net"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -54,4 +56,49 @@ func TestResetConnectionClosesPolicyTransports(t *testing.T) {
 			t.Errorf("%s: read error = %v, want EOF", name, err)
 		}
 	}
+}
+
+func TestResetConnectionForgetsInflightLookups(t *testing.T) {
+	resolver := &Resolver{}
+	oldStarted := make(chan struct{})
+	releaseOld := make(chan struct{})
+	newStarted := make(chan struct{})
+	var oldCalls atomic.Int32
+	var newCalls atomic.Int32
+	var releaseOnce sync.Once
+	defer releaseOnce.Do(func() { close(releaseOld) })
+
+	oldResult := resolver.group.DoChan("same.example.", func() (*D.Msg, error) {
+		oldCalls.Add(1)
+		close(oldStarted)
+		<-releaseOld
+		return new(D.Msg), nil
+	})
+	select {
+	case <-oldStarted:
+	case <-time.After(time.Second):
+		t.Fatal("old lookup did not start")
+	}
+
+	resolver.ResetConnection()
+	newResult := resolver.group.DoChan("same.example.", func() (*D.Msg, error) {
+		newCalls.Add(1)
+		close(newStarted)
+		return new(D.Msg), nil
+	})
+	select {
+	case <-newStarted:
+	case <-time.After(time.Second):
+		t.Fatal("lookup after network reset joined the stale in-flight request")
+	}
+
+	if got := oldCalls.Load(); got != 1 {
+		t.Fatalf("old lookup calls = %d, want 1", got)
+	}
+	if got := newCalls.Load(); got != 1 {
+		t.Fatalf("new lookup calls = %d, want 1", got)
+	}
+	<-newResult
+	releaseOnce.Do(func() { close(releaseOld) })
+	<-oldResult
 }

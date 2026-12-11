@@ -17,8 +17,7 @@ func (dk *DomainKeyword) RuleType() C.RuleType {
 }
 
 func (dk *DomainKeyword) Match(metadata *C.Metadata, helper C.RuleMatchHelper) (bool, string) {
-	domain := metadata.RuleHost()
-	return strings.Contains(domain, dk.keyword), dk.adapter
+	return domainKeywordMatches(metadata.RuleHost(), dk.keyword), dk.adapter
 }
 
 func (dk *DomainKeyword) Adapter() string {

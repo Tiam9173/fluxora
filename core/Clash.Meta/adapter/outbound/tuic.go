@@ -111,12 +111,24 @@ func (t *Tuic) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (_
 }
 
 func (t *Tuic) dial(ctx context.Context) (quicConn *quic.Conn, err error) {
-	_, quicConn, err = common.DialQuic(ctx, t.addr, t.DialOptions(), t.dialer, t.tlsConfig, t.quicConfig, common.DialQuicOption{Early: t.option.ReduceRtt})
+	tlsConfig, err := t.dialTLSConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+	_, quicConn, err = common.DialQuic(ctx, t.addr, t.DialOptions(), t.dialer, tlsConfig, t.quicConfig, common.DialQuicOption{Early: t.option.ReduceRtt})
 	if err != nil {
 		return nil, err
 	}
 	common.SetCongestionController(quicConn, t.option.CongestionController, t.option.CWND, t.option.BBRProfile)
 	return quicConn, nil
+}
+
+func (t *Tuic) dialTLSConfig(ctx context.Context) (*tls.Config, error) {
+	tlsConfig := t.tlsConfig.Clone()
+	if err := t.echConfig.ClientHandle(ctx, tlsConfig); err != nil {
+		return nil, err
+	}
+	return tlsConfig, nil
 }
 
 // ProxyInfo implements C.ProxyAdapter

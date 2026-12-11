@@ -302,3 +302,34 @@ func Test_defragger_Feed(t *testing.T) {
 		})
 	}
 }
+
+func Test_defragger_FeedResetsWhenFragmentCountChanges(t *testing.T) {
+	d := &defragger{}
+	base := udpMessage{SessionID: 1, Host: "test", Port: 53, MsgID: 9}
+
+	first := base
+	first.FragID = 0
+	first.FragCount = 3
+	first.Data = []byte("old")
+	if got := d.Feed(first); got != nil {
+		t.Fatalf("first incomplete fragment = %#v, want nil", got)
+	}
+
+	last := base
+	last.FragID = 1
+	last.FragCount = 2
+	last.Data = []byte("world")
+	if got := d.Feed(last); got != nil {
+		t.Fatalf("first fragment after count change = %#v, want nil", got)
+	}
+
+	first.FragCount = 2
+	first.Data = []byte("hello ")
+	got := d.Feed(first)
+	if got == nil {
+		t.Fatal("fragments with the new count did not assemble")
+	}
+	if string(got.Data) != "hello world" {
+		t.Fatalf("assembled data = %q, want %q", got.Data, "hello world")
+	}
+}

@@ -106,12 +106,8 @@ func (d *relayDialer) DialContext(ctx context.Context, network, address string) 
 	if err := writeRelayRequest(conn, relayCmdConnect, targetAddress, relayNetworkTCP, d.option.Username, d.option.Password); err != nil {
 		return nil, err
 	}
-	if err := readRelayConnectResponse(conn); err != nil {
-		return nil, err
-	}
-
 	success = true
-	return conn, nil
+	return newRelayConn(conn), nil
 }
 
 func (d *relayDialer) ListenPacket(ctx context.Context, network, _ string, rAddrPort netip.AddrPort) (net.PacketConn, error) {
@@ -142,10 +138,6 @@ func (d *relayDialer) ListenPacket(ctx context.Context, network, _ string, rAddr
 	if err := writeRelayRequest(conn, relayCmdConnect|relayFlagUDP, targetAddress, relayNetworkUDP, d.option.Username, d.option.Password); err != nil {
 		return nil, err
 	}
-	if err := readRelayConnectResponse(conn); err != nil {
-		return nil, err
-	}
-
 	success = true
 	return &relayPacketConn{
 		conn:  conn,
@@ -284,13 +276,56 @@ func writeRelayRequest(w io.Writer, command byte, address string, network uint16
 	return nil
 }
 
+type relayConn struct {
+	net.Conn
+	responseOnce sync.Once
+	responseErr  error
+}
+
+type closeWriter interface {
+	CloseWrite() error
+}
+
+func newRelayConn(conn net.Conn) net.Conn {
+	c := &relayConn{Conn: conn}
+	if cw, ok := conn.(closeWriter); ok {
+		return &struct {
+			*relayConn
+			closeWriter
+		}{c, cw}
+	}
+	return c
+}
+
+func (c *relayConn) Read(p []byte) (int, error) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+	// A relay with delayed replies waits for client payload before confirming
+	// CONNECT. Read the confirmation here so the first write can proceed.
+	c.responseOnce.Do(func() { c.responseErr = readRelayConnectResponse(c.Conn) })
+	if c.responseErr != nil {
+		return 0, c.responseErr
+	}
+	return c.Conn.Read(p)
+}
+
 type relayPacketConn struct {
-	conn  net.Conn
-	raddr net.Addr
-	wmu   sync.Mutex
+	conn         net.Conn
+	raddr        net.Addr
+	wmu          sync.Mutex
+	rmu          sync.Mutex
+	responseOnce sync.Once
+	responseErr  error
 }
 
 func (c *relayPacketConn) ReadFrom(p []byte) (int, net.Addr, error) {
+	c.rmu.Lock()
+	defer c.rmu.Unlock()
+	c.responseOnce.Do(func() { c.responseErr = readRelayConnectResponse(c.conn) })
+	if c.responseErr != nil {
+		return 0, nil, c.responseErr
+	}
 	var header [2]byte
 	if _, err := io.ReadFull(c.conn, header[:]); err != nil {
 		return 0, nil, err
