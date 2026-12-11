@@ -110,7 +110,11 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 					hysteria2["password"] = auth
 				}
 			} else if auth := urlHysteria2.User.String(); auth != "" {
-				hysteria2["password"] = auth
+				decoded, err := url.PathUnescape(auth)
+				if err != nil {
+					continue
+				}
+				hysteria2["password"] = decoded
 			}
 
 			proxies = append(proxies, hysteria2)

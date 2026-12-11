@@ -92,3 +92,13 @@ func TestDomainStrategyDumpMrs(test *testing.T) {
 		})
 	}
 }
+
+func TestDomainStrategyMatchCaseInsensitively(t *testing.T) {
+	strategy := provider.NewDomainStrategy()
+	strategy.Insert("www.example.com")
+	strategy.FinishInsert()
+
+	if !strategy.Match(&constant.Metadata{Host: "WWW.Example.COM"}, constant.RuleMatchHelper{}) {
+		t.Fatal("domain provider did not match a mixed-case host")
+	}
+}

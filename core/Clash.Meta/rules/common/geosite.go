@@ -23,7 +23,7 @@ func (gs *GEOSITE) RuleType() C.RuleType {
 }
 
 func (gs *GEOSITE) Match(metadata *C.Metadata, helper C.RuleMatchHelper) (bool, string) {
-	return gs.MatchDomain(metadata.RuleHost()), gs.adapter
+	return gs.MatchDomain(lowercaseDomain(metadata.RuleHost())), gs.adapter
 }
 
 // MatchDomain implements C.DomainMatcher

@@ -29,16 +29,19 @@ func TestServer(t *testing.T) {
 		version     int
 		fingerprint string
 		alpn        []string
+		curvePrefs  []tls.CurveID
 	}{
 		{name: "v1", version: 1},
 		{name: "v2", version: 2},
+		{name: "v2-utls", version: 2, fingerprint: "chrome"},
+		{name: "v2-utls-x25519mlkem768", version: 2, fingerprint: "chrome", curvePrefs: []tls.CurveID{tls.X25519MLKEM768}},
 		{name: "v2-utls-websocket", version: 2, fingerprint: "chrome", alpn: WsALPN},
 		{name: "v3", version: 3},
 		{name: "v3-utls", version: 3, fingerprint: "chrome"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			camouflageAddr := startCamouflageServer(t, testCase.version == 1)
+			camouflageAddr := startCamouflageServerWithCurves(t, testCase.version == 1, testCase.curvePrefs)
 			serverConfig := newTestServerConfig(t, testCase.version, camouflageAddr)
 			frontendAddr, result := startServer(t, serverConfig)
 
@@ -476,6 +479,10 @@ func startServer(t *testing.T, serverConfig *ServerConfig) (string, <-chan serve
 }
 
 func startCamouflageServer(t *testing.T, tls12Only bool) string {
+	return startCamouflageServerWithCurves(t, tls12Only, nil)
+}
+
+func startCamouflageServerWithCurves(t *testing.T, tls12Only bool, curvePrefs []tls.CurveID) string {
 	t.Helper()
 	certificatePEM, privateKeyPEM, _, err := ca.NewRandomTLSKeyPair(ca.KeyPairTypeP256)
 	if err != nil {
@@ -486,9 +493,10 @@ func startCamouflageServer(t *testing.T, tls12Only bool) string {
 		t.Fatal(err)
 	}
 	config := &tls.Config{
-		Certificates: []tls.Certificate{certificate},
-		NextProtos:   append([]string(nil), DefaultALPN...),
-		MinVersion:   tls.VersionTLS12,
+		Certificates:     []tls.Certificate{certificate},
+		NextProtos:       append([]string(nil), DefaultALPN...),
+		MinVersion:       tls.VersionTLS12,
+		CurvePreferences: curvePrefs,
 	}
 	if tls12Only {
 		config.MaxVersion = tls.VersionTLS12

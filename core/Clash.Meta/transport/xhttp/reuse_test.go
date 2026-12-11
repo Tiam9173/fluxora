@@ -160,6 +160,31 @@ func TestManagerRotateOnReusableSecs(t *testing.T) {
 	manager.Close()
 }
 
+func TestManagerDoesNotReuseExpiredActiveEntry(t *testing.T) {
+	var created atomic.Int64
+	manager, err := NewReuseManager(&ReuseConfig{
+		MaxConcurrency:   "2",
+		MaxConnections:   "1",
+		HMaxRequestTimes: "100",
+		HMaxReusableSecs: "1",
+	}, makeTestTransportFactory(&created))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer manager.Close()
+
+	first := manager.GetTransport().(*ReuseTransport)
+	firstID := transportID(first)
+	first.entry.unreusableAt = time.Now().Add(-time.Second)
+
+	second := manager.GetTransport().(*ReuseTransport)
+	defer second.Close()
+	if secondID := transportID(second); secondID == firstID {
+		t.Fatalf("expired transport %d was reused while still in use", secondID)
+	}
+	first.Close()
+}
+
 func TestManagerRotateOnConnReuseLimit(t *testing.T) {
 	var created atomic.Int64
 

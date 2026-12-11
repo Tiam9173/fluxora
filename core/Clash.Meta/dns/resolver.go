@@ -423,9 +423,11 @@ func (r *Resolver) ClearCache() {
 
 func (r *Resolver) ResetConnection() {
 	if r != nil {
+		r.group.Reset()
 		for _, c := range r.resetClients {
 			c.ResetConnection()
 		}
+		r.group.Reset()
 	}
 }
 

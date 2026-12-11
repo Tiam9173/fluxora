@@ -2,8 +2,13 @@ package sniffer
 
 import (
 	"bufio"
+	"context"
 	"errors"
+	"io"
+	"net"
 	"net/netip"
+	"os"
+	"syscall"
 	"time"
 
 	"github.com/metacubex/sing/common/metadata"
@@ -146,7 +151,7 @@ func (sd *Dispatcher) TCPSniff(conn *N.BufferedConn, metadata *C.Metadata) bool 
 
 		host, config, err := sd.sniffDomain(conn, metadata)
 		if err != nil {
-			if !forceSniffer {
+			if !forceSniffer && !(conn.Buffered() == 0 && isClosedSniffError(err)) {
 				sd.cacheSniffFailed(metadata)
 			}
 			log.Debugln("[Sniffer] All sniffing sniff failed with from [%s:%d] to [%s:%d]", metadata.SrcIP, metadata.SrcPort, metadata.String(), metadata.DstPort)
@@ -164,6 +169,16 @@ func (sd *Dispatcher) TCPSniff(conn *N.BufferedConn, metadata *C.Metadata) bool 
 		return true
 	}
 	return false
+}
+
+func isClosedSniffError(err error) bool {
+	return errors.Is(err, io.EOF) ||
+		errors.Is(err, io.ErrUnexpectedEOF) ||
+		errors.Is(err, net.ErrClosed) ||
+		errors.Is(err, os.ErrClosed) ||
+		errors.Is(err, context.Canceled) ||
+		errors.Is(err, syscall.ECONNRESET) ||
+		errors.Is(err, syscall.ECONNABORTED)
 }
 
 func replaceDomain(metadata *C.Metadata, host string, overrideDest bool) {

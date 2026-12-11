@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"syscall"
 	"testing"
 	"time"
 
@@ -37,6 +38,49 @@ type chunkedConn struct {
 	deadline  time.Time
 	deadlines []time.Time
 	timer     *time.Timer
+}
+
+func TestTCPSniffDoesNotCacheClosedConnectionWithoutData(t *testing.T) {
+	for _, readErr := range []error{io.EOF, net.ErrClosed, &net.OpError{Op: "read", Net: "tcp", Err: syscall.ECONNRESET}} {
+		t.Run(readErr.Error(), func(t *testing.T) {
+			sd, err := NewDispatcher(&Config{Enable: true, ParsePureIp: true})
+			assert.NoError(t, err)
+			sd.sniffers = []configuredSniffer{{Sniffer: &stubSniffer{reply: func([]byte) (string, error) {
+				return "", ErrorSniffFailed
+			}}}}
+			raw := &chunkedConn{t: t, readErr: readErr}
+			t.Cleanup(raw.stopTimer)
+			metadata := &C.Metadata{
+				NetWork: C.TCP,
+				DstIP:   netip.MustParseAddr("192.0.2.1"),
+				DstPort: 443,
+			}
+
+			assert.False(t, sd.TCPSniff(N.NewBufferedConn(raw), metadata))
+			_, cached := sd.skipList.Get(metadata.AddrPort())
+			assert.False(t, cached, "zero-byte closed connection should not poison future sniffing")
+		})
+	}
+}
+
+func TestTCPSniffCachesFailureAfterReceivingData(t *testing.T) {
+	sd, err := NewDispatcher(&Config{Enable: true, ParsePureIp: true})
+	assert.NoError(t, err)
+	sd.sniffers = []configuredSniffer{{Sniffer: &stubSniffer{reply: func([]byte) (string, error) {
+		return "", ErrorSniffFailed
+	}}}}
+	raw := &chunkedConn{t: t, chunks: [][]byte{[]byte("not a supported handshake")}, readErr: io.EOF}
+	t.Cleanup(raw.stopTimer)
+	metadata := &C.Metadata{
+		NetWork: C.TCP,
+		DstIP:   netip.MustParseAddr("192.0.2.2"),
+		DstPort: 443,
+	}
+
+	assert.False(t, sd.TCPSniff(N.NewBufferedConn(raw), metadata))
+	failures, cached := sd.skipList.Get(metadata.AddrPort())
+	assert.True(t, cached, "invalid application data should still count as a sniff failure")
+	assert.Equal(t, uint8(1), failures)
 }
 
 func (c *chunkedConn) Read(b []byte) (int, error) {
