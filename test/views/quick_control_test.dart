@@ -807,6 +807,35 @@ void main() {
     });
   }
 
+  testWidgets(
+    'diagnostics status updates do not rebuild the full details scroll view',
+    (tester) async {
+      await pump(
+        tester,
+        platform: 'windows',
+        floating: true,
+        running: true,
+        size: const Size(400, 660),
+      );
+      await tester.tap(find.text(appLocalizations.quickControlDiagnostics));
+      await tester.pumpAndSettle();
+
+      final scroll = find.byKey(const ValueKey('connection-details-scroll'));
+      final before = tester.widget<SingleChildScrollView>(scroll);
+      viewRef.read(connectionCheckProvider.notifier).state =
+          ConnectionCheck.limited;
+      await tester.pump();
+
+      expect(
+        identical(before, tester.widget<SingleChildScrollView>(scroll)),
+        isTrue,
+        reason: 'diagnostic status belongs to its card, not the whole page',
+      );
+      expect(find.byKey(const ValueKey('details-recheck')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('floating stop confirmation stays inside the panel', (
     tester,
   ) async {

@@ -58,32 +58,7 @@ class ConnectionDetails extends ConsumerStatefulWidget {
   ConsumerState<ConnectionDetails> createState() => _ConnectionDetailsState();
 }
 
-class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
-    with WidgetsBindingObserver {
-  bool _advanced = false;
-  bool _active = true;
-  Future<({int count, DateTime at})?>? _count;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!mounted) return;
-    setState(() {
-      _active = state == AppLifecycleState.resumed;
-    });
-  }
-
+class _ConnectionDetailsState extends ConsumerState<ConnectionDetails> {
   void _refresh() {
     if (ref.read(runTimeProvider) != null) {
       globalState.appController.refreshConnectionCheck(immediate: true);
@@ -92,95 +67,117 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
     }
   }
 
-  Future<({int count, DateTime at})?> _connectionCount() async {
-    if (ref.read(runTimeProvider) == null ||
-        !clashCore.clashInterface.hasLiveProcess) {
-      return null;
-    }
-    try {
-      final connections = await clashCore
-          .getConnections(throwOnError: true)
-          .timeout(const Duration(seconds: 3));
-      return (count: connections.length, at: DateTime.now());
-    } catch (_) {
-      return null;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    ref.listen(connectionRouteKeyProvider, (previous, next) {
-      if (previous != next) {
-        _count = null;
-      }
-    });
-    return ListenableBuilder(
-      listenable: widget.actionUpdates,
+    return AdaptiveSheetScaffold(
+      type: widget.type,
+      title: context.l10n.connectionDetails,
+      body: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final wide =
+                bounds.maxWidth >= 850 &&
+                MediaQuery.textScalerOf(context).scale(14) < 22;
+            final gap = wide ? 20.0 : 14.0;
+            final left = [
+              _ConnectionOverview(
+                actionUpdates: widget.actionUpdates,
+                presentation: widget.presentation,
+                operationError: widget.operationError,
+              ),
+              const _ConnectionRates(),
+              const _NetworkExit(),
+            ];
+            final right = [
+              const _TimezoneCard(),
+              _ConnectionHealth(
+                actionUpdates: widget.actionUpdates,
+                presentation: widget.presentation,
+                onRefresh: _refresh,
+              ),
+              _ConnectionAdvancedCard(onRestart: widget.onRestart),
+            ];
+            Widget column(List<Widget> children) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: gap,
+              children: children,
+            );
+            return SingleChildScrollView(
+              key: const ValueKey('connection-details-scroll'),
+              padding: EdgeInsets.all(wide ? 24 : 16),
+              child: wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 6, child: column(left)),
+                        SizedBox(width: gap),
+                        Expanded(flex: 5, child: column(right)),
+                      ],
+                    )
+                  : column([...left, ...right]),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _ConnectionOverview extends StatelessWidget {
+  const _ConnectionOverview({
+    required this.actionUpdates,
+    required this.presentation,
+    required this.operationError,
+  });
+
+  final Listenable actionUpdates;
+  final ConnectionPresentation Function(WidgetRef) presentation;
+  final String? Function() operationError;
+
+  @override
+  Widget build(BuildContext context) => Consumer(
+    builder: (context, ref, _) => ListenableBuilder(
+      listenable: actionUpdates,
       builder: (context, _) {
-        final status = widget.presentation(ref);
+        final status = presentation(ref);
         final selection = connectionSelection(ref);
         final running = ref.watch(
           runTimeProvider.select((value) => value != null),
         );
-        return AdaptiveSheetScaffold(
-          type: widget.type,
-          title: context.l10n.connectionDetails,
-          body: SafeArea(
-            top: false,
-            child: LayoutBuilder(
-              builder: (context, bounds) {
-                final wide =
-                    bounds.maxWidth >= 850 &&
-                    MediaQuery.textScalerOf(context).scale(14) < 22;
-                final gap = wide ? 20.0 : 14.0;
-                final left = [
-                  _overview(status, selection, running),
-                  _ConnectionRates(active: _active),
-                  const _NetworkExit(),
-                ];
-                final right = [
-                  const _TimezoneCard(),
-                  ListenableBuilder(
-                    listenable: Listenable.merge([
-                      detectionState.state,
-                      dashboardRefreshManager.tick5s,
-                    ]),
-                    builder: (_, _) => _health(status, running),
-                  ),
-                  _advancedCard(selection, running),
-                ];
-                Widget column(List<Widget> children) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: gap,
-                  children: children,
-                );
-                return SingleChildScrollView(
-                  key: const ValueKey('connection-details-scroll'),
-                  padding: EdgeInsets.all(wide ? 24 : 16),
-                  child: wide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(flex: 6, child: column(left)),
-                            SizedBox(width: gap),
-                            Expanded(flex: 5, child: column(right)),
-                          ],
-                        )
-                      : column([...left, ...right]),
-                );
-              },
-            ),
-          ),
+        return _ConnectionOverviewCard(
+          status: status,
+          selection: selection,
+          running: running,
+          tun: ref.watch(realTunEnableProvider),
+          proxy: ref.watch(systemProxyAppliedProvider),
+          error:
+              operationError() ?? ref.watch(connectionOperationErrorProvider),
         );
       },
-    );
-  }
+    ),
+  );
+}
 
-  Widget _overview(
-    ConnectionPresentation status,
-    ConnectionSelection selection,
-    bool running,
-  ) {
+class _ConnectionOverviewCard extends StatelessWidget {
+  const _ConnectionOverviewCard({
+    required this.status,
+    required this.selection,
+    required this.running,
+    required this.tun,
+    required this.proxy,
+    required this.error,
+  });
+
+  final ConnectionPresentation status;
+  final ConnectionSelection selection;
+  final bool running;
+  final bool tun;
+  final bool? proxy;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final color = FluxoraStatus.colorOf(context, status.kind);
     final icon = switch (status.kind) {
@@ -190,8 +187,6 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
       FluxoraStatusKind.connecting => Icons.hourglass_top_rounded,
       _ => Icons.shield_outlined,
     };
-    final tun = ref.watch(realTunEnableProvider);
-    final proxy = ref.watch(systemProxyAppliedProvider);
     return _DetailsCard(
       hero: true,
       child: Column(
@@ -244,11 +239,9 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
               ),
             ],
           ),
-          if ((widget.operationError() ??
-                  ref.watch(connectionOperationErrorProvider))
-              case final String error) ...[
+          if (error case final String message) ...[
             const SizedBox(height: 12),
-            SelectableText(error, style: TextStyle(color: scheme.error)),
+            SelectableText(message, style: TextStyle(color: scheme.error)),
           ],
           const Divider(height: 28),
           LayoutBuilder(
@@ -325,61 +318,118 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
       ),
     );
   }
+}
 
-  Widget _health(ConnectionPresentation status, bool running) {
-    final check = ref.watch(connectionCheckProvider);
-    final tun = ref.watch(realTunEnableProvider);
-    final wantsTun = ref.watch(
-      patchClashConfigProvider.select((s) => s.tun.enable),
-    );
-    final proxy = ref.watch(systemProxyAppliedProvider);
-    final wantsProxy = ref.watch(
-      networkSettingProvider.select((s) => s.systemProxy),
-    );
-    final takeover = !running
-        ? appLocalizations.connectionDisabled
-        : tun
-        ? 'TUN · ${appLocalizations.connectionEnabled}'
-        : wantsTun
-        ? '${appLocalizations.tun} · ${appLocalizations.connectionAwaitingCheck}'
-        : system.isDesktop && wantsProxy
-        ? '${appLocalizations.systemProxy} · ${proxy == null
-              ? appLocalizations.unknown
-              : proxy
-              ? appLocalizations.connectionEnabled
-              : appLocalizations.connectionLimited}'
-        : appLocalizations.localProxyOnly;
-    return _DetailsCard(
-      title: appLocalizations.connectionHealth,
-      icon: Icons.monitor_heart_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Fact(
-            label: appLocalizations.connectionProxyPath,
-            value: running ? status.label : appLocalizations.connectionUntested,
+class _ConnectionHealth extends StatelessWidget {
+  const _ConnectionHealth({
+    required this.actionUpdates,
+    required this.presentation,
+    required this.onRefresh,
+  });
+
+  final Listenable actionUpdates;
+  final ConnectionPresentation Function(WidgetRef) presentation;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) => Consumer(
+    builder: (context, ref, _) => ListenableBuilder(
+      listenable: actionUpdates,
+      builder: (context, _) {
+        final status = presentation(ref);
+        final running = ref.watch(
+          runTimeProvider.select((value) => value != null),
+        );
+        final check = ref.watch(connectionCheckProvider);
+        final tun = ref.watch(realTunEnableProvider);
+        final wantsTun = ref.watch(
+          patchClashConfigProvider.select((s) => s.tun.enable),
+        );
+        final proxy = ref.watch(systemProxyAppliedProvider);
+        final wantsProxy = ref.watch(
+          networkSettingProvider.select((s) => s.systemProxy),
+        );
+        final target = ref.watch(connectionTargetProvider);
+        final takeover = !running
+            ? appLocalizations.connectionDisabled
+            : tun
+            ? 'TUN · ${appLocalizations.connectionEnabled}'
+            : wantsTun
+            ? '${appLocalizations.tun} · ${appLocalizations.connectionAwaitingCheck}'
+            : system.isDesktop && wantsProxy
+            ? '${appLocalizations.systemProxy} · ${proxy == null
+                  ? appLocalizations.unknown
+                  : proxy
+                  ? appLocalizations.connectionEnabled
+                  : appLocalizations.connectionLimited}'
+            : appLocalizations.localProxyOnly;
+        return _DetailsCard(
+          title: appLocalizations.connectionHealth,
+          icon: Icons.monitor_heart_outlined,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Fact(
+                label: appLocalizations.connectionProxyPath,
+                value: running
+                    ? status.label
+                    : appLocalizations.connectionUntested,
+              ),
+              _Fact(
+                label: appLocalizations.connectionTakeover,
+                value: takeover,
+              ),
+              const Divider(height: 32),
+              const _ServiceChecks(),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                key: const ValueKey('details-recheck'),
+                onPressed: check == ConnectionCheck.checking || target != null
+                    ? null
+                    : onRefresh,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(
+                  check == ConnectionCheck.checking
+                      ? appLocalizations.checking
+                      : appLocalizations.connectionRefresh,
+                ),
+              ),
+            ],
           ),
-          _Fact(label: appLocalizations.connectionTakeover, value: takeover),
-          const Divider(height: 32),
-          const _ServiceChecks(),
-          const SizedBox(height: 12),
-          FilledButton.tonalIcon(
-            key: const ValueKey('details-recheck'),
-            onPressed:
-                check == ConnectionCheck.checking ||
-                    ref.watch(connectionTargetProvider) != null
-                ? null
-                : _refresh,
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(
-              check == ConnectionCheck.checking
-                  ? appLocalizations.checking
-                  : appLocalizations.connectionRefresh,
-            ),
-          ),
-        ],
-      ),
-    );
+        );
+      },
+    ),
+  );
+}
+
+class _ConnectionAdvancedCard extends ConsumerStatefulWidget {
+  const _ConnectionAdvancedCard({required this.onRestart});
+
+  final VoidCallback onRestart;
+
+  @override
+  ConsumerState<_ConnectionAdvancedCard> createState() =>
+      _ConnectionAdvancedCardState();
+}
+
+class _ConnectionAdvancedCardState
+    extends ConsumerState<_ConnectionAdvancedCard> {
+  bool _advanced = false;
+  Future<({int count, DateTime at})?>? _count;
+
+  Future<({int count, DateTime at})?> _connectionCount() async {
+    if (ref.read(runTimeProvider) == null ||
+        !clashCore.clashInterface.hasLiveProcess) {
+      return null;
+    }
+    try {
+      final connections = await clashCore
+          .getConnections(throwOnError: true)
+          .timeout(const Duration(seconds: 3));
+      return (count: connections.length, at: DateTime.now());
+    } catch (_) {
+      return null;
+    }
   }
 
   Widget _expand(Widget child) {
@@ -394,60 +444,95 @@ class _ConnectionDetailsState extends ConsumerState<ConnectionDetails>
           );
   }
 
-  Widget _advancedCard(ConnectionSelection selection, bool running) =>
-      _DetailsCard(
-        padding: EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              key: const ValueKey('connection-advanced'),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 4,
-              ),
-              leading: Icon(
-                Icons.layers_outlined,
-                color: context.colorScheme.primary,
-              ),
-              title: Text(
-                appLocalizations.connectionAdvanced,
-                style: context.textTheme.titleSmall,
-              ),
-              trailing: Icon(
-                _advanced
-                    ? Icons.expand_less_rounded
-                    : Icons.expand_more_rounded,
-              ),
-              onTap: () => setState(() {
-                _advanced = !_advanced;
-                if (_advanced) _count = _connectionCount();
-              }),
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(connectionRouteKeyProvider, (previous, next) {
+      if (previous != next) setState(() => _count = null);
+    });
+    final selection = connectionSelection(ref);
+    final running = ref.watch(runTimeProvider.select((s) => s != null));
+    return _DetailsCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            key: const ValueKey('connection-advanced'),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 4,
             ),
-            _expand(
-              _advanced
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                      child: _AdvancedInfo(
-                        selection: selection,
-                        running: running,
-                        count: _count,
-                        onRestart: widget.onRestart,
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+            leading: Icon(
+              Icons.layers_outlined,
+              color: context.colorScheme.primary,
             ),
-          ],
-        ),
-      );
+            title: Text(
+              appLocalizations.connectionAdvanced,
+              style: context.textTheme.titleSmall,
+            ),
+            trailing: Icon(
+              _advanced ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            ),
+            onTap: () => setState(() {
+              _advanced = !_advanced;
+              if (_advanced) _count = _connectionCount();
+            }),
+          ),
+          _expand(
+            _advanced
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                    child: _AdvancedInfo(
+                      selection: selection,
+                      running: running,
+                      count: _count,
+                      onRestart: widget.onRestart,
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _ConnectionRates extends ConsumerWidget {
-  const _ConnectionRates({required this.active});
-  final bool active;
+class _ConnectionRates extends ConsumerStatefulWidget {
+  const _ConnectionRates();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ConnectionRates> createState() => _ConnectionRatesState();
+}
+
+class _ConnectionRatesState extends ConsumerState<_ConnectionRates>
+    with WidgetsBindingObserver {
+  bool _active = switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed => true,
+    _ => false,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final active = state == AppLifecycleState.resumed;
+    if (active == _active || !mounted) return;
+    setState(() => _active = active);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _active;
     final running = ref.watch(runTimeProvider.select((value) => value != null));
     final sample = ref.watch(
       trafficsProvider.select((value) => value.list.lastOrNull),
