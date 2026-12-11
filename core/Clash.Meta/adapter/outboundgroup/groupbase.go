@@ -277,34 +277,42 @@ func (gb *GroupBase) onDialFailed(adapterType C.AdapterType, err error, fn func(
 			return
 		}
 
-		gb.failedTestMux.Lock()
-		defer gb.failedTestMux.Unlock()
+		shouldHealthCheck := func() bool {
+			gb.failedTestMux.Lock()
+			defer gb.failedTestMux.Unlock()
 
-		gb.failedTimes++
-		if gb.failedTimes == 1 {
-			log.Debugln("ProxyGroup: %s first failed", gb.Name())
-			gb.failedTime = time.Now()
-		} else {
+			gb.failedTimes++
+			if gb.failedTimes == 1 {
+				log.Debugln("ProxyGroup: %s first failed", gb.Name())
+				gb.failedTime = time.Now()
+				return false
+			}
+
 			if time.Since(gb.failedTime) > time.Duration(gb.testTimeout)*time.Millisecond {
-				gb.failedTimes = 0
-				return
+				log.Debugln("ProxyGroup: %s first failed", gb.Name())
+				gb.failedTimes = 1
+				gb.failedTime = time.Now()
+				return false
 			}
 
 			log.Debugln("ProxyGroup: %s failed count: %d", gb.Name(), gb.failedTimes)
 			if gb.failedTimes >= gb.maxFailedTimes {
 				log.Warnln("because %s failed multiple times, activate health check", gb.Name())
-				fn()
+				return true
 			}
+			return false
+		}()
+		if shouldHealthCheck {
+			fn()
 		}
 	}()
 }
 
 func (gb *GroupBase) healthCheck() {
-	if gb.failedTesting.Load() {
+	if !gb.failedTesting.CompareAndSwap(false, true) {
 		return
 	}
 
-	gb.failedTesting.Store(true)
 	wg := sync.WaitGroup{}
 	for _, proxyProvider := range gb.providers {
 		wg.Add(1)
@@ -316,12 +324,19 @@ func (gb *GroupBase) healthCheck() {
 	}
 
 	wg.Wait()
-	gb.failedTesting.Store(false)
+
+	gb.failedTestMux.Lock()
 	gb.failedTimes = 0
+	gb.failedTestMux.Unlock()
+	gb.failedTesting.Store(false)
 }
 
 func (gb *GroupBase) onDialSuccess() {
 	if !gb.failedTesting.Load() {
-		gb.failedTimes = 0
+		gb.failedTestMux.Lock()
+		if !gb.failedTesting.Load() {
+			gb.failedTimes = 0
+		}
+		gb.failedTestMux.Unlock()
 	}
 }

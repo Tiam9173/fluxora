@@ -187,7 +187,12 @@ func (hc *HealthCheck) execute(b *errgroup.Group, url, uid string, option *extra
 				filters = append(filters, filter)
 			}
 
-			filterReg = regexp2.MustCompile(strings.Join(filters, "|"), regexp2.None)
+			var err error
+			filterReg, err = regexp2.Compile(strings.Join(filters, "|"), regexp2.None)
+			if err != nil {
+				log.Warnln("invalid health check filter regex for %s: %s", url, err)
+				return
+			}
 		}
 	}
 
