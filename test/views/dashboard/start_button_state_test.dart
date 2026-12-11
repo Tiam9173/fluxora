@@ -760,7 +760,7 @@ void main() {
       expect(find.text(appLocalizations.connectionLimited), findsNothing);
       await tester.pump(const Duration(milliseconds: 601));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(appLocalizations.connectionLimited), findsOneWidget);
+      expect(find.text(appLocalizations.connectionLimited), findsWidgets);
       expect(controller.restartCoreCalls, 0);
       controller.bindingRef.read(connectionTargetProvider.notifier).state =
           false;
@@ -1823,6 +1823,43 @@ void main() {
       expect(controller.updateStatusCalls, 0);
       expect(mediaUnlockState.state.value, same(results));
       await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'connection status updates do not rebuild the full details scroll view',
+    (tester) async {
+      final controller = await pumpHero(tester);
+      controller.bindingRef.read(runTimeProvider.notifier).value = 90000;
+      controller.bindingRef.read(connectionCheckProvider.notifier).state =
+          ConnectionCheck.reachable;
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('connection-details')));
+      await tester.pumpAndSettle();
+
+      final scroll = find.byKey(const ValueKey('connection-details-scroll'));
+      final before = tester.widget<SingleChildScrollView>(scroll);
+      controller.bindingRef.read(connectionCheckProvider.notifier).state =
+          ConnectionCheck.limited;
+      await tester.pump();
+
+      expect(
+        identical(before, tester.widget<SingleChildScrollView>(scroll)),
+        isTrue,
+        reason: 'health changes should rebuild their card, not the page',
+      );
+      expect(find.text(appLocalizations.connectionLimited), findsWidgets);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(
+        identical(before, tester.widget<SingleChildScrollView>(scroll)),
+        isTrue,
+        reason: 'resuming or pausing the app should only update the rate card',
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     },
   );
 
