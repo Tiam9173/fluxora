@@ -6,72 +6,6 @@ import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Read-only system state. Empty means no named provider, not necessarily off.
-class AndroidPrivateDnsItem extends StatefulWidget {
-  const AndroidPrivateDnsItem({super.key});
-
-  @override
-  State<AndroidPrivateDnsItem> createState() => _AndroidPrivateDnsItemState();
-}
-
-class _AndroidPrivateDnsItemState extends State<AndroidPrivateDnsItem>
-    with WidgetsBindingObserver {
-  Future<String?>? _provider;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    if (system.isAndroid) _provider = utils.getAndroidPrivateDnsServerName();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  void _refresh() {
-    if (!system.isAndroid) return;
-    setState(() {
-      _provider = utils.getAndroidPrivateDnsServerName();
-    });
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!system.isAndroid) return const SizedBox.shrink();
-
-    return FutureBuilder<String?>(
-      future: _provider,
-      builder: (context, snapshot) {
-        final host = snapshot.data;
-        final loading = snapshot.connectionState != ConnectionState.done;
-        final message = loading
-            ? (context.l10n.uiReadingSystemSettings)
-            : host == null
-            ? (context.l10n.uiUnavailableCheckTheNetworkAndTapToRetry)
-            : host.isEmpty
-            ? (context.l10n.uiNoNamedProviderUsesProfileDNSAndroidManages)
-            : (context.l10n.uiAppQueriesUseThisProviderWithoutFallbackOnly(
-                host,
-              ));
-        return ListItem(
-          leading: const Icon(Icons.dns_rounded),
-          title: Text(context.l10n.uiAndroidPrivateDNS),
-          subtitle: Text(message),
-          onTap: loading ? null : _refresh,
-        );
-      },
-    );
-  }
-}
-
 class OverrideItem extends ConsumerWidget {
   const OverrideItem({super.key});
 
@@ -941,8 +875,6 @@ class DomainItem extends StatelessWidget {
 }
 
 List<Widget> _dnsItems(BuildContext context) => <Widget>[
-  if (system.isAndroid)
-    ...generateSection(items: const [AndroidPrivateDnsItem()]),
   ...generateSection(items: const [OverrideItem()]),
   ...generateSection(
     title: context.l10n.options,

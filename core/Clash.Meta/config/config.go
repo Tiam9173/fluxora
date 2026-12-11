@@ -148,6 +148,7 @@ type NTP struct {
 // DNS config
 type DNS struct {
 	AndroidPrivateDNS     bool
+	AndroidPrivateDNSHost string
 	Enable                bool
 	PreferH3              bool
 	IPv6                  bool
@@ -1481,6 +1482,9 @@ func parseDNS(rawCfg *RawConfig, ruleProviders map[string]P.RuleProvider) (*DNS,
 		EnhancedMode:      cfg.EnhancedMode,
 		CacheAlgorithm:    cfg.CacheAlgorithm,
 		CacheMaxSize:      cfg.CacheMaxSize,
+	}
+	if dnsCfg.AndroidPrivateDNS {
+		dnsCfg.AndroidPrivateDNSHost = rawCfg.AndroidPrivateDNS.ServerName
 	}
 	var err error
 	if dnsCfg.NameServer, err = parseNameServer(cfg.NameServer, cfg.RespectRules, cfg.PreferH3); err != nil {
