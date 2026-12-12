@@ -27,9 +27,29 @@ Future<Map<String, dynamic>> materializeProviderNodes(
       if (group is Map && group['name'] is String) group['name'] as String,
   };
   final providerNames = <String, Map<String, String>>{};
-  for (final entry in providers.entries) {
-    if (entry.value is! Map) throw const FormatException('Invalid provider');
-    final loaded = await readNodes(entry.value as Map);
+  final entries = providers.entries.toList();
+  final loadedProviders = <List<Map<String, dynamic>>>[];
+  // Provider reads are independent, but keeping a small bound avoids a large
+  // burst against subscription hosts. Future.wait preserves batch order, so
+  // the generated proxy order remains deterministic even when reads finish
+  // out of order.
+  for (var start = 0; start < entries.length; start += 4) {
+    final batch = entries.skip(start).take(4);
+    loadedProviders.addAll(
+      await Future.wait(
+        batch.map((entry) {
+          if (entry.value is! Map) {
+            throw const FormatException('Invalid provider');
+          }
+          return readNodes(entry.value as Map);
+        }),
+        eagerError: true,
+      ),
+    );
+  }
+  for (var index = 0; index < entries.length; index++) {
+    final entry = entries[index];
+    final loaded = loadedProviders[index];
     final renamed = <String, String>{};
     for (final node in loaded) {
       final name = node['name'];

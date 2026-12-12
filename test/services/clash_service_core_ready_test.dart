@@ -103,6 +103,46 @@ void main() {
     expect(service.isStarting, isTrue, reason: 'the caller resets it');
   });
 
+  test(
+    'an exited core fails readiness without waiting for the deadline',
+    () async {
+      ClashService.coreReadyTimeout = const Duration(seconds: 5);
+      final child = _ReadinessProcess();
+      final service = ClashService()
+        ..process = child
+        ..isStarting = true;
+      final ready = service.ensureCoreReadyOrThrowForTest();
+      child.exited.complete(23);
+      await expectLater(
+        ready.timeout(const Duration(milliseconds: 250)),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'exit cause',
+            contains('exited before readiness (code 23)'),
+          ),
+        ),
+      );
+      expect(service.isStarting, false);
+      // Ownership is retained for the existing cleanup path.
+      expect(service.process, same(child));
+    },
+  );
+
+  test('an old process exit cannot fail the replacement readiness', () async {
+    final old = _ReadinessProcess();
+    final service = ClashService()..process = old;
+    service.socketCompleter.complete(_HealthSocket());
+    await service.ensureCoreReadyOrThrowForTest();
+
+    service.process = _ReadinessProcess();
+    service.socketCompleter = Completer<Socket>();
+    final ready = service.ensureCoreReadyOrThrowForTest();
+    old.exited.complete(0);
+    service.socketCompleter.complete(_HealthSocket());
+    await ready;
+  });
+
   test('a timeout does not poison the next attempt', () async {
     final service = ClashService();
     service.isStarting = true;
@@ -137,4 +177,11 @@ class _HealthSocket extends Fake implements Socket {
   late void Function(List<int>) onSend;
   @override
   void add(List<int> data) => onSend(data);
+}
+
+class _ReadinessProcess extends Fake implements Process {
+  final exited = Completer<int>();
+
+  @override
+  Future<int> get exitCode => exited.future;
 }

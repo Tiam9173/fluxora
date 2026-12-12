@@ -693,33 +693,31 @@ class ClashService extends ClashHandlerInterface {
   @visibleForTesting
   static Duration coreReadyTimeout = const Duration(seconds: 5);
 
-  /// P9B-D2 — a core that never connects is a **failure**, not a log line.
-  ///
-  /// This used to swallow the timeout and return normally, so `_doRestart()`
-  /// reported a successful start while `socketCompleter` was still pending. The
-  /// fault then surfaced 5–30 s later as an unrelated IPC timeout. It now
-  /// returns `false` and the caller turns that into a thrown error.
-  Future<bool> _waitForCoreReady() async {
-    try {
-      await socketCompleter.future.timeout(coreReadyTimeout);
-      return true;
-    } catch (_) {
-      commonPrint.log(
-        'Core ready timeout after ${coreReadyTimeout.inMilliseconds} ms',
-      );
-      return false;
-    }
-  }
-
-  /// Fails the start when the core never becomes ready, and resets
-  /// [isStarting] on the way out so the next attempt is not blocked.
+  /// A direct child that exits cannot connect later. Race its exit with this
+  /// attempt's socket, retaining ownership for the caller's confirmed cleanup.
+  /// Helper-owned children have no Process handle and keep the socket deadline.
   Future<void> _ensureCoreReadyOrThrow() async {
-    if (await _waitForCoreReady()) return;
-    isStarting = false;
-    throw StateError(
-      'Core did not become ready within '
-      '${coreReadyTimeout.inMilliseconds} ms',
-    );
+    final connection = socketCompleter;
+    final child = process;
+    try {
+      await Future.any<void>([
+        connection.future.then<void>((_) {}),
+        if (child != null)
+          child.exitCode.then<void>((code) {
+            throw StateError('Core exited before readiness (code $code)');
+          }),
+      ]).timeout(
+        coreReadyTimeout,
+        onTimeout: () => throw StateError(
+          'Core did not become ready within '
+          '${coreReadyTimeout.inMilliseconds} ms',
+        ),
+      );
+    } catch (error) {
+      isStarting = false;
+      commonPrint.log('Core startup readiness failed: $error');
+      rethrow;
+    }
   }
 
   /// Test seam: drives the real readiness gate without spawning a core.

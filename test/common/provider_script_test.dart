@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/common/aggregate_merge.dart';
 import 'package:fluxora/common/provider_script.dart';
@@ -112,6 +114,99 @@ void main() {
       expect((first['proxies'] as List).single['name'], 'node-1');
       expect((second['proxies'] as List).single['name'], 'node-2');
       expect(source.containsKey('proxies'), false);
+    },
+  );
+
+  test(
+    'provider materialization reads in bounded parallel batches and preserves order',
+    () async {
+      const count = 8;
+      final providers = <String, Map<String, String>>{
+        for (var i = 0; i < count; i++)
+          'provider-$i': {'type': 'http', 'marker': '$i'},
+      };
+      final gates = List.generate(count, (_) => Completer<void>());
+      final started = List.generate(count, (_) => Completer<void>());
+      var active = 0;
+      var maxActive = 0;
+      final loading = materializeProviderNodes(
+        {
+          'proxy-providers': providers,
+          'proxy-groups': [
+            {'name': 'All', 'type': 'select', 'use': providers.keys.toList()},
+          ],
+        },
+        (definition) async {
+          final index = int.parse((definition['marker'] as String?) ?? '0');
+          active++;
+          if (active > maxActive) maxActive = active;
+          started[index].complete();
+          await gates[index].future;
+          active--;
+          return [
+            {'name': 'node-$index', 'type': 'socks5'},
+          ];
+        },
+        flattenGroups: true,
+      );
+
+      // The first four providers start together; the next batch waits until
+      // those reads finish, bounding outbound work while reducing cold-read
+      // latency from serial sum to the slowest read in each batch.
+      await Future.wait(started.take(4).map((event) => event.future));
+      expect(started.skip(4).every((event) => !event.isCompleted), isTrue);
+      for (final i in [3, 1, 0, 2]) {
+        gates[i].complete();
+      }
+      await Future.wait(started.skip(4).map((event) => event.future));
+      for (final i in [7, 5, 6, 4]) {
+        gates[i].complete();
+      }
+
+      final output = await loading;
+      expect(maxActive, 4);
+      final orderedNames = [for (var i = 0; i < count; i++) 'node-$i'];
+      expect(
+        (output['proxies'] as List).map((node) => node['name']),
+        orderedNames,
+      );
+      expect((output['proxy-groups'] as List).single['proxies'], orderedNames);
+    },
+  );
+
+  test(
+    'provider materialization returns on first read failure in a batch',
+    () async {
+      final slowRead = Completer<void>();
+      final slowReadStarted = Completer<void>();
+      final source = <String, dynamic>{
+        'proxy-providers': {
+          'slow': {'type': 'http', 'marker': 'slow'},
+          'failed': {'type': 'http', 'marker': 'failed'},
+        },
+      };
+      final loading = materializeProviderNodes(source, (definition) async {
+        if (definition['marker'] == 'slow') {
+          slowReadStarted.complete();
+          await slowRead.future;
+          return [
+            {'name': 'late-node'},
+          ];
+        }
+        throw StateError('offline');
+      });
+
+      await slowReadStarted.future;
+      try {
+        await expectLater(
+          loading.timeout(const Duration(seconds: 1)),
+          throwsStateError,
+        );
+      } finally {
+        slowRead.complete();
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(source.containsKey('proxies'), isFalse);
     },
   );
 
