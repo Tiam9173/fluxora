@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,11 +11,13 @@ import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/theme.dart';
+import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/profile_nodes_view.dart';
+import 'package:fluxora/widgets/widgets.dart';
 
 import '../../support/manual_profile_fixture.dart';
 import '../../support/render_capture.dart';
@@ -23,6 +26,42 @@ class _RejectingCore extends Fake implements ClashHandlerInterface {
   @override
   Future<String> validateConfig(String config, {String? ageSecretKey}) async =>
       'Synthetic config rejected';
+}
+
+class _ProviderCore extends Fake implements ClashHandlerInterface {
+  bool fail = false;
+  int reads = 0;
+  final delays = <Completer<String>>[];
+
+  @override
+  Future<String> asyncTestDelay(String url, String proxyName) {
+    final pending = Completer<String>();
+    delays.add(pending);
+    return pending.future;
+  }
+
+  @override
+  Future<T> invoke<T>({
+    required ActionMethod method,
+    dynamic data,
+    Duration? timeout,
+    FutureOr<T> Function()? onTimeout,
+    T? defaultValue,
+  }) async {
+    expect(method, ActionMethod.readProviderNodes);
+    reads++;
+    if (fail) throw StateError('Provider node read timed out');
+    return Result.success([
+          {
+            'name': 'Provider node',
+            'type': 'trojan',
+            'server': 'provider.example.invalid',
+            'port': 443,
+            'password': 'synthetic-secret',
+          },
+        ])
+        as T;
+  }
 }
 
 class _VisualBinding extends AutomatedTestWidgetsFlutterBinding {
@@ -68,21 +107,24 @@ void main() {
     Brightness brightness = Brightness.light,
     double scale = 1,
     int count = 3,
+    bool realSource = false,
   }) async {
     System.platformOverride = platform;
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    ProfileNodesView.proxiesOverrideForTest = [
-      for (var i = 0; i < count; i++)
-        {
-          'name': '节点 $i · 旅行与办公的长名称',
-          'type': 'trojan',
-          'server': 'node-$i.example.invalid',
-          'port': 443,
-        },
-    ];
+    ProfileNodesView.proxiesOverrideForTest = realSource
+        ? null
+        : [
+            for (var i = 0; i < count; i++)
+              {
+                'name': '节点 $i · 旅行与办公的长名称',
+                'type': 'trojan',
+                'server': 'node-$i.example.invalid',
+                'port': 443,
+              },
+          ];
     globalState.config = const Config(themeProps: ThemeProps());
     globalState.appState = AppState(
       viewSize: size,
@@ -128,8 +170,143 @@ void main() {
         ),
       ),
     );
+    if (realSource) {
+      await tester.runAsync(() async {
+        for (var i = 0; i < 200; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+          if (find.byType(CircularProgressIndicator).evaluate().isEmpty) return;
+        }
+        fail('Node loading did not finish');
+      });
+    }
     await tester.pumpAndSettle();
   }
+
+  Future<void> seedProviders({bool mixed = true}) async {
+    await fixture.configFile.writeAsString(
+      jsonEncode({
+        if (mixed)
+          'proxies': [
+            {
+              'name': 'Manual node',
+              'type': 'socks5',
+              'server': 'localhost',
+              'port': 1080,
+            },
+          ],
+        'proxy-providers': {
+          'Subscription': {
+            'type': 'http',
+            'url': 'https://fixture.invalid/sub',
+          },
+        },
+        'proxy-groups': [
+          {
+            'name': 'Select',
+            'type': 'select',
+            'use': ['Subscription'],
+          },
+        ],
+        'rules': ['MATCH,Select'],
+      }),
+    );
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('real provider list and source details ${brightness.name}', (
+      tester,
+    ) async {
+      await tester.runAsync(() => seedProviders());
+      final core = _ProviderCore();
+      clashCore.clashInterface = core;
+      await open(tester, realSource: true, brightness: brightness);
+      expect(find.text('Provider node'), findsOneWidget);
+      expect(find.text('Manual node'), findsOneWidget);
+      expect(find.text('Subscription'), findsOneWidget);
+      expect(find.byTooltip(appLocalizations.deleteNode), findsOneWidget);
+      expect(
+        find.byTooltip(appLocalizations.nodeProviderReadOnly),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      if (output.isNotEmpty) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('node-audit')),
+          '$output/provider-nodes-${brightness.name}.png',
+        );
+      }
+      await tester.longPress(find.text('Provider node'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('provider.example.invalid'), findsOneWidget);
+      expect(find.text('synthetic-secret'), findsNothing);
+      expect(find.text(appLocalizations.nodeDetailEdit), findsNothing);
+      expect(core.reads, 1, reason: 'Details reuse this source snapshot');
+      await tester.tap(find.text(appLocalizations.nodeDetailClose));
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets(
+    'failed provider read is retryable instead of an empty node page',
+    (tester) async {
+      await tester.runAsync(() => seedProviders(mixed: false));
+      final core = _ProviderCore()..fail = true;
+      clashCore.clashInterface = core;
+      await open(tester, realSource: true);
+      expect(find.text(appLocalizations.noNodesInGroup), findsNothing);
+      expect(find.text(appLocalizations.retry), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      if (output.isNotEmpty) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('node-audit')),
+          '$output/provider-read-error.png',
+        );
+      }
+      core.fail = false;
+      await tester.runAsync(() async {
+        await tester.tap(find.text(appLocalizations.retry));
+        for (
+          var i = 0;
+          i < 200 && find.text('Provider node').evaluate().isEmpty;
+          i++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Provider node'), findsOneWidget);
+      expect(find.text(appLocalizations.retry), findsNothing);
+      expect(core.reads, 2);
+      expect(tester.takeException(), isNull);
+      core.fail = true;
+      await tester.runAsync(() async {
+        await tester.tap(find.byTooltip(appLocalizations.refresh));
+        for (var i = 0; i < 200; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+          if (find.text(appLocalizations.retry).evaluate().isNotEmpty) break;
+        }
+      });
+      expect(find.text('Provider node'), findsNothing);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byWidgetPredicate(
+                (widget) =>
+                    widget is IconButton &&
+                    widget.tooltip == appLocalizations.nodeExport,
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+    },
+  );
 
   testWidgets('manual TLS nodes validate certificates by default', (
     tester,
@@ -144,6 +321,50 @@ void main() {
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     await tester.tap(find.text(appLocalizations.cancel));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('refresh discards pending delay state and late results', (
+    tester,
+  ) async {
+    await tester.runAsync(() => seedProviders(mixed: false));
+    final core = _ProviderCore();
+    clashCore.clashInterface = core;
+    await open(tester, realSource: true);
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: fixture.profile.id,
+    );
+    final badge = find.byType(FluxoraLatencyBadge);
+    await tester.tap(badge);
+    await tester.pump();
+    expect(core.delays, hasLength(1));
+    expect(tester.widget<FluxoraLatencyBadge>(badge).delay, 0);
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip(appLocalizations.refresh));
+      for (var i = 0; i < 200; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+        if (badge.evaluate().isNotEmpty) break;
+      }
+    });
+    expect(core.reads, 2);
+    expect(tester.widget<FluxoraLatencyBadge>(badge).delay, isNull);
+    await tester.tap(badge);
+    await tester.pump();
+    expect(core.delays, hasLength(2));
+    core.delays.last.complete(
+      jsonEncode({'name': 'Provider node', 'url': defaultTestUrl, 'value': 12}),
+    );
+    await tester.pump();
+    core.delays.first.complete(
+      jsonEncode({
+        'name': 'Provider node',
+        'url': defaultTestUrl,
+        'value': 999,
+      }),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<FluxoraLatencyBadge>(badge).delay, 12);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('rejected batch import leaves the node page usable', (
@@ -162,7 +383,11 @@ void main() {
     );
     await tester.runAsync(() async {
       await tester.tap(find.text(appLocalizations.confirmImport));
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      for (var i = 0; i < 200; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+      }
     });
     await tester.pump();
     expect(tester.takeException(), isNull);

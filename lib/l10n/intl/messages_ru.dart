@@ -2633,6 +2633,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "nodeOnlyFailed": MessageLookupByLibrary.simpleMessage("Только ошибки"),
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("Протокол узла"),
+    "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
+      "Узел управляется источником подписки. Здесь доступны просмотр и экспорт; изменяйте и удаляйте узлы в источнике.",
+    ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage(
       "Поиск по имени или серверу",
     ),

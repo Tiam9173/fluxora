@@ -63,6 +63,80 @@ void main() {
   );
 
   test(
+    'provider-aware script preserves manual and provider sources without reads',
+    () async {
+      final config = <String, dynamic>{
+        'proxies': [
+          {
+            'name': 'Manual',
+            'type': 'socks5',
+            'server': '127.0.0.1',
+            'port': 1080,
+          },
+        ],
+        'proxy-providers': {
+          'fixture': {'type': 'inline', 'payload': nodes},
+        },
+      };
+      final output = await evaluateProviderScript(
+        config,
+        (input) => JavaScriptRuntimeManager.evaluateScript(
+          "function main(c) { c['proxy-groups'] = [{name:'Select', type:'select', proxies:c.proxies.map(p=>p.name), use:Object.keys(c['proxy-providers'])}]; return c; }",
+          input,
+        ),
+        (_) async => throw StateError('Unexpected provider read'),
+      );
+      expect((output['proxies'] as List).single['name'], 'Manual');
+      expect((output['proxy-providers'] as Map).keys, ['fixture']);
+      expect((output['proxy-groups'] as List).single['use'], ['fixture']);
+    },
+    skip: !available,
+  );
+
+  test(
+    'unsupported manual node does not prevent script provider recovery',
+    () async {
+      final config = <String, dynamic>{
+        'proxies': [
+          {
+            'name': 'Manual',
+            'type': 'socks5',
+            'server': '127.0.0.1',
+            'port': 1080,
+          },
+        ],
+        'proxy-providers': {
+          'fixture': {'type': 'inline', 'payload': nodes},
+        },
+      };
+      var reads = 0;
+      var calls = 0;
+      const script = '''function main(c) {
+  const proxies = (c.proxies || []).filter(p => p.type === 'trojan');
+  if (!proxies.length) throw new Error('no proxy nodes');
+  return {proxies, 'proxy-groups':[{name:'Select',type:'select',proxies:proxies.map(p=>p.name)}]};
+}''';
+      final output = await evaluateProviderScript(
+        config,
+        (input) {
+          calls++;
+          return JavaScriptRuntimeManager.evaluateScript(script, input);
+        },
+        (_) async {
+          reads++;
+          return nodes;
+        },
+      );
+      expect(reads, 1);
+      expect(calls, 2);
+      expect((output['proxies'] as List).single['name'], '香港 HK 01');
+      expect((config['proxies'] as List).single['name'], 'Manual');
+      expect(config['proxy-providers'], isNotEmpty);
+    },
+    skip: !available,
+  );
+
+  test(
     'user reference script supports provider-only subscription structure',
     () async {
       final config =

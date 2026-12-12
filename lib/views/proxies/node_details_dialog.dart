@@ -24,15 +24,19 @@ Future<void> showNodeDetailsDialog(
   String? profileId,
   String? protocol,
   int? delay,
+  Map<String, dynamic>? sourceConfig,
 }) async {
-  final config = _readNodeDetails(proxyName, profileId);
+  final config = sourceConfig == null
+      ? _readNodeDetails(proxyName, profileId)
+      : Future.value((config: sourceConfig, editable: false));
   await showDialog(
     context: context,
     builder: (ctx) => FutureBuilder(
       future: config,
       builder: (ctx, snapshot) {
         final loaded = snapshot.connectionState == ConnectionState.done;
-        final overriddenFields = profileId == null || !loaded
+        final overriddenFields =
+            sourceConfig != null || profileId == null || !loaded
             ? const <String>{}
             : NodeOverrideStore.instance
                       .overridesFor(profileId, proxyName)

@@ -330,6 +330,25 @@ class ClashCore {
     return clashInterface.parseExternalProviderContent(providerName);
   }
 
+  /// Reuse the active configuration's profile-specific HTTP cache.
+  static Future<List<Map<String, dynamic>>> readProfileProviderNodes(
+    Map definition,
+    String? profileId, {
+    bool preferCache = false,
+  }) async {
+    final provider = Map<String, dynamic>.from(definition);
+    if (profileId != null &&
+        provider['type'] == 'http' &&
+        provider['url'] is String) {
+      provider['path'] = await appPath.getProvidersFilePath(
+        profileId,
+        'proxies',
+        provider['url'],
+      );
+    }
+    return readProviderNodes(provider, preferCache: preferCache);
+  }
+
   // The headless service owns its FFI handler and has no UI bridge to construct.
   static Future<List<Map<String, dynamic>>> readProviderNodes(
     Map definition, {

@@ -2537,6 +2537,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeNoMatches": MessageLookupByLibrary.simpleMessage("No matching nodes"),
     "nodeOnlyFailed": MessageLookupByLibrary.simpleMessage("Failed only"),
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("Node protocol"),
+    "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
+      "Managed by the subscription provider. View and export here; edit or remove nodes at the source.",
+    ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage(
       "Search name or server",
     ),

@@ -2071,6 +2071,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeNoMatches": MessageLookupByLibrary.simpleMessage("一致するノードがありません"),
     "nodeOnlyFailed": MessageLookupByLibrary.simpleMessage("失敗のみ"),
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("ノードプロトコル"),
+    "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプション元が管理するノードです。ここでは表示とエクスポートができます。編集や削除は配信元で行ってください。",
+    ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage("名前またはサーバーを検索"),
     "nodeSelectAll": MessageLookupByLibrary.simpleMessage("すべて選択"),
     "nodeSortDefault": MessageLookupByLibrary.simpleMessage("既定の順序"),

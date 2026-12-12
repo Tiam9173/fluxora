@@ -1890,6 +1890,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeNoMatches": MessageLookupByLibrary.simpleMessage("沒有符合的節點"),
     "nodeOnlyFailed": MessageLookupByLibrary.simpleMessage("只看失敗"),
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("節點協定"),
+    "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
+      "由訂閱來源管理，可檢視及匯出；編輯或刪除請在訂閱來源中操作。",
+    ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage("搜尋節點名稱或伺服器"),
     "nodeSelectAll": MessageLookupByLibrary.simpleMessage("全選"),
     "nodeSortDefault": MessageLookupByLibrary.simpleMessage("預設順序"),

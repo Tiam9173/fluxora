@@ -1874,6 +1874,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeNoMatches": MessageLookupByLibrary.simpleMessage("没有匹配的节点"),
     "nodeOnlyFailed": MessageLookupByLibrary.simpleMessage("只看失败"),
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("节点协议"),
+    "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
+      "由订阅源管理，可查看和导出；编辑或删除请在订阅源中操作。",
+    ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage("搜索节点名或服务器"),
     "nodeSelectAll": MessageLookupByLibrary.simpleMessage("全选"),
     "nodeSortDefault": MessageLookupByLibrary.simpleMessage("默认顺序"),

@@ -1,4 +1,5 @@
 {
+  "nodeProviderReadOnly": "サブスクリプション元が管理するノードです。ここでは表示とエクスポートができます。編集や削除は配信元で行ってください。",
   "uiErrorAgeKeyGeneration": "AGE キーペアを生成できませんでした。",
   "uiErrorPrivateDnsHostnameInvalid": "Android のプライベート DNS で無効なホスト名が指定されています。設定を確認して再試行してください。",
   "uiErrorProfileYaml": "既存のプロファイルは有効な YAML 設定ではありません。ノードは保存されませんでした。",

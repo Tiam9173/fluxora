@@ -2516,6 +2516,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "nodeOnlyFailed": MessageLookupByLibrary.simpleMessage("فقط ناموفق"),
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("پروتکل گره"),
+    "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
+      "این گره توسط منبع اشتراک مدیریت می‌شود. اینجا می‌توانید آن را مشاهده یا صادر کنید؛ ویرایش یا حذف را در منبع اشتراک انجام دهید.",
+    ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage(
       "جستجوی نام یا سرور",
     ),

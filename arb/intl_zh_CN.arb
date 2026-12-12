@@ -1,4 +1,5 @@
 {
+  "nodeProviderReadOnly": "由订阅源管理，可查看和导出；编辑或删除请在订阅源中操作。",
   "uiErrorAgeKeyGeneration": "无法生成 AGE 密钥对。",
   "uiErrorPrivateDnsHostnameInvalid": "Android 私人 DNS 提供的主机名无效，请检查私人 DNS 设置后重试。",
   "uiErrorProfileYaml": "现有配置不是有效的 YAML 配置，未保存任何节点。",

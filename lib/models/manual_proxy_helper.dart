@@ -1,11 +1,24 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/provider_route_nodes.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:yaml/yaml.dart';
+
+/// A subscription source stays distinct from an equally named inline node.
+class ProfileNode {
+  const ProfileNode(this.config, {this.provider});
+
+  final Map<String, dynamic> config;
+  final String? provider;
+  String get name => config['name']?.toString() ?? '';
+  (String?, String) get key => (provider, name);
+  bool get isEditable => provider == null;
+}
 
 enum ManualProtocol {
   vmess,
@@ -1033,25 +1046,50 @@ class ManualProxyHelper {
 
   // --- Profile YAML Helpers ---
 
-  /// Reads profile YAML and extracts existing proxies as a List of Maps.
+  /// Reads source nodes without applying scripts or changing the running Core.
   static Future<List<Map<String, dynamic>>> getProfileProxies(
     Profile profile,
-  ) async {
-    try {
-      final file = await profile.getFile();
-      if (!await file.exists()) return [];
-      final content = await file.readAsString();
-      if (content.trim().isEmpty) return [];
+  ) async =>
+      (await getProfileNodes(profile)).map((node) => node.config).toList();
 
-      // 订阅 YAML 可能几百 KB 到几 MB，`loadYaml` 是同步 CPU 活；放在主
-      // isolate 上解析会让「打开节点管理」掉帧。丢到后台 isolate，只把
-      // 纯 Map/List 传回来。
-      final proxies = await compute(_parseProxiesYaml, content);
-      if (proxies.isNotEmpty) return proxies;
-    } catch (e) {
-      commonPrint.log('ManualProxyHelper.getProfileProxies error: $e');
+  static Future<List<ProfileNode>> getProfileNodes(Profile profile) async {
+    final file = await profile.getFile();
+    final content = await file.readAsString();
+    if (content.trim().isEmpty) return [];
+    final config = profile.ageSecretKey?.isNotEmpty == true
+        ? await clashCore.getConfig(
+            profile.id,
+            ageSecretKey: profile.ageSecretKey,
+          )
+        : await compute(_parseProfileNodeConfig, content);
+    final nodes = [
+      for (final node
+          in (config['proxies'] as List? ?? const []).whereType<Map>())
+        ProfileNode(Map<String, dynamic>.from(node)),
+    ];
+    final providers = (config['proxy-providers'] as Map? ?? const {}).entries
+        .toList();
+    for (var start = 0; start < providers.length; start += 4) {
+      final batch = await Future.wait(
+        providers.skip(start).take(4).map((entry) async {
+          if (entry.value is! Map) {
+            throw FormatException(appLocalizations.uiProviderInvalid);
+          }
+          final loaded = await ClashCore.readProfileProviderNodes(
+            entry.value,
+            profile.id,
+            preferCache: true,
+          );
+          return [
+            for (final node in loaded)
+              ProfileNode(node, provider: entry.key.toString()),
+          ];
+        }),
+        eagerError: true,
+      );
+      nodes.addAll(batch.expand((nodes) => nodes));
     }
-    return [];
+    return nodes;
   }
 
   /// Appends or updates proxies in a Profile's YAML file.
@@ -1133,6 +1171,13 @@ class ManualProxyHelper {
       configMap['rules'] = ['MATCH,PROXY'];
     }
     ensureDefaultProxyTarget(configMap);
+    if (configMap['proxy-providers'] case final Map providers) {
+      separateProviderGroupNames(
+        configMap['proxy-groups'] as List,
+        providers,
+        currentProxies.whereType<Map>().map((node) => node['name'].toString()),
+      );
+    }
 
     final newYaml = await encodeYamlTask(configMap);
     final updatedProfile = await profile.saveFileWithString(newYaml);
@@ -1312,34 +1357,12 @@ class ManualProxyHelper {
   }
 }
 
-/// 在后台 isolate 里解析订阅 YAML，只返回纯 Map/List。
-///
-/// `compute` 只接受顶层或静态函数，且入参出参必须能跨 isolate 传递——
-/// `YamlMap` / `YamlList` 不行，所以这里递归转成普通容器再返回。
-List<Map<String, dynamic>> _parseProxiesYaml(String content) {
-  final yaml = loadYaml(content);
-  if (yaml is! Map) return const <Map<String, dynamic>>[];
-  final raw = yaml['proxies'];
-  if (raw is! List) return const <Map<String, dynamic>>[];
-  final proxies = <Map<String, dynamic>>[];
-  for (final entry in raw) {
-    if (entry is Map) {
-      proxies.add(_toPlainMap(entry));
-    }
+Map<String, dynamic> _parseProfileNodeConfig(String content) {
+  try {
+    final yaml = loadYaml(content);
+    if (yaml is Map) return ManualProxyHelper.deepConvertYamlMap(yaml);
+  } catch (_) {
+    // YAML parser exceptions include source lines, which may contain credentials.
   }
-  return proxies;
-}
-
-Map<String, dynamic> _toPlainMap(Map source) {
-  final result = <String, dynamic>{};
-  source.forEach((key, value) {
-    result[key.toString()] = _toPlainValue(value);
-  });
-  return result;
-}
-
-dynamic _toPlainValue(dynamic value) {
-  if (value is Map) return _toPlainMap(value);
-  if (value is List) return value.map(_toPlainValue).toList();
-  return value;
+  throw const FormatException('Existing profile must be a configuration map');
 }

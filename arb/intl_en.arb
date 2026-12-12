@@ -1,4 +1,5 @@
 {
+  "nodeProviderReadOnly": "Managed by the subscription provider. View and export here; edit or remove nodes at the source.",
   "uiErrorAgeKeyGeneration": "Could not generate the AGE key pair.",
   "uiErrorPrivateDnsHostnameInvalid": "Android Private DNS supplied an invalid hostname. Check the Private DNS setting and retry.",
   "uiErrorProfileYaml": "The existing profile is not a valid YAML configuration. No nodes were saved.",

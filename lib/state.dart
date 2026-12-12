@@ -2135,27 +2135,16 @@ class GlobalState {
   }) async {
     final sourceId =
         config.aggregateForProfile(profileId)?.baseProfileId ?? profileId;
-    final provider = Map<String, dynamic>.from(definition);
-    if (sourceId != null &&
-        provider['type'] == 'http' &&
-        provider['url'] is String) {
-      // Use the same URL-specific cache as the running configuration, including
-      // on the first scripted start after an unscripted subscription was used.
-      provider['path'] = await appPath.getProvidersFilePath(
-        sourceId,
-        'proxies',
-        provider['url'],
-      );
-    }
     final timer = preferCache ? (Stopwatch()..start()) : null;
     try {
-      final nodes = await ClashCore.readProviderNodes(
-        provider,
+      final nodes = await ClashCore.readProfileProviderNodes(
+        definition,
+        sourceId,
         preferCache: preferCache,
       );
       if (timer != null) {
         commonPrint.log(
-          '[ProviderSnapshot] type=${provider['type']} '
+          '[ProviderSnapshot] type=${definition['type']} '
           'status=ready nodes=${nodes.length} '
           'elapsed_ms=${timer.elapsedMilliseconds}',
         );
@@ -2164,7 +2153,7 @@ class GlobalState {
     } catch (_) {
       if (timer != null) {
         commonPrint.log(
-          '[ProviderSnapshot] type=${provider['type']} status=failed '
+          '[ProviderSnapshot] type=${definition['type']} status=failed '
           'elapsed_ms=${timer.elapsedMilliseconds}',
         );
       }
