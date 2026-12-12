@@ -2060,6 +2060,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeNoMatches": MessageLookupByLibrary.simpleMessage("일치하는 노드 없음"),
     "nodeOnlyFailed": MessageLookupByLibrary.simpleMessage("실패만"),
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("노드 프로토콜"),
+    "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
+      "구독 제공자가 관리하는 노드입니다. 여기서는 보기와 내보내기가 가능하며, 편집과 삭제는 구독 원본에서 진행하세요.",
+    ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage("이름 또는 서버 검색"),
     "nodeSelectAll": MessageLookupByLibrary.simpleMessage("전체 선택"),
     "nodeSortDefault": MessageLookupByLibrary.simpleMessage("기본 순서"),

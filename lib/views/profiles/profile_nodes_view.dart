@@ -49,10 +49,14 @@ enum _NodeSortMode { original, name, protocol, delay }
 class _ProfileNodesViewState extends State<ProfileNodesView> {
   late Profile _profile;
   List<Map<String, dynamic>> _proxies = [];
+  final Map<Map<String, dynamic>, ProfileNode> _sources = Map.identity();
+  Set<String> _ambiguousNames = {};
+  String? _loadError;
+  int _loadGeneration = 0;
 
-  /// 批量导出：进入选择模式后按节点名记录勾选项。
+  /// 同名节点按订阅来源分开，导出和测速不会串用另一个 Provider。
   bool _exportMode = false;
-  final Set<String> _selected = {};
+  final Set<(String?, String)> _selected = {};
   bool _isLoading = true;
   final Map<String, int?> _delays = {};
   _NodeSortMode _sortMode = _NodeSortMode.original;
@@ -67,6 +71,8 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
 
   @override
   void dispose() {
+    _loadGeneration++;
+    _cancelBatch = true;
     _searchController.dispose();
     super.dispose();
   }
@@ -79,22 +85,49 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   }
 
   Future<void> _loadProxies() async {
-    setState(() => _isLoading = true);
-    final list =
-        ProfileNodesView.proxiesOverrideForTest ??
-        await ManualProxyHelper.getProfileProxies(_profile);
-    if (mounted) {
-      final names = {
-        for (final proxy in list)
-          if (proxy['name'] is String) proxy['name'] as String,
-      };
+    final generation = ++_loadGeneration;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+      _cancelBatch = true;
+      _delays.removeWhere((_, delay) => delay == 0);
+    });
+    try {
+      final override = ProfileNodesView.proxiesOverrideForTest;
+      final nodes = override == null
+          ? await ManualProxyHelper.getProfileNodes(_profile)
+          : [for (final config in override) ProfileNode(config)];
+      if (!mounted || generation != _loadGeneration) return;
+      final names = {for (final node in nodes) node.name};
+      final keys = nodes.map((node) => node.key).toSet();
+      final seen = <String>{};
+      final ambiguous = <String>{};
+      for (final node in nodes) {
+        if (!seen.add(node.name)) ambiguous.add(node.name);
+      }
       setState(() {
-        _proxies = list;
-        _delays.removeWhere((name, _) => !names.contains(name));
+        _proxies = nodes.map((node) => node.config).toList();
+        _sources
+          ..clear()
+          ..addEntries(nodes.map((node) => MapEntry(node.config, node)));
+        _delays.removeWhere(
+          (name, _) => !names.contains(name) || ambiguous.contains(name),
+        );
+        _ambiguousNames = ambiguous;
+        _selected.removeWhere((key) => !keys.contains(key));
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loadError = redactDiagnosticText(error.formatError);
         _isLoading = false;
       });
     }
   }
+
+  ProfileNode _source(Map<String, dynamic> proxy) =>
+      _sources[proxy] ?? ProfileNode(proxy);
 
   Future<void> _handleDeleteProxy(String proxyName) async {
     final confirm = await globalState.showMessage(
@@ -307,8 +340,20 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   }
 
   Future<void> _testProxy(String name) async {
+    final generation = _loadGeneration;
     if (_delays[name] == 0) return;
-    if (!_isActiveProfile) {
+    if (_ambiguousNames.contains(name)) {
+      context.showSnackBar(appLocalizations.uiProviderNodeAmbiguous(name));
+      return;
+    }
+    final scripted =
+        _profile.useScriptOverride &&
+        globalState.config.scriptProps.currentScript != null;
+    if (!_isActiveProfile ||
+        (scripted &&
+            !globalState.appState.groups.any(
+              (group) => group.all.any((node) => node.name == name),
+            ))) {
       if (mounted) {
         context.showSnackBar(appLocalizations.nodeTestUnavailable);
       }
@@ -318,12 +363,12 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     try {
       final result = await clashCore.getDelay(_testUrl, name);
       final value = result.value;
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _delays[name] = value == null || value <= 0 ? -1 : value;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() => _delays[name] = -1);
     }
   }
@@ -340,6 +385,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     final names = _sortedProxies
         .map((proxy) => proxy['name']?.toString())
         .whereType<String>()
+        .where((name) => !_ambiguousNames.contains(name))
         .toList();
     if (names.isEmpty) return;
     setState(() {
@@ -427,9 +473,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     return list;
   }
 
-  void _toggleSelected(String name) {
+  void _toggleSelected((String?, String) key) {
     setState(() {
-      if (!_selected.remove(name)) _selected.add(name);
+      if (!_selected.remove(key)) _selected.add(key);
     });
   }
 
@@ -438,7 +484,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   /// 复制而不是只展示：这些链接的用途就是粘到导入框里，剪贴板是最近的一步。
   Future<void> _exportSelected() async {
     final chosen = _proxies
-        .where((p) => _selected.contains(p['name']?.toString() ?? ''))
+        .where((p) => _selected.contains(_source(p).key))
         .toList();
     if (chosen.isEmpty) {
       context.showSnackBar(appLocalizations.nodeExportEmpty);
@@ -495,12 +541,17 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   List<List<Map<String, dynamic>>> get _duplicateGroups {
     final groups = <String, List<Map<String, dynamic>>>{};
     for (final proxy in _proxies) {
+      if (!_source(proxy).isEditable) continue;
       groups.putIfAbsent(_fingerprint(proxy), () => []).add(proxy);
     }
     return groups.values.where((group) => group.length > 1).toList();
   }
 
   Future<void> _deleteNames(Set<String> names) async {
+    names = names.intersection({
+      for (final proxy in _proxies)
+        if (_source(proxy).isEditable) _source(proxy).name,
+    });
     if (names.isEmpty) return;
     try {
       final result = await ManualProxyHelper.deleteProxiesFromProfile(
@@ -511,7 +562,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       setState(() {
         _profile = result.profile;
         _delays.removeWhere((name, _) => names.contains(name));
-        _selected.removeWhere(names.contains);
+        _selected.removeWhere(
+          (key) => key.$1 == null && names.contains(key.$2),
+        );
       });
       await _loadProxies();
       if (result.removed == 0) {
@@ -529,7 +582,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         context.showNotifier(appLocalizations.nodeDeletedCount(result.removed));
       }
     } catch (error) {
-      if (mounted) context.showNotifier(redactDiagnosticText(error.formatError));
+      if (mounted) {
+        context.showNotifier(redactDiagnosticText(error.formatError));
+      }
     }
   }
 
@@ -570,7 +625,8 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   Future<void> _cleanUnavailable() async {
     final names = <String>{
       for (final proxy in _proxies)
-        if ((_delays[proxy['name']?.toString() ?? ''] ?? 0) < 0)
+        if (_source(proxy).isEditable &&
+            (_delays[proxy['name']?.toString() ?? ''] ?? 0) < 0)
           proxy['name']?.toString() ?? '',
     }..removeWhere((name) => name.isEmpty);
     if (names.isEmpty) {
@@ -682,7 +738,8 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     final server = proxy['server']?.toString() ?? '';
     final port = proxy['port']?.toString() ?? '';
     final protoColor = _getProtocolColor(type);
-    final selected = _selected.contains(name);
+    final source = _source(proxy);
+    final selected = _selected.contains(source.key);
 
     return Card(
       margin: grid ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
@@ -697,16 +754,17 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(FluxoraRadius.card),
-        onTap: _exportMode ? () => _toggleSelected(name) : null,
+        onTap: _exportMode ? () => _toggleSelected(source.key) : null,
         onLongPress: () {
           if (_exportMode) {
-            _toggleSelected(name);
+            _toggleSelected(source.key);
             return;
           }
           showNodeDetailsDialog(
             context,
             proxyName: name,
             profileId: _profile.id,
+            sourceConfig: source.isEditable ? null : proxy,
           );
         },
         child: Padding(
@@ -747,7 +805,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
-                  if (!_exportMode)
+                  if (!_exportMode && source.isEditable)
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       icon: Icon(
@@ -760,6 +818,15 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                       ),
                       tooltip: appLocalizations.deleteNode,
                       onPressed: () => _handleDeleteProxy(name),
+                    ),
+                  if (!_exportMode && !source.isEditable)
+                    Tooltip(
+                      message: context.l10n.nodeProviderReadOnly,
+                      child: Icon(
+                        Icons.cloud_outlined,
+                        size: 20,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                 ],
               ),
@@ -786,11 +853,24 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                       timeoutLabel: appLocalizations.timeoutLabel,
                       onTap: () => _testProxy(name),
                     ),
-                  const Spacer(),
+                  const SizedBox(width: FluxoraSpacing.sm),
+                  Expanded(
+                    child: source.provider == null
+                        ? const SizedBox.shrink()
+                        : Text(
+                            source.provider!,
+                            textAlign: TextAlign.end,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                  ),
                   if (_exportMode)
                     Checkbox(
                       value: selected,
-                      onChanged: (_) => _toggleSelected(name),
+                      onChanged: (_) => _toggleSelected(source.key),
                     ),
                 ],
               ),
@@ -852,6 +932,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   @override
   Widget build(BuildContext context) {
     final visibleProxies = _sortedProxies;
+    final hasNodes = !_isLoading && _loadError == null && _proxies.isNotEmpty;
     return CommonScaffold(
       actionsInCapsule: !_exportMode,
       titleWidget: SingleChildScrollView(
@@ -869,7 +950,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         IconButton(
           icon: const Icon(Icons.refresh_rounded),
           tooltip: context.l10n.refresh,
-          onPressed: _loadProxies,
+          onPressed: _isLoading ? null : _loadProxies,
         ),
         PopupMenuButton<Object>(
           icon: const Icon(Icons.more_vert),
@@ -897,15 +978,18 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
             ),
             PopupMenuItem(
               value: 'duplicates',
+              enabled: hasNodes,
               child: Text(context.l10n.nodeDeleteDuplicates),
             ),
             PopupMenuItem(
               value: 'clean',
+              enabled: hasNodes,
               child: Text(context.l10n.nodeCleanUnavailable),
             ),
             const PopupMenuDivider(),
             PopupMenuItem(
               value: 'test',
+              enabled: _batchTesting || hasNodes,
               child: Text(
                 _batchTesting
                     ? context.l10n.nodeTestCancel
@@ -945,18 +1029,20 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
           IconButton(
             icon: const Icon(Icons.select_all_rounded),
             tooltip: context.l10n.nodeSelectAll,
-            onPressed: () {
-              setState(() {
-                _selected
-                  ..clear()
-                  ..addAll(_proxies.map((p) => p['name']?.toString() ?? ''));
-              });
-            },
+            onPressed: !hasNodes
+                ? null
+                : () {
+                    setState(() {
+                      _selected
+                        ..clear()
+                        ..addAll(_proxies.map((p) => _source(p).key));
+                    });
+                  },
           ),
           IconButton(
             icon: const Icon(Icons.check_rounded),
             tooltip: context.l10n.nodeExport,
-            onPressed: _exportSelected,
+            onPressed: hasNodes ? _exportSelected : null,
           ),
           IconButton(
             icon: const Icon(Icons.close_rounded),
@@ -970,7 +1056,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
           IconButton(
             icon: const Icon(Icons.ios_share_rounded),
             tooltip: context.l10n.nodeExport,
-            onPressed: () => setState(() => _exportMode = true),
+            onPressed: hasNodes
+                ? () => setState(() => _exportMode = true)
+                : null,
           ),
       ],
       floatingActionButton: FloatingActionButton.extended(
@@ -986,6 +1074,24 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
+                : _loadError != null
+                ? Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(FluxoraSpacing.lg),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_loadError!, textAlign: TextAlign.center),
+                          const SizedBox(height: FluxoraSpacing.md),
+                          FilledButton.tonalIcon(
+                            onPressed: _loadProxies,
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: Text(context.l10n.retry),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
                 : _proxies.isEmpty
                 ? _emptyState(context)
                 : LayoutBuilder(

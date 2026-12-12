@@ -55,6 +55,16 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
+  /// `Managed by the subscription provider. View and export here; edit or remove nodes at the source.`
+  String get nodeProviderReadOnly {
+    return Intl.message(
+      'Managed by the subscription provider. View and export here; edit or remove nodes at the source.',
+      name: 'nodeProviderReadOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Could not generate the AGE key pair.`
   String get uiErrorAgeKeyGeneration {
     return Intl.message(

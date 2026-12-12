@@ -148,7 +148,7 @@ List<RegExp> proxyNameFilters(Object? raw) {
   }).toList();
 }
 
-/// 已支持 provider 的脚本直接执行；仅在无内联节点且执行失败时补齐输入。
+/// 已支持 provider 的脚本直接执行；报告缺少可用节点时才补齐输入。
 Future<Map<String, dynamic>> evaluateProviderScript(
   Map<String, dynamic> config,
   Future<Map<String, dynamic>> Function(Map<String, dynamic>) evaluate,
@@ -163,8 +163,7 @@ Future<Map<String, dynamic>> evaluateProviderScript(
         message.contains('未找到任何代理节点') ||
         message.contains('no proxy nodes') ||
         message.contains('no proxies');
-    if ((config['proxies'] is List && (config['proxies'] as List).isNotEmpty) ||
-        config['proxy-providers'] is! Map ||
+    if (config['proxy-providers'] is! Map ||
         (config['proxy-providers'] as Map).isEmpty ||
         !missingNodes) {
       rethrow;
