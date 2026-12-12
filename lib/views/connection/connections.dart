@@ -42,6 +42,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   var _autoScrollToEnd = false;
   var _loading = false;
   var _refreshFailed = false;
+  var _resetConnectionSpeeds = true;
 
   bool get _isForeground {
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
@@ -86,6 +87,9 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
 
   Future<bool> _shouldRunTimer() async {
     if (!mounted) return false;
+    // Closed records arrive through requestsProvider. Polling live snapshots
+    // here would decode and sort every active connection for an unused list.
+    if (_scope == _ConnectionScope.closed) return false;
     if (globalState.backgroundMode.value) {
       return false;
     }
@@ -99,7 +103,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     if (system.isDesktop && await window?.isVisible == false) {
       return false;
     }
-    return mounted;
+    return mounted && _scope != _ConnectionScope.closed;
   }
 
   Future<void> _syncUpdateTimer() async {
@@ -108,6 +112,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     if (!shouldRun) {
       _timer?.cancel();
       _timer = null;
+      _resetConnectionSpeeds = true;
       return;
     }
     if (_timer != null) {
@@ -127,7 +132,9 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     try {
       await _connectionUpdateGate.run(_refreshConnectionsOnce);
     } catch (_) {
-      if (mounted) setState(() => _refreshFailed = true);
+      if (mounted && _scope != _ConnectionScope.closed) {
+        setState(() => _refreshFailed = true);
+      }
       commonPrint.log('Connections refresh failed');
     } finally {
       if (mounted && _loading) setState(() => _loading = false);
@@ -138,6 +145,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     if (!mounted || !await _shouldRunTimer()) {
       _timer?.cancel();
       _timer = null;
+      _resetConnectionSpeeds = true;
       return;
     }
     if (ref.read(connectionsProvider).isEmpty && !_refreshFailed) {
@@ -149,6 +157,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     if (!mounted || !await _shouldRunTimer()) {
       _timer?.cancel();
       _timer = null;
+      _resetConnectionSpeeds = true;
       return;
     }
     final oldConnections = ref.read(connectionsProvider);
@@ -158,8 +167,14 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     final newConnections = connections.map((item) {
       final oldItem = oldMap[item.id];
       if (oldItem != null) {
-        final upSpeed = item.upload - oldItem.upload;
-        final downSpeed = item.download - oldItem.download;
+        // After polling resumes, the accumulated bytes cover the whole pause,
+        // not one refresh interval. Take a fresh baseline before showing speed.
+        final upSpeed = _resetConnectionSpeeds
+            ? 0
+            : item.upload - oldItem.upload;
+        final downSpeed = _resetConnectionSpeeds
+            ? 0
+            : item.download - oldItem.download;
         final newItem = item.copyWith(
           uploadSpeed: upSpeed > 0 ? upSpeed : 0,
           downloadSpeed: downSpeed > 0 ? downSpeed : 0,
@@ -170,6 +185,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       hasChanges = true;
       return item.copyWith(uploadSpeed: 0, downloadSpeed: 0);
     }).toList();
+    _resetConnectionSpeeds = false;
     if (hasChanges) {
       ref.read(connectionsProvider.notifier).state = newConnections;
     }
@@ -216,8 +232,13 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     setState(() {
       _scope = scope;
       _autoScrollToEnd = false;
+      if (scope == _ConnectionScope.closed) {
+        _loading = false;
+        _refreshFailed = false;
+      }
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    unawaited(_syncUpdateTimer());
   }
 
   @override
@@ -291,13 +312,19 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       ],
       body: Consumer(
         builder: (_, ref, _) {
-          final live = ref.watch(filteredConnectionsProvider);
-          final history = ref.watch(filteredConnectionHistoryProvider);
+          final live = _scope == _ConnectionScope.closed
+              ? const <TrackerInfo>[]
+              : ref.watch(filteredConnectionsProvider);
+          final history = _scope == _ConnectionScope.active
+              ? const <TrackerInfo>[]
+              : ref.watch(filteredConnectionHistoryProvider);
           // The close event can arrive a frame before the next live snapshot.
-          final closedIds = ref
-              .watch(requestsProvider.select((state) => state.list))
-              .map((item) => item.id)
-              .toSet();
+          final closedIds = _scope == _ConnectionScope.closed
+              ? const <String>{}
+              : ref
+                    .watch(requestsProvider.select((state) => state.list))
+                    .map((item) => item.id)
+                    .toSet();
           bool matchesNetwork(TrackerInfo item) =>
               _network == 'all' ||
               item.metadata.network.toLowerCase() == _network;

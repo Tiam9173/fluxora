@@ -1,0 +1,424 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:fluxora/clash/clash.dart';
+import 'package:fluxora/clash/interface.dart';
+import 'package:fluxora/common/common.dart';
+import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/models/models.dart';
+import 'package:fluxora/providers/providers.dart';
+import 'package:fluxora/state.dart';
+import 'package:fluxora/views/connection/connections.dart';
+import 'package:fluxora/views/connection/item.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/phase_acceptance.dart';
+
+// Only the IPC boundary is replaced. JSON decoding, refresh, filtering,
+// sorting and lazy row rendering all run their production implementations.
+class _SnapshotCore implements ClashHandlerInterface {
+  String reply = '{"connections":[]}';
+  int reads = 0;
+  Future<String>? pending;
+
+  @override
+  bool get hasLiveProcess => true;
+
+  @override
+  Future<String> getConnections() async {
+    reads++;
+    return pending ?? reply;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('Unexpected Core call: ${invocation.memberName}');
+}
+
+List<TrackerInfo> _records(int count, {int tick = 0}) => [
+  for (var i = 0; i < count; i++)
+    TrackerInfo(
+      id: 'connection-$i',
+      start: DateTime.utc(2026, 12, 1).add(Duration(seconds: i)),
+      upload: 1000 + i + tick * (i % 17),
+      download: 2000 + i * 2 + tick * (i % 31),
+      metadata: Metadata(
+        host: 'host-$i.example.test',
+        network: i.isEven ? 'tcp' : 'udp',
+        process: 'Example App',
+        destinationIP: '192.0.2.1',
+        destinationPort: '443',
+      ),
+      chains: const ['Example Node', 'Proxy'],
+      rule: 'DomainSuffix',
+      rulePayload: 'example.test',
+    ),
+];
+
+void main() {
+  PhaseAcceptanceBinding();
+  late ClashHandlerInterface original;
+  late _SnapshotCore core;
+  setUpAll(() async {
+    await initializePhaseAcceptance();
+    original = clashCore.clashInterface;
+  });
+  tearDownAll(() => clashCore.clashInterface = original);
+  setUp(() {
+    resetPhaseAcceptance();
+    globalState.backgroundMode.value = false;
+    core = _SnapshotCore();
+    clashCore.clashInterface = core;
+  });
+  tearDown(() {
+    System.platformOverride = null;
+    globalState.backgroundMode.value = false;
+  });
+
+  Future<ProviderContainer> show(
+    WidgetTester tester, {
+    bool history = false,
+    String platform = 'android',
+    Brightness brightness = Brightness.light,
+    List<TrackerInfo> live = const [],
+  }) async {
+    System.platformOverride = platform;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('window_manager'),
+      (call) async => call.method == 'isVisible' ? true : null,
+    );
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(connectionsProvider.notifier).state = live;
+    core.reply = jsonEncode({'connections': live});
+    await pumpPhasePage(
+      tester,
+      UncontrolledProviderScope(
+        container: container,
+        child: ConnectionsView(
+          respectCurrentPage: false,
+          startWithHistory: history,
+        ),
+      ),
+      size: platform == 'android'
+          ? const Size(390, 844)
+          : const Size(1100, 800),
+      brightness: brightness,
+      platform: platform == 'android'
+          ? TargetPlatform.android
+          : switch (platform) {
+              'macos' => TargetPlatform.macOS,
+              'linux' => TargetPlatform.linux,
+              _ => TargetPlatform.windows,
+            },
+    );
+    await tester.pump();
+    return container;
+  }
+
+  testWidgets('closed history does not poll or sort live connections', (
+    tester,
+  ) async {
+    final container = await show(tester, history: true, live: _records(1000));
+    await tester.pump(const Duration(seconds: 3));
+    expect(core.reads, 0);
+    expect(container.exists(filteredConnectionsProvider), isFalse);
+    container.read(requestsProvider.notifier).addRequest(_records(1).single);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('host-0.example.test:443'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('switching scope pauses polling and resumes fresh sorted data', (
+    tester,
+  ) async {
+    final container = await show(tester, live: _records(3));
+    container.read(connectionsSortProvider.notifier).state =
+        ConnectionsSortType.totalTraffic;
+    await tester.pump();
+    expect(
+      tester
+          .widgetList<TrackerInfoItem>(find.byType(TrackerInfoItem))
+          .first
+          .trackerInfo
+          .id,
+      'connection-2',
+    );
+    await tester.tap(find.text(appLocalizations.connectionDisabled));
+    await tester.pump();
+    final reads = core.reads;
+    core.reply = jsonEncode({'connections': _records(4, tick: 1)});
+    await tester.pump(const Duration(seconds: 3));
+    expect(core.reads, reads);
+    await tester.tap(find.text(appLocalizations.connection));
+    await tester.pump();
+    await tester.pump();
+    expect(core.reads, reads + 1);
+    expect(container.read(connectionsProvider), hasLength(4));
+    expect(
+      container
+          .read(connectionsProvider)
+          .every((item) => item.uploadSpeed == 0 && item.downloadSpeed == 0),
+      isTrue,
+      reason:
+          'bytes accumulated while viewing history are not a one-second rate',
+    );
+    expect(
+      tester
+          .widgetList<TrackerInfoItem>(find.byType(TrackerInfoItem))
+          .first
+          .trackerInfo
+          .id,
+      'connection-3',
+    );
+    core.reply = jsonEncode({'connections': _records(4, tick: 2)});
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(container.read(connectionsProvider)[3].uploadSpeed, 3);
+    expect(container.read(connectionsProvider)[3].downloadSpeed, 3);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'active and all scopes preserve every sorting and protocol mode',
+    (tester) async {
+      final live = _records(4);
+      final container = await show(tester, live: live);
+      expect(container.exists(filteredConnectionHistoryProvider), isFalse);
+      container.read(requestsProvider.notifier).addRequest(live.first);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text(appLocalizations.filterAll));
+      await tester.pump();
+      final list = tester.widget<ListView>(find.byType(ListView));
+      expect(list.childrenDelegate.estimatedChildCount, 4);
+      expect(
+        tester
+            .widgetList<TrackerInfoItem>(find.byType(TrackerInfoItem))
+            .where((item) => item.trackerInfo.id == 'connection-0')
+            .single
+            .active,
+        isFalse,
+      );
+      await tester.ensureVisible(find.text('UDP'));
+      await tester.tap(find.text('UDP'));
+      await tester.pump();
+      expect(
+        tester
+            .widget<ListView>(find.byType(ListView))
+            .childrenDelegate
+            .estimatedChildCount,
+        2,
+      );
+      var tick = 1;
+      for (final (sort, expected) in [
+        (ConnectionsSortType.defaultSort, ['connection-1', 'connection-3']),
+        (ConnectionsSortType.creationTime, ['connection-3', 'connection-1']),
+        (ConnectionsSortType.totalTraffic, ['connection-3', 'connection-1']),
+        (ConnectionsSortType.realTimeSpeed, ['connection-3', 'connection-1']),
+      ]) {
+        core.reply = jsonEncode({'connections': _records(4, tick: tick++)});
+        await tester.pump(const Duration(seconds: 1));
+        container.read(connectionsSortProvider.notifier).state = sort;
+        await tester.pump();
+        expect(
+          tester
+              .widgetList<TrackerInfoItem>(find.byType(TrackerInfoItem))
+              .map((item) => item.trackerInfo.id),
+          expected,
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'a late active snapshot cannot publish after switching to history',
+    (tester) async {
+      final container = await show(tester, live: _records(2));
+      final previous = container.read(connectionsProvider);
+      final pending = Completer<String>();
+      core.pending = pending.future;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text(appLocalizations.connectionDisabled));
+      await tester.pump();
+      pending.complete(jsonEncode({'connections': _records(3)}));
+      await tester.pump();
+      expect(container.read(connectionsProvider), same(previous));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'a failed live request does not report a history refresh failure',
+    (tester) async {
+      await show(tester, live: _records(2));
+      final pending = Completer<String>();
+      core.pending = pending.future;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text(appLocalizations.connectionDisabled));
+      await tester.pump();
+      pending.completeError(StateError('synthetic IPC failure'));
+      await tester.pump();
+      expect(
+        find.text(appLocalizations.uiRefreshFailedShowingTheLastSnapshot),
+        findsNothing,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final platform in ['windows', 'android', 'macos', 'linux']) {
+    testWidgets(
+      'background and history transitions preserve polling on $platform',
+      (tester) async {
+        final container = await show(
+          tester,
+          live: _records(2),
+          platform: platform,
+          brightness: platform == 'android' || platform == 'linux'
+              ? Brightness.dark
+              : Brightness.light,
+        );
+        final reads = core.reads;
+        globalState.backgroundMode.value = true;
+        await tester.pump();
+        core.reply = jsonEncode({'connections': _records(2, tick: 100)});
+        await tester.pump(const Duration(seconds: 3));
+        expect(core.reads, reads);
+        globalState.backgroundMode.value = false;
+        await tester.pump();
+        await tester.pump();
+        expect(core.reads, reads + 1);
+        expect(container.read(connectionsProvider)[1].uploadSpeed, 0);
+        await tester.tap(find.text(appLocalizations.connectionDisabled));
+        await tester.pump();
+        globalState.backgroundMode.value = true;
+        await tester.pump();
+        globalState.backgroundMode.value = false;
+        await tester.pump(const Duration(seconds: 3));
+        expect(core.reads, reads + 1);
+        container
+            .read(requestsProvider.notifier)
+            .addRequest(_records(1).single);
+        container.read(connectionsSearchProvider.notifier).state = 'HOST-0';
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('host-0.example.test:443'), findsOneWidget);
+        await capturePhasePage(tester, 'connections-$platform-history');
+        await tester.tap(find.byTooltip(appLocalizations.clear));
+        await tester.pump();
+        expect(find.byType(TrackerInfoItem), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 3));
+        expect(core.reads, reads + 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  if (Platform.environment['FLUXORA_CONNECTION_BENCH'] == '1') {
+    for (final platform in ['windows', 'android']) {
+      for (final count in [1000, 10000]) {
+        for (final history in [false, true]) {
+          testWidgets('benchmark $platform $count history=$history', (
+            tester,
+          ) async {
+            final snapshots = [
+              for (var tick = 0; tick < 24; tick++)
+                jsonEncode({'connections': _records(count, tick: tick)}),
+            ];
+            globalState.appState = globalState.appState.copyWith(
+              requests: FixedList(256, list: _records(256)),
+            );
+            final container = await show(
+              tester,
+              platform: platform,
+              history: history,
+              live: _records(count),
+            );
+            container.read(connectionsSortProvider.notifier).state =
+                ConnectionsSortType.totalTraffic;
+            await tester.pump();
+            final samples = <int>[];
+            for (var i = 0; i < snapshots.length; i++) {
+              core.reply = snapshots[i];
+              final clock = Stopwatch()..start();
+              await tester.pump(const Duration(seconds: 1));
+              await tester.pump();
+              clock.stop();
+              if (i >= 4) samples.add(clock.elapsedMicroseconds);
+            }
+            final scrollSamples = <int>[];
+            // The page also has horizontal chip scrollers. Target the vertical
+            // connection list and assert movement so a no-op cannot look fast.
+            final scrollable = find.descendant(
+              of: find.byType(ListView),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Scrollable &&
+                    widget.axisDirection == AxisDirection.down,
+              ),
+            );
+            final position = tester.state<ScrollableState>(scrollable).position;
+            final initialOffset = position.pixels;
+            for (var i = 0; i < 20; i++) {
+              final clock = Stopwatch()..start();
+              await tester.drag(scrollable, const Offset(0, -150));
+              await tester.pump();
+              clock.stop();
+              scrollSamples.add(clock.elapsedMicroseconds);
+            }
+            expect(position.pixels, greaterThan(initialOffset + 1000));
+            expect(
+              find.byType(TrackerInfoItem).evaluate().length,
+              lessThan(25),
+            );
+            expect(tester.takeException(), isNull);
+            await capturePhasePage(
+              tester,
+              'connections-$platform-$count-${history ? 'history' : 'active'}',
+            );
+            Map<String, Object> stats(List<int> values) {
+              final sorted = values.toList()..sort();
+              return {
+                'median_us': sorted[sorted.length ~/ 2],
+                'p95_us': sorted[(sorted.length * .95).ceil() - 1],
+                'samples_us': values,
+              };
+            }
+
+            final row = {
+              'mode': 'Windows Flutter test JIT; synthetic IPC; not device FPS',
+              'layout': platform,
+              'records': count,
+              'history': history,
+              'refresh': stats(samples),
+              'scroll': stats(scrollSamples),
+              'ipc_reads': core.reads,
+              'scroll_offset': position.pixels,
+            };
+            final output =
+                Platform.environment['FLUXORA_CONNECTION_BENCH_OUTPUT'];
+            if (output != null) {
+              File(output).writeAsStringSync(
+                '${jsonEncode(row)}\n',
+                mode: FileMode.append,
+              );
+            }
+            // ignore: avoid_print
+            print(jsonEncode(row));
+            await tester.pumpWidget(const SizedBox());
+          });
+        }
+      }
+    }
+  }
+}
