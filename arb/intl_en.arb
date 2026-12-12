@@ -1,4 +1,16 @@
 {
+  "dnsConfigDiscard": "Discard unsaved DNS changes?",
+  "dnsConfigInvalidField": "Invalid DNS configuration at {field}. Check the YAML structure, field names and value types.",
+  "@dnsConfigInvalidField": {
+    "placeholders": {
+      "field": {"type": "String"}
+    }
+  },
+  "dnsConfigEditor": "DNS configuration",
+  "dnsConfigChanged": "DNS settings changed while editing. Reopen the editor before saving.",
+  "dnsConfigApplied": "DNS configuration saved and applied",
+  "dnsConfigSaved": "DNS configuration saved. It will apply when DNS override and the service are enabled.",
+  "dnsConfigRollbackFailed": "Could not restore the previous DNS configuration. Check the settings before reconnecting.",
   "nodeProviderReadOnly": "Managed by the subscription provider. View and export here; edit or remove nodes at the source.",
   "uiErrorAgeKeyGeneration": "Could not generate the AGE key pair.",
   "uiErrorPrivateDnsHostnameInvalid": "Android Private DNS supplied an invalid hostname. Check the Private DNS setting and retry.",

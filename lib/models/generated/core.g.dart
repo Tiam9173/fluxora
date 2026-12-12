@@ -343,6 +343,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.stopTun: 'stopTun',
   ActionMethod.getRunTime: 'getRunTime',
   ActionMethod.updateDns: 'updateDns',
+  ActionMethod.updateAndroidPrivateDns: 'updateAndroidPrivateDns',
   ActionMethod.getAndroidVpnOptions: 'getAndroidVpnOptions',
   ActionMethod.getCurrentProfileName: 'getCurrentProfileName',
 };

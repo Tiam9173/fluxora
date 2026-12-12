@@ -56,8 +56,7 @@ func ApplyConfig(cfg *config.Config) error {
 	if err := applyRoute(cfg); err != nil {
 		return err
 	}
-	executor.ApplyConfig(cfg, true)
-	return nil
+	return executor.ApplyConfig(cfg, true)
 }
 
 func applyRoute(cfg *config.Config) error {

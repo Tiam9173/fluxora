@@ -190,8 +190,24 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   void _pushPage(BuildContext context, String title, Widget page) {
     showExtend(
       context,
-      builder: (_, type) =>
-          AdaptiveSheetScaffold(type: type, title: title, body: page),
+      builder: (_, type) => AdaptiveSheetScaffold(
+        type: type,
+        title: title,
+        body: page,
+        actions: page is DnsListView
+            ? [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: FluxoraActionCapsule(
+                    children: [
+                      const DnsConfigEditorButton(),
+                      if (type != SheetType.page) const CloseButton(),
+                    ],
+                  ),
+                ),
+              ]
+            : const [],
+      ),
     );
   }
 

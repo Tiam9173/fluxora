@@ -397,14 +397,43 @@ abstract class FallbackFilter with _$FallbackFilter {
     @Default('CN') @JsonKey(name: 'geoip-code') String geoipCode,
     @Default([]) List<String> ipcidr,
     @Default([]) List<String> domain,
+    @Default([]) List<String> geosite,
   }) = _FallbackFilter;
   factory FallbackFilter.fromJson(Map<String, Object?> json) =>
       _$FallbackFilterFromJson(json);
 }
 
-@freezed
+@Freezed(equal: false)
 abstract class Dns with _$Dns {
+  const Dns._();
+
+  // Policy insertion order affects Core matching, unlike ordinary map equality.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Dns &&
+          const DeepCollectionEquality().equals(toJson(), other.toJson()) &&
+          listEquals(
+            nameserverPolicy.keys.toList(),
+            other.nameserverPolicy.keys.toList(),
+          ) &&
+          listEquals(
+            proxyServerNameserverPolicy.keys.toList(),
+            other.proxyServerNameserverPolicy.keys.toList(),
+          );
+
+  @override
+  int get hashCode => Object.hash(
+    const DeepCollectionEquality().hash(toJson()),
+    Object.hashAll(nameserverPolicy.keys),
+    Object.hashAll(proxyServerNameserverPolicy.keys),
+  );
+
   const factory Dns({
+    // Persistence metadata, never sent to Core or exported as DNS YAML.
+    @Default(0)
+    @JsonKey(name: 'x-fluxora-dns-version')
+    int configurationVersion,
     @Default(true) bool enable,
     @Default('0.0.0.0:10053') String listen,
     @Default(false) @JsonKey(name: 'prefer-h3') bool preferH3,
@@ -415,6 +444,9 @@ abstract class Dns with _$Dns {
     @Default(true) @JsonKey(name: 'use-system-hosts') bool useSystemHosts,
     @Default(false) @JsonKey(name: 'respect-rules') bool respectRules,
     @Default(false) bool ipv6,
+    @Default(100) @JsonKey(name: 'ipv6-timeout') int ipv6Timeout,
+    @Default(0) @JsonKey(name: 'listen-routing-mark') int listenRoutingMark,
+    @Default(0) @JsonKey(name: 'cache-max-size') int cacheMaxSize,
     @Default(['223.5.5.5', '119.29.29.29'])
     @JsonKey(name: 'default-nameserver')
     List<String> defaultNameserver,
@@ -438,10 +470,13 @@ abstract class Dns with _$Dns {
     ])
     @JsonKey(name: 'fake-ip-filter')
     List<String> fakeIpFilter,
+    @Default([])
+    @JsonKey(name: 'fake-ip-filter-bypass')
+    List<String> fakeIpFilterBypass,
     @Default(1) @JsonKey(name: 'fake-ip-ttl') int fakeIpTtl,
-    @Default(<String, String>{})
+    @Default(<String, dynamic>{})
     @JsonKey(name: 'nameserver-policy')
-    Map<String, String> nameserverPolicy,
+    Map<String, dynamic> nameserverPolicy,
     @Default(['https://dns.alidns.com/dns-query', 'https://doh.pub/dns-query'])
     List<String> nameserver,
     @Default([]) List<String> fallback,
@@ -451,6 +486,9 @@ abstract class Dns with _$Dns {
     ])
     @JsonKey(name: 'proxy-server-nameserver')
     List<String> proxyServerNameserver,
+    @Default(<String, dynamic>{})
+    @JsonKey(name: 'proxy-server-nameserver-policy')
+    Map<String, dynamic> proxyServerNameserverPolicy,
     @Default([])
     @JsonKey(name: 'direct-nameserver')
     List<String> directNameserver,
@@ -469,6 +507,7 @@ abstract class Dns with _$Dns {
 
   factory Dns.safeDnsFromJson(Map<String, Object?> json) {
     try {
+      if (json['x-fluxora-dns-version'] == 1) return Dns.fromJson(json);
       final migrated = Map<String, Object?>.from(json);
       // Only replace exact historical defaults; custom resolvers stay intact.
       const oldLists = {
@@ -505,6 +544,22 @@ abstract class Dns with _$Dns {
 }
 
 extension DnsExt on Dns {
+  Map<String, dynamic> toCoreJson() {
+    final result = toJson()..remove('x-fluxora-dns-version');
+    result['fallback-filter'] = fallbackFilter.toJson();
+    // Old form entries used comma/space separated resolvers. YAML strings are
+    // single resolver URIs and may themselves contain commas (e.g. HTTP params).
+    if (configurationVersion == 0) {
+      result['nameserver-policy'] = {
+        for (final entry in nameserverPolicy.entries)
+          entry.key: entry.value is String
+              ? (entry.value as String).splitByMultipleSeparators
+              : entry.value,
+      };
+    }
+    return result;
+  }
+
   String effectiveFakeIpRangeV6({required bool ipv6Enabled}) {
     if (fakeIpRangeV6.isNotEmpty) return fakeIpRangeV6;
     if (ipv6Enabled) return '2001:2::1/48';

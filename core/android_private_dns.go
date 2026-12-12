@@ -122,7 +122,9 @@ func updateAndroidPrivateDNS(value string) error {
 	// nodes intact; DNS pools/caches are replaced by the existing reload path.
 	finishReload := tunnel.BeginConfigReload()
 	defer finishReload()
-	executor.ReloadDNS(dnsConfig, currentConfig.General.IPv6)
+	if err := executor.ReloadDNS(dnsConfig, currentConfig.General.IPv6); err != nil {
+		return err
+	}
 	tunnel.UpdateRules(rules, currentConfig.SubRules, currentConfig.RuleProviders)
 	currentConfig.DNS = dnsConfig
 	currentConfig.Rules = rules

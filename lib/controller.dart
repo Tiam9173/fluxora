@@ -32,6 +32,7 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'common/archive.dart' show restoreBackupFiles;
+import 'common/atomic_file.dart';
 import 'common/backup_archive.dart';
 import 'common/backup_restore_preview.dart';
 import 'common/backup_transaction.dart';
@@ -85,6 +86,8 @@ class AppController {
   bool _coreStateSyncPending = false;
   Completer<void>? _exitLock;
   final Lock _coreLifecycleLock = Lock(reentrant: true);
+  bool _publishingDnsOverride = false;
+  bool get publishingDnsOverride => _publishingDnsOverride;
   int _backgroundLoadVersion = 0;
   String? _pendingStartupProfileId;
   bool _pendingStartupDelayRetry = false;
@@ -1708,6 +1711,163 @@ class AppController {
         }, needLoading: true);
       }
     });
+  }
+
+  /// YAML and form controls share one persisted DNS model. Do not publish a
+  /// candidate until Core has accepted it; suppress only our synchronous echo.
+  Future<bool> saveDnsOverride(Dns dns, {required Dns expected}) {
+    _cancelDeferredStartupProfilePreparation();
+    return _coreLifecycleLock.synchronized(
+      () => _withCorePreparation((cancel) async {
+        final patch = _ref.read(patchClashConfigProvider);
+        final enabled = _ref.read(overrideDnsProvider);
+        final profile = _ref.read(currentProfileProvider);
+        final scripts = globalState.config.scriptProps;
+        final intent = _connectionIntent;
+        void checkCurrent() {
+          checkStartupCancellation(cancel);
+          if (_disposed ||
+              !context.mounted ||
+              patch.dns != expected ||
+              _ref.read(patchClashConfigProvider) != patch ||
+              globalState.config.scriptProps != scripts ||
+              _ref.read(overrideDnsProvider) != enabled ||
+              _ref.read(currentProfileProvider) != profile ||
+              intent != _connectionIntent) {
+            throw StateError(appLocalizations.dnsConfigChanged);
+          }
+        }
+
+        checkCurrent();
+        if (!await clashCore.isInit) {
+          throw StateError(appLocalizations.checkError);
+        }
+        checkCurrent();
+        final candidate = patch.copyWith(dns: dns);
+        final running = enabled && profile != null && globalState.isStart;
+        final files = <File, String?>{};
+        final oldAliases = globalState.chainPolicyAliases;
+        final oldGeneratedProfile = globalState.lastGeneratedConfigProfileId;
+        final oldSummary = globalState.lastAggregateConfigSummary;
+        final oldDiff = globalState.lastAggregateConfigDiff;
+        var attemptedApply = false;
+        var published = false;
+        void publish(Dns value) {
+          _publishingDnsOverride = true;
+          try {
+            _ref.read(patchClashConfigProvider.notifier).value = _ref
+                .read(patchClashConfigProvider)
+                .copyWith(dns: value);
+            _ref.read(needSetupProvider);
+          } finally {
+            _publishingDnsOverride = false;
+          }
+        }
+
+        try {
+          if (running) {
+            final paths = [await appPath.configFilePath];
+            final aggregate = globalState.config.aggregateForProfile(
+              profile.id,
+            );
+            if (aggregate?.profileId case final id?) {
+              paths.add(await appPath.getProfilePath(id));
+            }
+            for (final path in paths) {
+              final file = File(path);
+              files[file] = await file.exists()
+                  ? await file.readAsString()
+                  : null;
+            }
+            final params = await globalState.getSetupParams(
+              pathConfig: candidate.copyWith(
+                mixedPort: effectiveMixedPort,
+                tun: candidate.tun.copyWith(
+                  enable: _ref.read(realTunEnableProvider) ?? false,
+                ),
+              ),
+              profile: profile,
+              preferCachedProviderNodes: true,
+              cancellation: cancel,
+              overrideDns: true,
+              validateBeforeWrite: true,
+            );
+            checkCurrent();
+            _invalidateCoreReads();
+            attemptedApply = true;
+            final error = await clashCore.setupConfig(params);
+            if (error.isNotEmpty) throw StateError(error);
+            checkCurrent();
+          } else {
+            final raw = profile == null
+                ? <String, dynamic>{'dns': dns.toCoreJson()}
+                : await globalState.patchRawConfig(
+                    patchConfig: candidate,
+                    profile: profile,
+                    overrideDns: true,
+                    rethrowScriptErrors: true,
+                    preferCachedProviderNodes: true,
+                    cancellation: cancel,
+                  );
+            final error = await clashCore.validateConfig(
+              await encodeYamlTask(raw),
+            );
+            if (error.isNotEmpty) throw FormatException(error);
+            checkCurrent();
+            // Validation alone must not replace the active configuration diff.
+            globalState.lastAggregateConfigSummary = oldSummary;
+            globalState.lastAggregateConfigDiff = oldDiff;
+          }
+          publish(dns);
+          published = true;
+          if (!await preferences.saveConfig(globalState.config)) {
+            throw StateError(
+              appLocalizations.uiSettingsCouldNotBeSavedPleaseRetry,
+            );
+          }
+          if (running) _scheduleCheckIpRefresh();
+          return running;
+        } catch (error, stack) {
+          if (published && _ref.read(patchClashConfigProvider).dns == dns) {
+            publish(expected);
+          }
+          try {
+            for (final entry in files.entries) {
+              if (entry.value != null) {
+                await writeTextAtomically(entry.key, entry.value!);
+              } else if (await entry.key.exists()) {
+                await entry.key.delete();
+              }
+            }
+            globalState.chainPolicyAliases = oldAliases;
+            globalState.lastGeneratedConfigProfileId = oldGeneratedProfile;
+            globalState.lastAggregateConfigSummary = oldSummary;
+            globalState.lastAggregateConfigDiff = oldDiff;
+            // A pending explicit stop owns cleanup; never restart it to roll back.
+            if (attemptedApply &&
+                intent == _connectionIntent &&
+                globalState.isStart &&
+                files.values.first != null) {
+              final rollback = await clashCore.setupConfig(
+                SetupParams(
+                  selectedMap: profile!.selectedMap,
+                  testUrl: globalState.config.appSetting.testUrl,
+                  overrideTestUrl: globalState.config.overrideTestUrl,
+                ),
+              );
+              if (rollback.isNotEmpty) throw StateError(rollback);
+            }
+            if (published &&
+                !await preferences.saveConfig(globalState.config)) {
+              throw StateError('DNS persistence rollback failed');
+            }
+          } catch (_) {
+            throw StateError(appLocalizations.dnsConfigRollbackFailed);
+          }
+          Error.throwWithStackTrace(error, stack);
+        }
+      }),
+    );
   }
 
   Future<void> selectProfile(String profileId) {

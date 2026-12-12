@@ -1,4 +1,11 @@
 {
+  "dnsConfigDiscard": "放弃尚未保存的 DNS 修改？",
+  "dnsConfigInvalidField": "DNS 配置中的 {field} 无效，请检查 YAML 结构、字段名和数值类型。",
+  "dnsConfigEditor": "DNS 配置",
+  "dnsConfigChanged": "编辑期间 DNS 设置已变更，请重新打开编辑器后保存。",
+  "dnsConfigApplied": "DNS 配置已保存并生效",
+  "dnsConfigSaved": "DNS 配置已保存，启用 DNS 覆写并启动服务后生效。",
+  "dnsConfigRollbackFailed": "未能恢复原 DNS 配置，请检查设置后重新连接。",
   "nodeProviderReadOnly": "由订阅源管理，可查看和导出；编辑或删除请在订阅源中操作。",
   "uiErrorAgeKeyGeneration": "无法生成 AGE 密钥对。",
   "uiErrorPrivateDnsHostnameInvalid": "Android 私人 DNS 提供的主机名无效，请检查私人 DNS 设置后重试。",

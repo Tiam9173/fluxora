@@ -88,27 +88,35 @@ class _ConfigViewState extends State<ConfigView> {
         delegate: NextDelegate(
           title: 'DNS',
           actions: [
-            Consumer(
-              builder: (_, ref, _) {
-                return IconButton(
-                  onPressed: () async {
-                    final res = await globalState.showMessage(
-                      title: context.l10n.reset,
-                      message: TextSpan(text: context.l10n.resetTip),
-                    );
-                    if (res != true) {
-                      return;
-                    }
-                    ref
-                        .read(patchClashConfigProvider.notifier)
-                        .updateState(
-                          (state) => state.copyWith(dns: defaultDns),
-                        );
-                  },
-                  tooltip: context.l10n.reset,
-                  icon: const Icon(Icons.replay),
-                );
-              },
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: FluxoraActionCapsule(
+                children: [
+                  Consumer(
+                    builder: (_, ref, _) {
+                      return IconButton(
+                        onPressed: () async {
+                          final res = await globalState.showMessage(
+                            title: context.l10n.reset,
+                            message: TextSpan(text: context.l10n.resetTip),
+                          );
+                          if (res != true) {
+                            return;
+                          }
+                          ref
+                              .read(patchClashConfigProvider.notifier)
+                              .updateState(
+                                (state) => state.copyWith(dns: defaultDns),
+                              );
+                        },
+                        tooltip: context.l10n.reset,
+                        icon: const Icon(Icons.replay),
+                      );
+                    },
+                  ),
+                  const DnsConfigEditorButton(),
+                ],
+              ),
             ),
           ],
           builder: (_) => const DnsListView(),

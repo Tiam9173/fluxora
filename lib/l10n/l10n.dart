@@ -55,6 +55,76 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
+  /// `Discard unsaved DNS changes?`
+  String get dnsConfigDiscard {
+    return Intl.message(
+      'Discard unsaved DNS changes?',
+      name: 'dnsConfigDiscard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Invalid DNS configuration at {field}. Check the YAML structure, field names and value types.`
+  String dnsConfigInvalidField(String field) {
+    return Intl.message(
+      'Invalid DNS configuration at $field. Check the YAML structure, field names and value types.',
+      name: 'dnsConfigInvalidField',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `DNS configuration`
+  String get dnsConfigEditor {
+    return Intl.message(
+      'DNS configuration',
+      name: 'dnsConfigEditor',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS settings changed while editing. Reopen the editor before saving.`
+  String get dnsConfigChanged {
+    return Intl.message(
+      'DNS settings changed while editing. Reopen the editor before saving.',
+      name: 'dnsConfigChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS configuration saved and applied`
+  String get dnsConfigApplied {
+    return Intl.message(
+      'DNS configuration saved and applied',
+      name: 'dnsConfigApplied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS configuration saved. It will apply when DNS override and the service are enabled.`
+  String get dnsConfigSaved {
+    return Intl.message(
+      'DNS configuration saved. It will apply when DNS override and the service are enabled.',
+      name: 'dnsConfigSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not restore the previous DNS configuration. Check the settings before reconnecting.`
+  String get dnsConfigRollbackFailed {
+    return Intl.message(
+      'Could not restore the previous DNS configuration. Check the settings before reconnecting.',
+      name: 'dnsConfigRollbackFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Managed by the subscription provider. View and export here; edit or remove nodes at the source.`
   String get nodeProviderReadOnly {
     return Intl.message(

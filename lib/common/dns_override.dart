@@ -243,7 +243,10 @@ void applyDnsNodeOverride(
   Map<String, dynamic> rawConfig, {
   Map<String, dynamic>? originalDns,
   bool keepSubscriptionPublicNodeResolvers = false,
+  bool preserveConfiguredResolvers = false,
 }) {
+  // Explicit user configuration takes precedence over subscription defaults.
+  if (preserveConfiguredResolvers) return;
   originalDns ??= {};
 
   final proxyServerNameservers =

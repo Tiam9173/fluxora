@@ -2,7 +2,9 @@ package dns
 
 import (
 	"context"
+	"fmt"
 	"net"
+	"reflect"
 	"sync"
 
 	"github.com/metacubex/mihomo/common/atomic"
@@ -23,9 +25,10 @@ var (
 )
 
 type Server struct {
-	service   atomic.TypedValue[resolver.Service]
-	tcpServer *D.Server
-	udpServer *D.Server
+	service      atomic.TypedValue[resolver.Service]
+	listenConfig C.InboundListenConfig
+	tcpServer    *D.Server
+	udpServer    *D.Server
 }
 
 type serverHandler struct {
@@ -64,6 +67,92 @@ func (s *Server) SetService(service resolver.Service) {
 	s.service.Store(service)
 }
 
+// ReCreateServerChecked binds both transports before retiring a working server.
+// Configuration transactions must not acknowledge a partially bound listener.
+func ReCreateServerChecked(addr string, lc C.InboundListenConfig, service resolver.Service) error {
+	serverMu.Lock()
+	defer serverMu.Unlock()
+	stop := func(s *Server) {
+		if s.tcpServer != nil {
+			_ = s.tcpServer.Shutdown()
+		}
+		if s.udpServer != nil {
+			_ = s.udpServer.Shutdown()
+		}
+	}
+	if addr == "" || lc == nil || service == nil {
+		stop(server)
+		address, server = "", &Server{}
+		return nil
+	}
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Errorf("DNS listener: %w", err)
+	}
+	if port == "0" || port == "" {
+		stop(server)
+		address, server = "", &Server{}
+		return nil
+	}
+	if addr == address && server.udpServer != nil && server.tcpServer != nil && reflect.DeepEqual(server.listenConfig, lc) {
+		server.SetService(service)
+		return nil
+	}
+	old, oldAddress := server, address
+	_, oldPort, _ := net.SplitHostPort(oldAddress)
+	// A narrower/wider bind on the same port (or a routing-mark edit) needs
+	// to release our own socket first. Restore it if the replacement fails.
+	retired := oldPort == port && old.listenConfig != nil
+	if retired {
+		stop(old)
+	}
+	next, err := bindCheckedServer(addr, lc, service)
+	if err != nil {
+		if retired {
+			restored, restoreErr := bindCheckedServer(oldAddress, old.listenConfig, old.service.Load())
+			if restoreErr != nil {
+				address, server = "", &Server{}
+				return fmt.Errorf("%w; DNS listener rollback: %v", err, restoreErr)
+			}
+			server = restored
+		}
+		return err
+	}
+	if !retired {
+		stop(old)
+	}
+	address, server = addr, next
+	return nil
+}
+
+func bindCheckedServer(addr string, lc C.InboundListenConfig, service resolver.Service) (*Server, error) {
+	next := &Server{listenConfig: lc}
+	next.SetService(service)
+	udp, err := lc.ListenPacket(context.Background(), "udp", addr)
+	if err != nil {
+		return nil, fmt.Errorf("DNS UDP listener: %w", err)
+	}
+	tcp, err := lc.Listen(context.Background(), "tcp", addr)
+	if err != nil {
+		_ = udp.Close()
+		return nil, fmt.Errorf("DNS TCP listener: %w", err)
+	}
+	_ = sockopt.UDPReuseaddr(udp)
+	next.udpServer = &D.Server{Addr: addr, PacketConn: udp, Handler: next.UDPHandler()}
+	next.tcpServer = &D.Server{Addr: addr, Listener: tcp, Handler: next.TCPHandler()}
+	if !activateDNSListener(next.udpServer, "UDP", udp.LocalAddr()) {
+		_ = udp.Close()
+		_ = tcp.Close()
+		return nil, fmt.Errorf("DNS UDP listener failed to start")
+	}
+	if !activateDNSListener(next.tcpServer, "TCP", tcp.Addr()) {
+		_ = next.udpServer.Shutdown()
+		_ = tcp.Close()
+		return nil, fmt.Errorf("DNS TCP listener failed to start")
+	}
+	return next, nil
+}
+
 func ReCreateServer(addr string, lc C.InboundListenConfig, service resolver.Service) {
 	serverMu.Lock()
 	defer serverMu.Unlock()
@@ -93,6 +182,7 @@ func ReCreateServer(addr string, lc C.InboundListenConfig, service resolver.Serv
 	}
 
 	address = addr
+	server.listenConfig = lc
 	server.SetService(service)
 	if server.udpServer == nil {
 		p, err := lc.ListenPacket(context.Background(), "udp", addr)

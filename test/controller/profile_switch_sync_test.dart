@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/dns_config_document.dart';
 import 'package:fluxora/controller.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
@@ -27,6 +28,8 @@ import 'package:fluxora/views/profiles/profiles.dart';
 import 'package:fluxora/views/profiles/aggregate_view.dart';
 import 'package:fluxora/views/proxies/proxies.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:yaml/yaml.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -35,6 +38,19 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../support/render_capture.dart';
 import '../support/test_localizations.dart';
+
+class _FailOnceStore extends InMemorySharedPreferencesStore {
+  _FailOnceStore() : super.empty();
+  bool fail = true;
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (fail && key == 'flutter.$configKey') {
+      fail = false;
+      return false;
+    }
+    return super.setValue(type, key, value);
+  }
+}
 
 class _Paths extends Fake
     with MockPlatformInterfaceMixin
@@ -73,6 +89,13 @@ class _Core extends Fake
   final privateDnsUpdates = <String>[];
   final delayRequests = <(String, String)>[];
   String privateDnsError = '';
+  String dnsValidationError = '';
+  String? rejectDnsListen;
+  Completer<void>? dnsValidationStarted;
+  Completer<void>? pendingDnsValidation;
+  Completer<void>? dnsSetupStarted;
+  Completer<void>? pendingDnsSetup;
+  final dnsConfigurations = <Map>[];
   @override
   Future<T> invoke<T>({
     required ActionMethod method,
@@ -110,6 +133,10 @@ class _Core extends Fake
 
   @override
   Future<String> validateConfig(String config, {String? ageSecretKey}) async {
+    dnsValidationStarted?.complete();
+    dnsValidationStarted = null;
+    await pendingDnsValidation?.future;
+    if (dnsValidationError.isNotEmpty) return dnsValidationError;
     final raw = loadYaml(config);
     final seenNames = <String>{'DIRECT', 'REJECT'};
     for (final item in [...?raw['proxies'], ...?raw['proxy-groups']]) {
@@ -207,6 +234,13 @@ class _Core extends Fake
       await File(await appPath.configFilePath).readAsString(),
     );
     final name = (config['proxies'] as List).first['name'] as String;
+    dnsConfigurations.add(config['dns'] as Map);
+    dnsSetupStarted?.complete();
+    dnsSetupStarted = null;
+    await pendingDnsSetup?.future;
+    if (rejectDnsListen != null && config['dns']['listen'] == rejectDnsListen) {
+      return 'Rejected DNS listener';
+    }
     appliedPort = config['mixed-port'] as int?;
     setups.add(name);
     setupSelections.add('$name/${params.selectedMap['Select'] ?? ''}');
@@ -1935,6 +1969,72 @@ function main(c) {
     }
   }
 
+  for (final scripted in [false, true]) {
+    testWidgets(
+      'explicit DNS YAML survives subscription and script defaults: script=$scripted',
+      (tester) async {
+        final edited = parseDnsConfigDocument('''
+dns:
+  nameserver: [192.0.2.53]
+  proxy-server-nameserver: [192.0.2.54]
+  proxy-server-nameserver-policy: {example.invalid: [192.0.2.55]}
+  fake-ip-filter: ['+.user.test']
+''');
+        globalState.config = globalState.config.copyWith(
+          overrideDns: true,
+          patchClashConfig: globalState.config.patchClashConfig.copyWith(
+            dns: edited,
+          ),
+          scriptProps: scripted
+              ? const ScriptProps(
+                  currentId: 'dns-precedence',
+                  scripts: [
+                    Script(
+                      id: 'dns-precedence',
+                      label: 'DNS precedence',
+                      content: '''
+function main(c) {
+  c.dns['proxy-server-nameserver'] = ['192.0.2.66'];
+  c.dns['proxy-server-nameserver-policy'] = {'example.invalid': ['192.0.2.67']};
+  return c;
+}
+''',
+                    ),
+                  ],
+                )
+              : const ScriptProps(),
+        );
+        await tester.runAsync(() async {
+          final file = await profiles.first.getFile();
+          await file.writeAsString('''
+dns:
+  enable: true
+  nameserver: [192.0.2.60]
+  proxy-server-nameserver: [192.0.2.61]
+  proxy-server-nameserver-policy: {example.invalid: [192.0.2.62]}
+  fake-ip-filter: [example.invalid]
+''', mode: FileMode.append);
+          final output = await globalState.patchRawConfig(
+            patchConfig: globalState.config.patchClashConfig,
+            rethrowScriptErrors: true,
+          );
+          expect(output['dns']['nameserver'], edited.nameserver);
+          expect(
+            output['dns']['proxy-server-nameserver'],
+            edited.proxyServerNameserver,
+          );
+          expect(
+            output['dns']['proxy-server-nameserver-policy'],
+            edited.proxyServerNameserverPolicy,
+          );
+          expect(output['dns']['fake-ip-filter'], edited.fakeIpFilter);
+          expect(output['dns'].containsKey('x-fluxora-dns-version'), isFalse);
+        });
+      },
+      skip: scripted && scriptDll.isEmpty,
+    );
+  }
+
   for (final scenario in ['phone', 'desktop', 'missing']) {
     testWidgets(
       'aggregate management preserves the active profile: $scenario',
@@ -3532,6 +3632,275 @@ dns:
     expect(core.setups, ['A-node']);
     await tester.pumpWidget(const SizedBox());
   });
+
+  Future<ProviderContainer> pumpDnsEditorTransaction(
+    WidgetTester tester, {
+    bool running = true,
+    bool enabled = true,
+  }) async {
+    globalState.config = globalState.config.copyWith(overrideDns: enabled);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    var bound = false;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
+          home: ClashManager(
+            child: Consumer(
+              builder: (context, r, _) {
+                if (!bound) {
+                  ref = r;
+                  controller = _Controller(context, r);
+                  globalState.appController = controller;
+                  bound = true;
+                }
+                return const Scaffold(body: ListenItem());
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    if (running) {
+      await tester.runAsync(() => controller.applyProfile(silence: true));
+      globalState.startTime = DateTime.now().subtract(
+        const Duration(seconds: 1),
+      );
+    }
+    return container;
+  }
+
+  testWidgets(
+    'DNS YAML transaction applies once and synchronizes form and storage',
+    (tester) async {
+      final container = await pumpDnsEditorTransaction(tester);
+      final original = container.read(patchClashConfigProvider).dns;
+      final dns = original.copyWith(
+        configurationVersion: 1,
+        listen: '127.0.0.1:1053',
+        nameserverPolicy: {
+          '+.test': ['9.9.9.9', '1.1.1.1'],
+        },
+        cacheMaxSize: 1024,
+        proxyServerNameserverPolicy: {
+          '+.node.test': ['9.9.9.9'],
+        },
+      );
+      await tester.runAsync(() async {
+        expect(
+          await controller.saveDnsOverride(dns, expected: original),
+          isTrue,
+        );
+        container.read(needSetupProvider);
+        expect(core.dnsConfigurations, hasLength(2));
+        expect(core.dnsConfigurations.last['nameserver-policy']['+.test'], [
+          '9.9.9.9',
+          '1.1.1.1',
+        ]);
+        expect(core.dnsConfigurations.last['cache-max-size'], 1024);
+        expect(
+          core.dnsConfigurations.last.containsKey('x-fluxora-dns-version'),
+          isFalse,
+        );
+        expect((await preferences.getConfig())!.patchClashConfig.dns, dns);
+      });
+      await tester.pump();
+      expect(find.text('127.0.0.1:1053'), findsOneWidget);
+      expect(controller.lastChange, isNull);
+      expect(core.listenerStarts, 0);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final failure in ['validate', 'apply']) {
+    testWidgets(
+      'DNS YAML $failure failure preserves settings and runtime file',
+      (tester) async {
+        final container = await pumpDnsEditorTransaction(tester);
+        final original = container.read(patchClashConfigProvider).dns;
+        await tester.runAsync(() async {
+          final file = File(await appPath.configFilePath);
+          final before = await file.readAsString();
+          core.dnsValidationError = failure == 'validate'
+              ? 'Invalid DNS fixture'
+              : '';
+          core.rejectDnsListen = failure == 'apply' ? '127.0.0.1:1053' : null;
+          await expectLater(
+            controller.saveDnsOverride(
+              original.copyWith(
+                configurationVersion: 1,
+                listen: '127.0.0.1:1053',
+              ),
+              expected: original,
+            ),
+            throwsA(anything),
+          );
+          expect(container.read(patchClashConfigProvider).dns, original);
+          expect(globalState.config.patchClashConfig.dns, original);
+          expect(await file.readAsString(), before);
+          expect(core.dnsConfigurations.last['listen'], original.listen);
+        });
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  for (final enabled in [true, false]) {
+    testWidgets(
+      'DNS YAML stopped save with override=$enabled never starts or applies service',
+      (tester) async {
+        final container = await pumpDnsEditorTransaction(
+          tester,
+          running: false,
+          enabled: enabled,
+        );
+        final original = container.read(patchClashConfigProvider).dns;
+        final dns = original.copyWith(
+          configurationVersion: 1,
+          listen: '127.0.0.1:1054',
+        );
+        await tester.runAsync(() async {
+          expect(
+            await controller.saveDnsOverride(dns, expected: original),
+            isFalse,
+          );
+          container.read(needSetupProvider);
+          expect(core.dnsConfigurations, isEmpty);
+          expect(core.listenerStarts, 0);
+          expect((await preferences.getConfig())!.patchClashConfig.dns, dns);
+        });
+        await tester.pump();
+        expect(find.text('127.0.0.1:1054'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  testWidgets('DNS YAML stale editor does not overwrite newer form edits', (
+    tester,
+  ) async {
+    final container = await pumpDnsEditorTransaction(
+      tester,
+      running: false,
+      enabled: false,
+    );
+    final original = container.read(patchClashConfigProvider).dns;
+    final newer = original.copyWith(
+      configurationVersion: 1,
+      listen: '127.0.0.1:1060',
+    );
+    container
+        .read(patchClashConfigProvider.notifier)
+        .updateState((s) => s.copyWith(dns: newer));
+    await tester.runAsync(
+      () => expectLater(
+        controller.saveDnsOverride(
+          original.copyWith(configurationVersion: 1, listen: '127.0.0.1:1070'),
+          expected: original,
+        ),
+        throwsStateError,
+      ),
+    );
+    expect(container.read(patchClashConfigProvider).dns, newer);
+    expect(core.dnsConfigurations, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'DNS YAML persistence failure rolls back Core file and settings',
+    (tester) async {
+      final container = await pumpDnsEditorTransaction(tester);
+      final previousStore = SharedPreferencesStorePlatform.instance;
+      addTearDown(
+        () => SharedPreferencesStorePlatform.instance = previousStore,
+      );
+      final original = container.read(patchClashConfigProvider).dns;
+      await tester.runAsync(() async {
+        final file = File(await appPath.configFilePath);
+        final before = await file.readAsString();
+        SharedPreferencesStorePlatform.instance = _FailOnceStore();
+        await expectLater(
+          controller.saveDnsOverride(
+            original.copyWith(
+              configurationVersion: 1,
+              listen: '127.0.0.1:1053',
+            ),
+            expected: original,
+          ),
+          throwsStateError,
+        );
+        expect(container.read(patchClashConfigProvider).dns, original);
+        expect(await file.readAsString(), before);
+        expect(core.dnsConfigurations.last['listen'], original.listen);
+        expect((await preferences.getConfig())!.patchClashConfig.dns, original);
+      });
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('DNS YAML validation rejects an intervening configuration edit', (
+    tester,
+  ) async {
+    final container = await pumpDnsEditorTransaction(
+      tester,
+      running: false,
+      enabled: false,
+    );
+    final original = container.read(patchClashConfigProvider).dns;
+    await tester.runAsync(() async {
+      final started = core.dnsValidationStarted = Completer<void>();
+      final pending = core.pendingDnsValidation = Completer<void>();
+      final saving = controller.saveDnsOverride(
+        original.copyWith(configurationVersion: 1, listen: '127.0.0.1:1053'),
+        expected: original,
+      );
+      final rejected = expectLater(saving, throwsStateError);
+      await started.future;
+      container
+          .read(patchClashConfigProvider.notifier)
+          .updateState((s) => s.copyWith(ipv6: !s.ipv6));
+      pending.complete();
+      await rejected;
+      expect(container.read(patchClashConfigProvider).dns, original);
+      expect(core.dnsConfigurations, isEmpty);
+    });
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'DNS YAML save interrupted by explicit stop never rolls back by starting service',
+    (tester) async {
+      final container = await pumpDnsEditorTransaction(tester);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('service'),
+        (call) async => call.method == 'getPrivateDnsServerName' ? '' : true,
+      );
+      final original = container.read(patchClashConfigProvider).dns;
+      await tester.runAsync(() async {
+        final started = core.dnsSetupStarted = Completer<void>();
+        final pending = core.pendingDnsSetup = Completer<void>();
+        final saving = controller.saveDnsOverride(
+          original.copyWith(configurationVersion: 1, listen: '127.0.0.1:1053'),
+          expected: original,
+        );
+        final failed = expectLater(saving, throwsA(anything));
+        await started.future;
+        final stopping = controller.updateStatus(false);
+        pending.complete();
+        await failed;
+        await stopping;
+        expect(container.read(patchClashConfigProvider).dns, original);
+        expect(core.listenerStarts, 0);
+        expect(core.dnsConfigurations, hasLength(2));
+        expect(globalState.isStart, isFalse);
+      });
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets(
     'profile selection through the live manager refreshes the scoped proxy page',
