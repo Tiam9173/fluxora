@@ -1,4 +1,11 @@
 {
+  "dnsConfigDiscard": "未保存の DNS 変更を破棄しますか？",
+  "dnsConfigInvalidField": "DNS 設定の {field} が無効です。YAML の構造、フィールド名、値の型を確認してください。",
+  "dnsConfigEditor": "DNS 設定",
+  "dnsConfigChanged": "編集中に DNS 設定が変更されました。エディターを開き直してから保存してください。",
+  "dnsConfigApplied": "DNS 設定を保存して適用しました",
+  "dnsConfigSaved": "DNS 設定を保存しました。DNS 上書きとサービスを有効にすると適用されます。",
+  "dnsConfigRollbackFailed": "以前の DNS 設定を復元できませんでした。設定を確認してから再接続してください。",
   "nodeProviderReadOnly": "サブスクリプション元が管理するノードです。ここでは表示とエクスポートができます。編集や削除は配信元で行ってください。",
   "uiErrorAgeKeyGeneration": "AGE キーペアを生成できませんでした。",
   "uiErrorPrivateDnsHostnameInvalid": "Android のプライベート DNS で無効なホスト名が指定されています。設定を確認して再試行してください。",

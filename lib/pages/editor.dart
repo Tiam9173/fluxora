@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/enum/enum.dart' hide Mode;
 import 'package:fluxora/models/common.dart';
 import 'package:fluxora/plugins/clipboard_ext.dart';
@@ -72,6 +73,7 @@ class EditorPage extends ConsumerStatefulWidget {
   final String content;
   final List<Language> languages;
   final bool supportRemoteDownload;
+  final bool supportFileImport;
   final bool titleEditable;
   final bool readOnly;
   final bool delayedFocus;
@@ -106,6 +108,7 @@ class EditorPage extends ConsumerStatefulWidget {
     this.onPop,
     this.onUrlImport,
     this.supportRemoteDownload = false,
+    this.supportFileImport = false,
     this.languages = const [Language.yaml],
   });
 
@@ -329,10 +332,10 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     }
   }
 
-  void _handleSave(BuildContext context) {
+  Future<void> _handleSave(BuildContext context) async {
     if (widget.onSave == null) return;
     if (widget.readOnly || widget.simple) return;
-    if (_isLoading) return;
+    if (_isLoading || _isBusy) return;
     final currentText = _hasRustBackend && _controller != null
         ? _controller!.text
         : _fallbackTextController.text;
@@ -342,7 +345,12 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         _titleController.text == widget.title) {
       return;
     }
-    widget.onSave!(context, _titleController.text, currentText);
+    _setBusy(true);
+    try {
+      await widget.onSave!(context, _titleController.text, currentText);
+    } finally {
+      _setBusy(false);
+    }
   }
 
   void _setBusy(bool value) {
@@ -369,55 +377,76 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 
   Future<void> _handleImport() async {
-    final option = await globalState.showCommonDialog<ImportOption>(
-      child: _ImportOptionsDialog(),
-    );
-    if (option == null) {
-      return;
-    }
-    if (option == ImportOption.file) {
-      final file = await picker.pickerFile();
-      if (file == null) {
+    if (_isLoading || _isBusy) return;
+    _setBusy(true);
+    try {
+      final option = widget.supportRemoteDownload
+          ? await globalState.showCommonDialog<ImportOption>(
+              child: _ImportOptionsDialog(),
+            )
+          : ImportOption.file;
+      if (option == null) {
         return;
       }
-      final bytes = file.bytes;
-      if (bytes == null) {
+      if (option == ImportOption.file) {
+        final file = await picker.pickerFile();
+        if (!mounted || file == null) {
+          return;
+        }
+        final bytes = file.bytes;
+        if (bytes == null) {
+          throw const FormatException();
+        }
+        final res = utf8.decode(bytes);
+        if (_hasRustBackend && _controller != null) {
+          _controller!.text = res;
+        } else {
+          _fallbackTextController.text = res;
+        }
         return;
       }
-      final res = utf8.decode(bytes);
+      final url = await globalState.showCommonDialog(
+        child: InputDialog(
+          title: appLocalizations.import,
+          value: '',
+          labelText: appLocalizations.url,
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return appLocalizations.emptyTip(appLocalizations.value);
+            }
+            if (!value.isUrl) {
+              return appLocalizations.urlTip(appLocalizations.value);
+            }
+            return null;
+          },
+        ),
+      );
+      if (url == null) {
+        return;
+      }
+      final res = await request.getTextResponseForUrl(url);
+      if (!mounted) return;
       if (_hasRustBackend && _controller != null) {
-        _controller!.text = res;
+        _controller!.text = res.data;
       } else {
-        _fallbackTextController.text = res;
+        _fallbackTextController.text = res.data;
       }
-      return;
+      widget.onUrlImport?.call(url);
+    } catch (error) {
+      if (!mounted) return;
+      // File/parser exceptions can include resolver credentials or source text.
+      await globalState.showMessage(
+        title: context.l10n.importFailed,
+        message: TextSpan(
+          text: error is FormatException
+              ? context.l10n.formatError
+              : redactDiagnosticText(error.formatError),
+        ),
+        cancelable: false,
+      );
+    } finally {
+      _setBusy(false);
     }
-    final url = await globalState.showCommonDialog(
-      child: InputDialog(
-        title: appLocalizations.import,
-        value: '',
-        labelText: appLocalizations.url,
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(appLocalizations.value);
-          }
-          if (!value.isUrl) {
-            return appLocalizations.urlTip(appLocalizations.value);
-          }
-          return null;
-        },
-      ),
-    );
-    if (url == null) {
-      return;
-    }
-    final res = await request.getTextResponseForUrl(url);
-    if (_hasRustBackend && _controller != null) {
-      _controller!.text = res.data;
-    } else {
-      _fallbackTextController.text = res.data;
-    }
-    widget.onUrlImport?.call(url);
   }
 
   Mode? _languageMode() {
@@ -586,27 +615,35 @@ class _EditorPageState extends ConsumerState<EditorPage> {
           absorbing: _isBusy || _isLoading,
           child: CommonScaffold(
             appBar: AppBar(
-              title: TextField(
-                focusNode: _titleFocusNode,
-                enabled: widget.titleEditable && !readOnly,
-                controller: _titleController,
-                textInputAction: TextInputAction.next,
-                onSubmitted: (_) {
-                  _saveButtonFocusNode.requestFocus();
-                },
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  errorBorder: InputBorder.none,
-                  focusedErrorBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
-                  hintText: context.l10n.unnamed,
-                ),
-                style: context.textTheme.titleLarge,
-                autofocus: false,
-              ),
+              title: !widget.titleEditable || readOnly
+                  ? Text(
+                      widget.title.isEmpty
+                          ? context.l10n.unnamed
+                          : widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    )
+                  : TextField(
+                      focusNode: _titleFocusNode,
+                      enabled: widget.titleEditable && !readOnly,
+                      controller: _titleController,
+                      textInputAction: TextInputAction.next,
+                      onSubmitted: (_) {
+                        _saveButtonFocusNode.requestFocus();
+                      },
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                        hintText: context.l10n.unnamed,
+                      ),
+                      style: context.textTheme.titleLarge,
+                      autofocus: false,
+                    ),
               actions: genActions([
                 if (widget.onReview != null)
                   IconButton(
@@ -664,10 +701,14 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                       icon: const Icon(Icons.save_sharp),
                     );
                   }),
-                if (widget.supportRemoteDownload && !readOnly)
+                if ((widget.supportRemoteDownload ||
+                        widget.supportFileImport) &&
+                    !readOnly)
                   IconButton(
                     onPressed: _isLoading ? null : _handleImport,
-                    tooltip: context.l10n.download,
+                    tooltip: widget.supportRemoteDownload
+                        ? context.l10n.download
+                        : context.l10n.importFile,
                     icon: const Icon(Icons.arrow_downward),
                   ),
                 CommonPopupBox(

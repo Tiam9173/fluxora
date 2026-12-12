@@ -1,10 +1,103 @@
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/dns_config_document.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
+import 'package:fluxora/pages/editor.dart';
+import 'package:fluxora/state.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class DnsConfigEditorButton extends ConsumerWidget {
+  const DnsConfigEditorButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return IconButton(
+      key: const ValueKey('dns-config-editor'),
+      icon: const Icon(Icons.code_rounded),
+      tooltip: context.l10n.dnsConfigEditor,
+      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      onPressed: () async {
+        final expected = ref.read(patchClashConfigProvider).dns;
+        final content = await encodeYamlTask({'dns': expected.toCoreJson()});
+        if (!context.mounted) return;
+        await BaseNavigator.push<void>(
+          context,
+          DnsConfigEditorPage(initialDns: expected, content: content),
+        );
+      },
+    );
+  }
+}
+
+class DnsConfigEditorPage extends StatefulWidget {
+  const DnsConfigEditorPage({
+    super.key,
+    required this.initialDns,
+    required this.content,
+  });
+  final Dns initialDns;
+  final String content;
+
+  @override
+  State<DnsConfigEditorPage> createState() => _DnsConfigEditorPageState();
+}
+
+class _DnsConfigEditorPageState extends State<DnsConfigEditorPage> {
+  bool _saving = false;
+  bool _saved = false;
+
+  @override
+  Widget build(BuildContext context) => EditorPage(
+    title: context.l10n.dnsConfigEditor,
+    supportFileImport: true,
+    content: widget.content,
+    onSave: (editorContext, title, content) async {
+      if (_saving) return;
+      _saving = true;
+      try {
+        final dns = parseDnsConfigDocument(content);
+        final applied = await globalState.appController.saveDnsOverride(
+          dns,
+          expected: widget.initialDns,
+        );
+        _saved = true;
+        if (!editorContext.mounted) return;
+        globalState.showNotifier(
+          applied
+              ? editorContext.l10n.dnsConfigApplied
+              : editorContext.l10n.dnsConfigSaved,
+        );
+        Navigator.of(editorContext).pop();
+      } catch (error) {
+        if (!editorContext.mounted) return;
+        await globalState.showMessage(
+          title: editorContext.l10n.checkError,
+          message: TextSpan(
+            text: error is DnsConfigDocumentException
+                ? editorContext.l10n.dnsConfigInvalidField(error.field)
+                : redactDiagnosticText(error.formatError),
+          ),
+          cancelable: false,
+        );
+      } finally {
+        _saving = false;
+      }
+    },
+    onPop: (context, title, content) async {
+      if (_saved) return true;
+      if (_saving) return false;
+      return content == widget.content ||
+          await globalState.showMessage(
+                message: TextSpan(text: context.l10n.dnsConfigDiscard),
+              ) ==
+              true;
+    },
+  );
+}
 
 class OverrideItem extends ConsumerWidget {
   const OverrideItem({super.key});
@@ -535,21 +628,24 @@ class NameserverPolicyItem extends StatelessWidget {
         title: context.l10n.nameserverPolicy,
         widget: Consumer(
           builder: (_, ref, _) {
-            final nameserverPolicy = ref.watch(
-              patchClashConfigProvider.select(
-                (state) => state.dns.nameserverPolicy,
-              ),
+            final dns = ref.watch(
+              patchClashConfigProvider.select((state) => state.dns),
             );
             return MapInputPage(
               title: context.l10n.nameserverPolicy,
-              map: nameserverPolicy,
+              map: dnsPolicyFormValues(dns),
               titleBuilder: (item) => Text(item.key),
               subtitleBuilder: (item) => Text(item.value),
               onChange: (value) {
                 ref
                     .read(patchClashConfigProvider.notifier)
                     .updateState(
-                      (state) => state.copyWith.dns(nameserverPolicy: value),
+                      (state) => state.copyWith.dns(
+                        nameserverPolicy: updateDnsPolicyFromForm(
+                          state.dns,
+                          value,
+                        ),
+                      ),
                     );
               },
             );

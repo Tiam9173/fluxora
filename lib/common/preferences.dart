@@ -70,6 +70,7 @@ class Preferences {
   ClashConfig _normalizeLegacyDefaults(ClashConfig config) {
     var result = config;
     final dns = result.dns;
+    if (dns.configurationVersion >= 1) return result;
 
     if (dns.fakeIpFilterMode == FilterMode.blacklist &&
         dns.fakeIpFilter.contains('*')) {
@@ -106,7 +107,7 @@ class Preferences {
       );
     }
 
-    final policy = Map<String, String>.from(result.dns.nameserverPolicy);
+    final policy = Map<String, dynamic>.from(result.dns.nameserverPolicy);
     var policyChanged = false;
     if (policy['geosite:cn'] == '119.29.29.29') {
       policy['geosite:cn'] =

@@ -1,4 +1,11 @@
 {
+  "dnsConfigDiscard": "تغییرات ذخیره‌نشدهٔ DNS کنار گذاشته شود؟",
+  "dnsConfigInvalidField": "پیکربندی DNS در {field} نامعتبر است. ساختار YAML، نام فیلدها و نوع مقادیر را بررسی کنید.",
+  "dnsConfigEditor": "تنظیمات DNS",
+  "dnsConfigChanged": "تنظیمات DNS هنگام ویرایش تغییر کرده است. پیش از ذخیره، ویرایشگر را دوباره باز کنید.",
+  "dnsConfigApplied": "پیکربندی DNS ذخیره و اعمال شد",
+  "dnsConfigSaved": "پیکربندی DNS ذخیره شد. پس از فعال شدن بازنویسی DNS و سرویس اعمال می‌شود.",
+  "dnsConfigRollbackFailed": "بازیابی پیکربندی قبلی DNS ممکن نشد. پیش از اتصال دوباره تنظیمات را بررسی کنید.",
   "nodeProviderReadOnly": "این گره توسط منبع اشتراک مدیریت می‌شود. اینجا می‌توانید آن را مشاهده یا صادر کنید؛ ویرایش یا حذف را در منبع اشتراک انجام دهید.",
   "uiErrorAgeKeyGeneration": "تولید جفت‌کلید AGE ناموفق بود.",
   "uiErrorPrivateDnsHostnameInvalid": "نام میزبان DNS خصوصی Android نامعتبر است. تنظیم DNS خصوصی را بررسی و دوباره تلاش کنید.",

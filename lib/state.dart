@@ -894,6 +894,8 @@ class GlobalState {
     Profile? profile,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
+    bool? overrideDns,
+    bool validateBeforeWrite = false,
   }) async {
     final setupTimer = preferCachedProviderNodes
         ? (Stopwatch()..start())
@@ -911,8 +913,16 @@ class GlobalState {
       rethrowScriptErrors: true,
       preferCachedProviderNodes: preferCachedProviderNodes,
       cancellation: cancellation,
+      overrideDns: overrideDns,
     );
     checkStartupCancellation(cancellation);
+    if (validateBeforeWrite) {
+      final error = await clashCore.validateConfig(
+        await encodeYamlTask(clashConfig),
+      );
+      if (error.isNotEmpty) throw FormatException(error);
+      checkStartupCancellation(cancellation);
+    }
     await _writeRunningConfig(clashConfig);
     final aggregate = config.aggregateForProfile(sourceProfileId);
     if (aggregate?.profileId case final id?) {
@@ -952,6 +962,7 @@ class GlobalState {
     bool rethrowScriptErrors = false,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
+    bool? overrideDns,
   }) async {
     final selectedId = profile?.id ?? this.config.currentProfileId;
     final aggregate = this.config.aggregateForProfile(selectedId);
@@ -1215,7 +1226,7 @@ class GlobalState {
       rawConfig['dns'] = <String, dynamic>{};
     }
     final isEnableDns = rawConfig['dns']['enable'] == true;
-    final overrideDns = globalState.config.overrideDns;
+    overrideDns ??= globalState.config.overrideDns;
     if (overrideDns || !isEnableDns) {
       final originalDns = rawConfig['dns'] is Map
           ? (rawConfig['dns'] as Map).cast<String, dynamic>()
@@ -1232,16 +1243,12 @@ class GlobalState {
               nameserverPolicy: {},
               fakeIpFilter: [],
             );
-      rawConfig['dns'] = dns.toJson();
-      rawConfig['dns']['nameserver-policy'] = <String, dynamic>{};
-      for (final entry in dns.nameserverPolicy.entries) {
-        rawConfig['dns']['nameserver-policy'][entry.key] =
-            entry.value.splitByMultipleSeparators;
-      }
+      rawConfig['dns'] = dns.toCoreJson();
       applyDnsNodeOverride(
         rawConfig,
         originalDns: originalDns,
         keepSubscriptionPublicNodeResolvers: !overrideDns,
+        preserveConfiguredResolvers: overrideDns && dns.configurationVersion >= 1,
       );
     }
 

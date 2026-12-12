@@ -485,7 +485,13 @@ class PatchClashConfig extends _$PatchClashConfig
     if (newState == null) {
       return;
     }
-    state = newState;
+    state = newState.dns != state.dns && newState.dns.configurationVersion == 0
+        ? newState.copyWith(
+            dns: Dns.fromJson(
+              newState.dns.toCoreJson(),
+            ).copyWith(configurationVersion: 1),
+          )
+        : newState;
   }
 
   @override

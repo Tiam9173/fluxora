@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,7 +17,101 @@ import (
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/tunnel"
+	D "github.com/miekg/dns"
 )
+
+// Real UDP/TCP DNS on loopback, with isolated config and no TUN/system changes.
+func TestDNSEditorRuntimeReloadAndReject(t *testing.T) {
+	previous, raw, running, home := currentConfig, currentRawConfig, isRunning, constant.Path.HomeDir()
+	constant.SetHomeDir(t.TempDir())
+	isRunning = false
+	t.Cleanup(func() {
+		executor.ReloadDNS(&config.DNS{}, false)
+		currentConfig, currentRawConfig, isRunning = previous, raw, running
+		constant.SetHomeDir(home)
+	})
+	upstream := func(ip string) string {
+		conn, err := net.ListenPacket("udp4", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ready := make(chan struct{})
+		srv := &D.Server{PacketConn: conn, NotifyStartedFunc: func() { close(ready) }, Handler: D.HandlerFunc(func(w D.ResponseWriter, request *D.Msg) {
+			reply := new(D.Msg).SetReply(request)
+			reply.Answer = []D.RR{&D.A{Hdr: D.RR_Header{Name: request.Question[0].Name, Rrtype: D.TypeA, Class: D.ClassINET, Ttl: 30}, A: net.ParseIP(ip)}}
+			_ = w.WriteMsg(reply)
+		})}
+		go srv.ActivateAndServe()
+		<-ready
+		t.Cleanup(func() { srv.Shutdown() })
+		return conn.LocalAddr().String()
+	}
+	a, b := upstream("192.0.2.11"), upstream("192.0.2.22")
+	port, reserved := reserveConfigTestPort(t)
+	reserved.Close()
+	listen := fmt.Sprintf("127.0.0.1:%d", port)
+	write := func(addr, ns string) {
+		t.Helper()
+		content := fmt.Sprintf(`profile: {store-selected: false}
+ntp: {enable: false}
+rules: ['MATCH,DIRECT']
+dns:
+  enable: true
+  listen: %s
+  enhanced-mode: redir-host
+  use-hosts: false
+  use-system-hosts: false
+  nameserver: [%s]
+  default-nameserver: [%s]
+  cache-max-size: 64
+  ipv6-timeout: 120
+`, addr, ns, ns)
+		if err := os.WriteFile(filepath.Join(constant.Path.HomeDir(), constant.Path.Config()), []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	query := func(want string) {
+		t.Helper()
+		for _, transport := range []string{"udp", "tcp"} {
+			client := &D.Client{Net: transport, Timeout: time.Second}
+			reply, _, err := client.Exchange(new(D.Msg).SetQuestion("edit.example.test.", D.TypeA), listen)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(reply.Answer) != 1 || reply.Answer[0].(*D.A).A.String() != want {
+				t.Fatalf("%s: stale DNS reply %v", transport, reply)
+			}
+		}
+	}
+	write(listen, a)
+	if err := setupConfig(defaultSetupParams()); err != nil {
+		t.Fatal(err)
+	}
+	query("192.0.2.11")
+	isRunning = true // exercise DNS-only path without starting proxy/TUN listeners
+	write(listen, b)
+	if err := setupConfig(defaultSetupParams()); err != nil {
+		t.Fatal(err)
+	}
+	query("192.0.2.22")
+	_, occupied := reserveConfigTestPort(t)
+	write(occupied.Addr().String(), a)
+	if err := setupConfig(defaultSetupParams()); err == nil {
+		t.Fatal("DNS save acknowledged an occupied TCP listener")
+	}
+	query("192.0.2.22")
+	// A full apply must reject the listener before publishing routes/resolvers,
+	// even when no proxy service is running.
+	isRunning = false
+	beforeConfig, beforeRaw := currentConfig, currentRawConfig
+	if err := setupConfig(defaultSetupParams()); err == nil {
+		t.Fatal("full configuration acknowledged an occupied DNS listener")
+	}
+	if currentConfig != beforeConfig || currentRawConfig != beforeRaw {
+		t.Fatal("rejected full DNS update replaced the active configuration")
+	}
+	query("192.0.2.22")
+}
 
 func TestDNSOnlyReloadKeepsRuleProvider(t *testing.T) {
 	for _, androidMetadata := range []bool{false, true} {

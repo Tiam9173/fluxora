@@ -42,6 +42,7 @@ class _ClashContainerState extends ConsumerState<ClashManager>
               !profileChanged &&
               prev.b == next.b &&
               prev.c != next.c) {
+            if (globalState.appController.publishingDnsOverride) return;
             unawaited(
               globalState.appController.applyProfile().catchError((
                 Object error,

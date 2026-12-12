@@ -112,7 +112,7 @@ Future<ConfigReviewData> loadProfileConfigReview(
     candidate.remove('rule');
   }
   if (settings.overrideDns) {
-    candidate['dns'] = settings.patchClashConfig.dns.toJson();
+    candidate['dns'] = settings.patchClashConfig.dns.toCoreJson();
   }
   if (settings.overrideNtp) {
     candidate['ntp'] = settings.patchClashConfig.ntp.toJson();

@@ -409,7 +409,9 @@ func setupConfig(params *SetupParams) error {
 			}
 			if !reflect.DeepEqual(currentRawConfig.DNS, rawCfg.DNS) ||
 				currentConfig.DNS.AndroidPrivateDNS != dnsConfig.AndroidPrivateDNS {
-				executor.ReloadDNS(dnsConfig, currentConfig.General.IPv6)
+				if err := executor.ReloadDNS(dnsConfig, currentConfig.General.IPv6); err != nil {
+					return err
+				}
 				currentConfig.DNS = dnsConfig
 			}
 			currentConfig.AndroidPrivateDNS = rawCfg.AndroidPrivateDNS

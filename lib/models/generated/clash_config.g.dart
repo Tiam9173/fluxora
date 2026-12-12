@@ -227,6 +227,9 @@ _FallbackFilter _$FallbackFilterFromJson(
   domain:
       (json['domain'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const [],
+  geosite:
+      (json['geosite'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$FallbackFilterToJson(_FallbackFilter instance) =>
@@ -235,9 +238,11 @@ Map<String, dynamic> _$FallbackFilterToJson(_FallbackFilter instance) =>
       'geoip-code': instance.geoipCode,
       'ipcidr': instance.ipcidr,
       'domain': instance.domain,
+      'geosite': instance.geosite,
     };
 
 _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
+  configurationVersion: (json['x-fluxora-dns-version'] as num?)?.toInt() ?? 0,
   enable: json['enable'] as bool? ?? true,
   listen: json['listen'] as String? ?? '0.0.0.0:10053',
   preferH3: json['prefer-h3'] as bool? ?? false,
@@ -248,6 +253,9 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
   useSystemHosts: json['use-system-hosts'] as bool? ?? true,
   respectRules: json['respect-rules'] as bool? ?? false,
   ipv6: json['ipv6'] as bool? ?? false,
+  ipv6Timeout: (json['ipv6-timeout'] as num?)?.toInt() ?? 100,
+  listenRoutingMark: (json['listen-routing-mark'] as num?)?.toInt() ?? 0,
+  cacheMaxSize: (json['cache-max-size'] as num?)?.toInt() ?? 0,
   defaultNameserver:
       (json['default-nameserver'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -266,12 +274,15 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
           ?.map((e) => e as String)
           .toList() ??
       const ['*.lan', '+.local', 'localhost.ptlogin2.qq.com'],
+  fakeIpFilterBypass:
+      (json['fake-ip-filter-bypass'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
   fakeIpTtl: (json['fake-ip-ttl'] as num?)?.toInt() ?? 1,
   nameserverPolicy:
-      (json['nameserver-policy'] as Map<String, dynamic>?)?.map(
-        (k, e) => MapEntry(k, e as String),
-      ) ??
-      const <String, String>{},
+      json['nameserver-policy'] as Map<String, dynamic>? ??
+      const <String, dynamic>{},
   nameserver:
       (json['nameserver'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -288,6 +299,9 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
         'https://dns.alidns.com/dns-query#DIRECT',
         'https://doh.pub/dns-query#DIRECT',
       ],
+  proxyServerNameserverPolicy:
+      json['proxy-server-nameserver-policy'] as Map<String, dynamic>? ??
+      const <String, dynamic>{},
   directNameserver:
       (json['direct-nameserver'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -304,6 +318,7 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
 );
 
 Map<String, dynamic> _$DnsToJson(_Dns instance) => <String, dynamic>{
+  'x-fluxora-dns-version': instance.configurationVersion,
   'enable': instance.enable,
   'listen': instance.listen,
   'prefer-h3': instance.preferH3,
@@ -312,17 +327,22 @@ Map<String, dynamic> _$DnsToJson(_Dns instance) => <String, dynamic>{
   'use-system-hosts': instance.useSystemHosts,
   'respect-rules': instance.respectRules,
   'ipv6': instance.ipv6,
+  'ipv6-timeout': instance.ipv6Timeout,
+  'listen-routing-mark': instance.listenRoutingMark,
+  'cache-max-size': instance.cacheMaxSize,
   'default-nameserver': instance.defaultNameserver,
   'enhanced-mode': _$DnsModeEnumMap[instance.enhancedMode]!,
   'fake-ip-range': instance.fakeIpRange,
   'fake-ip-range6': instance.fakeIpRangeV6,
   'fake-ip-filter-mode': _$FilterModeEnumMap[instance.fakeIpFilterMode]!,
   'fake-ip-filter': instance.fakeIpFilter,
+  'fake-ip-filter-bypass': instance.fakeIpFilterBypass,
   'fake-ip-ttl': instance.fakeIpTtl,
   'nameserver-policy': instance.nameserverPolicy,
   'nameserver': instance.nameserver,
   'fallback': instance.fallback,
   'proxy-server-nameserver': instance.proxyServerNameserver,
+  'proxy-server-nameserver-policy': instance.proxyServerNameserverPolicy,
   'direct-nameserver': instance.directNameserver,
   'direct-nameserver-follow-policy': instance.directNameserverFollowPolicy,
   'fallback-filter': instance.fallbackFilter,
