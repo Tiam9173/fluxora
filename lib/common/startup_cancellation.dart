@@ -22,3 +22,16 @@ Future<T> awaitStartupRead<T>(
 void checkStartupCancellation(Completer<void>? cancellation) {
   if (cancellation?.isCompleted == true) throw const StartupCancelled();
 }
+
+/// A profile restore can fail after a provider snapshot read already spent its
+/// network deadline. Retrying the same profile preparation immediately would
+/// repeat that wait without changing the cache or selected topology.
+bool isProviderSnapshotReadFailure(Object error) {
+  final message = switch (error) {
+    StateError(:final message) => message,
+    TimeoutException(:final message) => message ?? '',
+    _ => error.toString(),
+  }.toLowerCase();
+  return message.contains('provider node read timed out') ||
+      message.contains('cannot download provider nodes');
+}

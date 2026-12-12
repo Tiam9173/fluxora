@@ -2147,7 +2147,29 @@ class GlobalState {
         provider['url'],
       );
     }
-    return ClashCore.readProviderNodes(provider, preferCache: preferCache);
+    final timer = preferCache ? (Stopwatch()..start()) : null;
+    try {
+      final nodes = await ClashCore.readProviderNodes(
+        provider,
+        preferCache: preferCache,
+      );
+      if (timer != null) {
+        commonPrint.log(
+          '[ProviderSnapshot] type=${provider['type']} '
+          'status=ready nodes=${nodes.length} '
+          'elapsed_ms=${timer.elapsedMilliseconds}',
+        );
+      }
+      return nodes;
+    } catch (_) {
+      if (timer != null) {
+        commonPrint.log(
+          '[ProviderSnapshot] type=${provider['type']} status=failed '
+          'elapsed_ms=${timer.elapsedMilliseconds}',
+        );
+      }
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> handleEvaluate(

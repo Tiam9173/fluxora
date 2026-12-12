@@ -107,7 +107,9 @@ class _Controller extends AppController {
     bool force = false,
   ]) async {}
   @override
-  Future<void> initializeConnectionState() async {
+  Future<void> initializeConnectionState({
+    bool deferProfilePreparation = false,
+  }) async {
     connectionInitializationRan = true;
   }
 
@@ -133,7 +135,9 @@ class _GroupRefreshController extends AppController {
   ]) async {}
 
   @override
-  Future<void> initializeConnectionState() => updateGroups();
+  Future<void> initializeConnectionState({
+    bool deferProfilePreparation = false,
+  }) => updateGroups();
 
   @override
   Future<void> autoUpdateProfiles() {

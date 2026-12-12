@@ -309,7 +309,10 @@ class _StoppedController extends AppController {
   @override
   Future<void> updateStatus(bool isStart) async => requested.add(isStart);
   @override
-  Future<void> applyProfile({bool silence = false}) async {
+  Future<void> applyProfile({
+    bool silence = false,
+    bool preferCachedProviderNodes = false,
+  }) async {
     applied++;
   }
 
@@ -341,8 +344,14 @@ class _Controller extends AppController {
       lastAggregateSave = super.saveAggregate(aggregate);
 
   @override
-  Future<void> applyProfile({bool silence = false}) {
-    final applied = lastApply = super.applyProfile(silence: silence);
+  Future<void> applyProfile({
+    bool silence = false,
+    bool preferCachedProviderNodes = false,
+  }) {
+    final applied = lastApply = super.applyProfile(
+      silence: silence,
+      preferCachedProviderNodes: preferCachedProviderNodes,
+    );
     nextApplyStarted?.complete();
     nextApplyStarted = null;
     return applied;
@@ -365,6 +374,19 @@ class _Controller extends AppController {
   Future<void> updateTraffic() async {
     if (runTrafficUpdatesForTest) await super.updateTraffic();
   }
+
+  @override
+  Future<void> updateTray([
+    bool focus = false,
+    bool silent = false,
+    bool force = false,
+  ]) async {}
+
+  @override
+  Future<void> autoUpdateProfiles() async {}
+
+  @override
+  Future<void> autoCheckUpdate() async {}
 
   @override
   void scheduleIdleGc({Duration delay = const Duration(seconds: 2)}) {}
@@ -470,6 +492,7 @@ rules: ['MATCH,Select']
   Future<void> pumpStartup(
     WidgetTester tester, {
     bool systemProxy = true,
+    bool windowVisible = true,
     Future<AuthorizeCode> Function({required bool currentCoreUsesHelper})?
     authorizeCore,
   }) async {
@@ -478,8 +501,9 @@ rules: ['MATCH,Select']
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       windowChannel,
       (call) async => switch (call.method) {
-        'isVisible' => true,
+        'isVisible' => windowVisible,
         'isMinimized' => false,
+        'show' || 'hide' || 'focus' || 'setSkipTaskbar' => null,
         _ => throw StateError('Unexpected window action ${call.method}'),
       },
     );
@@ -1333,6 +1357,243 @@ rules: ['MATCH,Select']
       },
       skip: scriptDll.isEmpty,
     );
+  }
+
+  for (final platform in ['windows', 'macos', 'linux', 'android']) {
+    testWidgets(
+      'idle startup defers profile materialization until the UI is ready: $platform',
+      (tester) async {
+        await pumpStartup(tester);
+        System.platformOverride = platform;
+        if (platform == 'android') {
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            const MethodChannel('service'),
+            (call) async => switch (call.method) {
+              'runState' => 'STOP',
+              'isSmartStopped' => false,
+              'automaticStartAllowed' => false,
+              _ => throw StateError('Unexpected mutation ${call.method}'),
+            },
+          );
+        }
+
+        await tester.runAsync(
+          () => controller.initializeConnectionState(
+            deferProfilePreparation: true,
+          ),
+        );
+        expect(core.configReads, 0);
+        expect(core.setups, isEmpty);
+        expect(core.listenerStarts, 0);
+        expect(globalState.isStart, isFalse);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  testWidgets(
+    'controller becomes ready before idle profile materialization starts',
+    (tester) async {
+      await pumpStartup(tester, windowVisible: false);
+      System.platformOverride = 'linux';
+      ref
+          .read(appSettingProvider.notifier)
+          .updateState(
+            (setting) =>
+                setting.copyWith(disclaimerAccepted: true, silentLaunch: true),
+          );
+      final prefs = await tester.runAsync(
+        () => preferences.sharedPreferencesCompleter.future,
+      );
+      await tester.runAsync(() async {
+        await prefs?.setBool('is_vpn_running', false);
+        await prefs?.setBool('is_tun_running', false);
+      });
+      final originalErrorHandler = FlutterError.onError;
+      try {
+        await tester.runAsync(
+          () => controller.init().timeout(const Duration(seconds: 5)),
+        );
+      } finally {
+        FlutterError.onError = originalErrorHandler;
+      }
+      expect(ref.read(initProvider), isTrue);
+      expect(core.configReads, 0);
+      expect(core.setups, isEmpty);
+      expect(core.listenerStarts, 0);
+
+      // A queued callback cannot prepare a profile after its UI is disposed.
+      controller.dispose();
+      await tester.pump();
+      expect(core.configReads, 0);
+      expect(core.setups, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final action in ['start', 'stop', 'switch', 'dispose', 'finish']) {
+    testWidgets('idle startup config read yields to $action', (tester) async {
+      await pumpStartup(tester, windowVisible: false);
+      System.platformOverride = 'linux';
+      ref
+          .read(appSettingProvider.notifier)
+          .updateState(
+            (setting) =>
+                setting.copyWith(disclaimerAccepted: true, silentLaunch: true),
+          );
+      controller.connectionProbeForTest = () async => true;
+      late Completer<void> release;
+      final originalErrorHandler = FlutterError.onError;
+      var finishedBeforeRelease = false;
+      try {
+        await tester.runAsync(() async {
+          final entered = Completer<void>();
+          release = Completer<void>();
+          core.beforeConfigRead = () async {
+            if (core.configReads == 1) {
+              entered.complete();
+              await release.future;
+            }
+          };
+          final prefs = await preferences.sharedPreferencesCompleter.future;
+          await prefs?.setBool('is_vpn_running', false);
+          await prefs?.setBool('is_tun_running', false);
+          await controller.init();
+          FlutterError.onError = originalErrorHandler;
+          await tester.pump();
+          await entered.future.timeout(const Duration(seconds: 3));
+          final transition = switch (action) {
+            'start' => controller.updateStatus(true),
+            'stop' => controller.updateStatus(false),
+            'switch' =>
+              controller
+                  .selectProfile(profiles.last.id)
+                  .then(
+                    (_) => controller.handleChangeProfile(
+                      previousProfileId: profiles.first.id,
+                    ),
+                  ),
+            'dispose' => Future<void>.sync(controller.dispose),
+            _ => Future<void>.value(),
+          };
+          try {
+            await transition.timeout(const Duration(seconds: 3));
+            finishedBeforeRelease = true;
+          } on TimeoutException {
+            // Release in finally so a failed regression cannot orphan work.
+          } finally {
+            release.complete();
+            await transition;
+          }
+          if (action == 'finish') {
+            // A successful idle warm-up still populates the existing node list.
+            await controller.updateGroups();
+          } else if (action != 'dispose') {
+            await controller.updateStatus(false);
+          }
+        });
+        expect(finishedBeforeRelease, isTrue);
+        expect(core.setups, switch (action) {
+          'start' || 'finish' => ['A-node'],
+          'switch' => ['B-node'],
+          _ => isEmpty,
+        });
+        if (action == 'finish') {
+          expect(ref.read(groupsProvider), isNotEmpty);
+        }
+      } finally {
+        FlutterError.onError = originalErrorHandler;
+        if (!release.isCompleted) release.complete();
+        controller.dispose();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
+  for (final platform in ['windows', 'macos', 'linux', 'android']) {
+    for (final cached in [true, false]) {
+      testWidgets(
+        'app restoration reuses provider cache without starting VPN: $platform cached=$cached',
+        (tester) async {
+          globalState.config = globalState.config.copyWith(
+            scriptProps: const ScriptProps(
+              currentId: 'restore-script',
+              scripts: [
+                Script(
+                  id: 'restore-script',
+                  label: 'Restore script',
+                  content: '''function main(c) {
+  if (!c.proxies || !c.proxies.length) throw new Error('no proxy nodes');
+  c.rules = ['DOMAIN,script.example,Select', 'MATCH,Select'];
+  return c;
+}''',
+                ),
+              ],
+            ),
+          );
+          await tester.runAsync(() async {
+            await (await profiles.first.getFile()).writeAsString('''
+proxy-providers:
+  remote: {type: http, url: 'https://fixture.invalid/restore', path: ./restore.yaml}
+proxy-groups:
+  - {name: Select, type: select, use: [remote]}
+rules: ['MATCH,Select']
+''');
+          });
+          await pumpStartup(tester);
+          System.platformOverride = platform;
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            const MethodChannel('service'),
+            (call) async => switch (call.method) {
+              'runState' => 'STOP',
+              'isSmartStopped' => false,
+              'automaticStartAllowed' => false,
+              'getPrivateDnsServerName' => '',
+              _ => throw StateError(
+                'Unexpected service mutation ${call.method}',
+              ),
+            },
+          );
+          core.providerCacheAvailable = cached;
+          await tester.runAsync(() async {
+            final gate = core.pendingProviderRead = Completer<void>();
+            final restoring = controller.initializeConnectionState();
+            try {
+              for (var i = 0; i < 200 && core.providerRequests.isEmpty; i++) {
+                await Future<void>.delayed(const Duration(milliseconds: 10));
+              }
+              expect(core.providerRequests, hasLength(1));
+              if (!cached) {
+                expect(core.setups, isEmpty);
+                expect(core.listenerStarts, 0);
+                gate.complete();
+              }
+              await restoring.timeout(const Duration(seconds: 2));
+              expect(core.providerRequests.single['prefer-cache'], true);
+              expect(core.setups, ['remote-1']);
+              expect(core.proxyReads, 1);
+              expect(core.listenerStarts, 0);
+              expect(globalState.isStart, false);
+              final output = loadYaml(
+                await File(await appPath.configFilePath).readAsString(),
+              );
+              expect(output['rules'], contains('DOMAIN,script.example,Select'));
+              expect(output['proxy-groups'][0]['proxies'], ['remote-1']);
+            } finally {
+              if (!gate.isCompleted) gate.complete();
+              await restoring;
+              core.pendingProviderRead = null;
+            }
+            // An explicit update must still read the latest remote nodes.
+            await controller.applyProfile(silence: true);
+            expect(core.providerRequests.last['prefer-cache'], isNot(true));
+            expect(core.setups.last, 'remote-2');
+          });
+          await tester.pumpWidget(const SizedBox());
+        },
+        skip: scriptDll.isEmpty,
+      );
+    }
   }
 
   testWidgets(

@@ -123,6 +123,10 @@ class AppController {
        _authorizeCore = authorizeCore ?? system.authorizeCore;
 
   bool _disposed = false;
+  bool _deferredStartupProfilePreparation = false;
+  String? _deferredStartupProfileId;
+  int? _deferredStartupCoreGeneration;
+  Completer<void>? _startupProfilePreparationCancellation;
   vpn_service.Service? _nativeEventSource;
 
   void startNativeEventListening() {
@@ -138,6 +142,13 @@ class AppController {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _cancelDeferredStartupProfilePreparation();
+    // Dispose the UI-side config read without stopping a native or Core VPN
+    // session; a detached preparation must not publish after the controller.
+    final preparation = _cancelStart;
+    if (preparation != null && !preparation.isCompleted) {
+      preparation.complete();
+    }
     cancelDelayTests();
     _nativeEventSource?.removeNativeEventCallback(_handleNativeEvent);
     _nativeEventSource = null;
@@ -258,6 +269,7 @@ class AppController {
   }
 
   Future<void> restartCore() {
+    _cancelDeferredStartupProfilePreparation();
     return _coreLifecycleLock.synchronized(() async {
       _ref.read(isRestartingCoreProvider.notifier).state = true;
       try {
@@ -406,6 +418,7 @@ class AppController {
 
   Future<void> updateStatus(bool isStart) async {
     if (_disposed) return;
+    _cancelDeferredStartupProfilePreparation();
     final generation = ++_connectionIntent;
     _ref.read(connectionOperationErrorProvider.notifier).state = null;
     if (!isStart) stopCoreWatchdog();
@@ -458,19 +471,20 @@ class AppController {
   // Profile/restart preparation shares the same stop signal as cold startup.
   // Only reads are interruptible; publication and native apply stay serialized.
   Future<T> _withCorePreparation<T>(
-    Future<T> Function(Completer<void>) action,
-  ) async {
+    Future<T> Function(Completer<void>) action, {
+    Completer<void>? cancellation,
+  }) async {
     final previous = _cancelStart;
-    final cancellation = previous ?? Completer<void>();
-    _cancelStart = cancellation;
+    final preparation = previous ?? cancellation ?? Completer<void>();
+    _cancelStart = preparation;
     try {
       if (_ref.read(connectionTargetProvider) == false) {
         throw const StartupCancelled();
       }
-      checkStartupCancellation(cancellation);
-      return await action(cancellation);
+      checkStartupCancellation(preparation);
+      return await action(preparation);
     } finally {
-      if (identical(_cancelStart, cancellation)) _cancelStart = previous;
+      if (identical(_cancelStart, preparation)) _cancelStart = previous;
     }
   }
 
@@ -811,6 +825,9 @@ class AppController {
         ? realPatchConfig
         : realPatchConfig.copyWith(mixedPort: fallbackPort);
     final setupTimer = Stopwatch()..start();
+    commonPrint.log(
+      '[Config] prepare start provider_cache=$preferCachedProviderNodes',
+    );
     final params = await globalState.getSetupParams(
       pathConfig: effectivePatchConfig,
       profile: currentProfile,
@@ -819,6 +836,7 @@ class AppController {
     );
     checkStartupCancellation(cancellation);
     final generateMs = setupTimer.elapsedMilliseconds;
+    commonPrint.log('[Config] prepared=${generateMs}ms; applying to Core');
     setupTimer.reset();
     final message = await clashCore.setupConfig(params);
     checkStartupCancellation(cancellation);
@@ -1266,6 +1284,7 @@ class AppController {
   }
 
   Future<void> updateClashConfig() {
+    _cancelDeferredStartupProfilePreparation();
     return _coreLifecycleLock.synchronized(() async {
       await safeRun(() async {
         await _updateClashConfig();
@@ -1538,6 +1557,7 @@ class AppController {
   }
 
   Future<void> setupClashConfig({bool strict = false}) {
+    _cancelDeferredStartupProfilePreparation();
     return _coreLifecycleLock.synchronized(() async {
       Future<void> apply() async {
         _invalidateCoreReads();
@@ -1587,7 +1607,8 @@ class AppController {
 
   Future<void> _applyProfile({
     bool preferCachedProviderNodes = false,
-  }) => _withCorePreparation((cancellation) async {
+    Completer<void>? cancellation,
+  }) => _withCorePreparation((preparation) async {
     final profile = _ref.read(currentProfileProvider);
     if (profile == null) return;
     _invalidateCoreReads();
@@ -1608,7 +1629,7 @@ class AppController {
       profile: profile,
       requireRequestedTun: globalState.isStart,
       preferCachedProviderNodes: preferCachedProviderNodes,
-      cancellation: cancellation,
+      cancellation: preparation,
     );
     final setupMs = total.elapsedMilliseconds;
     if (!configured) {
@@ -1618,7 +1639,7 @@ class AppController {
     if (!isCurrent()) return;
     final providers = await awaitStartupRead(
       clashCore.getExternalProviders(),
-      cancellation,
+      preparation,
     );
     if (!isCurrent()) return;
     final providersMs = total.elapsedMilliseconds - setupMs;
@@ -1633,7 +1654,7 @@ class AppController {
       '[applyProfile] setup=${setupMs}ms providers=${providersMs}ms '
       'groups=${groupsMs}ms total=${total.elapsedMilliseconds}ms',
     );
-  });
+  }, cancellation: cancellation);
 
   void _pruneRemovedDelays() {
     final delays = _ref.read(delayDataSourceProvider);
@@ -1658,11 +1679,17 @@ class AppController {
     if (removed) _ref.read(delayDataSourceProvider.notifier).value = retained;
   }
 
-  Future<void> applyProfile({bool silence = false}) {
+  Future<void> applyProfile({
+    bool silence = false,
+    bool preferCachedProviderNodes = false,
+  }) {
+    _cancelDeferredStartupProfilePreparation();
     return _coreLifecycleLock.synchronized(() async {
       if (silence) {
         try {
-          await _applyProfile();
+          await _applyProfile(
+            preferCachedProviderNodes: preferCachedProviderNodes,
+          );
         } on StartupCancelled {
           // The pending stop will finish the lifecycle transaction.
         } catch (err) {
@@ -1672,7 +1699,9 @@ class AppController {
       } else {
         await safeRun(() async {
           try {
-            await _applyProfile();
+            await _applyProfile(
+              preferCachedProviderNodes: preferCachedProviderNodes,
+            );
           } on StartupCancelled {
             // Explicit cancellation is handled by the pending stop operation.
           }
@@ -1682,6 +1711,9 @@ class AppController {
   }
 
   Future<void> selectProfile(String profileId) {
+    if (profileId != _ref.read(currentProfileIdProvider)) {
+      _cancelDeferredStartupProfilePreparation();
+    }
     final pending = _ref.read(pendingProfileIdProvider.notifier);
     pending.state = profileId;
     return _coreLifecycleLock.synchronized(() {
@@ -1736,6 +1768,7 @@ class AppController {
     bool hardRestart = false,
     required String? previousProfileId,
   }) {
+    _cancelDeferredStartupProfilePreparation();
     final profileId = _ref.read(currentProfileIdProvider);
     return _coreLifecycleLock
         .synchronized(() async {
@@ -2745,21 +2778,42 @@ class AppController {
   }
 
   Future<void> _initCore() async {
+    final timer = Stopwatch()..start();
+    StartupTiming.mark('core_probe_start', log: commonPrint.log);
     final isInit = await clashCore.isInit;
+    StartupTiming.mark(
+      'core_probe_complete',
+      log: commonPrint.log,
+      duration: timer.elapsed,
+    );
     if (!isInit) {
       _appliedPortSettings = null;
       _appliedProfileId = null;
       _ref.read(appliedMixedPortProvider.notifier).state = null;
       _coreStateSyncPending = true;
+      timer.reset();
+      StartupTiming.mark('core_bootstrap_start', log: commonPrint.log);
       if (!await clashCore.init()) {
         throw StateError('Core did not acknowledge initialization');
       }
+      StartupTiming.mark(
+        'core_bootstrap_complete',
+        log: commonPrint.log,
+        duration: timer.elapsed,
+      );
     }
     if (_coreStateSyncPending) {
+      timer.reset();
+      StartupTiming.mark('core_state_sync_start', log: commonPrint.log);
       if (!await clashCore.setState(globalState.getCoreState())) {
         throw StateError('Core did not acknowledge state synchronization');
       }
       _coreStateSyncPending = false;
+      StartupTiming.mark(
+        'core_state_sync_complete',
+        log: commonPrint.log,
+        duration: timer.elapsed,
+      );
     }
   }
 
@@ -3116,16 +3170,22 @@ class AppController {
     final connectionTimer = Stopwatch()..start();
     var connectionStateRecovered = false;
     try {
-      await initializeConnectionState();
+      await initializeConnectionState(deferProfilePreparation: true);
     } catch (e) {
       connectionStateRecovered = true;
       commonPrint.log('Connection initialization failed: $e');
       if (_disposed || !context.mounted) return;
       // A failed UI attachment must never reload a live or pending Android
       // session. The native service retains ownership of that connection.
-      if (!system.isAndroid) {
+      if (isProviderSnapshotReadFailure(e)) {
+        commonPrint.log(
+          '[Startup] skipping duplicate profile preparation after provider read failure',
+        );
+        _ref.read(connectionOperationErrorProvider.notifier).state =
+            redactDiagnosticText(e.formatError);
+      } else if (!system.isAndroid) {
         try {
-          await applyProfile(silence: true);
+          await applyProfile(silence: true, preferCachedProviderNodes: true);
         } catch (e2) {
           commonPrint.log('Fallback applyProfile also failed: $e2');
         }
@@ -3141,11 +3201,14 @@ class AppController {
 
     if (_disposed || !context.mounted) return;
     final groupsTimer = Stopwatch()..start();
-    if (_groupsRefreshGeneration != _coreGeneration) {
+    if (!_deferredStartupProfilePreparation &&
+        _groupsRefreshGeneration != _coreGeneration) {
       await updateGroups();
     }
     StartupTiming.mark(
-      _groupsRefreshGeneration == _coreGeneration
+      _deferredStartupProfilePreparation
+          ? 'profile_setup_deferred'
+          : _groupsRefreshGeneration == _coreGeneration
           ? 'proxy_groups_ready'
           : 'proxy_groups_pending',
       log: commonPrint.log,
@@ -3187,6 +3250,7 @@ class AppController {
       );
     }
     _ref.read(initProvider.notifier).value = true;
+    _scheduleDeferredStartupProfilePreparation();
     unawaited(consumePendingAutoDelayTest());
     StartupTiming.mark(
       'controller_ready',
@@ -3211,7 +3275,9 @@ class AppController {
     }
   }
 
-  Future<void> initializeConnectionState() async {
+  Future<void> initializeConnectionState({
+    bool deferProfilePreparation = false,
+  }) async {
     if (system.isAndroid) {
       final generation = _connectionIntent;
       final nativeService = vpn_service.service!;
@@ -3295,7 +3361,15 @@ class AppController {
       if (!automaticStartAllowed) {
         _ref.read(runTimeProvider.notifier).value = null;
         globalState.stopUpdateTasks();
-        await applyProfile();
+        if (deferProfilePreparation) {
+          // No VPN is being restored. The Core and native stop intent are
+          // already known; profile materialization can happen after the first
+          // interactive frame instead of holding the connection card at
+          // "initializing" while providers or scripts are read.
+          _deferStartupProfilePreparation();
+          return;
+        }
+        await applyProfile(preferCachedProviderNodes: true);
         return;
       }
     } else if (system.isDesktop) {
@@ -3324,17 +3398,130 @@ class AppController {
         if (globalState.isStart &&
             profile?.useScriptOverride == true &&
             globalState.config.scriptProps.currentScript != null) {
-          await applyProfile(silence: true);
+          await applyProfile(silence: true, preferCachedProviderNodes: true);
         }
         await updateStatus(true);
       } catch (e) {
         commonPrint.log('Auto start failed: $e');
-        await applyProfile();
+        if (isProviderSnapshotReadFailure(e)) {
+          commonPrint.log(
+            '[Startup] skipping duplicate auto-start profile preparation after provider read failure',
+          );
+          _ref.read(connectionOperationErrorProvider.notifier).state =
+              redactDiagnosticText(e.formatError);
+        } else {
+          await applyProfile(preferCachedProviderNodes: true);
+        }
         addCheckIpNumDebounce();
       }
     } else {
-      await applyProfile();
+      // Restore the last usable provider snapshot before serving requests.
+      // Explicit subscription updates still use applyProfile's fresh-read default.
+      if (deferProfilePreparation) {
+        // A user-triggered or automatic start still prepares the full topology
+        // synchronously in _fastStart. Only this idle UI warm-up is deferred.
+        _deferStartupProfilePreparation();
+        return;
+      }
+      await applyProfile(preferCachedProviderNodes: true);
       addCheckIpNumDebounce();
+    }
+  }
+
+  void _deferStartupProfilePreparation() {
+    _deferredStartupProfilePreparation = true;
+    _deferredStartupProfileId = _ref.read(currentProfileIdProvider);
+    _deferredStartupCoreGeneration = _coreGeneration;
+  }
+
+  void _cancelDeferredStartupProfilePreparation() {
+    _deferredStartupProfilePreparation = false;
+    _deferredStartupProfileId = null;
+    _deferredStartupCoreGeneration = null;
+    final cancellation = _startupProfilePreparationCancellation;
+    if (cancellation != null && !cancellation.isCompleted) {
+      cancellation.complete();
+    }
+  }
+
+  void _scheduleDeferredStartupProfilePreparation() {
+    if (!_deferredStartupProfilePreparation) return;
+    // Let the first interactive frame render before provider/script/aggregate
+    // materialization competes for the UI isolate or Controller lock.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Zone.root.run(() {
+        unawaited(_runDeferredStartupProfilePreparation());
+      });
+    });
+  }
+
+  Future<void> _runDeferredStartupProfilePreparation() async {
+    if (!_deferredStartupProfilePreparation) return;
+    final profileId = _deferredStartupProfileId;
+    final generation = _deferredStartupCoreGeneration;
+    _deferredStartupProfilePreparation = false;
+    _deferredStartupProfileId = null;
+    _deferredStartupCoreGeneration = null;
+
+    bool isCurrent() =>
+        !_disposed &&
+        context.mounted &&
+        !globalState.isExiting &&
+        !globalState.isStart &&
+        profileId == _ref.read(currentProfileIdProvider) &&
+        generation == _coreGeneration &&
+        _ref.read(connectionTargetProvider) == null &&
+        _cancelStart == null;
+    if (!isCurrent()) return;
+
+    final timer = Stopwatch()..start();
+    final cancellation = Completer<void>();
+    _startupProfilePreparationCancellation = cancellation;
+    try {
+      final prepared = await _coreLifecycleLock.synchronized(() async {
+        if (!isCurrent()) return false;
+        checkStartupCancellation(cancellation);
+        await _applyProfile(
+          preferCachedProviderNodes: true,
+          cancellation: cancellation,
+        );
+        return true;
+      });
+      if (!prepared ||
+          _disposed ||
+          !context.mounted ||
+          globalState.isExiting ||
+          cancellation.isCompleted) {
+        return;
+      }
+      addCheckIpNumDebounce();
+      StartupTiming.mark(
+        'background_profile_ready',
+        log: commonPrint.log,
+        duration: timer.elapsed,
+      );
+    } on StartupCancelled {
+      // The user action that cancelled idle preparation now owns the lock.
+    } catch (error) {
+      if (_disposed ||
+          !context.mounted ||
+          globalState.isExiting ||
+          cancellation.isCompleted) {
+        return;
+      }
+      if (profileId == _ref.read(currentProfileIdProvider)) {
+        _ref.read(connectionOperationErrorProvider.notifier).state =
+            redactDiagnosticText(error.formatError);
+      }
+      commonPrint.log(
+        '[Startup] background profile preparation failed '
+        'after ${timer.elapsedMilliseconds}ms: '
+        '${redactDiagnosticText(error.formatError)}',
+      );
+    } finally {
+      if (identical(_startupProfilePreparationCancellation, cancellation)) {
+        _startupProfilePreparationCancellation = null;
+      }
     }
   }
 
