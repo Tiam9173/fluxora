@@ -11,12 +11,127 @@ const fixtureID = "2a885cae-0f02-46c2-a338-f910dc135397"
 
 func identityTestHome(t *testing.T) string {
 	t.Helper()
-	// macOS temp directories can be reached through the system /var symlink.
-	home, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
+	return t.TempDir()
+}
+
+func TestIdentitySystemAncestorAlias(t *testing.T) {
+	for _, missingHome := range []bool{false, true} {
+		t.Run(map[bool]string{false: "existing-home", true: "new-home"}[missingHome], func(t *testing.T) {
+			root := t.TempDir()
+			physical := filepath.Join(root, "user", "0")
+			if err := os.MkdirAll(physical, 0700); err != nil {
+				t.Fatal(err)
+			}
+			alias := filepath.Join(root, "data")
+			if err := os.Symlink(physical, alias); err != nil {
+				t.Fatal(err)
+			}
+			home := filepath.Join(alias, "app", "files")
+			if !missingHome {
+				if err := os.MkdirAll(home, 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			path, err := IdentityPath(home, fixtureID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(home, "mesh")); !os.IsNotExist(err) {
+				t.Fatal("candidate created mesh state", err)
+			}
+			owner, err := AcquireIdentity(home, fixtureID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer owner.Close()
+			physicalHome, err := filepath.EvalSymlinks(home)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if path != filepath.Join(physicalHome, "mesh", "identities", fixtureID) {
+				t.Fatal("identity path is not canonical", path)
+			}
+			if duplicate, err := AcquireIdentity(physicalHome, fixtureID); err == nil {
+				duplicate.Close()
+				t.Fatal("alias bypassed identity lease")
+			}
+			if err := RemoveIdentity(physicalHome, fixtureID); err == nil {
+				t.Fatal("alias removed active identity")
+			}
+			if err := SaveAuthIntent(owner.Path, "test-key", true); err != nil {
+				t.Fatal(err)
+			}
+			state, err := ReadAuthState(owner.Path)
+			if err != nil || state.EffectiveKey("test-key") != "" {
+				t.Fatal("logout intent lost", err)
+			}
+			if err := owner.Close(); err != nil {
+				t.Fatal(err)
+			}
+			next, err := AcquireIdentity(physicalHome, fixtureID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if next.Path != path {
+				t.Fatal("alias changed identity")
+			}
+			next.Close()
+			if err := RemoveIdentity(home, fixtureID); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(path); !os.IsNotExist(err) {
+				t.Fatal("identity was not removed", err)
+			}
+		})
 	}
-	return home
+}
+
+func TestIdentitySystemAliasRejectsInternalLinks(t *testing.T) {
+	for _, target := range []string{"mesh", "mesh/locks", "mesh/locks/" + fixtureID + ".lock", "mesh/identities", "mesh/identities/" + fixtureID, "mesh/identities/" + fixtureID + "/auth-intent.json"} {
+		t.Run(target, func(t *testing.T) {
+			root := t.TempDir()
+			physical := filepath.Join(root, "user", "0")
+			if err := os.MkdirAll(filepath.Join(physical, "app"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			alias := filepath.Join(root, "data")
+			if err := os.Symlink(physical, alias); err != nil {
+				t.Fatal(err)
+			}
+			home := filepath.Join(alias, "app")
+			outside := t.TempDir()
+			sentinel := filepath.Join(outside, "sentinel")
+			if err := os.WriteFile(sentinel, []byte("untouched"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			link := filepath.Join(home, filepath.FromSlash(target))
+			if err := os.MkdirAll(filepath.Dir(link), 0700); err != nil {
+				t.Fatal(err)
+			}
+			dest := outside
+			if filepath.Ext(link) != "" {
+				dest = sentinel
+			}
+			if err := os.Symlink(dest, link); err != nil {
+				t.Fatal(err)
+			}
+			if owner, err := AcquireIdentity(home, fixtureID); err == nil {
+				owner.Close()
+				t.Fatal("accepted internal link")
+			}
+			if data, err := os.ReadFile(sentinel); err != nil || string(data) != "untouched" {
+				t.Fatal("modified external state", err)
+			}
+			if err := os.Remove(link); err != nil {
+				t.Fatal(err)
+			}
+			owner, err := AcquireIdentity(home, fixtureID)
+			if err != nil {
+				t.Fatal("retry did not recover", err)
+			}
+			owner.Close()
+		})
+	}
 }
 
 func TestIdentityValidationHasNoSideEffects(t *testing.T) {

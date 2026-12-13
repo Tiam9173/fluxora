@@ -34,6 +34,10 @@ class _ClashContainerState extends ConsumerState<ClashManager>
     ref.listenManual(needSetupProvider, (prev, next) {
       if (prev != next) {
         final profileChanged = prev?.a != next.a;
+        if (profileChanged &&
+            globalState.appController.publishingProfileRollback) {
+          return;
+        }
         // Reload notifications must not inherit a completed lifecycle lock.
         Zone.root.run(() {
           // DNS-only edits rebuild the active config without presenting them as

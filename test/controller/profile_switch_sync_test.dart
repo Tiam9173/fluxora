@@ -31,6 +31,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:yaml/yaml.dart';
+import 'package:path/path.dart' as p;
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 // ignore: depend_on_referenced_packages
@@ -430,6 +431,24 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const scriptDll = String.fromEnvironment('SCRIPT_DLL');
   setUpAll(() async {
+    PathProviderPlatform.instance = _Paths();
+    // Exercise the real config/start/switch path through a system-style parent
+    // alias on every host, including when no local mesh nodes exist.
+    final originalDataDir = appPath.dataDir;
+    final dataDir = await originalDataDir.future;
+    final sandbox = await Directory.systemTemp.createTemp(
+      'profile-path-alias-',
+    );
+    final alias = await Link(
+      p.join(sandbox.path, 'data'),
+    ).create(dataDir.parent.path);
+    appPath.dataDir = Completer<Directory>()
+      ..complete(Directory(p.join(alias.path, p.basename(dataDir.path))));
+    addTearDown(() async {
+      appPath.dataDir = originalDataDir;
+      await alias.delete();
+      await sandbox.delete();
+    });
     if (scriptDll.isNotEmpty) {
       await RustLib.init(externalLibrary: ExternalLibrary.open(scriptDll));
     }
@@ -3593,6 +3612,72 @@ dns:
       await tester.pump(const Duration(seconds: 3));
     },
   );
+
+  testWidgets('shared config failure does not bounce between subscriptions', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    var bound = false;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: testLocale,
+          supportedLocales: testSupportedLocales,
+          localizationsDelegates: testLocalizationsDelegates,
+          navigatorKey: globalState.navigatorKey,
+          home: ClashManager(
+            child: Consumer(
+              builder: (context, r, _) {
+                if (!bound) {
+                  ref = r;
+                  controller = _Controller(context, r);
+                  globalState.appController = controller;
+                  bound = true;
+                }
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    var failures = 0;
+    core.beforeConfigRead = () async {
+      // Bound the pre-fix reproduction so an actual notification loop cannot
+      // hang the test runner. Both the new and old config fail identically.
+      if (++failures <= 12) {
+        throw const FileSystemException('fixture storage unavailable');
+      }
+    };
+    await tester.runAsync(() async {
+      await controller.selectProfile(profiles.last.id);
+      for (var i = 0; i < 6; i++) {
+        container.read(needSetupProvider);
+        await controller.lastChange;
+        await Future<void>.delayed(Duration.zero);
+      }
+    });
+    expect(
+      failures,
+      2,
+      reason:
+          'one attempt and one bounded restoration, without subscription ping-pong',
+    );
+    expect(ref.read(currentProfileIdProvider), profiles.first.id);
+    expect(ref.read(pendingProfileIdProvider), isNull);
+    expect(ref.read(isRestartingCoreProvider), false);
+    core.beforeConfigRead = null;
+    await tester.runAsync(() async {
+      await controller.selectProfile(profiles.last.id);
+      container.read(needSetupProvider);
+      await controller.lastChange;
+    });
+    expect(ref.read(groupsProvider).last.all.single.name, 'B-node');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
 
   testWidgets('DNS override applies without entering profile restart', (
     tester,

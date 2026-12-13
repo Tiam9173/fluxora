@@ -44,7 +44,10 @@ func NewManagedTailscale(option TailscaleOption) (ProxyAdapter, error) {
 	if err != nil || control.Scheme != "https" || control.Host == "" || control.User != nil || control.RawQuery != "" || control.Fragment != "" {
 		return nil, errors.New("Tailscale control URL must use HTTPS")
 	}
-	home := C.Path.HomeDir()
+	home, err := mesh.ResolveHome(C.Path.HomeDir())
+	if err != nil {
+		return nil, err
+	}
 	path, err := mesh.IdentityPath(home, option.MeshID)
 	if err != nil {
 		return nil, err

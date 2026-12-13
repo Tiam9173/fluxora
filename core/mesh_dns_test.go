@@ -259,10 +259,14 @@ func TestMeshDNSConcurrentCandidatesAndCommit(t *testing.T) {
 
 func TestManagedMeshCandidateAndServiceGate(t *testing.T) {
 	oldHome := C.Path.HomeDir()
-	// macOS temporary paths can include the system /var -> /private/var link.
-	// The fixture needs a trusted physical root; managed storage rejects links.
-	home, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
+	// Parse a real managed candidate through a system-style ancestor alias.
+	physical := t.TempDir()
+	alias := filepath.Join(t.TempDir(), "data")
+	if err := os.Symlink(physical, alias); err != nil {
+		t.Fatal(err)
+	}
+	home := filepath.Join(alias, "app")
+	if err := os.MkdirAll(home, 0700); err != nil {
 		t.Fatal(err)
 	}
 	C.SetHomeDir(home)

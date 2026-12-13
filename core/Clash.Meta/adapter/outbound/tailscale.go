@@ -131,9 +131,19 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		if err := mesh.RejectUnmanagedState(C.Path.HomeDir(), option.StateDir); err != nil {
 			return nil, err
 		}
-	}
-	if !C.Path.IsSafePath(option.StateDir) {
-		return nil, C.Path.ErrNotSafePath(option.StateDir)
+		if !C.Path.IsSafePath(option.StateDir) {
+			return nil, C.Path.ErrNotSafePath(option.StateDir)
+		}
+	} else {
+		// Managed state uses the canonical UUID directory. A lexical safe-path
+		// comparison against a system-aliased home would reject that same directory.
+		path, err := mesh.IdentityPath(C.Path.HomeDir(), option.MeshID)
+		if err != nil {
+			return nil, err
+		}
+		if option.StateDir != path {
+			return nil, errors.New("managed Tailscale state must match its identity")
+		}
 	}
 
 	addr := option.ControlURL

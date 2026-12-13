@@ -89,6 +89,8 @@ class AppController {
   final Lock _coreLifecycleLock = Lock(reentrant: true);
   bool _publishingDnsOverride = false;
   bool get publishingDnsOverride => _publishingDnsOverride;
+  bool _publishingProfileRollback = false;
+  bool get publishingProfileRollback => _publishingProfileRollback;
   int _backgroundLoadVersion = 0;
   String? _pendingStartupProfileId;
   bool _pendingStartupDelayRetry = false;
@@ -2035,7 +2037,16 @@ class AppController {
       );
       return;
     }
-    _ref.read(currentProfileIdProvider.notifier).value = restoreProfileId;
+    // This transaction restores the previous config below. Publishing its
+    // selection must not enqueue another switch: if both configs fail (for
+    // example unavailable local storage), that would bounce between them.
+    _publishingProfileRollback = true;
+    try {
+      _ref.read(currentProfileIdProvider.notifier).value = restoreProfileId;
+      _ref.read(needSetupProvider);
+    } finally {
+      _publishingProfileRollback = false;
+    }
     var restored = true;
     try {
       await _applyProfile(preferCachedProviderNodes: true);

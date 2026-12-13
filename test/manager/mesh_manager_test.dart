@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/manager/mesh_manager.dart';
 import 'package:fluxora/models/mesh_node.dart';
 import 'package:fluxora/common/backup_archive.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   late Directory root;
@@ -12,6 +13,91 @@ void main() {
   tearDown(() async {
     await root.delete(recursive: true);
   });
+  test(
+    'system ancestor aliases allow empty load, save and identity reload',
+    () async {
+      final physical = await Directory(
+        p.join(root.path, 'user', '0'),
+      ).create(recursive: true);
+      final alias = await Link(p.join(root.path, 'data')).create(physical.path);
+      final home = await Directory(
+        p.join(alias.path, 'app', 'files'),
+      ).create(recursive: true);
+      final store = MeshManager(root: () async => home.path);
+      addTearDown(store.dispose);
+      await store.init();
+      expect(store.nodes, isEmpty);
+      expect(await Directory(p.join(home.path, 'mesh')).exists(), false);
+      final node = MeshNode.create('Home');
+      await store.update((_) => [node], apply: false);
+      final restored = MeshManager(root: home.resolveSymbolicLinks);
+      addTearDown(restored.dispose);
+      await restored.init();
+      expect(restored.nodes.single.id, node.id);
+      expect(
+        await Directory(p.join(home.path, 'mesh', 'identities')).exists(),
+        false,
+      );
+    },
+  );
+  for (final target in [
+    'mesh',
+    'mesh/nodes.json',
+    'mesh/nodes.json.bak',
+    'mesh/nodes.json.1.tmp',
+  ]) {
+    test(
+      'system alias still rejects redirected $target and allows recovery',
+      () async {
+        final physical = await Directory(
+          p.join(root.path, 'user', '0'),
+        ).create(recursive: true);
+        final alias = await Link(
+          p.join(root.path, 'data'),
+        ).create(physical.path);
+        final home = await Directory(
+          p.join(alias.path, 'app', 'files'),
+        ).create(recursive: true);
+        final outside = await Directory(p.join(root.path, 'outside')).create();
+        final sentinel = await File(
+          p.join(outside.path, 'sentinel'),
+        ).writeAsString('untouched');
+        final link = Link(p.join(home.path, target));
+        await Directory(p.dirname(link.path)).create(recursive: true);
+        await link.create(target == 'mesh' ? outside.path : sentinel.path);
+        final store = MeshManager(root: () async => home.path);
+        addTearDown(store.dispose);
+        await expectLater(
+          store.init(),
+          throwsA(isA<BackupValidationException>()),
+        );
+        expect(await sentinel.readAsString(), 'untouched');
+        await link.delete();
+        await store.init();
+        expect(store.nodes, isEmpty);
+        await store.update((_) => [MeshNode.create('Safe')], apply: false);
+        expect(store.nodes.single.displayName, 'Safe');
+        expect(await sentinel.readAsString(), 'untouched');
+      },
+    );
+  }
+  test(
+    'successful initialization is shared across repeated config preparation',
+    () async {
+      var reads = 0;
+      final store = MeshManager(
+        root: () async {
+          reads++;
+          return root.path;
+        },
+      );
+      addTearDown(store.dispose);
+      await Future.wait(List.generate(50, (_) => store.init()));
+      await store.init();
+      expect(reads, 1);
+      expect(await Directory(p.join(root.path, 'mesh')).exists(), false);
+    },
+  );
   test('validated nodes own immutable copies of routes and bindings', () {
     final routes = ['10.20.0.0/16'];
     final groups = ['Home'];
