@@ -23,7 +23,12 @@ import (
 func TestHTTPConfigReloadPreservesManagedMesh(t *testing.T) {
 	oldHome, oldEmbed := C.Path.HomeDir(), embedMode
 	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
-	C.SetHomeDir(t.TempDir())
+	// Use the physical temp root rather than macOS's system /var symlink.
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	C.SetHomeDir(home)
 	embedMode = false
 	defer func() {
 		C.SetHomeDir(oldHome)

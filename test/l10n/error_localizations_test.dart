@@ -26,7 +26,11 @@ Set<String> _literalExceptions(String path, String type) {
   final source = File(path).readAsStringSync();
   return RegExp(
     "(?:throw\\s+)?(?:const\\s+)?$type\\(\\s*'([^']*)'\\s*,?\\s*\\)",
-  ).allMatches(source).map((match) => match[1]!).toSet();
+  ).allMatches(source).map((match) {
+    // The exit diagnostic has a numeric runtime argument. Instantiate it for
+    // this source-derived fixture; other unknown templates still fail coverage.
+    return match[1]!.replaceAll(r'$code', '23');
+  }).toSet();
 }
 
 BackupValidationException _backupFailure(void Function() action) {
@@ -286,6 +290,8 @@ void main() {
       StateError('Core did not acknowledge initialization'),
       StateError('Core did not acknowledge state synchronization'),
       StateError('Core did not become ready within 5000 ms'),
+      StateError('Core exited before readiness (code 23)'),
+      StateError('Core exited before readiness (code -9)'),
       StateError('Speed test unavailable'),
       StateError(
         'Android Private DNS is unavailable. Reconnect the network and retry; '
@@ -495,6 +501,8 @@ void main() {
         'Core did not become ready within 5.0 ms',
         'Core did not become ready within 5000 ms\n',
         'Core did not become ready within 5000 ms; token=fixture',
+        'Core exited before readiness (code 23); token=fixture',
+        'Core exited before readiness (code 23)\n',
         'Backup config.json is missing. token=fixture',
         '恢复失败：用户命名的节点',
         'https://example.test/Core%20proxy%20groups%20are%20unavailable',

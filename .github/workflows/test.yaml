@@ -157,6 +157,11 @@ jobs:
       - name: smux queued write regression
         working-directory: core/third_party/smux
         run: go test -mod=readonly -run '^TestWriteDeadlineKeepsQueuedPayload$' .
+      - name: Managed mesh identity and lifecycle regressions
+        working-directory: core/Clash.Meta
+        env:
+          CGO_ENABLED: '0'
+        run: go test -mod=readonly -tags=with_gvisor ./component/mesh ./adapter/outbound -run '^(TestIdentity|TestLogout|TestManagedMesh)' -count=1
       - name: TCP reply and close regressions
         working-directory: core/third_party/mipstack
         run: go test -mod=readonly -run '^TestTCP(ReplyThenImmediateClose|NewDataAfterCloseResets|Close|ConcurrentClose|SetLinger)' -count=5 -timeout=3m

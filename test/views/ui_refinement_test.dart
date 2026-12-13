@@ -332,6 +332,7 @@ void main() {
       currentProfileId: empty ? null : 'visual-fixture',
     );
     globalState.appState = AppState(
+      isInit: true,
       viewSize: size,
       brightness: brightness,
       pageLabel: morePage ? PageLabel.tools : page,

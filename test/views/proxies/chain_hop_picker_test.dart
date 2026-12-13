@@ -66,6 +66,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     globalState.config = const Config(themeProps: ThemeProps());
     globalState.appState = AppState(
+      isInit: true,
       viewSize: size,
       brightness: brightness,
       groups:

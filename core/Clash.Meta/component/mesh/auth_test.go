@@ -8,7 +8,7 @@ import (
 )
 
 func TestLogoutRetiresCredentialsAcrossReload(t *testing.T) {
-	home := t.TempDir()
+	home := identityTestHome(t)
 	lease, err := AcquireIdentity(home, fixtureID)
 	if err != nil {
 		t.Fatal(err)
