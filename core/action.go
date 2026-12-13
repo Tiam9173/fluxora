@@ -43,6 +43,10 @@ func (result ActionResult) error(data interface{}) {
 
 func handleAction(action *Action, result ActionResult) {
 	switch action.Method {
+	case meshControlMethod:
+		data, _ := action.Data.(string)
+		go func() { result.success(handleMeshControl(data)) }()
+		return
 	case "updateAndroidPrivateDns":
 		value, ok := action.Data.(string)
 		if runtime.GOOS != "android" || !ok {

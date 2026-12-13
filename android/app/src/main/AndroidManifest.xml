@@ -33,6 +33,8 @@
         android:banner="@drawable/tv_banner"
         android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="false">
         <!-- 通知栏切换卡片：独立 Activity，透明主题。
              excludeFromRecents + noHistory：它不是一个可以"回退"的界面，

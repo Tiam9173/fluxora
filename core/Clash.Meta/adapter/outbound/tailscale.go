@@ -11,10 +11,12 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/iface/anet"
+	"github.com/metacubex/mihomo/component/mesh"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/dns"
@@ -45,20 +47,27 @@ type Tailscale struct {
 	backendInitCh   chan struct{}
 	backendInitErr  error
 
-	serverStarted bool
-
-	unregisterDNSResolver func()
+	serverStarted atomic.Bool
+	meshReady     atomic.Bool
+	meshLoggedOut atomic.Bool
+	controlMu     sync.Mutex
+	meshSubnets   []netip.Prefix
+	controlClient func() (tailnetLocalClient, error)
+	closeOnce     sync.Once
+	closeErr      error
 }
 
 type TailscaleOption struct {
 	BasicOption
-	Name       string `proxy:"name"`
-	Hostname   string `proxy:"hostname,omitempty"`
-	AuthKey    string `proxy:"auth-key,omitempty"`
-	ControlURL string `proxy:"control-url,omitempty"`
-	StateDir   string `proxy:"state-dir,omitempty"`
-	Ephemeral  bool   `proxy:"ephemeral,omitempty"`
-	UDP        bool   `proxy:"udp,omitempty"`
+	Name        string   `proxy:"name"`
+	MeshID      string   `proxy:"mesh-id,omitempty"`
+	MeshSubnets []string `proxy:"mesh-subnets,omitempty"`
+	Hostname    string   `proxy:"hostname,omitempty"`
+	AuthKey     string   `proxy:"auth-key,omitempty"`
+	ControlURL  string   `proxy:"control-url,omitempty"`
+	StateDir    string   `proxy:"state-dir,omitempty"`
+	Ephemeral   bool     `proxy:"ephemeral,omitempty"`
+	UDP         bool     `proxy:"udp,omitempty"`
 
 	AcceptRoutes           *bool  `proxy:"accept-routes,omitempty"`
 	ExitNode               string `proxy:"exit-node,omitempty"`
@@ -118,6 +127,11 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		option.StateDir = "tailscale"
 	}
 	option.StateDir = C.Path.Resolve(option.StateDir)
+	if option.MeshID == "" {
+		if err := mesh.RejectUnmanagedState(C.Path.HomeDir(), option.StateDir); err != nil {
+			return nil, err
+		}
+	}
 	if !C.Path.IsSafePath(option.StateDir) {
 		return nil, C.Path.ErrNotSafePath(option.StateDir)
 	}
@@ -144,6 +158,22 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		backendInitCh: make(chan struct{}),
 	}
 	outbound.dialer = option.NewDialer(outbound.DialOptions())
+	for _, value := range option.MeshSubnets {
+		prefix, err := netip.ParsePrefix(value)
+		if err != nil || prefix.Bits() == 0 || prefix != prefix.Masked() || prefix.Addr().IsLoopback() || prefix.Addr().IsLinkLocalUnicast() || prefix.Addr().IsMulticast() {
+			cancel()
+			return nil, errors.New("invalid mesh subnet")
+		}
+		outbound.meshSubnets = append(outbound.meshSubnets, prefix)
+	}
+	if option.MeshID != "" {
+		auth, err := mesh.ReadAuthState(option.StateDir)
+		if err != nil {
+			cancel()
+			return nil, err
+		}
+		outbound.meshLoggedOut.Store(auth.LoggedOut)
+	}
 	outbound.server = &tsnet.Server{
 		Dir:        option.StateDir,
 		Hostname:   option.Hostname,
@@ -151,12 +181,16 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		ControlURL: option.ControlURL,
 		Ephemeral:  option.Ephemeral,
 		SystemDialer: func(ctx context.Context, network, address string) (net.Conn, error) {
+			ctx, cancel := outbound.operationContext(ctx)
+			defer cancel()
 			log.Debugln("[Tailscale](%s) SystemDialer: start dial %s %s", option.Name, network, address)
 			conn, err := outbound.dialer.DialContext(ctx, network, address)
 			log.Debugln("[Tailscale](%s) SystemDialer: finish dial %s %s, err: %v", option.Name, network, address, err)
 			return conn, err
 		},
 		SystemPacketListener: func(ctx context.Context, network, address string) (net.PacketConn, error) {
+			ctx, cancel := outbound.operationContext(ctx)
+			defer cancel()
 			log.Debugln("[Tailscale](%s) SystemPacketListener: start listen %s %s", option.Name, network, address)
 			pc, err := outbound.dialer.ListenPacket(ctx, network, address, tailscalePacketListenAddr(network))
 			log.Debugln("[Tailscale](%s) SystemPacketListener: finish listen %s %s, err: %v", option.Name, network, address, err)
@@ -164,21 +198,29 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		},
 		ExtraRootCAs: option.trustedRoots(),
 		LookupHook: func(ctx context.Context, host string) ([]netip.Addr, error) {
+			ctx, cancel := outbound.operationContext(ctx)
+			defer cancel()
 			log.Debugln("[Tailscale](%s) LookupHook: start lookup %s", option.Name, host)
 			ips, err := resolver.LookupIPWithResolver(ctx, host, resolver.ProxyServerHostResolver)
 			log.Debugln("[Tailscale](%s) LookupHook: finish lookup %s, ips: %v, err: %v", option.Name, host, ips, err)
 			return ips, err
 		},
 		UserLogf: func(format string, args ...any) {
+			if option.MeshID != "" {
+				return
+			} // Login URLs belong only to the typed control response.
 			log.Infoln("[Tailscale](%s) %s", option.Name, fmt.Sprintf(format, args...))
 		},
 		Logf: func(format string, args ...any) {
+			if option.MeshID != "" {
+				return
+			}
 			log.Debugln("[Tailscale](%s) %s", option.Name, fmt.Sprintf(format, args...))
 		},
 	}
 	dnsTransport := tailscaleDNSTransport{tailscale: outbound}
+	outbound.controlClient = func() (tailnetLocalClient, error) { return outbound.server.LocalClient() }
 	outbound.dnsResolver = dns.NewResolverFromClient(dnsTransport)
-	outbound.unregisterDNSResolver = dns.RegisterTailscaleDnsClient(option.Name, dnsTransport)
 	return outbound, nil
 }
 
@@ -191,12 +233,17 @@ func tailscalePacketListenAddr(network string) netip.AddrPort {
 
 func (t *Tailscale) start() error {
 	t.startOnce.Do(func() {
+		if err := t.ctx.Err(); err != nil {
+			t.startErr = err
+			t.setBackendInitialized(err)
+			return
+		}
 		if err := t.server.Start(); err != nil {
 			t.startErr = err
 			t.setBackendInitialized(err)
 			return
 		}
-		t.serverStarted = true
+		t.serverStarted.Store(true)
 		ctx, cancel := context.WithTimeout(t.ctx, 30*time.Second)
 		defer cancel()
 		if err := t.applyPrefs(ctx); err != nil {
@@ -209,14 +256,46 @@ func (t *Tailscale) start() error {
 	return t.startErr
 }
 
+func (t *Tailscale) operationContext(parent context.Context) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(parent)
+	stop := context.AfterFunc(t.ctx, cancel)
+	if t.ctx.Err() != nil {
+		cancel()
+	}
+	return ctx, func() { stop(); cancel() }
+}
+
 func (t *Tailscale) ensureStarted(ctx context.Context) error {
+	if t.option.MeshID != "" {
+		if t.meshLoggedOut.Load() {
+			return errors.New("Tailscale login is required")
+		}
+	}
 	if err := t.start(); err != nil {
 		return err
 	}
-	return t.waitBackendInitialized(ctx)
+	if err := t.waitBackendInitialized(ctx); err != nil {
+		return err
+	}
+	if t.option.MeshID != "" {
+		if !t.meshReady.Load() {
+			return errors.New("Tailscale is not connected")
+		}
+		if t.option.ExitNode != "" {
+			state, err := t.meshStatus(ctx)
+			if err != nil {
+				return err
+			}
+			if state.State != "connected" {
+				return errors.New("fixed Tailscale exit is unavailable")
+			}
+		}
+	}
+	return nil
 }
 
 func (t *Tailscale) watchBackendState() {
+	defer t.meshReady.Store(false)
 	lc, err := t.server.LocalClient()
 	if err != nil {
 		t.setBackendInitialized(err)
@@ -238,6 +317,18 @@ func (t *Tailscale) watchBackendState() {
 			return
 		}
 		if n.State == nil {
+			continue
+		}
+		if t.option.MeshID != "" {
+			ready := *n.State == ipn.Running
+			if ready && exitNodeNeedsStatus {
+				ready = t.applyExitNodePrefs(t.ctx) == nil
+			}
+			t.meshReady.Store(ready)
+			if *n.State != ipn.NoState && !backendInitialized {
+				t.setBackendInitialized(nil)
+				backendInitialized = true
+			}
 			continue
 		}
 
@@ -320,6 +411,17 @@ func (t *Tailscale) applyExitNodePrefs(ctx context.Context) error {
 func buildTailscaleMaskedPrefs(option TailscaleOption) (*ipn.MaskedPrefs, error) {
 	var mp ipn.MaskedPrefs
 	changed := false
+	if option.MeshID != "" {
+		mp.CorpDNS = false
+		mp.CorpDNSSet = true
+		// The stable identity persists prefs across configuration changes. Clear
+		// its old exit before applying the explicitly selected fixed exit later.
+		mp.ExitNodeIDSet = true
+		mp.ExitNodeIPSet = true
+		mp.AutoExitNodeSet = true
+		mp.ExitNodeAllowLANAccessSet = true
+		changed = true
+	}
 
 	if option.AcceptRoutes != nil {
 		mp.RouteAll = *option.AcceptRoutes
@@ -353,6 +455,8 @@ func tailscaleExitNodeNeedsStatus(option TailscaleOption) bool {
 }
 
 func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
+	ctx, cancel := t.operationContext(ctx)
+	defer cancel()
 	if err = t.ensureStarted(ctx); err != nil {
 		return nil, err
 	}
@@ -367,6 +471,9 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 		dst, err := netip.ParseAddrPort(address) // the dialer will resolve the domain to ip
 		if err != nil {
 			return nil, err
+		}
+		if !t.meshDestinationAllowed(dst.Addr()) {
+			return nil, errors.New("destination is outside the selected Tailnet routes")
 		}
 		src := v4
 		if dst.Addr().Is6() {
@@ -390,11 +497,16 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 }
 
 func (t *Tailscale) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (_ C.PacketConn, err error) {
+	ctx, cancel := t.operationContext(ctx)
+	defer cancel()
 	if err = t.ensureStarted(ctx); err != nil {
 		return nil, err
 	}
 	if err = t.ResolveUDP(ctx, metadata); err != nil {
 		return nil, err
+	}
+	if !t.meshDestinationAllowed(metadata.DstIP) {
+		return nil, errors.New("destination is outside the selected Tailnet routes")
 	}
 	v4, v6 := t.server.TailscaleIPs()
 	src := v4
@@ -407,6 +519,9 @@ func (t *Tailscale) ListenPacketContext(ctx context.Context, metadata *C.Metadat
 	}
 	if pc == nil {
 		return nil, errors.New("packetConn is nil")
+	}
+	if t.option.MeshID != "" {
+		pc = &meshPacketConn{PacketConn: pc, allowed: t.meshDestinationAllowed}
 	}
 	return NewPacketConn(pc, t), nil
 }
@@ -471,15 +586,18 @@ func (t *Tailscale) IsL3Protocol(metadata *C.Metadata) bool {
 }
 
 func (t *Tailscale) Close() error {
-	t.cancel()
-	if t.unregisterDNSResolver != nil {
-		t.unregisterDNSResolver()
-	}
-	t.startOnce.Do(func() {
-		t.startErr = errors.New("tailscale outbound closed")
+	t.closeOnce.Do(func() {
+		t.cancel()
+		t.startOnce.Do(func() { t.startErr = errors.New("tailscale outbound closed") })
+		if t.server != nil && t.serverStarted.Load() {
+			t.closeErr = t.server.Close()
+		}
 	})
-	if t.server != nil && t.serverStarted { // tsnet.Server.Close() must not be called before or concurrently with Start.
-		return t.server.Close()
-	}
-	return nil
+	return t.closeErr
+}
+
+func (t *Tailscale) Cancel() { t.cancel() }
+
+func (t *Tailscale) ExchangeDNS(ctx context.Context, msg *D.Msg) (*D.Msg, error) {
+	return (tailscaleDNSTransport{tailscale: t}).ExchangeContext(ctx, msg)
 }

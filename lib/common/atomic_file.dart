@@ -14,18 +14,47 @@ final _moveFileEx = _windowsKernel32
 final _getLastError = _windowsKernel32
     .lookupFunction<Uint32 Function(), int Function()>('GetLastError');
 
+final _chmod = DynamicLibrary.process()
+    .lookupFunction<
+      Int32 Function(Pointer<Utf8>, Uint32),
+      int Function(Pointer<Utf8>, int)
+    >('chmod');
+
+/// Windows inherits the user's app-data ACL; POSIX stores must not inherit a
+/// world-readable umask for credentials. Call only after validating the path.
+void restrictOwnerAccess(String path, {bool directory = false}) {
+  if (Platform.isWindows) return;
+  final native = path.toNativeUtf8();
+  try {
+    if (_chmod(native, directory ? 0x1c0 : 0x180) != 0) {
+      throw FileSystemException('Unable to protect private file', path);
+    }
+  } finally {
+    calloc.free(native);
+  }
+}
+
 /// Publish the complete file, leaving the last good copy intact on failure.
-Future<void> writeTextAtomically(File file, String content) async {
-  await writeBytesAtomically(file, utf8.encode(content));
+Future<void> writeTextAtomically(
+  File file,
+  String content, {
+  bool ownerOnly = false,
+}) async {
+  await writeBytesAtomically(file, utf8.encode(content), ownerOnly: ownerOnly);
 }
 
 /// Binary counterpart used by backup restore for provider caches.
-Future<void> writeBytesAtomically(File file, List<int> content) async {
+Future<void> writeBytesAtomically(
+  File file,
+  List<int> content, {
+  bool ownerOnly = false,
+}) async {
   await file.parent.create(recursive: true);
   final staging = await file.parent.createTemp('.fluxora-write-');
   try {
     final temp = File(p.join(staging.path, 'data'));
     await temp.writeAsBytes(content, flush: true);
+    if (ownerOnly) restrictOwnerAccess(temp.path);
     if (Platform.isWindows) {
       final source = temp.path.toNativeUtf16();
       final destination = file.path.toNativeUtf16();

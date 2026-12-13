@@ -92,6 +92,7 @@ type ExternalProvider struct {
 }
 
 const (
+	meshControlMethod                    Method = "meshControl"
 	messageMethod                        Method = "message"
 	initClashMethod                      Method = "initClash"
 	getIsInitMethod                      Method = "getIsInit"

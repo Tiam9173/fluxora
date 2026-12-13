@@ -650,8 +650,13 @@ func UnmarshalRawConfig(buf []byte) (*RawConfig, error) {
 	return rawCfg, nil
 }
 
-func ParseRawConfig(rawCfg *RawConfig) (*Config, error) {
+func ParseRawConfig(rawCfg *RawConfig) (_ *Config, err error) {
 	config := &Config{AndroidPrivateDNS: rawCfg.AndroidPrivateDNS}
+	defer func() {
+		if err != nil {
+			config.CloseMeshCandidates()
+		}
+	}()
 	log.Infoln("Start initial configuration in progress") //Segment finished in xxm
 	startTime := time.Now()
 
@@ -709,6 +714,9 @@ func ParseRawConfig(rawCfg *RawConfig) (*Config, error) {
 	}
 	config.Proxies = proxies
 	config.Providers = providers
+	if err := config.validateMeshIdentities(); err != nil {
+		return nil, err
+	}
 
 	listeners, err := parseListeners(rawCfg)
 	if err != nil {
@@ -913,6 +921,12 @@ func parseTLS(cfg *RawConfig) (*TLS, error) {
 func parseProxies(cfg *RawConfig, proxyOptions ...adapter.ProxyOption) (proxies map[string]C.Proxy, providersMap map[string]P.ProxyProvider, err error) {
 	proxies = make(map[string]C.Proxy)
 	providersMap = make(map[string]P.ProxyProvider)
+	ownedProxies, ownedProviders := proxies, providersMap
+	defer func() {
+		if err != nil {
+			closeMeshCandidates(ownedProxies, ownedProviders)
+		}
+	}()
 	proxiesConfig := cfg.Proxy
 	groupsConfig := cfg.ProxyGroup
 	providersConfig := cfg.ProxyProvider
@@ -940,6 +954,7 @@ func parseProxies(cfg *RawConfig, proxyOptions ...adapter.ProxyOption) (proxies 
 		}
 
 		if _, exist := proxies[proxy.Name()]; exist {
+			_ = proxy.Close()
 			return nil, nil, fmt.Errorf("proxy %s is the duplicate name", proxy.Name())
 		}
 		proxies[proxy.Name()] = proxy

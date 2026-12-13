@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/metacubex/mihomo/component/mesh"
 	"net"
 	"net/netip"
 	"os"
@@ -17,7 +18,6 @@ import (
 	"github.com/metacubex/mihomo/component/easytier"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
-	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/log"
 
 	corehost "github.com/easytier/easytier/easytier-go"
@@ -50,7 +50,6 @@ type EasyTier struct {
 	mu         sync.Mutex
 	host       *corehost.Host
 	instance   *corehost.Instance
-	unregister func()
 }
 
 type EasyTierOption struct {
@@ -140,6 +139,9 @@ func NewEasyTier(option EasyTierOption) (*EasyTier, error) {
 	if !C.Path.IsSafePath(stateDir) {
 		return nil, C.Path.ErrNotSafePath(stateDir)
 	}
+	if err := mesh.RejectUnmanagedState(C.Path.HomeDir(), stateDir); err != nil {
+		return nil, err
+	}
 
 	addr := option.NetworkName
 	if addr == "" {
@@ -165,7 +167,6 @@ func NewEasyTier(option EasyTierOption) (*EasyTier, error) {
 		cancel:     cancel,
 	}
 	outbound.dialer = option.NewDialer(outbound.DialOptions())
-	outbound.unregister = dns.RegisterEasyTierDnsClient(option.Name, easyTierDNSTransport{easytier: outbound})
 	return outbound, nil
 }
 
@@ -516,9 +517,6 @@ func (e *EasyTier) IsL3Protocol(*C.Metadata) bool {
 
 func (e *EasyTier) Close() error {
 	e.cancel()
-	if e.unregister != nil {
-		e.unregister()
-	}
 	e.startMu.Lock()
 	e.closed = true
 	if e.readyCh != nil {
@@ -622,4 +620,8 @@ func writeInstanceID(stateDir, id string) error {
 	}
 	path := filepath.Join(stateDir, easyTierInstanceIDFile)
 	return os.WriteFile(path, []byte(id+"\n"), 0o600)
+}
+
+func (e *EasyTier) ExchangeDNS(ctx context.Context, msg *D.Msg) (*D.Msg, error) {
+	return (easyTierDNSTransport{easytier: e}).ExchangeContext(ctx, msg)
 }

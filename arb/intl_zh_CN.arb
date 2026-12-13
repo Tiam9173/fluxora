@@ -711,8 +711,12 @@
   "@uiErrorMacCoreAuthorization": {
     "description": "Fluxora 界面：macOS 内核授权恢复提示",
     "placeholders": {
-      "coreName": { "type": "Object" },
-      "appName": { "type": "Object" }
+      "coreName": {
+        "type": "Object"
+      },
+      "appName": {
+        "type": "Object"
+      }
     }
   },
   "uiErrorLauncherIconResponse": "系统返回的启动器图标信息无效。",
@@ -5857,7 +5861,7 @@
     "description": "Fluxora UI: lib/views/profiles/tv_qr_import_dialog.dart phone-side upload error"
   },
   "uiErrorDavOperation": "WebDAV {operation}失败：{details}",
-  "@uiErrorDavOperation":   {
+  "@uiErrorDavOperation": {
     "description": "Fluxora UI: lib/common/dav_client.dart",
     "placeholders": {
       "details": {
@@ -5869,31 +5873,31 @@
     }
   },
   "uiErrorDavNetwork": "网络连接失败。请检查互联网连接和 WebDAV 服务器地址。",
-  "@uiErrorDavNetwork":   {
+  "@uiErrorDavNetwork": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavAuthentication": "身份验证失败。请检查用户名和密码。",
-  "@uiErrorDavAuthentication":   {
+  "@uiErrorDavAuthentication": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavPermission": "访问被拒绝。请检查账号权限。",
-  "@uiErrorDavPermission":   {
+  "@uiErrorDavPermission": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavMissingBackup": "服务器上未找到备份文件。",
-  "@uiErrorDavMissingBackup":   {
+  "@uiErrorDavMissingBackup": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavTimeout": "操作超时。请检查网络连接，或稍后重试。",
-  "@uiErrorDavTimeout":   {
+  "@uiErrorDavTimeout": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavStorage": "服务器存储空间已满。请释放 WebDAV 服务器上的空间。",
-  "@uiErrorDavStorage":   {
+  "@uiErrorDavStorage": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavStoreUnconfirmed": "尝试 {attempts} 次后，仍无法确认服务器上已保存新的备份。",
-  "@uiErrorDavStoreUnconfirmed":   {
+  "@uiErrorDavStoreUnconfirmed": {
     "description": "Fluxora UI: lib/common/dav_client.dart",
     "placeholders": {
       "attempts": {
@@ -5902,7 +5906,7 @@
     }
   },
   "uiErrorMrsNotCached": "MRS 规则尚未缓存。请连接互联网，在{settings} > {resources}中下载 MRS，然后重试。",
-  "@uiErrorMrsNotCached":   {
+  "@uiErrorMrsNotCached": {
     "description": "Fluxora UI: lib/common/optional_resources.dart:285, lib/common/localized_error.dart",
     "placeholders": {
       "resources": {
@@ -5940,21 +5944,86 @@
     }
   },
   "uiAggregateSourceUnreadable": "无法读取此来源订阅",
-  "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
+  "@uiAggregateSourceUnreadable": {
+    "description": "Shown when aggregate subscription statistics cannot read a source file."
+  },
   "uiUnlimitedTraffic": "不限流量",
-  "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "@uiUnlimitedTraffic": {
+    "description": "Subscription quota display for an unlimited plan."
+  },
   "uiNetworkEthernet": "有线网络",
   "uiNetworkCellular": "移动网络",
   "uiQuickStartFailed": "启动失败：{reason}",
-  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "@uiQuickStartFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "uiPrivateDnsRefreshFailed": "无法更新私人 DNS。请重新连接后重试，并保持私人 DNS 开启。",
   "uiAndroidServiceUnavailable": "Android VPN 服务不可用。请重新连接后重试。",
   "uiAndroidServiceInitFailed": "Android VPN 服务未能完成初始化。",
   "uiCoreDirectoryUnavailable": "无法准备内核配置目录。",
   "uiScriptContentMissing": "脚本“{name}”尚未保存内容。",
-  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
+  "@uiScriptContentMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "installerRemoveUserDataPrompt": "是否要删除所有用户数据？\n\n这将删除：\n• 配置文件\n• 代理配置与订阅\n• 设置和偏好\n• 注册表记录\n\n此操作无法撤销。",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."
-  }
+  },
+  "meshTitle": "组网",
+  "meshCreate": "添加 Tailscale 节点",
+  "meshEmpty": "通过独立的本机身份连接你的 Tailscale 设备。",
+  "meshEnabled": "启用此节点",
+  "meshAuthKey": "Auth Key（可选）",
+  "meshControlUrl": "控制服务器（HTTPS）",
+  "meshHostname": "设备名称",
+  "meshExit": "固定出口节点",
+  "meshNoExit": "仅访问 Tailnet",
+  "meshGroups": "绑定策略组",
+  "meshFront": "前置代理",
+  "meshNoFront": "不使用前置代理",
+  "meshLogin": "登录",
+  "meshLogout": "退出登录",
+  "meshReset": "重置身份",
+  "meshConfirmReset": "生成新的设备身份？之后需要重新登录。",
+  "meshConfirmDelete": "删除此本机节点及其绑定？",
+  "meshScope": "加入组网不代表所有设备均可访问，连接仍遵循当前代理模式与规则。",
+  "meshStartService": "启动 Fluxora 服务后可连接。",
+  "meshOperationFailed": "操作失败，请检查绑定、前置代理和认证信息后重试。",
+  "meshBindingInvalid": "当前配置中绑定不可用，请编辑订阅或策略组选择。",
+  "meshTimeout": "操作超时，可以手动重试。",
+  "meshApproval": "等待管理员批准",
+  "meshConnecting": "连接中",
+  "meshNeedsLogin": "需要登录",
+  "meshConnected": "已加入 Tailnet",
+  "meshDisconnected": "未连接",
+  "meshFailed": "连接失败",
+  "meshDevices": "设备",
+  "meshOnline": "在线",
+  "meshOffline": "离线",
+  "meshNoDevices": "暂无设备",
+  "meshOpenLogin": "打开登录页面",
+  "meshInvalid": "请检查名称、HTTPS 服务器、子网范围及绑定。",
+  "meshDuplicate": "复制节点",
+  "meshDnsNote": "使用 Tailnet IP 访问。保留系统私人 DNS，不接管 MagicDNS。",
+  "meshRoutes": "允许的子网 CIDR（每行一个）",
+  "meshRoutesNote": "可选。不添加系统路由，仅允许列出的子网目标使用此节点。",
+  "meshExitUnavailable": "固定出口节点不可用，请手动选择可用出口或仅访问 Tailnet。",
+  "meshUnsupported": "此内核构建未包含 Tailscale。",
+  "meshProfileCount": "Tailscale · {count} 个配置",
+  "@meshProfileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meshCleanupPending": "身份清理待完成，将在内核下次成功应用配置后继续。"
 }

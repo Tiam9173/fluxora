@@ -437,6 +437,11 @@ func setupConfig(params *SetupParams) error {
 	if err != nil {
 		return err
 	}
+	defer func() {
+		if currentConfig != nextConfig {
+			nextConfig.CloseMeshCandidates()
+		}
+	}()
 	if isRunning {
 		finishReload := tunnel.BeginConfigReload()
 		defer finishReload()
@@ -460,20 +465,38 @@ func setupConfig(params *SetupParams) error {
 			return errors.Join(err, restoreMixed())
 		}
 	}
-	if err := hub.ApplyConfig(nextConfig); err != nil {
-		return errors.Join(err, restoreMixed())
+	// Like updateConfig, accept listeners before publishing candidate adapters.
+	// A rejected TUN must not displace a running mesh identity/DNS owner.
+	restoreListeners := func() error {
+		if currentConfig == nil {
+			stopListeners()
+			return restoreMixed()
+		}
+		return errors.Join(applyListeners(currentConfig), restoreMixed())
+	}
+	previousConfig := currentConfig
+	meshTransitioned := false
+	if err := hub.ApplyConfigWithCommit(nextConfig, previousConfig, func() error {
+		if err := applyListeners(nextConfig); err != nil {
+			return err
+		}
+		meshTransitioned = true
+		return setMeshRunning(previousConfig, false)
+	}); err != nil {
+		err = errors.Join(err, restoreListeners())
+		if meshTransitioned {
+			err = errors.Join(err, setMeshRunning(previousConfig, meshServiceReady()))
+		}
+		return err
 	}
 	currentConfig = nextConfig
-	currentRawConfig = nil
+	currentRawConfig = rawCfg
 	patchSelectGroup(params.SelectedMap)
-	err = updateListeners()
-	// A partial listener failure must never be cached as a successful setup:
-	// retrying identical YAML still has to attempt the failed listener again.
-	if err == nil {
-		currentRawConfig = rawCfg
+	if err := setMeshRunning(nextConfig, meshServiceReady()); err != nil {
+		return err
 	}
 	debug.FreeOSMemory()
-	return err
+	return nil
 }
 
 func UnmarshalJson(data []byte, v any) error {

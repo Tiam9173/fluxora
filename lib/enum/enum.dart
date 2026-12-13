@@ -263,6 +263,7 @@ enum ColorSource {
 enum RouteMode { bypassPrivate, config }
 
 enum ActionMethod {
+  meshControl,
   message,
   initClash,
   getIsInit,

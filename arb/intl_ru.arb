@@ -705,8 +705,12 @@
   "@uiErrorMacCoreAuthorization": {
     "description": "Fluxora UI: подсказка по восстановлению авторизации ядра macOS",
     "placeholders": {
-      "coreName": { "type": "Object" },
-      "appName": { "type": "Object" }
+      "coreName": {
+        "type": "Object"
+      },
+      "appName": {
+        "type": "Object"
+      }
     }
   },
   "uiErrorLauncherIconResponse": "Система вернула некорректные данные значка приложения.",
@@ -5857,7 +5861,7 @@
     "description": "Fluxora UI: lib/views/profiles/tv_qr_import_dialog.dart phone-side upload error"
   },
   "uiErrorDavOperation": "Ошибка операции WebDAV «{operation}»: {details}",
-  "@uiErrorDavOperation":   {
+  "@uiErrorDavOperation": {
     "description": "Fluxora UI: lib/common/dav_client.dart",
     "placeholders": {
       "details": {
@@ -5869,31 +5873,31 @@
     }
   },
   "uiErrorDavNetwork": "Не удалось подключиться к сети. Проверьте подключение к Интернету и адрес сервера WebDAV.",
-  "@uiErrorDavNetwork":   {
+  "@uiErrorDavNetwork": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavAuthentication": "Ошибка аутентификации. Проверьте имя пользователя и пароль.",
-  "@uiErrorDavAuthentication":   {
+  "@uiErrorDavAuthentication": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavPermission": "Доступ запрещён. Проверьте права учётной записи.",
-  "@uiErrorDavPermission":   {
+  "@uiErrorDavPermission": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavMissingBackup": "Файл резервной копии не найден на сервере.",
-  "@uiErrorDavMissingBackup":   {
+  "@uiErrorDavMissingBackup": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavTimeout": "Истекло время ожидания операции. Проверьте подключение к сети или повторите попытку позже.",
-  "@uiErrorDavTimeout":   {
+  "@uiErrorDavTimeout": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavStorage": "Хранилище сервера заполнено. Освободите место на сервере WebDAV.",
-  "@uiErrorDavStorage":   {
+  "@uiErrorDavStorage": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavStoreUnconfirmed": "Не удалось подтвердить новую резервную копию на сервере после {attempts} попыток.",
-  "@uiErrorDavStoreUnconfirmed":   {
+  "@uiErrorDavStoreUnconfirmed": {
     "description": "Fluxora UI: lib/common/dav_client.dart",
     "placeholders": {
       "attempts": {
@@ -5902,7 +5906,7 @@
     }
   },
   "uiErrorMrsNotCached": "Правила MRS не сохранены в кэше. Подключитесь к Интернету, загрузите MRS в разделе «{settings} > {resources}» и повторите попытку.",
-  "@uiErrorMrsNotCached":   {
+  "@uiErrorMrsNotCached": {
     "description": "Fluxora UI: lib/common/optional_resources.dart:285, lib/common/localized_error.dart",
     "placeholders": {
       "resources": {
@@ -5940,21 +5944,86 @@
     }
   },
   "uiAggregateSourceUnreadable": "Не удалось прочитать исходную подписку",
-  "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
+  "@uiAggregateSourceUnreadable": {
+    "description": "Shown when aggregate subscription statistics cannot read a source file."
+  },
   "uiUnlimitedTraffic": "Без ограничений",
-  "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "@uiUnlimitedTraffic": {
+    "description": "Subscription quota display for an unlimited plan."
+  },
   "uiNetworkEthernet": "Проводная сеть",
   "uiNetworkCellular": "Мобильная сеть",
   "uiQuickStartFailed": "Не удалось запустить: {reason}",
-  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "@uiQuickStartFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "uiPrivateDnsRefreshFailed": "Не удалось обновить частный DNS. Переподключитесь и повторите попытку, не отключая частный DNS.",
   "uiAndroidServiceUnavailable": "Служба VPN Android недоступна. Переподключитесь и повторите попытку.",
   "uiAndroidServiceInitFailed": "Инициализация службы VPN Android не завершена.",
   "uiCoreDirectoryUnavailable": "Не удалось подготовить каталог конфигурации ядра.",
   "uiScriptContentMissing": "У скрипта «{name}» нет сохранённого содержимого.",
-  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
+  "@uiScriptContentMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "installerRemoveUserDataPrompt": "Удалить все пользовательские данные?\n\nБудут удалены:\n• Файлы конфигурации\n• Профили и подписки\n• Настройки и предпочтения\n• Записи реестра\n\nЭто действие нельзя отменить.",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."
-  }
+  },
+  "meshTitle": "Mesh-сеть",
+  "meshCreate": "Создать узел Tailscale",
+  "meshEmpty": "Подключайте устройства Tailscale с отдельной локальной идентичностью.",
+  "meshEnabled": "Включить этот узел",
+  "meshAuthKey": "Auth Key (необязательно)",
+  "meshControlUrl": "Сервер управления (HTTPS)",
+  "meshHostname": "Имя устройства",
+  "meshExit": "Фиксированный выходной узел",
+  "meshNoExit": "Только Tailnet",
+  "meshGroups": "Привязанные группы",
+  "meshFront": "Предварительный прокси",
+  "meshNoFront": "Без предварительного прокси",
+  "meshLogin": "Войти",
+  "meshLogout": "Выйти",
+  "meshReset": "Сбросить идентичность",
+  "meshConfirmReset": "Создать новую идентичность устройства? Потребуется повторный вход.",
+  "meshConfirmDelete": "Удалить локальный узел и его привязки?",
+  "meshScope": "Присоединение не гарантирует доступ ко всем устройствам. Действуют текущий режим прокси и правила.",
+  "meshStartService": "Для подключения запустите службу Fluxora.",
+  "meshOperationFailed": "Ошибка операции. Проверьте привязки, предварительный прокси и данные входа, затем повторите.",
+  "meshBindingInvalid": "Привязка недоступна в текущем профиле. Измените подписку или группу.",
+  "meshTimeout": "Время ожидания истекло. Можно повторить вручную.",
+  "meshApproval": "Ожидается одобрение администратора",
+  "meshConnecting": "Подключение",
+  "meshNeedsLogin": "Требуется вход",
+  "meshConnected": "Подключено к Tailnet",
+  "meshDisconnected": "Отключено",
+  "meshFailed": "Ошибка подключения",
+  "meshDevices": "Устройства",
+  "meshOnline": "В сети",
+  "meshOffline": "Не в сети",
+  "meshNoDevices": "Нет доступных устройств",
+  "meshOpenLogin": "Открыть страницу входа",
+  "meshInvalid": "Проверьте имя, HTTPS-сервер, диапазоны подсетей и привязку.",
+  "meshDuplicate": "Дублировать узел",
+  "meshDnsNote": "Используйте IP Tailnet. Системный частный DNS сохраняется; перехват MagicDNS отключён.",
+  "meshRoutes": "Разрешённые подсети CIDR (по одной в строке)",
+  "meshRoutesNote": "Необязательно. Системные маршруты не добавляются. Только указанные подсети могут использовать этот узел.",
+  "meshExitUnavailable": "Фиксированный выходной узел недоступен. Выберите доступный узел вручную или используйте только Tailnet.",
+  "meshUnsupported": "Эта сборка ядра не включает Tailscale.",
+  "meshProfileCount": "Tailscale · профилей: {count}",
+  "@meshProfileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meshCleanupPending": "Очистка идентичности ожидает следующего успешного применения конфигурации ядром."
 }

@@ -455,6 +455,7 @@ func updateConfigs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := executor.ApplyConfig(cfg, force); err != nil {
+		cfg.CloseMeshCandidates()
 		render.Status(r, http.StatusBadRequest)
 		render.JSON(w, r, newError(err.Error()))
 		return

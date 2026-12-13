@@ -1,6 +1,7 @@
 package executor
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -22,6 +23,7 @@ import (
 	mihomoHttp "github.com/metacubex/mihomo/component/http"
 	"github.com/metacubex/mihomo/component/iface"
 	"github.com/metacubex/mihomo/component/keepalive"
+	"github.com/metacubex/mihomo/component/mesh"
 	"github.com/metacubex/mihomo/component/profile"
 	"github.com/metacubex/mihomo/component/profile/cachefile"
 	"github.com/metacubex/mihomo/component/resolver"
@@ -83,14 +85,69 @@ func ParseWithBytes(buf []byte) (*config.Config, error) {
 
 // ApplyConfig dispatch configure to all parts without ExternalController
 func ApplyConfig(cfg *config.Config, force bool) error {
+	return ApplyConfigWithCommit(cfg, force, nil)
+}
+
+// The owner drains identity runtimes only after all fallible configuration
+// acceptance, immediately before the committed proxy table is replaced.
+func ApplyConfigWithCommit(cfg *config.Config, force bool, beforeCommit func() error) error {
+	return ApplyConfigWithController(cfg, nil, force, beforeCommit, nil)
+}
+
+// Keep lifecycle acceptance, controller changes and rollback in the same
+// transaction so an external reload cannot displace an app-owned identity.
+func ApplyConfigWithController(cfg, previous *config.Config, force bool, beforeCommit func() error, applyController func(*config.Config) error) error {
 	mux.Lock()
 	defer mux.Unlock()
+	if beforeCommit == nil {
+		requiresOwner := tunnel.HasManagedMesh()
+		for _, p := range cfg.Proxies {
+			if node, ok := p.Adapter().(mesh.Managed); ok && node.MeshID() != "" {
+				requiresOwner = true
+				break
+			}
+		}
+		if requiresOwner {
+			return errors.New("managed mesh configuration requires the Fluxora lifecycle transaction; apply it in the app")
+		}
+	}
+	if applyController != nil {
+		if err := applyController(cfg); err != nil {
+			return err
+		}
+	}
 	finishReload := tunnel.BeginConfigReload()
 	defer finishReload()
+	err := applyConfig(cfg, force, beforeCommit)
+	if err != nil && applyController != nil {
+		controllerErr := applyController(previous)
+		var dnsErr error
+		if previous != nil {
+			dnsErr = updateDNS(previous.DNS, previous.General.IPv6)
+		} else {
+			dnsErr = updateDNS(&config.DNS{}, false)
+		}
+		if dnsErr == nil {
+			resolver.ResetConnection()
+		}
+		return errors.Join(err, controllerErr, dnsErr)
+	}
+	return err
+}
+
+func applyConfig(cfg *config.Config, force bool, beforeCommit func() error) error {
 	// Binding can fail. Keep the previous routes/resolvers until DNS accepts
 	// the candidate, before publishing the rest of a full configuration.
 	if err := updateDNS(cfg.DNS, cfg.General.IPv6); err != nil {
 		return err
+	}
+	if beforeCommit != nil {
+		previous := GetGeneral()
+		updateGeneral(cfg.General, false)
+		if err := beforeCommit(); err != nil {
+			updateGeneral(previous, false)
+			return err
+		}
 	}
 	log.SetLevel(cfg.General.LogLevel)
 
@@ -423,10 +480,14 @@ func updateUpdater(cfg *config.Config) {
 
 //go:linkname temporaryUpdateGeneral github.com/metacubex/mihomo/config.temporaryUpdateGeneral
 func temporaryUpdateGeneral(general *config.General) func() {
+	// Candidate parsing temporarily changes shared defaults. Serialize it with
+	// other parses and applications so one rollback cannot undo another apply.
+	mux.Lock()
 	oldGeneral := GetGeneral()
 	updateGeneral(general, false)
 	return func() {
 		updateGeneral(oldGeneral, false)
+		mux.Unlock()
 	}
 }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Android has no wildcard exclusions for atomic writes or restore
+         snapshots. Keep credentials out of automatic file backup entirely;
+         Fluxora's explicit, sanitized backup remains the transfer path. -->
+    <exclude domain="file" path="." />
+    <exclude domain="root" path="." />
+</full-backup-content>

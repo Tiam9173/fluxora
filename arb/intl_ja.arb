@@ -706,8 +706,12 @@
   "@uiErrorMacCoreAuthorization": {
     "description": "Fluxora UI: macOSコア承認の復旧案内",
     "placeholders": {
-      "coreName": { "type": "Object" },
-      "appName": { "type": "Object" }
+      "coreName": {
+        "type": "Object"
+      },
+      "appName": {
+        "type": "Object"
+      }
     }
   },
   "uiErrorLauncherIconResponse": "システムから無効なランチャーアイコン情報が返されました。",
@@ -5857,7 +5861,7 @@
     "description": "Fluxora UI: lib/views/profiles/tv_qr_import_dialog.dart phone-side upload error"
   },
   "uiErrorDavOperation": "WebDAV の{operation}に失敗しました：{details}",
-  "@uiErrorDavOperation":   {
+  "@uiErrorDavOperation": {
     "description": "Fluxora UI: lib/common/dav_client.dart",
     "placeholders": {
       "details": {
@@ -5869,31 +5873,31 @@
     }
   },
   "uiErrorDavNetwork": "ネットワーク接続に失敗しました。インターネット接続と WebDAV サーバーのアドレスを確認してください。",
-  "@uiErrorDavNetwork":   {
+  "@uiErrorDavNetwork": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavAuthentication": "認証に失敗しました。ユーザー名とパスワードを確認してください。",
-  "@uiErrorDavAuthentication":   {
+  "@uiErrorDavAuthentication": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavPermission": "アクセスが拒否されました。アカウントの権限を確認してください。",
-  "@uiErrorDavPermission":   {
+  "@uiErrorDavPermission": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavMissingBackup": "サーバーにバックアップファイルが見つかりません。",
-  "@uiErrorDavMissingBackup":   {
+  "@uiErrorDavMissingBackup": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavTimeout": "操作がタイムアウトしました。ネットワーク接続を確認するか、後でもう一度お試しください。",
-  "@uiErrorDavTimeout":   {
+  "@uiErrorDavTimeout": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavStorage": "サーバーのストレージがいっぱいです。WebDAV サーバーの空き容量を増やしてください。",
-  "@uiErrorDavStorage":   {
+  "@uiErrorDavStorage": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavStoreUnconfirmed": "{attempts} 回試行しましたが、サーバーに新しいバックアップを確認できませんでした。",
-  "@uiErrorDavStoreUnconfirmed":   {
+  "@uiErrorDavStoreUnconfirmed": {
     "description": "Fluxora UI: lib/common/dav_client.dart",
     "placeholders": {
       "attempts": {
@@ -5902,7 +5906,7 @@
     }
   },
   "uiErrorMrsNotCached": "MRS ルールがキャッシュされていません。インターネットに接続して「{settings} > {resources}」から MRS をダウンロードし、再試行してください。",
-  "@uiErrorMrsNotCached":   {
+  "@uiErrorMrsNotCached": {
     "description": "Fluxora UI: lib/common/optional_resources.dart:285, lib/common/localized_error.dart",
     "placeholders": {
       "resources": {
@@ -5940,21 +5944,86 @@
     }
   },
   "uiAggregateSourceUnreadable": "ソースのサブスクリプションを読み取れません",
-  "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
+  "@uiAggregateSourceUnreadable": {
+    "description": "Shown when aggregate subscription statistics cannot read a source file."
+  },
   "uiUnlimitedTraffic": "通信量無制限",
-  "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "@uiUnlimitedTraffic": {
+    "description": "Subscription quota display for an unlimited plan."
+  },
   "uiNetworkEthernet": "有線ネットワーク",
   "uiNetworkCellular": "モバイルネットワーク",
   "uiQuickStartFailed": "起動できませんでした：{reason}",
-  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "@uiQuickStartFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "uiPrivateDnsRefreshFailed": "プライベート DNS を更新できませんでした。有効にしたまま再接続して、もう一度お試しください。",
   "uiAndroidServiceUnavailable": "Android VPN サービスを利用できません。再接続して、もう一度お試しください。",
   "uiAndroidServiceInitFailed": "Android VPN サービスの初期化が完了しませんでした。",
   "uiCoreDirectoryUnavailable": "コアの設定ディレクトリを準備できません。",
   "uiScriptContentMissing": "スクリプト「{name}」の内容が保存されていません。",
-  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
+  "@uiScriptContentMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "installerRemoveUserDataPrompt": "すべてのユーザーデータを削除しますか？\n\n以下が削除されます：\n• 設定ファイル\n• プロファイルとサブスクリプション\n• 設定と環境設定\n• レジストリの項目\n\nこの操作は取り消せません。",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."
-  }
+  },
+  "meshTitle": "メッシュネットワーク",
+  "meshCreate": "Tailscale ノードを作成",
+  "meshEmpty": "独立したローカル ID で Tailscale デバイスに接続します。",
+  "meshEnabled": "このノードを有効化",
+  "meshAuthKey": "Auth Key（任意）",
+  "meshControlUrl": "制御サーバー（HTTPS）",
+  "meshHostname": "デバイス名",
+  "meshExit": "固定の出口ノード",
+  "meshNoExit": "Tailnet のみ",
+  "meshGroups": "割り当てるポリシーグループ",
+  "meshFront": "上流プロキシ",
+  "meshNoFront": "上流プロキシなし",
+  "meshLogin": "ログイン",
+  "meshLogout": "ログアウト",
+  "meshReset": "ID をリセット",
+  "meshConfirmReset": "新しいデバイス ID を作成しますか？再ログインが必要です。",
+  "meshConfirmDelete": "このローカルノードと割り当てを削除しますか？",
+  "meshScope": "参加済みでも全デバイスへの到達を保証しません。現在のプロキシモードとルールが適用されます。",
+  "meshStartService": "接続するには Fluxora サービスを起動してください。",
+  "meshOperationFailed": "操作に失敗しました。割り当て、上流プロキシ、認証情報を確認して再試行してください。",
+  "meshBindingInvalid": "現在の設定では割り当てが無効です。サブスクリプションまたはグループを選び直してください。",
+  "meshTimeout": "操作がタイムアウトしました。手動で再試行できます。",
+  "meshApproval": "管理者の承認待ち",
+  "meshConnecting": "接続中",
+  "meshNeedsLogin": "ログインが必要",
+  "meshConnected": "Tailnet に参加済み",
+  "meshDisconnected": "未接続",
+  "meshFailed": "接続に失敗",
+  "meshDevices": "デバイス",
+  "meshOnline": "オンライン",
+  "meshOffline": "オフライン",
+  "meshNoDevices": "デバイスがありません",
+  "meshOpenLogin": "ログインページを開く",
+  "meshInvalid": "名前、HTTPS サーバー、サブネット範囲、割り当てを確認してください。",
+  "meshDuplicate": "ノードを複製",
+  "meshDnsNote": "Tailnet IP を使用してください。システムのプライベート DNS を保持し、MagicDNS は変更しません。",
+  "meshRoutes": "許可するサブネット CIDR（1 行に 1 つ）",
+  "meshRoutesNote": "任意です。システムルートは追加しません。指定したサブネット宛先のみ、このノードを使用できます。",
+  "meshExitUnavailable": "固定の出口ノードを使用できません。別の出口を手動で選ぶか、Tailnet のみを使用してください。",
+  "meshUnsupported": "この Core ビルドには Tailscale が含まれていません。",
+  "meshProfileCount": "Tailscale · {count} 件の設定",
+  "@meshProfileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meshCleanupPending": "ID の削除を保留しています。Core が次の設定を適用すると再開します。"
 }

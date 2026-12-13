@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:fluxora/manager/mesh_manager.dart';
+import 'package:fluxora/models/mesh_node.dart';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
@@ -507,6 +509,40 @@ void main() {
       ).load();
       expect(profileDisk?['subscription'], profileChain.toJson());
       expect(profileChainManager.getChain('local').preProxy, 'local-entry');
+    });
+  });
+
+  testWidgets('mesh archive excludes secrets and restore preserves existing nodes', (tester) async {
+    await mount(tester);
+    await tester.runAsync(() async {
+      final node=MeshNode.create('Local Tailnet').copyWith(enabled:true,
+        protocolConfig:{'auth-key':'fixture-sensitive-key'},
+        bindings:[const MeshBinding(profileId:'subscription',groups:['Home'])]);
+      await meshManager.update((_)=>[node],apply:false);
+      final identity=File(p.join(source.path,'mesh','identities',node.id,'tailscaled.state'));
+      await identity.parent.create(recursive:true);
+      await identity.writeAsString('fixture-device-secret');
+      final bytes=await controller.backupData();
+      final archive=ZipDecoder().decodeBytes(bytes);
+      expect(archive.files.any((f)=>f.name.startsWith('mesh/')),false);
+      final raw=jsonDecode(utf8.decode(archive.findFile('config.json')!.content)) as Map<String,dynamic>;
+      expect(jsonEncode(raw['meshNodes']),isNot(contains('fixture-sensitive-key')));
+      final zip=await File(p.join(sandbox.path,'mesh.zip')).writeAsBytes(bytes);
+      useHome(target);
+      await controller.recoveryDataFromFile(zip.path,RecoveryOption.all);
+      expect(meshManager.nodes.where((n)=>n.id==node.id).length,1);
+      final imported=meshManager.nodes.where((n)=>n.id!=node.id).single;
+      expect(imported.enabled,false);
+      expect(imported.protocolConfig.containsKey('auth-key'),false);
+      // Older archives have no mesh field and must not erase either record.
+      raw.remove('meshNodes');
+      archive.addFile(ArchiveFile.bytes('config.json',utf8.encode(jsonEncode(raw))));
+      archive.removeFile(archive.findFile(backupManifestName)!);
+      final oldZip=await File(p.join(sandbox.path,'old-mesh.zip')).writeAsBytes(ZipEncoder().encode(archive));
+      final before=meshManager.nodes.map((n)=>n.id).toSet();
+      await controller.recoveryDataFromFile(oldZip.path,RecoveryOption.all);
+      expect(meshManager.nodes.map((n)=>n.id).toSet(),before);
+      await meshManager.update((_)=>[],apply:false);
     });
   });
 

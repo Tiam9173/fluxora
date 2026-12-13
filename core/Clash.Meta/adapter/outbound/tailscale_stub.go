@@ -4,19 +4,23 @@ package outbound
 
 import "fmt"
 
+const TailscaleSupported = false
+
 type Tailscale struct {
 	*Base
 }
 
 type TailscaleOption struct {
 	BasicOption
-	Name       string `proxy:"name"`
-	Hostname   string `proxy:"hostname,omitempty"`
-	AuthKey    string `proxy:"auth-key,omitempty"`
-	ControlURL string `proxy:"control-url,omitempty"`
-	StateDir   string `proxy:"state-dir,omitempty"`
-	Ephemeral  bool   `proxy:"ephemeral,omitempty"`
-	UDP        bool   `proxy:"udp,omitempty"`
+	Name        string   `proxy:"name"`
+	MeshID      string   `proxy:"mesh-id,omitempty"`
+	MeshSubnets []string `proxy:"mesh-subnets,omitempty"`
+	Hostname    string   `proxy:"hostname,omitempty"`
+	AuthKey     string   `proxy:"auth-key,omitempty"`
+	ControlURL  string   `proxy:"control-url,omitempty"`
+	StateDir    string   `proxy:"state-dir,omitempty"`
+	Ephemeral   bool     `proxy:"ephemeral,omitempty"`
+	UDP         bool     `proxy:"udp,omitempty"`
 
 	AcceptRoutes           *bool  `proxy:"accept-routes,omitempty"`
 	ExitNode               string `proxy:"exit-node,omitempty"`
