@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/metacubex/mihomo/component/mesh"
 	C "github.com/metacubex/mihomo/constant"
+	"path/filepath"
 	"runtime"
 	"sync/atomic"
 	"testing"
@@ -23,7 +24,11 @@ func TestManagedMeshRepeatedCyclesReclaimRuntime(t *testing.T) {
 	base := NewBase(BaseOption{Name: "mesh-resource", Type: C.Tailscale})
 	var opened, closed atomic.Int32
 	before := runtime.NumGoroutine()
-	p, err := newManagedMesh(base, "2a885cae-0f02-46c2-a338-f910dc135397", t.TempDir(), func(string) (ProxyAdapter, error) {
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := newManagedMesh(base, "2a885cae-0f02-46c2-a338-f910dc135397", home, func(string) (ProxyAdapter, error) {
 		opened.Add(1)
 		return &meshResourceFixture{Base: base, closed: &closed}, nil
 	})
@@ -90,7 +95,10 @@ func TestManagedMeshLifecycle(t *testing.T) {
 	base := NewBase(BaseOption{Name: "mesh-test", Type: C.Tailscale})
 	var created atomic.Int32
 	var current *meshRuntimeFixture
-	home := t.TempDir()
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	factory := func(string) (ProxyAdapter, error) {
 		created.Add(1)
 		current = &meshRuntimeFixture{Base: base, cancelled: make(chan struct{}), drain: make(chan struct{}), result: make(chan struct{}), entered: make(chan struct{})}

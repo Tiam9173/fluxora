@@ -53,7 +53,7 @@ func TestDNSDiagnosticCustomResolverAndTCPRetry(t *testing.T) {
 	queryDNS(w, httptest.NewRequest("GET", "/dns/query?name=custom.example&type=A&source=custom&server="+url.QueryEscape(listener.Addr().String()), nil))
 	var body struct {
 		Source     string
-		DurationMs float64
+		DurationMs *float64
 		Answer     []struct {
 			Data string
 			TTL  int
@@ -62,7 +62,9 @@ func TestDNSDiagnosticCustomResolverAndTCPRetry(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if w.Code != 200 || body.Source != "custom" || body.DurationMs <= 0 || len(body.Answer) != 1 || body.Answer[0].Data != "192.0.2.42" || body.Answer[0].TTL != 120 {
+	// A loopback exchange can complete within one Windows clock tick. Require
+	// the timing field and a nonnegative duration, not a fictitious minimum.
+	if w.Code != 200 || body.Source != "custom" || body.DurationMs == nil || *body.DurationMs < 0 || len(body.Answer) != 1 || body.Answer[0].Data != "192.0.2.42" || body.Answer[0].TTL != 120 {
 		t.Fatalf("query response: %d %s", w.Code, w.Body.String())
 	}
 	if len(coreDNS.QueryEvents().Events) != 0 || resolver.DefaultResolver != nil {

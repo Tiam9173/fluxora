@@ -9,8 +9,18 @@ import (
 
 const fixtureID = "2a885cae-0f02-46c2-a338-f910dc135397"
 
+func identityTestHome(t *testing.T) string {
+	t.Helper()
+	// macOS temp directories can be reached through the system /var symlink.
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return home
+}
+
 func TestIdentityValidationHasNoSideEffects(t *testing.T) {
-	home := t.TempDir()
+	home := identityTestHome(t)
 	path, err := IdentityPath(home, fixtureID)
 	if err != nil {
 		t.Fatal(err)
@@ -26,7 +36,7 @@ func TestIdentityValidationHasNoSideEffects(t *testing.T) {
 }
 
 func TestIdentityExclusiveLeaseAndRecovery(t *testing.T) {
-	home := t.TempDir()
+	home := identityTestHome(t)
 	owner, err := AcquireIdentity(home, fixtureID)
 	if err != nil {
 		t.Fatal(err)
@@ -60,7 +70,7 @@ func TestIdentityExclusiveLeaseAndRecovery(t *testing.T) {
 }
 
 func TestIdentityRejectsLinkedState(t *testing.T) {
-	home := t.TempDir()
+	home := identityTestHome(t)
 	other := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(home, "mesh", "identities"), 0700); err != nil {
 		t.Fatal(err)
@@ -75,7 +85,7 @@ func TestIdentityRejectsLinkedState(t *testing.T) {
 }
 
 func TestIdentityRejectsUnmanagedAlias(t *testing.T) {
-	home := t.TempDir()
+	home := identityTestHome(t)
 	managed := filepath.Join(home, "mesh", "identities")
 	if err := os.MkdirAll(managed, 0700); err != nil {
 		t.Fatal(err)
@@ -93,7 +103,7 @@ func TestIdentityRejectsUnmanagedAlias(t *testing.T) {
 }
 
 func TestIdentityRemovalWaitsForOwnerAndKeepsOtherIdentities(t *testing.T) {
-	home := t.TempDir()
+	home := identityTestHome(t)
 	owner, err := AcquireIdentity(home, fixtureID)
 	if err != nil {
 		t.Fatal(err)

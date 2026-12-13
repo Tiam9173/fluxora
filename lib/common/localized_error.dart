@@ -219,7 +219,9 @@ String? localizedOwnedError(Object error, AppLocalizations l10n) {
     'ClashService destroyed while binding' =>
       '${l10n.uiErrorCoreDestroyed}\n$message',
     'Core transport is shutting down' => l10n.uiErrorCoreTransportStopping,
-    'Core transport is disconnected' => l10n.uiErrorCoreTransportDisconnected,
+    'Core transport is disconnected' ||
+    'Core transport changed before the request was sent' =>
+      l10n.uiErrorCoreTransportDisconnected,
     'Helper core shutdown was not confirmed' ||
     'Core process shutdown was not confirmed' ||
     'Core did not acknowledge shutdown' =>
@@ -235,6 +237,7 @@ String? localizedOwnedError(Object error, AppLocalizations l10n) {
     'Core did not acknowledge node selection' => l10n.uiErrorCoreNodeSelection,
     'Provider node read timed out' => l10n.uiErrorProviderReadTimeout,
     'WARP probe timed out' => l10n.uiErrorWarpProbeTimeout,
+    'mesh timeout' => l10n.meshTimeout,
     'WARP probe unavailable' => l10n.uiErrorWarpProbeUnavailable,
     'Empty connections reply' || 'Missing connections snapshot' =>
       '${l10n.uiConnectionsUnavailable}\n$message',
@@ -294,8 +297,14 @@ String? localizedOwnedError(Object error, AppLocalizations l10n) {
     return l10n.domainNodeMissing(message.substring(dialerPrefix.length));
   }
 
-  // The only variable raw message owned here is a nonnegative millisecond
-  // count. Anchoring the whole message prevents rewriting user data around it.
+  final exited = RegExp(
+    r'^Core exited before readiness \(code -?[0-9]+\)$',
+  ).firstMatch(message);
+  if (error is StateError && exited != null && exited.end == message.length) {
+    return l10n.uiErrorCoreInitUnconfirmed;
+  }
+
+  // Anchor numeric diagnostics to avoid rewriting surrounding user data.
   final ready = RegExp(
     r'^Core did not become ready within ([0-9]+) ms$',
   ).firstMatch(message);
