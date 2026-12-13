@@ -16,6 +16,7 @@ import (
 	N "github.com/metacubex/mihomo/common/net"
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/loopback"
+	"github.com/metacubex/mihomo/component/mesh"
 	"github.com/metacubex/mihomo/component/nat"
 	"github.com/metacubex/mihomo/component/process"
 	"github.com/metacubex/mihomo/component/proxydialer"
@@ -239,6 +240,26 @@ func UpdateRules(newRules []C.Rule, newSubRule map[string][]C.Rule, rp map[strin
 // Proxies return all proxies
 func Proxies() map[string]C.Proxy {
 	return proxies
+}
+
+// LookupProxy takes a snapshot of a committed top-level node, never a candidate
+// or an ambiguous provider leaf. Do not hold configMux while querying the node.
+func LookupProxy(name string) C.Proxy {
+	configMux.RLock()
+	defer configMux.RUnlock()
+	return proxies[name]
+}
+
+// HasManagedMesh inspects only the committed top-level identities.
+func HasManagedMesh() bool {
+	configMux.RLock()
+	defer configMux.RUnlock()
+	for _, p := range proxies {
+		if node, ok := p.Adapter().(mesh.Managed); ok && node.MeshID() != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // Providers return all compatible providers

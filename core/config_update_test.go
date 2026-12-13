@@ -250,8 +250,8 @@ rules: ['MATCH,SELECT']
 		}
 		assertAccepted()
 	}
-	occupied.Close()
 	_, blockedController := reserveConfigTestPort(t)
+	occupied.Close()
 	write(nextPort, blockedController.Addr().String(), "node-b")
 	if err := setupConfig(defaultSetupParams()); err == nil {
 		t.Fatal("occupied controller was accepted")

@@ -124,11 +124,17 @@ func init() {
 }
 
 func handleStopTun() {
+	runLock.Lock()
+	defer runLock.Unlock()
 	tunLock.Lock()
 	defer tunLock.Unlock()
 	stopTunLocked()
+	_ = setMeshRunning(currentConfig, false)
 	checkpointTrafficHistory()
 }
+
+// Called with runLock held, which also protects native TUN start/stop writes.
+func meshServiceReady() bool { return isRunning && runTime != nil }
 
 func stopTunLocked() {
 	runTime = nil
@@ -139,6 +145,8 @@ func stopTunLocked() {
 }
 
 func handleStartTun(fd int, callback unsafe.Pointer) bool {
+	runLock.Lock()
+	defer runLock.Unlock()
 	tunLock.Lock()
 	defer tunLock.Unlock()
 	newSession := runTime == nil
@@ -171,6 +179,10 @@ func handleStartTun(fd int, callback unsafe.Pointer) bool {
 	}
 	now := time.Now()
 	runTime = &now
+	if err := setMeshRunning(currentConfig, true); err != nil {
+		stopTunLocked()
+		return false
+	}
 	if newSession {
 		trafficSessionBoundary()
 	}

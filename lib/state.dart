@@ -37,6 +37,8 @@ import 'controller.dart';
 import 'manager/chain_proxy_manager.dart';
 import 'manager/warp_manager.dart';
 import 'manager/profile_chain_manager.dart';
+import 'manager/mesh_manager.dart';
+import 'services/mesh_config.dart';
 import 'models/models.dart';
 import 'package:fluxora/common/node_overrides.dart';
 
@@ -951,7 +953,7 @@ class GlobalState {
   }) async {
     final content = await encodeCompactYamlTask(clashConfig);
     final configPath = path ?? await appPath.configFilePath;
-    await writeTextAtomically(File(configPath), content);
+    await writeTextAtomically(File(configPath), content, ownerOnly: true);
   }
 
   Future<Map<String, dynamic>> patchRawConfig({
@@ -963,6 +965,7 @@ class GlobalState {
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
     bool? overrideDns,
+    bool includeMesh = true,
   }) async {
     final selectedId = profile?.id ?? this.config.currentProfileId;
     final aggregate = this.config.aggregateForProfile(selectedId);
@@ -1248,7 +1251,8 @@ class GlobalState {
         rawConfig,
         originalDns: originalDns,
         keepSubscriptionPublicNodeResolvers: !overrideDns,
-        preserveConfiguredResolvers: overrideDns && dns.configurationVersion >= 1,
+        preserveConfiguredResolvers:
+            overrideDns && dns.configurationVersion >= 1,
       );
     }
 
@@ -1577,6 +1581,22 @@ class GlobalState {
         warp: warpManager.config,
         selectedMap: targetProfile.selectedMap,
         policyAliases: policyAliases,
+      );
+    }
+
+    if (includeMesh) {
+      await awaitStartupRead(meshManager.init(), cancellation);
+      await awaitStartupRead(
+        applyMeshConfig(
+          rawConfig,
+          meshManager.nodes,
+          targetProfile.id,
+          (definition) => ClashCore.readProviderNodes(
+            definition,
+            preferCache: preferCachedProviderNodes,
+          ),
+        ),
+        cancellation,
       );
     }
 

@@ -3,7 +3,9 @@
   "dnsConfigInvalidField": "Invalid DNS configuration at {field}. Check the YAML structure, field names and value types.",
   "@dnsConfigInvalidField": {
     "placeholders": {
-      "field": {"type": "String"}
+      "field": {
+        "type": "String"
+      }
     }
   },
   "dnsConfigEditor": "DNS configuration",
@@ -715,8 +717,12 @@
   "@uiErrorMacCoreAuthorization": {
     "description": "Fluxora UI: macOS core authorization recovery hint",
     "placeholders": {
-      "coreName": { "type": "Object" },
-      "appName": { "type": "Object" }
+      "coreName": {
+        "type": "Object"
+      },
+      "appName": {
+        "type": "Object"
+      }
     }
   },
   "uiErrorLauncherIconResponse": "The system returned an invalid launcher icon response.",
@@ -6613,7 +6619,7 @@
     "description": "Fluxora UI: lib/views/profiles/tv_qr_import_dialog.dart phone-side upload error"
   },
   "uiErrorDavOperation": "WebDAV {operation} failed: {details}",
-  "@uiErrorDavOperation":   {
+  "@uiErrorDavOperation": {
     "description": "Fluxora UI: lib/common/dav_client.dart",
     "placeholders": {
       "details": {
@@ -6625,31 +6631,31 @@
     }
   },
   "uiErrorDavNetwork": "Network connection failed. Check your Internet connection and WebDAV server address.",
-  "@uiErrorDavNetwork":   {
+  "@uiErrorDavNetwork": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavAuthentication": "Authentication failed. Check your username and password.",
-  "@uiErrorDavAuthentication":   {
+  "@uiErrorDavAuthentication": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavPermission": "Access denied. Check your account permissions.",
-  "@uiErrorDavPermission":   {
+  "@uiErrorDavPermission": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavMissingBackup": "The backup file was not found on the server.",
-  "@uiErrorDavMissingBackup":   {
+  "@uiErrorDavMissingBackup": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavTimeout": "The operation timed out. Check your network connection or try again later.",
-  "@uiErrorDavTimeout":   {
+  "@uiErrorDavTimeout": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavStorage": "Server storage is full. Free up space on your WebDAV server.",
-  "@uiErrorDavStorage":   {
+  "@uiErrorDavStorage": {
     "description": "Fluxora UI: lib/common/dav_client.dart"
   },
   "uiErrorDavStoreUnconfirmed": "A new backup could not be confirmed on the server after {attempts} attempts.",
-  "@uiErrorDavStoreUnconfirmed":   {
+  "@uiErrorDavStoreUnconfirmed": {
     "description": "Fluxora UI: lib/common/dav_client.dart",
     "placeholders": {
       "attempts": {
@@ -6658,7 +6664,7 @@
     }
   },
   "uiErrorMrsNotCached": "MRS rules are not cached. Connect to the Internet and download MRS in {settings} > {resources}, then retry.",
-  "@uiErrorMrsNotCached":   {
+  "@uiErrorMrsNotCached": {
     "description": "Fluxora UI: lib/common/optional_resources.dart:285, lib/common/localized_error.dart",
     "placeholders": {
       "resources": {
@@ -6696,21 +6702,86 @@
     }
   },
   "uiAggregateSourceUnreadable": "Could not read this source subscription",
-  "@uiAggregateSourceUnreadable": { "description": "Shown when aggregate subscription statistics cannot read a source file." },
+  "@uiAggregateSourceUnreadable": {
+    "description": "Shown when aggregate subscription statistics cannot read a source file."
+  },
   "uiUnlimitedTraffic": "Unlimited",
-  "@uiUnlimitedTraffic": { "description": "Subscription quota display for an unlimited plan." },
+  "@uiUnlimitedTraffic": {
+    "description": "Subscription quota display for an unlimited plan."
+  },
   "uiNetworkEthernet": "Ethernet",
   "uiNetworkCellular": "Cellular",
   "uiQuickStartFailed": "Could not start: {reason}",
-  "@uiQuickStartFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "@uiQuickStartFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "uiPrivateDnsRefreshFailed": "Private DNS could not be updated. Reconnect and try again; keep Private DNS enabled.",
   "uiAndroidServiceUnavailable": "The Android VPN service is unavailable. Reconnect and try again.",
   "uiAndroidServiceInitFailed": "The Android VPN service did not finish initializing.",
   "uiCoreDirectoryUnavailable": "Unable to prepare the core configuration directory.",
   "uiScriptContentMissing": "Script \"{name}\" has no saved content.",
-  "@uiScriptContentMissing": {"placeholders": {"name": {"type": "String"}}},
+  "@uiScriptContentMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "installerRemoveUserDataPrompt": "Do you want to remove all user data?\n\nThis will remove:\n• Configuration files\n• Profiles and subscriptions\n• Settings and preferences\n• Registry entries\n\nThis action cannot be undone.",
   "@installerRemoveUserDataPrompt": {
     "description": "Windows installer message; generated from ARB during packaging."
-  }
+  },
+  "meshTitle": "Mesh networking",
+  "meshCreate": "Create Tailscale node",
+  "meshEmpty": "Connect your devices with a local Tailscale identity.",
+  "meshEnabled": "Enable this node",
+  "meshAuthKey": "Auth Key (optional)",
+  "meshControlUrl": "Control server (HTTPS)",
+  "meshHostname": "Device name",
+  "meshExit": "Fixed exit node",
+  "meshNoExit": "Tailnet only",
+  "meshGroups": "Bound policy groups",
+  "meshFront": "Upstream proxy",
+  "meshNoFront": "No upstream proxy",
+  "meshLogin": "Sign in",
+  "meshLogout": "Sign out",
+  "meshReset": "Reset identity",
+  "meshConfirmReset": "Create a new device identity? You will need to sign in again.",
+  "meshConfirmDelete": "Delete this local node and its bindings?",
+  "meshScope": "Joined does not mean every device is reachable. Your current proxy mode and rules still apply.",
+  "meshStartService": "Start the Fluxora service to connect.",
+  "meshOperationFailed": "Operation failed. Check the binding, upstream proxy and authentication, then retry.",
+  "meshBindingInvalid": "Binding unavailable in the current profile. Edit the subscription or group selection.",
+  "meshTimeout": "The operation timed out. You can retry manually.",
+  "meshApproval": "Awaiting administrator approval",
+  "meshConnecting": "Connecting",
+  "meshNeedsLogin": "Sign-in required",
+  "meshConnected": "Joined Tailnet",
+  "meshDisconnected": "Disconnected",
+  "meshFailed": "Connection failed",
+  "meshDevices": "Devices",
+  "meshOnline": "Online",
+  "meshOffline": "Offline",
+  "meshNoDevices": "No devices available",
+  "meshOpenLogin": "Open sign-in page",
+  "meshInvalid": "Check the name, HTTPS server, subnet ranges and binding.",
+  "meshDuplicate": "Duplicate node",
+  "meshDnsNote": "Use Tailnet IPs. System Private DNS is preserved; MagicDNS takeover is disabled.",
+  "meshRoutes": "Allowed subnet CIDRs (one per line)",
+  "meshRoutesNote": "Optional. No system routes are added. Only the listed subnet destinations may use this node.",
+  "meshExitUnavailable": "The fixed exit node is unavailable. Choose an available exit or use Tailnet only.",
+  "meshUnsupported": "This Core build does not include Tailscale.",
+  "meshProfileCount": "Tailscale · {count} profiles",
+  "@meshProfileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meshCleanupPending": "Identity cleanup is pending. It resumes after Core accepts the next configuration."
 }

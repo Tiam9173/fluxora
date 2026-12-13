@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:yaml/yaml.dart';
 import 'package:fluxora/views/proxies/node_details_dialog.dart';
+import 'package:fluxora/views/mesh/mesh_page.dart';
 
 class ProfileNodesView extends StatefulWidget {
   final Profile profile;
@@ -942,6 +943,15 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         ),
       ),
       actions: [
+        IconButton(
+          icon: const Icon(Icons.hub_outlined),
+          tooltip: context.l10n.meshTitle,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => MeshPage(profileId: _profile.id),
+            ),
+          ),
+        ),
         IconButton(
           icon: const Icon(Icons.link_rounded),
           tooltip: context.l10n.batchImportLinks,

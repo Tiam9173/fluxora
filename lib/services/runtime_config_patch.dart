@@ -18,6 +18,7 @@ class RuntimeConfigPatch {
     required void Function(Map<String, dynamic>)? inject,
   }) {
     final current = _states[config];
+    if (current == null && inject == null) return;
     final state =
         current ?? _PatchState(Map<String, dynamic>.from(_copy(config) as Map));
     final patches = Map<String, void Function(Map<String, dynamic>)>.from(

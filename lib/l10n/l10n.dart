@@ -23252,6 +23252,396 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Mesh networking`
+  String get meshTitle {
+    return Intl.message(
+      'Mesh networking',
+      name: 'meshTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create Tailscale node`
+  String get meshCreate {
+    return Intl.message(
+      'Create Tailscale node',
+      name: 'meshCreate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect your devices with a local Tailscale identity.`
+  String get meshEmpty {
+    return Intl.message(
+      'Connect your devices with a local Tailscale identity.',
+      name: 'meshEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable this node`
+  String get meshEnabled {
+    return Intl.message(
+      'Enable this node',
+      name: 'meshEnabled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auth Key (optional)`
+  String get meshAuthKey {
+    return Intl.message(
+      'Auth Key (optional)',
+      name: 'meshAuthKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Control server (HTTPS)`
+  String get meshControlUrl {
+    return Intl.message(
+      'Control server (HTTPS)',
+      name: 'meshControlUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device name`
+  String get meshHostname {
+    return Intl.message(
+      'Device name',
+      name: 'meshHostname',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fixed exit node`
+  String get meshExit {
+    return Intl.message(
+      'Fixed exit node',
+      name: 'meshExit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailnet only`
+  String get meshNoExit {
+    return Intl.message('Tailnet only', name: 'meshNoExit', desc: '', args: []);
+  }
+
+  /// `Bound policy groups`
+  String get meshGroups {
+    return Intl.message(
+      'Bound policy groups',
+      name: 'meshGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upstream proxy`
+  String get meshFront {
+    return Intl.message(
+      'Upstream proxy',
+      name: 'meshFront',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No upstream proxy`
+  String get meshNoFront {
+    return Intl.message(
+      'No upstream proxy',
+      name: 'meshNoFront',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign in`
+  String get meshLogin {
+    return Intl.message('Sign in', name: 'meshLogin', desc: '', args: []);
+  }
+
+  /// `Sign out`
+  String get meshLogout {
+    return Intl.message('Sign out', name: 'meshLogout', desc: '', args: []);
+  }
+
+  /// `Reset identity`
+  String get meshReset {
+    return Intl.message(
+      'Reset identity',
+      name: 'meshReset',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create a new device identity? You will need to sign in again.`
+  String get meshConfirmReset {
+    return Intl.message(
+      'Create a new device identity? You will need to sign in again.',
+      name: 'meshConfirmReset',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete this local node and its bindings?`
+  String get meshConfirmDelete {
+    return Intl.message(
+      'Delete this local node and its bindings?',
+      name: 'meshConfirmDelete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Joined does not mean every device is reachable. Your current proxy mode and rules still apply.`
+  String get meshScope {
+    return Intl.message(
+      'Joined does not mean every device is reachable. Your current proxy mode and rules still apply.',
+      name: 'meshScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start the Fluxora service to connect.`
+  String get meshStartService {
+    return Intl.message(
+      'Start the Fluxora service to connect.',
+      name: 'meshStartService',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Operation failed. Check the binding, upstream proxy and authentication, then retry.`
+  String get meshOperationFailed {
+    return Intl.message(
+      'Operation failed. Check the binding, upstream proxy and authentication, then retry.',
+      name: 'meshOperationFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Binding unavailable in the current profile. Edit the subscription or group selection.`
+  String get meshBindingInvalid {
+    return Intl.message(
+      'Binding unavailable in the current profile. Edit the subscription or group selection.',
+      name: 'meshBindingInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The operation timed out. You can retry manually.`
+  String get meshTimeout {
+    return Intl.message(
+      'The operation timed out. You can retry manually.',
+      name: 'meshTimeout',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Awaiting administrator approval`
+  String get meshApproval {
+    return Intl.message(
+      'Awaiting administrator approval',
+      name: 'meshApproval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connecting`
+  String get meshConnecting {
+    return Intl.message(
+      'Connecting',
+      name: 'meshConnecting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign-in required`
+  String get meshNeedsLogin {
+    return Intl.message(
+      'Sign-in required',
+      name: 'meshNeedsLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Joined Tailnet`
+  String get meshConnected {
+    return Intl.message(
+      'Joined Tailnet',
+      name: 'meshConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnected`
+  String get meshDisconnected {
+    return Intl.message(
+      'Disconnected',
+      name: 'meshDisconnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed`
+  String get meshFailed {
+    return Intl.message(
+      'Connection failed',
+      name: 'meshFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Devices`
+  String get meshDevices {
+    return Intl.message('Devices', name: 'meshDevices', desc: '', args: []);
+  }
+
+  /// `Online`
+  String get meshOnline {
+    return Intl.message('Online', name: 'meshOnline', desc: '', args: []);
+  }
+
+  /// `Offline`
+  String get meshOffline {
+    return Intl.message('Offline', name: 'meshOffline', desc: '', args: []);
+  }
+
+  /// `No devices available`
+  String get meshNoDevices {
+    return Intl.message(
+      'No devices available',
+      name: 'meshNoDevices',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open sign-in page`
+  String get meshOpenLogin {
+    return Intl.message(
+      'Open sign-in page',
+      name: 'meshOpenLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check the name, HTTPS server, subnet ranges and binding.`
+  String get meshInvalid {
+    return Intl.message(
+      'Check the name, HTTPS server, subnet ranges and binding.',
+      name: 'meshInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Duplicate node`
+  String get meshDuplicate {
+    return Intl.message(
+      'Duplicate node',
+      name: 'meshDuplicate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use Tailnet IPs. System Private DNS is preserved; MagicDNS takeover is disabled.`
+  String get meshDnsNote {
+    return Intl.message(
+      'Use Tailnet IPs. System Private DNS is preserved; MagicDNS takeover is disabled.',
+      name: 'meshDnsNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allowed subnet CIDRs (one per line)`
+  String get meshRoutes {
+    return Intl.message(
+      'Allowed subnet CIDRs (one per line)',
+      name: 'meshRoutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Optional. No system routes are added. Only the listed subnet destinations may use this node.`
+  String get meshRoutesNote {
+    return Intl.message(
+      'Optional. No system routes are added. Only the listed subnet destinations may use this node.',
+      name: 'meshRoutesNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The fixed exit node is unavailable. Choose an available exit or use Tailnet only.`
+  String get meshExitUnavailable {
+    return Intl.message(
+      'The fixed exit node is unavailable. Choose an available exit or use Tailnet only.',
+      name: 'meshExitUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This Core build does not include Tailscale.`
+  String get meshUnsupported {
+    return Intl.message(
+      'This Core build does not include Tailscale.',
+      name: 'meshUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailscale · {count} profiles`
+  String meshProfileCount(int count) {
+    return Intl.message(
+      'Tailscale · $count profiles',
+      name: 'meshProfileCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Identity cleanup is pending. It resumes after Core accepts the next configuration.`
+  String get meshCleanupPending {
+    return Intl.message(
+      'Identity cleanup is pending. It resumes after Core accepts the next configuration.',
+      name: 'meshCleanupPending',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

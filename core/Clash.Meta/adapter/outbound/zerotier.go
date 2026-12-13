@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"github.com/metacubex/mihomo/component/mesh"
 	"io/fs"
 	"net"
 	"net/netip"
@@ -285,6 +286,9 @@ func NewZeroTier(option ZeroTierOption) (*ZeroTier, error) {
 		option.StateDir = filepath.Join(zeroTierDefaultStateDir, fmt.Sprintf("%s-%x", option.Network, instance[:6]))
 	}
 	option.StateDir = C.Path.Resolve(option.StateDir)
+	if err := mesh.RejectUnmanagedState(C.Path.HomeDir(), option.StateDir); err != nil {
+		return nil, err
+	}
 	if !C.Path.IsSafePath(option.StateDir) {
 		return nil, C.Path.ErrNotSafePath(option.StateDir)
 	}

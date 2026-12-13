@@ -47,6 +47,7 @@ import 'common/profile_recovery.dart';
 import 'common/node_overrides.dart';
 import 'manager/chain_proxy_manager.dart';
 import 'manager/profile_chain_manager.dart';
+import 'manager/mesh_manager.dart';
 import 'services/core_health_service.dart';
 import 'services/network_fingerprint_provider.dart';
 import 'services/system_proxy_readback.dart';
@@ -865,6 +866,7 @@ class AppController {
       _ref.read(ruleProviderWarningsProvider.notifier).state = '';
     }
     _appliedProfileId = currentProfile.id;
+    unawaited(meshManager.cleanupRetired());
     _ref.read(appliedMixedPortProvider.notifier).state =
         effectivePatchConfig.mixedPort;
     if (system.isDesktop) {
@@ -4544,6 +4546,7 @@ class AppController {
   }
 
   Future<List<int>> backupData() async {
+    await meshManager.init();
     final homeDirPath = await appPath.homeDirPath;
     final config = globalState.config;
     final scripts = [
@@ -4555,6 +4558,7 @@ class AppController {
     final configJson = {
       ...config.copyWith.scriptProps(scripts: scripts).toJson(),
       'chainProxy': chainProxyManager.config.toJson(),
+      'meshNodes': meshManager.backup(),
       'profileChains': {
         for (final entry in profileChainManager.backupConfig().entries)
           if (validIds.contains(entry.key)) entry.key: entry.value,
@@ -4755,6 +4759,9 @@ class AppController {
           ))
             item.toJson(),
         ];
+      }
+      if (inspection.config.containsKey('meshNodes')) {
+        candidateSettings['meshNodes'] = inspection.config['meshNodes'];
       }
     }
     // Replacement also removes profile metadata; show the removed profile's
@@ -4960,6 +4967,14 @@ class AppController {
                   ).copyWith(profileId: profileRecovery.targetId(entry.key)!),
             };
       final previousConfig = globalState.config;
+      await meshManager.init();
+      final previousMesh = meshManager.nodes;
+      final recoveredMesh = fullRestore && raw.containsKey('meshNodes')
+          ? MeshManager.importBackup(
+              raw['meshNodes']!,
+              profileRecovery.targetId,
+            )
+          : null;
       final previousNodeOverrides = await NodeOverrideStore.instance
           .exportBackup();
       final previousChain = chainProxyManager.config;
@@ -4979,6 +4994,10 @@ class AppController {
           'chain_proxies.json.bak',
           'profile_chains.json',
           'profile_chains.json.bak',
+          if (recoveredMesh != null) ...[
+            'mesh/nodes.json',
+            'mesh/nodes.json.bak',
+          ],
         ],
       ]);
       final restored = await transaction.run<Config>(
@@ -5064,6 +5083,12 @@ class AppController {
                 merge: merge,
               );
             }
+            if (recoveredMesh != null) {
+              await meshManager.update(
+                (nodes) => [...nodes, ...recoveredMesh],
+                apply: false,
+              );
+            }
           }
           final restored = _buildRecoveryConfig(
             config.withAggregateProfiles(),
@@ -5088,6 +5113,13 @@ class AppController {
           // the transaction restores the byte-for-byte filesystem snapshot.
           var failed = false;
           if (fullRestore) {
+            if (recoveredMesh != null) {
+              try {
+                await meshManager.update((_) => previousMesh, apply: false);
+              } catch (_) {
+                failed = true;
+              }
+            }
             try {
               await NodeOverrideStore.instance.restoreBackup(
                 previousNodeOverrides,

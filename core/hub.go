@@ -137,6 +137,11 @@ func handleStartListener() bool {
 		return false
 	}
 	resolver.ResetConnection()
+	if err := setMeshRunning(currentConfig, meshServiceReady()); err != nil {
+		isRunning = false
+		listener.StopListener()
+		return false
+	}
 	if !wasRunning {
 		trafficSessionBoundary()
 	}
@@ -150,7 +155,7 @@ func handleStopListener() bool {
 	isRunning = false
 	listener.StopListener()
 	checkpointTrafficHistory()
-	return true
+	return setMeshRunning(currentConfig, false) == nil
 }
 
 func handleGetIsInit() bool {
@@ -169,13 +174,17 @@ func handleForceGc(forceFreeOSMemory bool) {
 }
 
 func handleShutdown() bool {
+	runLock.Lock()
+	defer runLock.Unlock()
+	isRunning = false
+	meshErr := setMeshRunning(currentConfig, false)
 	retireDelayProbes()
 	stopListeners()
 	executor.Shutdown()
 	stopTrafficHistory()
 	debug.FreeOSMemory()
 	isInit = false
-	return true
+	return meshErr == nil
 }
 
 var shortIDRegexp = regexp.MustCompile(`(?m)(short-id\s*:\s*)([0-9a-fA-F]+)(\s*(?:$|[,\s#\}]))`)
@@ -194,10 +203,11 @@ func handleValidateConfig(params *ValidateConfigParams) string {
 	}
 
 	data := patchYamlShortID([]byte(params.Data))
-	_, err := config.Parse(data)
+	candidate, err := config.Parse(data)
 	if err != nil {
 		return err.Error()
 	}
+	candidate.CloseMeshCandidates()
 	return ""
 }
 

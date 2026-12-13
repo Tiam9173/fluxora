@@ -53,13 +53,17 @@ func WithSecret(secret string) Option {
 
 // ApplyConfig dispatch configure to all parts include ExternalController
 func ApplyConfig(cfg *config.Config) error {
-	if err := applyRoute(cfg); err != nil {
-		return err
-	}
-	return executor.ApplyConfig(cfg, true)
+	return ApplyConfigWithCommit(cfg, nil, nil)
+}
+
+func ApplyConfigWithCommit(cfg, previous *config.Config, beforeCommit func() error) error {
+	return executor.ApplyConfigWithController(cfg, previous, true, beforeCommit, applyRoute)
 }
 
 func applyRoute(cfg *config.Config) error {
+	if cfg == nil {
+		return route.ReCreateServer(&route.Config{})
+	}
 	if err := route.ReCreateServer(&route.Config{
 		Addr:           cfg.Controller.ExternalController,
 		ExternalUI:     cfg.Controller.ExternalUI,
@@ -104,5 +108,9 @@ func Parse(configBytes []byte, options ...Option) error {
 		option(cfg)
 	}
 
-	return ApplyConfig(cfg)
+	if err := ApplyConfig(cfg); err != nil {
+		cfg.CloseMeshCandidates()
+		return err
+	}
+	return nil
 }

@@ -3,6 +3,7 @@ package geodata
 import (
 	"fmt"
 	"strings"
+	"sync/atomic"
 
 	"github.com/metacubex/mihomo/common/singleflight"
 	"github.com/metacubex/mihomo/component/geodata/router"
@@ -11,7 +12,7 @@ import (
 )
 
 var (
-	geoMode        bool
+	geoMode        atomic.Bool
 	geoLoaderName  = "memconservative"
 	geoSiteMatcher = "succinct"
 )
@@ -19,7 +20,7 @@ var (
 //  geoLoaderName = "standard"
 
 func GeodataMode() bool {
-	return geoMode
+	return geoMode.Load()
 }
 
 func LoaderName() string {
@@ -31,7 +32,7 @@ func SiteMatcherName() string {
 }
 
 func SetGeodataMode(newGeodataMode bool) {
-	geoMode = newGeodataMode
+	geoMode.Store(newGeodataMode)
 }
 
 func SetLoader(newLoader string) {

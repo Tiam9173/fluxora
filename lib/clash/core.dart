@@ -9,6 +9,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/traffic_insights.dart';
+import 'package:fluxora/models/mesh_status.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
@@ -582,6 +583,26 @@ class ClashCore {
     if (!clashInterface.hasLiveProcess) return const SpeedTestProgress();
     final raw = await speedTestStatusRaw();
     return SpeedTestProgress.fromJson(jsonDecode(raw));
+  }
+
+  Future<MeshStatus> meshControl(
+    String op, {
+    String id = '',
+    String revision = '',
+  }) async {
+    if (!hasLiveProcess) {
+      return MeshStatus(
+        id: id,
+        error: op == 'status' || op == 'capabilities' ? '' : 'serviceStopped',
+      );
+    }
+    final raw = await clashInterface.invoke<String>(
+      method: ActionMethod.meshControl,
+      data: jsonEncode({'op': op, 'id': id, 'revision': revision}),
+      timeout: Duration(seconds: op == 'status' ? 4 : 36),
+      onTimeout: () => throw TimeoutException('mesh timeout'),
+    );
+    return MeshStatus.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
   Future<String> speedTestStatusRaw() {
