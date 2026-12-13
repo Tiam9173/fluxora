@@ -129,6 +129,11 @@ jobs:
         with:
           go-version: '1.25.x'
           cache-dependency-path: core/go.sum
+      # Git for Windows no longer bundles unzip (subosito/flutter-action#408).
+      - name: Install Flutter archive dependency (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install unzip --yes --no-progress
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.4'
