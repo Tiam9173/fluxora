@@ -28,6 +28,12 @@ type managedMesh struct {
 }
 
 func newManagedMesh(base ProxyAdapter, id, home string, factory func(string) (ProxyAdapter, error)) (ProxyAdapter, error) {
+	// Keep the resolved app root for the lifetime of this candidate/runtime, so
+	// an ancestor alias cannot change its identity between validation and start.
+	home, err := mesh.ResolveHome(home)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := mesh.IdentityPath(home, id); err != nil {
 		return nil, err
 	}

@@ -35,34 +35,16 @@ class MeshManager extends ChangeNotifier {
   Future<String> get filePath async =>
       p.join(await _root(), 'mesh', 'nodes.json');
   Future<AtomicConfigStorage> _storage() async {
-    final path = await filePath;
-    await backupTargetPath(await _root(), 'mesh/nodes.json');
-    // Refuse redirected stores, including existing backup/recovery files.
-    var part = p.dirname(path);
-    while (true) {
-      if (await FileSystemEntity.type(part, followLinks: false) ==
-          FileSystemEntityType.link) {
-        throw const FileSystemException(
-          'Mesh storage cannot use symbolic links',
-        );
-      }
-      final parent = p.dirname(part);
-      if (parent == part) break;
-      part = parent;
-    }
+    final root = await _root();
+    // The platform may reach the app directory through a system alias (for
+    // example Android /data/data or macOS /var). Validate from the app boundary,
+    // including recovery files, without rejecting its system-owned ancestors.
+    final path = await backupTargetPath(root, 'mesh/nodes.json');
     final directory = Directory(p.dirname(path));
     if (await directory.exists()) {
       await for (final entry in directory.list(followLinks: false)) {
-        if (p.basename(entry.path).startsWith('nodes.json') && entry is Link) {
-          throw const FileSystemException(
-            'Mesh storage cannot use symbolic links',
-          );
-        }
         if (p.basename(entry.path).startsWith('nodes.json')) {
-          await backupTargetPath(
-            await _root(),
-            'mesh/${p.basename(entry.path)}',
-          );
+          await backupTargetPath(root, 'mesh/${p.basename(entry.path)}');
         }
       }
     }

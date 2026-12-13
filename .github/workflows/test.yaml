@@ -162,6 +162,10 @@ jobs:
         env:
           CGO_ENABLED: '0'
         run: go test -mod=readonly -tags=with_gvisor ./component/mesh ./adapter/outbound -run '^(TestIdentity|TestLogout|TestManagedMesh)' -count=1
+      - name: Managed mesh identity race checks
+        if: runner.os == 'Linux'
+        working-directory: core/Clash.Meta
+        run: go test -race -mod=readonly -tags=with_gvisor ./component/mesh ./adapter/outbound -run '^(TestIdentity|TestLogout|TestManagedMesh)' -count=1
       - name: TCP reply and close regressions
         working-directory: core/third_party/mipstack
         run: go test -mod=readonly -run '^TestTCP(ReplyThenImmediateClose|NewDataAfterCloseResets|Close|ConcurrentClose|SetLinger)' -count=5 -timeout=3m
@@ -190,6 +194,7 @@ jobs:
           test/controller/core_watchdog_test.dart
           test/controller/profile_switch_sync_test.dart
           test/controller/backup_recovery_test.dart
+          test/manager/mesh_manager_test.dart
           test/common/icon_collection_test.dart
           test/common/preferences_save_test.dart
           test/common/optional_resources_test.dart

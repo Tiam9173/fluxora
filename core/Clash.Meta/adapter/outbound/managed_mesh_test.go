@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/metacubex/mihomo/component/mesh"
 	C "github.com/metacubex/mihomo/constant"
+	"os"
 	"path/filepath"
 	"runtime"
 	"sync/atomic"
@@ -18,6 +19,59 @@ type meshRuntimeFixture struct {
 	drain     chan struct{}
 	result    chan struct{}
 	entered   chan struct{}
+}
+
+func TestManagedMeshPinsSystemAliasBeforeStart(t *testing.T) {
+	root := t.TempDir()
+	physical := filepath.Join(root, "user")
+	if err := os.MkdirAll(filepath.Join(physical, "app"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(root, "data")
+	if err := os.Symlink(physical, alias); err != nil {
+		t.Fatal(err)
+	}
+	base := NewBase(BaseOption{Name: "mesh-alias", Type: C.Tailscale})
+	var closed atomic.Int32
+	var startedPath string
+	p, err := newManagedMesh(base, "2a885cae-0f02-46c2-a338-f910dc135397", filepath.Join(alias, "app"), func(path string) (ProxyAdapter, error) {
+		startedPath = path
+		return &meshResourceFixture{Base: base, closed: &closed}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := p.(*managedMesh)
+	defer m.Close()
+	expected, err := mesh.IdentityPath(filepath.Join(physical, "app"), m.MeshID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(expected); !os.IsNotExist(err) {
+		t.Fatal("candidate created identity", err)
+	}
+	other := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(other, "app"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(alias); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(other, alias); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetMeshRunning(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.MeshCommand(context.Background(), "start"); err != nil {
+		t.Fatal(err)
+	}
+	if startedPath != expected {
+		t.Fatal("ancestor alias changed runtime identity", startedPath)
+	}
+	if _, err := os.Stat(filepath.Join(other, "app", "mesh")); !os.IsNotExist(err) {
+		t.Fatal("runtime wrote to replacement root", err)
+	}
 }
 
 func TestManagedMeshRepeatedCyclesReclaimRuntime(t *testing.T) {

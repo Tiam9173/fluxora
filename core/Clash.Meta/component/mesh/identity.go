@@ -51,12 +51,31 @@ func existingPath(path string) (string, error) {
 	}
 }
 
+// ResolveHome accepts system-owned ancestor aliases, such as Android /data/data
+// and macOS /var. The application root itself must remain a real directory.
+// Resolve only this trusted boundary, never mesh children, whose links must be
+// rejected. Missing roots are resolved without creating candidate state.
+func ResolveHome(home string) (string, error) {
+	home, err := filepath.Abs(home)
+	if err != nil {
+		return "", err
+	}
+	info, err := os.Lstat(home)
+	if err != nil && !os.IsNotExist(err) {
+		return "", err
+	}
+	if err == nil && (!info.IsDir() || info.Mode()&os.ModeSymlink != 0 || redirected(info)) {
+		return "", errors.New("mesh storage root is not a regular directory")
+	}
+	return existingPath(home)
+}
+
 // IdentityPath only validates; candidates must never create persistent state.
 func IdentityPath(home, id string) (string, error) {
 	if !validID.MatchString(id) {
 		return "", errors.New("invalid mesh identity")
 	}
-	root, err := filepath.Abs(home)
+	root, err := ResolveHome(home)
 	if err != nil {
 		return "", err
 	}
@@ -97,6 +116,10 @@ type IdentityLease struct {
 // The OS lock also excludes another Core process. It is released only after
 // the caller has closed its runtime, and is automatically released on a crash.
 func AcquireIdentity(home, id string) (*IdentityLease, error) {
+	home, err := ResolveHome(home)
+	if err != nil {
+		return nil, err
+	}
 	path, err := IdentityPath(home, id)
 	if err != nil {
 		return nil, err
@@ -155,6 +178,10 @@ func lockIdentityControl(home, id string) (*os.File, error) {
 // RemoveIdentity accepts only a UUID below the controlled root and refuses
 // links or an active lease. It never starts a network runtime.
 func RemoveIdentity(home, id string) error {
+	home, err := ResolveHome(home)
+	if err != nil {
+		return err
+	}
 	path, err := IdentityPath(home, id)
 	if err != nil {
 		return err
