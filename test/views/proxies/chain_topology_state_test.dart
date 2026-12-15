@@ -479,7 +479,12 @@ void main() {
                 ),
                 FluxoraSurfaceStyle.hybrid,
               ),
-              home: const ChainProxyView(),
+              home: Builder(
+                builder: (context) {
+                  globalState.measure = Measure.of(context, 1);
+                  return const ChainProxyView();
+                },
+              ),
             ),
           ),
         ),
