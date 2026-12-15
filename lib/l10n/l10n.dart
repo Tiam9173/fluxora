@@ -23912,6 +23912,36 @@ class AppLocalizations {
   String get meshNodeId {
     return Intl.message('Node ID', name: 'meshNodeId', desc: '', args: []);
   }
+
+  /// `Preview usable profiles`
+  String get backupPreviewValidProfiles {
+    return Intl.message(
+      'Preview usable profiles',
+      name: 'backupPreviewValidProfiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only profiles that pass the checks will be merged. Damaged or missing profiles, aggregates, scripts and other settings will be skipped.`
+  String get backupPartialHint {
+    return Intl.message(
+      'Only profiles that pass the checks will be merged. Damaged or missing profiles, aggregates, scripts and other settings will be skipped.',
+      name: 'backupPartialHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check details`
+  String get backupCheckDetails {
+    return Intl.message(
+      'Check details',
+      name: 'backupCheckDetails',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

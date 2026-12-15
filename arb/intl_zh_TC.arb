@@ -6056,5 +6056,8 @@
   "meshEasyInvalid": "請檢查網路名稱、金鑰、IPv4 和固定 TCP 對端。",
   "meshZeroInvalid": "請輸入有效的 16 位十六進位網路 ID。",
   "meshSingleActive": "啟用此節點會停用目前的組網節點，是否繼續？",
-  "meshNodeId": "節點 ID"
+  "meshNodeId": "節點 ID",
+  "backupPreviewValidProfiles": "預覽可用訂閱",
+  "backupPartialHint": "僅合併通過檢查的訂閱。略過異常訂閱、彙總、指令碼和其他設定。",
+  "backupCheckDetails": "檢查詳細資料"
 }

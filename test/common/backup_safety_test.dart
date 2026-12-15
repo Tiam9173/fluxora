@@ -49,6 +49,72 @@ Archive backup({
 
 void main() {
   final invalid = throwsA(isA<BackupValidationException>());
+  test(
+    'restore accepts Core rule spacing, empty dialers and YAML templates',
+    () {
+      const yaml = '''
+node: &node {type: socks5, server: localhost, port: 1080}
+defaults: &defaults {type: select, proxies: [DIRECT]}
+proxies:
+  - {<<: *node, name: Entry, dialer-proxy: ''}
+proxy-groups:
+  - {<<: [*defaults, {proxies: [missing]}], name: Main}
+  - {<<: *defaults, name: Office, proxies: [Entry]}
+rules:
+  - IP-CIDR, 192.0.2.0/24, Main, no-resolve
+  - DOMAIN, example.invalid, PASS-RULE
+  - MATCH,Office
+''';
+      final inspection = inspectBackup(
+        ZipEncoder().encode(
+          backup(
+            config: {
+              'profiles': [
+                {'id': 'p'},
+              ],
+            },
+            files: {'profiles/p.yaml': yaml},
+          ),
+        ),
+      );
+      final check = inspection.preflights.values.single;
+      expect(check.hasErrors, isFalse, reason: check.issueCodes.toString());
+      expect(check.config!['proxy-groups'][0]['proxies'], ['DIRECT']);
+      expect(check.config!['proxy-groups'][1]['proxies'], ['Entry']);
+      expect(inspection.canRestore(onlyProfiles: true), isTrue);
+      expect(inspection.canRestore(onlyProfiles: false), isTrue);
+      expect(
+        utf8.decode(inspection.archive.findFile('profiles/p.yaml')!.content),
+        yaml,
+      );
+    },
+  );
+
+  test('a stale script selection cannot mask an invalid profile', () {
+    for (final yaml in [
+      'proxies: [',
+      'rules: ["MATCH,missing"]',
+      'proxy-groups: [{name: Loop, type: select, proxies: [Loop]}]',
+      'proxies: [{<<: 1, name: A, type: direct}]',
+    ]) {
+      final inspection = inspectBackup(
+        ZipEncoder().encode(
+          backup(
+            config: {
+              'profiles': [
+                {'id': 'p'},
+              ],
+              'scriptProps': {'currentId': 'gone', 'scripts': []},
+            },
+            files: {'profiles/p.yaml': yaml},
+          ),
+        ),
+      );
+      expect(inspection.canRestore(onlyProfiles: true), isFalse, reason: yaml);
+      expect(inspection.problems.map((p) => p.code), ['invalid-profile']);
+    }
+  });
+
   test('backup previews suppress YAML source excerpts and restore callbacks', () {
     final callback = yamlWarningCallback;
     final calls = <String>[];

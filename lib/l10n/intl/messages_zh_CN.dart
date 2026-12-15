@@ -570,7 +570,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
       "通过 WebDAV 或本地同步数据",
     ),
+    "backupCheckDetails": MessageLookupByLibrary.simpleMessage("检查详情"),
+    "backupPartialHint": MessageLookupByLibrary.simpleMessage(
+      "仅合并通过检查的订阅。跳过异常订阅、聚合、脚本和其他设置。",
+    ),
     "backupPassword": MessageLookupByLibrary.simpleMessage("备份密码"),
+    "backupPreviewValidProfiles": MessageLookupByLibrary.simpleMessage(
+      "预览可用订阅",
+    ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("备份成功"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("内核配置"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage("全局修改内核配置"),

@@ -725,7 +725,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
       "همگام‌سازی داده‌ها از طریق WebDAV یا محلی",
     ),
+    "backupCheckDetails": MessageLookupByLibrary.simpleMessage("جزئیات بررسی"),
+    "backupPartialHint": MessageLookupByLibrary.simpleMessage(
+      "فقط نمایه‌هایی که بررسی را با موفقیت گذرانده‌اند ادغام می‌شوند. نمایه‌های خراب یا مفقود، تجمیع‌ها، اسکریپت‌ها و سایر تنظیمات نادیده گرفته می‌شوند.",
+    ),
     "backupPassword": MessageLookupByLibrary.simpleMessage("گذرواژه پشتیبان"),
+    "backupPreviewValidProfiles": MessageLookupByLibrary.simpleMessage(
+      "پیش‌نمایش نمایه‌های قابل بازیابی",
+    ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage(
       "پشتیبان‌گیری با موفقیت انجام شد",
     ),

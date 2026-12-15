@@ -14,7 +14,7 @@ import 'package:fluxora/views/profiles/config_review.dart';
 import '../support/phase_acceptance.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  PhaseAcceptanceBinding();
   setUpAll(initializePhaseAcceptance);
   setUp(resetPhaseAcceptance);
   const source =
@@ -64,6 +64,39 @@ void main() {
     }
   }
 
+  testWidgets('diff filter lists changed categories and restores all entries', (
+    tester,
+  ) async {
+    await pumpPhasePage(tester, ConfigReviewContent(data: data()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.uiChanges2));
+    await tester.pumpAndSettle();
+    expect(find.text(appLocalizations.uiChanges(3)), findsOneWidget);
+    await tester.tap(find.byTooltip(appLocalizations.uiCategory));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('DNS'), findsNothing);
+    await tester.tap(
+      find.widgetWithText(
+        CheckedPopupMenuItem<ConfigDiffCategory?>,
+        '${appLocalizations.aggregateMembers} · 1',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('proxies[second]'), findsNothing);
+    expect(find.textContaining('proxy-groups[Select].proxies'), findsOneWidget);
+    await tester.tap(find.byTooltip(appLocalizations.uiCategory));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(
+        CheckedPopupMenuItem<ConfigDiffCategory?>,
+        appLocalizations.filterAll,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('proxies[second]'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('syntax failures show location and suppress unparseable diff', (
     tester,
   ) async {
@@ -74,6 +107,122 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('配置无法解析，不能计算可靠差异。'), findsOneWidget);
     await capturePhasePage(tester, 'config-invalid');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('review groups matching findings and keeps every location', (
+    tester,
+  ) async {
+    final report = preflightConfig(
+      jsonEncode({
+        'proxies': [
+          for (var i = 0; i < 150; i++)
+            {'name': 'fixture$i', 'type': 'direct', 'skip-cert-verify': true},
+          {
+            'name': 'broken',
+            'type': 'socks5',
+            'server': 'test.invalid',
+            'port': 70000,
+          },
+        ],
+      }),
+    );
+    await pumpPhasePage(
+      tester,
+      ConfigReviewContent(
+        data: ConfigReviewData(
+          current: data().current,
+          candidate: report,
+          diff: null,
+          isDraft: true,
+        ),
+      ),
+      brightness: Brightness.dark,
+      platform: TargetPlatform.android,
+    );
+    await tester.pumpAndSettle();
+    final warning = find.text(
+      appLocalizations.uiConfigTlsVerificationDisabledMessage,
+    );
+    final error = find.text(appLocalizations.uiConfigPortRangeMessage);
+    expect(warning, findsOneWidget);
+    expect(
+      tester.getTopLeft(error).dy,
+      lessThan(tester.getTopLeft(warning).dy),
+    );
+    expect(find.text('${appLocalizations.uiWarning} 150'), findsOneWidget);
+    expect(find.textContaining('proxies[0]'), findsNothing);
+    await capturePhasePage(tester, 'config-150-warnings-mobile');
+    await tester.tap(warning);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('proxies[0].skip-cert-verify'), findsOneWidget);
+    expect(find.textContaining('proxies[149].skip-cert-verify'), findsNothing);
+    await capturePhasePage(tester, 'config-150-warnings-expanded');
+    final more = find.textContaining('显示更多');
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('proxies[149].skip-cert-verify'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'a truncated report keeps errors beyond the display limit visible',
+    (tester) async {
+      final report = preflightConfig(
+        'proxies: [{name: sample, type: direct, skip-cert-verify: true}, '
+        '{name: broken, type: socks5, server: test.invalid, port: 70000}]',
+        maxIssues: 1,
+      );
+      expect(report.issues.single.severity, ConfigIssueSeverity.error);
+      expect(report.issues.single.code, 'port_range');
+      await pumpPhasePage(
+        tester,
+        ConfigReviewContent(
+          data: ConfigReviewData(
+            current: report,
+            candidate: report,
+            diff: null,
+            isDraft: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          appLocalizations.uiConfigReviewSummary(
+            1,
+            appLocalizations.uiErrorsFound,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          appLocalizations.uiTheDisplayLimitWasReachedChecksStillCovered,
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(appLocalizations.uiNoConfirmedErrors), findsNothing);
+    },
+  );
+
+  testWidgets('scope details are available without a spurious finding', (
+    tester,
+  ) async {
+    await pumpPhasePage(tester, ConfigReviewContent(data: data()));
+    await tester.pumpAndSettle();
+    final scope = find.text(appLocalizations.uiConfigRuntimeNotVerifiedMessage);
+    expect(scope, findsNothing);
+    expect(find.textContaining('共 1 项'), findsNothing);
+    expect(find.text(appLocalizations.uiNoConfirmedErrors), findsOneWidget);
+    await tester.tap(find.text(appLocalizations.uiPreviewOnlyNotApplied));
+    await tester.pumpAndSettle();
+    expect(scope, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

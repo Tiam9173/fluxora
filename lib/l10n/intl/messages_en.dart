@@ -738,7 +738,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
       "Sync data via WebDAV or locally",
     ),
+    "backupCheckDetails": MessageLookupByLibrary.simpleMessage("Check details"),
+    "backupPartialHint": MessageLookupByLibrary.simpleMessage(
+      "Only profiles that pass the checks will be merged. Damaged or missing profiles, aggregates, scripts and other settings will be skipped.",
+    ),
     "backupPassword": MessageLookupByLibrary.simpleMessage("Backup password"),
+    "backupPreviewValidProfiles": MessageLookupByLibrary.simpleMessage(
+      "Preview usable profiles",
+    ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("Backup Successful"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("Core Configuration"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage(

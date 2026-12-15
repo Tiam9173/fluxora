@@ -67,6 +67,17 @@ void main() {
     expect(preflightConfig('dns: {}\ndns: {}').hasErrors, isTrue);
   });
 
+  test(
+    'template expansion preserves literals and rejects recursive aliases',
+    () {
+      final literal = preflightConfig('defaults: {"<<": 42}');
+      expect(literal.config?['defaults'], {'<<': 42});
+      final recursive = preflightConfig('defaults: &defaults {<<: *defaults}');
+      expect(recursive.hasErrors, isTrue);
+      expect(recursive.isParsed, isFalse);
+    },
+  );
+
   test('duplicate names span nodes and groups', () {
     final config = exampleConfig();
     config['proxy-groups'][0]['name'] = 'node-a';
@@ -183,6 +194,46 @@ void main() {
     );
   });
 
+  test('Hysteria2 accepts zero only with usable hopping ports', () {
+    ConfigPreflightResult check(Object? ports, {Object? port = 0}) =>
+        preflightConfig(
+          jsonEncode({
+            'proxies': [
+              {
+                'name': 'edge',
+                'type': 'hysteria2',
+                'server': 'example.invalid',
+                'port': ?port,
+                'ports': ports,
+              },
+            ],
+          }),
+        );
+
+    for (final ports in ['3000-4000', '443, 500-600 / 65535', 8443]) {
+      expect(check(ports).hasErrors, isFalse, reason: '$ports');
+      expect(check(ports, port: '0').hasErrors, isFalse);
+      expect(check(ports, port: null).hasErrors, isFalse);
+    }
+    for (final ports in [
+      null,
+      '',
+      '*',
+      '0',
+      '-1',
+      '+443',
+      '443-65536',
+      '443,abc',
+      '4-5-6',
+      List.filled(29, '443').join(','),
+    ]) {
+      expect(check(ports).issueCodes, contains('port_range'), reason: '$ports');
+    }
+    for (final port in ['invalid', -1, 65536]) {
+      expect(check('3000-4000', port: port).hasErrors, isTrue);
+    }
+  });
+
   test('malformed node names and types do not throw', () {
     final config = exampleConfig();
     config['proxies'][0] = {
@@ -214,11 +265,16 @@ void main() {
     config['proxy-providers'] = {
       'remote': {'type': 'file', 'path': 'provider.yaml'},
     };
-    config['rules'] = [null];
+    config['rules'] = [null, ''];
     final report = preflightConfig(jsonEncode(config), maxIssues: 1);
     expect(report.issues.length, 1);
     expect(report.truncated, isTrue);
     expect(report.hasErrors, isTrue);
+    expect(report.errorCount, 2);
+    expect(report.totalIssues, 4);
+    expect(report.issues.single.code, 'rule_type');
+    expect(report.issues.single.path, 'rules[0]');
+    expect(report.issueCodes, contains('provider_unloaded'));
   });
 
   test('display cap cannot hide cycle codes from draft validation', () {
