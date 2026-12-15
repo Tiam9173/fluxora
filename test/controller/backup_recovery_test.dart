@@ -215,6 +215,8 @@ void main() {
     target = await Directory(p.join(sandbox.path, 'target')).create();
     useHome(source);
     System.platformOverride = 'android';
+    // Keep the shared initialization future outside individual fake clocks.
+    await meshManager.init();
     globalState.config = const Config(themeProps: ThemeProps());
     globalState.appState = AppState(
       viewSize: const Size(800, 600),
@@ -643,6 +645,98 @@ void main() {
       });
     },
   );
+
+  for (final option in [RecoveryOption.onlyProfiles, RecoveryOption.all]) {
+    testWidgets('restore 23 profiles with a stale script selection: $option', (
+      tester,
+    ) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        final profiles = [
+          for (var i = 0; i < 23; i++)
+            Profile(
+              id: 'source-$i',
+              url: 'https://example.invalid/$i',
+              autoUpdate: false,
+              autoUpdateDuration: const Duration(days: 1),
+            ),
+        ];
+        final yaml = [
+          'proxies:',
+          for (var i = 0; i < 150; i++)
+            '  - {name: n$i, type: http, server: example.invalid, port: 443, '
+                "dialer-proxy: '', skip-cert-verify: true}",
+          'rules:',
+          '  - IP-CIDR, 192.0.2.0/24, DIRECT, no-resolve',
+          '  - MATCH,PASS-RULE',
+        ].join('\n');
+        String content(Profile p) => p == profiles.first
+            ? yaml
+            : 'rules: ["MATCH,DIRECT"]\n# ${p.id}\n';
+        for (final profile in profiles) {
+          await (await profile.getFile()).writeAsString(content(profile));
+        }
+        globalState.config = globalState.config.copyWith(
+          profiles: profiles,
+          currentProfileId: profiles.first.id,
+          scriptProps: const ScriptProps(currentId: 'removed'),
+        );
+        final bytes = await encryptedRoundTrip();
+        final archive = ZipDecoder().decodeBytes(bytes);
+        final raw = jsonDecode(
+          utf8.decode(archive.findFile('config.json')!.content),
+        );
+        expect(raw['scriptProps']['scripts'], isEmpty);
+        if (option == RecoveryOption.onlyProfiles) {
+          expect(raw['scriptProps']['currentId'], isNull);
+        } else {
+          // Recreate the dangling selection emitted by older clients.
+          raw['scriptProps']['currentId'] = 'removed';
+          archive.addFile(
+            ArchiveFile.bytes('config.json', utf8.encode(jsonEncode(raw))),
+          );
+          sealBackupArchive(archive, appVersion: '1.1.4-rc.1');
+        }
+        useHome(target);
+        final local = await script.writeContent(body);
+        globalState.config = Config(
+          themeProps: defaultThemeProps,
+          scriptProps: ScriptProps(currentId: local.id, scripts: [local]),
+        );
+        final preview = await controller.previewRecoveryData(
+          option == RecoveryOption.all
+              ? ZipEncoder().encodeBytes(archive)
+              : bytes,
+          option,
+        );
+        expect(preview.inspection.integrityVerified, isTrue);
+        expect(preview.inspection.profileCount, 23);
+        expect(preview.inspection.scriptCount, 0);
+        expect(
+          preview.canRestore,
+          isTrue,
+          reason: preview.inspection.problems.map((e) => e.code).join(', '),
+        );
+        expect(globalState.config.profiles, isEmpty);
+        expect(await controller.confirmRecovery(preview), isEmpty);
+        final restored = (await preferences.getConfig())!;
+        expect(restored.profiles.map((p) => p.id), profiles.map((p) => p.id));
+        for (final profile in profiles) {
+          expect(
+            await (await profile.getFile()).readAsString(),
+            content(profile),
+          );
+        }
+        if (option == RecoveryOption.onlyProfiles) {
+          expect(restored.scriptProps.currentScript?.id, local.id);
+          expect(await local.readContent(), body);
+        } else {
+          expect(restored.scriptProps.currentId, isNull);
+        }
+      });
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
 
   testWidgets('Android backup restores scripts and both chains on Windows', (
     tester,
@@ -1082,6 +1176,100 @@ rules: ["MATCH,DIRECT"]
     },
   );
 
+  for (final strategy in RecoveryStrategy.values) {
+    testWidgets('partial profile recovery respects $strategy', (tester) async {
+      clashCore.clashInterface = _NoCoreAccess();
+      await mount(tester);
+      await tester.runAsync(() async {
+        final good = Profile.normal().copyWith(id: 'good');
+        final bad = Profile.normal().copyWith(id: 'bad');
+        final local = Profile.normal().copyWith(id: 'local');
+        File cache(Directory home, Profile profile) => File(
+          p.join(home.path, 'profiles', 'providers', profile.id, 'cache'),
+        );
+        const yaml = 'rules: ["MATCH,REJECT"]\n';
+        await (await good.getFile()).writeAsString(yaml);
+        await (await bad.getFile()).writeAsString('proxies: [');
+        for (final profile in [good, bad]) {
+          final file = cache(source, profile);
+          await file.parent.create(recursive: true);
+          await file.writeAsString('cache-${profile.id}');
+        }
+        globalState.config = globalState.config.copyWith(
+          profiles: [good, bad],
+          currentProfileId: bad.id,
+        );
+        final bytes = await encryptedRoundTrip();
+        useHome(target);
+        final localFile = await local.getFile();
+        const original = 'rules: ["MATCH,DIRECT"]\n';
+        await localFile.writeAsString(original);
+        globalState.config = globalState.config.copyWith(
+          profiles: [local],
+          currentProfileId: local.id,
+          appSetting: globalState.config.appSetting.copyWith(
+            showLabel: false,
+            // Match the one-time Android migration on preferences.getConfig().
+            silentLaunch: true,
+            recoveryStrategy: strategy,
+          ),
+        );
+        final settings = globalState.config.appSetting;
+        final preview = await controller.previewRecoveryData(
+          bytes,
+          RecoveryOption.all,
+        );
+        final blocked = throwsA(isA<BackupValidationException>());
+        expect(preview.strategy, strategy);
+        expect(preview.canRestore, isFalse);
+        expect(preview.inspection.problems.single.code, 'invalid-profile');
+        await expectLater(controller.confirmRecovery(preview), blocked);
+        final goodFile = File(await appPath.getProfilePath(good.id));
+        final badFile = File(await appPath.getProfilePath(bad.id));
+        if (strategy == RecoveryStrategy.override) {
+          expect(preview.recoverableProfileIds, isEmpty);
+          await expectLater(
+            controller.previewRecoverableProfiles(preview),
+            blocked,
+          );
+          expect(await goodFile.exists(), isFalse);
+          expect(globalState.config.profiles, [local]);
+        } else {
+          expect(preview.recoverableProfileIds, {good.id});
+          final partial = await controller.previewRecoverableProfiles(preview);
+          expect(partial.option, RecoveryOption.onlyProfiles);
+          expect(partial.canRestore, isTrue);
+          expect(partial.inspection.integrityVerified, isTrue);
+          expect(partial.sourceConfig!.profiles.map((p) => p.id), [good.id]);
+          expect(await goodFile.exists(), isFalse);
+          expect(await cache(target, good).exists(), isFalse);
+          await localFile.writeAsString('rules: []\n');
+          await expectLater(
+            controller.previewRecoverableProfiles(preview),
+            blocked,
+          );
+          await expectLater(controller.confirmRecovery(partial), blocked);
+          expect(await goodFile.exists(), isFalse);
+          expect(await localFile.readAsString(), 'rules: []\n');
+          await localFile.writeAsString(original);
+          final renewed = await controller.previewRecoverableProfiles(preview);
+          await controller.confirmRecovery(renewed);
+          final restored = (await preferences.getConfig())!;
+          expect(restored.profiles.map((p) => p.id), [local.id, good.id]);
+          expect(restored.currentProfileId, local.id);
+          expect(globalState.config.appSetting, settings);
+          expect(jsonEncode(restored.appSetting), jsonEncode(settings));
+          expect(await goodFile.readAsString(), yaml);
+          expect(await cache(target, good).readAsString(), 'cache-good');
+        }
+        expect(await localFile.readAsString(), original);
+        expect(await badFile.exists(), isFalse);
+        expect(await cache(target, bad).exists(), isFalse);
+      });
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
+
   testWidgets('edits after restore preview require a fresh confirmation', (
     tester,
   ) async {
@@ -1295,10 +1483,9 @@ rules: ["MATCH,DIRECT"]
     },
   );
 
-  testWidgets('local recovery dialog reports a missing script body', (
-    tester,
-  ) async {
-    const screen = Key('backup-screen');
+  const screen = Key('backup-screen');
+
+  Future<void> openRecoveryPage(WidgetTester tester, File file) async {
     globalState.appState = AppState(
       viewSize: const Size(400, 700),
       brightness: Brightness.light,
@@ -1309,20 +1496,6 @@ rules: ["MATCH,DIRECT"]
       totalTraffic: Traffic(),
       systemUiOverlayStyle: const SystemUiOverlayStyle(),
     );
-    final config = globalState.config.copyWith(
-      scriptProps: const ScriptProps(
-        currentId: 'backup-script',
-        scripts: [script],
-      ),
-    );
-    final file = File(p.join(sandbox.path, 'old.zip'));
-    await tester.runAsync(() async {
-      final bytes = utf8.encode(jsonEncode(config));
-      final zip = Archive()
-        ..addFile(ArchiveFile('.fluxora_marker', 2, [123, 125]))
-        ..addFile(ArchiveFile('config.json', bytes.length, bytes));
-      await file.writeAsBytes(ZipEncoder().encode(zip));
-    });
     FilePicker.platform = _BackupPicker(file.path);
     await tester.pumpWidget(
       ProviderScope(
@@ -1346,6 +1519,100 @@ rules: ["MATCH,DIRECT"]
         ),
       ),
     );
+  }
+
+  testWidgets('local picker requires a second preview for partial recovery', (
+    tester,
+  ) async {
+    clashCore.clashInterface = _NoCoreAccess();
+    final file = File(p.join(sandbox.path, 'mixed.zip'));
+    final profiles = [
+      for (final id in ['good', 'broken']) Profile.normal().copyWith(id: id),
+    ];
+    const body = 'rules: ["MATCH,REJECT"]\n';
+    await tester.runAsync(() async {
+      final zip = Archive()
+        ..addFile(ArchiveFile.bytes('.fluxora_marker', utf8.encode('{}')))
+        ..addFile(ArchiveFile.bytes(
+          'config.json',
+          utf8.encode(jsonEncode({'profiles': profiles})),
+        ))
+        ..addFile(ArchiveFile.bytes('profiles/good.yaml', utf8.encode(body)))
+        ..addFile(ArchiveFile.bytes('profiles/broken.yaml', utf8.encode('rules: [')));
+      sealBackupArchive(zip, appVersion: 'Test');
+      await file.writeAsBytes(ZipEncoder().encodeBytes(zip));
+    });
+    await openRecoveryPage(tester, file);
+
+    Future<void> waitFor(Finder finder) async {
+      for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(finder, findsOneWidget);
+    }
+
+    final open = find.text(appLocalizations.localRecoveryDesc);
+    final option = find.text(appLocalizations.recoveryProfiles);
+    final subset = find.textContaining(appLocalizations.backupPreviewValidProfiles);
+    final confirm = find.widgetWithText(FilledButton, appLocalizations.uiConfirmRestore);
+    for (final cancel in [true, false]) {
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await waitFor(option);
+      await tester.tap(option);
+      await waitFor(subset);
+      expect(confirm, findsNothing);
+      await tester.tap(subset);
+      await waitFor(confirm);
+      expect(subset, findsNothing);
+      expect(find.text(appLocalizations.backupPartialHint), findsOneWidget);
+      expect(globalState.config.profiles, isEmpty);
+      await tester.runAsync(() async {
+        expect(await File(await appPath.getProfilePath('good')).exists(), isFalse);
+      });
+      if (cancel) {
+        await tester.tap(find.widgetWithText(TextButton, appLocalizations.cancel));
+        await tester.pumpAndSettle();
+        expect(find.byType(BackupRestorePreviewDialog), findsNothing);
+        expect(globalState.config.profiles, isEmpty);
+      } else {
+        await tester.tap(confirm);
+        await waitFor(find.textContaining(appLocalizations.recoverySuccess, findRichText: true));
+        await tester.tap(find.widgetWithText(TextButton, appLocalizations.confirm));
+        await tester.pumpAndSettle();
+        expect(globalState.config.profiles.single.id, 'good');
+        await tester.runAsync(() async {
+          expect(await File(await appPath.getProfilePath('good')).readAsString(), body);
+          expect(await File(await appPath.getProfilePath('broken')).exists(), isFalse);
+        });
+      }
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('local recovery dialog reports a missing script body', (
+    tester,
+  ) async {
+    final config = globalState.config.copyWith(
+      scriptProps: const ScriptProps(
+        currentId: 'backup-script',
+        scripts: [script],
+      ),
+    );
+    final file = File(p.join(sandbox.path, 'old.zip'));
+    await tester.runAsync(() async {
+      final bytes = utf8.encode(jsonEncode(config));
+      final zip = Archive()
+        ..addFile(ArchiveFile('.fluxora_marker', 2, [123, 125]))
+        ..addFile(ArchiveFile('config.json', bytes.length, bytes));
+      await file.writeAsBytes(ZipEncoder().encode(zip));
+    });
+    await openRecoveryPage(tester, file);
     final capture = const bool.fromEnvironment('UI_REFINEMENT_CAPTURE');
     final recovery = find.text(appLocalizations.localRecoveryDesc);
     await tester.ensureVisible(recovery);

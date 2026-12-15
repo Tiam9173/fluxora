@@ -6056,5 +6056,8 @@
   "meshEasyInvalid": "ネットワーク名、鍵、IPv4、固定 TCP ピアを確認してください。",
   "meshZeroInvalid": "有効な 16 桁の 16 進ネットワーク ID を入力してください。",
   "meshSingleActive": "このノードを有効にすると、現在のノードが無効になります。続けますか？",
-  "meshNodeId": "ノード ID"
+  "meshNodeId": "ノード ID",
+  "backupPreviewValidProfiles": "復元できるプロファイルを確認",
+  "backupPartialHint": "チェックに合格したプロファイルのみを統合します。破損または欠落したプロファイル、集約、スクリプト、その他の設定はスキップします。",
+  "backupCheckDetails": "チェックの詳細"
 }

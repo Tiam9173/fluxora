@@ -305,9 +305,42 @@ BackupInspection inspectBackup(List<int> bytes) {
             !sourceIds.contains(aggregate['profileId']))
           aggregate['profileId'],
     };
-    final scriptSettings = raw['scriptProps'];
-    final scriptConfigured =
-        scriptSettings is Map && scriptSettings['currentId'] != null;
+    final scriptProps = raw['scriptProps'];
+    if (scriptProps != null && scriptProps is! Map) {
+      throw const BackupValidationException('Invalid script metadata.');
+    }
+    final scripts = (scriptProps as Map?)?['scripts'];
+    if (scripts != null && scripts is! List) {
+      throw const BackupValidationException('Invalid script list.');
+    }
+    final scriptIds = <String>{};
+    for (final item in (scripts as List? ?? const [])) {
+      if (item is! Map ||
+          !_safeId(item['id']) ||
+          !scriptIds.add(item['id'] as String)) {
+        throw const BackupValidationException(
+          'Invalid or duplicate script identity.',
+        );
+      }
+      final body = item['content'];
+      final bodyFile = archive.findFile('scripts/${item['id']}.js');
+      if ((body is! String || body.trim().isEmpty) &&
+          (bodyFile == null || utf8.decode(bodyFile.content).trim().isEmpty)) {
+        problem(
+          'missing-script',
+          'A script body is missing; full restore is unavailable.',
+        );
+      }
+    }
+    // Older backups can retain a deleted selection. Mirror ScriptProps.realId
+    // only in the decoded settings after validating all declared script bodies.
+    final currentScript = scriptProps?['currentId'];
+    if (currentScript is String && !scriptIds.contains(currentScript)) {
+      scriptProps!['currentId'] = null;
+    } else if (currentScript != null && currentScript is! String) {
+      problem('missing-current-script', 'The selected script is missing.');
+    }
+    final scriptConfigured = scriptIds.contains(currentScript);
     final profileRows = <String, Map>{};
     for (final item in (profiles ?? const [])) {
       if (item is! Map ||
@@ -443,37 +476,6 @@ BackupInspection inspectBackup(List<int> bytes) {
         'The selected aggregate is missing.',
         profiles: true,
       );
-    }
-    final scriptProps = raw['scriptProps'];
-    if (scriptProps != null && scriptProps is! Map) {
-      throw const BackupValidationException('Invalid script metadata.');
-    }
-    final scripts = (scriptProps as Map?)?['scripts'];
-    if (scripts != null && scripts is! List) {
-      throw const BackupValidationException('Invalid script list.');
-    }
-    final scriptIds = <String>{};
-    for (final item in (scripts as List? ?? const [])) {
-      if (item is! Map ||
-          !_safeId(item['id']) ||
-          !scriptIds.add(item['id'] as String)) {
-        throw const BackupValidationException(
-          'Invalid or duplicate script identity.',
-        );
-      }
-      final body = item['content'];
-      final bodyFile = archive.findFile('scripts/${item['id']}.js');
-      if ((body is! String || body.trim().isEmpty) &&
-          (bodyFile == null || utf8.decode(bodyFile.content).trim().isEmpty)) {
-        problem(
-          'missing-script',
-          'A script body is missing; full restore is unavailable.',
-        );
-      }
-    }
-    final currentScript = scriptProps?['currentId'];
-    if (currentScript != null && !scriptIds.contains(currentScript)) {
-      problem('missing-current-script', 'The selected script is missing.');
     }
     final chains = raw['profileChains'];
     if (chains != null && chains is! Map) {

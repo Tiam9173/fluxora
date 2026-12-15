@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:fluxora/common/backup_archive.dart';
 import 'package:fluxora/common/backup_restore_preview.dart';
 import 'package:fluxora/common/config_diff.dart';
@@ -145,12 +146,30 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
           title: appLocalizations.recovery,
         );
     if (preview == null || !mounted) return;
-    final confirmed = await globalState.showCommonDialog<bool>(
-      child: BackupRestorePreviewDialog(preview: preview),
+    var showSubset = false;
+    var selected = preview;
+    var confirmed = await globalState.showCommonDialog<bool>(
+      child: BackupRestorePreviewDialog(
+        preview: preview,
+        onPreviewValid: () => showSubset = true,
+      ),
     );
+    if (showSubset && mounted) {
+      final subset = await globalState.appController
+          .safeRun<BackupRestorePreview>(
+            () => globalState.appController.previewRecoverableProfiles(preview),
+            needLoading: true,
+            title: appLocalizations.recovery,
+          );
+      if (subset == null || !mounted) return;
+      selected = subset;
+      confirmed = await globalState.showCommonDialog<bool>(
+        child: BackupRestorePreviewDialog(preview: subset, partial: true),
+      );
+    }
     if (confirmed != true || !mounted) return;
     final result = await globalState.appController.safeRun<List<String>>(
-      () => globalState.appController.confirmRecovery(preview),
+      () => globalState.appController.confirmRecovery(selected),
       needLoading: true,
       title: appLocalizations.recovery,
       silence: false,
@@ -196,8 +215,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
     final res = await globalState.appController.safeRun<bool>(
       () async {
         final encrypted = BackupCrypto.hasEncryptedHeader(payload);
-        final name =
-            '${utils.getBackupFileName()}${encrypted ? '.enc' : ''}';
+        final name = '${utils.getBackupFileName()}${encrypted ? '.enc' : ''}';
         return await picker.saveFile(name, payload) != null;
       },
       needLoading: true,
@@ -483,8 +501,9 @@ class BackupInspectionDialog extends StatelessWidget {
 }
 
 class _BackupSummary extends StatefulWidget {
-  const _BackupSummary({required this.inspection});
+  const _BackupSummary({required this.inspection, this.onlyProfiles = false});
   final BackupInspection inspection;
+  final bool onlyProfiles;
 
   @override
   State<_BackupSummary> createState() => _BackupSummaryState();
@@ -492,7 +511,7 @@ class _BackupSummary extends StatefulWidget {
 
 class _BackupSummaryState extends State<_BackupSummary> {
   BackupInspection get inspection => widget.inspection;
-  var _profileLimit = 20;
+  var _errorLimit = 3;
 
   String _problem(BackupProblem problem) => switch (problem.code) {
     'missing-profile' => context.l10n.extraBackupMissingProfile,
@@ -515,223 +534,325 @@ class _BackupSummaryState extends State<_BackupSummary> {
   };
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      StatusCapsule(
-        status: inspection.integrityVerified
-            ? FluxoraStatusKind.connected
-            : FluxoraStatusKind.unknown,
-        maxLines: 2,
-        label: inspection.integrityVerified
-            ? context.l10n.uiFileIntegrityVerified
-            : context.l10n.uiLegacyFormatNoIntegrityManifest,
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final profiles = (inspection.config['profiles'] as List? ?? const [])
+        .whereType<Map>();
+    final labels = {
+      for (final profile in profiles)
+        if (profile['label'] case final String label
+            when label.trim().isNotEmpty)
+          profile['id']: redactConfigText(label),
+    };
+    final problems = groupBy(
+      inspection.problems.where((p) => !widget.onlyProfiles || p.profilesOnly),
+      (p) => p.code,
+    );
+    final findings = groupBy(
+      inspection.preflights.entries.expand((entry) {
+        final id = entry.key
+            .split('/')
+            .last
+            .replaceFirst(RegExp(r'\.ya?ml$'), '');
+        final name = labels[id] ?? redactConfigText(entry.key);
+        return entry.value.issues
+            .where((issue) => issue.code != 'runtime_not_verified')
+            .map((issue) => (name: name, issue: issue));
+      }),
+      (item) => (
+        item.issue.severity,
+        item.issue.code,
+        localizedConfigIssue(item.issue, l10n),
       ),
-      if (inspection.schemaVersion != null)
-        Text(
-          '${context.l10n.uiSchema} ${inspection.schemaVersion} · '
-          '${redactConfigText(inspection.appVersion ?? 'Fluxora')}',
-        ),
-      if (inspection.createdAt != null)
-        Text(
-          DateFormat.yMd().add_Hms().format(inspection.createdAt!.toLocal()),
-        ),
-      const SizedBox(height: 12),
-      Text(
-        context.l10n.uiProfilesScripts(
-          inspection.profileCount,
-          inspection.scriptCount,
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: FluxoraSpacing.sm),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: FluxoraSpacing.sm,
+    );
+    final errors = findings.values
+        .where((g) => g.first.issue.severity == ConfigIssueSeverity.error)
+        .toList();
+    final notices = findings.values
+        .where((g) => g.first.issue.severity != ConfigIssueSeverity.error)
+        .toList();
+    final securityNotices = notices.where(
+      (g) =>
+          g.first.issue.code == 'tls_verification_disabled' ||
+          g.first.issue.code == 'lan_without_auth',
+    );
+    final limited = inspection.preflights.values.any((r) => r.truncated);
+    final scripts = !widget.onlyProfiles && inspection.scriptCount > 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Icon(
-              inspection.complete
-                  ? Icons.inventory_2_outlined
-                  : Icons.error_outline,
-              size: 20,
-              color: inspection.complete
-                  ? context.colorScheme.primary
-                  : context.colorScheme.error,
+            Text(
+              widget.onlyProfiles
+                  ? l10n.meshProfileCount(inspection.profileCount)
+                  : l10n.uiProfilesScripts(
+                      inspection.profileCount,
+                      inspection.scriptCount,
+                    ),
+              style: context.textTheme.titleSmall,
             ),
-            Expanded(
-              child: Text(
-                inspection.complete
-                    ? context.l10n.uiCompleteWithinTheIncludedScope
-                    : context.l10n.uiIncompleteBackupOrInvalidConfiguration,
-                style: context.textTheme.titleSmall?.copyWith(
-                  color: inspection.complete
-                      ? context.colorScheme.onSurface
-                      : context.colorScheme.error,
-                ),
-              ),
+            StatusCapsule(
+              status: inspection.integrityVerified
+                  ? FluxoraStatusKind.connected
+                  : FluxoraStatusKind.unknown,
+              maxLines: 3,
+              label: inspection.integrityVerified
+                  ? l10n.uiFileIntegrityVerified
+                  : l10n.uiLegacyFormatNoIntegrityManifest,
             ),
           ],
         ),
-      ),
-      ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        title: Text(context.l10n.uiIncludedAndExcludedData),
-        childrenPadding: const EdgeInsets.only(bottom: FluxoraSpacing.sm),
-        children: [
+        if (inspection.createdAt != null)
           Text(
-            context
-                .l10n
-                .uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches,
+            DateFormat.yMd().add_Hm().format(inspection.createdAt!.toLocal()),
+            style: context.textTheme.bodySmall,
           ),
-          const SizedBox(height: FluxoraSpacing.sm),
+        if (inspection.archive.findFile('.fluxora_marker') == null)
+          Text(l10n.uiLegacyBackupsFromOtherClientsImportProfilesOnly),
+        if (scripts)
           Text(
-            context
-                .l10n
-                .uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared,
+            l10n.uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere,
+            style: context.textTheme.bodySmall,
           ),
-        ],
-      ),
-      if (inspection.archive.findFile('.fluxora_marker') == null)
-        Text(context.l10n.uiLegacyBackupsFromOtherClientsImportProfilesOnly),
-      const SizedBox(height: 8),
-      Text(context.l10n.uiValidationDoesNotGuaranteeRuntimeSuccessScriptsWere),
-      for (final problem in inspection.problems.take(20))
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            _problem(problem),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ),
-      if (inspection.problems.length > 20)
-        Text(context.l10n.uiMoreIssues(inspection.problems.length - 20)),
-      for (final entry in inspection.preflights.entries.take(_profileLimit))
-        if (entry.value.issues.isNotEmpty)
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text(redactConfigText(entry.key)),
-            subtitle: Text(
-              context.l10n.uiPreflightFindings(entry.value.issues.length),
+        for (final group in problems.values)
+          if (group.first.code != 'invalid-profile' || errors.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                group.length > 1
+                    ? '${_problem(group.first)} ×${group.length}'
+                    : _problem(group.first),
+                style: TextStyle(color: context.colorScheme.error),
+              ),
             ),
-            children: [
-              for (final issue in entry.value.issues.take(20))
-                ListTile(
-                  dense: true,
-                  title: Text(
-                    '${configIssueSeverityLabel(issue.severity, context.l10n)} · ${issue.path}',
-                    style: context.textTheme.labelLarge?.copyWith(
-                      color: switch (issue.severity) {
-                        ConfigIssueSeverity.error => context.colorScheme.error,
-                        ConfigIssueSeverity.warning => FluxoraColorSet.of(
-                          Theme.of(context).brightness,
-                        ).warning,
-                        ConfigIssueSeverity.unknown => FluxoraColorSet.of(
-                          Theme.of(context).brightness,
-                        ).info,
-                        ConfigIssueSeverity.info =>
-                          context.colorScheme.onSurfaceVariant,
-                      },
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${localizedConfigIssue(issue, context.l10n).message}\n'
-                    '${localizedConfigIssue(issue, context.l10n).suggestion}',
-                  ),
+        for (final group in errors.take(_errorLimit))
+          _BackupFinding(items: group),
+        if (_errorLimit < errors.length)
+          TextButton(
+            onPressed: () => setState(() => _errorLimit += 10),
+            child: Text(l10n.uiShowMore2(errors.length - _errorLimit)),
+          ),
+        if (limited)
+          Text(
+            l10n.uiTheDisplayLimitWasReachedChecksStillCovered,
+            style: context.textTheme.bodySmall,
+          ),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          dense: true,
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          title: Text(
+            notices.isEmpty
+                ? l10n.backupCheckDetails
+                : '${l10n.backupCheckDetails} · ${notices.length}',
+          ),
+          subtitle: securityNotices.isEmpty
+              ? null
+              : Text(
+                  securityNotices
+                      .map((g) {
+                        final issue = g.first.issue;
+                        return '${localizedConfigIssue(issue, l10n).message}${g.length > 1 ? ' ×${g.length}' : ''}';
+                      })
+                      .join('\n'),
+                  style: context.textTheme.bodySmall,
                 ),
-              if (entry.value.issues.length > 20)
-                Text(context.l10n.uiShowingTheFirstFindings),
+          children: [
+            for (final group in notices) _BackupFinding(items: group),
+            if (inspection.schemaVersion != null)
+              Text(
+                '${l10n.uiSchema} ${inspection.schemaVersion} · ${redactConfigText(inspection.appVersion ?? 'Fluxora')}',
+              ),
+            if (!scripts) Text(l10n.uiConfigRuntimeNotVerifiedMessage),
+            if (!widget.onlyProfiles) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.uiIncludedAndExcludedData,
+                style: context.textTheme.titleSmall,
+              ),
+              Text(
+                l10n.uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches,
+              ),
+              Text(
+                l10n.uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared,
+              ),
             ],
-          ),
-      if (_profileLimit < inspection.preflights.length)
-        TextButton(
-          onPressed: () => setState(() => _profileLimit += 20),
-          child: Text(
-            context.l10n.uiMoreProfiles(
-              inspection.preflights.length - _profileLimit,
-            ),
-          ),
+          ],
         ),
-    ],
-  );
+      ],
+    );
+  }
+}
+
+class _BackupFinding extends StatefulWidget {
+  const _BackupFinding({required this.items});
+  final List<({String name, ConfigPreflightIssue issue})> items;
+
+  @override
+  State<_BackupFinding> createState() => _BackupFindingState();
+}
+
+class _BackupFindingState extends State<_BackupFinding> {
+  var _limit = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items;
+    final issue = items.first.issue;
+    final text = localizedConfigIssue(issue, context.l10n);
+    final color = issue.severity == ConfigIssueSeverity.error
+        ? context.colorScheme.error
+        : null;
+    final names = items.map((item) => item.name).toSet();
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      dense: true,
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      title: Text(
+        names.length == 1
+            ? names.first
+            : context.l10n.meshProfileCount(names.length),
+        style: context.textTheme.titleSmall?.copyWith(color: color),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        items.length > names.length
+            ? '${text.message} ×${items.length}'
+            : text.message,
+      ),
+      childrenPadding: const EdgeInsets.only(bottom: 10),
+      children: [
+        Text('${text.message}\n${text.suggestion}'),
+        for (final item in items.take(_limit))
+          Text(
+            '${item.name} · ${item.issue.line == null ? item.issue.path : context.l10n.uiConfigIssuePosition(item.issue.column ?? 1, item.issue.line!)}',
+            style: context.textTheme.bodySmall,
+          ),
+        if (_limit < items.length)
+          TextButton(
+            onPressed: () => setState(() => _limit += 40),
+            child: Text(context.l10n.uiShowMore2(items.length - _limit)),
+          ),
+      ],
+    );
+  }
 }
 
 class BackupRestorePreviewDialog extends StatelessWidget {
-  const BackupRestorePreviewDialog({super.key, required this.preview});
+  const BackupRestorePreviewDialog({
+    super.key,
+    required this.preview,
+    this.onPreviewValid,
+    this.partial = false,
+  });
   final BackupRestorePreview preview;
+  final VoidCallback? onPreviewValid;
+  final bool partial;
 
   @override
-  Widget build(BuildContext context) => CommonDialog(
-    title: context.l10n.uiRestorePreview,
-    maxWidth: 720,
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(appLocalizations.cancel),
-      ),
-      FilledButton(
-        onPressed: preview.canRestore
-            ? () => Navigator.pop(context, true)
-            : null,
-        child: Text(context.l10n.uiConfirmRestore),
-      ),
-    ],
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FluxoraCard(
-          padding: const EdgeInsets.all(FluxoraSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: FluxoraSpacing.sm,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: FluxoraSpacing.sm,
-                children: [
-                  Icon(
-                    Icons.visibility_outlined,
-                    color: context.colorScheme.primary,
-                    size: 20,
-                  ),
-                  Expanded(
-                    child: Text(
-                      context.l10n.uiPreviewOnlyNothingApplied,
-                      style: context.textTheme.titleSmall,
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                '${preview.option == RecoveryOption.onlyProfiles ? appLocalizations.recoveryProfiles : appLocalizations.recoveryAll} · '
-                '${Intl.message('recoveryStrategy_${preview.strategy.name}')}',
-              ),
-              Text(
-                context.l10n.uiConfirmingWritesLocalConfiguration,
-                style: context.textTheme.bodySmall,
-              ),
-              if (!preview.canRestore)
-                Text(
-                  context.l10n.uiMissingOrInvalidContentsBlockRestore,
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: context.colorScheme.error,
-                  ),
-                ),
-            ],
+  Widget build(BuildContext context) {
+    final onlyProfiles = preview.option == RecoveryOption.onlyProfiles;
+    final count = onPreviewValid == null || partial
+        ? 0
+        : preview.recoverableProfileIds.length;
+    final changes = preview.profileDiffs.fold(
+      preview.settingsDiff.totalChanges,
+      (sum, item) => sum + item.diff.totalChanges,
+    );
+    final l10n = context.l10n;
+    return CommonDialog(
+      title: l10n.uiRestorePreview,
+      maxWidth: 640,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        if (count > 0)
+          FilledButton(
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+            onPressed: () {
+              onPreviewValid!();
+              Navigator.pop(context);
+            },
+            child: Text('${l10n.backupPreviewValidProfiles} · $count'),
+          )
+        else
+          FilledButton(
+            onPressed: preview.canRestore
+                ? () => Navigator.pop(context, true)
+                : null,
+            child: Text(l10n.uiConfirmRestore),
           ),
-        ),
-        const SizedBox(height: 16),
-        _BackupSummary(inspection: preview.inspection),
-        const Divider(height: 32),
-        _BackupDiff(
-          title: context.l10n.uiSettingsAndReferences,
-          diff: preview.settingsDiff,
-        ),
-        _BackupProfileDiffs(items: preview.profileDiffs),
       ],
-    ),
-  );
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FluxoraCard(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text(
+                  '${onlyProfiles ? l10n.recoveryProfiles : l10n.recoveryAll} · ${Intl.message('recoveryStrategy_${preview.strategy.name}')}',
+                  style: context.textTheme.titleSmall,
+                ),
+                Text(
+                  l10n.uiPreviewOnlyNothingApplied,
+                  style: context.textTheme.bodySmall,
+                ),
+                if (!preview.canRestore && count == 0)
+                  Text(
+                    l10n.uiMissingOrInvalidContentsBlockRestore,
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: context.colorScheme.error,
+                    ),
+                  )
+                else if (preview.strategy == RecoveryStrategy.override)
+                  Text(
+                    l10n.uiConfirmingWritesLocalConfiguration,
+                    style: context.textTheme.bodySmall,
+                  ),
+                if (partial || count > 0) Text(l10n.backupPartialHint),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _BackupSummary(
+            inspection: preview.inspection,
+            onlyProfiles: onlyProfiles,
+          ),
+          if (preview.settingsDiff.hasChanges ||
+              preview.profileDiffs.isNotEmpty)
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(
+                '${l10n.uiChanges2} · ${changes == 0 ? l10n.uiFormattingOnly : l10n.uiChanges(changes)}',
+              ),
+              children: [
+                if (preview.settingsDiff.hasChanges)
+                  _BackupDiff(
+                    title: l10n.uiSettingsAndReferences,
+                    diff: preview.settingsDiff,
+                  ),
+                _BackupProfileDiffs(items: preview.profileDiffs),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BackupProfileDiffs extends StatefulWidget {
@@ -775,7 +896,9 @@ class _BackupDiffState extends State<_BackupDiff> {
     tilePadding: EdgeInsets.zero,
     title: Text(widget.title),
     subtitle: Text(
-      widget.diff.hasChanges
+      widget.diff.formatOnly
+          ? context.l10n.uiFormattingOnly
+          : widget.diff.hasChanges
           ? context.l10n.uiChanges(widget.diff.totalChanges)
           : context.l10n.aggregateNoDiff,
     ),

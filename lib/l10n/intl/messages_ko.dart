@@ -627,7 +627,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
       "WebDAV 또는 로컬로 데이터 동기화",
     ),
+    "backupCheckDetails": MessageLookupByLibrary.simpleMessage("검사 세부 정보"),
+    "backupPartialHint": MessageLookupByLibrary.simpleMessage(
+      "검사를 통과한 프로필만 병합합니다. 손상되거나 누락된 프로필, 집계, 스크립트 및 기타 설정은 건너뜁니다.",
+    ),
     "backupPassword": MessageLookupByLibrary.simpleMessage("백업 비밀번호"),
+    "backupPreviewValidProfiles": MessageLookupByLibrary.simpleMessage(
+      "복원 가능한 프로필 미리보기",
+    ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("백업 성공"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("코어 설정"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage("글로벌 코어 설정 변경"),

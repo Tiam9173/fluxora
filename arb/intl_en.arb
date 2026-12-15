@@ -6814,5 +6814,8 @@
   "meshEasyInvalid": "Check the network name, key, IPv4 and fixed TCP peer.",
   "meshZeroInvalid": "Enter a valid 16-digit hexadecimal network ID.",
   "meshSingleActive": "Enabling this node disables the current mesh node. Continue?",
-  "meshNodeId": "Node ID"
+  "meshNodeId": "Node ID",
+  "backupPreviewValidProfiles": "Preview usable profiles",
+  "backupPartialHint": "Only profiles that pass the checks will be merged. Damaged or missing profiles, aggregates, scripts and other settings will be skipped.",
+  "backupCheckDetails": "Check details"
 }

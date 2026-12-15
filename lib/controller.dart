@@ -38,7 +38,6 @@ import 'common/backup_restore_preview.dart';
 import 'common/backup_secret_policy.dart';
 import 'common/backup_transaction.dart';
 import 'common/config_diff.dart';
-import 'common/config_preflight.dart';
 import 'common/common.dart';
 import 'common/startup_cancellation.dart';
 import 'common/startup_timing.dart';
@@ -4597,7 +4596,10 @@ class AppController {
     final iconCollections = await IconCollectionStore().load();
     final validIds = config.profiles.map((profile) => profile.id).toSet();
     final configJson = {
-      ...config.copyWith.scriptProps(scripts: scripts).toJson(),
+      ...config.copyWith.scriptProps(
+        scripts: scripts,
+        currentId: config.scriptProps.realId,
+      ).toJson(),
       'chainProxy': chainProxyManager.config.toJson(),
       'meshNodes': meshManager.backup(),
       'profileChains': {
@@ -4735,12 +4737,12 @@ class AppController {
       );
       final before = current.archive.findFile(remapped.name);
       final currentText = before == null ? '' : utf8.decode(before.content);
-      final currentMap = before == null
-          ? <String, dynamic>{}
-          : preflightConfig(currentText).config ?? <String, dynamic>{};
       final candidateText = utf8.decode(
         inspection.archive.findFile(entry.key)!.content,
       );
+      if (before != null && currentText == candidateText) continue;
+      final currentMap =
+          current.preflights[remapped.name]?.config ?? <String, dynamic>{};
       final diff = await Isolate.run(
         () => diffConfigs(
           currentMap,
@@ -4847,6 +4849,20 @@ class AppController {
       profileDiffs: List.unmodifiable(profileDiffs),
       sourceConfig: sourceConfig,
     );
+  }
+
+  Future<BackupRestorePreview> previewRecoverableProfiles(
+    BackupRestorePreview original,
+  ) async {
+    final data = await Isolate.run(original.recoverableProfileBytes);
+    final preview = await previewRecoveryData(data, RecoveryOption.onlyProfiles);
+    if (preview.strategy != RecoveryStrategy.compatible ||
+        preview.currentFingerprint != original.currentFingerprint) {
+      throw const BackupValidationException(
+        'Settings changed while the preview was open. Preview the backup again.',
+      );
+    }
+    return preview;
   }
 
   /// The UI calls this only after showing and confirming this exact preview.

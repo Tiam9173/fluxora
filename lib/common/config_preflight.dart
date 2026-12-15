@@ -8,6 +8,31 @@ enum ConfigReviewScope { raw, effectiveCandidate }
 
 enum ConfigIssueSeverity { error, warning, unknown, info }
 
+final _spacedRuleParam = RegExp(r', +(src|no-resolve) *(?=,|$)');
+final _hoppingPort = RegExp(r'^[\[\] ]*([0-9]+)[\[\] ]*$');
+
+// Core X accepts port 0 for Hysteria2 when NewUnsignedRanges supplies
+// the actual server ports. Check the bounds without expanding the ranges.
+bool _hasHysteria2Ports(Object? value) {
+  if (value is int) return value >= 1 && value <= 65535;
+  if (value is! String) return false;
+  final ranges = value.trim().split(RegExp(r'[,/]'));
+  if (ranges.length > 28) return false;
+  var found = false;
+  for (final range in ranges) {
+    if (range.isEmpty) continue;
+    final bounds = range.trim().split('-');
+    if (bounds.length > 2) return false;
+    for (final bound in bounds) {
+      final digits = _hoppingPort.firstMatch(bound)?[1];
+      final port = digits == null ? null : int.tryParse(digits);
+      if (port == null || port < 1 || port > 65535) return false;
+    }
+    found = true;
+  }
+  return found;
+}
+
 class ConfigPreflightIssue {
   const ConfigPreflightIssue({
     required this.severity,
@@ -54,6 +79,29 @@ class ConfigPreflightResult {
   bool get truncated => totalIssues > issues.length;
 }
 
+// package:yaml preserves merge keys. Core X resolves them before validating
+// fields. Explicit keys win, followed by templates in declaration order.
+Object? _expandTemplates(Object? value) {
+  if (value is YamlList) return value.map(_expandTemplates).toList();
+  if (value is! YamlMap) return value;
+  final result = <String, dynamic>{};
+  for (final entry in value.nodes.entries) {
+    final key = entry.key as YamlScalar;
+    final item = _expandTemplates(entry.value.value);
+    if (key.value == '<<' && key.style == ScalarStyle.PLAIN) {
+      for (final source in item is List ? item : [item]) {
+        if (source is! Map<String, dynamic>) {
+          throw const FormatException('Expected a YAML mapping.');
+        }
+        source.forEach((name, field) => result.putIfAbsent(name, () => field));
+      }
+    } else {
+      result[key.value as String] = item;
+    }
+  }
+  return result;
+}
+
 /// Read-only structural checks using the existing YAML library and ParsedRule.
 /// No Core validation, provider downloads, scripts, file writes or global state.
 ConfigPreflightResult preflightConfig(
@@ -79,7 +127,11 @@ ConfigPreflightResult preflightConfig(
     totalIssues++;
     issueCodes.add(code);
     if (severity == ConfigIssueSeverity.error) errorCount++;
-    if (issues.length >= maxIssues.clamp(1, 2000)) return;
+    if (issues.length >= maxIssues.clamp(1, 2000)) {
+      // A full list of notices must not hide the first blocking diagnostic.
+      if (severity != ConfigIssueSeverity.error || errorCount != 1) return;
+      issues.removeLast();
+    }
     issues.add(
       ConfigPreflightIssue(
         severity: severity,
@@ -139,7 +191,8 @@ ConfigPreflightResult preflightConfig(
     }
     // JSON conversion follows decodeNodeConfig and detaches YAML collection
     // wrappers. It also rejects aliases with cycles and non-JSON scalar values.
-    config = Map<String, dynamic>.from(jsonDecode(jsonEncode(raw)) as Map);
+    final resolved = content.contains('<<') ? _expandTemplates(raw) : raw;
+    config = Map<String, dynamic>.from(jsonDecode(jsonEncode(resolved)) as Map);
   } on YamlException catch (error) {
     add(
       ConfigIssueSeverity.error,
@@ -230,6 +283,7 @@ ConfigPreflightResult preflightConfig(
     'REJECT',
     'REJECT-DROP',
     'PASS',
+    'PASS-RULE',
     'COMPATIBLE',
     'GLOBAL',
   };
@@ -406,10 +460,16 @@ ConfigPreflightResult preflightConfig(
           : port is String
           ? int.tryParse(port.trim())
           : null;
-      final hoppingPorts =
-          (type == 'hysteria' || type == 'hysteria2') && text(node['ports']);
-      if ((!hoppingPorts || port != null) &&
-          (parsedPort == null || parsedPort < 1 || parsedPort > 65535)) {
+      final validPort =
+          parsedPort != null && parsedPort >= 1 && parsedPort <= 65535;
+      final hoppingPorts = switch (type) {
+        'hysteria' => port == null && text(node['ports']),
+        'hysteria2' =>
+          (port == null || parsedPort == 0) &&
+              _hasHysteria2Ports(node['ports']),
+        _ => false,
+      };
+      if (!validPort && !hoppingPorts) {
         add(
           error,
           'port_range',
@@ -431,7 +491,7 @@ ConfigPreflightResult preflightConfig(
       requiredEndpointValue(node, 'cipher', path);
     }
     if (type == 'snell') requiredEndpointValue(node, 'psk', path);
-    if (node.containsKey('dialer-proxy')) {
+    if (node['dialer-proxy'] != null && node['dialer-proxy'] != '') {
       reference(
         node['dialer-proxy'],
         '$path.dialer-proxy',
@@ -587,7 +647,10 @@ ConfigPreflightResult preflightConfig(
         );
         continue;
       }
-      final parsed = ParsedRule.parseString(rule);
+      // Core trims rule fields, including optional ", no-resolve" and ", src".
+      final parsed = ParsedRule.parseString(
+        rule.replaceAllMapped(_spacedRuleParam, (match) => ',${match[1]}'),
+      );
       if (parsed.ruleAction == RuleAction.SUB_RULE) {
         if (!subRules.containsKey(parsed.subRule)) {
           add(

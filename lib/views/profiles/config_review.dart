@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:collection/collection.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/config_diff.dart';
 import 'package:fluxora/common/config_preflight.dart';
@@ -211,7 +212,8 @@ class ConfigReviewContent extends StatefulWidget {
 
 class _ConfigReviewContentState extends State<ConfigReviewContent> {
   var _tab = 1;
-  var _limit = 40;
+  static const _initialLimit = 10;
+  var _limit = _initialLimit;
   ConfigDiffCategory? _category;
 
   String categoryName(ConfigDiffCategory category) => switch (category) {
@@ -231,12 +233,15 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
     final data = widget.data;
     final report = _tab == 0 ? data.current : data.candidate;
     final diff = data.diff;
-    final filtered =
-        diff?.entries
-            .where((entry) => _category == null || entry.category == _category)
-            .toList() ??
-        [];
-    final count = _tab == 2 ? filtered.length : report.issues.length;
+    final entries = _tab == 2
+        ? diff?.entries ?? const <ConfigDiffEntry>[]
+        : const <ConfigDiffEntry>[];
+    final categories = groupBy(entries, (entry) => entry.category);
+    final filtered = categories[_category] ?? entries;
+    final groups = _tab == 2
+        ? const <List<ConfigPreflightIssue>>[]
+        : _groupIssues(report);
+    final count = _tab == 2 ? filtered.length : groups.length;
     final visible = count < _limit ? count : _limit;
     return SafeArea(
       top: false,
@@ -253,50 +258,8 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      FluxoraCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.visibility_outlined,
-                                  size: 20,
-                                  color: context.colorScheme.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    context.l10n.uiPreviewOnlyNotApplied,
-                                    style: context.textTheme.titleSmall,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              data.isDraft
-                                  ? context
-                                        .l10n
-                                        .uiSavedRawConfigurationEditorDraftOverridesAndRuntime
-                                  : context
-                                        .l10n
-                                        .uiSavedRawConfigurationLocalOverrideCandidateIncludesNode,
-                              style: context.textTheme.bodySmall,
-                            ),
-                            if (data.sourceIsAggregate)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                  context
-                                      .l10n
-                                      .uiTheSourceIsTheAggregateBaseSubscriptionThe,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: FluxoraSpacing.md),
+                      _previewDetails(data),
+                      const SizedBox(height: FluxoraSpacing.sm),
                       Wrap(
                         spacing: 8,
                         runSpacing: 4,
@@ -314,46 +277,44 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                             CategoryFilterChip(
                               label: label,
                               selected: _tab == index,
+                              showCheckmark: false,
                               onSelected: (_) => setState(() {
                                 _tab = index;
-                                _limit = 40;
+                                _limit = _initialLimit;
                               }),
                             ),
                         ],
                       ),
-                      if (_tab != 2)
+                      const SizedBox(height: FluxoraSpacing.sm),
+                      if (_tab != 2 && (report.hasErrors || report.isParsed))
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: _reportSummary(report),
-                        ),
-                      if (_tab == 2 && diff != null && diff.entries.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: DropdownButtonFormField<ConfigDiffCategory?>(
-                            key: ValueKey(_category),
-                            initialValue: _category,
-                            decoration: InputDecoration(
-                              labelText: context.l10n.uiCategory,
-                              border: const OutlineInputBorder(),
+                          padding: const EdgeInsets.only(
+                            bottom: FluxoraSpacing.sm,
+                          ),
+                          child: Text(
+                            report.hasErrors
+                                ? context.l10n.uiConfigReviewSummary(
+                                    report.errorCount,
+                                    context.l10n.uiErrorsFound,
+                                  )
+                                : context.l10n.uiNoConfirmedErrors,
+                            style: context.textTheme.titleSmall?.copyWith(
+                              color: report.hasErrors
+                                  ? context.colorScheme.error
+                                  : null,
                             ),
-                            isExpanded: true,
-                            items: [
-                              DropdownMenuItem(
-                                value: null,
-                                child: Text(context.l10n.filterAll),
-                              ),
-                              for (final category in ConfigDiffCategory.values)
-                                DropdownMenuItem(
-                                  value: category,
-                                  child: Text(categoryName(category)),
-                                ),
-                            ],
-                            onChanged: (value) => setState(() {
-                              _category = value;
-                              _limit = 40;
-                            }),
                           ),
                         ),
+                      if (_tab != 2 && report.truncated)
+                        Text(
+                          context
+                              .l10n
+                              .uiTheDisplayLimitWasReachedChecksStillCovered,
+                        ),
+                      if (entries.isNotEmpty &&
+                          diff != null &&
+                          !diff.formatOnly)
+                        _diffSummary(diff, categories),
                     ],
                   ),
                 ),
@@ -379,7 +340,12 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(
+                    FluxoraSpacing.md,
+                    0,
+                    FluxoraSpacing.md,
+                    24,
+                  ),
                   sliver: SliverList.builder(
                     itemCount: visible + 1,
                     itemBuilder: (context, index) {
@@ -392,23 +358,11 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                             ),
                           );
                         }
-                        final truncated = _tab == 2
-                            ? diff?.truncated == true
-                            : report.truncated;
-                        return truncated
-                            ? Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Text(
-                                  context
-                                      .l10n
-                                      .uiTheDisplayLimitWasReachedChecksStillCovered,
-                                ),
-                              )
-                            : const SizedBox.shrink();
+                        return const SizedBox.shrink();
                       }
                       return _tab == 2
                           ? _diffTile(filtered[index])
-                          : _issueTile(report.issues[index]);
+                          : _issueTile(groups[index]);
                     },
                   ),
                 ),
@@ -438,75 +392,177 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
   String _severityLabel(ConfigIssueSeverity severity) =>
       configIssueSeverityLabel(severity, context.l10n);
 
-  Widget _reportSummary(ConfigPreflightResult report) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: FluxoraSpacing.sm,
-    children: [
-      Text(
-        context.l10n.uiConfigReviewSummary(
-          report.totalIssues,
-          report.hasErrors
-              ? context.l10n.uiErrorsFound
-              : context.l10n.uiNoConfirmedErrors,
+  Widget _previewDetails(ConfigReviewData data) {
+    final l10n = context.l10n;
+    return FluxoraCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        leading: Icon(
+          Icons.visibility_outlined,
+          color: context.colorScheme.primary,
+          size: 20,
         ),
-        style: context.textTheme.titleSmall,
-      ),
-      Wrap(
-        spacing: FluxoraSpacing.md,
-        runSpacing: FluxoraSpacing.sm,
+        title: Text(
+          l10n.uiPreviewOnlyNotApplied,
+          style: context.textTheme.titleSmall,
+        ),
+        subtitle: data.sourceIsAggregate
+            ? Text(
+                l10n.uiTheSourceIsTheAggregateBaseSubscriptionThe,
+                style: context.textTheme.bodySmall,
+              )
+            : null,
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         children: [
-          for (final severity in ConfigIssueSeverity.values)
-            if (severity == ConfigIssueSeverity.error
-                ? report.errorCount > 0
-                : report.issues.any((issue) => issue.severity == severity))
-              StatusCapsule(
-                label:
-                    '${_severityLabel(severity)} ${severity == ConfigIssueSeverity.error ? report.errorCount : report.issues.where((issue) => issue.severity == severity).length}${report.truncated && severity != ConfigIssueSeverity.error ? '+' : ''}',
-                icon: _severityStyle(severity).$1,
-                color: _severityStyle(severity).$2,
-              ),
+          Text(
+            data.isDraft
+                ? l10n.uiSavedRawConfigurationEditorDraftOverridesAndRuntime
+                : l10n.uiSavedRawConfigurationLocalOverrideCandidateIncludesNode,
+            style: context.textTheme.bodySmall,
+          ),
+          const SizedBox(height: FluxoraSpacing.xs),
+          Text(
+            l10n.uiConfigRuntimeNotVerifiedMessage,
+            style: context.textTheme.bodySmall,
+          ),
+          Text(
+            l10n.uiConfigRuntimeNotVerifiedAdvice,
+            style: context.textTheme.bodySmall,
+          ),
         ],
       ),
-    ],
-  );
+    );
+  }
 
-  Widget _issueTile(ConfigPreflightIssue issue) {
+  List<List<ConfigPreflightIssue>> _groupIssues(ConfigPreflightResult report) {
+    // Keep distinct localized advice and first-definition references separate.
+    final groups = groupBy(
+      report.issues.where(
+        (issue) =>
+            issue.code != 'runtime_not_verified' &&
+            issue.code != 'effective_config_partial',
+      ),
+      (issue) => (
+        issue.severity,
+        issue.code,
+        localizedConfigIssue(issue, context.l10n),
+      ),
+    );
+    return [
+      for (final severity in ConfigIssueSeverity.values)
+        for (final group in groups.values)
+          if (group.first.severity == severity) group,
+    ];
+  }
+
+  String _location(ConfigPreflightIssue issue) => issue.line == null
+      ? issue.path
+      : context.l10n.uiConfigIssuePosition(issue.column ?? 1, issue.line!);
+
+  Widget _issueTile(List<ConfigPreflightIssue> group) {
+    final issue = group.first;
     final translated = localizedConfigIssue(issue, context.l10n);
-    final reason = translated.message;
-    final advice = translated.suggestion;
     final (icon, color) = _severityStyle(issue.severity);
-    final position = issue.line == null
-        ? ''
-        : ' · ${context.l10n.uiConfigIssuePosition(issue.column ?? 1, issue.line!)}';
+    final label = _severityLabel(issue.severity);
     return FluxoraCard(
       padding: EdgeInsets.zero,
       margin: const EdgeInsets.only(bottom: FluxoraSpacing.sm),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: FluxoraSpacing.xs,
+        title: Wrap(
+          spacing: FluxoraSpacing.sm,
+          runSpacing: FluxoraSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             StatusCapsule(
-              label: _severityLabel(issue.severity),
+              label: group.length > 1 ? '$label ${group.length}' : label,
               icon: icon,
               color: color,
             ),
-            Text('${issue.path}$position', style: context.textTheme.labelLarge),
+            if (group.length == 1 && _location(issue) != r'$')
+              Text(_location(issue), style: context.textTheme.bodySmall),
           ],
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: FluxoraSpacing.xs),
-          child: Text(reason),
+          child: Text(translated.message, style: context.textTheme.bodyMedium),
         ),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: SelectableText(advice),
+          SelectableText(
+            translated.suggestion,
+            style: context.textTheme.bodyMedium,
           ),
+          if (group.length > 1) ...[
+            const SizedBox(height: FluxoraSpacing.sm),
+            _IssueLocations(group.map(_location).toList()),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _diffSummary(
+    ConfigDiffResult diff,
+    Map<ConfigDiffCategory, List<ConfigDiffEntry>> categories,
+  ) {
+    final l10n = context.l10n;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: FluxoraSpacing.md,
+      children: [
+        Text(
+          diff.truncated
+              ? l10n.uiDisplayIsLimitedTotalChanges(diff.totalChanges)
+              : l10n.uiChanges(diff.totalChanges),
+          style: context.textTheme.titleSmall,
+        ),
+        if (categories.length > 1)
+          PopupMenuButton<ConfigDiffCategory?>(
+            tooltip: l10n.uiCategory,
+            itemBuilder: (context) => [
+              for (final category in [null, ...categories.keys])
+                CheckedPopupMenuItem(
+                  checked: _category == category,
+                  onTap: () => setState(() {
+                    _category = category;
+                    _limit = _initialLimit;
+                  }),
+                  child: Text(
+                    category == null
+                        ? l10n.filterAll
+                        : '${categoryName(category)} · ${categories[category]!.length}',
+                  ),
+                ),
+            ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.filter_list_rounded,
+                    size: 18,
+                    color: context.colorScheme.primary,
+                  ),
+                  const SizedBox(width: FluxoraSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      _category == null
+                          ? l10n.filterAll
+                          : categoryName(_category!),
+                      style: context.textTheme.labelLarge?.copyWith(
+                        color: context.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -518,9 +574,14 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
         '${kindName(entry.kind)} · ${entry.path}',
         style: context.textTheme.titleSmall,
       ),
-      subtitle: Text(
-        '${categoryName(entry.category)}${entry.secretChanged ? context.l10n.uiSecretChangedHidden : ''}${entry.orderMayAffectBehavior ? context.l10n.uiOrderMayAffectBehavior : ''}',
-      ),
+      subtitle:
+          _category != null &&
+              !entry.secretChanged &&
+              !entry.orderMayAffectBehavior
+          ? null
+          : Text(
+              '${categoryName(entry.category)}${entry.secretChanged ? context.l10n.uiSecretChangedHidden : ''}${entry.orderMayAffectBehavior ? context.l10n.uiOrderMayAffectBehavior : ''}',
+            ),
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       children: [
         if (entry.before != null)
@@ -547,4 +608,38 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
       ),
     ),
   );
+}
+
+class _IssueLocations extends StatefulWidget {
+  const _IssueLocations(this.locations);
+
+  final List<String> locations;
+
+  @override
+  State<_IssueLocations> createState() => _IssueLocationsState();
+}
+
+class _IssueLocationsState extends State<_IssueLocations> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    const previewSize = 6;
+    final items = widget.locations;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SelectableText(
+          (_all ? items : items.take(previewSize)).join('\n'),
+          style: context.textTheme.bodySmall,
+          textDirection: TextDirection.ltr,
+        ),
+        if (!_all && items.length > previewSize)
+          TextButton(
+            onPressed: () => setState(() => _all = true),
+            child: Text(context.l10n.uiShowMore2(items.length - previewSize)),
+          ),
+      ],
+    );
+  }
 }

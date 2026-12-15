@@ -6056,5 +6056,8 @@
   "meshEasyInvalid": "네트워크 이름, 키, IPv4 및 고정 TCP 피어를 확인하세요.",
   "meshZeroInvalid": "유효한 16자리 16진수 네트워크 ID를 입력하세요.",
   "meshSingleActive": "이 노드를 켜면 현재 메시 노드가 꺼집니다. 계속할까요?",
-  "meshNodeId": "노드 ID"
+  "meshNodeId": "노드 ID",
+  "backupPreviewValidProfiles": "복원 가능한 프로필 미리보기",
+  "backupPartialHint": "검사를 통과한 프로필만 병합합니다. 손상되거나 누락된 프로필, 집계, 스크립트 및 기타 설정은 건너뜁니다.",
+  "backupCheckDetails": "검사 세부 정보"
 }
