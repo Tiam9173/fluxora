@@ -336,6 +336,37 @@ class _Core extends Fake
   }
 }
 
+class _ProbeClient extends Fake implements HttpClient {
+  _ProbeClient(this.reply);
+  final int Function(Uri, String?) reply;
+  @override
+  Duration? connectionTimeout;
+  @override
+  String Function(Uri)? findProxy;
+  @override
+  bool Function(X509Certificate, String, int)? badCertificateCallback;
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async =>
+      _ProbeRequest(reply(url, findProxy?.call(url)));
+  @override
+  void close({bool force = false}) {}
+}
+
+class _ProbeRequest extends Fake implements HttpClientRequest {
+  _ProbeRequest(this.status);
+  final int status;
+  @override
+  bool followRedirects = true;
+  @override
+  Future<HttpClientResponse> close() async => _ProbeResponse(status);
+}
+
+class _ProbeResponse extends Fake implements HttpClientResponse {
+  _ProbeResponse(this.statusCode);
+  @override
+  final int statusCode;
+}
+
 class _StoppedController extends AppController {
   _StoppedController(super.context, super.ref);
   final requested = <bool>[];
@@ -531,6 +562,8 @@ rules: ['MATCH,Select']
   });
   tearDown(() {
     if (globalState.hasAppController) globalState.appController.dispose();
+    // Silent desktop startup hides the test window and schedules background cleanup.
+    if (system.isDesktop) globalState.handleForeground();
     globalState.isInit = false;
     if (!core.flush.isCompleted) core.flush.complete(true);
     globalState.stopUpdateTasks();
@@ -1721,6 +1754,176 @@ rules: ['MATCH,Select']
     expect(core.changes, isEmpty);
     await tester.runAsync(() => controller.updateStatus(false));
     await tester.pumpWidget(const SizedBox());
+  });
+
+  Future<void> reachLimitedState(WidgetTester tester) async {
+    await pumpStartup(tester);
+    ProxyOwnership.readForTest = () => const ProxySnapshot();
+    addTearDown(() => ProxyOwnership.readForTest = null);
+    ref.read(runTimeProvider.notifier).value = 1000;
+    controller.connectionProbeForTest = () async => false;
+    controller.refreshConnectionCheck(immediate: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump(const Duration(seconds: 30));
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.limited);
+    expect(controller.connectionCheckAttemptsForTest, 4);
+  }
+
+  testWidgets(
+    'limited connection recovers after a long download only on proof',
+    (tester) async {
+      await reachLimitedState(tester);
+      controller.runTrafficUpdatesForTest = true;
+      core.pendingTotalTraffic = Completer<String>()
+        ..complete('{"up":1234,"down":16106127360}');
+      await controller.updateTraffic();
+      expect(ref.read(totalTrafficProvider).down.value, 15 << 30);
+      expect(ref.read(trafficsProvider).list.single.down.value, 5678);
+      expect(ref.read(connectionCheckProvider), ConnectionCheck.limited);
+
+      final pending = Completer<bool>();
+      controller.connectionProbeForTest = () => pending.future;
+      await tester.pump(const Duration(seconds: 59));
+      expect(controller.connectionCheckAttemptsForTest, 4);
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.connectionCheckAttemptsForTest, 5);
+      await tester.pump(const Duration(minutes: 5));
+      expect(controller.connectionCheckAttemptsForTest, 5);
+      expect(ref.read(connectionCheckProvider), ConnectionCheck.limited);
+      pending.complete(true);
+      await tester.pump();
+      expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
+      expect(ref.read(systemProxyAppliedProvider), isFalse);
+      await tester.pump(const Duration(minutes: 10));
+      expect(controller.connectionCheckAttemptsForTest, 5);
+      expect(core.changes, isEmpty);
+    },
+  );
+
+  testWidgets('limited connection defers recovery until foreground', (
+    tester,
+  ) async {
+    await reachLimitedState(tester);
+    globalState.backgroundMode.value = true;
+    addTearDown(() => globalState.backgroundMode.value = false);
+    controller.connectionProbeForTest = () async => true;
+    await tester.pump(const Duration(minutes: 10));
+    expect(controller.connectionCheckAttemptsForTest, 4);
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.limited);
+    globalState.backgroundMode.value = false;
+    await tester.pump();
+    expect(controller.connectionCheckAttemptsForTest, 5);
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
+  });
+
+  testWidgets('a late recovery cannot overwrite a newer connection check', (
+    tester,
+  ) async {
+    await reachLimitedState(tester);
+    final old = Completer<bool>();
+    controller.connectionProbeForTest = () => old.future;
+    await tester.pump(const Duration(minutes: 1));
+    expect(controller.connectionCheckAttemptsForTest, 5);
+    controller.connectionProbeForTest = () async => true;
+    controller.refreshConnectionCheck(immediate: true);
+    await tester.pump();
+    old.complete(false);
+    await tester.pump(const Duration(minutes: 10));
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
+    expect(controller.connectionCheckAttemptsForTest, 6);
+  });
+
+  testWidgets('stopping cancels a pending foreground connection recovery', (
+    tester,
+  ) async {
+    await reachLimitedState(tester);
+    globalState.backgroundMode.value = true;
+    addTearDown(() => globalState.backgroundMode.value = false);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.runAsync(() => controller.updateStatus(false));
+    ref.read(runTimeProvider.notifier).value = 0;
+    globalState.backgroundMode.value = false;
+    await tester.pump(const Duration(minutes: 10));
+    expect(controller.connectionCheckAttemptsForTest, 4);
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.untested);
+  });
+
+  testWidgets('connection recovery ignores success on a superseded port', (
+    tester,
+  ) async {
+    await reachLimitedState(tester);
+    final old = Completer<bool>();
+    controller.connectionProbeForTest = () => old.future;
+    await tester.pump(const Duration(minutes: 1));
+    ref.read(appliedMixedPortProvider.notifier).state = 12345;
+    controller.connectionProbeForTest = () async => false;
+    old.complete(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.limited);
+    controller.dispose();
+    await tester.pump(const Duration(minutes: 10));
+    expect(controller.connectionCheckAttemptsForTest, 7);
+  });
+
+  testWidgets('alternate probe requires a 204 through the active mixed port', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    ProxyOwnership.readForTest = () => const ProxySnapshot();
+    addTearDown(() => ProxyOwnership.readForTest = null);
+    ref.read(runTimeProvider.notifier).value = 1000;
+    ref.read(appliedMixedPortProvider.notifier).state = 12345;
+    final targets = <String>[];
+    final routes = <String?>[];
+    const alternate = 'https://www.google.com/generate_204';
+    HttpOverrides.runZoned(
+      () => controller.refreshConnectionCheck(immediate: true),
+      createHttpClient: (_) => _ProbeClient((uri, route) {
+        targets.add(uri.toString());
+        routes.add(route);
+        return uri.toString() == alternate
+            ? HttpStatus.noContent
+            : HttpStatus.ok;
+      }),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.limited);
+    await tester.pump(const Duration(seconds: 10));
+    expect(targets, [defaultTestUrl, defaultTestUrl, alternate]);
+    expect(routes, everyElement('PROXY 127.0.0.1:12345'));
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
+    expect(controller.getRealTestUrl(null), defaultTestUrl);
+  });
+
+  testWidgets('custom probe target remains authoritative on every retry', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    System.platformOverride = 'android';
+    const custom = 'https://probe.invalid/health';
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState((state) => state.copyWith(testUrl: custom));
+    ref.read(runTimeProvider.notifier).value = 1000;
+    final targets = <String>[];
+    HttpOverrides.runZoned(
+      () => controller.refreshConnectionCheck(immediate: true),
+      createHttpClient: (_) => _ProbeClient((uri, _) {
+        targets.add(uri.toString());
+        return targets.length == 3
+            ? HttpStatus.ok
+            : HttpStatus.serviceUnavailable;
+      }),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(seconds: 10));
+    expect(targets, [custom, custom, custom]);
+    expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
   });
 
   testWidgets('a local-only desktop start loads nodes without a health check', (

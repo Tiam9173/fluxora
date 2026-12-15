@@ -11,6 +11,7 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "application_icon.h"
+#include "quick_control_window.h"
 
 static gboolean _is_dev_build() {
   return g_str_has_suffix(APPLICATION_ID, ".dev");
@@ -51,6 +52,7 @@ static GtkWindow* main_window = nullptr;
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  QuickControlWindow quick_control;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -115,6 +117,12 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   register_application_icon(fl_engine_get_binary_messenger(fl_view_get_engine(view)));
+  self->quick_control.attach(window, fl_view_get_engine(view));
+  g_signal_connect_object(
+      window, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer data) {
+        MY_APPLICATION(data)->quick_control.detach();
+        main_window = nullptr;
+      }), self, GConnectFlags(0));
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
@@ -155,6 +163,7 @@ static void my_application_startup(GApplication* application) {
 
 // Implements GApplication::shutdown.
 static void my_application_shutdown(GApplication* application) {
+  MY_APPLICATION(application)->quick_control.detach();
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
 

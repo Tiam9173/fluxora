@@ -37,8 +37,12 @@ Future<void> dismissQuickControl() async {
 
 Future<void> showQuickControl({bool fromTray = false}) async {
   if (globalState.isService) return;
-  if (fromTray && system.isWindows && await quickControlWindow.toggle()) return;
-  await quickControlWindow.dismiss();
+  if (system.isDesktop && _quickControlRoute?.isActive != true) {
+    final opened = fromTray
+        ? await quickControlWindow.toggle()
+        : await quickControlWindow.open(QuickControlPage.home);
+    if (opened) return;
+  }
   if (system.isDesktop) await window?.show();
   final context = globalState.navigatorKey.currentContext;
   if (context == null || !context.mounted) return;
@@ -648,7 +652,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
 }
 
 /// The tray window has its own Overlay/Navigator for tooltips, dropdowns,
-/// dialogs and detail routes. The main application route stays offstage intact.
+/// dialogs and detail routes. The main application keeps its own navigator.
 class QuickControlFloatingPanel extends ConsumerStatefulWidget {
   const QuickControlFloatingPanel({
     super.key,
@@ -703,8 +707,7 @@ class _QuickControlFloatingPanelState
       return;
     }
     if (system.isDesktop) await window?.show();
-    // Window.show already restores and retires the tray panel under its lock.
-    // Closing it again could hide the application we have just brought back.
+    // The independent panel stays available alongside the application.
     if (widget.controller == null && mounted) close();
   }
 

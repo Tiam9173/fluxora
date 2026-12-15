@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include "quick_control_window.h"
 #include "win32_window.h"
 
 class FlutterWindow : public Win32Window {
@@ -36,9 +37,7 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       clipboard_channel_;
-  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
-      quick_control_channel_;
-  double panel_radius_ = 0;
+  std::unique_ptr<QuickControlWindow> quick_control_window_;
   HWND view_window_ = nullptr;
   WNDPROC original_view_proc_ = nullptr;
 };

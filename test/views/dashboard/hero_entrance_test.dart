@@ -12,15 +12,8 @@ import 'package:fluxora/views/dashboard/widgets/start_button.dart';
 import 'package:fluxora/widgets/fluxora/fluxora.dart';
 import '../../support/test_localizations.dart';
 
-/// Two related items:
-///
-/// 1. the title-bar start switch now defaults on for Android **and** Android TV
-///    (it used to be TV-only), so the rule is pinned across platforms;
-/// 2. the dashboard Hero's one-shot entrance is built purely from
-///    `FluxoraMotion` tokens and never scales its content (`D4_BRAND_PROPOSAL.md`
-///    §10.4 / §10.5).
-///
-/// Item 2 is asserted **behaviourally**: the entrance renders an `Opacity` and a
+/// Test both the title-bar switch default and the one-shot Hero entrance.
+/// The latter is asserted behaviourally: the entrance renders an `Opacity` and a
 /// `Transform.translate` around the card, so the tests read those two widgets
 /// out of the live tree instead of scraping the source text. `_HeroEntrance` is
 /// library-private, so [StartButton] is the entry point; its four providers are
@@ -129,49 +122,21 @@ void main() {
     );
   }
 
-  group('defaultShowStartSwitch', () {
-    test('Android shows the switch, TV or not', () {
-      System.platformOverride = 'android';
-      addTearDown(() => System.platformOverride = null);
-
-      expect(defaultShowStartSwitch(isAndroidTV: true), isTrue);
-      expect(
-        defaultShowStartSwitch(isAndroidTV: false),
-        isTrue,
-        reason: 'a phone must show the switch too',
-      );
-    });
-
-    test(
-      'Android TV shows the switch even if the TV probe is still pending',
-      () {
-        System.platformOverride = 'android';
-        addTearDown(() => System.platformOverride = null);
-
-        // `_isAndroidTV` is resolved asynchronously, so `false` can simply mean
-        // "not known yet" — `isAndroid` still has to carry it.
-        expect(defaultShowStartSwitch(isAndroidTV: false), isTrue);
-      },
-    );
-
-    test('desktop keeps the switch off', () {
-      for (final platform in const ['windows', 'macos', 'linux']) {
+  group('title-bar start switch', () {
+    for (final platform in ['android', 'windows', 'macos', 'linux', 'ios']) {
+      test('$platform starts with the switch off', () {
         System.platformOverride = platform;
         addTearDown(() => System.platformOverride = null);
-        expect(
-          defaultShowStartSwitch(isAndroidTV: false),
-          isFalse,
-          reason: '$platform must not show the title-bar switch by default',
-        );
-      }
-    });
+        expect(GlobalState.initialConfig().appSetting.showStartSwitch, isFalse);
+      });
+    }
 
-    test('an Android TV that is not Android still shows it', () {
-      // Defensive: if a future TV build is not `isAndroid`, the explicit TV flag
-      // must keep the switch visible.
-      System.platformOverride = 'linux';
-      addTearDown(() => System.platformOverride = null);
-      expect(defaultShowStartSwitch(isAndroidTV: true), isTrue);
+    test('preserves an explicit choice and defaults missing values to off', () {
+      expect(AppSettingProps.fromJson({}).showStartSwitch, isFalse);
+      for (final enabled in [true, false]) {
+        final saved = AppSettingProps(showStartSwitch: enabled).toJson();
+        expect(AppSettingProps.fromJson(saved).showStartSwitch, enabled);
+      }
     });
   });
 
