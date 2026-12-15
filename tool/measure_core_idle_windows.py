@@ -12,6 +12,10 @@ import subprocess
 import tempfile
 import time
 
+CORE_VERSION = (
+    Path(__file__).resolve().parents[1] / "core" / "Clash.Meta" / "VERSION"
+).read_text(encoding="utf-8").strip()
+
 if os.name == 'nt':
     from ctypes import wintypes as wint
 else:
@@ -130,7 +134,7 @@ def run(binary, duration, interval):
                         time.sleep(max(0, start + second - time.monotonic()))
                         samples.append(idle_sample(process, conn, api, start))
                     status_end = json.loads(http_get(api, "/version"))
-                    assert status_end["version"] == "v1.19.34", status_end
+                    assert status_end["version"] == CORE_VERSION, status_end
                     assert rpc(conn, "getIsInit") is True
                     assert rpc(conn, "shutdown") is True
                 assert process.wait(timeout=8) == 0

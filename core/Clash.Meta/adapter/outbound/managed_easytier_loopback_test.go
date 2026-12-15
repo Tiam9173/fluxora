@@ -293,7 +293,7 @@ func checkEasyTierMismatch(t *testing.T, ctx context.Context, m *managedMesh, md
 	for {
 		s, err := m.MeshCommand(ctx, "status")
 		if err != nil || !s.RuntimeReady || s.State == "connected" {
-			t.Fatal("invalid state with mismatched network secret")
+			t.Fatalf("invalid state with mismatched network secret: state=%s ready=%t devices=%d err=%T", s.State, s.RuntimeReady, len(s.Devices), err)
 		}
 		if front.connected.Load()-before >= 2 {
 			break

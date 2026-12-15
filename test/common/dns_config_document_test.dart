@@ -20,6 +20,7 @@ dns:
   cache-max-size: 4096
   fake-ip-filter: ['*']
   fake-ip-filter-bypass: ['+.internal']
+  fake-ip-disable-mapping: true
   nameserver-policy:
     '+.example.test': [1.1.1.1, 'https://dns.example/dns-query#h3=true']
     '+.comma.test': 'https://dns.example/dns-query?arg=a,b'
@@ -37,6 +38,8 @@ dns:
       expect(dns.listenRoutingMark, 42);
       expect(dns.cacheMaxSize, 4096);
       expect(dns.fakeIpFilterBypass, ['+.internal']);
+      expect(dns.fakeIpDisableMapping, isTrue);
+      expect(dns.toCoreJson()['fake-ip-disable-mapping'], isTrue);
       expect(dns.fallbackFilter.geosite, ['private']);
       expect(dns.nameserverPolicy['+.example.test'], hasLength(2));
       expect(
@@ -74,6 +77,12 @@ dns:
     expect(updated['+.new.test'], ['8.8.8.8', '9.9.9.9']);
   });
 
+  test('legacy DNS documents retain real IP mapping by default', () {
+    final dns = parseDnsConfigDocument('enhanced-mode: fake-ip');
+    expect(dns.fakeIpDisableMapping, isFalse);
+    expect(Dns.safeDnsFromJson({}).fakeIpDisableMapping, isFalse);
+  });
+
   test('legacy form resolvers still expand into Core lists', () {
     const dns = Dns(nameserverPolicy: {'+.test': '1.1.1.1, 9.9.9.9'});
     expect(dns.toCoreJson()['nameserver-policy']['+.test'], [
@@ -106,6 +115,7 @@ dns:
     'ipv6-timeout: -1',
     'ipv6-timeout: 1.2',
     'enable: yes',
+    'fake-ip-disable-mapping: 1',
     'fallback-filter: {unknown: true}',
     'cache-algorithm: unknown',
     'nameserver-policy: {test: []}',

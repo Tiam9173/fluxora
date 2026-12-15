@@ -337,7 +337,13 @@ func TestManagedEasyTierWASMFixedFront(t *testing.T) {
 }
 
 func TestManagedEasyTierOnlineRequiresMatchingPeer(t *testing.T) {
-	peers := []*corehost.PeerInfo{nil, {PeerId: 1, Conns: []*api.PeerConnInfo{{NetworkName: "other"}}}, {PeerId: 2}, {PeerId: 3, Conns: []*api.PeerConnInfo{{NetworkName: "expected"}}}}
+	peers := []*corehost.PeerInfo{
+		nil,
+		{PeerId: 1, Conns: []*api.PeerConnInfo{{NetworkName: "other"}}},
+		{PeerId: 2},
+		{PeerId: 3, Conns: []*api.PeerConnInfo{{NetworkName: "expected"}}},
+		{PeerId: 4, Conns: []*api.PeerConnInfo{{NetworkName: "expected", IsClosed: true}}},
+	}
 	got := onlineEasyTierPeers(peers, "expected")
 	if len(got) != 1 || !got[3] {
 		t.Fatal(got)

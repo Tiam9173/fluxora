@@ -57,9 +57,6 @@ func (e *EasyTier) MeshCommand(ctx context.Context, op string) (mesh.Status, err
 		return s, err
 	}
 	online := onlineEasyTierPeers(peers, e.option.NetworkName)
-	if len(online) > 0 {
-		s.State = "connected"
-	}
 	routes, err := instance.ListRoute(ctx)
 	if err != nil {
 		return s, err
@@ -69,6 +66,10 @@ func (e *EasyTier) MeshCommand(ctx context.Context, op string) (mesh.Status, err
 			continue
 		}
 		d := mesh.Device{ID: strconv.FormatUint(uint64(route.GetPeerId()), 10), Name: route.GetHostname(), Online: online[route.GetPeerId()]}
+		// A transport may be visible before the peer joins the network.
+		if d.Online {
+			s.State = "connected"
+		}
 		if addr := route.GetIpv4Addr().GetAddress(); addr != nil {
 			d.IPs = []string{easytier.IPv4FromUint32(addr.GetAddr()).String()}
 		}
@@ -82,7 +83,7 @@ func onlineEasyTierPeers(peers []*corehost.PeerInfo, name string) map[uint32]boo
 	online := map[uint32]bool{}
 	for _, peer := range peers {
 		for _, connection := range peer.GetConns() {
-			if connection.GetNetworkName() == name {
+			if !connection.GetIsClosed() && connection.GetNetworkName() == name {
 				online[peer.GetPeerId()] = true
 			}
 		}

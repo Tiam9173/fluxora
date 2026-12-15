@@ -56,6 +56,7 @@ func TestTransportCoalescesHTTP2ColdStartDials(t *testing.T) {
 		nil,
 		[]string{"h2"},
 		0,
+		0,
 	).(*http.Transport)
 	t.Cleanup(transport.CloseIdleConnections)
 
