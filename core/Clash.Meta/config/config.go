@@ -975,6 +975,8 @@ func parseProxies(cfg *RawConfig, proxyOptions ...adapter.ProxyOption) (proxies 
 	}
 
 	// check if any loop exists and sort the ProxyGroups
+	// Sorting is in place; keep the raw input order for unchanged-config reuse.
+	groupsConfig = slices.Clone(groupsConfig)
 	if err := proxyGroupsDagSort(groupsConfig); err != nil {
 		return nil, nil, err
 	}

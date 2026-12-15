@@ -92,6 +92,7 @@ func ParseProxyGroup(config map[string]any, proxyMap map[string]C.Proxy, provide
 	if groupOption.IncludeAllProviders {
 		groupOption.Use = AllProviders
 	}
+	fallbackOnly := false
 	if groupOption.IncludeAllProxies {
 		if groupOption.Filter != "" {
 			var filterRegs []*regexp2.Regexp
@@ -111,6 +112,7 @@ func ParseProxyGroup(config map[string]any, proxyMap map[string]C.Proxy, provide
 		}
 		if len(groupOption.Proxies) == 0 && len(groupOption.Use) == 0 {
 			groupOption.Proxies = []string{groupOption.EmptyFallback}
+			fallbackOnly = true
 		}
 	}
 
@@ -198,7 +200,12 @@ func ParseProxyGroup(config map[string]any, proxyMap map[string]C.Proxy, provide
 		if err != nil {
 			return nil, err
 		}
-		return NewSelector(groupOption, opt, emptyFallback, providers)
+		selector, err := NewSelector(groupOption, opt, emptyFallback, providers)
+		if err != nil {
+			return nil, err
+		}
+		selector.fallbackOnly = fallbackOnly
+		return selector, nil
 	case "fallback":
 		opt := FallbackOption{}
 		err = decoder.Decode(config, &opt)

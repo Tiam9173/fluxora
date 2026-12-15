@@ -322,22 +322,14 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
               icon: const Icon(Icons.folder_open_outlined),
             ),
           if (widget.onSelect != null)
-            IconButton(
-              key: const ValueKey('hop-delay-test'),
-              tooltip: _testing
-                  ? context.l10n.testing
-                  : !sourceIsActive
-                  ? (context.l10n.uiSelectThisProfileToTestLatency)
-                  : context.l10n.startTest,
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            HopDelayButton(
+              testing: _testing,
+              active: sourceIsActive,
               onPressed:
-                  sourceIsActive &&
-                      clashCore.hasLiveProcess &&
-                      currentGroup != null &&
+                  currentGroup != null &&
                       (nodes.isNotEmpty || canPickCurrentGroup) &&
                       !busy &&
-                      !_selecting &&
-                      !_testing
+                      !_selecting
                   ? () => _testTargets([
                       ...nodes,
                       if (canPickCurrentGroup)
@@ -347,12 +339,6 @@ class _SwitchCardState extends ConsumerState<SwitchCard> {
                         ),
                     ], delayUrl)
                   : null,
-              icon: _testing
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.speed_rounded, size: 20),
             ),
           if (widget.onSelect == null)
             IconButton(
@@ -866,6 +852,44 @@ class _DelayChip extends ConsumerWidget {
       delay: delay,
       timeoutLabel: context.l10n.timeoutLabel,
       dense: true,
+    );
+  }
+}
+
+class HopDelayButton extends StatelessWidget {
+  const HopDelayButton({
+    super.key,
+    required this.testing,
+    required this.active,
+    required this.onPressed,
+  });
+  final bool testing;
+  final bool active;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final live = active && clashCore.hasLiveProcess;
+    return IconButton(
+      key: const ValueKey('hop-delay-test'),
+      tooltip: testing
+          ? l.testing
+          : !active
+          ? l.uiSelectThisProfileToTestLatency
+          : !live
+          ? l.uiErrorSpeedTestStartService
+          : onPressed == null
+          ? l.uiErrorSpeedTestUnavailable
+          : l.startTest,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      onPressed: live && !testing ? onPressed : null,
+      icon: testing
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.speed_rounded, size: 20),
     );
   }
 }

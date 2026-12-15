@@ -345,6 +345,30 @@ func findDelayProxy(name, groupName string) constant.Proxy {
 	return nil
 }
 
+func findDelayHop(hop DelayHop) constant.Proxy {
+	if hop.Name == "" {
+		return nil
+	}
+	if hop.Provider == "" {
+		return tunnel.Proxies()[hop.Name]
+	}
+	source := tunnel.Providers()[hop.Provider]
+	// Mihomo can reuse a removed provider's name for a group member list.
+	if source == nil || source.VehicleType() == cp.Compatible {
+		return nil
+	}
+	var target constant.Proxy
+	for _, proxy := range source.Proxies() {
+		if proxy.Name() == hop.Name {
+			if target != nil {
+				return nil // Ambiguous within this provider.
+			}
+			target = proxy
+		}
+	}
+	return target
+}
+
 func handleAsyncTestDelay(paramsString string, fn func(string)) {
 	batch := currentDelayContext()
 	go func() {
@@ -380,7 +404,13 @@ func handleAsyncTestDelay(paramsString string, fn func(string)) {
 			fn("")
 			return
 		}
-		proxy := findDelayProxy(params.ProxyName, params.GroupName)
+		var proxy constant.Proxy
+		if params.Hop != nil {
+			proxy = findDelayHop(*params.Hop)
+			params.ProxyName = params.Hop.Name
+		} else {
+			proxy = findDelayProxy(params.ProxyName, params.GroupName)
+		}
 		defaultTestURL := constant.DefaultTestURL
 		runLock.Unlock()
 
@@ -402,7 +432,12 @@ func handleAsyncTestDelay(paramsString string, fn func(string)) {
 		}
 		delayData.Url = testUrl
 
-		delay, err := proxy.URLTest(ctx, testUrl, expectedStatus)
+		var delay uint16
+		if params.Hop != nil {
+			delay, _, err = adapter.ProbeURL(ctx, proxy, testUrl, expectedStatus)
+		} else {
+			delay, err = proxy.URLTest(ctx, testUrl, expectedStatus)
+		}
 		if err != nil || delay == 0 {
 			delayData.Value = -1
 			delayData.TimedOut = errors.Is(err, context.DeadlineExceeded)

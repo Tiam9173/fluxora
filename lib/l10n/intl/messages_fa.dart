@@ -196,7 +196,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m73(count) => "${count}";
 
-  static String m74(count) => "Tailscale · ${count} نمایه";
+  static String m74(count) => "${count} نمایه";
 
   static String m75(count) => "${Intl.plural(count, other: '# دقیقه')}";
 
@@ -693,10 +693,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "پس از راه‌اندازی سرویس، یک تست تأخیر روی گره یا زنجیره فعلی انجام می‌شود",
     ),
     "autoInjectGroups": MessageLookupByLibrary.simpleMessage(
-      "تزریق خودکار به گروه انتخابگر اصلی",
+      "افزودن به گروه‌های سیاست",
     ),
     "autoInjectGroupsDesc": MessageLookupByLibrary.simpleMessage(
-      "پروکسی‌های فرود فعال‌شده را به‌طور خودکار به گروه‌های مسیریابی اصلی مانند «انتخاب گره» اضافه می‌کند",
+      "پراکسی‌های خروجی فعال را به گروه‌های سیاست اضافه کنید",
     ),
     "autoLaunch": MessageLookupByLibrary.simpleMessage("شروع خودکار"),
     "autoLaunchDesc": MessageLookupByLibrary.simpleMessage(
@@ -2080,6 +2080,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "ارث‌بری پرش پیش‌فرض سراسری",
     ),
     "init": MessageLookupByLibrary.simpleMessage("راه‌اندازی اولیه"),
+    "injectionAuto": MessageLookupByLibrary.simpleMessage("انتخاب خودکار"),
+    "injectionCustom": MessageLookupByLibrary.simpleMessage("سفارشی"),
+    "injectionGroups": MessageLookupByLibrary.simpleMessage("گروه‌های مقصد"),
+    "injectionGroupsHint": MessageLookupByLibrary.simpleMessage(
+      "فقط برای این نمایه اعمال می‌شود. برای جلوگیری از افزودن پراکسی‌ها به گروه‌ها، همهٔ انتخاب‌ها را پاک و تأیید کنید.",
+    ),
+    "injectionNone": MessageLookupByLibrary.simpleMessage("افزوده نشود"),
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "لطفاً کلید میانبر معتبری وارد کنید",
     ),
@@ -2289,36 +2296,55 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage(
       "مقادیر حافظه نشان داده شده صرفاً مربوط به حافظه دینامیک هسته بوده و تمام حافظه برنامه نیست (جهت اطلاع).",
     ),
+    "meshAddress": MessageLookupByLibrary.simpleMessage(
+      "نشانی محلی IPv4/CIDR (اختیاری)",
+    ),
     "meshApproval": MessageLookupByLibrary.simpleMessage(
       "در انتظار تأیید مدیر",
     ),
     "meshAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key (اختیاری)"),
+    "meshBackupBlocked": MessageLookupByLibrary.simpleMessage(
+      "تنظیمات یا اشتراک‌ها ممکن است حاوی کلید باشند. پیش از خروجی گرفتن، رمزگذاری پشتیبان را فعال کنید.",
+    ),
     "meshBindingInvalid": MessageLookupByLibrary.simpleMessage(
       "اتصال در نمایهٔ فعلی در دسترس نیست. اشتراک یا گروه انتخاب‌شده را ویرایش کنید.",
     ),
     "meshCleanupPending": MessageLookupByLibrary.simpleMessage(
       "پاک‌سازی هویت در انتظار است. پس از اعمال موفق تنظیمات بعدی هسته ادامه می‌یابد.",
     ),
+    "meshClearKey": MessageLookupByLibrary.simpleMessage("حذف کلید ذخیره‌شده"),
     "meshConfirmDelete": MessageLookupByLibrary.simpleMessage(
       "این گره محلی و اتصال‌های آن حذف شوند؟",
     ),
     "meshConfirmReset": MessageLookupByLibrary.simpleMessage(
-      "هویت جدیدی برای دستگاه ایجاد شود؟ باید دوباره وارد شوید.",
+      "هویت دستگاه جایگزین و اطلاعات ورود پاک شود؟ شاید نیاز به تأیید دوباره باشد.",
     ),
     "meshConnected": MessageLookupByLibrary.simpleMessage("به Tailnet پیوستید"),
     "meshConnecting": MessageLookupByLibrary.simpleMessage("در حال اتصال"),
     "meshControlUrl": MessageLookupByLibrary.simpleMessage(
       "سرور کنترل (HTTPS)",
     ),
-    "meshCreate": MessageLookupByLibrary.simpleMessage("ایجاد گره Tailscale"),
+    "meshCreate": MessageLookupByLibrary.simpleMessage("افزودن گره مش"),
+    "meshCredentialError": MessageLookupByLibrary.simpleMessage(
+      "کلید را بررسی کنید و پس از باز کردن قفل فضای امن دوباره تلاش کنید.",
+    ),
+    "meshDenied": MessageLookupByLibrary.simpleMessage(
+      "کنترل‌کننده دسترسی را رد کرد",
+    ),
     "meshDevices": MessageLookupByLibrary.simpleMessage("دستگاه‌ها"),
     "meshDisconnected": MessageLookupByLibrary.simpleMessage("قطع اتصال"),
     "meshDnsNote": MessageLookupByLibrary.simpleMessage(
       "از IPهای Tailnet استفاده کنید. DNS خصوصی سیستم حفظ می‌شود و کنترل MagicDNS غیرفعال است.",
     ),
     "meshDuplicate": MessageLookupByLibrary.simpleMessage("تکثیر گره"),
+    "meshEasyInvalid": MessageLookupByLibrary.simpleMessage(
+      "نام شبکه، کلید، IPv4 و همتای ثابت TCP را بررسی کنید.",
+    ),
+    "meshEasyNote": MessageLookupByLibrary.simpleMessage(
+      "تنها یک همتای TCP رمزگذاری‌شده با IPv4 ثابت پشتیبانی می‌شود. شنود درگاه و همتای UDP غیرفعال است.",
+    ),
     "meshEmpty": MessageLookupByLibrary.simpleMessage(
-      "با هویت محلی مستقل به دستگاه‌های Tailscale متصل شوید.",
+      "برای نخستین گره محلی یک شبکه انتخاب کنید.",
     ),
     "meshEnabled": MessageLookupByLibrary.simpleMessage("فعال‌سازی این گره"),
     "meshExit": MessageLookupByLibrary.simpleMessage("گره خروجی ثابت"),
@@ -2332,14 +2358,32 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshInvalid": MessageLookupByLibrary.simpleMessage(
       "نام، سرور HTTPS، محدودهٔ زیرشبکه و اتصال را بررسی کنید.",
     ),
+    "meshJoin": MessageLookupByLibrary.simpleMessage("پیوستن به شبکه"),
+    "meshJoined": MessageLookupByLibrary.simpleMessage("متصل به شبکه"),
+    "meshKeepKey": MessageLookupByLibrary.simpleMessage(
+      "برای نگه‌داشتن کلید ذخیره‌شده، این قسمت را خالی بگذارید.",
+    ),
+    "meshLeave": MessageLookupByLibrary.simpleMessage("ترک شبکه"),
     "meshLogin": MessageLookupByLibrary.simpleMessage("ورود"),
     "meshLogout": MessageLookupByLibrary.simpleMessage("خروج از حساب"),
     "meshNeedsLogin": MessageLookupByLibrary.simpleMessage("نیاز به ورود"),
+    "meshNetworkId": MessageLookupByLibrary.simpleMessage(
+      "شناسهٔ شبکه (۱۶ رقم مبنای ۱۶)",
+    ),
+    "meshNetworkName": MessageLookupByLibrary.simpleMessage("نام شبکه"),
+    "meshNetworkRoutes": MessageLookupByLibrary.simpleMessage("مسیرهای شبکه"),
+    "meshNetworkSecret": MessageLookupByLibrary.simpleMessage(
+      "کلید محرمانهٔ شبکه",
+    ),
+    "meshNoCore": MessageLookupByLibrary.simpleMessage(
+      "برای بررسی پشتیبانی پروتکل‌ها، سرویس را اجرا کنید.",
+    ),
     "meshNoDevices": MessageLookupByLibrary.simpleMessage(
       "دستگاهی در دسترس نیست",
     ),
     "meshNoExit": MessageLookupByLibrary.simpleMessage("فقط Tailnet"),
     "meshNoFront": MessageLookupByLibrary.simpleMessage("بدون پروکسی بالادست"),
+    "meshNodeId": MessageLookupByLibrary.simpleMessage("شناسهٔ گره"),
     "meshOffline": MessageLookupByLibrary.simpleMessage("آفلاین"),
     "meshOnline": MessageLookupByLibrary.simpleMessage("برخط"),
     "meshOpenLogin": MessageLookupByLibrary.simpleMessage(
@@ -2348,6 +2392,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshOperationFailed": MessageLookupByLibrary.simpleMessage(
       "عملیات ناموفق بود. اتصال‌ها، پروکسی بالادست و اطلاعات ورود را بررسی و دوباره تلاش کنید.",
     ),
+    "meshPeer": MessageLookupByLibrary.simpleMessage("همتای ثابت TCP"),
+    "meshPeers": MessageLookupByLibrary.simpleMessage("همتایان"),
     "meshProfileCount": m74,
     "meshReset": MessageLookupByLibrary.simpleMessage("بازنشانی هویت"),
     "meshRoutes": MessageLookupByLibrary.simpleMessage(
@@ -2359,15 +2405,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshScope": MessageLookupByLibrary.simpleMessage(
       "پیوستن به شبکه دسترسی به همهٔ دستگاه‌ها را تضمین نمی‌کند. حالت پروکسی و قوانین فعلی همچنان اعمال می‌شوند.",
     ),
+    "meshSingleActive": MessageLookupByLibrary.simpleMessage(
+      "فعال کردن این گره، گره فعلی را غیرفعال می‌کند. ادامه می‌دهید؟",
+    ),
     "meshStartService": MessageLookupByLibrary.simpleMessage(
       "برای اتصال، سرویس Fluxora را راه‌اندازی کنید.",
+    ),
+    "meshTailnetNote": MessageLookupByLibrary.simpleMessage(
+      "با حساب یا کلید وارد شوید. انتخاب گره خروجی ثابت اختیاری است.",
     ),
     "meshTimeout": MessageLookupByLibrary.simpleMessage(
       "مهلت عملیات تمام شد. می‌توانید دستی دوباره تلاش کنید.",
     ),
     "meshTitle": MessageLookupByLibrary.simpleMessage("شبکهٔ مش"),
     "meshUnsupported": MessageLookupByLibrary.simpleMessage(
-      "این نسخهٔ هسته Tailscale را شامل نمی‌شود.",
+      "این نسخهٔ هسته از این پروتکل پشتیبانی نمی‌کند.",
+    ),
+    "meshWaitingPeer": MessageLookupByLibrary.simpleMessage("در انتظار همتا"),
+    "meshZeroInvalid": MessageLookupByLibrary.simpleMessage(
+      "شناسهٔ معتبر شبکه را با ۱۶ رقم در مبنای ۱۶ وارد کنید.",
+    ),
+    "meshZeroNote": MessageLookupByLibrary.simpleMessage(
+      "با شناسهٔ شبکه بپیوندید. شاید به تأیید کنترل‌کننده نیاز باشد. رابط سیستمی ایجاد نمی‌شود.",
     ),
     "messageTest": MessageLookupByLibrary.simpleMessage("تست پیام"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage(
@@ -4638,7 +4697,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("مصرف ساعتی"),
     "uiIConfirmExportingSecretsInPlaintext":
         MessageLookupByLibrary.simpleMessage(
-          "خروجی گرفتن از اطلاعات محرمانه به‌صورت متن ساده را تأیید می‌کنم",
+          "خروجی بدون رمزگذاری. تنظیمات حاوی کلید باید رمزگذاری شوند.",
         ),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("اطلاعات IP"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("نشانی IPv4"),
@@ -5470,6 +5529,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "جلوگیری از خاموش شدن خودکار صفحه نمایش برای فعال ماندن برنامه‌ها در پس‌زمینه.",
     ),
     "warpCopied": m155,
+    "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage(
+      "ایجاد گروه اختصاصی WARP",
+    ),
+    "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
+      "با خاموش کردن این گزینه، قوانین WARP که به این گروه اشاره دارند از گره WARP استفاده می‌کنند.",
+    ),
     "warpDiagOk": m156,
     "warpDialerSet": m157,
     "warpEdgeNode": m158,
@@ -5555,9 +5620,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr18": MessageLookupByLibrary.simpleMessage(
       "⚠️ ممکن است منطقه افشا شود",
     ),
-    "warpStr19": MessageLookupByLibrary.simpleMessage(
-      "⚡ بررسی وضعیت واقعی WARP",
-    ),
+    "warpStr19": MessageLookupByLibrary.simpleMessage("بررسی وضعیت واقعی WARP"),
     "warpStr2": MessageLookupByLibrary.simpleMessage("۱۳۶۰ (متوازن)"),
     "warpStr20": MessageLookupByLibrary.simpleMessage(
       "⚡ پیروی از انتخاب اصلی (پیشنهادی)",

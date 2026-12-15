@@ -29,6 +29,7 @@ import (
 )
 
 const (
+	ZeroTierSupported       = true
 	zeroTierDefaultStateDir = "zerotier"
 	// zeroTierFrameQueueSize absorbs short multi-flow bursts so data frames do
 	// not crowd handshake and window-update traffic out of the single ordered
@@ -53,6 +54,7 @@ type ZeroTier struct {
 	option             ZeroTierOption
 	networkID          uint64
 	configuredIdentity ZT.Identity
+	loadIdentity       func() (ZT.Identity, error)
 	planet             *ZT.World
 	orbits             []zeroTierOrbit
 	remoteTraceTarget  ZT.Address
@@ -81,6 +83,7 @@ type ZeroTier struct {
 	operationMu              sync.RWMutex
 	closed                   bool
 	backgroundStarted        bool
+	bridgeWorkers            sync.WaitGroup
 	identityCollisionRetryAt time.Time
 
 	frameCh  chan zeroTierInboundFrame
@@ -108,6 +111,8 @@ type ZeroTier struct {
 
 type ZeroTierOption struct {
 	BasicOption
+	MeshID            string                `proxy:"mesh-id,omitempty"`
+	MeshCredentialRef string                `proxy:"mesh-credential-ref,omitempty"`
 	Name              string                `proxy:"name"`
 	Network           string                `proxy:"network"`
 	StateDir          string                `proxy:"state-dir,omitempty"`
@@ -200,6 +205,13 @@ func (f zeroTierStateFS) Remove(name string) error {
 }
 
 func NewZeroTier(option ZeroTierOption) (*ZeroTier, error) {
+	if option.MeshID != "" {
+		return nil, errors.New("managed ZeroTier requires a leased identity")
+	}
+	return newZeroTier(option, nil)
+}
+
+func newZeroTier(option ZeroTierOption, loadIdentity func() (ZT.Identity, error)) (*ZeroTier, error) {
 	networkID, err := ZT.ParseNetworkID(option.Network)
 	if err != nil {
 		return nil, err
@@ -285,19 +297,28 @@ func NewZeroTier(option ZeroTierOption) (*ZeroTier, error) {
 		instance := sha256.Sum256([]byte(option.Name))
 		option.StateDir = filepath.Join(zeroTierDefaultStateDir, fmt.Sprintf("%s-%x", option.Network, instance[:6]))
 	}
-	option.StateDir = C.Path.Resolve(option.StateDir)
-	if err := mesh.RejectUnmanagedState(C.Path.HomeDir(), option.StateDir); err != nil {
-		return nil, err
-	}
-	if !C.Path.IsSafePath(option.StateDir) {
-		return nil, C.Path.ErrNotSafePath(option.StateDir)
+	var stateStore ZT.StateStore
+	if option.MeshID == "" {
+		option.StateDir = C.Path.Resolve(option.StateDir)
+		if err := mesh.RejectUnmanagedState(C.Path.HomeDir(), option.StateDir); err != nil {
+			return nil, err
+		}
+		if !C.Path.IsSafePath(option.StateDir) {
+			return nil, C.Path.ErrNotSafePath(option.StateDir)
+		}
+		stateStore, err = ZT.NewFileStore(&zeroTierStateFS{directory: option.StateDir, outbound: option.Name})
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		if loadIdentity == nil {
+			return nil, errors.New("managed ZeroTier identity unavailable")
+		}
+		// Never restore stale controller grants or let the library replace a
+		// missing identity on a storage error.
+		stateStore = ZT.NewMemoryStore()
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	stateStore, err := ZT.NewFileStore(&zeroTierStateFS{directory: option.StateDir, outbound: option.Name})
-	if err != nil {
-		cancel()
-		return nil, err
-	}
 	outbound := &ZeroTier{
 		Base: NewBase(BaseOption{
 			Name:         option.Name,
@@ -312,6 +333,7 @@ func NewZeroTier(option ZeroTierOption) (*ZeroTier, error) {
 		option:             option,
 		networkID:          networkID,
 		configuredIdentity: configuredIdentity,
+		loadIdentity:       loadIdentity,
 		planet:             planet,
 		orbits:             orbits,
 		remoteTraceTarget:  remoteTraceTarget,
@@ -350,6 +372,9 @@ func (z *ZeroTier) wireTransportConfig() (ZTTransport.Config, error) {
 		TCPFallbackMode:  fallbackMode,
 		TCPFallbackRelay: z.option.TCPFallbackRelay,
 		Log: func(level ZTTransport.LogLevel, format string, arguments ...interface{}) {
+			if z.option.MeshID != "" {
+				return
+			}
 			message := fmt.Sprintf(format, arguments...)
 			if level == ZTTransport.LogInfo {
 				log.Infoln("[ZeroTier](%s) %s", z.Name(), message)
@@ -449,13 +474,16 @@ func (r *zeroTierRuntime) close(device ipStack) error {
 	return nil
 }
 
-func (z *ZeroTier) start() error {
+func (z *ZeroTier) start(ctx context.Context) error {
 	z.operationMu.Lock()
 	defer z.operationMu.Unlock()
-	return z.startLocked()
+	return z.startLocked(ctx)
 }
 
-func (z *ZeroTier) startLocked() error {
+func (z *ZeroTier) startLocked(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if z.closed || z.ctx.Err() != nil {
 		return errZeroTierClosed
 	}
@@ -476,8 +504,26 @@ func (z *ZeroTier) startLocked() error {
 	if started {
 		return nil
 	}
-	if err := os.MkdirAll(z.option.StateDir, 0700); err != nil {
-		return err
+	if z.loadIdentity != nil {
+		// Identity proof-of-work is local CPU work. Keep it outside the
+		// shared lifecycle mutex, and check cancellation before opening I/O.
+		identity, err := z.loadIdentity()
+		if err != nil {
+			return err
+		}
+		z.loadIdentity = nil
+		z.configuredIdentity = identity
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if z.ctx.Err() != nil {
+			return errZeroTierClosed
+		}
+	}
+	if z.option.MeshID == "" {
+		if err := os.MkdirAll(z.option.StateDir, 0700); err != nil {
+			return err
+		}
 	}
 	wireConfig, err := z.wireTransportConfig()
 	if err != nil {
@@ -560,6 +606,9 @@ func (z *ZeroTier) startLocked() error {
 		_ = runtime.close(nil)
 		return startErr
 	}
+	if err = ctx.Err(); err != nil {
+		return cleanup(err)
+	}
 	if err = wireTransport.Start(runtimeCtx, node); err != nil {
 		return cleanup(err)
 	}
@@ -573,8 +622,9 @@ func (z *ZeroTier) startLocked() error {
 	}
 	if !z.backgroundStarted {
 		z.backgroundStarted = true
-		go z.runNetworkConfig()
-		go z.runInboundFrames()
+		z.bridgeWorkers.Add(2)
+		go func() { defer z.bridgeWorkers.Done(); z.runNetworkConfig() }()
+		go func() { defer z.bridgeWorkers.Done(); z.runInboundFrames() }()
 	}
 	runtime.startBackgroundTasks()
 	return nil
@@ -603,10 +653,20 @@ func (z *ZeroTier) enqueueNetworkConfig(source *zeroTierRuntime, config ZT.Netwo
 }
 
 func (z *ZeroTier) ensureStarted(ctx context.Context) error {
-	if err := z.start(); err != nil {
-		return err
+	if z.option.MeshID == "" {
+		if err := z.start(ctx); err != nil {
+			return err
+		}
+		z.retryNetwork()
+	} else {
+		// Do not let an automatic probe rejoin a denied or stopped network.
+		z.stateMu.RLock()
+		running := z.runtime != nil
+		z.stateMu.RUnlock()
+		if !running {
+			return errors.New("managed ZeroTier is not running")
+		}
 	}
-	z.retryNetwork()
 	for {
 		z.stateMu.RLock()
 		networkErr := z.networkErr
@@ -660,6 +720,19 @@ func (z *ZeroTier) runNetworkConfig() {
 
 func (z *ZeroTier) handleNodeEvent(source *zeroTierRuntime, event ZT.Event) {
 	if !z.acceptNodeEvent(source, event) {
+		return
+	}
+	if z.option.MeshID != "" {
+		// Do not emit private network names, addresses, peer paths or login
+		// URLs to the general application log. Status comes from Node.Network.
+		switch event.Type {
+		case ZT.EventNodeIdentityCollision:
+			go z.recoverIdentityCollision(source, event.NodeAddress)
+		case ZT.EventNetworkConfigReady, ZT.EventNetworkConfigChanged:
+			z.clearLoggedNetworkFailure(source)
+		case ZT.EventNetworkAccessDenied, ZT.EventNetworkNotFound, ZT.EventNetworkAuthenticationRequired, ZT.EventNetworkLeft:
+			z.invalidateNetwork(source, errors.New("ZeroTier network is not authorized"), "", false)
+		}
 		return
 	}
 	switch event.Type {
@@ -749,7 +822,7 @@ func (z *ZeroTier) handleNodeEvent(source *zeroTierRuntime, event ZT.Event) {
 			return
 		}
 		if shouldLog := z.invalidateNetwork(source, nil, authURL, false); shouldLog {
-			log.Infoln("[ZeroTier](%s) network %016x authentication required; complete login at %s", z.Name(), event.NetworkID, authURL)
+			log.Infoln("[ZeroTier](%s) network authentication required", z.Name())
 		}
 	case ZT.EventNetworkLeft:
 		if shouldLog := z.invalidateNetwork(source, errors.New("ZeroTier network was left"), "", false); shouldLog {
@@ -803,6 +876,10 @@ func (z *ZeroTier) recoverIdentityCollision(source *zeroTierRuntime, address ZT.
 	z.stateMu.Unlock()
 
 	_ = runtime.close(device)
+	if z.option.MeshID != "" {
+		z.cancel()
+		return
+	}
 	if collisionErr != nil {
 		log.Warnln("[ZeroTier](%s) %v; the next use can retry in %s", z.Name(), collisionErr, zeroTierIdentityCollisionRetryInterval)
 		return
@@ -811,7 +888,7 @@ func (z *ZeroTier) recoverIdentityCollision(source *zeroTierRuntime, address ZT.
 		log.Warnln("[ZeroTier](%s) unable to rotate collided identity: %v", z.Name(), err)
 	}
 	log.Warnln("[ZeroTier](%s) node %s has an identity collision; generating a new identity", z.Name(), address)
-	startErr := z.startLocked()
+	startErr := z.startLocked(z.ctx)
 	if startErr != nil && !errors.Is(startErr, errZeroTierClosed) {
 		log.Errorln("[ZeroTier](%s) restart after identity collision: %v", z.Name(), startErr)
 		z.invalidateNetwork(nil, startErr, "", false)
@@ -1025,13 +1102,16 @@ func (z *ZeroTier) applyNetworkConfig(config ZT.NetworkConfigData, generation ui
 	if !replaceDevice {
 		return nil
 	}
-	go z.runStackPackets(runtime, device)
+	z.bridgeWorkers.Add(1)
+	go func() { defer z.bridgeWorkers.Done(); z.runStackPackets(runtime, device) }()
 	action := "joined"
 	if replacedDevice != nil {
 		_ = replacedDevice.Close()
 		action = "updated"
 	}
-	log.Infoln("[ZeroTier](%s) %s network %016x (%s), addresses=%v routes=%v mtu=%d", z.Name(), action, config.NetworkID, config.Name, config.Assigned, config.Routes, mtu)
+	if z.option.MeshID == "" {
+		log.Infoln("[ZeroTier](%s) %s network %016x (%s), addresses=%v routes=%v mtu=%d", z.Name(), action, config.NetworkID, config.Name, config.Assigned, config.Routes, mtu)
+	}
 	return nil
 }
 
@@ -1357,7 +1437,11 @@ func (z *ZeroTier) Close() error {
 	z.resetNetworkStateLocked(errZeroTierClosed)
 	z.stateMu.Unlock()
 	z.operationMu.Unlock()
+	defer z.bridgeWorkers.Wait()
 	if runtime != nil {
+		if z.option.MeshID != "" {
+			_ = runtime.node.Leave(z.networkID)
+		}
 		return runtime.close(device)
 	}
 	if device != nil {

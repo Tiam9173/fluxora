@@ -6,6 +6,7 @@ import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/curve25519.dart';
 import 'package:fluxora/common/localized_error.dart';
+import 'package:fluxora/models/chain_proxy.dart' show updateInjectionGroups;
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/manager/profile_chain_manager.dart';
@@ -219,9 +220,25 @@ class WarpManager extends ChangeNotifier {
     await updateConfig((c) => c.copyWith(mode: mode));
   }
 
+  Future<void> setCreateDedicatedGroup(bool value) =>
+      updateConfig((c) => c.copyWith(createDedicatedGroup: value));
+
+  Future<void> setInjectionGroups(String profileId, List<String>? groups) {
+    final selected = groups?.toSet().toList(growable: false);
+    return updateConfig(
+      (c) => c.copyWith(
+        injectionGroupsByProfile: updateInjectionGroups(
+          c.injectionGroupsByProfile,
+          profileId,
+          selected,
+        ),
+      ),
+    );
+  }
+
   /// Replaces the custom routing rules used by [WarpMode.custom].
   ///
-  /// The rules are prepended verbatim, so they must be complete Clash rules
+  /// The stored rules must be complete Clash rules
   /// (`DOMAIN-SUFFIX,example.com,🛡️ WARP 出口`). Blank lines are dropped here
   /// rather than at emit time: a stored blank line would otherwise count as a
   /// rule the user thinks exists.
@@ -601,10 +618,14 @@ class WarpManager extends ChangeNotifier {
   /// Called in `state.dart` within `patchRawConfig`.
   void applyToClashConfig(
     Map<String, dynamic> rawConfig, {
+    String? profileId,
+    Map<String, String> injectionLabels = const {},
     int protectedRuleCount = 0,
   }) {
     _config.applyToClashConfig(
       rawConfig,
+      profileId: profileId,
+      injectionLabels: injectionLabels,
       protectedRuleCount: protectedRuleCount,
     );
   }

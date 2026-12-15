@@ -34,6 +34,9 @@ func NewManagedTailscale(option TailscaleOption) (ProxyAdapter, error) {
 			return nil, errors.New("managed Tailscale does not inherit environment credentials")
 		}
 	}
+	if option.MeshCredentialRef != "" && (!mesh.ValidCredentialRef(option.MeshCredentialRef) || option.AuthKey != "") {
+		return nil, errors.New("invalid managed Tailscale credential source")
+	}
 	if strings.HasPrefix(option.AuthKey, "file:") || strings.ContainsAny(option.AuthKey, "\r\n") {
 		return nil, errors.New("invalid Tailscale authentication key")
 	}
@@ -64,18 +67,29 @@ func NewManagedTailscale(option TailscaleOption) (ProxyAdapter, error) {
 	if err != nil {
 		return nil, err
 	}
-	result, err := newManagedMesh(base, option.MeshID, home, func(path string) (ProxyAdapter, error) {
+	create := func(path, key string) (ProxyAdapter, error) {
+		if strings.HasPrefix(key, "file:") || strings.ContainsAny(key, "\r\n") || (option.MeshCredentialRef != "" && key == "") {
+			return nil, errors.New("invalid Tailscale authentication key")
+		}
 		runtimeOption := option
 		runtimeOption.StateDir = path
 		auth, err := mesh.ReadAuthState(path)
 		if err != nil {
 			return nil, err
 		}
-		runtimeOption.AuthKey = auth.EffectiveKey(option.AuthKey)
+		runtimeOption.AuthKey = auth.EffectiveKey(key)
 		return NewTailscale(runtimeOption)
+	}
+	result, err := newManagedMesh(base, option.MeshID, home, func(path string) (ProxyAdapter, error) {
+		return create(path, option.AuthKey)
 	})
 	if err != nil {
 		base.Close()
+		return nil, err
 	}
-	return result, err
+	if option.MeshCredentialRef != "" {
+		m := result.(*managedMesh)
+		m.createWithCredential, m.requiresStart, m.credentialRef = create, true, option.MeshCredentialRef
+	}
+	return result, nil
 }

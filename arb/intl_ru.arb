@@ -833,8 +833,13 @@
   "addRoleCandidate": "Добавить кандидата {role}",
   "addRoleFallbackCandidate": "Добавить резервного кандидата {role}",
   "ascending": "По возрастанию",
-  "autoInjectGroups": "Автовставка в основную группу выбора",
-  "autoInjectGroupsDesc": "Автоматически добавляет включённые прокси выхода в основные группы маршрутизации, такие как «Выбор узла»",
+  "autoInjectGroups": "Добавлять в группы",
+  "autoInjectGroupsDesc": "Добавлять включённые выходные прокси в группы политик",
+  "injectionGroups": "Целевые группы",
+  "injectionAuto": "Автоматически",
+  "injectionCustom": "Вручную",
+  "injectionNone": "Не добавлять",
+  "injectionGroupsHint": "Только для этого профиля. Чтобы не добавлять прокси в группы, снимите все отметки и подтвердите выбор.",
   "batchCheckingProgress": "Проверка ({completed}/{total})...",
   "chainHopExitNode": "3-й переход (выходной узел)",
   "chainHopIncomplete": "Цепочка из трёх переходов не полна: выберите транзитный и выходной узлы",
@@ -851,6 +856,8 @@
   "confirmClearInvalid": "Удалить все резидентные IP, не прошедшие проверку?",
   "dedicatedGroup": "Создать отдельную группу цепочки прокси",
   "dedicatedGroupDesc": "Создаёт отдельную карточку группы «🔗 Цепочка прокси» на странице прокси",
+  "warpDedicatedGroup": "Создать отдельную группу WARP",
+  "warpDedicatedGroupHint": "Если выключить, правила WARP для этой группы будут использовать узел WARP.",
   "defaultDialerProxy": "Входной переход по умолчанию",
   "defaultDialerProxyDesc": "Узел или группа, используемые прокси выхода по умолчанию (рекомендуется группа выбора узла)",
   "descending": "По убыванию",
@@ -1127,7 +1134,7 @@
   "warpStr16": "auto (по умолчанию)",
   "warpStr17": "auto или, например, 162.159.193.1",
   "warpStr18": "⚠️ Регион может раскрыться",
-  "warpStr19": "⚡ Проверить состояние WARP",
+  "warpStr19": "Проверить состояние WARP",
   "warpStr20": "⚡ Следовать основному выбору (рекомендуется)",
   "warpStr21": "⚡ Следовать основному выбору (используется активный узел провайдера)",
   "warpStr22": "⚪ Локальная пара ключей",
@@ -1914,7 +1921,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "Я подтверждаю экспорт секретных данных в открытом виде",
+  "uiIConfirmExportingSecretsInPlaintext": "Экспорт без шифрования. Для настроек с ключами требуется шифрование.",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
@@ -5978,8 +5985,8 @@
     "description": "Windows installer message; generated from ARB during packaging."
   },
   "meshTitle": "Mesh-сеть",
-  "meshCreate": "Создать узел Tailscale",
-  "meshEmpty": "Подключайте устройства Tailscale с отдельной локальной идентичностью.",
+  "meshCreate": "Добавить узел",
+  "meshEmpty": "Выберите сеть для первого локального узла.",
   "meshEnabled": "Включить этот узел",
   "meshAuthKey": "Auth Key (необязательно)",
   "meshControlUrl": "Сервер управления (HTTPS)",
@@ -5992,7 +5999,7 @@
   "meshLogin": "Войти",
   "meshLogout": "Выйти",
   "meshReset": "Сбросить идентичность",
-  "meshConfirmReset": "Создать новую идентичность устройства? Потребуется повторный вход.",
+  "meshConfirmReset": "Заменить идентификатор устройства и удалить его ключи? Может потребоваться повторное одобрение.",
   "meshConfirmDelete": "Удалить локальный узел и его привязки?",
   "meshScope": "Присоединение не гарантирует доступ ко всем устройствам. Действуют текущий режим прокси и правила.",
   "meshStartService": "Для подключения запустите службу Fluxora.",
@@ -6016,8 +6023,8 @@
   "meshRoutes": "Разрешённые подсети CIDR (по одной в строке)",
   "meshRoutesNote": "Необязательно. Системные маршруты не добавляются. Только указанные подсети могут использовать этот узел.",
   "meshExitUnavailable": "Фиксированный выходной узел недоступен. Выберите доступный узел вручную или используйте только Tailnet.",
-  "meshUnsupported": "Эта сборка ядра не включает Tailscale.",
-  "meshProfileCount": "Tailscale · профилей: {count}",
+  "meshUnsupported": "Эта сборка ядра не поддерживает протокол.",
+  "meshProfileCount": "профилей: {count}",
   "@meshProfileCount": {
     "placeholders": {
       "count": {
@@ -6025,5 +6032,29 @@
       }
     }
   },
-  "meshCleanupPending": "Очистка идентичности ожидает следующего успешного применения конфигурации ядром."
+  "meshCleanupPending": "Очистка идентичности ожидает следующего успешного применения конфигурации ядром.",
+  "meshBackupBlocked": "Настройки или подписки могут содержать ключи. Перед экспортом включите шифрование резервной копии.",
+  "meshNetworkName": "Имя сети",
+  "meshNetworkSecret": "Секретный ключ сети",
+  "meshNetworkId": "ID сети (16 шестнадцатеричных цифр)",
+  "meshPeer": "Заданный TCP-пир",
+  "meshPeers": "Пиры",
+  "meshAddress": "Локальный IPv4/CIDR (необязательно)",
+  "meshTailnetNote": "Вход через браузер или по ключу. Можно задать выходной узел.",
+  "meshEasyNote": "Один шифрованный TCP-пир с фиксированным IPv4. Без прослушивания портов и UDP-пиров.",
+  "meshZeroNote": "Вход по ID сети. Может потребоваться одобрение контроллера. Системный адаптер не создаётся.",
+  "meshNoCore": "Запустите службу, чтобы проверить поддержку протоколов.",
+  "meshJoined": "Подключено к сети",
+  "meshWaitingPeer": "Ожидание пира",
+  "meshDenied": "Контроллер отказал в доступе",
+  "meshJoin": "Подключиться",
+  "meshLeave": "Покинуть сеть",
+  "meshNetworkRoutes": "Маршруты сети",
+  "meshKeepKey": "Оставьте пустым, чтобы сохранить текущий ключ.",
+  "meshClearKey": "Удалить сохранённый ключ",
+  "meshCredentialError": "Проверьте ключ, разблокируйте защищённое хранилище и повторите попытку.",
+  "meshEasyInvalid": "Проверьте имя сети, ключ, IPv4 и адрес TCP-пира.",
+  "meshZeroInvalid": "Укажите допустимый ID сети из 16 шестнадцатеричных цифр.",
+  "meshSingleActive": "Включение этого узла отключит текущий узел сети. Продолжить?",
+  "meshNodeId": "ID узла"
 }

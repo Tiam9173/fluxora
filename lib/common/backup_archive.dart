@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
+import 'package:yaml/yaml.dart' show yamlWarningCallback;
 
 import 'config_preflight.dart';
 import 'node_overrides.dart';
@@ -146,6 +147,8 @@ void sealBackupArchive(
       'excluded': [
         'warp-account',
         'helper-credentials',
+        'managed-mesh-credentials',
+        'mesh-device-state',
         'runtime-history',
         'shared-rule-cache',
         'downloaded-geodata',
@@ -159,7 +162,11 @@ void sealBackupArchive(
 
 /// Read-only inspection. Does not extract files, execute scripts or contact Core.
 BackupInspection inspectBackup(List<int> bytes) {
+  // The YAML library prints source excerpts for unknown directives. A
+  // password-protected input is still private during the restore preview.
+  final warnings = yamlWarningCallback;
   try {
+    yamlWarningCallback = (_, [span]) {};
     if (bytes.isEmpty || bytes.length > backupMaxBytes) {
       throw const BackupValidationException(
         'Backup is empty or exceeds 128 MiB.',
@@ -518,6 +525,8 @@ BackupInspection inspectBackup(List<int> bytes) {
     throw const BackupValidationException(
       'Backup is damaged or has invalid structure.',
     );
+  } finally {
+    yamlWarningCallback = warnings;
   }
 }
 

@@ -521,7 +521,22 @@ abstract class ClashHandlerInterface with ClashInterface {
   }
 
   @override
-  Future<String> asyncTestDelay(String url, String proxyName) async {
+  Future<String> asyncTestDelay(String url, String proxyName) =>
+      _testDelay(url, proxyName);
+
+  Future<String> asyncTestHopDelay(
+    String url,
+    String name,
+    String provider, {
+    required bool Function() isCurrent,
+  }) => _testDelay(url, name, provider: provider, isCurrent: isCurrent);
+
+  Future<String> _testDelay(
+    String url,
+    String proxyName, {
+    String? provider,
+    bool Function()? isCurrent,
+  }) async {
     final epoch = _delayEpoch;
     final requestId = '$epoch.${++_delaySequence}';
     final requestTimer = Stopwatch()..start();
@@ -542,7 +557,11 @@ abstract class ClashHandlerInterface with ClashInterface {
         : delayTestTimeout;
     final rpcDeadline = timeout + const Duration(seconds: 2);
     final delayParams = {
-      'proxy-name': proxyName,
+      // An older Core must not silently test the first same-named proxy.
+      if (provider == null)
+        'proxy-name': proxyName
+      else
+        'hop': {'name': proxyName, 'provider': provider},
       'timeout': timeout.inMilliseconds,
       'test-url': url,
     };
@@ -550,6 +569,8 @@ abstract class ClashHandlerInterface with ClashInterface {
     int? dispatchMs;
     var rpcTimedOut = false;
     try {
+      // The picker or its active profile may have changed in the shared queue.
+      if (isCurrent != null && !isCurrent()) return '';
       final result = await _invoke<String>(
         method: ActionMethod.asyncTestDelay,
         data: json.encode(delayParams),

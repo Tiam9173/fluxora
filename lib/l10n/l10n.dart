@@ -6885,21 +6885,56 @@ class AppLocalizations {
     return Intl.message('Ascending', name: 'ascending', desc: '', args: []);
   }
 
-  /// `Auto-inject into the main selector group`
+  /// `Add to policy groups`
   String get autoInjectGroups {
     return Intl.message(
-      'Auto-inject into the main selector group',
+      'Add to policy groups',
       name: 'autoInjectGroups',
       desc: '',
       args: [],
     );
   }
 
-  /// `Automatically adds enabled landing proxies to main routing groups such as 「节点选择」`
+  /// `Add enabled landing proxies to policy groups`
   String get autoInjectGroupsDesc {
     return Intl.message(
-      'Automatically adds enabled landing proxies to main routing groups such as 「节点选择」',
+      'Add enabled landing proxies to policy groups',
       name: 'autoInjectGroupsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Target groups`
+  String get injectionGroups {
+    return Intl.message(
+      'Target groups',
+      name: 'injectionGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Automatic`
+  String get injectionAuto {
+    return Intl.message('Automatic', name: 'injectionAuto', desc: '', args: []);
+  }
+
+  /// `Custom`
+  String get injectionCustom {
+    return Intl.message('Custom', name: 'injectionCustom', desc: '', args: []);
+  }
+
+  /// `None`
+  String get injectionNone {
+    return Intl.message('None', name: 'injectionNone', desc: '', args: []);
+  }
+
+  /// `Applies to this profile only. Clear the selection and confirm to skip adding proxies to policy groups.`
+  String get injectionGroupsHint {
+    return Intl.message(
+      'Applies to this profile only. Clear the selection and confirm to skip adding proxies to policy groups.',
+      name: 'injectionGroupsHint',
       desc: '',
       args: [],
     );
@@ -7045,6 +7080,26 @@ class AppLocalizations {
     return Intl.message(
       'Adds a standalone 「🔗 链式代理」 policy group card on the proxies page',
       name: 'dedicatedGroupDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create a dedicated WARP group`
+  String get warpDedicatedGroup {
+    return Intl.message(
+      'Create a dedicated WARP group',
+      name: 'warpDedicatedGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When off, WARP rules that target this group use the WARP node.`
+  String get warpDedicatedGroupHint {
+    return Intl.message(
+      'When off, WARP rules that target this group use the WARP node.',
+      name: 'warpDedicatedGroupHint',
       desc: '',
       args: [],
     );
@@ -9580,12 +9635,12 @@ class AppLocalizations {
     );
   }
 
-  /// `⚡ Check WARP status`
+  /// `Check WARP status`
   String get warpStr19 {
     return Intl.message(
-      '⚡ Check WARP status',
+      'Check WARP status',
       name: 'warpStr19',
-      desc: '⚡ 一键检测 WARP 真实状态',
+      desc: '一键检测 WARP 真实状态',
       args: [],
     );
   }
@@ -14705,10 +14760,10 @@ class AppLocalizations {
     );
   }
 
-  /// `I confirm exporting secrets in plaintext`
+  /// `Export without encryption. Configurations with secrets require encryption.`
   String get uiIConfirmExportingSecretsInPlaintext {
     return Intl.message(
-      'I confirm exporting secrets in plaintext',
+      'Export without encryption. Configurations with secrets require encryption.',
       name: 'uiIConfirmExportingSecretsInPlaintext',
       desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
       args: [],
@@ -23263,20 +23318,20 @@ class AppLocalizations {
     );
   }
 
-  /// `Create Tailscale node`
+  /// `Add mesh node`
   String get meshCreate {
     return Intl.message(
-      'Create Tailscale node',
+      'Add mesh node',
       name: 'meshCreate',
       desc: '',
       args: [],
     );
   }
 
-  /// `Connect your devices with a local Tailscale identity.`
+  /// `Choose a network for your first local node.`
   String get meshEmpty {
     return Intl.message(
-      'Connect your devices with a local Tailscale identity.',
+      'Choose a network for your first local node.',
       name: 'meshEmpty',
       desc: '',
       args: [],
@@ -23388,10 +23443,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Create a new device identity? You will need to sign in again.`
+  /// `Replace this device identity and clear its credentials? You may need to request access again.`
   String get meshConfirmReset {
     return Intl.message(
-      'Create a new device identity? You will need to sign in again.',
+      'Replace this device identity and clear its credentials? You may need to request access again.',
       name: 'meshConfirmReset',
       desc: '',
       args: [],
@@ -23613,20 +23668,20 @@ class AppLocalizations {
     );
   }
 
-  /// `This Core build does not include Tailscale.`
+  /// `This Core build does not support this protocol.`
   String get meshUnsupported {
     return Intl.message(
-      'This Core build does not include Tailscale.',
+      'This Core build does not support this protocol.',
       name: 'meshUnsupported',
       desc: '',
       args: [],
     );
   }
 
-  /// `Tailscale · {count} profiles`
+  /// `{count} profiles`
   String meshProfileCount(int count) {
     return Intl.message(
-      'Tailscale · $count profiles',
+      '$count profiles',
       name: 'meshProfileCount',
       desc: '',
       args: [count],
@@ -23641,6 +23696,221 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Settings or subscriptions may contain secrets. Enable backup encryption before exporting.`
+  String get meshBackupBlocked {
+    return Intl.message(
+      'Settings or subscriptions may contain secrets. Enable backup encryption before exporting.',
+      name: 'meshBackupBlocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network name`
+  String get meshNetworkName {
+    return Intl.message(
+      'Network name',
+      name: 'meshNetworkName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network secret`
+  String get meshNetworkSecret {
+    return Intl.message(
+      'Network secret',
+      name: 'meshNetworkSecret',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network ID (16 hex digits)`
+  String get meshNetworkId {
+    return Intl.message(
+      'Network ID (16 hex digits)',
+      name: 'meshNetworkId',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fixed TCP peer`
+  String get meshPeer {
+    return Intl.message('Fixed TCP peer', name: 'meshPeer', desc: '', args: []);
+  }
+
+  /// `Peers`
+  String get meshPeers {
+    return Intl.message('Peers', name: 'meshPeers', desc: '', args: []);
+  }
+
+  /// `Local IPv4/CIDR (optional)`
+  String get meshAddress {
+    return Intl.message(
+      'Local IPv4/CIDR (optional)',
+      name: 'meshAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign in or use an Auth Key. A fixed exit node is optional.`
+  String get meshTailnetNote {
+    return Intl.message(
+      'Sign in or use an Auth Key. A fixed exit node is optional.',
+      name: 'meshTailnetNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One encrypted TCP peer at a fixed IPv4 address. No listeners or UDP peers.`
+  String get meshEasyNote {
+    return Intl.message(
+      'One encrypted TCP peer at a fixed IPv4 address. No listeners or UDP peers.',
+      name: 'meshEasyNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Join by network ID. The controller may require approval. No system adapter is created.`
+  String get meshZeroNote {
+    return Intl.message(
+      'Join by network ID. The controller may require approval. No system adapter is created.',
+      name: 'meshZeroNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start the service to check protocol support.`
+  String get meshNoCore {
+    return Intl.message(
+      'Start the service to check protocol support.',
+      name: 'meshNoCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Joined network`
+  String get meshJoined {
+    return Intl.message(
+      'Joined network',
+      name: 'meshJoined',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting for peer`
+  String get meshWaitingPeer {
+    return Intl.message(
+      'Waiting for peer',
+      name: 'meshWaitingPeer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Access denied by controller`
+  String get meshDenied {
+    return Intl.message(
+      'Access denied by controller',
+      name: 'meshDenied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Join network`
+  String get meshJoin {
+    return Intl.message('Join network', name: 'meshJoin', desc: '', args: []);
+  }
+
+  /// `Leave network`
+  String get meshLeave {
+    return Intl.message('Leave network', name: 'meshLeave', desc: '', args: []);
+  }
+
+  /// `Network routes`
+  String get meshNetworkRoutes {
+    return Intl.message(
+      'Network routes',
+      name: 'meshNetworkRoutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave blank to keep the saved key.`
+  String get meshKeepKey {
+    return Intl.message(
+      'Leave blank to keep the saved key.',
+      name: 'meshKeepKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove saved key`
+  String get meshClearKey {
+    return Intl.message(
+      'Remove saved key',
+      name: 'meshClearKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check your key and unlock secure storage, then retry.`
+  String get meshCredentialError {
+    return Intl.message(
+      'Check your key and unlock secure storage, then retry.',
+      name: 'meshCredentialError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check the network name, key, IPv4 and fixed TCP peer.`
+  String get meshEasyInvalid {
+    return Intl.message(
+      'Check the network name, key, IPv4 and fixed TCP peer.',
+      name: 'meshEasyInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a valid 16-digit hexadecimal network ID.`
+  String get meshZeroInvalid {
+    return Intl.message(
+      'Enter a valid 16-digit hexadecimal network ID.',
+      name: 'meshZeroInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enabling this node disables the current mesh node. Continue?`
+  String get meshSingleActive {
+    return Intl.message(
+      'Enabling this node disables the current mesh node. Continue?',
+      name: 'meshSingleActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node ID`
+  String get meshNodeId {
+    return Intl.message('Node ID', name: 'meshNodeId', desc: '', args: []);
   }
 }
 

@@ -600,9 +600,19 @@ class ChainProxyManager extends ChangeNotifier {
       } else if (mode == Mode.rule) {
         final groups = appController.ref.read(groupsProvider);
         final selectedMap = appController.ref.read(selectedMapProvider);
+        final profileId = appController.ref.read(currentProfileIdProvider);
+        final explicitGroups = resolveInjectionGroups(
+          _config.injectionGroupsByProfile[profileId],
+          profileId == globalState.lastGeneratedConfigProfileId
+              ? globalState.injectionLabels
+              : const {},
+        );
 
         bool isValidSelector(String? name) {
           if (name == null || name.isEmpty) return false;
+          if (explicitGroups != null && !explicitGroups.contains(name)) {
+            return false;
+          }
           for (final g in groups) {
             if (g.name == name && g.type == GroupType.Selector) {
               return g.all.any((p) => p.name == targetProxy);
@@ -636,6 +646,9 @@ class ChainProxyManager extends ChangeNotifier {
           targetSelector = globalDownstream;
         } else if (isValidSelector(currentView)) {
           targetSelector = currentView;
+        } else if (explicitGroups != null) {
+          // An explicitly selected group need not be the visible or main one.
+          targetSelector = explicitGroups.where(isValidSelector).firstOrNull;
         }
 
         if (targetSelector != null) {
@@ -698,6 +711,19 @@ class ChainProxyManager extends ChangeNotifier {
 
   Future<void> setAutoInjectGroups(bool autoInject) async {
     await updateConfig((c) => c.copyWith(autoInjectGroups: autoInject));
+  }
+
+  Future<void> setInjectionGroups(String profileId, List<String>? groups) {
+    final selected = groups?.toSet().toList(growable: false);
+    return updateConfig(
+      (c) => c.copyWith(
+        injectionGroupsByProfile: updateInjectionGroups(
+          c.injectionGroupsByProfile,
+          profileId,
+          selected,
+        ),
+      ),
+    );
   }
 
   Future<void> setCreateDedicatedGroup(bool createGroup) async {
@@ -1037,12 +1063,16 @@ class ChainProxyManager extends ChangeNotifier {
   /// This is called in `patchRawConfig` before writing config.yaml.
   void applyToClashConfig(
     Map<String, dynamic> rawConfig, {
+    String? profileId,
+    Map<String, String> injectionLabels = const {},
     Map<String, Map<String, dynamic>> extraProxyConfigs = const {},
     Map<String, String> selectedMap = const {},
     ChainPolicyAliases? policyAliases,
   }) {
     _config.applyToClashConfig(
       rawConfig,
+      profileId: profileId,
+      injectionLabels: injectionLabels,
       extraProxyConfigs: extraProxyConfigs,
       selectedMap: selectedMap,
       policyAliases: policyAliases,

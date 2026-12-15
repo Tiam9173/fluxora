@@ -147,7 +147,12 @@ void main() {
             localizationsDelegates: const [AppLocalizationDelegate()],
             supportedLocales: const [Locale('en')],
             locale: const Locale('en'),
-            home: const WarpView(),
+            home: Builder(
+              builder: (context) {
+                globalState.measure = Measure.of(context, 1);
+                return const WarpView();
+              },
+            ),
           ),
         ),
       );

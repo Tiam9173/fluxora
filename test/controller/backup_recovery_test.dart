@@ -34,12 +34,35 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 // ignore: depend_on_referenced_packages
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+import '../common/dav_client_versioning_integration_test.dart'
+    show FakeWebDavServer, clientFor;
 import '../support/render_capture.dart';
 import '../support/background_fixture.dart';
 import 'package:fluxora/services/background_image_store.dart';
 import '../support/test_localizations.dart';
 
+// Flutter's widget binding replaces HTTP with a 400 response. Allow only the
+// in-memory DAV fixture's bound loopback port inside the transfer zone.
+class _LocalDav extends HttpOverrides {
+  _LocalDav(this.endpoint);
+  final Uri endpoint;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    final client = super.createHttpClient(context);
+    client.findProxy = (_) => 'DIRECT';
+    client.connectionFactory = (url, _, _) {
+      if (url.origin != endpoint.origin) throw StateError('Unexpected host');
+      return Socket.startConnect(InternetAddress.loopbackIPv4, endpoint.port);
+    };
+    return client;
+  }
+}
+
 class _RecoveryCore extends Fake implements ClashHandlerInterface {
+  @override
+  bool get hasLiveProcess => false;
+
   @override
   Future<bool> forceGc({bool forceFreeOSMemory = false}) async => true;
   @override
@@ -227,6 +250,186 @@ void main() {
     );
   }
 
+  Future<List<int>> encryptedRoundTrip() async {
+    // The shared fixture contains landing-proxy credentials.
+    const password = 'local backup test passphrase';
+    final sealed = await controller.backupData(password: password);
+    expect(BackupCrypto.hasEncryptedHeader(sealed), isTrue);
+    return BackupCrypto.decrypt(sealed, password);
+  }
+
+  testWidgets('sensitive settings require encryption even without profiles', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.runAsync(() async {
+      await expectLater(
+        controller.backupData(),
+        throwsA(isA<BackupValidationException>()),
+      );
+      await expectLater(
+        controller.backupData(password: ' ', onInspect: (_) => fail('unexpected preview')),
+        throwsA(isA<BackupValidationException>()),
+      );
+    });
+  });
+
+  testWidgets('all three managed protocols restore with fresh, disabled identities', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.runAsync(() async {
+      await chainProxyManager.restoreBackupConfig(const ChainProxyConfig());
+      await profileChainManager.restoreBackupConfig({}, merge: false);
+      final local = [
+        MeshNode.create('Tailnet').copyWith(
+          protocolConfig: {'auth-key': 'synthetic-tailnet-fixture'},
+        ),
+        MeshNode.create('EasyTier', type: MeshProtocol.easytier).copyWith(
+          protocolConfig: {
+            'network-name': 'isolated',
+            'network-secret': 'synthetic-easytier-fixture',
+            'peers': ['tcp://127.0.0.1:1'],
+          },
+        ),
+        MeshNode.create('ZeroTier', type: MeshProtocol.zerotier).copyWith(
+          enabled: true,
+          protocolConfig: {'network': '1234567890abcdef'},
+        ),
+      ];
+      await meshManager.update((_) => local, apply: false);
+      final original = meshManager.nodes;
+      expect(original.every((node) => node.hasCredential), isTrue);
+      final bytes = await controller.backupData();
+      final snapshot = inspectBackup(bytes);
+      final raw = jsonEncode(snapshot.config['meshNodes']);
+      final preview = await controller.previewRecoveryData(
+        bytes,
+        RecoveryOption.all,
+      );
+      expect(
+        preview.settingsDiff.entries.any((e) => e.path.contains('meshNodes')),
+        isTrue,
+      );
+      expect(raw, isNot(contains('synthetic-')));
+      expect(raw, isNot(contains('credentialRef')));
+      for (final node in original) {
+        expect(raw, isNot(contains(node.credentialRef)));
+      }
+      useHome(target);
+      await controller.recoveryData(bytes, RecoveryOption.all);
+      final originalIds = original.map((node) => node.id).toSet();
+      final restored = meshManager.nodes.where((n) => !originalIds.contains(n.id));
+      expect(restored.map((node) => node.type), MeshProtocol.values);
+      expect(restored.every((node) => !node.hasCredential && !node.enabled), isTrue);
+      expect(
+        restored.map((node) => node.protocolConfig),
+        original.map((node) => node.publicConfig),
+      );
+      expect(meshManager.nodes.take(3).map((node) => node.credentialRef),
+          original.map((node) => node.credentialRef));
+      await meshManager.update((_) => [], apply: false);
+    });
+  });
+
+  testWidgets('raw subscriptions and provider secrets require sealed export', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.runAsync(() async {
+      await chainProxyManager.restoreBackupConfig(const ChainProxyConfig());
+      await profileChainManager.restoreBackupConfig({}, merge: false);
+      const profile = Profile(
+        id: 'probe',
+        label: 'Probe',
+        autoUpdateDuration: Duration(days: 1),
+      );
+      final file = await profile.getFile();
+      final provider = File(
+        p.join(source.path, 'profiles', 'providers', profile.id, 'cache'),
+      );
+      await provider.parent.create(recursive: true);
+      const clean = 'proxies: []\nrules: ["MATCH,REJECT"]\n';
+      const yaml =
+          'proxies: [{name: peer, type: easytier, network-secret: fixture-only}]\n'
+          'rules: ["MATCH,REJECT"]\n';
+      globalState.config = Config(
+        themeProps: defaultThemeProps,
+        profiles: [profile],
+        currentProfileId: profile.id,
+      );
+      await file.writeAsString(clean);
+      await provider.writeAsString(clean);
+      final plain = await controller.backupData();
+      expect(inspectBackup(plain).integrityVerified, isTrue);
+      for (final entry in [file, provider]) {
+        await entry.writeAsString(yaml);
+        await expectLater(
+          controller.backupData(),
+          throwsA(
+            isA<BackupValidationException>().having(
+              (error) => error.message,
+              'redacted error',
+              appLocalizations.meshBackupBlocked,
+            ),
+          ),
+        );
+        expect(await entry.readAsString(), yaml);
+        await entry.writeAsString(clean);
+      }
+      await file.writeAsString(yaml);
+      const providerYaml = 'proxies: [{network-secret: fixture-cache}]\n';
+      await provider.writeAsString(providerYaml);
+      const password = 'local backup test passphrase';
+      final sealed = await controller.backupData(
+        password: password,
+        onInspect: (inspection) => expect(inspection.integrityVerified, isTrue),
+      );
+      final server = await FakeWebDavServer.start();
+      late final List<int> downloaded;
+      try {
+        downloaded = await HttpOverrides.runWithHttpOverrides(() async {
+          final client = clientFor(server);
+          expect(await client.pingCompleter.future, isTrue);
+          expect(await client.backup(sealed), isTrue);
+          expect(server.files.keys.single, endsWith('.zip.enc'));
+          expect(server.files.values.single, sealed);
+          final entry = (await client.getBackupEntries()).single;
+          return client.recovery(entry.name);
+        }, _LocalDav(Uri.parse(server.uri)));
+      } finally {
+        await server.close();
+      }
+      final unsealed = await BackupCrypto.decrypt(
+        Uint8List.fromList(downloaded),
+        password,
+      );
+      final archive = inspectBackup(unsealed).archive;
+      const cacheName = 'profiles/providers/probe/cache';
+      expect(utf8.decode(archive.findFile('profiles/probe.yaml')!.content), yaml);
+      expect(utf8.decode(archive.findFile(cacheName)!.content), providerYaml);
+      // Existing sensitive files must not block the in-memory comparison.
+      await file.writeAsString(clean);
+      const priorCache = 'proxies: [{network-secret: old-cache}]\n';
+      await provider.writeAsString(priorCache);
+      final preview = await controller.previewRecoveryData(
+        unsealed,
+        RecoveryOption.all,
+      );
+      expect(preview.canRestore, isTrue);
+      expect(await file.readAsString(), clean);
+      expect(await provider.readAsString(), priorCache);
+      expect(
+        preview.profileDiffs.single.diff.entries.map((e) => e.after).join(),
+        isNot(contains('fixture-only')),
+      );
+      await controller.confirmRecovery(preview);
+      expect(await file.readAsString(), yaml);
+      expect(await provider.readAsString(), providerYaml);
+    });
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   IconCollection icons(String name, String filename) => IconCollection(
     name: name,
     description: '自定义图标集',
@@ -246,7 +449,7 @@ void main() {
         );
         await file.parent.create(recursive: true);
         await file.writeAsString('{"privateApplication":"fixture"}');
-        final bytes = await controller.backupData();
+        final bytes = await encryptedRoundTrip();
         final archive = ZipDecoder().decodeBytes(bytes);
         expect(
           archive.files.any((f) => f.name.startsWith('traffic_insights/')),
@@ -275,7 +478,7 @@ void main() {
             backgroundCardOpacity: .6,
           ),
         );
-        final backup = await controller.backupData();
+        final backup = await encryptedRoundTrip();
         expect(inspectBackup(backup).complete, isTrue);
         useHome(target);
         globalState.config = const Config(themeProps: ThemeProps());
@@ -310,7 +513,7 @@ void main() {
               imported.first.icons.first.url,
             ),
           );
-          final backup = await controller.backupData();
+          final backup = await encryptedRoundTrip();
           useHome(target);
           System.platformOverride = platforms.$2;
           globalState.config = const Config(themeProps: ThemeProps());
@@ -458,7 +661,7 @@ void main() {
         currentProfileId: profile.id,
         scriptProps: ScriptProps(currentId: saved.id, scripts: [saved]),
       );
-      final archive = await controller.backupData();
+      final archive = await encryptedRoundTrip();
       expect(globalState.config.scriptProps.currentScript!.content, isEmpty);
       final zip = await File(
         p.join(sandbox.path, 'backup.zip'),
@@ -522,7 +725,7 @@ void main() {
       final identity=File(p.join(source.path,'mesh','identities',node.id,'tailscaled.state'));
       await identity.parent.create(recursive:true);
       await identity.writeAsString('fixture-device-secret');
-      final bytes=await controller.backupData();
+      final bytes=await encryptedRoundTrip();
       final archive=ZipDecoder().decodeBytes(bytes);
       expect(archive.files.any((f)=>f.name.startsWith('mesh/')),false);
       final raw=jsonDecode(utf8.decode(archive.findFile('config.json')!.content)) as Map<String,dynamic>;
@@ -572,7 +775,7 @@ void main() {
         ).withAggregateProfiles();
         final id = globalState.config.aggregates.single.profileId!;
         expect(await File(await appPath.getProfilePath(id)).exists(), isFalse);
-        final bytes = await controller.backupData();
+        final bytes = await encryptedRoundTrip();
         useHome(target);
         globalState.config = const Config(themeProps: ThemeProps());
         await controller.recoveryData(bytes, RecoveryOption.onlyProfiles);
@@ -621,7 +824,7 @@ rules: ["MATCH,DIRECT"]
           ).withAggregateProfiles();
           globalState.config = original;
           final backupId = original.aggregates.single.profileId!;
-          final bytes = await controller.backupData();
+          final bytes = await encryptedRoundTrip();
 
           useHome(target);
           globalState.config = original.copyWith(
@@ -698,7 +901,7 @@ rules: ["MATCH,DIRECT"]
       await profileChainManager.restoreBackupConfig({
         backupProfile.id: backupChain,
       }, merge: false);
-      final bytes = await controller.backupData();
+      final bytes = await encryptedRoundTrip();
 
       useHome(target);
       System.platformOverride = 'windows';
@@ -836,7 +1039,7 @@ rules: ["MATCH,DIRECT"]
           'node',
           'renamed',
         );
-        final bytes = await controller.backupData();
+        final bytes = await encryptedRoundTrip();
         useHome(target);
         final local = profile.copyWith(id: 'local', label: 'Local');
         final localFile = await local.getFile();
@@ -888,7 +1091,7 @@ rules: ["MATCH,DIRECT"]
       final file = await profile.getFile();
       await file.writeAsString('rules: ["MATCH,DIRECT"]\n');
       globalState.config = globalState.config.copyWith(profiles: [profile]);
-      final bytes = await controller.backupData();
+      final bytes = await encryptedRoundTrip();
       final preview = await controller.previewRecoveryData(
         bytes,
         RecoveryOption.onlyProfiles,
@@ -919,7 +1122,7 @@ rules: ["MATCH,DIRECT"]
           profiles: [incoming],
           currentProfileId: incoming.id,
         );
-        final backup = await controller.backupData();
+        final backup = await encryptedRoundTrip();
         useHome(target);
         final removed = incoming.copyWith(
           id: 'removed',
@@ -1013,7 +1216,7 @@ rules: ["MATCH,DIRECT"]
   );
 
   testWidgets(
-    'controller storage failure rolls back files, preferences and override caches',
+    'controller storage failure rolls back profiles, provider, mesh and settings',
     (tester) async {
       clashCore.clashInterface = _NoCoreAccess();
       await mount(tester);
@@ -1021,9 +1224,31 @@ rules: ["MATCH,DIRECT"]
         final profile = Profile.normal().copyWith(id: 'p');
         final sourceFile = await profile.getFile();
         await sourceFile.writeAsString('rules: ["MATCH,DIRECT"]\n');
+        File cache(Directory root) =>
+            File(p.join(root.path, 'profiles', 'providers', 'p', 'cache'));
+        await cache(source).parent.create(recursive: true);
+        await cache(source).writeAsString('proxies: [{network-secret: new}]\n');
+        await meshManager.update(
+          (_) => [MeshNode.create('Incoming')],
+          apply: false,
+        );
         globalState.config = globalState.config.copyWith(profiles: [profile]);
-        final bytes = await controller.backupData();
+        final bytes = await encryptedRoundTrip();
         useHome(target);
+        await meshManager.update(
+          (_) => [
+            MeshNode.create('Existing').copyWith(
+              protocolConfig: {'auth-key': 'synthetic-rollback'},
+            ),
+          ],
+          apply: false,
+        );
+        final existing = meshManager.nodes.single;
+        final meshFile = File(await meshManager.filePath);
+        final snapshot = await meshFile.readAsBytes();
+        const priorCache = 'proxies: [{network-secret: existing}]\n';
+        await cache(target).parent.create(recursive: true);
+        await cache(target).writeAsString(priorCache);
         final file = await profile.getFile();
         await file.writeAsString('rules: ["MATCH,REJECT"]\n');
         await NodeOverrideStore.instance.setOverride('p', 'test', {
@@ -1044,6 +1269,13 @@ rules: ["MATCH,DIRECT"]
             throwsA(isA<BackupValidationException>()),
           );
           expect(await file.readAsString(), 'rules: ["MATCH,REJECT"]\n');
+          expect(await cache(target).readAsString(), priorCache);
+          expect(await meshFile.readAsBytes(), snapshot);
+          expect(meshManager.nodes.single.id, existing.id);
+          expect(
+            await meshManager.credentials.read(meshManager.nodes.single),
+            'synthetic-rollback',
+          );
           expect(globalState.config, previous);
           expect(
             NodeOverrideStore.instance.overridesFor('p', 'test')?['password'],
@@ -1057,6 +1289,7 @@ rules: ["MATCH,DIRECT"]
           );
         } finally {
           preferences.sharedPreferencesCompleter = oldCompleter;
+          await meshManager.update((_) => [], apply: false);
         }
       });
     },
@@ -1166,5 +1399,39 @@ rules: ["MATCH,DIRECT"]
     await tester.pumpAndSettle();
     expect(find.byType(BackupRestorePreviewDialog), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('a pending Mesh edit queues behind the current restore', (
+    tester,
+  ) async {
+    await mount(tester);
+    globalState.appController = controller;
+    await tester.runAsync(() async {
+      final entered = Completer<void>();
+      final editQueued = Completer<void>();
+      final imported = MeshNode.create('Imported');
+      final order = <String>[];
+      final restore = controller.withMeshTransaction(() async {
+        entered.complete();
+        await editQueued.future;
+        await meshManager.update((_) {
+          order.add('restore');
+          return [imported];
+        }, apply: false);
+      });
+      await entered.future;
+      // Request the interactive write from outside the reentrant lock.
+      final edit = meshManager.update((nodes) {
+        order.add('edit');
+        return [for (final node in nodes) node.copyWith(displayName: 'Edited')];
+      });
+      editQueued.complete();
+      await Future.wait([restore, edit]).timeout(const Duration(seconds: 10));
+      expect(order, ['restore', 'edit']);
+      expect(meshManager.nodes.single.id, imported.id);
+      expect(meshManager.nodes.single.displayName, 'Edited');
+      expect(meshManager.busy, isFalse);
+      await meshManager.update((_) => [], apply: false);
+    });
   });
 }

@@ -35,6 +35,7 @@ import 'common/archive.dart' show restoreBackupFiles;
 import 'common/atomic_file.dart';
 import 'common/backup_archive.dart';
 import 'common/backup_restore_preview.dart';
+import 'common/backup_secret_policy.dart';
 import 'common/backup_transaction.dart';
 import 'common/config_diff.dart';
 import 'common/config_preflight.dart';
@@ -111,6 +112,10 @@ class AppController {
   int get groupDelayGeneration => _groupDelayGeneration;
   ({int mixedPort, ExternalControllerStatus controller})? _appliedPortSettings;
   String? _appliedProfileId;
+  bool canTestProfileDelay(String profileId) =>
+      canTestProxyDelay &&
+      _ref.read(currentProfileIdProvider) == profileId &&
+      (_appliedProfileId == null || _appliedProfileId == profileId);
   final Set<DelayTestTarget> _manualDelayTargets = {};
   final Map<DelayTestTarget, int> _backgroundTimeoutCounts = {};
   final Set<String> _updatingProfileIds = {};
@@ -1563,6 +1568,11 @@ class AppController {
     }
   }
 
+  // Recovery already holds this reentrant lock before entering the Mesh
+  // write queue. Interactive changes must acquire both in the same order.
+  Future<void> withMeshTransaction(Future<void> Function() write) =>
+      _coreLifecycleLock.synchronized(write);
+
   Future<void> setupClashConfig({bool strict = false}) {
     _cancelDeferredStartupProfilePreparation();
     return _coreLifecycleLock.synchronized(() async {
@@ -1751,6 +1761,7 @@ class AppController {
         final running = enabled && profile != null && globalState.isStart;
         final files = <File, String?>{};
         final oldAliases = globalState.chainPolicyAliases;
+        final oldInjectionLabels = globalState.injectionLabels;
         final oldGeneratedProfile = globalState.lastGeneratedConfigProfileId;
         final oldSummary = globalState.lastAggregateConfigSummary;
         final oldDiff = globalState.lastAggregateConfigDiff;
@@ -1844,6 +1855,7 @@ class AppController {
               }
             }
             globalState.chainPolicyAliases = oldAliases;
+            globalState.injectionLabels = oldInjectionLabels;
             globalState.lastGeneratedConfigProfileId = oldGeneratedProfile;
             globalState.lastAggregateConfigSummary = oldSummary;
             globalState.lastAggregateConfigDiff = oldDiff;
@@ -4556,8 +4568,26 @@ class AppController {
         null;
   }
 
-  Future<List<int>> backupData() async {
+  /// Only a checked plaintext archive or a sealed envelope may leave the app.
+  /// Restore comparisons use an internal snapshot, never an export.
+  Future<Uint8List> backupData({
+    String? password,
+    void Function(BackupInspection)? onInspect,
+  }) async {
+    if (password != null && password.trim().isEmpty) {
+      throw BackupValidationException(
+        appLocalizations.emptyTip(appLocalizations.password),
+      );
+    }
+    final plain = await _backupSnapshot(plainExport: password == null);
+    if (onInspect != null) onInspect(await inspectBackupData(plain));
+    if (password == null) return plain;
+    return Isolate.run(() => BackupCrypto.encrypt(plain, password));
+  }
+
+  Future<Uint8List> _backupSnapshot({required bool plainExport}) async {
     await meshManager.init();
+    final sensitiveMessage = appLocalizations.meshBackupBlocked;
     final homeDirPath = await appPath.homeDirPath;
     final config = globalState.config;
     final scripts = [
@@ -4592,6 +4622,9 @@ class AppController {
           throw const BackupValidationException(
             'Backup contents exceed the supported size limit.',
           );
+        }
+        if (plainExport && backupRequiresEncryption(name, bytes)) {
+          throw BackupValidationException(sensitiveMessage);
         }
         archive.addFile(ArchiveFile.bytes(name, bytes));
       }
@@ -4650,7 +4683,7 @@ class AppController {
         }
       }
       sealBackupArchive(archive, appVersion: AppIdentity.appVersion);
-      final bytes = ZipEncoder().encode(archive);
+      final bytes = ZipEncoder().encodeBytes(archive);
       if (bytes.length > backupMaxBytes) {
         throw const BackupValidationException('Backup exceeds 128 MiB.');
       }
@@ -4682,7 +4715,9 @@ class AppController {
     RecoveryOption option,
   ) async {
     final inspection = await inspectBackupData(data);
-    final current = await inspectBackupData(await backupData());
+    final current = await inspectBackupData(
+      await _backupSnapshot(plainExport: false),
+    );
     final isLegacy = inspection.archive.findFile('.fluxora_marker') == null;
     if (isLegacy) option = RecoveryOption.onlyProfiles;
     final sourceConfig = isLegacy
@@ -4772,7 +4807,14 @@ class AppController {
         ];
       }
       if (inspection.config.containsKey('meshNodes')) {
-        candidateSettings['meshNodes'] = inspection.config['meshNodes'];
+        candidateSettings['meshNodes'] = [
+          ...currentSettings['meshNodes'] as List,
+          for (final node in MeshManager.importBackup(
+            inspection.config['meshNodes']!,
+            plan.targetId,
+          ))
+            node.toJson(backup: true),
+        ];
       }
     }
     // Replacement also removes profile metadata; show the removed profile's
@@ -4811,7 +4853,9 @@ class AppController {
   Future<List<String>> confirmRecovery(
     BackupRestorePreview preview,
   ) => _coreLifecycleLock.synchronized(() async {
-    final current = await inspectBackupData(await backupData());
+    final current = await inspectBackupData(
+      await _backupSnapshot(plainExport: false),
+    );
     if (backupPayloadFingerprint(current.archive) !=
             preview.currentFingerprint ||
         _ref.read(appSettingProvider).recoveryStrategy != preview.strategy) {

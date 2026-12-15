@@ -8,6 +8,96 @@ import 'package:fluxora/services/runtime_config_patch.dart';
 typedef ChainPolicyAliases =
     Map<String, ({String source, Map<String, String> members})>;
 
+/// Only subscription-owned, visible manual groups can be explicitly targeted.
+bool isInjectionSelector(Map group) {
+  final name = group['name'];
+  return name is String &&
+      name.trim().isNotEmpty &&
+      !const {
+        'GLOBAL',
+        'DIRECT',
+        'REJECT',
+        'REJECT-DROP',
+        'PASS',
+        'COMPATIBLE',
+      }.contains(name) &&
+      group['type'] == 'select' &&
+      group['hidden'] != true &&
+      group[fixedProviderNodeKey] != true &&
+      group['x-fluxora-warp-default'] == null;
+}
+
+/// Mihomo puts static members before providers and defaults to the first one.
+/// Keep the source selector (including filters and default-selected) intact.
+String preserveProviderDefault(
+  Map group,
+  List<dynamic> groups,
+  Set<String> names, {
+  String? warpProxy,
+}) {
+  final base = '${group['name']} · 订阅默认';
+  var name = base;
+  for (var i = 2; names.contains(name); i++) {
+    name = '$base $i';
+  }
+  names.add(name);
+  groups.add({
+    ...group,
+    'name': name,
+    'hidden': true,
+    if (warpProxy != null)
+      'x-fluxora-warp-default': warpProxy
+    else
+      'x-fluxora-chain-default': true,
+  });
+  return name;
+}
+
+// These keys exist only in the app's JSON. Localized aggregate selectors
+// change their display name with the language or the member alias.
+const aggregateSelectorKey = '\u0000aggregate';
+const memberSelectorPrefix = '\u0000member:';
+
+Set<String>? resolveInjectionGroups(
+  List<String>? selected,
+  Map<String, String> labels,
+) => selected == null
+    ? null
+    : {
+        for (final key in selected)
+          if (key == aggregateSelectorKey ||
+              key.startsWith(memberSelectorPrefix))
+            ?labels[key]
+          else
+            key,
+      };
+
+/// Missing profile = legacy automatic injection. Empty = no ordinary groups.
+Map<String, List<String>> parseInjectionGroups(Object? value) {
+  if (value is! Map) return const {};
+  return {
+    for (final entry in value.entries)
+      if (entry.key case final String id when id.isNotEmpty)
+        id: entry.value is List
+            ? (entry.value as List)
+                  .whereType<String>()
+                  .where((name) => name.trim().isNotEmpty)
+                  .toSet()
+                  .toList()
+            : const [],
+  };
+}
+
+Map<String, List<String>> updateInjectionGroups(
+  Map<String, List<String>> current,
+  String profileId,
+  List<String>? groups,
+) {
+  final next = {...current}..remove(profileId);
+  if (groups != null) next[profileId] = groups;
+  return next;
+}
+
 Set<String> proxyDependencyClosure(
   Iterable<String> roots,
   Iterable<dynamic> groups,
@@ -73,12 +163,20 @@ Set<String> proxyDependencyClosure(
   return visited.whereType<String>().toSet();
 }
 
+// Mark only the in-memory source snapshots. A provider cloned for a different
+// dialer is a distinct route, even when it carries the same payload.
+final _staticSnapshots = Expando<bool>();
+
+bool isStaticSnapshot(Object? provider) =>
+    provider is Map && _staticSnapshots[provider] == true;
+
 /// Freeze include-all before injecting exits, so an entry group cannot include
 /// its own new exit. An inline provider preserves filters on the original names.
 void freezeProxyGroupIncludes(
   Map<String, dynamic> config,
-  Iterable<String> roots,
-) {
+  Iterable<String> roots, {
+  bool rejectEmpty = false,
+}) {
   // Go orders names by UTF-8, including full-width text and supplementary emoji.
   int compareNames(String a, String b) {
     final left = a.runes.iterator;
@@ -119,7 +217,7 @@ void freezeProxyGroupIncludes(
         for (var i = 1; providers.containsKey(snapshot); i++) {
           snapshot = '$base $i';
         }
-        providers[snapshot!] = {
+        final provider = {
           'type': 'inline',
           'payload':
               ([
@@ -130,6 +228,8 @@ void freezeProxyGroupIncludes(
                     compareNames(a['name'].toString(), b['name'].toString()),
               )),
         };
+        _staticSnapshots[provider] = true;
+        providers[snapshot!] = provider;
       }
       // Mihomo sorts include-all nodes and places them before subscriptions.
       use = {snapshot, ...use};
@@ -143,6 +243,8 @@ void freezeProxyGroupIncludes(
       ..remove('include-all-proxies')
       ..remove('include-all-providers')
       ..['use'] = use.toList();
+    // A restricted exit must not silently turn an empty wildcard into DIRECT.
+    if (rejectEmpty) group['empty-fallback'] ??= 'REJECT';
     if (use.isEmpty && ((group['proxies'] as List?) ?? const []).isEmpty) {
       group['proxies'] = [group['empty-fallback'] ?? 'COMPATIBLE'];
     }
@@ -834,6 +936,7 @@ class ChainProxyConfig {
   final bool enable;
   final String defaultDialerProxy;
   final bool autoInjectGroups;
+  final Map<String, List<String>> injectionGroupsByProfile;
   final bool createDedicatedGroup;
   final String dedicatedGroupName;
   final bool preventWebRtcLeak;
@@ -852,6 +955,7 @@ class ChainProxyConfig {
     this.enable = false,
     this.defaultDialerProxy = '',
     this.autoInjectGroups = true,
+    this.injectionGroupsByProfile = const {},
     this.createDedicatedGroup = true,
     this.dedicatedGroupName = '🔗 链式代理',
     this.preventWebRtcLeak = true,
@@ -921,6 +1025,7 @@ class ChainProxyConfig {
     bool? enable,
     String? defaultDialerProxy,
     bool? autoInjectGroups,
+    Map<String, List<String>>? injectionGroupsByProfile,
     bool? createDedicatedGroup,
     String? dedicatedGroupName,
     bool? preventWebRtcLeak,
@@ -936,6 +1041,8 @@ class ChainProxyConfig {
       enable: enable ?? this.enable,
       defaultDialerProxy: defaultDialerProxy ?? this.defaultDialerProxy,
       autoInjectGroups: autoInjectGroups ?? this.autoInjectGroups,
+      injectionGroupsByProfile:
+          injectionGroupsByProfile ?? this.injectionGroupsByProfile,
       createDedicatedGroup: createDedicatedGroup ?? this.createDedicatedGroup,
       dedicatedGroupName: dedicatedGroupName ?? this.dedicatedGroupName,
       preventWebRtcLeak: preventWebRtcLeak ?? this.preventWebRtcLeak,
@@ -954,6 +1061,8 @@ class ChainProxyConfig {
       'enable': enable,
       'defaultDialerProxy': defaultDialerProxy,
       'autoInjectGroups': autoInjectGroups,
+      if (injectionGroupsByProfile.isNotEmpty)
+        'injectionGroupsByProfile': injectionGroupsByProfile,
       'createDedicatedGroup': createDedicatedGroup,
       'dedicatedGroupName': dedicatedGroupName,
       'preventWebRtcLeak': preventWebRtcLeak,
@@ -976,6 +1085,9 @@ class ChainProxyConfig {
       enable: json['enable'] == true,
       defaultDialerProxy: legacyDialer,
       autoInjectGroups: json['autoInjectGroups'] != false,
+      injectionGroupsByProfile: parseInjectionGroups(
+        json['injectionGroupsByProfile'],
+      ),
       createDedicatedGroup: json['createDedicatedGroup'] != false,
       dedicatedGroupName:
           json['dedicatedGroupName']?.toString().isNotEmpty == true
@@ -1119,6 +1231,8 @@ class ChainProxyConfig {
   /// `proxies`，否则同一个节点会同时以静态和 provider 两种身份出现。
   void applyToClashConfig(
     Map<String, dynamic> rawConfig, {
+    String? profileId,
+    Map<String, String> injectionLabels = const {},
     Map<String, Map<String, dynamic>> extraProxyConfigs = const {},
     Map<String, String> selectedMap = const {},
     ChainPolicyAliases? policyAliases,
@@ -1128,6 +1242,10 @@ class ChainProxyConfig {
     inject: enable
         ? (config) => _applyToClashConfig(
             config,
+            injectionGroups: resolveInjectionGroups(
+              injectionGroupsByProfile[profileId],
+              injectionLabels,
+            ),
             extraProxyConfigs: extraProxyConfigs,
             selectedMap: selectedMap,
             policyAliases: policyAliases,
@@ -1137,6 +1255,7 @@ class ChainProxyConfig {
 
   void _applyToClashConfig(
     Map<String, dynamic> rawConfig, {
+    required Set<String>? injectionGroups,
     Map<String, Map<String, dynamic>> extraProxyConfigs = const {},
     Map<String, String> selectedMap = const {},
     ChainPolicyAliases? policyAliases,
@@ -1251,7 +1370,14 @@ class ChainProxyConfig {
 
     const String dedicatedHopGroupName = '✈️ 链式跳板';
     final String hop1 = effectiveHop1.trim();
-    freezeProxyGroupIncludes(rawConfig, effectiveFrontHops);
+    // A wildcard on an unselected group would otherwise pick up new exits
+    // inside Mihomo even when we did not add any explicit members to it.
+    freezeProxyGroupIncludes(rawConfig, [
+      ...effectiveFrontHops,
+      if (injectionGroups != null)
+        for (final group in groupList.whereType<Map>())
+          if (group['name'] case final String name) name,
+    ], rejectEmpty: injectionGroups != null);
 
     final bool isHopSpecificProxy =
         hop1.isNotEmpty &&
@@ -1759,7 +1885,16 @@ class ChainProxyConfig {
           '漏网之鱼',
         ];
 
-        for (final g in groupList) {
+        late final defaultNames = {
+          for (final item in [...groupList, ...proxiesList].whereType<Map>())
+            item['name'].toString(),
+          ...proxyConfigMap.keys,
+          ...((rawConfig['proxy-providers'] as Map?) ?? const {}).keys
+              .whereType<String>(),
+        };
+        final originalCount = groupList.length;
+        for (var i = 0; i < originalCount; i++) {
+          final g = groupList[i];
           if (g is! Map || g[fixedProviderNodeKey] == true) continue;
           final groupName = g['name']?.toString() ?? '';
           if (groupName == effectiveDedicatedGroupName ||
@@ -1770,8 +1905,15 @@ class ChainProxyConfig {
             continue;
           }
 
-          final lower = groupName.toLowerCase();
-          if (excludedGroupKeywords.any((kw) => lower.contains(kw))) {
+          if (injectionGroups != null) {
+            if (!groupNameSet.contains(groupName) ||
+                !injectionGroups.contains(groupName) ||
+                !isInjectionSelector(g)) {
+              continue;
+            }
+          } else if (excludedGroupKeywords.any(
+            groupName.toLowerCase().contains,
+          )) {
             continue;
           }
 
@@ -1780,6 +1922,15 @@ class ChainProxyConfig {
             final groupProxies = g['proxies'] is List
                 ? List<dynamic>.from(g['proxies'] as List)
                 : <dynamic>[];
+
+            if (injectionGroups != null &&
+                groupProxies.isEmpty &&
+                g['use'] is List &&
+                (g['use'] as List).isNotEmpty) {
+              groupProxies.add(
+                preserveProviderDefault(g, groupList, defaultNames),
+              );
+            }
 
             if (createDedicatedGroup &&
                 !groupProxies.contains(effectiveDedicatedGroupName)) {

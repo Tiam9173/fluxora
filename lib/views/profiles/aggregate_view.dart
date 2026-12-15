@@ -6,9 +6,12 @@ import 'package:fluxora/common/node_details.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
-import 'package:fluxora/widgets/dialog.dart';
-import 'package:flutter/material.dart';
 import 'package:fluxora/widgets/card.dart';
+import 'package:fluxora/widgets/choice_picker.dart';
+import 'package:fluxora/widgets/dialog.dart';
+import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
+import 'package:fluxora/widgets/section_icon.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'profile_export.dart';
@@ -204,8 +207,61 @@ class _AggregateViewState extends State<AggregateView> {
     return profile.joinAggregate;
   }
 
-  void _selectAggregate(String? id) {
-    setState(() => _editingId = id);
+  Future<void> _pickAggregate() async {
+    final l = context.l10n;
+    final names = {for (final p in profiles) p.id: p.label ?? p.id};
+    final selected = _activeAggregate?.id ?? '';
+    int memberCount(AggregateProfile item) => item.memberIds
+        .where((id) => id != item.baseProfileId && names.containsKey(id))
+        .toSet()
+        .length;
+    final result = await showChoicePicker<String>(
+      context,
+      title: l.aggregateProfiles,
+      selected: {selected},
+      options: [
+        ChoiceOption('', l.aggregateDefault, Icons.tune_rounded),
+        for (final item in globalState.config.aggregates)
+          ChoiceOption(
+            item.id,
+            item.name,
+            Icons.layers_outlined,
+            detail: [
+              '${l.aggregateMembers} ${memberCount(item)}',
+              names[item.baseProfileId] ?? l.aggregateSourceMissing,
+            ].join(' · '),
+          ),
+      ],
+    );
+    if (!mounted || result == null || result.single == selected) return;
+    setState(() => _editingId = result.single.isEmpty ? null : result.single);
+  }
+
+  Future<void> _pickBase(AggregateProfile aggregate) async {
+    final selected = _baseProfileId;
+    final result = await showChoicePicker<String>(
+      context,
+      title: context.l10n.aggregateBaseProfile,
+      selected: {?selected},
+      options: [
+        for (final profile in profiles)
+          ChoiceOption(
+            profile.id,
+            profile.label ?? profile.id,
+            Icons.folder_outlined,
+            detail: _stats.containsKey(profile.id)
+                ? _statsText(profile.id)
+                : null,
+          ),
+      ],
+    );
+    if (!mounted || result == null || result.single == selected) return;
+    final current = _activeAggregate;
+    if (current == null || current.id != aggregate.id) return;
+    await globalState.appController.saveAggregate(
+      current.copyWith(baseProfileId: result.single),
+    );
+    if (mounted) setState(() {});
   }
 
   Future<void> _editAggregateName({AggregateProfile? aggregate}) async {
@@ -552,6 +608,13 @@ class _AggregateViewState extends State<AggregateView> {
     );
   }
 
+  String _statsText(String id) {
+    final stats = _stats[id];
+    if (stats == null && _loadingStats) return '…';
+    if (stats == null || stats.failed) return context.l10n.aggregateStatsFailed;
+    return context.l10n.aggregateStats(stats.nodes, stats.groups, stats.rules);
+  }
+
   Widget _memberTile(
     BuildContext context,
     Profile profile,
@@ -562,15 +625,7 @@ class _AggregateViewState extends State<AggregateView> {
     final stats = _stats[profile.id];
     final failed = stats?.failed == true;
     final updated = profile.lastUpdateDate;
-    final statsText = stats == null
-        ? (_loadingStats ? '…' : appLocalizations.aggregateStatsFailed)
-        : failed
-        ? appLocalizations.aggregateStatsFailed
-        : appLocalizations.aggregateStats(
-            stats.nodes,
-            stats.groups,
-            stats.rules,
-          );
+    final statsText = _statsText(profile.id);
     final subtitle = updated == null
         ? statsText
         : '$statsText · ${appLocalizations.aggregateLastUpdated(updated.displayDate)}';
@@ -1184,6 +1239,97 @@ class _AggregateViewState extends State<AggregateView> {
     }
   }
 
+  Widget _selector({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required String value,
+    required VoidCallback? onTap,
+    bool missing = false,
+  }) {
+    final colors = context.colorScheme;
+    return FluxoraCard(
+      key: key,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          SectionIcon(icon, color: missing ? colors.error : colors.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: context.textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Tooltip(
+                  message: value,
+                  excludeFromSemantics: true,
+                  child: Text(
+                    value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.titleSmall?.copyWith(
+                      color: missing ? colors.error : colors.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (onTap != null)
+            Icon(
+              Icons.unfold_more_rounded,
+              color: colors.onSurfaceVariant,
+              size: 20,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _selectors(AggregateProfile? aggregate, String currentProfileId) {
+    final l = context.l10n;
+    final aggregateCard = _selector(
+      key: const ValueKey('aggregate-picker'),
+      icon: Icons.layers_outlined,
+      label: l.aggregateProfiles,
+      value: aggregate?.name ?? l.aggregateDefault,
+      onTap: globalState.config.aggregates.isEmpty ? null : _pickAggregate,
+    );
+    if (aggregate == null) return aggregateCard;
+    final profile = _profileById(currentProfileId);
+    final baseCard = _selector(
+      key: const ValueKey('aggregate-base-picker'),
+      icon: profile == null
+          ? Icons.error_outline_rounded
+          : Icons.folder_open_rounded,
+      label: l.aggregateBaseProfile,
+      value: profile?.label ?? profile?.id ?? l.aggregateSourceMissing,
+      missing: profile == null,
+      onTap: profiles.isEmpty ? null : () => _pickBase(aggregate),
+    );
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < 600
+          ? Column(
+              children: [aggregateCard, const SizedBox(height: 8), baseCard],
+            )
+          : Row(
+              children: [
+                Expanded(child: aggregateCard),
+                const SizedBox(width: 12),
+                Expanded(child: baseCard),
+              ],
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentProfileId = _baseProfileId ?? '';
@@ -1191,40 +1337,18 @@ class _AggregateViewState extends State<AggregateView> {
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(context, context.l10n.aggregateProfiles),
         Row(
           children: [
             Expanded(
-              child: DropdownButtonFormField<String>(
-                key: ValueKey(activeAggregate?.id ?? ''),
-                initialValue: activeAggregate?.id ?? '',
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  isDense: true,
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  DropdownMenuItem(
-                    value: '',
-                    child: Text(context.l10n.aggregateDefault),
-                  ),
-                  for (final aggregate in globalState.config.aggregates)
-                    DropdownMenuItem(
-                      value: aggregate.id,
-                      child: Text(
-                        aggregate.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: _selectAggregate,
+              child: Text(
+                context.l10n.aggregateManage,
+                style: context.textTheme.titleSmall,
               ),
             ),
-            IconButton(
+            IconButton.filledTonal(
               tooltip: context.l10n.aggregateNew,
               onPressed: () => _editAggregateName(),
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add_rounded),
             ),
             if (activeAggregate != null) ...[
               IconButton(
@@ -1240,42 +1364,8 @@ class _AggregateViewState extends State<AggregateView> {
             ],
           ],
         ),
-        const SizedBox(height: 4),
-        if (activeAggregate != null) ...[
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            key: ValueKey('${activeAggregate.id}:$currentProfileId'),
-            initialValue: profiles.any((p) => p.id == currentProfileId)
-                ? currentProfileId
-                : null,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: context.l10n.aggregateBaseProfile,
-              border: const OutlineInputBorder(),
-              errorText: profiles.any((p) => p.id == currentProfileId)
-                  ? null
-                  : context.l10n.aggregateSourceMissing,
-            ),
-            items: [
-              for (final profile in profiles)
-                DropdownMenuItem(
-                  value: profile.id,
-                  child: Text(
-                    profile.label ?? profile.id,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: (id) async {
-              if (id == null) return;
-              await globalState.appController.saveAggregate(
-                activeAggregate.copyWith(baseProfileId: id),
-              );
-              if (mounted) setState(() {});
-            },
-          ),
-        ],
+        const SizedBox(height: 6),
+        _selectors(activeAggregate, currentProfileId),
         _sectionTitle(context, context.l10n.aggregateMode),
         _modeCard(
           context,

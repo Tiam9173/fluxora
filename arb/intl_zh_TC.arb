@@ -834,8 +834,13 @@
   "addRoleCandidate": "新增 {role} 候選",
   "addRoleFallbackCandidate": "新增 {role} 備用候選",
   "ascending": "升冪",
-  "autoInjectGroups": "自動注入主選擇組",
-  "autoInjectGroupsDesc": "將已啟用的落地代理自動加入「節點選擇」等主要分流策略組",
+  "autoInjectGroups": "注入策略群組",
+  "autoInjectGroupsDesc": "將已啟用的落地代理加入策略群組",
+  "injectionGroups": "目標策略群組",
+  "injectionAuto": "自動選擇",
+  "injectionCustom": "自訂",
+  "injectionNone": "不注入",
+  "injectionGroupsHint": "僅對目前設定生效。清空選擇並確認，即可停止向策略群組注入。",
   "batchCheckingProgress": "正在檢測 ({completed}/{total})...",
   "chainHopExitNode": "第三跳（出口節點）",
   "chainHopIncomplete": "三跳鏈路未完整：請選擇中轉節點與出口節點",
@@ -852,6 +857,8 @@
   "confirmClearInvalid": "確定清理所有檢測為不可用的住宅 IP 嗎？",
   "dedicatedGroup": "建立專屬鏈式代理組",
   "dedicatedGroupDesc": "在代理頁面生成「🔗 鏈式代理」獨立策略組卡片",
+  "warpDedicatedGroup": "建立專屬 WARP 群組",
+  "warpDedicatedGroupHint": "關閉後，指向此群組的 WARP 分流規則會使用 WARP 節點。",
   "defaultDialerProxy": "預設前置跳板",
   "defaultDialerProxyDesc": "落地代理預設使用的前置節點或策略組（建議設定為節點選擇組）",
   "descending": "降冪",
@@ -1128,7 +1135,7 @@
   "warpStr16": "auto (默認)",
   "warpStr17": "auto 或例如 162.159.193.1",
   "warpStr18": "⚠️ 地區可能外洩",
-  "warpStr19": "⚡ 一鍵檢測 WARP 真實狀態",
+  "warpStr19": "一鍵檢測 WARP 真實狀態",
   "warpStr20": "⚡ 跟隨主選擇（推薦）",
   "warpStr21": "⚡ 跟隨後台主選擇 (自動匹配當前機場節點)",
   "warpStr22": "⚪ 本機金鑰組",
@@ -1914,7 +1921,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "我確認以明文匯出機密資料",
+  "uiIConfirmExportingSecretsInPlaintext": "我確認匯出未加密的備份。含金鑰的設定需加密。",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
@@ -5978,8 +5985,8 @@
     "description": "Windows installer message; generated from ARB during packaging."
   },
   "meshTitle": "組網",
-  "meshCreate": "新增 Tailscale 節點",
-  "meshEmpty": "透過獨立的本機身分連接你的 Tailscale 裝置。",
+  "meshCreate": "新增組網節點",
+  "meshEmpty": "為本機節點選擇組網協定。",
   "meshEnabled": "啟用此節點",
   "meshAuthKey": "Auth Key（選填）",
   "meshControlUrl": "控制伺服器（HTTPS）",
@@ -5992,7 +5999,7 @@
   "meshLogin": "登入",
   "meshLogout": "登出",
   "meshReset": "重設身分",
-  "meshConfirmReset": "產生新的裝置身分？之後需要重新登入。",
+  "meshConfirmReset": "更換裝置身分並清除其憑證？之後可能需要重新授權。",
   "meshConfirmDelete": "刪除此本機節點及其綁定？",
   "meshScope": "加入組網不代表所有裝置均可存取，連線仍遵循目前代理模式與規則。",
   "meshStartService": "啟動 Fluxora 服務後即可連線。",
@@ -6016,8 +6023,8 @@
   "meshRoutes": "允許的子網 CIDR（每行一個）",
   "meshRoutesNote": "選填。不新增系統路由，僅允許列出的子網目的地使用此節點。",
   "meshExitUnavailable": "固定出口節點無法使用，請手動選擇可用出口或僅存取 Tailnet。",
-  "meshUnsupported": "此核心建置未包含 Tailscale。",
-  "meshProfileCount": "Tailscale · {count} 個設定",
+  "meshUnsupported": "目前的核心不支援此協定。",
+  "meshProfileCount": "{count} 個設定",
   "@meshProfileCount": {
     "placeholders": {
       "count": {
@@ -6025,5 +6032,29 @@
       }
     }
   },
-  "meshCleanupPending": "身分清理待完成，將於核心下次成功套用設定後繼續。"
+  "meshCleanupPending": "身分清理待完成，將於核心下次成功套用設定後繼續。",
+  "meshBackupBlocked": "設定或訂閱可能包含金鑰。請先啟用備份加密再匯出。",
+  "meshNetworkName": "網路名稱",
+  "meshNetworkSecret": "網路金鑰",
+  "meshNetworkId": "網路 ID（16 位十六進位）",
+  "meshPeer": "固定 TCP 對端",
+  "meshPeers": "對端",
+  "meshAddress": "本機 IPv4/CIDR（選填）",
+  "meshTailnetNote": "登入或使用 Auth Key，可指定固定出口。",
+  "meshEasyNote": "僅支援一個固定 IPv4 的加密 TCP 對端，不開放監聽或 UDP 對端。",
+  "meshZeroNote": "透過網路 ID 加入，可能需要控制器核准。不會建立系統網卡。",
+  "meshNoCore": "啟動服務後可檢查協定支援情況。",
+  "meshJoined": "已加入網路",
+  "meshWaitingPeer": "等待對端連線",
+  "meshDenied": "控制器已拒絕授權",
+  "meshJoin": "加入網路",
+  "meshLeave": "退出網路",
+  "meshNetworkRoutes": "網路路由",
+  "meshKeepKey": "留空以保留已儲存的金鑰。",
+  "meshClearKey": "移除已儲存的金鑰",
+  "meshCredentialError": "請檢查金鑰並解鎖系統安全儲存空間後重試。",
+  "meshEasyInvalid": "請檢查網路名稱、金鑰、IPv4 和固定 TCP 對端。",
+  "meshZeroInvalid": "請輸入有效的 16 位十六進位網路 ID。",
+  "meshSingleActive": "啟用此節點會停用目前的組網節點，是否繼續？",
+  "meshNodeId": "節點 ID"
 }

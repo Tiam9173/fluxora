@@ -833,8 +833,13 @@
   "addRoleCandidate": "افزودن نامزد {role}",
   "addRoleFallbackCandidate": "افزودن نامزد پشتیبان {role}",
   "ascending": "صعودی",
-  "autoInjectGroups": "تزریق خودکار به گروه انتخابگر اصلی",
-  "autoInjectGroupsDesc": "پروکسی‌های فرود فعال‌شده را به‌طور خودکار به گروه‌های مسیریابی اصلی مانند «انتخاب گره» اضافه می‌کند",
+  "autoInjectGroups": "افزودن به گروه‌های سیاست",
+  "autoInjectGroupsDesc": "پراکسی‌های خروجی فعال را به گروه‌های سیاست اضافه کنید",
+  "injectionGroups": "گروه‌های مقصد",
+  "injectionAuto": "انتخاب خودکار",
+  "injectionCustom": "سفارشی",
+  "injectionNone": "افزوده نشود",
+  "injectionGroupsHint": "فقط برای این نمایه اعمال می‌شود. برای جلوگیری از افزودن پراکسی‌ها به گروه‌ها، همهٔ انتخاب‌ها را پاک و تأیید کنید.",
   "batchCheckingProgress": "در حال بررسی ({completed}/{total})...",
   "chainHopExitNode": "پرش سوم (گره خروجی)",
   "chainHopIncomplete": "زنجیره سه‌پرشی ناقص است: گره رله و گره خروجی را انتخاب کنید",
@@ -851,6 +856,8 @@
   "confirmClearInvalid": "همه IPهای مسکونی که در بررسی ناموفق بودند پاک شوند؟",
   "dedicatedGroup": "ایجاد گروه اختصاصی پروکسی زنجیره‌ای",
   "dedicatedGroupDesc": "کارت گروه سیاست مستقل «🔗 پروکسی زنجیره‌ای» را در صفحه پروکسی ایجاد می‌کند",
+  "warpDedicatedGroup": "ایجاد گروه اختصاصی WARP",
+  "warpDedicatedGroupHint": "با خاموش کردن این گزینه، قوانین WARP که به این گروه اشاره دارند از گره WARP استفاده می‌کنند.",
   "defaultDialerProxy": "پرش ورودی پیش‌فرض",
   "defaultDialerProxyDesc": "گره یا گروه سیاستی که پروکسی فرود به‌طور پیش‌فرض استفاده می‌کند (گروه انتخاب گره توصیه می‌شود)",
   "descending": "نزولی",
@@ -1127,7 +1134,7 @@
   "warpStr16": "auto (پیش‌فرض)",
   "warpStr17": "auto یا مثلاً 162.159.193.1",
   "warpStr18": "⚠️ ممکن است منطقه افشا شود",
-  "warpStr19": "⚡ بررسی وضعیت واقعی WARP",
+  "warpStr19": "بررسی وضعیت واقعی WARP",
   "warpStr20": "⚡ پیروی از انتخاب اصلی (پیشنهادی)",
   "warpStr21": "⚡ پیروی از انتخاب اصلی (از گره فعال ارائه‌دهنده استفاده می‌شود)",
   "warpStr22": "⚪ جفت‌کلید محلی",
@@ -1914,7 +1921,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "خروجی گرفتن از اطلاعات محرمانه به‌صورت متن ساده را تأیید می‌کنم",
+  "uiIConfirmExportingSecretsInPlaintext": "خروجی بدون رمزگذاری. تنظیمات حاوی کلید باید رمزگذاری شوند.",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
@@ -5978,8 +5985,8 @@
     "description": "Windows installer message; generated from ARB during packaging."
   },
   "meshTitle": "شبکهٔ مش",
-  "meshCreate": "ایجاد گره Tailscale",
-  "meshEmpty": "با هویت محلی مستقل به دستگاه‌های Tailscale متصل شوید.",
+  "meshCreate": "افزودن گره مش",
+  "meshEmpty": "برای نخستین گره محلی یک شبکه انتخاب کنید.",
   "meshEnabled": "فعال‌سازی این گره",
   "meshAuthKey": "Auth Key (اختیاری)",
   "meshControlUrl": "سرور کنترل (HTTPS)",
@@ -5992,7 +5999,7 @@
   "meshLogin": "ورود",
   "meshLogout": "خروج از حساب",
   "meshReset": "بازنشانی هویت",
-  "meshConfirmReset": "هویت جدیدی برای دستگاه ایجاد شود؟ باید دوباره وارد شوید.",
+  "meshConfirmReset": "هویت دستگاه جایگزین و اطلاعات ورود پاک شود؟ شاید نیاز به تأیید دوباره باشد.",
   "meshConfirmDelete": "این گره محلی و اتصال‌های آن حذف شوند؟",
   "meshScope": "پیوستن به شبکه دسترسی به همهٔ دستگاه‌ها را تضمین نمی‌کند. حالت پروکسی و قوانین فعلی همچنان اعمال می‌شوند.",
   "meshStartService": "برای اتصال، سرویس Fluxora را راه‌اندازی کنید.",
@@ -6016,8 +6023,8 @@
   "meshRoutes": "زیرشبکه‌های CIDR مجاز (هر خط یکی)",
   "meshRoutesNote": "اختیاری است. مسیر سیستمی اضافه نمی‌شود. فقط مقصدهای زیرشبکهٔ فهرست‌شده می‌توانند از این گره استفاده کنند.",
   "meshExitUnavailable": "گره خروجی ثابت در دسترس نیست. خروجی در دسترس را دستی انتخاب کنید یا فقط از Tailnet استفاده کنید.",
-  "meshUnsupported": "این نسخهٔ هسته Tailscale را شامل نمی‌شود.",
-  "meshProfileCount": "Tailscale · {count} نمایه",
+  "meshUnsupported": "این نسخهٔ هسته از این پروتکل پشتیبانی نمی‌کند.",
+  "meshProfileCount": "{count} نمایه",
   "@meshProfileCount": {
     "placeholders": {
       "count": {
@@ -6025,5 +6032,29 @@
       }
     }
   },
-  "meshCleanupPending": "پاک‌سازی هویت در انتظار است. پس از اعمال موفق تنظیمات بعدی هسته ادامه می‌یابد."
+  "meshCleanupPending": "پاک‌سازی هویت در انتظار است. پس از اعمال موفق تنظیمات بعدی هسته ادامه می‌یابد.",
+  "meshBackupBlocked": "تنظیمات یا اشتراک‌ها ممکن است حاوی کلید باشند. پیش از خروجی گرفتن، رمزگذاری پشتیبان را فعال کنید.",
+  "meshNetworkName": "نام شبکه",
+  "meshNetworkSecret": "کلید محرمانهٔ شبکه",
+  "meshNetworkId": "شناسهٔ شبکه (۱۶ رقم مبنای ۱۶)",
+  "meshPeer": "همتای ثابت TCP",
+  "meshPeers": "همتایان",
+  "meshAddress": "نشانی محلی IPv4/CIDR (اختیاری)",
+  "meshTailnetNote": "با حساب یا کلید وارد شوید. انتخاب گره خروجی ثابت اختیاری است.",
+  "meshEasyNote": "تنها یک همتای TCP رمزگذاری‌شده با IPv4 ثابت پشتیبانی می‌شود. شنود درگاه و همتای UDP غیرفعال است.",
+  "meshZeroNote": "با شناسهٔ شبکه بپیوندید. شاید به تأیید کنترل‌کننده نیاز باشد. رابط سیستمی ایجاد نمی‌شود.",
+  "meshNoCore": "برای بررسی پشتیبانی پروتکل‌ها، سرویس را اجرا کنید.",
+  "meshJoined": "متصل به شبکه",
+  "meshWaitingPeer": "در انتظار همتا",
+  "meshDenied": "کنترل‌کننده دسترسی را رد کرد",
+  "meshJoin": "پیوستن به شبکه",
+  "meshLeave": "ترک شبکه",
+  "meshNetworkRoutes": "مسیرهای شبکه",
+  "meshKeepKey": "برای نگه‌داشتن کلید ذخیره‌شده، این قسمت را خالی بگذارید.",
+  "meshClearKey": "حذف کلید ذخیره‌شده",
+  "meshCredentialError": "کلید را بررسی کنید و پس از باز کردن قفل فضای امن دوباره تلاش کنید.",
+  "meshEasyInvalid": "نام شبکه، کلید، IPv4 و همتای ثابت TCP را بررسی کنید.",
+  "meshZeroInvalid": "شناسهٔ معتبر شبکه را با ۱۶ رقم در مبنای ۱۶ وارد کنید.",
+  "meshSingleActive": "فعال کردن این گره، گره فعلی را غیرفعال می‌کند. ادامه می‌دهید؟",
+  "meshNodeId": "شناسهٔ گره"
 }

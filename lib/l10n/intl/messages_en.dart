@@ -199,7 +199,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m73(count) => "${count}";
 
-  static String m74(count) => "Tailscale · ${count} profiles";
+  static String m74(count) => "${count} profiles";
 
   static String m75(count) =>
       "${Intl.plural(count, one: 'minute', other: 'minutes')}";
@@ -706,10 +706,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "After the service starts, run one delay test on the current node or chain",
     ),
     "autoInjectGroups": MessageLookupByLibrary.simpleMessage(
-      "Auto-inject into the main selector group",
+      "Add to policy groups",
     ),
     "autoInjectGroupsDesc": MessageLookupByLibrary.simpleMessage(
-      "Automatically adds enabled landing proxies to main routing groups such as 「节点选择」",
+      "Add enabled landing proxies to policy groups",
     ),
     "autoLaunch": MessageLookupByLibrary.simpleMessage("Auto Launch"),
     "autoLaunchDesc": MessageLookupByLibrary.simpleMessage(
@@ -2117,6 +2117,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Inherit the global default hop",
     ),
     "init": MessageLookupByLibrary.simpleMessage("Init"),
+    "injectionAuto": MessageLookupByLibrary.simpleMessage("Automatic"),
+    "injectionCustom": MessageLookupByLibrary.simpleMessage("Custom"),
+    "injectionGroups": MessageLookupByLibrary.simpleMessage("Target groups"),
+    "injectionGroupsHint": MessageLookupByLibrary.simpleMessage(
+      "Applies to this profile only. Clear the selection and confirm to skip adding proxies to policy groups.",
+    ),
+    "injectionNone": MessageLookupByLibrary.simpleMessage("None"),
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "Enter a valid hotkey",
     ),
@@ -2322,36 +2329,55 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage(
       "The current memory information value displayed is the dynamic stack memory usage of the core during runtime, not the complete APP memory statistics, for reference only.",
     ),
+    "meshAddress": MessageLookupByLibrary.simpleMessage(
+      "Local IPv4/CIDR (optional)",
+    ),
     "meshApproval": MessageLookupByLibrary.simpleMessage(
       "Awaiting administrator approval",
     ),
     "meshAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key (optional)"),
+    "meshBackupBlocked": MessageLookupByLibrary.simpleMessage(
+      "Settings or subscriptions may contain secrets. Enable backup encryption before exporting.",
+    ),
     "meshBindingInvalid": MessageLookupByLibrary.simpleMessage(
       "Binding unavailable in the current profile. Edit the subscription or group selection.",
     ),
     "meshCleanupPending": MessageLookupByLibrary.simpleMessage(
       "Identity cleanup is pending. It resumes after Core accepts the next configuration.",
     ),
+    "meshClearKey": MessageLookupByLibrary.simpleMessage("Remove saved key"),
     "meshConfirmDelete": MessageLookupByLibrary.simpleMessage(
       "Delete this local node and its bindings?",
     ),
     "meshConfirmReset": MessageLookupByLibrary.simpleMessage(
-      "Create a new device identity? You will need to sign in again.",
+      "Replace this device identity and clear its credentials? You may need to request access again.",
     ),
     "meshConnected": MessageLookupByLibrary.simpleMessage("Joined Tailnet"),
     "meshConnecting": MessageLookupByLibrary.simpleMessage("Connecting"),
     "meshControlUrl": MessageLookupByLibrary.simpleMessage(
       "Control server (HTTPS)",
     ),
-    "meshCreate": MessageLookupByLibrary.simpleMessage("Create Tailscale node"),
+    "meshCreate": MessageLookupByLibrary.simpleMessage("Add mesh node"),
+    "meshCredentialError": MessageLookupByLibrary.simpleMessage(
+      "Check your key and unlock secure storage, then retry.",
+    ),
+    "meshDenied": MessageLookupByLibrary.simpleMessage(
+      "Access denied by controller",
+    ),
     "meshDevices": MessageLookupByLibrary.simpleMessage("Devices"),
     "meshDisconnected": MessageLookupByLibrary.simpleMessage("Disconnected"),
     "meshDnsNote": MessageLookupByLibrary.simpleMessage(
       "Use Tailnet IPs. System Private DNS is preserved; MagicDNS takeover is disabled.",
     ),
     "meshDuplicate": MessageLookupByLibrary.simpleMessage("Duplicate node"),
+    "meshEasyInvalid": MessageLookupByLibrary.simpleMessage(
+      "Check the network name, key, IPv4 and fixed TCP peer.",
+    ),
+    "meshEasyNote": MessageLookupByLibrary.simpleMessage(
+      "One encrypted TCP peer at a fixed IPv4 address. No listeners or UDP peers.",
+    ),
     "meshEmpty": MessageLookupByLibrary.simpleMessage(
-      "Connect your devices with a local Tailscale identity.",
+      "Choose a network for your first local node.",
     ),
     "meshEnabled": MessageLookupByLibrary.simpleMessage("Enable this node"),
     "meshExit": MessageLookupByLibrary.simpleMessage("Fixed exit node"),
@@ -2365,20 +2391,38 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshInvalid": MessageLookupByLibrary.simpleMessage(
       "Check the name, HTTPS server, subnet ranges and binding.",
     ),
+    "meshJoin": MessageLookupByLibrary.simpleMessage("Join network"),
+    "meshJoined": MessageLookupByLibrary.simpleMessage("Joined network"),
+    "meshKeepKey": MessageLookupByLibrary.simpleMessage(
+      "Leave blank to keep the saved key.",
+    ),
+    "meshLeave": MessageLookupByLibrary.simpleMessage("Leave network"),
     "meshLogin": MessageLookupByLibrary.simpleMessage("Sign in"),
     "meshLogout": MessageLookupByLibrary.simpleMessage("Sign out"),
     "meshNeedsLogin": MessageLookupByLibrary.simpleMessage("Sign-in required"),
+    "meshNetworkId": MessageLookupByLibrary.simpleMessage(
+      "Network ID (16 hex digits)",
+    ),
+    "meshNetworkName": MessageLookupByLibrary.simpleMessage("Network name"),
+    "meshNetworkRoutes": MessageLookupByLibrary.simpleMessage("Network routes"),
+    "meshNetworkSecret": MessageLookupByLibrary.simpleMessage("Network secret"),
+    "meshNoCore": MessageLookupByLibrary.simpleMessage(
+      "Start the service to check protocol support.",
+    ),
     "meshNoDevices": MessageLookupByLibrary.simpleMessage(
       "No devices available",
     ),
     "meshNoExit": MessageLookupByLibrary.simpleMessage("Tailnet only"),
     "meshNoFront": MessageLookupByLibrary.simpleMessage("No upstream proxy"),
+    "meshNodeId": MessageLookupByLibrary.simpleMessage("Node ID"),
     "meshOffline": MessageLookupByLibrary.simpleMessage("Offline"),
     "meshOnline": MessageLookupByLibrary.simpleMessage("Online"),
     "meshOpenLogin": MessageLookupByLibrary.simpleMessage("Open sign-in page"),
     "meshOperationFailed": MessageLookupByLibrary.simpleMessage(
       "Operation failed. Check the binding, upstream proxy and authentication, then retry.",
     ),
+    "meshPeer": MessageLookupByLibrary.simpleMessage("Fixed TCP peer"),
+    "meshPeers": MessageLookupByLibrary.simpleMessage("Peers"),
     "meshProfileCount": m74,
     "meshReset": MessageLookupByLibrary.simpleMessage("Reset identity"),
     "meshRoutes": MessageLookupByLibrary.simpleMessage(
@@ -2390,15 +2434,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshScope": MessageLookupByLibrary.simpleMessage(
       "Joined does not mean every device is reachable. Your current proxy mode and rules still apply.",
     ),
+    "meshSingleActive": MessageLookupByLibrary.simpleMessage(
+      "Enabling this node disables the current mesh node. Continue?",
+    ),
     "meshStartService": MessageLookupByLibrary.simpleMessage(
       "Start the Fluxora service to connect.",
+    ),
+    "meshTailnetNote": MessageLookupByLibrary.simpleMessage(
+      "Sign in or use an Auth Key. A fixed exit node is optional.",
     ),
     "meshTimeout": MessageLookupByLibrary.simpleMessage(
       "The operation timed out. You can retry manually.",
     ),
     "meshTitle": MessageLookupByLibrary.simpleMessage("Mesh networking"),
     "meshUnsupported": MessageLookupByLibrary.simpleMessage(
-      "This Core build does not include Tailscale.",
+      "This Core build does not support this protocol.",
+    ),
+    "meshWaitingPeer": MessageLookupByLibrary.simpleMessage("Waiting for peer"),
+    "meshZeroInvalid": MessageLookupByLibrary.simpleMessage(
+      "Enter a valid 16-digit hexadecimal network ID.",
+    ),
+    "meshZeroNote": MessageLookupByLibrary.simpleMessage(
+      "Join by network ID. The controller may require approval. No system adapter is created.",
     ),
     "messageTest": MessageLookupByLibrary.simpleMessage("Message Test"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage(
@@ -4637,7 +4694,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("Hourly usage"),
     "uiIConfirmExportingSecretsInPlaintext":
         MessageLookupByLibrary.simpleMessage(
-          "I confirm exporting secrets in plaintext",
+          "Export without encryption. Configurations with secrets require encryption.",
         ),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP information"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 address"),
@@ -5459,6 +5516,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Keeps the screen on and app active in the background without requiring special CPU wakelock permissions.",
     ),
     "warpCopied": m155,
+    "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage(
+      "Create a dedicated WARP group",
+    ),
+    "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
+      "When off, WARP rules that target this group use the WARP node.",
+    ),
     "warpDiagOk": m156,
     "warpDialerSet": m157,
     "warpEdgeNode": m158,
@@ -5548,7 +5611,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr18": MessageLookupByLibrary.simpleMessage(
       "⚠️ Region may be exposed",
     ),
-    "warpStr19": MessageLookupByLibrary.simpleMessage("⚡ Check WARP status"),
+    "warpStr19": MessageLookupByLibrary.simpleMessage("Check WARP status"),
     "warpStr2": MessageLookupByLibrary.simpleMessage("1360 (balanced)"),
     "warpStr20": MessageLookupByLibrary.simpleMessage(
       "⚡ Follow main selector (recommended)",

@@ -121,6 +121,52 @@ type meshResourceFixture struct {
 	closed *atomic.Int32
 }
 
+type tailnetExpiryFixture struct {
+	*meshResourceFixture
+}
+
+func (f *tailnetExpiryFixture) MeshCommand(_ context.Context, op string) (mesh.Status, error) {
+	switch op {
+	case "status", "login":
+		return mesh.Status{}, context.DeadlineExceeded
+	case "logout":
+		return mesh.Status{State: "needsLogin"}, nil
+	}
+	return mesh.Status{State: "connected"}, nil
+}
+
+func TestManagedMeshTailnetClosesOnlyMutatingCommands(t *testing.T) {
+	ctx := context.Background()
+	base := NewBase(BaseOption{Name: "mesh-test", Type: C.Tailscale})
+	var closed atomic.Int32
+	p, err := newManagedMesh(base, "2a885cae-0f02-46c2-a338-f910dc135397", t.TempDir(), func(string) (ProxyAdapter, error) {
+		return &tailnetExpiryFixture{&meshResourceFixture{Base: base, closed: &closed}}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := p.(*managedMesh)
+	defer m.Close()
+	for i, op := range []string{"login", "logout"} {
+		if err := m.SetMeshRunning(ctx, true); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := m.MeshCommand(ctx, "start"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := m.MeshCommand(ctx, "status"); !errors.Is(err, context.DeadlineExceeded) || closed.Load() != int32(i) {
+			t.Fatal("read-only timeout closed runtime", err)
+		}
+		s, err := m.MeshCommand(ctx, op)
+		if op == "login" && !errors.Is(err, context.DeadlineExceeded) || op == "logout" && (err != nil || s.State != "needsLogin") {
+			t.Fatal("unexpected command result", op, err)
+		}
+		if closed.Load() != int32(i+1) || m.current != nil || m.allowed {
+			t.Fatal("runtime or lease still active after", op)
+		}
+	}
+}
+
 func (f *meshResourceFixture) Close() error { f.closed.Add(1); return nil }
 func (f *meshResourceFixture) MeshCommand(context.Context, string) (mesh.Status, error) {
 	return mesh.Status{State: "connected"}, nil

@@ -200,7 +200,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m73(count) => "${count}";
 
-  static String m74(count) => "Tailscale · профилей: ${count}";
+  static String m74(count) => "профилей: ${count}";
 
   static String m75(count) =>
       "${Intl.plural(count, one: 'минуту', few: 'минуты', many: 'минут', other: 'минут')}";
@@ -720,10 +720,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "После запуска службы замерить задержку текущего узла или цепочки",
     ),
     "autoInjectGroups": MessageLookupByLibrary.simpleMessage(
-      "Автовставка в основную группу выбора",
+      "Добавлять в группы",
     ),
     "autoInjectGroupsDesc": MessageLookupByLibrary.simpleMessage(
-      "Автоматически добавляет включённые прокси выхода в основные группы маршрутизации, такие как «Выбор узла»",
+      "Добавлять включённые выходные прокси в группы политик",
     ),
     "autoLaunch": MessageLookupByLibrary.simpleMessage("Автозапуск"),
     "autoLaunchDesc": MessageLookupByLibrary.simpleMessage(
@@ -2179,6 +2179,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Наследовать глобальный переход по умолчанию",
     ),
     "init": MessageLookupByLibrary.simpleMessage("Инициализация"),
+    "injectionAuto": MessageLookupByLibrary.simpleMessage("Автоматически"),
+    "injectionCustom": MessageLookupByLibrary.simpleMessage("Вручную"),
+    "injectionGroups": MessageLookupByLibrary.simpleMessage("Целевые группы"),
+    "injectionGroupsHint": MessageLookupByLibrary.simpleMessage(
+      "Только для этого профиля. Чтобы не добавлять прокси в группы, снимите все отметки и подтвердите выбор.",
+    ),
+    "injectionNone": MessageLookupByLibrary.simpleMessage("Не добавлять"),
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "Введите корректное сочетание клавиш",
     ),
@@ -2398,11 +2405,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage(
       "Текущее значение памяти — это динамическое потребление стека ядра во время выполнения, а не полная статистика памяти приложения, только для справки.",
     ),
+    "meshAddress": MessageLookupByLibrary.simpleMessage(
+      "Локальный IPv4/CIDR (необязательно)",
+    ),
     "meshApproval": MessageLookupByLibrary.simpleMessage(
       "Ожидается одобрение администратора",
     ),
     "meshAuthKey": MessageLookupByLibrary.simpleMessage(
       "Auth Key (необязательно)",
+    ),
+    "meshBackupBlocked": MessageLookupByLibrary.simpleMessage(
+      "Настройки или подписки могут содержать ключи. Перед экспортом включите шифрование резервной копии.",
     ),
     "meshBindingInvalid": MessageLookupByLibrary.simpleMessage(
       "Привязка недоступна в текущем профиле. Измените подписку или группу.",
@@ -2410,11 +2423,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshCleanupPending": MessageLookupByLibrary.simpleMessage(
       "Очистка идентичности ожидает следующего успешного применения конфигурации ядром.",
     ),
+    "meshClearKey": MessageLookupByLibrary.simpleMessage(
+      "Удалить сохранённый ключ",
+    ),
     "meshConfirmDelete": MessageLookupByLibrary.simpleMessage(
       "Удалить локальный узел и его привязки?",
     ),
     "meshConfirmReset": MessageLookupByLibrary.simpleMessage(
-      "Создать новую идентичность устройства? Потребуется повторный вход.",
+      "Заменить идентификатор устройства и удалить его ключи? Может потребоваться повторное одобрение.",
     ),
     "meshConnected": MessageLookupByLibrary.simpleMessage(
       "Подключено к Tailnet",
@@ -2423,8 +2439,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshControlUrl": MessageLookupByLibrary.simpleMessage(
       "Сервер управления (HTTPS)",
     ),
-    "meshCreate": MessageLookupByLibrary.simpleMessage(
-      "Создать узел Tailscale",
+    "meshCreate": MessageLookupByLibrary.simpleMessage("Добавить узел"),
+    "meshCredentialError": MessageLookupByLibrary.simpleMessage(
+      "Проверьте ключ, разблокируйте защищённое хранилище и повторите попытку.",
+    ),
+    "meshDenied": MessageLookupByLibrary.simpleMessage(
+      "Контроллер отказал в доступе",
     ),
     "meshDevices": MessageLookupByLibrary.simpleMessage("Устройства"),
     "meshDisconnected": MessageLookupByLibrary.simpleMessage("Отключено"),
@@ -2432,8 +2452,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Используйте IP Tailnet. Системный частный DNS сохраняется; перехват MagicDNS отключён.",
     ),
     "meshDuplicate": MessageLookupByLibrary.simpleMessage("Дублировать узел"),
+    "meshEasyInvalid": MessageLookupByLibrary.simpleMessage(
+      "Проверьте имя сети, ключ, IPv4 и адрес TCP-пира.",
+    ),
+    "meshEasyNote": MessageLookupByLibrary.simpleMessage(
+      "Один шифрованный TCP-пир с фиксированным IPv4. Без прослушивания портов и UDP-пиров.",
+    ),
     "meshEmpty": MessageLookupByLibrary.simpleMessage(
-      "Подключайте устройства Tailscale с отдельной локальной идентичностью.",
+      "Выберите сеть для первого локального узла.",
     ),
     "meshEnabled": MessageLookupByLibrary.simpleMessage("Включить этот узел"),
     "meshExit": MessageLookupByLibrary.simpleMessage(
@@ -2449,9 +2475,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshInvalid": MessageLookupByLibrary.simpleMessage(
       "Проверьте имя, HTTPS-сервер, диапазоны подсетей и привязку.",
     ),
+    "meshJoin": MessageLookupByLibrary.simpleMessage("Подключиться"),
+    "meshJoined": MessageLookupByLibrary.simpleMessage("Подключено к сети"),
+    "meshKeepKey": MessageLookupByLibrary.simpleMessage(
+      "Оставьте пустым, чтобы сохранить текущий ключ.",
+    ),
+    "meshLeave": MessageLookupByLibrary.simpleMessage("Покинуть сеть"),
     "meshLogin": MessageLookupByLibrary.simpleMessage("Войти"),
     "meshLogout": MessageLookupByLibrary.simpleMessage("Выйти"),
     "meshNeedsLogin": MessageLookupByLibrary.simpleMessage("Требуется вход"),
+    "meshNetworkId": MessageLookupByLibrary.simpleMessage(
+      "ID сети (16 шестнадцатеричных цифр)",
+    ),
+    "meshNetworkName": MessageLookupByLibrary.simpleMessage("Имя сети"),
+    "meshNetworkRoutes": MessageLookupByLibrary.simpleMessage("Маршруты сети"),
+    "meshNetworkSecret": MessageLookupByLibrary.simpleMessage(
+      "Секретный ключ сети",
+    ),
+    "meshNoCore": MessageLookupByLibrary.simpleMessage(
+      "Запустите службу, чтобы проверить поддержку протоколов.",
+    ),
     "meshNoDevices": MessageLookupByLibrary.simpleMessage(
       "Нет доступных устройств",
     ),
@@ -2459,6 +2502,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshNoFront": MessageLookupByLibrary.simpleMessage(
       "Без предварительного прокси",
     ),
+    "meshNodeId": MessageLookupByLibrary.simpleMessage("ID узла"),
     "meshOffline": MessageLookupByLibrary.simpleMessage("Не в сети"),
     "meshOnline": MessageLookupByLibrary.simpleMessage("В сети"),
     "meshOpenLogin": MessageLookupByLibrary.simpleMessage(
@@ -2467,6 +2511,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshOperationFailed": MessageLookupByLibrary.simpleMessage(
       "Ошибка операции. Проверьте привязки, предварительный прокси и данные входа, затем повторите.",
     ),
+    "meshPeer": MessageLookupByLibrary.simpleMessage("Заданный TCP-пир"),
+    "meshPeers": MessageLookupByLibrary.simpleMessage("Пиры"),
     "meshProfileCount": m74,
     "meshReset": MessageLookupByLibrary.simpleMessage("Сбросить идентичность"),
     "meshRoutes": MessageLookupByLibrary.simpleMessage(
@@ -2478,15 +2524,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshScope": MessageLookupByLibrary.simpleMessage(
       "Присоединение не гарантирует доступ ко всем устройствам. Действуют текущий режим прокси и правила.",
     ),
+    "meshSingleActive": MessageLookupByLibrary.simpleMessage(
+      "Включение этого узла отключит текущий узел сети. Продолжить?",
+    ),
     "meshStartService": MessageLookupByLibrary.simpleMessage(
       "Для подключения запустите службу Fluxora.",
+    ),
+    "meshTailnetNote": MessageLookupByLibrary.simpleMessage(
+      "Вход через браузер или по ключу. Можно задать выходной узел.",
     ),
     "meshTimeout": MessageLookupByLibrary.simpleMessage(
       "Время ожидания истекло. Можно повторить вручную.",
     ),
     "meshTitle": MessageLookupByLibrary.simpleMessage("Mesh-сеть"),
     "meshUnsupported": MessageLookupByLibrary.simpleMessage(
-      "Эта сборка ядра не включает Tailscale.",
+      "Эта сборка ядра не поддерживает протокол.",
+    ),
+    "meshWaitingPeer": MessageLookupByLibrary.simpleMessage("Ожидание пира"),
+    "meshZeroInvalid": MessageLookupByLibrary.simpleMessage(
+      "Укажите допустимый ID сети из 16 шестнадцатеричных цифр.",
+    ),
+    "meshZeroNote": MessageLookupByLibrary.simpleMessage(
+      "Вход по ID сети. Может потребоваться одобрение контроллера. Системный адаптер не создаётся.",
     ),
     "messageTest": MessageLookupByLibrary.simpleMessage("Тест сообщения"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage(
@@ -4841,7 +4900,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("Почасовой расход"),
     "uiIConfirmExportingSecretsInPlaintext":
         MessageLookupByLibrary.simpleMessage(
-          "Я подтверждаю экспорт секретных данных в открытом виде",
+          "Экспорт без шифрования. Для настроек с ключами требуется шифрование.",
         ),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("Сведения об IP"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("Адрес IPv4"),
@@ -5741,6 +5800,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Эта функция не требует специальных разрешений, так как использует только блокировку пробуждения экрана, а не CPU. Приложение остаётся активным в фоне, экран не гаснет автоматически, что полезно в некоторых сценариях.",
     ),
     "warpCopied": m155,
+    "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage(
+      "Создать отдельную группу WARP",
+    ),
+    "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
+      "Если выключить, правила WARP для этой группы будут использовать узел WARP.",
+    ),
     "warpDiagOk": m156,
     "warpDialerSet": m157,
     "warpEdgeNode": m158,
@@ -5833,7 +5898,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "⚠️ Регион может раскрыться",
     ),
     "warpStr19": MessageLookupByLibrary.simpleMessage(
-      "⚡ Проверить состояние WARP",
+      "Проверить состояние WARP",
     ),
     "warpStr2": MessageLookupByLibrary.simpleMessage("1360 (сбалансировано)"),
     "warpStr20": MessageLookupByLibrary.simpleMessage(

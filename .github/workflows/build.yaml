@@ -215,7 +215,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update -o Acquire::Retries=3 -o Acquire::ForceIPv4=true
-          sudo apt-get install -y -o Acquire::Retries=3 -o Acquire::ForceIPv4=true --fix-missing libcurl4-openssl-dev ninja-build libgtk-3-dev rpm
+          sudo apt-get install -y -o Acquire::Retries=3 -o Acquire::ForceIPv4=true --fix-missing libcurl4-openssl-dev ninja-build libgtk-3-dev libsecret-1-dev rpm
 
       - name: Setup Golang
         uses: actions/setup-go@v6

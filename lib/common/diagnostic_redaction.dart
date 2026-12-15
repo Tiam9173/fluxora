@@ -35,7 +35,7 @@ final _diagnosticAuth = RegExp(
   caseSensitive: false,
 );
 final _diagnosticSecrets = RegExp(
-  r'''(?:password|passwd|token|secret|authorization|cookie|private[-_]?key|psk|uuid)["']?\s*[:=]\s*[^\n,;]+''',
+  r'''(?:password|passwd|token|secret|credential|auth[-_]?key|authorization|cookie|private[-_]?key|psk|uuid)["']?\s*[:=]\s*[^\n,;]+''',
   caseSensitive: false,
 );
 final _diagnosticPrivateKeys = RegExp(

@@ -292,6 +292,7 @@ Map<String, dynamic> _$ActionToJson(_Action instance) => <String, dynamic>{
 };
 
 const _$ActionMethodEnumMap = {
+  ActionMethod.meshControl: 'meshControl',
   ActionMethod.message: 'message',
   ActionMethod.initClash: 'initClash',
   ActionMethod.getIsInit: 'getIsInit',

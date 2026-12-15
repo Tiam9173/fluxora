@@ -47,6 +47,10 @@ void main() {
           for (final g in raw['proxy-groups'] as List) g['name']: g,
         };
         expect(
+          groups.containsKey(config.dedicatedGroupName),
+          routing != WarpRoutingMode.proxyOverWarp,
+        );
+        expect(
           groups['Main']['proxies'],
           mode == WarpMode.all && routing != WarpRoutingMode.proxyOverWarp
               ? [config.proxyName, 'Auto', 'Node']
@@ -169,6 +173,134 @@ void main() {
       },
     );
   }
+  test(
+    'the WARP exit group is optional without losing hops or injection targets',
+    () {
+      final legacy = WarpConfig.fromJson({
+        'enable': true,
+        'privateKey': 'fixture',
+        'injectionGroupsByProfile': {
+          'work': ['Office'],
+        },
+      });
+      expect(legacy.createDedicatedGroup, isTrue);
+      final raw = <String, dynamic>{
+        'proxies': [
+          {'name': 'Entry', 'type': 'ss'},
+        ],
+        'proxy-groups': [
+          for (final name in ['Main', 'Office'])
+            {
+              'name': name,
+              'type': 'select',
+              'proxies': ['Entry'],
+            },
+        ],
+        'rules': ['MATCH,Main'],
+      };
+      legacy.applyToClashConfig(raw, profileId: 'work');
+      final original = jsonDecode(jsonEncode(raw));
+      final disabled = WarpConfig.fromJson(
+        legacy.copyWith(createDedicatedGroup: false).toJson(),
+      );
+      expect(disabled.createDedicatedGroup, isFalse);
+      disabled.applyToClashConfig(raw, profileId: 'work');
+      final groups = {
+        for (final g in raw['proxy-groups'] as List) g['name']: g['proxies'],
+      };
+      expect(groups, isNot(contains(legacy.dedicatedGroupName)));
+      expect(groups['Main'], ['Entry']);
+      expect(groups['Office'], ['Entry', legacy.proxyName]);
+      expect(groups[WarpConfig.warpHopGroupName], ['Entry']);
+      final warp = (raw['proxies'] as List).singleWhere(
+        (p) => p['name'] == legacy.proxyName,
+      );
+      expect(warp['dialer-proxy'], WarpConfig.warpHopGroupName);
+      expect(
+        raw['rules'],
+        contains('DOMAIN-SUFFIX,openai.com,${legacy.proxyName}'),
+      );
+      expect(
+        raw['rules'],
+        contains(
+          'DOMAIN,api.cloudflareclient.com,${WarpConfig.warpHopGroupName}',
+        ),
+      );
+      expect(jsonEncode(raw), isNot(contains(legacy.dedicatedGroupName)));
+      disabled
+          .copyWith(createDedicatedGroup: true)
+          .applyToClashConfig(raw, profileId: 'work');
+      expect(raw, original);
+    },
+  );
+
+  test('a source node can use the name of an unused WARP hop group', () {
+    const config = WarpConfig(
+      enable: true,
+      privateKey: 'fixture',
+      createDedicatedGroup: false,
+    );
+    final raw = <String, dynamic>{
+      'proxies': [
+        {'name': WarpConfig.warpHopGroupName, 'type': 'ss'},
+        {'name': 'Entry', 'type': 'ss'},
+      ],
+    };
+    for (final mode in WarpRoutingMode.values) {
+      config
+          .copyWith(routingMode: mode, defaultDialerProxy: 'Entry')
+          .applyToClashConfig(raw);
+      expect(raw['proxy-groups'], isEmpty);
+      expect(raw['proxies'].first['name'], WarpConfig.warpHopGroupName);
+    }
+    final before = jsonDecode(jsonEncode(raw));
+    expect(() => config.applyToClashConfig(raw), throwsFormatException);
+    expect(raw, before);
+  });
+
+  test('only WARP custom rule targets follow the exit group toggle', () {
+    const rules = [
+      'DOMAIN-SUFFIX,example.org,Exit',
+      'IP-CIDR,192.0.2.0/24,Exit,no-resolve',
+      'DOMAIN-REGEX,^a{2,3},Exit',
+      'SUB-RULE,(NETWORK,TCP),Exit',
+      'DOMAIN-KEYWORD,Exit,DIRECT',
+      'MATCH,Exit',
+    ];
+    const config = WarpConfig(
+      enable: true,
+      privateKey: 'fixture',
+      mode: WarpMode.custom,
+      routingMode: WarpRoutingMode.direct,
+      proxyName: 'Tunnel',
+      dedicatedGroupName: 'Exit',
+      createDedicatedGroup: false,
+      customRules: rules,
+    );
+    final raw = <String, dynamic>{
+      'rules': ['MATCH,DIRECT'],
+    };
+    config.applyToClashConfig(raw);
+    expect(raw['rules'], [
+      'DOMAIN,api.cloudflareclient.com,DIRECT',
+      'DOMAIN-SUFFIX,example.org,Tunnel',
+      'IP-CIDR,192.0.2.0/24,Tunnel,no-resolve',
+      'DOMAIN-REGEX,^a{2,3},Tunnel',
+      'SUB-RULE,(NETWORK,TCP),Exit',
+      'DOMAIN-KEYWORD,Exit,DIRECT',
+      'MATCH,Tunnel',
+      'MATCH,DIRECT',
+    ]);
+    expect(raw['proxy-groups'], isEmpty);
+    expect(config.toJson()['customRules'], rules);
+    config.copyWith(createDedicatedGroup: true).applyToClashConfig(raw);
+    expect(raw['rules'], [
+      'DOMAIN,api.cloudflareclient.com,DIRECT',
+      ...rules,
+      'MATCH,DIRECT',
+    ]);
+  });
+
   test('WARP keeps provider aliases and include-all defaults valid', () {
     final config = WarpConfig(
       enable: true,

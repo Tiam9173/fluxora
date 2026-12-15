@@ -33,13 +33,16 @@ static void release_jni_object_impl(void *obj) {
     del_global(static_cast<jobject>(obj));
 }
 
-static void call_tun_interface_protect_impl(void *tun_interface, const int fd) {
-    if (tun_interface == nullptr) return;
+static uint8_t call_tun_interface_protect_impl(void *tun_interface, const int fd) {
+    if (tun_interface == nullptr || m_tun_interface_protect == nullptr) return 0;
     ATTACH_JNI();
-    env->CallVoidMethod(static_cast<jobject>(tun_interface),
-                        m_tun_interface_protect,
-                        fd);
-    jni_catch_exception(env);
+    const auto result = env->CallBooleanMethod(static_cast<jobject>(tun_interface),
+                                               m_tun_interface_protect, fd);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return 0;
+    }
+    return result == JNI_TRUE;
 }
 
 static const char *
@@ -78,7 +81,8 @@ JNI_OnLoad(JavaVM *vm, void *) {
 
     const auto c_tun_interface = find_class("io/fluxora/core/TunInterface");
 
-    m_tun_interface_protect = find_method(c_tun_interface, "protect", "(I)V");
+    m_tun_interface_protect = find_method(c_tun_interface, "protect", "(I)Z");
+    if (m_tun_interface_protect == nullptr) return JNI_ERR;
     m_tun_interface_resolve_process = find_method(c_tun_interface, "resolverProcess",
                                                   "(ILjava/lang/String;Ljava/lang/String;I)Ljava/lang/String;");
 

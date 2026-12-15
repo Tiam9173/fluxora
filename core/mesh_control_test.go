@@ -73,6 +73,46 @@ func TestMeshReadOnlyTimeoutDoesNotStopRuntime(t *testing.T) {
 		t.Fatal("read-only timeout stopped runtime")
 	}
 }
+
+type lateTailnetCommand struct {
+	*controlFixture
+	pending string
+}
+
+func (f *lateTailnetCommand) MeshCommand(_ context.Context, op string) (mesh.Status, error) {
+	if op == f.pending {
+		close(f.entered)
+		<-f.finish
+		if op == "logout" {
+			return mesh.Status{}, context.Canceled
+		}
+		return mesh.Status{}, context.DeadlineExceeded
+	}
+	return mesh.Status{State: "connected"}, nil
+}
+
+func TestMeshLateTailnetCommandDoesNotStopReplacement(t *testing.T) {
+	oldProxies, oldProviders, oldRunning := tunnel.Proxies(), tunnel.Providers(), isRunning
+	defer func() { tunnel.UpdateProxies(oldProxies, oldProviders); isRunning = oldRunning }()
+	isRunning = true
+	for _, op := range []string{"login", "logout"} {
+		t.Run(op, func(t *testing.T) {
+			f := &lateTailnetCommand{controlFixture: newControlFixture(), pending: op}
+			f.entered, f.finish = make(chan struct{}), make(chan struct{})
+			tunnel.UpdateProxies(map[string]C.Proxy{f.Name(): adapter.NewProxy(f)}, nil)
+			done := make(chan mesh.Status, 1)
+			go func() { done <- meshControlRequest(t, op, f.MeshRevision()) }()
+			<-f.entered
+			stop := meshControlRequest(t, "cancel", f.MeshRevision())
+			start := meshControlRequest(t, "start", f.MeshRevision())
+			close(f.finish)
+			if s := <-done; stop.Error != "" || start.State != "connected" || s.Error == "" || f.stops != 1 {
+				t.Fatalf("late %s interrupted replacement: stops=%d error=%s", op, f.stops, s.Error)
+			}
+		})
+	}
+}
+
 func meshControlRequest(t *testing.T, op, revision string) mesh.Status {
 	t.Helper()
 	b, _ := json.Marshal(meshRequest{Op: op, ID: controlFixtureID, Revision: revision})

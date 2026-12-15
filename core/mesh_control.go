@@ -12,20 +12,33 @@ import (
 )
 
 type meshRequest struct {
-	Op       string `json:"op"`
-	ID       string `json:"id"`
-	Revision string `json:"revision"`
+	Op            string `json:"op"`
+	ID            string `json:"id"`
+	Revision      string `json:"revision"`
+	Credential    string `json:"credential,omitempty"`
+	CredentialRef string `json:"credentialRef,omitempty"`
+	Protocol      string `json:"protocol,omitempty"`
 }
 
 func handleMeshControl(data string) string {
 	response := mesh.Status{Supported: outbound.TailscaleSupported, State: "disconnected"}
 	encode := func() string { b, _ := json.Marshal(response); return string(b) }
 	var request meshRequest
-	if json.Unmarshal([]byte(data), &request) != nil {
+	if json.Unmarshal([]byte(data), &request) != nil || len(request.Credential) > 16384 ||
+		(request.Credential != "" && request.Op != "start" && request.Op != "login") {
 		response.Error = "invalid"
 		return encode()
 	}
 	if request.Op == "capabilities" {
+		if outbound.TailscaleSupported {
+			response.Protocols = append(response.Protocols, "tailscale")
+		}
+		if outbound.EasyTierSupported {
+			response.Protocols = append(response.Protocols, "easytier")
+		}
+		if outbound.ZeroTierSupported {
+			response.Protocols = append(response.Protocols, "zerotier")
+		}
 		return encode()
 	}
 	if request.Op != "status" && request.Op != "start" && request.Op != "login" && request.Op != "logout" && request.Op != "cancel" && request.Op != "forget" {
@@ -63,6 +76,24 @@ func handleMeshControl(data string) string {
 		return encode()
 	}
 	response.ID, response.Revision = request.ID, node.MeshRevision()
+	response.Protocol = "tailscale"
+	if proxy.Type() == C.EasyTier || proxy.Type() == C.ZeroTier {
+		if proxy.Type() == C.ZeroTier {
+			response.Protocol, response.Supported = "zerotier", outbound.ZeroTierSupported
+		} else {
+			response.Protocol, response.Supported = "easytier", outbound.EasyTierSupported
+		}
+		if request.Op == "login" || request.Op == "logout" {
+			runLock.Unlock()
+			response.Error = "unsupported"
+			return encode()
+		}
+	}
+	if request.Protocol != "" && request.Protocol != response.Protocol {
+		runLock.Unlock()
+		response.Error = "stale"
+		return encode()
+	}
 	if request.Op != "status" && (!meshServiceReady() || request.Revision != node.MeshRevision()) {
 		if !meshServiceReady() {
 			response.Error = "serviceStopped"
@@ -73,6 +104,25 @@ func handleMeshControl(data string) string {
 		return encode()
 	}
 	if request.Op == "start" || request.Op == "login" {
+		var ref string
+		if owner, ok := node.(interface{ MeshCredentialRef() string }); ok {
+			ref = owner.MeshCredentialRef()
+		}
+		if request.CredentialRef != ref || (request.Credential != "" && (!mesh.ValidCredentialRef(ref) || request.Protocol == "")) {
+			runLock.Unlock()
+			response.Error = "stale"
+			return encode()
+		}
+		if ref != "" && request.Credential == "" {
+			runLock.Unlock()
+			response.Error = "credential"
+			return encode()
+		}
+		if proxy.Type() == C.ZeroTier && !zeroTierFrontReady(proxy.ProxyInfo().DialerProxy) {
+			runLock.Unlock()
+			response.Error = "notBound"
+			return encode()
+		}
 		if err := node.SetMeshRunning(context.Background(), true); err != nil {
 			runLock.Unlock()
 			response.Error = "closing"
@@ -89,6 +139,9 @@ func handleMeshControl(data string) string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), deadline)
 	defer cancel()
+	if request.Credential != "" {
+		ctx = mesh.WithCredential(ctx, request.Credential)
+	}
 	var state mesh.Status
 	var err error
 	if request.Op == "cancel" {
@@ -98,11 +151,6 @@ func handleMeshControl(data string) string {
 	}
 	if ctx.Err() != nil {
 		err = errors.Join(err, ctx.Err())
-	}
-	if request.Op == "logout" || (request.Op != "status" && (ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded))) {
-		closeCtx, finish := context.WithTimeout(context.Background(), 8*time.Second)
-		err = errors.Join(err, node.SetMeshRunning(closeCtx, false))
-		finish()
 	}
 	if !runLock.TryLock() {
 		response.Error = "busy"
@@ -119,15 +167,36 @@ func handleMeshControl(data string) string {
 			response.Error = "timeout"
 		} else if errors.Is(err, context.Canceled) {
 			response.Error = "cancelled"
+		} else if errors.Is(err, mesh.ErrCredential) {
+			response.Error = "credential"
 		} else {
 			response.Error = "unavailable"
 		}
 		return encode()
 	}
-	state.ID, state.Revision, state.Supported = request.ID, node.MeshRevision(), outbound.TailscaleSupported
+	state.ID, state.Revision, state.Supported = request.ID, node.MeshRevision(), response.Supported
+	if response.Protocol != "" {
+		state.Protocol = response.Protocol
+	}
 	if request.Op == "cancel" {
 		state.State = "disconnected"
 	}
 	response = state
 	return encode()
+}
+
+// A manual selector can lose its selected provider node on refresh. Never
+// start a joining runtime on an empty selector or a TCP-only front.
+func zeroTierFrontReady(name string) bool {
+	if name == "" {
+		return true
+	}
+	front := tunnel.LookupProxy(name)
+	if front == nil || !front.SupportUDP() {
+		return false
+	}
+	for front != nil && front.Type() == C.Selector {
+		front = front.Unwrap(nil, false)
+	}
+	return front != nil && front.Type() != C.Reject && front.Type() != C.RejectDrop && front.Type() != C.Pass
 }

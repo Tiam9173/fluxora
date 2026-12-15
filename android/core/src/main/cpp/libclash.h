@@ -10,7 +10,7 @@ extern "C" {
 uint8_t startTUN(int fd, void* callback);
 void stopTun();
 void suspend(int suspended);
-void registerCallbacks(void (*protect)(void*, int), const char* (*resolve)(void*, int, const char*, const char*, int), void (*release)(void*));
+void registerCallbacks(uint8_t (*protect)(void*, int), const char* (*resolve)(void*, int, const char*, const char*, int), void (*release)(void*));
 
 #ifdef __cplusplus
 }

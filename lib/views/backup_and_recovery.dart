@@ -55,40 +55,34 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
     );
   }
 
-  Future<({List<int> bytes, bool encrypt, String password})?>
-  _prepareExport() async {
+  Future<Uint8List?> _prepareExport() async {
     final choice = await globalState
         .showCommonDialog<({bool encrypt, String password})>(
           child: const BackupEncryptDialog(),
         );
     if (choice == null || !mounted) return null;
-    final bytes = await globalState.appController.safeRun<List<int>>(
-      () => globalState.appController.backupData(),
+    late final BackupInspection inspection;
+    final bytes = await globalState.appController.safeRun<Uint8List>(
+      () => globalState.appController.backupData(
+        password: choice.encrypt ? choice.password : null,
+        onInspect: (value) => inspection = value,
+      ),
       needLoading: true,
       title: appLocalizations.backup,
     );
     if (bytes == null || !mounted) return null;
-    final inspection = await globalState.appController
-        .safeRun<BackupInspection>(
-          () => globalState.appController.inspectBackupData(bytes),
-          needLoading: true,
-        );
-    if (inspection == null || !mounted) return null;
     final accepted = await globalState.showCommonDialog<bool>(
       child: BackupInspectionDialog(inspection: inspection, export: true),
     );
     if (accepted != true || !mounted) return null;
-    return (bytes: bytes, encrypt: choice.encrypt, password: choice.password);
+    return bytes;
   }
 
   Future<void> _backupOnWebDAV(DAVClient client) async {
     final payload = await _prepareExport();
     if (payload == null) return;
     final res = await globalState.appController.safeRun<bool>(
-      () => client.backup(
-        Uint8List.fromList(payload.bytes),
-        password: payload.encrypt ? payload.password : null,
-      ),
+      () => client.backup(payload),
       needLoading: true,
       title: appLocalizations.backup,
     );
@@ -107,11 +101,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
     if (data.length > backupMaxBytes + 64) {
       throw const BackupValidationException('Backup exceeds 128 MiB.');
     }
-    final encrypted =
-        data.length >= kBackupCryptoMagic.length &&
-        String.fromCharCodes(data.take(kBackupCryptoMagic.length)) ==
-            kBackupCryptoMagic;
-    if (!encrypted) return data;
+    if (!BackupCrypto.hasEncryptedHeader(data)) return data;
     final password = await globalState.showCommonDialog<String>(
       child: const BackupPasswordDialog(),
     );
@@ -205,13 +195,10 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
     if (payload == null) return;
     final res = await globalState.appController.safeRun<bool>(
       () async {
-        final plain = Uint8List.fromList(payload.bytes);
-        final bytes = payload.encrypt
-            ? await BackupCrypto.encrypt(plain, payload.password)
-            : plain;
+        final encrypted = BackupCrypto.hasEncryptedHeader(payload);
         final name =
-            '${utils.getBackupFileName()}${payload.encrypt ? '.enc' : ''}';
-        return await picker.saveFile(name, bytes) != null;
+            '${utils.getBackupFileName()}${encrypted ? '.enc' : ''}';
+        return await picker.saveFile(name, payload) != null;
       },
       needLoading: true,
       title: appLocalizations.backup,

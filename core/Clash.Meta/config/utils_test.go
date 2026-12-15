@@ -1,10 +1,27 @@
 package config
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
+
+func TestParseProxiesPreservesRawGroupOrder(t *testing.T) {
+	raw := RawConfig{ProxyGroup: []map[string]any{
+		{"name": "outer", "type": "select", "proxies": []string{"inner"}},
+		{"name": "inner", "type": "select", "proxies": []string{"DIRECT"}},
+	}}
+	want := []map[string]any{raw.ProxyGroup[0], raw.ProxyGroup[1]}
+	for i := 0; i < 3; i++ {
+		if _, _, err := parseProxies(&raw); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(raw.ProxyGroup, want) {
+			t.Fatal("dependency sorting changed caller input")
+		}
+	}
+}
 
 func TestValidateDialerProxies(t *testing.T) {
 	testCases := []struct {

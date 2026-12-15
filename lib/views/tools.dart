@@ -23,6 +23,7 @@ import 'package:fluxora/views/config/sniffer.dart';
 import 'package:fluxora/views/config/tunnel.dart';
 import 'package:fluxora/views/connection/requests_connections.dart';
 import 'package:fluxora/views/hotkey.dart';
+import 'package:fluxora/views/mesh/mesh_page.dart';
 import 'package:fluxora/views/other_setting.dart';
 import 'package:fluxora/views/proxies/chain_proxy_view.dart';
 import 'package:fluxora/views/proxies/warp_view.dart';
@@ -304,6 +305,13 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           appLocalizations.chainProxy,
           const ChainProxyView(),
         ),
+      ),
+      _SearchItem(
+        title: appLocalizations.meshTitle,
+        subtitle: MeshPage.protocolNames,
+        category: appLocalizations.uiConnectionRouting,
+        leading: const _SettingsIcon(Icons.hub_outlined),
+        onTap: (context, _) => MeshPage.open(context),
       ),
       if (system.isDesktop)
         _SearchItem(
@@ -1471,6 +1479,13 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         items: [
           const _ChainProxyItem(),
           const _WarpProxyItem(),
+          ListItem(
+            leading: const _SettingsIcon(Icons.hub_outlined),
+            title: Text(context.l10n.meshTitle),
+            subtitle: Text(MeshPage.protocolNames),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => MeshPage.open(context),
+          ),
           if (system.isAndroid) _AccessItem(),
           if (system.isWindows) _LoopbackItem(),
           _ConfigItem(),

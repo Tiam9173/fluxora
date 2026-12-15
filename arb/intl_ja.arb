@@ -833,8 +833,13 @@
   "addRoleCandidate": "{role}候補を追加",
   "addRoleFallbackCandidate": "{role}予備候補を追加",
   "ascending": "昇順",
-  "autoInjectGroups": "メインセレクタグループへ自動注入",
-  "autoInjectGroupsDesc": "有効なランディングプロキシを「ノード選択」などの主要ルーティンググループへ自動追加します",
+  "autoInjectGroups": "ポリシーグループに追加",
+  "autoInjectGroupsDesc": "有効な出口プロキシをポリシーグループに追加します",
+  "injectionGroups": "対象グループ",
+  "injectionAuto": "自動選択",
+  "injectionCustom": "カスタム",
+  "injectionNone": "追加しない",
+  "injectionGroupsHint": "このプロファイルにのみ適用されます。選択をすべて解除して確定すると、グループに追加されません。",
   "batchCheckingProgress": "チェック中 ({completed}/{total})...",
   "chainHopExitNode": "第3ホップ（出口ノード）",
   "chainHopIncomplete": "スリーホップチェーンが不完全です：中継ノードと出口ノードを選択してください",
@@ -851,6 +856,8 @@
   "confirmClearInvalid": "チェックで利用不可と判定された住宅IPをすべてクリアしますか？",
   "dedicatedGroup": "専用チェーンプロキシグループを作成",
   "dedicatedGroupDesc": "プロキシページに「🔗 チェーンプロキシ」の独立したポリシーグループカードを生成します",
+  "warpDedicatedGroup": "WARP 専用グループを作成",
+  "warpDedicatedGroupHint": "オフにすると、このグループを指定した WARP ルールは WARP ノードを使用します。",
   "defaultDialerProxy": "既定の入口ノード",
   "defaultDialerProxyDesc": "出口プロキシが既定で使用する入口ノードまたはポリシーグループです。ノード選択グループを推奨します。",
   "descending": "降順",
@@ -1127,7 +1134,7 @@
   "warpStr16": "auto（既定）",
   "warpStr17": "auto、または例: 162.159.193.1",
   "warpStr18": "⚠️ 地域が露見する可能性",
-  "warpStr19": "⚡ WARP の実際の状態を確認",
+  "warpStr19": "WARP の実際の状態を確認",
   "warpStr20": "⚡ メイン選択に追従（推奨）",
   "warpStr21": "⚡ メイン選択に追従（現在のプロバイダノードを使用）",
   "warpStr22": "⚪ ローカル鍵ペア",
@@ -1914,7 +1921,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "機密情報を平文でエクスポートすることに同意します",
+  "uiIConfirmExportingSecretsInPlaintext": "暗号化せずに出力します。鍵を含む設定には暗号化が必要です。",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
@@ -5978,8 +5985,8 @@
     "description": "Windows installer message; generated from ARB during packaging."
   },
   "meshTitle": "メッシュネットワーク",
-  "meshCreate": "Tailscale ノードを作成",
-  "meshEmpty": "独立したローカル ID で Tailscale デバイスに接続します。",
+  "meshCreate": "メッシュノードを追加",
+  "meshEmpty": "最初のローカルノードのネットワークを選びます。",
   "meshEnabled": "このノードを有効化",
   "meshAuthKey": "Auth Key（任意）",
   "meshControlUrl": "制御サーバー（HTTPS）",
@@ -5992,7 +5999,7 @@
   "meshLogin": "ログイン",
   "meshLogout": "ログアウト",
   "meshReset": "ID をリセット",
-  "meshConfirmReset": "新しいデバイス ID を作成しますか？再ログインが必要です。",
+  "meshConfirmReset": "デバイスの識別情報を更新し、認証情報を削除しますか？再承認が必要になる場合があります。",
   "meshConfirmDelete": "このローカルノードと割り当てを削除しますか？",
   "meshScope": "参加済みでも全デバイスへの到達を保証しません。現在のプロキシモードとルールが適用されます。",
   "meshStartService": "接続するには Fluxora サービスを起動してください。",
@@ -6016,8 +6023,8 @@
   "meshRoutes": "許可するサブネット CIDR（1 行に 1 つ）",
   "meshRoutesNote": "任意です。システムルートは追加しません。指定したサブネット宛先のみ、このノードを使用できます。",
   "meshExitUnavailable": "固定の出口ノードを使用できません。別の出口を手動で選ぶか、Tailnet のみを使用してください。",
-  "meshUnsupported": "この Core ビルドには Tailscale が含まれていません。",
-  "meshProfileCount": "Tailscale · {count} 件の設定",
+  "meshUnsupported": "現在のコアはこのプロトコルに対応していません。",
+  "meshProfileCount": "{count} 件の設定",
   "@meshProfileCount": {
     "placeholders": {
       "count": {
@@ -6025,5 +6032,29 @@
       }
     }
   },
-  "meshCleanupPending": "ID の削除を保留しています。Core が次の設定を適用すると再開します。"
+  "meshCleanupPending": "ID の削除を保留しています。Core が次の設定を適用すると再開します。",
+  "meshBackupBlocked": "設定やサブスクリプションに鍵が含まれる可能性があります。バックアップの暗号化を有効にしてからエクスポートしてください。",
+  "meshNetworkName": "ネットワーク名",
+  "meshNetworkSecret": "ネットワーク鍵",
+  "meshNetworkId": "ネットワーク ID（16 桁の 16 進数）",
+  "meshPeer": "固定 TCP ピア",
+  "meshPeers": "ピア",
+  "meshAddress": "ローカル IPv4/CIDR（任意）",
+  "meshTailnetNote": "ログインまたは認証キーを使用します。出口ノードを固定できます。",
+  "meshEasyNote": "固定 IPv4 の暗号化 TCP ピアを 1 つ指定します。待ち受けと UDP ピアは利用できません。",
+  "meshZeroNote": "ネットワーク ID で参加します。管理者の承認が必要な場合があります。システムにアダプターは作成されません。",
+  "meshNoCore": "サービスを開始すると対応状況を確認できます。",
+  "meshJoined": "ネットワークに参加済み",
+  "meshWaitingPeer": "ピアの接続待ち",
+  "meshDenied": "コントローラーに拒否されました",
+  "meshJoin": "ネットワークに参加",
+  "meshLeave": "ネットワークから退出",
+  "meshNetworkRoutes": "ネットワーク経路",
+  "meshKeepKey": "空欄にすると保存済みの鍵を保持します。",
+  "meshClearKey": "保存済みの鍵を削除",
+  "meshCredentialError": "鍵を確認して安全なストレージのロックを解除し、再試行してください。",
+  "meshEasyInvalid": "ネットワーク名、鍵、IPv4、固定 TCP ピアを確認してください。",
+  "meshZeroInvalid": "有効な 16 桁の 16 進ネットワーク ID を入力してください。",
+  "meshSingleActive": "このノードを有効にすると、現在のノードが無効になります。続けますか？",
+  "meshNodeId": "ノード ID"
 }

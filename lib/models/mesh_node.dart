@@ -1,7 +1,11 @@
 import 'package:fluxora/common/utils.dart';
 import 'dart:io';
 
-enum MeshProtocol { tailscale }
+enum MeshProtocol { tailscale, easytier, zerotier }
+
+class MeshCredentialException implements Exception {
+  const MeshCredentialException();
+}
 
 class MeshBinding {
   const MeshBinding({
@@ -32,6 +36,8 @@ class MeshNode {
   MeshNode({
     required this.id,
     required this.displayName,
+    this.type = MeshProtocol.tailscale,
+    this.credentialRef = '',
     this.enabled = false,
     Map<String, dynamic> protocolConfig = const {},
     List<MeshBinding> bindings = const [],
@@ -56,22 +62,61 @@ class MeshNode {
         displayName.length > 128) {
       throw const FormatException('Invalid mesh identity');
     }
-    const allowed = {
-      'hostname',
-      'auth-key',
-      'control-url',
-      'exit-node',
-      'accept-routes',
-      'mesh-subnets',
+    if (credentialRef.isNotEmpty && !validId.hasMatch(credentialRef)) {
+      throw const FormatException('Invalid local credential reference');
+    }
+    final allowed = switch (type) {
+      MeshProtocol.easytier => const {
+        'network-name',
+        'peers',
+        'hostname',
+        'network-secret',
+        'ipv4',
+      },
+      MeshProtocol.zerotier => const {'network'},
+      MeshProtocol.tailscale => const {
+        'hostname',
+        'auth-key',
+        'control-url',
+        'exit-node',
+        'accept-routes',
+        'mesh-subnets',
+      },
     };
     if (protocolConfig.keys.any((key) => !allowed.contains(key))) {
       throw const FormatException('Unsupported mesh option');
     }
     for (final key in allowed.where(
-      (key) => key != 'accept-routes' && key != 'mesh-subnets',
+      (key) =>
+          key != 'accept-routes' && key != 'mesh-subnets' && key != 'peers',
     )) {
       if (protocolConfig[key] != null && protocolConfig[key] is! String) {
         throw const FormatException('Invalid mesh option');
+      }
+    }
+    if (type == MeshProtocol.zerotier &&
+        (enabled || protocolConfig.isNotEmpty)) {
+      final network = protocolConfig['network'] as String? ?? '';
+      if (!RegExp(r'^[a-fA-F0-9]{16}$').hasMatch(network) ||
+          network.startsWith('0000000000') ||
+          network.toLowerCase().startsWith('ff')) {
+        throw const FormatException('Invalid ZeroTier network ID');
+      }
+    }
+    if (type == MeshProtocol.easytier &&
+        (enabled || protocolConfig.isNotEmpty)) {
+      final peers = protocolConfig['peers'];
+      final name = protocolConfig['network-name'] as String? ?? '';
+      final ip = protocolConfig['ipv4'] as String? ?? '';
+      if (name.trim().isEmpty ||
+          name.length > 128 ||
+          name.contains(RegExp(r'[\x00-\x1f]')) ||
+          peers is! List ||
+          peers.length != 1 ||
+          peers.single is! String ||
+          !_validPeer(peers.single as String) ||
+          (ip.isNotEmpty && !_validAddress(ip))) {
+        throw const FormatException('Invalid EasyTier network or peer');
       }
     }
     if (protocolConfig['accept-routes'] != null &&
@@ -123,6 +168,35 @@ class MeshNode {
   static final validId = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
   );
+  static bool _validAddress(String value) {
+    final parts = value.split('/');
+    final ip = InternetAddress.tryParse(parts.first);
+    final prefix = parts.length == 1 ? 32 : int.tryParse(parts.last);
+    return parts.length <= 2 &&
+        ip != null &&
+        ip.type == InternetAddressType.IPv4 &&
+        !ip.isLoopback &&
+        !ip.isMulticast &&
+        !ip.isLinkLocal &&
+        ip.rawAddress.first > 0 &&
+        ip.rawAddress.first < 224 &&
+        prefix != null &&
+        prefix > 0 &&
+        prefix <= 32;
+  }
+
+  static bool _validPeer(String value) {
+    final match = RegExp(r'^tcp://([0-9.]+):([0-9]{1,5})$').firstMatch(value);
+    if (match == null) return false;
+    final port = int.parse(match[2]!);
+    final ip = InternetAddress.tryParse(match[1]!);
+    return port > 0 &&
+        port <= 65535 &&
+        ip != null &&
+        ip.address == match[1] &&
+        (ip.isLoopback || _validAddress(ip.address));
+  }
+
   static bool _tailnetIp(String value) {
     final ip = InternetAddress.tryParse(value);
     if (ip == null) return false;
@@ -160,19 +234,32 @@ class MeshNode {
   final String id;
   final String displayName;
   final bool enabled;
-  MeshProtocol get type => MeshProtocol.tailscale;
+  final MeshProtocol type;
+  final String credentialRef;
+  bool get hasCredential => credentialRef.isNotEmpty;
+  String get credentialField =>
+      type == MeshProtocol.easytier ? 'network-secret' : 'auth-key';
+  Map<String, dynamic> get publicConfig =>
+      {...protocolConfig}..remove(credentialField);
   final Map<String, dynamic> protocolConfig;
   final List<MeshBinding> bindings;
   String get outboundName => 'mesh:$id';
 
-  factory MeshNode.create(String name) =>
-      MeshNode(id: utils.uuidV4, displayName: name);
+  factory MeshNode.create(
+    String name, {
+    MeshProtocol type = MeshProtocol.tailscale,
+  }) => MeshNode(id: utils.uuidV4, displayName: name, type: type);
   factory MeshNode.fromJson(Map<String, dynamic> json) {
-    if (json['type'] != 'tailscale') {
+    final type = MeshProtocol.values
+        .where((t) => t.name == json['type'])
+        .firstOrNull;
+    if (type == null) {
       throw const FormatException('Unsupported mesh protocol');
     }
     return MeshNode(
       id: json['id'] as String,
+      type: type,
+      credentialRef: json['credentialRef'] as String? ?? '',
       displayName: json['displayName'] as String,
       enabled: json['enabled'] as bool? ?? false,
       protocolConfig: Map<String, dynamic>.from(
@@ -186,11 +273,14 @@ class MeshNode {
   }
   MeshNode copyWith({
     String? displayName,
+    String? credentialRef,
     bool? enabled,
     Map<String, dynamic>? protocolConfig,
     List<MeshBinding>? bindings,
   }) => MeshNode(
     id: id,
+    type: type,
+    credentialRef: credentialRef ?? this.credentialRef,
     displayName: displayName ?? this.displayName,
     enabled: enabled ?? this.enabled,
     protocolConfig: protocolConfig ?? this.protocolConfig,
@@ -199,7 +289,8 @@ class MeshNode {
   MeshNode newIdentity({String? name}) => MeshNode(
     id: utils.uuidV4,
     displayName: name ?? displayName,
-    protocolConfig: {...protocolConfig}..remove('auth-key'),
+    type: type,
+    protocolConfig: publicConfig,
     bindings: bindings,
   );
   Map<String, dynamic> toJson({bool backup = false}) => {
@@ -207,10 +298,8 @@ class MeshNode {
     'type': type.name,
     'displayName': displayName,
     'enabled': backup ? false : enabled,
-    'protocolConfig': {
-      for (final e in protocolConfig.entries)
-        if (!backup || e.key != 'auth-key') e.key: e.value,
-    },
+    'protocolConfig': publicConfig,
+    if (!backup && hasCredential) 'credentialRef': credentialRef,
     'bindings': bindings.map((b) => b.toJson()).toList(),
   };
 }

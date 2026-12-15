@@ -33,6 +33,19 @@ void main() {
         ...modern.rootElement.childElements,
       ]) {
         final excludes = scope.findElements('exclude').toList();
+        for (final file in [
+          'FluxoraMesh.xml',
+          'FlutterSecureKeyStorage:FluxoraMesh.xml',
+        ]) {
+          expect(
+            excludes.any(
+              (e) =>
+                  e.getAttribute('domain') == 'sharedpref' &&
+                  e.getAttribute('path') == file,
+            ),
+            isTrue,
+          );
+        }
         // Atomic writes and crash rollback snapshots have unpredictable names.
         for (final domain in ['file', 'root']) {
           expect(

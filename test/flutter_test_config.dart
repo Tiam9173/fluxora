@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/service.dart';
 import 'package:path/path.dart' as p;
@@ -22,6 +23,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // here, and the socket file was never unlinked. Set before `testMain()` so it
   // lands before the singleton is first touched.
   ClashService.skipTransportForTest = true;
+  FlutterSecureStorage.setMockInitialValues({});
 
   await _loadFont('HarmonyOS_Sans', 'assets/fonts/HarmonyOS_Sans_SC_Regular.ttf');
   await _loadFont('JetBrainsMono', 'assets/fonts/JetBrainsMono-Regular.ttf');

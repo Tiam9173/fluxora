@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fluxora/common/dav_client.dart';
+import 'package:fluxora/common/backup_crypto.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -172,6 +173,19 @@ void main() {
 
   tearDown(() async {
     await server.close();
+  });
+
+  test('already sealed exports stay encrypted with no plaintext sibling', () async {
+    final sealed = await BackupCrypto.encrypt(
+      utf8.encode('synthetic'),
+      'local backup test passphrase',
+    );
+    expect(await client.backup(sealed), isTrue);
+    expect(server.files.keys.single, endsWith('.zip.enc'));
+    expect(server.files.values.single, sealed);
+    final entry = (await client.getBackupEntries()).single;
+    expect(entry.isEncrypted, isTrue);
+    expect(await client.recovery(entry.name), sealed);
   });
 
   test('a second backup in the same second does not overwrite the first', () async {

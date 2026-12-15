@@ -95,9 +95,57 @@ func TestProviderDelayUsesRequestedGroupMembership(t *testing.T) {
 	if got := findDelayProxy("same node", ""); got != a.Proxies()[0] {
 		t.Fatal("legacy lookup changed")
 	}
+	if got := findDelayHop(DelayHop{Name: "same node", Provider: "source-b"}); got != b.Proxies()[0] {
+		t.Fatal("picker used the wrong source")
+	}
+	if findDelayHop(DelayHop{Name: "same node", Provider: "missing"}) != nil {
+		t.Fatal("missing provider fell through to the top-level node")
+	}
 	tunnel.UpdateProxies(map[string]constant.Proxy{}, map[string]cp.ProxyProvider{"source-b": b})
+	if findDelayHop(DelayHop{Name: "same node"}) != nil {
+		t.Fatal("missing top-level node fell through to a provider")
+	}
 	if got := findDelayProxy("same node", ""); got != b.Proxies()[0] {
 		t.Fatal("provider-only node was not found")
+	}
+	hc := provider.NewHealthCheck(a.Proxies(), "", 0, 0, true, nil)
+	members, err := provider.NewCompatibleProvider("source-b", a.Proxies(), hc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = members.Close() })
+	tunnel.UpdateProxies(nil, map[string]cp.ProxyProvider{"source-b": members})
+	if findDelayHop(DelayHop{Name: "same node", Provider: "source-b"}) != nil {
+		t.Fatal("a group with the old provider's name replaced its node")
+	}
+}
+
+func TestPickerDelayDoesNotPublishNameOnlyResults(t *testing.T) {
+	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
+	defer tunnel.UpdateProxies(oldProxies, oldProviders)
+	proxy := adapter.NewProxy(outbound.NewDirect())
+	tunnel.UpdateProxies(map[string]constant.Proxy{"fixture": proxy}, nil)
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer origin.Close()
+	params, err := json.Marshal(TestDelayParams{Hop: &DelayHop{Name: "fixture"}, TestUrl: origin.URL, Timeout: 2000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := make(chan string, 1)
+	handleAsyncTestDelay(string(params), func(s string) { result <- s })
+	select {
+	case raw := <-result:
+		var delay Delay
+		if err := json.Unmarshal([]byte(raw), &delay); err != nil || delay.Name != "fixture" || delay.Value <= 0 || delay.Url != origin.URL {
+			t.Fatalf("invalid scoped response: %s", raw)
+		}
+		if len(proxy.DelayHistory()) != 0 {
+			t.Fatal("isolated probe updated shared health history")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("picker delay did not complete")
 	}
 }
 

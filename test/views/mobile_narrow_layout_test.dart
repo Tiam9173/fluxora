@@ -230,10 +230,13 @@ void main() {
 
       final entry = find.text('新建空白分组');
       expect(entry, findsOneWidget, reason: 'the trigger must be present');
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
       await tester.tap(entry);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
 
+      expect(find.text(appLocalizations.createEmptyGroupHint), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
