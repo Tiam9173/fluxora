@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:win32/win32.dart';
 
 import 'package:win32_registry/win32_registry.dart';
@@ -15,12 +16,20 @@ const _cryptProtectUiForbidden = 0x1;
 
 class HelperAuthManager {
   static String? _authKey;
+  // Some Flutter tests exercise the client directly, without ClashService.
+  // Do not import, persist or erase a service credential in a test sandbox.
+  static final _inTest =
+      kDebugMode && Platform.environment['FLUTTER_TEST'] == 'true';
 
   static String? getAuthKey() => _authKey;
 
   static Future<bool> ensureAuthKey() async {
     if (_authKey != null) {
       return false;
+    }
+    if (_inTest) {
+      _authKey = _generateRandomKey();
+      return true;
     }
 
     if (Platform.isWindows) {
@@ -88,6 +97,7 @@ class HelperAuthManager {
 
   static Future<void> clearAuthKey() async {
     _authKey = null;
+    if (_inTest) return;
     final file = File(await appPath.helperAuthKeyPath);
     if (await file.exists()) {
       await file.delete();

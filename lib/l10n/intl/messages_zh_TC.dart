@@ -172,7 +172,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m73(count) => "${count}";
 
-  static String m74(count) => "Tailscale · ${count} 個設定";
+  static String m74(count) => "${count} 個設定";
 
   static String m75(count) => "${Intl.plural(count, other: '分鐘')}";
 
@@ -551,9 +551,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoDelayTestDesc": MessageLookupByLibrary.simpleMessage(
       "服務啟動成功後，自動對當前節點或鏈路做一次延遲測試",
     ),
-    "autoInjectGroups": MessageLookupByLibrary.simpleMessage("自動注入主選擇組"),
+    "autoInjectGroups": MessageLookupByLibrary.simpleMessage("注入策略群組"),
     "autoInjectGroupsDesc": MessageLookupByLibrary.simpleMessage(
-      "將已啟用的落地代理自動加入「節點選擇」等主要分流策略組",
+      "將已啟用的落地代理加入策略群組",
     ),
     "autoLaunch": MessageLookupByLibrary.simpleMessage("開機啟動"),
     "autoLaunchDesc": MessageLookupByLibrary.simpleMessage("跟隨系統自動啟動"),
@@ -1595,6 +1595,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "infiniteTime": MessageLookupByLibrary.simpleMessage("長期有效"),
     "inheritDefaultDialer": MessageLookupByLibrary.simpleMessage("繼承全域預設跳板"),
     "init": MessageLookupByLibrary.simpleMessage("初始化"),
+    "injectionAuto": MessageLookupByLibrary.simpleMessage("自動選擇"),
+    "injectionCustom": MessageLookupByLibrary.simpleMessage("自訂"),
+    "injectionGroups": MessageLookupByLibrary.simpleMessage("目標策略群組"),
+    "injectionGroupsHint": MessageLookupByLibrary.simpleMessage(
+      "僅對目前設定生效。清空選擇並確認，即可停止向策略群組注入。",
+    ),
+    "injectionNone": MessageLookupByLibrary.simpleMessage("不注入"),
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage("請輸入正確的快捷鍵"),
     "inputProxyTextHint": MessageLookupByLibrary.simpleMessage(
       "貼上住宅 IP 資訊，例如：\n198.51.100.1:8000:username:password\n或 socks5://user:pass@198.51.100.1:8000\n支援多行批次貼上",
@@ -1746,31 +1753,44 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage(
       "目前記憶體資訊數值顯示為核心運作時的動態堆疊記憶體佔用，非完整 App 記憶體統計，僅供參考。",
     ),
+    "meshAddress": MessageLookupByLibrary.simpleMessage("本機 IPv4/CIDR（選填）"),
     "meshApproval": MessageLookupByLibrary.simpleMessage("等待管理員核准"),
     "meshAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key（選填）"),
+    "meshBackupBlocked": MessageLookupByLibrary.simpleMessage(
+      "設定或訂閱可能包含金鑰。請先啟用備份加密再匯出。",
+    ),
     "meshBindingInvalid": MessageLookupByLibrary.simpleMessage(
       "目前設定中的綁定無法使用，請編輯訂閱或策略群組選擇。",
     ),
     "meshCleanupPending": MessageLookupByLibrary.simpleMessage(
       "身分清理待完成，將於核心下次成功套用設定後繼續。",
     ),
+    "meshClearKey": MessageLookupByLibrary.simpleMessage("移除已儲存的金鑰"),
     "meshConfirmDelete": MessageLookupByLibrary.simpleMessage("刪除此本機節點及其綁定？"),
     "meshConfirmReset": MessageLookupByLibrary.simpleMessage(
-      "產生新的裝置身分？之後需要重新登入。",
+      "更換裝置身分並清除其憑證？之後可能需要重新授權。",
     ),
     "meshConnected": MessageLookupByLibrary.simpleMessage("已加入 Tailnet"),
     "meshConnecting": MessageLookupByLibrary.simpleMessage("連線中"),
     "meshControlUrl": MessageLookupByLibrary.simpleMessage("控制伺服器（HTTPS）"),
-    "meshCreate": MessageLookupByLibrary.simpleMessage("新增 Tailscale 節點"),
+    "meshCreate": MessageLookupByLibrary.simpleMessage("新增組網節點"),
+    "meshCredentialError": MessageLookupByLibrary.simpleMessage(
+      "請檢查金鑰並解鎖系統安全儲存空間後重試。",
+    ),
+    "meshDenied": MessageLookupByLibrary.simpleMessage("控制器已拒絕授權"),
     "meshDevices": MessageLookupByLibrary.simpleMessage("裝置"),
     "meshDisconnected": MessageLookupByLibrary.simpleMessage("未連線"),
     "meshDnsNote": MessageLookupByLibrary.simpleMessage(
       "使用 Tailnet IP 存取。保留系統私人 DNS，不接管 MagicDNS。",
     ),
     "meshDuplicate": MessageLookupByLibrary.simpleMessage("複製節點"),
-    "meshEmpty": MessageLookupByLibrary.simpleMessage(
-      "透過獨立的本機身分連接你的 Tailscale 裝置。",
+    "meshEasyInvalid": MessageLookupByLibrary.simpleMessage(
+      "請檢查網路名稱、金鑰、IPv4 和固定 TCP 對端。",
     ),
+    "meshEasyNote": MessageLookupByLibrary.simpleMessage(
+      "僅支援一個固定 IPv4 的加密 TCP 對端，不開放監聽或 UDP 對端。",
+    ),
+    "meshEmpty": MessageLookupByLibrary.simpleMessage("為本機節點選擇組網協定。"),
     "meshEnabled": MessageLookupByLibrary.simpleMessage("啟用此節點"),
     "meshExit": MessageLookupByLibrary.simpleMessage("固定出口節點"),
     "meshExitUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -1783,18 +1803,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshInvalid": MessageLookupByLibrary.simpleMessage(
       "請檢查名稱、HTTPS 伺服器、子網範圍及綁定。",
     ),
+    "meshJoin": MessageLookupByLibrary.simpleMessage("加入網路"),
+    "meshJoined": MessageLookupByLibrary.simpleMessage("已加入網路"),
+    "meshKeepKey": MessageLookupByLibrary.simpleMessage("留空以保留已儲存的金鑰。"),
+    "meshLeave": MessageLookupByLibrary.simpleMessage("退出網路"),
     "meshLogin": MessageLookupByLibrary.simpleMessage("登入"),
     "meshLogout": MessageLookupByLibrary.simpleMessage("登出"),
     "meshNeedsLogin": MessageLookupByLibrary.simpleMessage("需要登入"),
+    "meshNetworkId": MessageLookupByLibrary.simpleMessage("網路 ID（16 位十六進位）"),
+    "meshNetworkName": MessageLookupByLibrary.simpleMessage("網路名稱"),
+    "meshNetworkRoutes": MessageLookupByLibrary.simpleMessage("網路路由"),
+    "meshNetworkSecret": MessageLookupByLibrary.simpleMessage("網路金鑰"),
+    "meshNoCore": MessageLookupByLibrary.simpleMessage("啟動服務後可檢查協定支援情況。"),
     "meshNoDevices": MessageLookupByLibrary.simpleMessage("暫無裝置"),
     "meshNoExit": MessageLookupByLibrary.simpleMessage("僅存取 Tailnet"),
     "meshNoFront": MessageLookupByLibrary.simpleMessage("不使用前置代理"),
+    "meshNodeId": MessageLookupByLibrary.simpleMessage("節點 ID"),
     "meshOffline": MessageLookupByLibrary.simpleMessage("離線"),
     "meshOnline": MessageLookupByLibrary.simpleMessage("上線"),
     "meshOpenLogin": MessageLookupByLibrary.simpleMessage("開啟登入頁面"),
     "meshOperationFailed": MessageLookupByLibrary.simpleMessage(
       "操作失敗，請檢查綁定、前置代理與驗證資訊後重試。",
     ),
+    "meshPeer": MessageLookupByLibrary.simpleMessage("固定 TCP 對端"),
+    "meshPeers": MessageLookupByLibrary.simpleMessage("對端"),
     "meshProfileCount": m74,
     "meshReset": MessageLookupByLibrary.simpleMessage("重設身分"),
     "meshRoutes": MessageLookupByLibrary.simpleMessage("允許的子網 CIDR（每行一個）"),
@@ -1804,13 +1836,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshScope": MessageLookupByLibrary.simpleMessage(
       "加入組網不代表所有裝置均可存取，連線仍遵循目前代理模式與規則。",
     ),
+    "meshSingleActive": MessageLookupByLibrary.simpleMessage(
+      "啟用此節點會停用目前的組網節點，是否繼續？",
+    ),
     "meshStartService": MessageLookupByLibrary.simpleMessage(
       "啟動 Fluxora 服務後即可連線。",
     ),
+    "meshTailnetNote": MessageLookupByLibrary.simpleMessage(
+      "登入或使用 Auth Key，可指定固定出口。",
+    ),
     "meshTimeout": MessageLookupByLibrary.simpleMessage("操作逾時，可以手動重試。"),
     "meshTitle": MessageLookupByLibrary.simpleMessage("組網"),
-    "meshUnsupported": MessageLookupByLibrary.simpleMessage(
-      "此核心建置未包含 Tailscale。",
+    "meshUnsupported": MessageLookupByLibrary.simpleMessage("目前的核心不支援此協定。"),
+    "meshWaitingPeer": MessageLookupByLibrary.simpleMessage("等待對端連線"),
+    "meshZeroInvalid": MessageLookupByLibrary.simpleMessage(
+      "請輸入有效的 16 位十六進位網路 ID。",
+    ),
+    "meshZeroNote": MessageLookupByLibrary.simpleMessage(
+      "透過網路 ID 加入，可能需要控制器核准。不會建立系統網卡。",
     ),
     "messageTest": MessageLookupByLibrary.simpleMessage("訊息測試"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage("這是一條訊息。"),
@@ -3510,7 +3553,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHorizontalPosition": MessageLookupByLibrary.simpleMessage("水平位置"),
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("每小時用量"),
     "uiIConfirmExportingSecretsInPlaintext":
-        MessageLookupByLibrary.simpleMessage("我確認以明文匯出機密資料"),
+        MessageLookupByLibrary.simpleMessage("我確認匯出未加密的備份。含金鑰的設定需加密。"),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP 資訊"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 位址"),
     "uiIPv4IPv6UseSystemResolutionWithoutStartingThe":
@@ -4091,6 +4134,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "本功能不需要任何特殊權限，因為它僅啟用螢幕喚醒鎖，而不是任何 CPU 喚醒鎖，應用會在後台保持必要的活躍，且螢幕不會自動熄滅，這在一些場景下會很有用",
     ),
     "warpCopied": m155,
+    "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage("建立專屬 WARP 群組"),
+    "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
+      "關閉後，指向此群組的 WARP 分流規則會使用 WARP 節點。",
+    ),
     "warpDiagOk": m156,
     "warpDialerSet": m157,
     "warpEdgeNode": m158,
@@ -4150,7 +4197,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr16": MessageLookupByLibrary.simpleMessage("auto (默認)"),
     "warpStr17": MessageLookupByLibrary.simpleMessage("auto 或例如 162.159.193.1"),
     "warpStr18": MessageLookupByLibrary.simpleMessage("⚠️ 地區可能外洩"),
-    "warpStr19": MessageLookupByLibrary.simpleMessage("⚡ 一鍵檢測 WARP 真實狀態"),
+    "warpStr19": MessageLookupByLibrary.simpleMessage("一鍵檢測 WARP 真實狀態"),
     "warpStr2": MessageLookupByLibrary.simpleMessage("1360 (适中)"),
     "warpStr20": MessageLookupByLibrary.simpleMessage("⚡ 跟隨主選擇（推薦）"),
     "warpStr21": MessageLookupByLibrary.simpleMessage("⚡ 跟隨後台主選擇 (自動匹配當前機場節點)"),

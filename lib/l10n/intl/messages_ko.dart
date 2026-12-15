@@ -182,7 +182,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m73(count) => "${count}";
 
-  static String m74(count) => "Tailscale · 프로필 ${count}개";
+  static String m74(count) => "프로필 ${count}개";
 
   static String m75(count) => "${Intl.plural(count, other: '#분')}";
 
@@ -604,9 +604,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoDelayTestDesc": MessageLookupByLibrary.simpleMessage(
       "서비스 시작 후 현재 노드 또는 체인의 지연을 한 번 측정합니다",
     ),
-    "autoInjectGroups": MessageLookupByLibrary.simpleMessage("메인 선택 그룹에 자동 주입"),
+    "autoInjectGroups": MessageLookupByLibrary.simpleMessage("정책 그룹에 추가"),
     "autoInjectGroupsDesc": MessageLookupByLibrary.simpleMessage(
-      "활성화된 랜딩 프록시를 「노드 선택」 등 주요 라우팅 그룹에 자동 추가합니다",
+      "활성화된 출구 프록시를 정책 그룹에 추가합니다",
     ),
     "autoLaunch": MessageLookupByLibrary.simpleMessage("자동 시작"),
     "autoLaunchDesc": MessageLookupByLibrary.simpleMessage("시스템 부팅 시 앱 자동 시작"),
@@ -1748,6 +1748,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "전역 기본 입구 노드 사용",
     ),
     "init": MessageLookupByLibrary.simpleMessage("초기화"),
+    "injectionAuto": MessageLookupByLibrary.simpleMessage("자동 선택"),
+    "injectionCustom": MessageLookupByLibrary.simpleMessage("직접 선택"),
+    "injectionGroups": MessageLookupByLibrary.simpleMessage("대상 그룹"),
+    "injectionGroupsHint": MessageLookupByLibrary.simpleMessage(
+      "현재 프로필에만 적용됩니다. 그룹에 추가하지 않으려면 모두 선택 해제한 후 확인하세요.",
+    ),
+    "injectionNone": MessageLookupByLibrary.simpleMessage("추가 안 함"),
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "올바른 단축키를 입력하세요",
     ),
@@ -1909,32 +1916,47 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage(
       "표시되는 메모리 값은 코어 동적 힙 점유량이며, 전체 앱 메모리 통계가 아닙니다 (참고용).",
     ),
+    "meshAddress": MessageLookupByLibrary.simpleMessage("로컬 IPv4/CIDR(선택)"),
     "meshApproval": MessageLookupByLibrary.simpleMessage("관리자 승인 대기 중"),
     "meshAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key(선택 사항)"),
+    "meshBackupBlocked": MessageLookupByLibrary.simpleMessage(
+      "설정이나 구독에 키가 포함될 수 있습니다. 백업 암호화를 켠 후 내보내세요.",
+    ),
     "meshBindingInvalid": MessageLookupByLibrary.simpleMessage(
       "현재 프로필에서 연결 설정을 사용할 수 없습니다. 구독 또는 그룹 선택을 수정하세요.",
     ),
     "meshCleanupPending": MessageLookupByLibrary.simpleMessage(
       "ID 정리가 대기 중입니다. Core가 다음 설정을 적용하면 계속됩니다.",
     ),
+    "meshClearKey": MessageLookupByLibrary.simpleMessage("저장된 키 삭제"),
     "meshConfirmDelete": MessageLookupByLibrary.simpleMessage(
       "이 로컬 노드와 연결 설정을 삭제할까요?",
     ),
     "meshConfirmReset": MessageLookupByLibrary.simpleMessage(
-      "새 기기 ID를 만들까요? 다시 로그인해야 합니다.",
+      "기기 ID를 교체하고 인증 정보를 삭제할까요? 다시 승인을 받아야 할 수 있습니다.",
     ),
     "meshConnected": MessageLookupByLibrary.simpleMessage("Tailnet 참여 완료"),
     "meshConnecting": MessageLookupByLibrary.simpleMessage("연결 중"),
     "meshControlUrl": MessageLookupByLibrary.simpleMessage("제어 서버(HTTPS)"),
-    "meshCreate": MessageLookupByLibrary.simpleMessage("Tailscale 노드 만들기"),
+    "meshCreate": MessageLookupByLibrary.simpleMessage("메시 노드 추가"),
+    "meshCredentialError": MessageLookupByLibrary.simpleMessage(
+      "키를 확인하고 보안 저장소의 잠금을 해제한 후 다시 시도하세요.",
+    ),
+    "meshDenied": MessageLookupByLibrary.simpleMessage("컨트롤러에서 승인을 거부했습니다"),
     "meshDevices": MessageLookupByLibrary.simpleMessage("기기"),
     "meshDisconnected": MessageLookupByLibrary.simpleMessage("연결 안 됨"),
     "meshDnsNote": MessageLookupByLibrary.simpleMessage(
       "Tailnet IP를 사용하세요. 시스템 비공개 DNS를 유지하며 MagicDNS를 적용하지 않습니다.",
     ),
     "meshDuplicate": MessageLookupByLibrary.simpleMessage("노드 복제"),
+    "meshEasyInvalid": MessageLookupByLibrary.simpleMessage(
+      "네트워크 이름, 키, IPv4 및 고정 TCP 피어를 확인하세요.",
+    ),
+    "meshEasyNote": MessageLookupByLibrary.simpleMessage(
+      "고정 IPv4의 암호화된 TCP 피어 하나만 지원합니다. 수신 대기 및 UDP 피어는 지원하지 않습니다.",
+    ),
     "meshEmpty": MessageLookupByLibrary.simpleMessage(
-      "독립적인 로컬 ID로 Tailscale 기기에 연결하세요.",
+      "로컬 노드에 사용할 네트워크를 선택하세요.",
     ),
     "meshEnabled": MessageLookupByLibrary.simpleMessage("이 노드 사용"),
     "meshExit": MessageLookupByLibrary.simpleMessage("고정 출구 노드"),
@@ -1948,18 +1970,32 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshInvalid": MessageLookupByLibrary.simpleMessage(
       "이름, HTTPS 서버, 서브넷 범위 및 연결 설정을 확인하세요.",
     ),
+    "meshJoin": MessageLookupByLibrary.simpleMessage("네트워크 참여"),
+    "meshJoined": MessageLookupByLibrary.simpleMessage("네트워크에 참여함"),
+    "meshKeepKey": MessageLookupByLibrary.simpleMessage("비워 두면 저장된 키가 유지됩니다."),
+    "meshLeave": MessageLookupByLibrary.simpleMessage("네트워크 나가기"),
     "meshLogin": MessageLookupByLibrary.simpleMessage("로그인"),
     "meshLogout": MessageLookupByLibrary.simpleMessage("로그아웃"),
     "meshNeedsLogin": MessageLookupByLibrary.simpleMessage("로그인 필요"),
+    "meshNetworkId": MessageLookupByLibrary.simpleMessage("네트워크 ID(16자리 16진수)"),
+    "meshNetworkName": MessageLookupByLibrary.simpleMessage("네트워크 이름"),
+    "meshNetworkRoutes": MessageLookupByLibrary.simpleMessage("네트워크 경로"),
+    "meshNetworkSecret": MessageLookupByLibrary.simpleMessage("네트워크 키"),
+    "meshNoCore": MessageLookupByLibrary.simpleMessage(
+      "서비스를 시작하면 프로토콜 지원을 확인할 수 있습니다.",
+    ),
     "meshNoDevices": MessageLookupByLibrary.simpleMessage("사용 가능한 기기 없음"),
     "meshNoExit": MessageLookupByLibrary.simpleMessage("Tailnet만 사용"),
     "meshNoFront": MessageLookupByLibrary.simpleMessage("앞단 프록시 없음"),
+    "meshNodeId": MessageLookupByLibrary.simpleMessage("노드 ID"),
     "meshOffline": MessageLookupByLibrary.simpleMessage("오프라인"),
     "meshOnline": MessageLookupByLibrary.simpleMessage("온라인"),
     "meshOpenLogin": MessageLookupByLibrary.simpleMessage("로그인 페이지 열기"),
     "meshOperationFailed": MessageLookupByLibrary.simpleMessage(
       "작업에 실패했습니다. 연결 설정, 앞단 프록시, 인증 정보를 확인하고 다시 시도하세요.",
     ),
+    "meshPeer": MessageLookupByLibrary.simpleMessage("고정 TCP 피어"),
+    "meshPeers": MessageLookupByLibrary.simpleMessage("피어"),
     "meshProfileCount": m74,
     "meshReset": MessageLookupByLibrary.simpleMessage("ID 초기화"),
     "meshRoutes": MessageLookupByLibrary.simpleMessage("허용할 서브넷 CIDR(한 줄에 하나)"),
@@ -1969,15 +2005,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshScope": MessageLookupByLibrary.simpleMessage(
       "네트워크에 참여해도 모든 기기에 접근할 수 있는 것은 아닙니다. 현재 프록시 모드와 규칙이 적용됩니다.",
     ),
+    "meshSingleActive": MessageLookupByLibrary.simpleMessage(
+      "이 노드를 켜면 현재 메시 노드가 꺼집니다. 계속할까요?",
+    ),
     "meshStartService": MessageLookupByLibrary.simpleMessage(
       "연결하려면 Fluxora 서비스를 시작하세요.",
+    ),
+    "meshTailnetNote": MessageLookupByLibrary.simpleMessage(
+      "로그인하거나 인증 키를 사용하세요. 출구 노드를 고정할 수 있습니다.",
     ),
     "meshTimeout": MessageLookupByLibrary.simpleMessage(
       "작업 시간이 초과되었습니다. 수동으로 다시 시도할 수 있습니다.",
     ),
     "meshTitle": MessageLookupByLibrary.simpleMessage("메시 네트워크"),
     "meshUnsupported": MessageLookupByLibrary.simpleMessage(
-      "이 Core 빌드에는 Tailscale이 포함되어 있지 않습니다.",
+      "현재 코어는 이 프로토콜을 지원하지 않습니다.",
+    ),
+    "meshWaitingPeer": MessageLookupByLibrary.simpleMessage("피어 연결 대기 중"),
+    "meshZeroInvalid": MessageLookupByLibrary.simpleMessage(
+      "유효한 16자리 16진수 네트워크 ID를 입력하세요.",
+    ),
+    "meshZeroNote": MessageLookupByLibrary.simpleMessage(
+      "네트워크 ID로 참여하며 컨트롤러 승인이 필요할 수 있습니다. 시스템 어댑터는 생성되지 않습니다.",
     ),
     "messageTest": MessageLookupByLibrary.simpleMessage("메시지 테스트"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage("테스트 메시지입니다."),
@@ -3847,7 +3896,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHorizontalPosition": MessageLookupByLibrary.simpleMessage("가로 위치"),
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("시간대별 사용량"),
     "uiIConfirmExportingSecretsInPlaintext":
-        MessageLookupByLibrary.simpleMessage("비밀 정보를 평문으로 내보내는 데 동의합니다"),
+        MessageLookupByLibrary.simpleMessage(
+          "암호화하지 않고 내보냅니다. 키가 포함된 설정은 암호화해야 합니다.",
+        ),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP 정보"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 주소"),
     "uiIPv4IPv6UseSystemResolutionWithoutStartingThe":
@@ -4509,6 +4560,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "화면 자동 꺼짐을 방지하는 스크린 웨이크록을 활성화합니다. 백그라운드 작업을 유지할 때 유용합니다.",
     ),
     "warpCopied": m155,
+    "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage(
+      "WARP 전용 그룹 만들기",
+    ),
+    "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
+      "끄면 이 그룹을 지정한 WARP 규칙은 WARP 노드를 사용합니다.",
+    ),
     "warpDiagOk": m156,
     "warpDialerSet": m157,
     "warpEdgeNode": m158,
@@ -4572,7 +4629,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "auto 또는 예: 162.159.193.1",
     ),
     "warpStr18": MessageLookupByLibrary.simpleMessage("⚠️ 지역이 노출될 수 있음"),
-    "warpStr19": MessageLookupByLibrary.simpleMessage("⚡ WARP 실제 상태 확인"),
+    "warpStr19": MessageLookupByLibrary.simpleMessage("WARP 실제 상태 확인"),
     "warpStr2": MessageLookupByLibrary.simpleMessage("1360 (균형)"),
     "warpStr20": MessageLookupByLibrary.simpleMessage("⚡ 메인 선택 따르기 (권장)"),
     "warpStr21": MessageLookupByLibrary.simpleMessage(

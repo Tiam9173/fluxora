@@ -1,10 +1,15 @@
 package mesh
 
 import (
+	"bufio"
+	"context"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 )
 
 const fixtureID = "2a885cae-0f02-46c2-a338-f910dc135397"
@@ -12,6 +17,85 @@ const fixtureID = "2a885cae-0f02-46c2-a338-f910dc135397"
 func identityTestHome(t *testing.T) string {
 	t.Helper()
 	return t.TempDir()
+}
+
+func TestIdentityLeaseRecoversAfterProcessExit(t *testing.T) {
+	const childHome = "FLUXORA_MESH_LOCK_TEST_HOME"
+	if home := os.Getenv(childHome); home != "" {
+		lease, err := AcquireIdentity(home, fixtureID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer lease.Close()
+		fmt.Println("identity-locked")
+		_, _ = os.Stdin.Read(make([]byte, 1))
+		return
+	}
+	home := t.TempDir()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestIdentityLeaseRecoversAfterProcessExit$")
+	child.Env = append(os.Environ(), childHome+"="+home)
+	stdout, err := child.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdin, err := child.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stdin.Close()
+	if err = child.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if child.ProcessState == nil {
+			_ = child.Process.Kill()
+			_ = child.Wait()
+		}
+	}()
+	ready := make(chan string, 1)
+	go func() {
+		line, _ := bufio.NewReader(stdout).ReadString('\n')
+		ready <- line
+	}()
+	select {
+	case line := <-ready:
+		if line != "identity-locked\n" {
+			t.Fatalf("child did not acquire identity: %q", line)
+		}
+	case <-ctx.Done():
+		t.Fatal("child identity lease timed out")
+	}
+	if duplicate, err := AcquireIdentity(home, fixtureID); err == nil {
+		duplicate.Close()
+		t.Fatal("another process acquired the active identity")
+	}
+	if err := RemoveIdentity(home, fixtureID); err == nil {
+		t.Fatal("removed another process's active identity")
+	}
+	path, err := IdentityPath(home, fixtureID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sentinel := filepath.Join(path, "fixture-state")
+	if err = os.WriteFile(sentinel, []byte("preserved"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	started := time.Now()
+	if err = child.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	_ = child.Wait() // Simulate a crash: the child cannot run its lease defer.
+	next, err := AcquireIdentity(home, fixtureID)
+	if err != nil {
+		t.Fatal("crashed process retained identity lock", err)
+	}
+	defer next.Close()
+	if data, err := os.ReadFile(sentinel); err != nil || string(data) != "preserved" {
+		t.Fatal("identity state changed during crash recovery", err)
+	}
+	t.Logf("OS identity lease recovered after child exit in %s; state preserved", time.Since(started))
 }
 
 func TestIdentitySystemAncestorAlias(t *testing.T) {

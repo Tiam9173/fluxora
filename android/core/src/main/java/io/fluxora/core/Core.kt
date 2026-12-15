@@ -31,10 +31,10 @@ object Core {
         resolverProcess: (protocol: Int, source: InetSocketAddress, target: InetSocketAddress, uid: Int) -> String
     ): Boolean {
         return startTun(fd, object : TunInterface {
-            override fun protect(fd: Int) {
-                runCatching { protect(fd) }
-                    .onFailure { Log.e("Core", "protect JNI callback error: ${it.message}") }
-            }
+            override fun protect(fd: Int): Boolean =
+                runCatching { protect.invoke(fd) }
+                    .onFailure { Log.e("Core", "protect JNI callback failed") }
+                    .getOrDefault(false)
 
             override fun resolverProcess(
                 protocol: Int,

@@ -1,34 +1,33 @@
-import 'dart:io';
-
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/aggregate_view.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-// ignore: depend_on_referenced_packages
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import '../../support/l10n_page_harness.dart';
+import '../../support/phase_acceptance.dart';
 import '../../support/render_capture.dart';
 
-class _Paths extends PathProviderPlatform {
-  @override
-  Future<String?> getTemporaryPath() async => Directory.systemTemp.path;
-  @override
-  Future<String?> getDownloadsPath() async => Directory.systemTemp.path;
+Future<void> _waitForStats(WidgetTester tester) async {
+  for (var attempt = 0; attempt < 100; attempt++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 25)),
+    );
+    await tester.pump();
+    if (find.byType(CircularProgressIndicator).evaluate().isEmpty) return;
+  }
+  fail('Aggregate statistics did not finish');
 }
 
 void main() {
-  final previousPaths = PathProviderPlatform.instance;
+  PhaseAcceptanceBinding();
   setUpAll(() async {
-    PathProviderPlatform.instance = _Paths();
-    await (FontLoader(
-      'MaterialIcons',
-    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    await initializePhaseAcceptance();
+    await preferences.sharedPreferencesCompleter.future;
   });
-  tearDownAll(() => PathProviderPlatform.instance = previousPaths);
+  setUp(resetPhaseAcceptance);
   for (final width in [390.0, 1280.0]) {
     testWidgets('saved subscription statistics work without a core at $width', (
       tester,
@@ -92,14 +91,7 @@ void main() {
           ),
         ),
       );
-      for (var attempt = 0; attempt < 100; attempt++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 25)),
-        );
-        await tester.pump();
-        if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
-      }
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await _waitForStats(tester);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('unavailable')),
         300,
@@ -121,6 +113,128 @@ void main() {
           'build/ui_refinement/captures/aggregate-local-stats-${width.toInt()}.png',
         );
       }
+    });
+  }
+
+  for (final mobile in [true, false]) {
+    final form = mobile ? 'mobile' : 'desktop';
+    testWidgets('search and repair an aggregate without activating it on $form', (
+      tester,
+    ) async {
+      const names = ['日常订阅', '研发中心 · 海外与远程办公专用订阅', '旅行订阅'];
+      final profiles = [
+        for (final (i, name) in names.indexed)
+          Profile(
+            id: 'source-$i',
+            label: name,
+            autoUpdateDuration: const Duration(days: 1),
+          ),
+      ];
+      globalState.config = Config(
+        themeProps: defaultThemeProps,
+        currentProfileId: profiles.first.id,
+        profiles: profiles,
+        aggregates: const [
+          AggregateProfile(
+            id: 'home',
+            name: '日常与办公',
+            baseProfileId: 'source-0',
+            memberIds: ['source-0', 'source-1', 'source-1', 'missing'],
+          ),
+          AggregateProfile(
+            id: 'trip',
+            name: '出差与旅行',
+            baseProfileId: 'missing',
+            memberIds: ['source-2'],
+          ),
+        ],
+      ).withAggregateProfiles();
+      await tester.runAsync(() async {
+        for (final profile in profiles) {
+          final file = await profile.getFile();
+          await file.writeAsString(
+            'proxies: [{name: Example, type: direct}]\nproxy-groups: [{name: Select, type: select, proxies: [Example]}]\nrules: ["MATCH,Select"]\n',
+          );
+        }
+      });
+      await pumpL10nPage(
+        tester,
+        const AggregateView(aggregateId: 'home'),
+        locale: const Locale('zh', 'CN'),
+        width: mobile ? 360 : 1024,
+        brightness: mobile ? Brightness.dark : Brightness.light,
+        scale: mobile ? 1.15 : 1,
+        settle: false,
+      );
+      await _waitForStats(tester);
+      await tester.pumpAndSettle();
+      final aggregates = find.byKey(const ValueKey('aggregate-picker'));
+      final base = find.byKey(const ValueKey('aggregate-base-picker'));
+      final search = find.byKey(const ValueKey('choice-picker-search'));
+      final panel = find.byType(mobile ? BottomSheet : Dialog);
+      Finder option(String name) =>
+          find.descendant(of: panel, matching: find.text(name));
+      await captureL10nPage(tester, 'aggregate-$form');
+      await tester.tap(aggregates);
+      await tester.pumpAndSettle();
+      expect(option(appLocalizations.aggregateDefault), findsOneWidget);
+      expect(
+        option('${appLocalizations.aggregateMembers} 1 · ${names.first}'),
+        findsOneWidget,
+      );
+      await captureL10nPage(tester, 'aggregate-list-$form');
+      await tester.enterText(search, '出差');
+      await tester.pumpAndSettle();
+      expect(option('日常与办公'), findsNothing);
+      await tester.tap(option('出差与旅行'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: base,
+          matching: find.text(appLocalizations.aggregateSourceMissing),
+        ),
+        findsOneWidget,
+      );
+      await captureL10nPage(tester, 'aggregate-missing-$form');
+      await tester.tap(base);
+      await tester.pumpAndSettle();
+      expect(option('日常与办公'), findsNothing);
+      expect(option('出差与旅行'), findsNothing);
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(globalState.config.aggregates.last.baseProfileId, 'missing');
+      await tester.tap(base);
+      await tester.pumpAndSettle();
+      await captureL10nPage(tester, 'aggregate-sources-$form');
+      await tester.enterText(search, '研发');
+      await tester.pumpAndSettle();
+      await tester.tap(option(names[1]));
+      final repaired = find.descendant(of: base, matching: find.text(names[1]));
+      for (
+        var attempt = 0;
+        attempt < 100 && repaired.evaluate().isEmpty;
+        attempt++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(repaired, findsOneWidget);
+      final saved = await tester.runAsync(
+        () => preferences.getConfig().timeout(const Duration(seconds: 3)),
+      );
+      expect(saved?.aggregates.last.baseProfileId, 'source-1');
+      expect(saved?.aggregates.first.baseProfileId, 'source-0');
+      expect(saved?.currentProfileId, 'source-0');
+      await tester.tap(aggregates);
+      await tester.pumpAndSettle();
+      await tester.tap(option(appLocalizations.aggregateDefault));
+      await tester.pumpAndSettle();
+      expect(base, findsNothing);
+      expect(globalState.config.currentProfileId, 'source-0');
+      expect(tester.takeException(), isNull);
     });
   }
 

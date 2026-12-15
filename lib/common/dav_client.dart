@@ -367,10 +367,12 @@ class DAVClient {
   /// is unreadable, which the UI states up front.
   Future<bool> backup(Uint8List data, {String? password}) async {
     return await _retryOperation(() async {
-      final encrypted = password != null && password.isNotEmpty;
-      final payload = encrypted
+      final seal = password != null && password.isNotEmpty;
+      final payload = seal
           ? await BackupCrypto.encrypt(data, password)
           : data;
+      // AppController already seals user exports before handing them to DAV.
+      final encrypted = BackupCrypto.hasEncryptedHeader(payload);
       try {
         await client.mkdir(root);
       } catch (e) {

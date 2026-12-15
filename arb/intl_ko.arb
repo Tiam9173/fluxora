@@ -833,8 +833,13 @@
   "addRoleCandidate": "{role} 후보 추가",
   "addRoleFallbackCandidate": "{role} 예비 후보 추가",
   "ascending": "오름차순",
-  "autoInjectGroups": "메인 선택 그룹에 자동 주입",
-  "autoInjectGroupsDesc": "활성화된 랜딩 프록시를 「노드 선택」 등 주요 라우팅 그룹에 자동 추가합니다",
+  "autoInjectGroups": "정책 그룹에 추가",
+  "autoInjectGroupsDesc": "활성화된 출구 프록시를 정책 그룹에 추가합니다",
+  "injectionGroups": "대상 그룹",
+  "injectionAuto": "자동 선택",
+  "injectionCustom": "직접 선택",
+  "injectionNone": "추가 안 함",
+  "injectionGroupsHint": "현재 프로필에만 적용됩니다. 그룹에 추가하지 않으려면 모두 선택 해제한 후 확인하세요.",
   "batchCheckingProgress": "검사 중 ({completed}/{total})...",
   "chainHopExitNode": "3번째 홉(출구 노드)",
   "chainHopIncomplete": "3홉 체인이 불완전합니다: 중계 노드와 출구 노드를 선택하세요",
@@ -851,6 +856,8 @@
   "confirmClearInvalid": "검사에서 사용 불가로 판정된 주거용 IP를 모두 정리하시겠습니까?",
   "dedicatedGroup": "전용 체인 프록시 그룹 생성",
   "dedicatedGroupDesc": "프록시 페이지에 「🔗 체인 프록시」 독립 정책 그룹 카드를 생성합니다",
+  "warpDedicatedGroup": "WARP 전용 그룹 만들기",
+  "warpDedicatedGroupHint": "끄면 이 그룹을 지정한 WARP 규칙은 WARP 노드를 사용합니다.",
   "defaultDialerProxy": "기본 입구 노드",
   "defaultDialerProxyDesc": "출구 프록시가 기본으로 사용하는 입구 노드 또는 정책 그룹입니다. 노드 선택 그룹을 권장합니다.",
   "descending": "내림차순",
@@ -1127,7 +1134,7 @@
   "warpStr16": "auto (기본)",
   "warpStr17": "auto 또는 예: 162.159.193.1",
   "warpStr18": "⚠️ 지역이 노출될 수 있음",
-  "warpStr19": "⚡ WARP 실제 상태 확인",
+  "warpStr19": "WARP 실제 상태 확인",
   "warpStr20": "⚡ 메인 선택 따르기 (권장)",
   "warpStr21": "⚡ 메인 선택 따르기 (현재 프로바이더 노드 사용)",
   "warpStr22": "⚪ 로컬 키 쌍",
@@ -1914,7 +1921,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "비밀 정보를 평문으로 내보내는 데 동의합니다",
+  "uiIConfirmExportingSecretsInPlaintext": "암호화하지 않고 내보냅니다. 키가 포함된 설정은 암호화해야 합니다.",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
@@ -5978,8 +5985,8 @@
     "description": "Windows installer message; generated from ARB during packaging."
   },
   "meshTitle": "메시 네트워크",
-  "meshCreate": "Tailscale 노드 만들기",
-  "meshEmpty": "독립적인 로컬 ID로 Tailscale 기기에 연결하세요.",
+  "meshCreate": "메시 노드 추가",
+  "meshEmpty": "로컬 노드에 사용할 네트워크를 선택하세요.",
   "meshEnabled": "이 노드 사용",
   "meshAuthKey": "Auth Key(선택 사항)",
   "meshControlUrl": "제어 서버(HTTPS)",
@@ -5992,7 +5999,7 @@
   "meshLogin": "로그인",
   "meshLogout": "로그아웃",
   "meshReset": "ID 초기화",
-  "meshConfirmReset": "새 기기 ID를 만들까요? 다시 로그인해야 합니다.",
+  "meshConfirmReset": "기기 ID를 교체하고 인증 정보를 삭제할까요? 다시 승인을 받아야 할 수 있습니다.",
   "meshConfirmDelete": "이 로컬 노드와 연결 설정을 삭제할까요?",
   "meshScope": "네트워크에 참여해도 모든 기기에 접근할 수 있는 것은 아닙니다. 현재 프록시 모드와 규칙이 적용됩니다.",
   "meshStartService": "연결하려면 Fluxora 서비스를 시작하세요.",
@@ -6016,8 +6023,8 @@
   "meshRoutes": "허용할 서브넷 CIDR(한 줄에 하나)",
   "meshRoutesNote": "선택 사항입니다. 시스템 경로를 추가하지 않습니다. 나열된 서브넷 대상만 이 노드를 사용할 수 있습니다.",
   "meshExitUnavailable": "고정 출구 노드를 사용할 수 없습니다. 사용 가능한 출구를 직접 선택하거나 Tailnet만 사용하세요.",
-  "meshUnsupported": "이 Core 빌드에는 Tailscale이 포함되어 있지 않습니다.",
-  "meshProfileCount": "Tailscale · 프로필 {count}개",
+  "meshUnsupported": "현재 코어는 이 프로토콜을 지원하지 않습니다.",
+  "meshProfileCount": "프로필 {count}개",
   "@meshProfileCount": {
     "placeholders": {
       "count": {
@@ -6025,5 +6032,29 @@
       }
     }
   },
-  "meshCleanupPending": "ID 정리가 대기 중입니다. Core가 다음 설정을 적용하면 계속됩니다."
+  "meshCleanupPending": "ID 정리가 대기 중입니다. Core가 다음 설정을 적용하면 계속됩니다.",
+  "meshBackupBlocked": "설정이나 구독에 키가 포함될 수 있습니다. 백업 암호화를 켠 후 내보내세요.",
+  "meshNetworkName": "네트워크 이름",
+  "meshNetworkSecret": "네트워크 키",
+  "meshNetworkId": "네트워크 ID(16자리 16진수)",
+  "meshPeer": "고정 TCP 피어",
+  "meshPeers": "피어",
+  "meshAddress": "로컬 IPv4/CIDR(선택)",
+  "meshTailnetNote": "로그인하거나 인증 키를 사용하세요. 출구 노드를 고정할 수 있습니다.",
+  "meshEasyNote": "고정 IPv4의 암호화된 TCP 피어 하나만 지원합니다. 수신 대기 및 UDP 피어는 지원하지 않습니다.",
+  "meshZeroNote": "네트워크 ID로 참여하며 컨트롤러 승인이 필요할 수 있습니다. 시스템 어댑터는 생성되지 않습니다.",
+  "meshNoCore": "서비스를 시작하면 프로토콜 지원을 확인할 수 있습니다.",
+  "meshJoined": "네트워크에 참여함",
+  "meshWaitingPeer": "피어 연결 대기 중",
+  "meshDenied": "컨트롤러에서 승인을 거부했습니다",
+  "meshJoin": "네트워크 참여",
+  "meshLeave": "네트워크 나가기",
+  "meshNetworkRoutes": "네트워크 경로",
+  "meshKeepKey": "비워 두면 저장된 키가 유지됩니다.",
+  "meshClearKey": "저장된 키 삭제",
+  "meshCredentialError": "키를 확인하고 보안 저장소의 잠금을 해제한 후 다시 시도하세요.",
+  "meshEasyInvalid": "네트워크 이름, 키, IPv4 및 고정 TCP 피어를 확인하세요.",
+  "meshZeroInvalid": "유효한 16자리 16진수 네트워크 ID를 입력하세요.",
+  "meshSingleActive": "이 노드를 켜면 현재 메시 노드가 꺼집니다. 계속할까요?",
+  "meshNodeId": "노드 ID"
 }

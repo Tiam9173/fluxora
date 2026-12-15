@@ -281,7 +281,10 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
     final method = (json.decode(message) as Map)['method'];
     final closing = method == ActionMethod.shutdown.name;
     _ensureTransportActive(allowExit: closing);
-    if (method != ActionMethod.trafficInsights.name) {
+    // Mesh status and commands use only the existing service; a page poll or
+    // late operation must not recreate an engine after failed initialization.
+    if (method != ActionMethod.trafficInsights.name &&
+        method != ActionMethod.meshControl.name) {
       final ready = await _canSendCompleter.future;
       _ensureTransportActive(allowExit: closing);
       if (!ready) {

@@ -226,6 +226,13 @@ func (p *Proxy) URLTest(ctx context.Context, url string, expectedStatus utils.In
 		}
 	}()
 
+	t, satisfied, err = ProbeURL(ctx, p, url, expectedStatus)
+	return
+}
+
+// ProbeURL measures one path without changing health history or broadcasting
+// a name-only result. A picker can contain the same name from several sources.
+func ProbeURL(ctx context.Context, p C.ProxyAdapter, url string, expectedStatus utils.IntRanges[uint16]) (t uint16, satisfied bool, err error) {
 	unifiedDelay := UnifiedDelay.Load()
 
 	addr, err := urlToMetadata(url)

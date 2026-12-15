@@ -9,6 +9,7 @@ import 'package:fluxora/common/backup_transaction.dart';
 import 'package:fluxora/common/profile_recovery.dart';
 import 'package:fluxora/models/profile.dart';
 import 'package:path/path.dart' as p;
+import 'package:yaml/yaml.dart' show yamlWarningCallback;
 
 Archive backup({
   Map<String, dynamic>? config,
@@ -48,6 +49,32 @@ Archive backup({
 
 void main() {
   final invalid = throwsA(isA<BackupValidationException>());
+  test('backup previews suppress YAML source excerpts and restore callbacks', () {
+    final callback = yamlWarningCallback;
+    final calls = <String>[];
+    yamlWarningCallback = (message, [span]) => calls.add(message);
+    try {
+      final installed = yamlWarningCallback;
+      final archive = backup(
+        config: {
+          'profiles': [
+            {'id': 'local'},
+          ],
+        },
+        files: {
+          'profiles/local.yaml': '%CUSTOM fixture\n---\nrules: []\n',
+        },
+      );
+      final preview = inspectBackup(ZipEncoder().encodeBytes(archive));
+      expect(preview.preflights, contains('profiles/local.yaml'));
+      expect(calls, isEmpty);
+      expect(yamlWarningCallback, same(installed));
+      expect(() => inspectBackup([]), invalid);
+      expect(yamlWarningCallback, same(installed));
+    } finally {
+      yamlWarningCallback = callback;
+    }
+  });
   test(
     'missing backgrounds are explicit and only owned background paths can restore',
     () {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -307,6 +308,46 @@ void main() {
       expect(await rpc<bool>(s, ActionMethod.getIsInit), isFalse);
       // ignore: avoid_print
       print('P7D3 T5 recovered on pid=${s.process!.pid}');
+    },
+    skip: skip.isEmpty ? false : skip,
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
+    'T6 — Mesh IPC observes an idle Core without creating an identity',
+    () async {
+      final s = await bootCore();
+      final home = await Directory(p.join(sandbox.path, 'mesh-idle')).create();
+      expect(
+        await rpc<bool>(
+          s,
+          ActionMethod.initClash,
+          data: jsonEncodeInit(home.path),
+        ),
+        isTrue,
+      );
+      Future<Map<String, dynamic>> mesh(String op) async =>
+          jsonDecode(
+                await rpc<String>(
+                  s,
+                  ActionMethod.meshControl,
+                  data: jsonEncode({
+                    'op': op,
+                    'id': '2a885cae-0f02-46c2-a338-f910dc135397',
+                    'revision': '',
+                  }),
+                ),
+              )
+              as Map<String, dynamic>;
+      final capability = await mesh('capabilities');
+      expect(capability['supported'], isTrue);
+      for (final op in ['status', 'start', 'login', 'logout', 'cancel']) {
+        final result = await mesh(op);
+        expect(result['error'], 'notBound');
+        expect(result['loginUrl'] ?? '', isEmpty);
+      }
+      expect(await Directory(p.join(home.path, 'mesh')).exists(), isFalse);
+      expect(await s.shutdown(), isTrue);
     },
     skip: skip.isEmpty ? false : skip,
     timeout: const Timeout(Duration(minutes: 2)),

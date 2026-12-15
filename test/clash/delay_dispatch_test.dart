@@ -295,6 +295,31 @@ void main() {
     });
   });
 
+  test('a closed picker yields its queued slot without dispatching a hop', () {
+    fakeAsync((clock) {
+      const url = 'https://example.test/204';
+      final core = _QueuedCore();
+      var open = true;
+      String? cancelled;
+      for (var i = 0; i < 50; i++) {
+        core.asyncTestDelay(url, 'active-$i');
+      }
+      core
+          .asyncTestHopDelay(url, 'gone', 'provider', isCurrent: () => open)
+          .then((raw) => cancelled = raw);
+      open = false;
+      clock.elapse(const Duration(seconds: 4));
+      expect(cancelled, '');
+      expect(core.dispatched, 50);
+      for (var i = 0; i < 50; i++) {
+        core.asyncTestDelay(url, 'new-$i');
+      }
+      expect(core.dispatched, 100);
+      clock.elapse(const Duration(seconds: 4));
+      expect(core.callbackCompleterMap, isEmpty);
+    });
+  });
+
   test('uses the configured timeout for the core and the RPC deadline', () {
     final previous = globalState.config;
     addTearDown(() => globalState.config = previous);

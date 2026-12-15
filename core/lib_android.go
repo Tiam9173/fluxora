@@ -62,8 +62,7 @@ func (t *TunHandler) handleProtect(fd int) bool {
 		return false
 	}
 
-	Protect(cb, fd)
-	return true
+	return Protect(cb, fd)
 }
 
 func (t *TunHandler) handleResolveProcess(source, target net.Addr) string {

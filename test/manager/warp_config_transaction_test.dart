@@ -63,6 +63,54 @@ void main() {
     },
   );
 
+  test(
+    'a subscription group survives a rejected WARP exit group toggle',
+    () async {
+      await manager.updateConfig(
+        (_) => const WarpConfig(
+          enable: true,
+          privateKey: 'fixture',
+          routingMode: WarpRoutingMode.direct,
+          dedicatedGroupName: 'Office',
+          injectionGroupsByProfile: {'work': []},
+        ),
+        reloadCore: false,
+      );
+      final raw = <String, dynamic>{
+        'proxy-groups': [
+          {
+            'name': 'Office',
+            'type': 'select',
+            'proxies': ['REJECT'],
+          },
+        ],
+        'rules': ['MATCH,Office'],
+      };
+      final applied = <bool>[];
+      WarpManager.coreConfigReloadOverride = () async {
+        applied.add(manager.config.createDedicatedGroup);
+        manager.applyToClashConfig(raw, profileId: 'work');
+      };
+      await manager.setCreateDedicatedGroup(false);
+      expect(
+        (await AtomicConfigStorage(path).load())!['createDedicatedGroup'],
+        isFalse,
+      );
+      await expectLater(
+        manager.setCreateDedicatedGroup(true),
+        throwsFormatException,
+      );
+      expect(applied, [false, true, false]);
+      expect(manager.config.createDedicatedGroup, isFalse);
+      expect(
+        (await AtomicConfigStorage(path).load())!['createDedicatedGroup'],
+        isFalse,
+      );
+      expect((raw['proxy-groups'] as List).single['proxies'], ['REJECT']);
+      expect(raw['rules'], contains('MATCH,Office'));
+    },
+  );
+
   test('concurrent edits publish and persist in request order', () async {
     final entered = Completer<void>();
     final release = Completer<void>();

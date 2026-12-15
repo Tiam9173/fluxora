@@ -8,6 +8,27 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   String read(String path) => File(path).readAsStringSync();
 
+  test('VPN socket protection must succeed across the JNI and Go boundary', () {
+    const native = 'android/core/src/main';
+    final callback = read('$native/java/io/fluxora/core/TunInterface.kt');
+    final jni = read('$native/cpp/core.cpp');
+    final header = read('$native/cpp/libclash.h');
+    final bridge = read('core/android_bride.go');
+    final handler = read('core/lib_android.go');
+
+    expect(callback, contains('fun protect(fd: Int): Boolean'));
+    expect(jni, contains('"protect", "(I)Z"'));
+    expect(jni, contains('env->CallBooleanMethod('));
+    expect(header, contains('uint8_t (*protect)(void*, int)'));
+    expect(bridge, contains('typedef uint8_t (*protect_func)'));
+    expect(bridge, contains('return C.protect('));
+    expect(handler, contains('return Protect(cb, fd)'));
+    expect(
+      handler,
+      matches(RegExp(r'if !protected \{\s+return net.ErrClosed')),
+    );
+  });
+
   test('PENDING keeps the latest user intent instead of dropping it', () {
     final source = read(
       'android/app/src/main/kotlin/io/fluxora/app/GlobalState.kt',

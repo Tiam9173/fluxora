@@ -4,12 +4,16 @@ package outbound
 
 import "fmt"
 
+const ZeroTierSupported = false
+
 type ZeroTier struct {
 	*Base
 }
 
 type ZeroTierOption struct {
 	BasicOption
+	MeshID            string                `proxy:"mesh-id,omitempty"`
+	MeshCredentialRef string                `proxy:"mesh-credential-ref,omitempty"`
 	Name              string                `proxy:"name"`
 	Network           string                `proxy:"network"`
 	StateDir          string                `proxy:"state-dir,omitempty"`
@@ -39,4 +43,8 @@ type ZeroTierOrbitOption struct {
 
 func NewZeroTier(ZeroTierOption) (*ZeroTier, error) {
 	return nil, fmt.Errorf("ZeroTier support is disabled by \"no_zerotier\" build tag")
+}
+
+func NewManagedZeroTier(option ZeroTierOption) (ProxyAdapter, error) {
+	return NewZeroTier(option)
 }

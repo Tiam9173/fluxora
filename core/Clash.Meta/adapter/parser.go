@@ -217,14 +217,28 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 		if err != nil {
 			break
 		}
-		proxy, err = outbound.NewZeroTier(*zeroTierOption)
+		if zeroTierOption.MeshID != "" {
+			// Managed nodes have no user-provided identity, transport overrides
+			// or extra wrappers. Keep the accepted surface explicit.
+			for key := range mapping {
+				switch key {
+				case "type", "name", "mesh-id", "mesh-credential-ref", "network", "udp", "dialer-proxy":
+				default:
+					return nil, fmt.Errorf("unsupported managed ZeroTier option")
+				}
+			}
+			if _, ok := mapping["network"].(string); !ok {
+				return nil, fmt.Errorf("managed ZeroTier requires a hexadecimal network ID string")
+			}
+		}
+		proxy, err = outbound.NewManagedZeroTier(*zeroTierOption)
 	case "easytier":
 		easyTierOption := &outbound.EasyTierOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, easyTierOption)
 		if err != nil {
 			break
 		}
-		proxy, err = outbound.NewEasyTier(*easyTierOption)
+		proxy, err = outbound.NewManagedEasyTier(*easyTierOption)
 	default:
 		return nil, fmt.Errorf("unsupport proxy type: %s", proxyType)
 	}

@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/metacubex/mihomo/component/mesh"
 	"net"
 	"net/netip"
 	"os"
@@ -16,11 +15,13 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/component/easytier"
+	"github.com/metacubex/mihomo/component/mesh"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
 
 	corehost "github.com/easytier/easytier/easytier-go"
+	"github.com/easytier/easytier/easytier-go/platform"
 	D "github.com/miekg/dns"
 )
 
@@ -43,18 +44,26 @@ type EasyTier struct {
 	zone       string
 	ctx        context.Context
 	cancel     context.CancelFunc
+	services   platform.Services
 	loopOnce   sync.Once
+	loopDone   chan struct{}
+	closeErr   error
+	runErr     error
+	packets    sync.WaitGroup
 	startMu    sync.Mutex
 	closed     bool
 	readyCh    chan struct{}
 	mu         sync.Mutex
 	host       *corehost.Host
 	instance   *corehost.Instance
+	newHost    func(context.Context, corehost.Options) (*corehost.Host, error)
 }
 
 type EasyTierOption struct {
 	BasicOption
 	Name                string   `proxy:"name"`
+	MeshID              string   `proxy:"mesh-id,omitempty"`
+	MeshCredentialRef   string   `proxy:"mesh-credential-ref,omitempty"`
 	NetworkName         string   `proxy:"network-name,omitempty"`
 	NetworkSecret       string   `proxy:"network-secret,omitempty"`
 	Hostname            string   `proxy:"hostname,omitempty"`
@@ -125,6 +134,13 @@ func (o EasyTierOption) structuredConfig() easytier.Config {
 }
 
 func NewEasyTier(option EasyTierOption) (*EasyTier, error) {
+	if option.MeshID != "" {
+		return nil, errors.New("managed EasyTier requires an identity lease")
+	}
+	return newEasyTier(option)
+}
+
+func newEasyTier(option EasyTierOption) (*EasyTier, error) {
 	configTOML, err := option.structuredConfig().RenderTOML()
 	if err != nil {
 		return nil, err
@@ -136,11 +152,21 @@ func NewEasyTier(option EasyTierOption) (*EasyTier, error) {
 		stateDir = filepath.Join(easyTierDefaultStateDir, option.Name)
 	}
 	stateDir = C.Path.Resolve(stateDir)
-	if !C.Path.IsSafePath(stateDir) {
-		return nil, C.Path.ErrNotSafePath(stateDir)
-	}
-	if err := mesh.RejectUnmanagedState(C.Path.HomeDir(), stateDir); err != nil {
-		return nil, err
+	if option.MeshID == "" {
+		if !C.Path.IsSafePath(stateDir) {
+			return nil, C.Path.ErrNotSafePath(stateDir)
+		}
+		if err := mesh.RejectUnmanagedState(C.Path.HomeDir(), stateDir); err != nil {
+			return nil, err
+		}
+	} else {
+		path, err := mesh.IdentityPath(C.Path.HomeDir(), option.MeshID)
+		if err != nil {
+			return nil, err
+		}
+		if stateDir != path {
+			return nil, errors.New("managed EasyTier state must match its identity")
+		}
 	}
 
 	addr := option.NetworkName
@@ -165,12 +191,17 @@ func NewEasyTier(option EasyTierOption) (*EasyTier, error) {
 		zone:       easytier.NormalizeZone(option.TLDDNSZone),
 		ctx:        ctx,
 		cancel:     cancel,
+		loopDone:   make(chan struct{}),
 	}
 	outbound.dialer = option.NewDialer(outbound.DialOptions())
+	outbound.services = easytier.Services(outbound.dialer)
 	return outbound, nil
 }
 
 func (e *EasyTier) ensureStarted(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	e.loopOnce.Do(func() {
 		go e.loop()
 	})
@@ -179,32 +210,36 @@ func (e *EasyTier) ensureStarted(ctx context.Context) error {
 			return errEasyTierClosed
 		}
 		e.startMu.Lock()
-		closed := e.closed
-		readyCh := e.readyCh
-		e.startMu.Unlock()
-		if closed {
+		if e.closed {
+			e.startMu.Unlock()
 			return errEasyTierClosed
 		}
 		e.mu.Lock()
 		instance := e.instance
 		e.mu.Unlock()
 		if instance != nil && instance.State() == corehost.StateRunning {
+			e.startMu.Unlock()
 			return nil
 		}
-		if readyCh == nil {
-			e.startMu.Lock()
-			if e.readyCh == nil {
-				e.readyCh = make(chan struct{})
-			}
-			readyCh = e.readyCh
-			e.startMu.Unlock()
+		if e.readyCh == nil {
+			e.readyCh = make(chan struct{})
 		}
+		readyCh := e.readyCh
+		e.startMu.Unlock()
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-e.ctx.Done():
 			return errEasyTierClosed
 		case <-readyCh:
+		case <-e.loopDone:
+			if e.runErr != nil {
+				return e.runErr
+			}
+			if e.closeErr != nil {
+				return e.closeErr
+			}
+			return errEasyTierClosed
 		}
 	}
 }
@@ -219,6 +254,11 @@ func (e *EasyTier) signalReady() {
 }
 
 func (e *EasyTier) loop() {
+	defer func() {
+		e.closeErr = errors.Join(e.closeErr, e.shutdown())
+		e.packets.Wait()
+		close(e.loopDone)
+	}()
 	backoff := easyTierMinBackoff
 	for {
 		if e.ctx.Err() != nil {
@@ -232,8 +272,18 @@ func (e *EasyTier) loop() {
 		}
 		err := e.init()
 		if err != nil {
+			if e.ctx.Err() != nil {
+				return
+			}
+			if e.option.MeshID != "" {
+				// Managed callers receive a bounded, redacted failure and explicitly retry.
+				e.runErr = errors.New("easytier initialization failed")
+				return
+			}
 			log.Warnln("[EasyTier](%s) start failed: %v; retry in %s", e.Name(), err, backoff)
-			_ = e.shutdown()
+			if e.closeErr = e.shutdown(); e.closeErr != nil {
+				return
+			}
 			timer := time.NewTimer(backoff)
 			select {
 			case <-e.ctx.Done():
@@ -252,8 +302,14 @@ func (e *EasyTier) loop() {
 		backoff = easyTierMinBackoff
 		e.signalReady()
 		reason := e.serve()
-		_ = e.shutdown()
+		if e.closeErr = e.shutdown(); e.closeErr != nil {
+			return
+		}
 		if e.ctx.Err() != nil {
+			return
+		}
+		if e.option.MeshID != "" {
+			e.runErr = errors.New("easytier runtime stopped")
 			return
 		}
 		e.startMu.Lock()
@@ -283,23 +339,34 @@ func (e *EasyTier) loop() {
 }
 
 func (e *EasyTier) init() error {
+	if err := e.ctx.Err(); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(e.stateDir, 0o755); err != nil {
 		return fmt.Errorf("easytier: create state-dir: %w", err)
 	}
-	instanceID := loadInstanceID(e.stateDir)
+	instanceID := e.option.MeshID
+	if instanceID == "" {
+		instanceID = loadInstanceID(e.stateDir)
+	}
 	instanceName := e.option.InstanceName
 	if instanceName == "" {
 		instanceName = e.option.Name
 	}
-	host, err := corehost.New(e.ctx, corehost.Options{
-		Platform: easytier.Services(e.dialer),
-	})
+	newHost := e.newHost
+	if newHost == nil {
+		newHost = corehost.New
+	}
+	host, err := newHost(e.ctx, corehost.Options{Platform: e.services})
 	if err != nil {
 		return err
 	}
 	e.mu.Lock()
 	e.host = host
 	e.mu.Unlock()
+	if err := e.ctx.Err(); err != nil {
+		return err
+	}
 
 	instance, err := host.CreateInstanceTOML(e.ctx, instanceName, instanceID, e.configTOML)
 	if err != nil {
@@ -309,14 +376,22 @@ func (e *EasyTier) init() error {
 	e.instance = instance
 	e.instanceID = instance.ID()
 	e.mu.Unlock()
-	if err := writeInstanceID(e.stateDir, instance.ID()); err != nil {
-		return err
+	if e.option.MeshID == "" {
+		if err := writeInstanceID(e.stateDir, instance.ID()); err != nil {
+			return err
+		}
 	}
 	if err := instance.Start(e.ctx); err != nil {
 		return err
 	}
-	log.Infoln("[EasyTier](%s) instance %s running", e.Name(), instance.ID())
-	go e.drainHostPackets(instance)
+	if e.option.MeshID == "" {
+		log.Infoln("[EasyTier](%s) instance %s running", e.Name(), instance.ID())
+	}
+	e.packets.Add(1)
+	go func() {
+		defer e.packets.Done()
+		e.drainHostPackets(instance)
+	}()
 	return nil
 }
 
@@ -364,6 +439,9 @@ func (e *EasyTier) serve() string {
 		case event, ok := <-events:
 			if !ok {
 				return "instance stopped"
+			}
+			if e.option.MeshID != "" {
+				continue // Guest messages may include peer URLs or configuration material.
 			}
 			switch event.Kind {
 			case "peer_added", "peer_removed":
@@ -421,6 +499,13 @@ func (e *EasyTier) resolveIPv4(ctx context.Context, host string) (netip.Addr, er
 			return netip.Addr{}, fmt.Errorf("easytier: overlay dial supports IPv4 only")
 		}
 		return ip, nil
+	}
+	if resolver.AndroidPrivateDNS.Load() {
+		r := applicationResolver(nil)
+		if r == nil || !r.Invalid() {
+			return netip.Addr{}, errors.New("private DNS resolver unavailable")
+		}
+		return resolver.ResolveIPv4WithResolver(ctx, host, r)
 	}
 	nodes, err := e.overlayNodes(ctx)
 	if err != nil {
@@ -515,7 +600,7 @@ func (e *EasyTier) IsL3Protocol(*C.Metadata) bool {
 	return true
 }
 
-func (e *EasyTier) Close() error {
+func (e *EasyTier) Cancel() {
 	e.cancel()
 	e.startMu.Lock()
 	e.closed = true
@@ -524,7 +609,27 @@ func (e *EasyTier) Close() error {
 		e.readyCh = nil
 	}
 	e.startMu.Unlock()
-	return e.shutdown()
+}
+
+func (e *EasyTier) Close() error {
+	e.Cancel()
+	// Close and startup share the same once: an unopened candidate never starts,
+	// and an active initializer must drain before its identity can be reused.
+	e.loopOnce.Do(func() { close(e.loopDone) })
+	// The managed owner bounds the caller's wait and drains in a worker.
+	// A second timeout here would strand the lease after a slow compilation.
+	if e.option.MeshID != "" {
+		<-e.loopDone
+		return e.closeErr
+	}
+	timer := time.NewTimer(C.DefaultTCPTimeout)
+	defer timer.Stop()
+	select {
+	case <-e.loopDone:
+		return e.closeErr
+	case <-timer.C:
+		return context.DeadlineExceeded
+	}
 }
 
 func (e *EasyTier) shutdown() error {
@@ -559,6 +664,9 @@ func (t easyTierDNSTransport) Address() string {
 func (t easyTierDNSTransport) ResetConnection() {}
 
 func (t easyTierDNSTransport) ExchangeContext(ctx context.Context, msg *D.Msg) (*D.Msg, error) {
+	if resolver.AndroidPrivateDNS.Load() || t.easytier.option.MeshID != "" {
+		return nil, C.ErrNotSupport
+	}
 	if len(msg.Question) == 0 {
 		return nil, errors.New("should have one question at least")
 	}

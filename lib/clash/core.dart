@@ -10,6 +10,8 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/models/mesh_status.dart';
+import 'package:fluxora/models/mesh_node.dart';
+import 'package:fluxora/manager/mesh_manager.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
@@ -62,6 +64,9 @@ void clashCoreForget(FutureOr<Object?> request, String name) {
 class ClashCore {
   static ClashCore? _instance;
   late ClashHandlerInterface clashInterface;
+  // Only one local Mesh can be active. Invalidate pending keychain reads
+  // before stop reaches the transport, even when the Core restarts quickly.
+  int _meshActivation = 0;
 
   ClashCore._internal() {
     if (system.isAndroid) {
@@ -117,6 +122,7 @@ class ClashCore {
   }
 
   Future<void> shutdown() async {
+    _meshActivation++;
     if (!await clashInterface.shutdown()) {
       throw StateError('Core did not acknowledge shutdown');
     }
@@ -410,6 +416,7 @@ class ClashCore {
   }
 
   Future<void> stopListener() async {
+    _meshActivation++;
     if (!await clashInterface.stopListener()) {
       throw StateError('Core did not acknowledge listener shutdown');
     }
@@ -426,6 +433,35 @@ class ClashCore {
       commonPrint.log('Failed to parse delay: $e');
       rethrow;
     }
+  }
+
+  bool get canProbeHop => switch (clashInterface) {
+    ClashLib bridge => bridge.sendPort != null,
+    ClashService bridge => bridge.hasLiveProcess && bridge.hasReadyTransport,
+    _ => hasLiveProcess,
+  };
+
+  Future<int?> getHopDelay(
+    String url,
+    String name,
+    String provider, {
+    required bool Function() isCurrent,
+  }) async {
+    if (!canProbeHop) return null;
+    final bridge = clashInterface;
+    final raw = await bridge.asyncTestHopDelay(
+      url,
+      name,
+      provider,
+      isCurrent: () =>
+          identical(bridge, clashInterface) && canProbeHop && isCurrent(),
+    );
+    if (raw.isEmpty) return null;
+    final delay = Delay.fromJson(jsonDecode(raw));
+    if (delay.name != name || delay.url != url) return null;
+    final value = delay.value;
+    if (value == 65535 || delay.timedOut == true) return -1;
+    return value != null && value > 0 ? value : null;
   }
 
   Future<Map<String, dynamic>> getConfig(
@@ -590,19 +626,52 @@ class ClashCore {
     String id = '',
     String revision = '',
   }) async {
+    if (op == 'cancel' || op == 'logout') _meshActivation++;
     if (!hasLiveProcess) {
       return MeshStatus(
         id: id,
         error: op == 'status' || op == 'capabilities' ? '' : 'serviceStopped',
       );
     }
+    final logoutRef = op == 'logout'
+        ? meshManager.nodes.where((n) => n.id == id).firstOrNull?.credentialRef
+        : null;
+    Map<String, String> activation = const {};
+    if (op == 'start' || op == 'login') {
+      final attempt = ++_meshActivation;
+      try {
+        activation = await meshManager.activation(id);
+      } on MeshCredentialException {
+        return MeshStatus(id: id, error: 'credential', state: 'failed');
+      }
+      if (attempt != _meshActivation) {
+        return MeshStatus(id: id, error: 'cancelled');
+      }
+      if (!hasLiveProcess) return MeshStatus(id: id, error: 'serviceStopped');
+    }
     final raw = await clashInterface.invoke<String>(
       method: ActionMethod.meshControl,
-      data: jsonEncode({'op': op, 'id': id, 'revision': revision}),
+      data: jsonEncode({
+        'op': op,
+        'id': id,
+        'revision': revision,
+        ...activation,
+      }),
       timeout: Duration(seconds: op == 'status' ? 4 : 36),
       onTimeout: () => throw TimeoutException('mesh timeout'),
     );
-    return MeshStatus.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    final status = MeshStatus.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    if (logoutRef != null &&
+        status.error.isEmpty &&
+        status.id == id &&
+        status.revision == revision) {
+      try {
+        await meshManager.retireAuthKey(id, logoutRef);
+      } catch (_) {
+        return MeshStatus(id: id, error: 'credential', state: 'failed');
+      }
+    }
+    return status;
   }
 
   Future<String> speedTestStatusRaw() {
@@ -650,6 +719,7 @@ class ClashCore {
   }
 
   Future<void> destroy() async {
+    _meshActivation++;
     await clashInterface.destroy();
   }
 }

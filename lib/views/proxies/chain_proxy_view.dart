@@ -14,6 +14,7 @@ import 'package:fluxora/models/latency_freshness.dart';
 import 'package:fluxora/services/chain_probe_service.dart';
 import 'package:fluxora/services/residential_ip_check_service.dart';
 import 'package:fluxora/views/proxies/chain_hop_picker.dart';
+import 'package:fluxora/views/proxies/injection_groups.dart';
 
 Set<String>? chainNodeUniverse(Set<String> nodeNames) {
   if (nodeNames.isEmpty) {
@@ -635,13 +636,7 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
                   chainProxyManager.setCreateDedicatedGroup(val),
             ),
             const Divider(height: 1, indent: 16, endIndent: 16),
-            _settingRow(
-              icon: Icons.input_outlined,
-              title: appLocalizations.autoInjectGroups,
-              description: appLocalizations.autoInjectGroupsDesc,
-              value: config.autoInjectGroups,
-              onChanged: (val) => chainProxyManager.setAutoInjectGroups(val),
-            ),
+            const InjectionGroupsTile.chain(),
             const Divider(height: 1, indent: 16, endIndent: 16),
             _settingRow(
               icon: Icons.security,

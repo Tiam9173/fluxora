@@ -15,9 +15,10 @@ type SelectorOption struct {
 
 type Selector struct {
 	*GroupBase
-	disableUDP bool
-	selected   string
-	testUrl    string
+	disableUDP   bool
+	selected     string
+	testUrl      string
+	fallbackOnly bool
 }
 
 // DialContext implements C.ProxyAdapter
@@ -117,6 +118,20 @@ func (s *Selector) Providers() []P.ProxyProvider {
 
 func (s *Selector) Proxies() []C.Proxy {
 	return s.GetProxies(false)
+}
+
+// HasFixedMembers excludes both the placeholder inserted for an empty
+// include-all selection and the fallback returned after filtering.
+func (s *Selector) HasFixedMembers() bool {
+	if s.fallbackOnly {
+		return false
+	}
+	for _, pd := range s.providers {
+		if pd.VehicleType() != P.Compatible {
+			return false
+		}
+	}
+	return len(s.getProxies(false, false)) != 0
 }
 
 func NewSelector(option GroupCommonOption, selectorOption SelectorOption, emptyFallback C.Proxy, providers []P.ProxyProvider) (*Selector, error) {

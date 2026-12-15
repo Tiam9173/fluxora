@@ -30,6 +30,11 @@ class MeshStatus {
   const MeshStatus({
     this.id = '',
     this.revision = '',
+    this.protocol = '',
+    this.protocols = const [],
+    this.generation = 0,
+    this.runtimeReady = false,
+    this.routes = const [],
     this.state = 'disconnected',
     this.network = '',
     this.name = '',
@@ -41,12 +46,20 @@ class MeshStatus {
     this.devices = const [],
   });
   final String id, revision, state, network, name, loginUrl, exitNode, error;
-  final bool supported;
+  final bool supported, runtimeReady;
+  final String protocol;
+  final int generation;
+  final List<String> protocols, routes;
   final List<String> ips;
   final List<MeshDevice> devices;
   bool sameAs(MeshStatus other) =>
       id == other.id &&
       revision == other.revision &&
+      protocol == other.protocol &&
+      generation == other.generation &&
+      runtimeReady == other.runtimeReady &&
+      listEquals(routes, other.routes) &&
+      listEquals(protocols, other.protocols) &&
       state == other.state &&
       network == other.network &&
       name == other.name &&
@@ -62,6 +75,11 @@ class MeshStatus {
   factory MeshStatus.fromJson(Map<String, dynamic> json) => MeshStatus(
     id: json['id'] as String? ?? '',
     revision: json['revision'] as String? ?? '',
+    protocol: json['protocol'] as String? ?? '',
+    protocols: List<String>.from(json['protocols'] as List? ?? []),
+    generation: json['generation'] as int? ?? 0,
+    runtimeReady: json['runtimeReady'] == true,
+    routes: List<String>.from(json['routes'] as List? ?? []),
     state: json['state'] as String? ?? 'disconnected',
     network: json['network'] as String? ?? '',
     name: json['name'] as String? ?? '',

@@ -43,6 +43,11 @@ const int _pbkdf2Iterations = 210000;
 class BackupCrypto {
   const BackupCrypto._();
 
+  static bool hasEncryptedHeader(List<int> data) =>
+      data.length >= kBackupCryptoMagic.length &&
+      String.fromCharCodes(data.take(kBackupCryptoMagic.length)) ==
+          kBackupCryptoMagic;
+
   static final _cipher = AesGcm.with256bits();
 
   /// Encrypts [plaintext] under [password]. Every call produces a fresh salt

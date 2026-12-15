@@ -22,7 +22,7 @@ Future<void> applyMeshConfig(
     return;
   }
   if (active.length != 1) {
-    throw const FormatException('Only one active Tailnet is supported');
+    throw const FormatException('Only one active mesh network is supported');
   }
   final node = active.single;
   final binding = node.bindings.singleWhere((b) => b.profileId == profileId);
@@ -123,11 +123,13 @@ void _injectMesh(
   }
   proxies.add({
     'name': node.outboundName,
-    'type': 'tailscale',
+    'type': node.type.name,
     'mesh-id': node.id,
-    'udp': true,
-    ...node.protocolConfig,
-    'accept-routes': node.protocolConfig['accept-routes'] ?? false,
+    'udp': node.type != MeshProtocol.easytier,
+    ...node.publicConfig,
+    if (node.hasCredential) 'mesh-credential-ref': node.credentialRef,
+    if (node.type == MeshProtocol.tailscale)
+      'accept-routes': node.protocolConfig['accept-routes'] ?? false,
     if (front.isNotEmpty) 'dialer-proxy': front,
   });
   if (front.isNotEmpty &&

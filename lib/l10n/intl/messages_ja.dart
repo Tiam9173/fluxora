@@ -182,7 +182,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m73(count) => "${count}";
 
-  static String m74(count) => "Tailscale · ${count} 件の設定";
+  static String m74(count) => "${count} 件の設定";
 
   static String m75(count) => "${Intl.plural(count, other: '分')}";
 
@@ -605,11 +605,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoDelayTestDesc": MessageLookupByLibrary.simpleMessage(
       "サービス起動後、現在のノードまたはチェーンの遅延を一度測定します",
     ),
-    "autoInjectGroups": MessageLookupByLibrary.simpleMessage(
-      "メインセレクタグループへ自動注入",
-    ),
+    "autoInjectGroups": MessageLookupByLibrary.simpleMessage("ポリシーグループに追加"),
     "autoInjectGroupsDesc": MessageLookupByLibrary.simpleMessage(
-      "有効なランディングプロキシを「ノード選択」などの主要ルーティンググループへ自動追加します",
+      "有効な出口プロキシをポリシーグループに追加します",
     ),
     "autoLaunch": MessageLookupByLibrary.simpleMessage("自動起動"),
     "autoLaunchDesc": MessageLookupByLibrary.simpleMessage("OS起動時にアプリを自動開始"),
@@ -1755,6 +1753,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "全体設定の既定の入口ノードを使用",
     ),
     "init": MessageLookupByLibrary.simpleMessage("初期化"),
+    "injectionAuto": MessageLookupByLibrary.simpleMessage("自動選択"),
+    "injectionCustom": MessageLookupByLibrary.simpleMessage("カスタム"),
+    "injectionGroups": MessageLookupByLibrary.simpleMessage("対象グループ"),
+    "injectionGroupsHint": MessageLookupByLibrary.simpleMessage(
+      "このプロファイルにのみ適用されます。選択をすべて解除して確定すると、グループに追加されません。",
+    ),
+    "injectionNone": MessageLookupByLibrary.simpleMessage("追加しない"),
     "inputCorrectHotkey": MessageLookupByLibrary.simpleMessage(
       "正しいショートカットキーを入力してください",
     ),
@@ -1916,32 +1921,47 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage(
       "表示されているメモリ値はカーネル動的ヒープの占有量であり、アプリ全体のメモリ統計ではありません（参考値）。",
     ),
+    "meshAddress": MessageLookupByLibrary.simpleMessage("ローカル IPv4/CIDR（任意）"),
     "meshApproval": MessageLookupByLibrary.simpleMessage("管理者の承認待ち"),
     "meshAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key（任意）"),
+    "meshBackupBlocked": MessageLookupByLibrary.simpleMessage(
+      "設定やサブスクリプションに鍵が含まれる可能性があります。バックアップの暗号化を有効にしてからエクスポートしてください。",
+    ),
     "meshBindingInvalid": MessageLookupByLibrary.simpleMessage(
       "現在の設定では割り当てが無効です。サブスクリプションまたはグループを選び直してください。",
     ),
     "meshCleanupPending": MessageLookupByLibrary.simpleMessage(
       "ID の削除を保留しています。Core が次の設定を適用すると再開します。",
     ),
+    "meshClearKey": MessageLookupByLibrary.simpleMessage("保存済みの鍵を削除"),
     "meshConfirmDelete": MessageLookupByLibrary.simpleMessage(
       "このローカルノードと割り当てを削除しますか？",
     ),
     "meshConfirmReset": MessageLookupByLibrary.simpleMessage(
-      "新しいデバイス ID を作成しますか？再ログインが必要です。",
+      "デバイスの識別情報を更新し、認証情報を削除しますか？再承認が必要になる場合があります。",
     ),
     "meshConnected": MessageLookupByLibrary.simpleMessage("Tailnet に参加済み"),
     "meshConnecting": MessageLookupByLibrary.simpleMessage("接続中"),
     "meshControlUrl": MessageLookupByLibrary.simpleMessage("制御サーバー（HTTPS）"),
-    "meshCreate": MessageLookupByLibrary.simpleMessage("Tailscale ノードを作成"),
+    "meshCreate": MessageLookupByLibrary.simpleMessage("メッシュノードを追加"),
+    "meshCredentialError": MessageLookupByLibrary.simpleMessage(
+      "鍵を確認して安全なストレージのロックを解除し、再試行してください。",
+    ),
+    "meshDenied": MessageLookupByLibrary.simpleMessage("コントローラーに拒否されました"),
     "meshDevices": MessageLookupByLibrary.simpleMessage("デバイス"),
     "meshDisconnected": MessageLookupByLibrary.simpleMessage("未接続"),
     "meshDnsNote": MessageLookupByLibrary.simpleMessage(
       "Tailnet IP を使用してください。システムのプライベート DNS を保持し、MagicDNS は変更しません。",
     ),
     "meshDuplicate": MessageLookupByLibrary.simpleMessage("ノードを複製"),
+    "meshEasyInvalid": MessageLookupByLibrary.simpleMessage(
+      "ネットワーク名、鍵、IPv4、固定 TCP ピアを確認してください。",
+    ),
+    "meshEasyNote": MessageLookupByLibrary.simpleMessage(
+      "固定 IPv4 の暗号化 TCP ピアを 1 つ指定します。待ち受けと UDP ピアは利用できません。",
+    ),
     "meshEmpty": MessageLookupByLibrary.simpleMessage(
-      "独立したローカル ID で Tailscale デバイスに接続します。",
+      "最初のローカルノードのネットワークを選びます。",
     ),
     "meshEnabled": MessageLookupByLibrary.simpleMessage("このノードを有効化"),
     "meshExit": MessageLookupByLibrary.simpleMessage("固定の出口ノード"),
@@ -1955,18 +1975,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshInvalid": MessageLookupByLibrary.simpleMessage(
       "名前、HTTPS サーバー、サブネット範囲、割り当てを確認してください。",
     ),
+    "meshJoin": MessageLookupByLibrary.simpleMessage("ネットワークに参加"),
+    "meshJoined": MessageLookupByLibrary.simpleMessage("ネットワークに参加済み"),
+    "meshKeepKey": MessageLookupByLibrary.simpleMessage("空欄にすると保存済みの鍵を保持します。"),
+    "meshLeave": MessageLookupByLibrary.simpleMessage("ネットワークから退出"),
     "meshLogin": MessageLookupByLibrary.simpleMessage("ログイン"),
     "meshLogout": MessageLookupByLibrary.simpleMessage("ログアウト"),
     "meshNeedsLogin": MessageLookupByLibrary.simpleMessage("ログインが必要"),
+    "meshNetworkId": MessageLookupByLibrary.simpleMessage(
+      "ネットワーク ID（16 桁の 16 進数）",
+    ),
+    "meshNetworkName": MessageLookupByLibrary.simpleMessage("ネットワーク名"),
+    "meshNetworkRoutes": MessageLookupByLibrary.simpleMessage("ネットワーク経路"),
+    "meshNetworkSecret": MessageLookupByLibrary.simpleMessage("ネットワーク鍵"),
+    "meshNoCore": MessageLookupByLibrary.simpleMessage(
+      "サービスを開始すると対応状況を確認できます。",
+    ),
     "meshNoDevices": MessageLookupByLibrary.simpleMessage("デバイスがありません"),
     "meshNoExit": MessageLookupByLibrary.simpleMessage("Tailnet のみ"),
     "meshNoFront": MessageLookupByLibrary.simpleMessage("上流プロキシなし"),
+    "meshNodeId": MessageLookupByLibrary.simpleMessage("ノード ID"),
     "meshOffline": MessageLookupByLibrary.simpleMessage("オフライン"),
     "meshOnline": MessageLookupByLibrary.simpleMessage("オンライン"),
     "meshOpenLogin": MessageLookupByLibrary.simpleMessage("ログインページを開く"),
     "meshOperationFailed": MessageLookupByLibrary.simpleMessage(
       "操作に失敗しました。割り当て、上流プロキシ、認証情報を確認して再試行してください。",
     ),
+    "meshPeer": MessageLookupByLibrary.simpleMessage("固定 TCP ピア"),
+    "meshPeers": MessageLookupByLibrary.simpleMessage("ピア"),
     "meshProfileCount": m74,
     "meshReset": MessageLookupByLibrary.simpleMessage("ID をリセット"),
     "meshRoutes": MessageLookupByLibrary.simpleMessage(
@@ -1978,15 +2014,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "meshScope": MessageLookupByLibrary.simpleMessage(
       "参加済みでも全デバイスへの到達を保証しません。現在のプロキシモードとルールが適用されます。",
     ),
+    "meshSingleActive": MessageLookupByLibrary.simpleMessage(
+      "このノードを有効にすると、現在のノードが無効になります。続けますか？",
+    ),
     "meshStartService": MessageLookupByLibrary.simpleMessage(
       "接続するには Fluxora サービスを起動してください。",
+    ),
+    "meshTailnetNote": MessageLookupByLibrary.simpleMessage(
+      "ログインまたは認証キーを使用します。出口ノードを固定できます。",
     ),
     "meshTimeout": MessageLookupByLibrary.simpleMessage(
       "操作がタイムアウトしました。手動で再試行できます。",
     ),
     "meshTitle": MessageLookupByLibrary.simpleMessage("メッシュネットワーク"),
     "meshUnsupported": MessageLookupByLibrary.simpleMessage(
-      "この Core ビルドには Tailscale が含まれていません。",
+      "現在のコアはこのプロトコルに対応していません。",
+    ),
+    "meshWaitingPeer": MessageLookupByLibrary.simpleMessage("ピアの接続待ち"),
+    "meshZeroInvalid": MessageLookupByLibrary.simpleMessage(
+      "有効な 16 桁の 16 進ネットワーク ID を入力してください。",
+    ),
+    "meshZeroNote": MessageLookupByLibrary.simpleMessage(
+      "ネットワーク ID で参加します。管理者の承認が必要な場合があります。システムにアダプターは作成されません。",
     ),
     "messageTest": MessageLookupByLibrary.simpleMessage("メッセージテスト"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage("テストメッセージです。"),
@@ -3866,7 +3915,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHorizontalPosition": MessageLookupByLibrary.simpleMessage("水平方向の位置"),
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("時間帯別の通信量"),
     "uiIConfirmExportingSecretsInPlaintext":
-        MessageLookupByLibrary.simpleMessage("機密情報を平文でエクスポートすることに同意します"),
+        MessageLookupByLibrary.simpleMessage("暗号化せずに出力します。鍵を含む設定には暗号化が必要です。"),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP 情報"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 アドレス"),
     "uiIPv4IPv6UseSystemResolutionWithoutStartingThe":
@@ -4534,6 +4583,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "画面の自動消灯を防ぐ画面ウェイクロックを有効にします（CPUウェイクは使用しません）。バックグラウンド処理を維持したい場合に便利です。",
     ),
     "warpCopied": m155,
+    "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage(
+      "WARP 専用グループを作成",
+    ),
+    "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
+      "オフにすると、このグループを指定した WARP ルールは WARP ノードを使用します。",
+    ),
     "warpDiagOk": m156,
     "warpDialerSet": m157,
     "warpEdgeNode": m158,
@@ -4597,7 +4652,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "auto、または例: 162.159.193.1",
     ),
     "warpStr18": MessageLookupByLibrary.simpleMessage("⚠️ 地域が露見する可能性"),
-    "warpStr19": MessageLookupByLibrary.simpleMessage("⚡ WARP の実際の状態を確認"),
+    "warpStr19": MessageLookupByLibrary.simpleMessage("WARP の実際の状態を確認"),
     "warpStr2": MessageLookupByLibrary.simpleMessage("1360（バランス）"),
     "warpStr20": MessageLookupByLibrary.simpleMessage("⚡ メイン選択に追従（推奨）"),
     "warpStr21": MessageLookupByLibrary.simpleMessage(

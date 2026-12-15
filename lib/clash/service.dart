@@ -227,7 +227,10 @@ class ClashService extends ClashHandlerInterface {
   /// `ClashService` (`core.dart:68`), which binds `%TEMP%\Fluxora_<n>.sock` and
   /// never unlinks it, because nothing under `test/` calls `destroy()`.
   /// See `PHASE_06_8_R7_6_SOCKET_LIFECYCLE_AUDIT_REPORT.md`.
-  static bool skipTransportForTest = false;
+  // Also covers standalone Flutter fixtures without test/flutter_test_config.
+  // Transport lifecycle tests can opt in before constructing the singleton.
+  static bool skipTransportForTest =
+      kDebugMode && Platform.environment['FLUTTER_TEST'] == 'true';
 
   /// Test-only: bind the socket for real but stop before spawning the core.
   ///

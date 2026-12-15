@@ -5,4 +5,6 @@
          Fluxora's explicit, sanitized backup remains the transfer path. -->
     <exclude domain="file" path="." />
     <exclude domain="root" path="." />
+    <exclude domain="sharedpref" path="FluxoraMesh.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage:FluxoraMesh.xml" />
 </full-backup-content>

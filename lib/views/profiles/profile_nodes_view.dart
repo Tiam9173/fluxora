@@ -934,107 +934,121 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   Widget build(BuildContext context) {
     final visibleProxies = _sortedProxies;
     final hasNodes = !_isLoading && _loadError == null && _proxies.isNotEmpty;
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < 380;
+    final name = _profile.label ?? _profile.id;
+    final title = context.l10n.nodeManagement(name);
     return CommonScaffold(
-      actionsInCapsule: !_exportMode,
-      titleWidget: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      actionsInCapsule: true,
+      titleWidget: Tooltip(
+        message: title,
         child: EmojiText(
-          context.l10n.nodeManagement(_profile.label ?? _profile.id),
+          _exportMode
+              ? context.l10n.selectedCountTitle('${_selected.length}')
+              : width < 600
+              ? name
+              : title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
       actions: [
-        IconButton(
-          icon: const Icon(Icons.hub_outlined),
-          tooltip: context.l10n.meshTitle,
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => MeshPage(profileId: _profile.id),
-            ),
+        if (!_exportMode) ...[
+          IconButton(
+            icon: const Icon(Icons.link_rounded),
+            tooltip: context.l10n.batchImportLinks,
+            onPressed: _showBatchImportDialog,
           ),
-        ),
-        IconButton(
-          icon: const Icon(Icons.link_rounded),
-          tooltip: context.l10n.batchImportLinks,
-          onPressed: _showBatchImportDialog,
-        ),
-        IconButton(
-          icon: const Icon(Icons.refresh_rounded),
-          tooltip: context.l10n.refresh,
-          onPressed: _isLoading ? null : _loadProxies,
-        ),
-        PopupMenuButton<Object>(
-          icon: const Icon(Icons.more_vert),
-          tooltip: context.l10n.more,
-          onSelected: (value) {
-            if (value is _NodeSortMode) {
-              setState(() => _sortMode = value);
-            } else if (value == 'test') {
-              _testAll();
-            } else if (value == 'clear') {
-              _clearResults();
-            } else if (value == 'update') {
-              _updateSubscription();
-            } else if (value == 'duplicates') {
-              _deleteDuplicates();
-            } else if (value == 'clean') {
-              _cleanUnavailable();
-            }
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: 'update',
-              enabled: _profile.url.isNotEmpty,
-              child: Text(context.l10n.nodeUpdateSubscription),
-            ),
-            PopupMenuItem(
-              value: 'duplicates',
-              enabled: hasNodes,
-              child: Text(context.l10n.nodeDeleteDuplicates),
-            ),
-            PopupMenuItem(
-              value: 'clean',
-              enabled: hasNodes,
-              child: Text(context.l10n.nodeCleanUnavailable),
-            ),
-            const PopupMenuDivider(),
-            PopupMenuItem(
-              value: 'test',
-              enabled: _batchTesting || hasNodes,
-              child: Text(
-                _batchTesting
-                    ? context.l10n.nodeTestCancel
-                    : context.l10n.nodeTestAll,
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: context.l10n.refresh,
+            onPressed: _isLoading ? null : _loadProxies,
+          ),
+          PopupMenuButton<Object>(
+            icon: const Icon(Icons.more_vert),
+            tooltip: context.l10n.more,
+            onSelected: (value) {
+              if (value is _NodeSortMode) {
+                setState(() => _sortMode = value);
+              } else if (value == 'mesh') {
+                MeshPage.open(context, profileId: _profile.id);
+              } else if (value == 'export' && hasNodes) {
+                setState(() => _exportMode = true);
+              } else if (value == 'test') {
+                _testAll();
+              } else if (value == 'clear') {
+                _clearResults();
+              } else if (value == 'update') {
+                _updateSubscription();
+              } else if (value == 'duplicates') {
+                _deleteDuplicates();
+              } else if (value == 'clean') {
+                _cleanUnavailable();
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'update',
+                enabled: _profile.url.isNotEmpty,
+                child: Text(context.l10n.nodeUpdateSubscription),
               ),
-            ),
-            const PopupMenuDivider(),
-            CheckedPopupMenuItem(
-              value: _NodeSortMode.original,
-              checked: _sortMode == _NodeSortMode.original,
-              child: Text(context.l10n.nodeSortDefault),
-            ),
-            CheckedPopupMenuItem(
-              value: _NodeSortMode.name,
-              checked: _sortMode == _NodeSortMode.name,
-              child: Text(context.l10n.nodeSortName),
-            ),
-            CheckedPopupMenuItem(
-              value: _NodeSortMode.protocol,
-              checked: _sortMode == _NodeSortMode.protocol,
-              child: Text(context.l10n.nodeSortProtocol),
-            ),
-            CheckedPopupMenuItem(
-              value: _NodeSortMode.delay,
-              checked: _sortMode == _NodeSortMode.delay,
-              child: Text(context.l10n.nodeSortDelay),
-            ),
-            const PopupMenuDivider(),
-            PopupMenuItem(
-              value: 'clear',
-              enabled: _delays.isNotEmpty,
-              child: Text(context.l10n.nodeClearResults),
-            ),
-          ],
-        ),
+              PopupMenuItem(value: 'mesh', child: Text(context.l10n.meshTitle)),
+              if (compact)
+                PopupMenuItem(
+                  value: 'export',
+                  enabled: hasNodes,
+                  child: Text(context.l10n.nodeExport),
+                ),
+              PopupMenuItem(
+                value: 'duplicates',
+                enabled: hasNodes,
+                child: Text(context.l10n.nodeDeleteDuplicates),
+              ),
+              PopupMenuItem(
+                value: 'clean',
+                enabled: hasNodes,
+                child: Text(context.l10n.nodeCleanUnavailable),
+              ),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'test',
+                enabled: _batchTesting || hasNodes,
+                child: Text(
+                  _batchTesting
+                      ? context.l10n.nodeTestCancel
+                      : context.l10n.nodeTestAll,
+                ),
+              ),
+              const PopupMenuDivider(),
+              CheckedPopupMenuItem(
+                value: _NodeSortMode.original,
+                checked: _sortMode == _NodeSortMode.original,
+                child: Text(context.l10n.nodeSortDefault),
+              ),
+              CheckedPopupMenuItem(
+                value: _NodeSortMode.name,
+                checked: _sortMode == _NodeSortMode.name,
+                child: Text(context.l10n.nodeSortName),
+              ),
+              CheckedPopupMenuItem(
+                value: _NodeSortMode.protocol,
+                checked: _sortMode == _NodeSortMode.protocol,
+                child: Text(context.l10n.nodeSortProtocol),
+              ),
+              CheckedPopupMenuItem(
+                value: _NodeSortMode.delay,
+                checked: _sortMode == _NodeSortMode.delay,
+                child: Text(context.l10n.nodeSortDelay),
+              ),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'clear',
+                enabled: _delays.isNotEmpty,
+                child: Text(context.l10n.nodeClearResults),
+              ),
+            ],
+          ),
+        ],
         if (_exportMode) ...[
           IconButton(
             icon: const Icon(Icons.select_all_rounded),
@@ -1062,7 +1076,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
               _selected.clear();
             }),
           ),
-        ] else
+        ] else if (!compact)
           IconButton(
             icon: const Icon(Icons.ios_share_rounded),
             tooltip: context.l10n.nodeExport,

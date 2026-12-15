@@ -96,3 +96,33 @@ func TestListenTCPInternalAllowedThroughProxyDialer(t *testing.T) {
 		t.Fatal("external listener through proxy must fail")
 	}
 }
+
+type failingFront struct{ tcp, udp int }
+
+var errFrontUnavailable = errors.New("selected front unavailable")
+
+func (d *failingFront) DialContext(context.Context, string, string) (net.Conn, error) {
+	d.tcp++
+	return nil, errFrontUnavailable
+}
+func (d *failingFront) ListenPacket(context.Context, string, string, netip.AddrPort) (net.PacketConn, error) {
+	d.udp++
+	return nil, errFrontUnavailable
+}
+
+func TestEasyTierFrontFailureNeverFallsBack(t *testing.T) {
+	d := new(failingFront)
+	s := Services(d)
+	if _, err := s.Sockets.ConnectTCP(context.Background(), platform.TCPConnectOptions{RemoteAddr: &net.TCPAddr{IP: net.IPv4(192, 0, 2, 1), Port: 11010}}); !errors.Is(err, errFrontUnavailable) {
+		t.Fatal(err)
+	}
+	if _, err := s.Sockets.BindUDP(context.Background(), platform.UDPBindOptions{}); !errors.Is(err, errFrontUnavailable) {
+		t.Fatal(err)
+	}
+	if _, err := s.Environment.LocalAddrForRemote(context.Background(), &net.UDPAddr{IP: net.IPv4(192, 0, 2, 1), Port: 11010}, platform.SocketContext{}); !errors.Is(err, errFrontUnavailable) {
+		t.Fatal(err)
+	}
+	if d.tcp != 2 || d.udp != 1 {
+		t.Fatal("front path not preserved", d)
+	}
+}

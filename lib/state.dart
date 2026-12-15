@@ -91,6 +91,7 @@ class GlobalState {
   AggregateConfigDiff? lastAggregateConfigDiff;
   String? lastGeneratedConfigProfileId;
   ChainPolicyAliases chainPolicyAliases = {};
+  Map<String, String> injectionLabels = const {};
   final Map<String, Map<String, dynamic>> _aggregateMemberCache = {};
   bool isService = false;
   bool isExiting = false;
@@ -907,11 +908,13 @@ class GlobalState {
     final sourceProfileId = sourceProfile?.id;
     var selectedMap = Map<String, String>.of(sourceProfile?.selectedMap ?? {});
     final aliases = <String, ({String source, Map<String, String> members})>{};
+    final labels = <String, String>{};
     final clashConfig = await patchRawConfig(
       patchConfig: pathConfig,
       profile: sourceProfile,
       onSelectionRemapped: (selection) => selectedMap = Map.of(selection),
       policyAliases: aliases,
+      aggregateLabels: labels,
       rethrowScriptErrors: true,
       preferCachedProviderNodes: preferCachedProviderNodes,
       cancellation: cancellation,
@@ -940,6 +943,7 @@ class GlobalState {
     }
     lastGeneratedConfigProfileId = sourceProfileId;
     chainPolicyAliases = aliases;
+    injectionLabels = labels;
     return SetupParams(
       selectedMap: selectedMap,
       testUrl: config.appSetting.testUrl,
@@ -961,11 +965,13 @@ class GlobalState {
     Profile? profile,
     void Function(Map<String, String>)? onSelectionRemapped,
     ChainPolicyAliases? policyAliases,
+    Map<String, String>? aggregateLabels,
     bool rethrowScriptErrors = false,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
     bool? overrideDns,
     bool includeMesh = true,
+    bool forInjectionPicker = false,
   }) async {
     final selectedId = profile?.id ?? this.config.currentProfileId;
     final aggregate = this.config.aggregateForProfile(selectedId);
@@ -978,7 +984,8 @@ class GlobalState {
       return <String, dynamic>{};
     }
     final profileId = targetProfile.id;
-    lastAggregateMergeReport = null;
+    final labels = aggregateLabels ?? <String, String>{};
+    if (!forInjectionPicker) lastAggregateMergeReport = null;
     final configMap = await awaitStartupRead(
       getProfileConfig(profileId),
       cancellation,
@@ -1015,6 +1022,8 @@ class GlobalState {
           rawConfig,
           aggregate?.baseProfileId ?? targetProfile.id,
           applyMemberTransforms: false,
+          labels: labels,
+          forInjectionPicker: forInjectionPicker,
           settings: config,
           preferCachedProviderNodes: preferCachedProviderNodes,
           cancellation: cancellation,
@@ -1081,9 +1090,11 @@ class GlobalState {
     // 卡死在这一行，appState 也永远赋不上值。
     var forceLoopback = true;
     try {
-      final prefs = await Preferences().sharedPreferencesCompleter.future
-          .timeout(const Duration(milliseconds: 300), onTimeout: () => null);
-      forceLoopback = prefs?.getBool('force_loopback_controller') ?? true;
+      if (!forInjectionPicker) {
+        final prefs = await Preferences().sharedPreferencesCompleter.future
+            .timeout(const Duration(milliseconds: 300), onTimeout: () => null);
+        forceLoopback = prefs?.getBool('force_loopback_controller') ?? true;
+      }
     } catch (e) {
       commonPrint.log('read force_loopback_controller failed: $e');
     }
@@ -1098,9 +1109,11 @@ class GlobalState {
     );
     // Keep the controller on its configured/session endpoint. `allow-lan`
     // controls proxy listeners and must not expose the management API.
-    unawaited(_persistCoreEndpoint(controller.endpoint, controller.secret));
-    unawaited(_persistSwitchCardPreferences());
-    rawConfig['external-ui'] = await optionalResources.prepareDashboardPath();
+    if (!forInjectionPicker) {
+      unawaited(_persistCoreEndpoint(controller.endpoint, controller.secret));
+      unawaited(_persistSwitchCardPreferences());
+      rawConfig['external-ui'] = await optionalResources.prepareDashboardPath();
+    }
     rawConfig['external-ui-url'] =
         'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip';
     rawConfig.remove('external-ui-name');
@@ -1185,7 +1198,7 @@ class GlobalState {
       }
     }
 
-    if (rawConfig['rule-providers'] != null) {
+    if (!forInjectionPicker && rawConfig['rule-providers'] != null) {
       final ruleProviders = rawConfig['rule-providers'] as Map;
       for (final key in ruleProviders.keys) {
         final ruleProvider = ruleProviders[key];
@@ -1279,7 +1292,7 @@ class GlobalState {
     }
 
     String? privateDnsHost;
-    if (system.isAndroid) {
+    if (system.isAndroid && !forInjectionPicker) {
       final privateDnsServerName = await awaitStartupRead(
         utils.requireAndroidPrivateDnsServerName(),
         cancellation,
@@ -1488,6 +1501,8 @@ class GlobalState {
         _injectAggregateProviders(
           rawConfig,
           aggregate?.baseProfileId ?? targetProfile.id,
+          labels: labels,
+          forInjectionPicker: forInjectionPicker,
           settings: config,
           preferCachedProviderNodes: preferCachedProviderNodes,
           cancellation: cancellation,
@@ -1514,6 +1529,16 @@ class GlobalState {
     // Repair older node imports before chain/WARP transforms consume the groups.
     if (ensureDefaultProxyTarget(rawConfig)) {
       commonPrint.log('config: restored missing default PROXY selector');
+    }
+
+    // The picker needs the subscription's final groups, before any generated
+    // exits or provider bindings. A stale dialer must not block this preview.
+    if (forInjectionPicker) {
+      checkStartupCancellation(cancellation);
+      return {
+        for (final key in ['proxy-groups', 'proxies', 'proxy-providers'])
+          if (rawConfig.containsKey(key)) key: rawConfig[key],
+      };
     }
 
     // Apply chain proxy configuration if enabled (including WebRTC leak prevention rules)
@@ -1560,6 +1585,8 @@ class GlobalState {
     );
     chainProxyManager.applyToClashConfig(
       rawConfig,
+      profileId: profileId,
+      injectionLabels: labels,
       extraProxyConfigs: aggregateProxies,
       selectedMap: targetProfile.selectedMap,
       policyAliases: policyAliases,
@@ -1568,6 +1595,8 @@ class GlobalState {
     // Apply Cloudflare WARP on Proxy configuration if enabled (including Google anti-redirect & AI unlock rules)
     warpManager.applyToClashConfig(
       rawConfig,
+      profileId: profileId,
+      injectionLabels: labels,
       protectedRuleCount: chainProxyManager.config.webRtcProtectionRuleCount,
     );
 
@@ -1685,7 +1714,9 @@ class GlobalState {
   Future<Map<String, Map<String, dynamic>>> _injectAggregateProviders(
     Map<String, dynamic> rawConfig,
     String currentProfileId, {
+    required Map<String, String> labels,
     bool applyMemberTransforms = true,
+    bool forInjectionPicker = false,
     Config? settings,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
@@ -1893,8 +1924,10 @@ class GlobalState {
       aggregateNodeNames.addAll(prefixedNames);
 
       if (!customNodeMode && !nodePool) {
+        final groupName = appLocalizations.aggregateMemberGroup(alias);
+        labels['$memberSelectorPrefix${profile.id}'] = groupName;
         memberGroups.add(<String, dynamic>{
-          'name': appLocalizations.aggregateMemberGroup(alias),
+          'name': groupName,
           'type': 'select',
           'proxies': prefixedNames,
         });
@@ -1945,6 +1978,7 @@ class GlobalState {
     rawConfig['proxy-groups'] = groups;
     groups.addAll(memberGroups);
     final aggregateGroup = appLocalizations.aggregateGroupNodes;
+    labels[aggregateSelectorKey] = aggregateGroup;
     final aggregateAutoGroup = appLocalizations.aggregateGroupAuto;
     final aggregateGroupProxies = customNodeMode
         ? <String>{...baseProxyNames, ...aggregateNodeNames}.toList()
@@ -1998,15 +2032,18 @@ class GlobalState {
       }
     }
     if (config.effectiveAggregateMode == AggregateMode.custom) {
-      lastAggregateMergeReport = await mergeAggregateMembers(
+      final report = await mergeAggregateMembers(
         rawConfig,
         mergeMembers,
-        resolveRuleProviderPath: _resolveAggregateRuleProviderPath,
+        resolveRuleProviderPath: forInjectionPicker
+            ? (_, provider) async => provider['path'] as String?
+            : _resolveAggregateRuleProviderPath,
         mergeGroups: config.effectiveMergeGroups,
         mergeRules: config.effectiveMergeRules,
         mergeRuleProviders: config.effectiveMergeRuleProviders,
         log: commonPrint.log,
       );
+      if (!forInjectionPicker) lastAggregateMergeReport = report;
     }
     return providerProxies;
   }

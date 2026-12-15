@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"github.com/metacubex/mihomo/component/mesh"
+	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/tailscale/ipn"
 	"github.com/metacubex/tailscale/ipn/ipnstate"
 	"net"
@@ -111,6 +112,50 @@ func (f *tailnetClientFixture) Logout(context.Context) error {
 	f.logout++
 	return f.failure
 }
+func TestTailnetManualRetryAfterStartupFailure(t *testing.T) {
+	for _, op := range []string{"start", "login"} {
+		t.Run(op, func(t *testing.T) {
+			ctx := context.Background()
+			base := NewBase(BaseOption{Name: "fixture", Type: C.Tailscale})
+			failure := errors.New("fixture startup failure")
+			created := 0
+			p, err := newManagedMesh(base, "2a885cae-0f02-46c2-a338-f910dc135397", t.TempDir(), func(path string) (ProxyAdapter, error) {
+				created++
+				lifetime, cancel := context.WithCancel(ctx)
+				ts := &Tailscale{Base: base, ctx: lifetime, cancel: cancel, option: TailscaleOption{StateDir: path, MeshID: "fixture"}}
+				ts.startOnce.Do(func() {
+					if created == 1 {
+						ts.startErr = failure
+					} else {
+						ts.serverStarted.Store(true)
+					}
+				})
+				ts.controlClient = func() (tailnetLocalClient, error) {
+					return &tailnetClientFixture{status: &ipnstate.Status{BackendState: "NeedsMachineAuth"}}, nil
+				}
+				return ts, nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			m := p.(*managedMesh)
+			defer m.Close()
+			if err := m.SetMeshRunning(ctx, true); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := m.MeshCommand(ctx, op); !errors.Is(err, failure) || created != 1 {
+				t.Fatal("startup failure was lost or retried automatically", err)
+			}
+			if err := m.SetMeshRunning(ctx, true); err != nil {
+				t.Fatal(err)
+			}
+			if s, err := m.MeshCommand(ctx, op); err != nil || created != 2 || s.State != "needsApproval" {
+				t.Fatal("manual retry retained failed runtime", err, created, s.State)
+			}
+		})
+	}
+}
+
 func TestTailnetControlStatesAndReadOnly(t *testing.T) {
 	for _, item := range []struct{ raw, want string }{{"Starting", "connecting"}, {"NeedsLogin", "needsLogin"}, {"NeedsMachineAuth", "needsApproval"}, {"Running", "connected"}, {"Stopped", "disconnected"}, {"unexpected", "failed"}} {
 		status := tailnetStatus(&ipnstate.Status{BackendState: item.raw, TailscaleIPs: []netip.Addr{netip.MustParseAddr("100.64.1.1")}, AuthURL: "javascript:unsafe"})

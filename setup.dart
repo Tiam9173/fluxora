@@ -135,7 +135,7 @@ class Build {
   }
 
   static String getTags(BuildItem buildItem) {
-    final baseTags = 'with_gvisor';
+    final baseTags = 'with_gvisor,with_mesh_easytier';
     if (buildItem.target == Target.android &&
         buildItem.archName == 'armeabi-v7a') {
       return '$baseTags,with_low_memory';
@@ -392,7 +392,7 @@ class BuildCommand extends Command {
   Future<void> _getLinuxDependencies(Arch arch) async {
     await Build.exec(Build.getExecutable('sudo apt update -y'));
     await Build.exec(
-      Build.getExecutable('sudo apt install -y ninja-build libgtk-3-dev'),
+      Build.getExecutable('sudo apt install -y ninja-build libgtk-3-dev libsecret-1-dev'),
     );
     await Build.exec(
       Build.getExecutable('sudo apt install -y libayatana-appindicator3-dev'),

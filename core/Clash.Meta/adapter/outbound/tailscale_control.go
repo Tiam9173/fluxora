@@ -96,7 +96,7 @@ func (t *Tailscale) MeshCommand(parent context.Context, op string) (mesh.Status,
 	stopStartup := context.AfterFunc(ctx, t.cancel)
 	if err := t.start(); err != nil {
 		stopStartup()
-		return mesh.Status{}, err
+		return mesh.Status{}, errors.Join(errTailnetStartup, err)
 	}
 	stopStartup()
 	lc, err := t.controlClient()

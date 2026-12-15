@@ -59,8 +59,7 @@ void main() {
   });
 
   setUp(() async {
-    // A fresh key per test keeps `ensureAuthKey()` deterministic and gives each
-    // test its own key file inside the sandbox.
+    // Each test gets an in-memory key, independent of the installed service.
     await HelperAuthManager.clearAuthKey();
 
     // `commonPrint.log` ends in `debugPrint`, so replacing it captures exactly
@@ -75,6 +74,19 @@ void main() {
   tearDown(() async {
     debugPrint = originalDebugPrint;
     await HelperAuthManager.clearAuthKey();
+  });
+
+  test('test authentication is isolated in memory and never creates a copy', () async {
+    final key = File(
+      '${Directory.systemTemp.path}/fluxora_test_data_$pid/helper_auth.key',
+    );
+    expect(await key.exists(), isFalse);
+    expect(await HelperAuthManager.ensureAuthKey(), isTrue);
+    expect(await HelperAuthManager.ensureAuthKey(), isFalse);
+    expect(HelperAuthManager.generateAuthHeaders('fixture'), isNotEmpty);
+    expect(await key.exists(), isFalse);
+    await HelperAuthManager.clearAuthKey();
+    expect(HelperAuthManager.getAuthKey(), isNull);
   });
 
   group('HelperClient.startCore — failure reaches the caller', () {

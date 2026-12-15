@@ -74,10 +74,16 @@ type ChangeProxyParams struct {
 }
 
 type TestDelayParams struct {
-	ProxyName string `json:"proxy-name"`
-	GroupName string `json:"group-name,omitempty"`
-	TestUrl   string `json:"test-url"`
-	Timeout   int64  `json:"timeout"`
+	ProxyName string    `json:"proxy-name"`
+	Hop       *DelayHop `json:"hop,omitempty"`
+	GroupName string    `json:"group-name,omitempty"`
+	TestUrl   string    `json:"test-url"`
+	Timeout   int64     `json:"timeout"`
+}
+
+type DelayHop struct {
+	Name     string `json:"name"`
+	Provider string `json:"provider"`
 }
 
 type ExternalProvider struct {

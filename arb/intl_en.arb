@@ -841,8 +841,13 @@
   "addRoleCandidate": "Add {role} candidate",
   "addRoleFallbackCandidate": "Add {role} backup candidate",
   "ascending": "Ascending",
-  "autoInjectGroups": "Auto-inject into the main selector group",
-  "autoInjectGroupsDesc": "Automatically adds enabled landing proxies to main routing groups such as 「节点选择」",
+  "autoInjectGroups": "Add to policy groups",
+  "autoInjectGroupsDesc": "Add enabled landing proxies to policy groups",
+  "injectionGroups": "Target groups",
+  "injectionAuto": "Automatic",
+  "injectionCustom": "Custom",
+  "injectionNone": "None",
+  "injectionGroupsHint": "Applies to this profile only. Clear the selection and confirm to skip adding proxies to policy groups.",
   "batchCheckingProgress": "Checking ({completed}/{total})…",
   "chainHopExitNode": "Hop 3 (exit node)",
   "chainHopIncomplete": "Incomplete three-hop chain: select a relay node and an exit node",
@@ -859,6 +864,8 @@
   "confirmClearInvalid": "Remove every residential IP that failed the check?",
   "dedicatedGroup": "Create a dedicated chain proxy group",
   "dedicatedGroupDesc": "Adds a standalone 「🔗 链式代理」 policy group card on the proxies page",
+  "warpDedicatedGroup": "Create a dedicated WARP group",
+  "warpDedicatedGroupHint": "When off, WARP rules that target this group use the WARP node.",
   "defaultDialerProxy": "Default Entry Hop",
   "defaultDialerProxyDesc": "Entry node or policy group that landing proxies use by default (a selector group is recommended)",
   "descending": "Descending",
@@ -1192,9 +1199,9 @@
   "@warpStr18": {
     "description": "⚠️ 可能送中"
   },
-  "warpStr19": "⚡ Check WARP status",
+  "warpStr19": "Check WARP status",
   "@warpStr19": {
-    "description": "⚡ 一键检测 WARP 真实状态"
+    "description": "一键检测 WARP 真实状态"
   },
   "warpStr20": "⚡ Follow main selector (recommended)",
   "@warpStr20": {
@@ -2368,7 +2375,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "I confirm exporting secrets in plaintext",
+  "uiIConfirmExportingSecretsInPlaintext": "Export without encryption. Configurations with secrets require encryption.",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
@@ -6736,8 +6743,8 @@
     "description": "Windows installer message; generated from ARB during packaging."
   },
   "meshTitle": "Mesh networking",
-  "meshCreate": "Create Tailscale node",
-  "meshEmpty": "Connect your devices with a local Tailscale identity.",
+  "meshCreate": "Add mesh node",
+  "meshEmpty": "Choose a network for your first local node.",
   "meshEnabled": "Enable this node",
   "meshAuthKey": "Auth Key (optional)",
   "meshControlUrl": "Control server (HTTPS)",
@@ -6750,7 +6757,7 @@
   "meshLogin": "Sign in",
   "meshLogout": "Sign out",
   "meshReset": "Reset identity",
-  "meshConfirmReset": "Create a new device identity? You will need to sign in again.",
+  "meshConfirmReset": "Replace this device identity and clear its credentials? You may need to request access again.",
   "meshConfirmDelete": "Delete this local node and its bindings?",
   "meshScope": "Joined does not mean every device is reachable. Your current proxy mode and rules still apply.",
   "meshStartService": "Start the Fluxora service to connect.",
@@ -6774,8 +6781,8 @@
   "meshRoutes": "Allowed subnet CIDRs (one per line)",
   "meshRoutesNote": "Optional. No system routes are added. Only the listed subnet destinations may use this node.",
   "meshExitUnavailable": "The fixed exit node is unavailable. Choose an available exit or use Tailnet only.",
-  "meshUnsupported": "This Core build does not include Tailscale.",
-  "meshProfileCount": "Tailscale · {count} profiles",
+  "meshUnsupported": "This Core build does not support this protocol.",
+  "meshProfileCount": "{count} profiles",
   "@meshProfileCount": {
     "placeholders": {
       "count": {
@@ -6783,5 +6790,29 @@
       }
     }
   },
-  "meshCleanupPending": "Identity cleanup is pending. It resumes after Core accepts the next configuration."
+  "meshCleanupPending": "Identity cleanup is pending. It resumes after Core accepts the next configuration.",
+  "meshBackupBlocked": "Settings or subscriptions may contain secrets. Enable backup encryption before exporting.",
+  "meshNetworkName": "Network name",
+  "meshNetworkSecret": "Network secret",
+  "meshNetworkId": "Network ID (16 hex digits)",
+  "meshPeer": "Fixed TCP peer",
+  "meshPeers": "Peers",
+  "meshAddress": "Local IPv4/CIDR (optional)",
+  "meshTailnetNote": "Sign in or use an Auth Key. A fixed exit node is optional.",
+  "meshEasyNote": "One encrypted TCP peer at a fixed IPv4 address. No listeners or UDP peers.",
+  "meshZeroNote": "Join by network ID. The controller may require approval. No system adapter is created.",
+  "meshNoCore": "Start the service to check protocol support.",
+  "meshJoined": "Joined network",
+  "meshWaitingPeer": "Waiting for peer",
+  "meshDenied": "Access denied by controller",
+  "meshJoin": "Join network",
+  "meshLeave": "Leave network",
+  "meshNetworkRoutes": "Network routes",
+  "meshKeepKey": "Leave blank to keep the saved key.",
+  "meshClearKey": "Remove saved key",
+  "meshCredentialError": "Check your key and unlock secure storage, then retry.",
+  "meshEasyInvalid": "Check the network name, key, IPv4 and fixed TCP peer.",
+  "meshZeroInvalid": "Enter a valid 16-digit hexadecimal network ID.",
+  "meshSingleActive": "Enabling this node disables the current mesh node. Continue?",
+  "meshNodeId": "Node ID"
 }

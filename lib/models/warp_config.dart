@@ -82,7 +82,9 @@ class WarpConfig {
 
   final bool enable;
   final String proxyName;
+  final bool createDedicatedGroup;
   final String dedicatedGroupName;
+  final Map<String, List<String>> injectionGroupsByProfile;
   final String privateKey;
   final String publicKey;
   final String peerPublicKey;
@@ -112,7 +114,9 @@ class WarpConfig {
   const WarpConfig({
     this.enable = false,
     this.proxyName = defaultProxyName,
+    this.createDedicatedGroup = true,
     this.dedicatedGroupName = defaultDedicatedGroupName,
+    this.injectionGroupsByProfile = const {},
     this.privateKey = '',
     this.publicKey = '',
     this.peerPublicKey = defaultPeerPublicKey,
@@ -139,6 +143,17 @@ class WarpConfig {
     this.noiseDelay = '10-30',
     this.customRules = const [],
   });
+
+  String get _exitName => dedicatedGroupName.trim().isEmpty
+      ? defaultDedicatedGroupName
+      : dedicatedGroupName.trim();
+
+  String? get exitGroupName =>
+      createDedicatedGroup && routingMode != WarpRoutingMode.proxyOverWarp
+      ? _exitName
+      : null;
+
+  String get ruleTarget => exitGroupName ?? proxyName;
 
   bool get hasRegisteredIdentity =>
       privateKey.isNotEmpty &&
@@ -287,7 +302,9 @@ class WarpConfig {
   WarpConfig copyWith({
     bool? enable,
     String? proxyName,
+    bool? createDedicatedGroup,
     String? dedicatedGroupName,
+    Map<String, List<String>>? injectionGroupsByProfile,
     String? privateKey,
     String? publicKey,
     String? peerPublicKey,
@@ -317,7 +334,10 @@ class WarpConfig {
     return WarpConfig(
       enable: enable ?? this.enable,
       proxyName: proxyName ?? this.proxyName,
+      createDedicatedGroup: createDedicatedGroup ?? this.createDedicatedGroup,
       dedicatedGroupName: dedicatedGroupName ?? this.dedicatedGroupName,
+      injectionGroupsByProfile:
+          injectionGroupsByProfile ?? this.injectionGroupsByProfile,
       privateKey: privateKey ?? this.privateKey,
       publicKey: publicKey ?? this.publicKey,
       peerPublicKey: peerPublicKey ?? this.peerPublicKey,
@@ -351,7 +371,10 @@ class WarpConfig {
     return {
       'enable': enable,
       'proxyName': proxyName,
+      'createDedicatedGroup': createDedicatedGroup,
       'dedicatedGroupName': dedicatedGroupName,
+      if (injectionGroupsByProfile.isNotEmpty)
+        'injectionGroupsByProfile': injectionGroupsByProfile,
       'privateKey': privateKey,
       'publicKey': publicKey,
       'peerPublicKey': peerPublicKey,
@@ -391,8 +414,12 @@ class WarpConfig {
     return WarpConfig(
       enable: json['enable'] == true,
       proxyName: json['proxyName']?.toString() ?? defaultProxyName,
+      createDedicatedGroup: json['createDedicatedGroup'] != false,
       dedicatedGroupName:
           json['dedicatedGroupName']?.toString() ?? defaultDedicatedGroupName,
+      injectionGroupsByProfile: parseInjectionGroups(
+        json['injectionGroupsByProfile'],
+      ),
       privateKey: json['privateKey']?.toString() ?? '',
       publicKey: json['publicKey']?.toString() ?? '',
       peerPublicKey: json['peerPublicKey']?.toString() ?? defaultPeerPublicKey,
@@ -457,6 +484,31 @@ class WarpConfig {
     return map;
   }
 
+  // Match Core X ParseRulePayload without rewriting payloads, SUB-RULE
+  // references, or trailing parameters. Keep the editable rules unchanged.
+  String _runtimeRule(String rule) {
+    if (createDedicatedGroup || !rule.contains(_exitName)) return rule;
+    final parts = rule.split(',');
+    final index = switch (parts.first.trim().toUpperCase()) {
+      'SUB-RULE' => -1,
+      'MATCH' => 1,
+      'NOT' ||
+      'OR' ||
+      'AND' ||
+      'DOMAIN-REGEX' ||
+      'PROCESS-NAME-REGEX' ||
+      'PROCESS-PATH-REGEX' => parts.length - 1,
+      _ => 2,
+    };
+    if (index < 1 ||
+        index >= parts.length ||
+        parts[index].trim() != _exitName) {
+      return rule;
+    }
+    parts[index] = proxyName;
+    return parts.join(',');
+  }
+
   void _routeRegistration(
     Map<String, dynamic> config,
     String hop,
@@ -475,6 +527,7 @@ class WarpConfig {
     Set<String> excluded,
     Set<String> names,
     Map providers,
+    Set<String>? injectionGroups,
   ) {
     names.addAll(groups.whereType<Map>().map((g) => g['name'].toString()));
     names.addAll(providers.keys.whereType<String>());
@@ -484,7 +537,14 @@ class WarpConfig {
       if (group['type'] != 'select' ||
           group[fixedProviderNodeKey] == true ||
           excluded.contains(group['name']) ||
+          group['x-fluxora-chain-default'] == true ||
           group['x-fluxora-warp-default'] == proxyName) {
+        continue;
+      }
+      if (injectionGroups != null &&
+          group['name'] != 'GLOBAL' &&
+          (!isInjectionSelector(group) ||
+              !injectionGroups.contains(group['name']))) {
         continue;
       }
       final members = List<dynamic>.from(
@@ -493,21 +553,9 @@ class WarpConfig {
       if (!prepend &&
           members.isEmpty &&
           (group['use'] is List || group['include-all-providers'] == true)) {
-        // Inline exits precede provider members in Mihomo. Keep the original
-        // provider default when no saved selection is available at startup.
-        final base = '${group['name']} · 订阅默认';
-        var name = base;
-        for (var i = 2; names.contains(name); i++) {
-          name = '$base $i';
-        }
-        names.add(name);
-        groups.add({
-          ...group,
-          'name': name,
-          'hidden': true,
-          'x-fluxora-warp-default': proxyName,
-        });
-        members.add(name);
+        members.add(
+          preserveProviderDefault(group, groups, names, warpProxy: proxyName),
+        );
       }
       if (!members.contains(proxyName)) {
         members.insert(prepend ? 0 : members.length, proxyName);
@@ -522,6 +570,8 @@ class WarpConfig {
   /// [protectedRuleCount] preserves the higher-priority rules already at the front.
   void applyToClashConfig(
     Map<String, dynamic> rawConfig, {
+    String? profileId,
+    Map<String, String> injectionLabels = const {},
     int protectedRuleCount = 0,
   }) => runtimeConfigPatch.apply(
     rawConfig,
@@ -529,6 +579,10 @@ class WarpConfig {
     inject: enable && privateKey.trim().isNotEmpty
         ? (config) => _applyToClashConfig(
             config,
+            injectionGroups: resolveInjectionGroups(
+              injectionGroupsByProfile[profileId],
+              injectionLabels,
+            )?.intersection(runtimeConfigPatch.sourceGroupNames(rawConfig)),
             protectedRuleCount: protectedRuleCount,
           )
         : null,
@@ -536,6 +590,7 @@ class WarpConfig {
 
   void _applyToClashConfig(
     Map<String, dynamic> rawConfig, {
+    required Set<String>? injectionGroups,
     int protectedRuleCount = 0,
   }) {
     if (!enable || privateKey.trim().isEmpty) {
@@ -580,14 +635,18 @@ class WarpConfig {
         : <dynamic>[];
     rawConfig['proxy-groups'] = groupList;
 
-    final existingProxyCollision = proxiesList.any(
-      (proxy) => proxy is Map && proxy['name'] == proxyName,
-    );
-    final generatedGroupNames = {dedicatedGroupName, warpHopGroupName};
-    final groupCollision = groupList.any(
-      (group) => group is Map && generatedGroupNames.contains(group['name']),
-    );
-    if (existingProxyCollision || groupCollision) {
+    final exitGroup = exitGroupName;
+    final generatedNames = {proxyName, ?exitGroup};
+    if (proxyName == exitGroup ||
+        proxiesList.any(
+          (p) => p is Map && generatedNames.contains(p['name']),
+        ) ||
+        groupList.any(
+          (g) =>
+              g is Map &&
+              (generatedNames.contains(g['name']) ||
+                  g['name'] == warpHopGroupName),
+        )) {
       throw FormatException(appLocalizations.domainWarpNameConflict);
     }
 
@@ -628,7 +687,11 @@ class WarpConfig {
         }
       }
       // Snapshot after assigning the entry, before adding the selectable exit.
-      freezeProxyGroupIncludes(rawConfig, frozenGroups);
+      freezeProxyGroupIncludes(
+        rawConfig,
+        frozenGroups,
+        rejectEmpty: injectionGroups != null,
+      );
       proxiesList.removeWhere((p) => p is Map && p['name'] == proxyName);
       proxiesList.add(toMihomoProxyMap(''));
       _addToSelectors(
@@ -636,6 +699,7 @@ class WarpConfig {
         {warpHopGroupName},
         existingNames,
         (rawConfig['proxy-providers'] as Map?) ?? const {},
+        injectionGroups,
       );
       _routeRegistration(rawConfig, 'DIRECT', protectedRuleCount);
       return;
@@ -647,10 +711,10 @@ class WarpConfig {
     final configuredHop = routingMode == WarpRoutingMode.direct
         ? 'DIRECT'
         : defaultDialerProxy.trim();
-    freezeProxyGroupIncludes(rawConfig, [configuredHop, ...frozenGroups]);
-    final warpOutboundGroupName = dedicatedGroupName.trim().isNotEmpty
-        ? dedicatedGroupName.trim()
-        : defaultDedicatedGroupName;
+    freezeProxyGroupIncludes(rawConfig, [
+      configuredHop,
+      ...frozenGroups,
+    ], rejectEmpty: injectionGroups != null);
     final hopDependencies = proxyDependencyClosure(
       [configuredHop],
       groupList,
@@ -659,7 +723,7 @@ class WarpConfig {
     );
     final canDialHop =
         !hopDependencies.contains(proxyName) &&
-        !hopDependencies.contains(warpOutboundGroupName) &&
+        !hopDependencies.contains(exitGroup) &&
         !hopDependencies.contains('GLOBAL');
 
     final bool isHopSpecificProxy =
@@ -668,9 +732,12 @@ class WarpConfig {
         airportProxyNames.contains(configuredHop);
 
     final bool isHopDirect = configuredHop.toUpperCase() == 'DIRECT';
-    final providerNames = ((rawConfig['proxy-providers'] as Map?) ?? const {})
-        .keys
-        .toList();
+    // Static nodes are already present in hopProxies.
+    final providerNames = [
+      for (final entry
+          in ((rawConfig['proxy-providers'] as Map?) ?? const {}).entries)
+        if (!isStaticSnapshot(entry.value)) entry.key,
+    ];
     final isHopGroup =
         canDialHop &&
         groupList.any(
@@ -724,9 +791,10 @@ class WarpConfig {
 
     // Create ✈️ WARP跳板 group if needed
     if (effectiveHop == dedicatedWarpHopGroup) {
-      final existingIndex = groupList.indexWhere(
-        (g) => g is Map && g['name'] == dedicatedWarpHopGroup,
-      );
+      if (existingNames.contains(dedicatedWarpHopGroup) ||
+          generatedNames.contains(dedicatedWarpHopGroup)) {
+        throw FormatException(appLocalizations.domainWarpNameConflict);
+      }
 
       final List<String> hopProxies = validHopNodes.isNotEmpty
           ? List<String>.from(validHopNodes)
@@ -745,11 +813,7 @@ class WarpConfig {
         'empty-fallback': 'REJECT',
       };
 
-      if (existingIndex >= 0) {
-        groupList[existingIndex] = dedicatedHopMap;
-      } else {
-        groupList.insert(0, dedicatedHopMap);
-      }
+      groupList.insert(0, dedicatedHopMap);
     }
 
     // Include dependencies of the generated hop pool, including chained nodes.
@@ -759,34 +823,22 @@ class WarpConfig {
       groupList,
       proxiesList,
       (rawConfig['proxy-providers'] as Map?) ?? const {},
-    )..addAll({warpOutboundGroupName, dedicatedWarpHopGroup});
+    )..addAll({?exitGroup, dedicatedWarpHopGroup});
 
     // 3. Inject WireGuard proxy
     proxiesList.removeWhere((p) => p is Map && p['name'] == proxyName);
     proxiesList.add(toMihomoProxyMap(effectiveHop));
 
-    // 4. Create dedicated WARP outbound policy group: 🛡️ WARP 出口
-    final existingWarpGroupIndex = groupList.indexWhere(
-      (g) => g is Map && g['name'] == warpOutboundGroupName,
-    );
-
-    final List<String> warpGroupProxies = [
-      proxyName,
-      'DIRECT',
-      if (effectiveHop != warpOutboundGroupName && effectiveHop != 'DIRECT')
-        effectiveHop,
-    ];
-
-    final warpGroupMap = <String, dynamic>{
-      'name': warpOutboundGroupName,
-      'type': 'select',
-      'proxies': warpGroupProxies,
-    };
-
-    if (existingWarpGroupIndex >= 0) {
-      groupList[existingWarpGroupIndex] = warpGroupMap;
-    } else {
-      groupList.insert(0, warpGroupMap);
+    if (exitGroup != null) {
+      groupList.insert(0, <String, dynamic>{
+        'name': exitGroup,
+        'type': 'select',
+        'proxies': [
+          proxyName,
+          'DIRECT',
+          if (effectiveHop != 'DIRECT') effectiveHop,
+        ],
+      });
     }
 
     // Manual selection is available independently of the WARP routing rules.
@@ -795,6 +847,7 @@ class WarpConfig {
       excludedSelectors,
       existingNames,
       (rawConfig['proxy-providers'] as Map?) ?? const {},
+      injectionGroups,
     );
 
     // 5. Handle routing rules based on mode
@@ -805,6 +858,7 @@ class WarpConfig {
     rawConfig['rules'] = rulesList;
 
     if (mode == WarpMode.googleAndAi) {
+      final warpOutboundGroupName = ruleTarget;
       // High-priority Anti-Google Redirection & AI unlock rules
       final List<String> priorityRules = [
         // Google Anti-Redirect & Anti-Captcha
@@ -841,6 +895,7 @@ class WarpConfig {
     } else if (mode == WarpMode.custom && customRules.isNotEmpty) {
       final existingRuleSet = rulesList.map((e) => e.toString().trim()).toSet();
       final rulesToInsert = customRules
+          .map(_runtimeRule)
           .where(
             (r) => r.trim().isNotEmpty && !existingRuleSet.contains(r.trim()),
           )

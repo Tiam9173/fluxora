@@ -11,6 +11,8 @@ type EasyTier struct {
 type EasyTierOption struct {
 	BasicOption
 	Name                string   `proxy:"name"`
+	MeshID              string   `proxy:"mesh-id,omitempty"`
+	MeshCredentialRef   string   `proxy:"mesh-credential-ref,omitempty"`
 	NetworkName         string   `proxy:"network-name,omitempty"`
 	NetworkSecret       string   `proxy:"network-secret,omitempty"`
 	Hostname            string   `proxy:"hostname,omitempty"`

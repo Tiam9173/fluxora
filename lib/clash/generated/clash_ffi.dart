@@ -2368,18 +2368,18 @@ class ClashFFI {
 
   set suboptarg(ffi.Pointer<ffi.Char> value) => _suboptarg.value = value;
 
-  void protect(protect_func fn, ffi.Pointer<ffi.Void> tun_interface, int fd) {
+  int protect(protect_func fn, ffi.Pointer<ffi.Void> tun_interface, int fd) {
     return _protect(fn, tun_interface, fd);
   }
 
   late final _protectPtr =
       _lookup<
         ffi.NativeFunction<
-          ffi.Void Function(protect_func, ffi.Pointer<ffi.Void>, ffi.Int)
+          ffi.Uint8 Function(protect_func, ffi.Pointer<ffi.Void>, ffi.Int)
         >
       >('protect');
   late final _protect = _protectPtr
-      .asFunction<void Function(protect_func, ffi.Pointer<ffi.Void>, int)>();
+      .asFunction<int Function(protect_func, ffi.Pointer<ffi.Void>, int)>();
 
   ffi.Pointer<ffi.Char> resolve_process(
     resolve_process_func fn,
@@ -3957,9 +3957,9 @@ typedef Dartrelease_object_funcFunction =
 typedef release_object_func =
     ffi.Pointer<ffi.NativeFunction<release_object_funcFunction>>;
 typedef protect_funcFunction =
-    ffi.Void Function(ffi.Pointer<ffi.Void> tun_interface, ffi.Int fd);
+    ffi.Uint8 Function(ffi.Pointer<ffi.Void> tun_interface, ffi.Int fd);
 typedef Dartprotect_funcFunction =
-    void Function(ffi.Pointer<ffi.Void> tun_interface, int fd);
+    int Function(ffi.Pointer<ffi.Void> tun_interface, int fd);
 typedef protect_func = ffi.Pointer<ffi.NativeFunction<protect_funcFunction>>;
 typedef resolve_process_funcFunction =
     ffi.Pointer<ffi.Char> Function(

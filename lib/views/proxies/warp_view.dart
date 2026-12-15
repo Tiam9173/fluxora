@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/manager/warp_clean_ip_scanner.dart';
 import 'package:fluxora/views/proxies/chain_hop_picker.dart';
+import 'package:fluxora/views/proxies/injection_groups.dart';
 import 'package:fluxora/views/proxies/notification_switch_card.dart';
 import 'package:fluxora/l10n/l10n.dart';
 
@@ -45,13 +46,15 @@ class _WarpViewState extends ConsumerState<WarpView> {
 
   Future<void> _applyChange(
     Future<void> Function() change,
-    String Function(AppLocalizations) message, {
+    String Function(AppLocalizations)? message, {
     BuildContext? dialog,
   }) async {
     try {
       await change();
       if (dialog != null && dialog.mounted) Navigator.of(dialog).pop();
-      if (mounted) context.showSnackBar(message(context.l10n));
+      if (mounted && message != null) {
+        context.showSnackBar(message(context.l10n));
+      }
     } catch (_) {
       if (mounted) {
         context.showSnackBar(
@@ -79,7 +82,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
       allowPolicyGroups: true,
       excludeNames: {
         config.proxyName,
-        config.dedicatedGroupName,
+        ?config.exitGroupName,
         WarpConfig.warpHopGroupName,
         chainProxyManager.config.dedicatedGroupName,
         '✈️ 链式跳板',
@@ -1231,8 +1234,36 @@ class _WarpViewState extends ConsumerState<WarpView> {
             onTap: () => _showRoutingModeDialog(config),
           ),
           const Divider(height: 1),
+          if (config.routingMode != WarpRoutingMode.proxyOverWarp) ...[
+            SwitchListTile(
+              key: const ValueKey('warp-dedicated-group'),
+              secondary: Icon(
+                Icons.layers_outlined,
+                color: colorScheme.primary,
+              ),
+              title: Text(context.l10n.warpDedicatedGroup),
+              subtitle: Text(
+                context.l10n.warpDedicatedGroupHint,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              value: config.createDedicatedGroup,
+              onChanged:
+                  isRegistering ||
+                      warpManager.isApplying ||
+                      !warpManager.isInitialized
+                  ? null
+                  : (value) => _applyChange(
+                      () => warpManager.setCreateDedicatedGroup(value),
+                      null,
+                    ),
+            ),
+            const Divider(height: 1),
+          ],
+          const InjectionGroupsTile.warp(),
+          const Divider(height: 1),
 
-          // 4. 许可证密钥
           SwitchListTile(
             key: const ValueKey('warp-handshake-compatibility'),
             secondary: Icon(
@@ -1254,7 +1285,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
                     () => warpManager.updateConfig(
                       (c) => c.copyWith(handshakeCompatibility: value),
                     ),
-                    (l10n) => l10n.warpStr12,
+                    null,
                   ),
           ),
           const Divider(height: 1),
@@ -1431,14 +1462,10 @@ class _WarpViewState extends ConsumerState<WarpView> {
     );
   }
 
-  /// Editor for [WarpMode.custom] rules. One complete Clash rule per line —
-  /// the rules are prepended verbatim, so a half-written rule would be a
-  /// config error rather than a silently ignored preference.
+  /// Edit complete rules, keeping the original targets across group toggles.
   void _showCustomRulesDialog(WarpConfig config) {
     final ctrl = TextEditingController(text: config.customRules.join('\n'));
-    final group = config.dedicatedGroupName.trim().isEmpty
-        ? WarpConfig.defaultDedicatedGroupName
-        : config.dedicatedGroupName;
+    final group = config.ruleTarget;
     showDialog(
       context: context,
       builder: (ctx) {
@@ -1518,7 +1545,7 @@ class _WarpViewState extends ConsumerState<WarpView> {
           appLocalizations.warpStr41,
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
         ),
-        subtitle: Text(
+        subtitle: EmojiText(
           hopName,
           style: TextStyle(fontSize: 12, color: colorScheme.primary),
         ),
