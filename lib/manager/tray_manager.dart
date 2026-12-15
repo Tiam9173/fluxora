@@ -74,10 +74,7 @@ class _TrayContainerState extends ConsumerState<TrayManager> with TrayListener {
     if (_showingMenu) return;
     _showingMenu = true;
     try {
-      // The native menu activates its owner. Finish hiding/restoring the shared
-      // popup HWND first so menu focus cannot race its blur-driven dismissal.
-      await dismissQuickControl();
-      if (!mounted) return;
+      // The tray menu and the independent panel may be visible together.
       // ignore: deprecated_member_use
       await trayManager.popUpContextMenu(bringAppToFront: false);
     } finally {

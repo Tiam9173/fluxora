@@ -1,5 +1,4 @@
 #include "flutter_window.h"
-#include "quick_control_region.h"
 
 #include <shlobj.h>
 
@@ -175,7 +174,11 @@ constexpr const wchar_t kFlutterWindowProp[] = L"FluxoraFlutterWindow";
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
-FlutterWindow::~FlutterWindow() {}
+FlutterWindow::~FlutterWindow() {
+  // A plugin can post WM_QUIT without destroying the main HWND. Clear the
+  // controller before its destructor re-enters MessageHandler via WM_*.
+  OnDestroy();
+}
 
 void FlutterWindow::SubclassViewWindow() {
   if (!flutter_controller_ || !flutter_controller_->view()) {
@@ -264,30 +267,8 @@ bool FlutterWindow::OnCreate() {
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   SubclassViewWindow();
 
-  quick_control_channel_ =
-      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-          flutter_controller_->engine()->messenger(),
-          "fluxora/quick_control_window",
-          &flutter::StandardMethodCodec::GetInstance());
-  quick_control_channel_->SetMethodCallHandler(
-      [this](const auto& call, auto result) {
-        if (call.method_name() != "setPanelMode") {
-          result->NotImplemented();
-          return;
-        }
-        const auto* radius = call.arguments()
-            ? std::get_if<double>(call.arguments()) : nullptr;
-        if (!radius || !ApplyQuickControlRegion(GetHandle(), *radius)) {
-          result->Error("panel-region", "Could not update window clipping");
-          return;
-        }
-        panel_radius_ = *radius;
-        result->Success(flutter::EncodableValue(true));
-      });
-
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
-
-  });
+  quick_control_window_ = std::make_unique<QuickControlWindow>(
+      flutter_controller_->engine()->messenger(), GetHandle());
 
   flutter_controller_->ForceRedraw();
 
@@ -297,7 +278,7 @@ bool FlutterWindow::OnCreate() {
 void FlutterWindow::OnDestroy() {
   RestoreViewWindow();
   clipboard_channel_ = nullptr;
-  quick_control_channel_ = nullptr;
+  quick_control_window_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -309,10 +290,13 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
-  if (message == WM_SIZE && panel_radius_ > 0) {
-    ApplyQuickControlRegion(hwnd, panel_radius_);
-  }
   if (flutter_controller_) {
+    // The window manager can consume WM_SIZE before the Flutter child is
+    // resized. Keep its visibility in sync when minimizing or hiding to tray.
+    if (view_window_ && (message == WM_SHOWWINDOW || message == WM_SIZE)) {
+      flutter_controller_->engine()->ProcessExternalWindowMessage(
+          view_window_, message, wparam, lparam);
+    }
     std::optional<LRESULT> result =
         flutter_controller_->HandleTopLevelWindowProc(hwnd, message, wparam,
                                                       lparam);
@@ -323,7 +307,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
 
   switch (message) {
     case WM_FONTCHANGE:
-      flutter_controller_->engine()->ReloadSystemFonts();
+      if (flutter_controller_) flutter_controller_->engine()->ReloadSystemFonts();
       break;
     case WM_PASTE:
       NotifyPaste();

@@ -3,9 +3,29 @@ import FlutterMacOS
 import window_manager
 import LaunchAtLogin
 
+private final class QuickControlPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+    var onClose: (() -> Void)?
+    override func performClose(_ sender: Any?) { onClose?() }
+}
+
 class MainFlutterWindow: NSWindow {
+    private var quickPanel: QuickControlPanel?
+
     override func awakeFromNib() {
         let flutterViewController = FlutterViewController()
+        let engine = flutterViewController.engine
+        // Flutter 3.47.4 assigns additional IDs only in multi-view mode.
+        // Keep the implicit controller for runApp and legacy plugins. Before
+        // loading its view, release and restore that slot around the opt-in.
+        let enableViews = NSSelectorFromString("enableMultiView")
+        if engine.responds(to: enableViews), !flutterViewController.isViewLoaded {
+            engine.viewController = nil
+            engine.perform(enableViews)
+            engine.viewController = flutterViewController
+            registerQuickControl(engine)
+        }
         let windowFrame = self.frame
         self.contentViewController = flutterViewController
         self.setFrame(windowFrame, display: true)
@@ -77,6 +97,78 @@ class MainFlutterWindow: NSWindow {
         }
 
         super.awakeFromNib()
+    }
+
+    private func registerQuickControl(_ engine: FlutterEngine) {
+        let channel = FlutterMethodChannel(
+            name: "fluxora/quick_control_window", binaryMessenger: engine.binaryMessenger
+        )
+        channel.setMethodCallHandler { [weak self, weak engine] call, result in
+            guard let self = self, let engine = engine else {
+                result(FlutterMethodNotImplemented)
+                return
+            }
+            if call.method == "hide" {
+                self.quickPanel?.orderOut(nil)
+                result(true)
+                return
+            }
+            guard call.method == "show" else {
+                result(FlutterMethodNotImplemented)
+                return
+            }
+            // The current engine only publishes semantics for the main view.
+            // Use the accessible in-app panel while VoiceOver is enabled.
+            if NSWorkspace.shared.isVoiceOverEnabled {
+                result(nil)
+                return
+            }
+            let cursor = NSEvent.mouseLocation
+            guard let area = (NSScreen.screens.first { $0.frame.contains(cursor) }
+                ?? self.screen ?? NSScreen.main)?.visibleFrame else {
+                result(nil)
+                return
+            }
+            let width = min(400, area.width - 16)
+            let height = min(660, area.height - 16)
+            guard width >= 320, height >= 360 else {
+                result(nil)
+                return
+            }
+            let frame = NSRect(
+                x: max(area.minX + 8, min(cursor.x - width / 2, area.maxX - width - 8)),
+                y: area.maxY - height - 8, width: width, height: height
+            )
+            if self.quickPanel == nil {
+                let panel = QuickControlPanel(
+                    contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false
+                )
+                let controller = FlutterViewController(engine: engine, nibName: nil, bundle: nil)
+                controller.backgroundColor = .clear
+                panel.contentViewController = controller
+                panel.isReleasedWhenClosed = false
+                panel.isOpaque = false
+                panel.backgroundColor = .clear
+                panel.level = .floating
+                panel.hidesOnDeactivate = false
+                panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+                panel.onClose = { [weak controller] in
+                    if let id = controller?.viewIdentifier {
+                        channel.invokeMethod("close", arguments: id)
+                    }
+                }
+                self.quickPanel = panel
+            }
+            guard let panel = self.quickPanel,
+                  let controller = panel.contentViewController as? FlutterViewController else {
+                result(nil)
+                return
+            }
+            panel.setFrame(frame, display: true)
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKeyAndOrderFront(nil)
+            result(controller.viewIdentifier)
+        }
     }
 
     // Resolve only the observed executable's owning bundle; never search by name.

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:fluxora/common/quick_control_window.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/providers/providers.dart';
@@ -39,7 +38,6 @@ class _WindowContainerState extends ConsumerState<WindowManager>
   }
 
   void _scheduleWindowGeometryCapture() {
-    if (quickControlWindow.ownsGeometry) return;
     final revision = ++_windowGeometryRevision;
     _windowGeometryTimer?.cancel();
     _windowGeometryTimer = Timer(const Duration(milliseconds: 125), () async {
@@ -51,8 +49,7 @@ class _WindowContainerState extends ConsumerState<WindowManager>
       if (isAbnormal) return;
 
       final bounds = await windowManager.getBounds();
-      if (quickControlWindow.ownsGeometry ||
-          revision != _windowGeometryRevision) {
+      if (!mounted || revision != _windowGeometryRevision) {
         return;
       }
       if (!bounds.width.isFinite ||
@@ -108,10 +105,6 @@ class _WindowContainerState extends ConsumerState<WindowManager>
 
   @override
   void onWindowClose() async {
-    if (quickControlWindow.active) {
-      await quickControlWindow.dismiss();
-      return;
-    }
     globalState.appController.unBackBlock();
     await globalState.appController.handleBackOrExit();
   }

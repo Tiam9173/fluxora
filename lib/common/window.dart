@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:io';
-import 'quick_control_window.dart';
 import 'dart:math' as math;
 
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter/material.dart';
 import 'package:screen_retriever/screen_retriever.dart';
+import 'package:synchronized/synchronized.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -61,23 +61,30 @@ class Window {
 
   void updateMacOSBrightness(Brightness brightness) {}
 
-  Future<void> show() => quickControlWindow.showApplication(() async {
-    globalState.handleForeground();
-    render?.resume();
-    await windowManager.show();
-    await windowManager.focus();
-    if (!system.isMacOS) {
-      await windowManager.setSkipTaskbar(false);
-    }
-    unawaited(
-      Future<void>(() async {
-        await globalState.resumeForegroundUpdates();
-        await globalState.appController.syncWakelockIfNeeded();
-      }).catchError((Object error) {
-        commonPrint.log('Window foreground refresh failed: $error');
-      }),
-    );
-  });
+  final _visibility = Lock();
+
+  int _showRevision = 0;
+
+  Future<void> show() {
+    _showRevision++;
+    return _visibility.synchronized(() async {
+      globalState.handleForeground();
+      render?.resume();
+      await windowManager.show();
+      await windowManager.focus();
+      if (!system.isMacOS) {
+        await windowManager.setSkipTaskbar(false);
+      }
+      unawaited(
+        Future<void>(() async {
+          await globalState.resumeForegroundUpdates();
+          await globalState.appController.syncWakelockIfNeeded();
+        }).catchError((Object error) {
+          commonPrint.log('Window foreground refresh failed: $error');
+        }),
+      );
+    });
+  }
 
   Future<bool> get isVisible async {
     return await windowManager.isVisible();
@@ -98,12 +105,18 @@ class Window {
     exit(0);
   }
 
-  Future<void> hide() async {
-    await windowManager.hide();
-    if (!system.isMacOS) {
-      await windowManager.setSkipTaskbar(true);
-    }
-    await globalState.handleBackground();
+  Future<void> hide({Future<void> Function()? beforeHide}) async {
+    final revision = _showRevision;
+    if (beforeHide != null) await beforeHide();
+    await _visibility.synchronized(() async {
+      // A newer tray click takes precedence over a pending preference write.
+      if (revision != _showRevision) return;
+      await windowManager.hide();
+      if (!system.isMacOS) {
+        await windowManager.setSkipTaskbar(true);
+      }
+      await globalState.handleBackground();
+    });
   }
 }
 

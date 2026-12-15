@@ -25,6 +25,11 @@ Future<bool> probeProxyConnection(
       final response = await request.close();
       return response.statusCode;
     })().timeout(const Duration(seconds: 5));
+    // A login or block page can return 200 instead of the expected 204.
+    if (target.path == '/generate_204' &&
+        presetTestUrls.contains(target.toString())) {
+      return status == HttpStatus.noContent;
+    }
     return status >= 200 && status < 300;
   } catch (error) {
     commonPrint.log('Connection check failed: ${error.runtimeType}');

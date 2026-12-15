@@ -55,7 +55,8 @@ class TrayManager {
   final ObserverList<TrayListener> _listeners = ObserverList<TrayListener>();
 
   double get _devicePixelRatio {
-    final flutterView = WidgetsBinding.instance.platformDispatcher.views.single;
+    final dispatcher = WidgetsBinding.instance.platformDispatcher;
+    final flutterView = dispatcher.implicitView ?? dispatcher.views.first;
     return MediaQueryData.fromView(flutterView).devicePixelRatio;
   }
 

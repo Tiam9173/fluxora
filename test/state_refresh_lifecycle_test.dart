@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/quick_control_window.dart';
 import 'package:fluxora/controller.dart';
+import 'support/quick_control_view.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter/services.dart';
@@ -136,6 +138,59 @@ void main() {
       dashboardRefreshManager.stop();
     },
   );
+  testWidgets('show invalidates an older background decision', (tester) async {
+    final reading = Completer<bool>();
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'isVisible') return reading.future;
+      return false;
+    });
+    final pending = globalState.handleBackground();
+    await tester.pump();
+    globalState.handleForeground();
+    reading.complete(false);
+    await pending;
+    expect(globalState.backgroundMode.value, isFalse);
+    expect(globalState.animationEnabled.value, isTrue);
+  });
+
+  testWidgets('only the panel visible keeps the refresh clock running', (
+    tester,
+  ) async {
+    const panelChannel = MethodChannel('fluxora/quick_control_window');
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => false,
+    );
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      panelChannel,
+      (call) async => switch (call.method) {
+        'placement' => quickControlPlacement,
+        'show' => 17,
+        'hide' => true,
+        _ => throw MissingPluginException(),
+      },
+    );
+    quickControlWindow.testView = QuickControlTestView(tester.view);
+    addTearDown(() {
+      quickControlWindow.testView = null;
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        panelChannel,
+        null,
+      );
+    });
+    final ticks = dashboardRefreshManager.tick1s.value;
+    expect(await quickControlWindow.toggle(), isTrue);
+    await globalState.handleBackground();
+    await tester.pump(const Duration(seconds: 1));
+    expect(globalState.backgroundMode.value, isFalse);
+    expect(dashboardRefreshManager.tick1s.value, ticks + 1);
+    globalState.isExiting = true;
+    await quickControlWindow.dismiss();
+    expect(dashboardRefreshManager.isRunning, isFalse);
+  });
+
   testWidgets('a failed window query can recover on the next refresh', (
     tester,
   ) async {

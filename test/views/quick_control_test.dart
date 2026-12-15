@@ -26,6 +26,7 @@ import 'package:fluxora/views/quick_control.dart';
 import 'package:fluxora/views/dns_queries.dart';
 import 'package:fluxora/widgets/app_brand_icon.dart';
 import '../support/phase_acceptance.dart';
+import '../support/quick_control_view.dart';
 import '../support/recording_app_controller.dart';
 import '../support/render_capture.dart';
 
@@ -104,10 +105,6 @@ void main() {
               onBackground: () async {},
             );
       const windowChannel = MethodChannel('window_manager');
-      const trayChannel = MethodChannel('tray_manager');
-      const screenChannel = MethodChannel(
-        'dev.leanflutter.plugins/screen_retriever',
-      );
       const nativeChannel = MethodChannel('fluxora/quick_control_window');
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         windowChannel,
@@ -120,37 +117,21 @@ void main() {
           return null;
         },
       );
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        trayChannel,
-        (_) async => {'x': 1800.0, 'y': 1042.0, 'width': 24.0, 'height': 24.0},
-      );
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        screenChannel,
-        (_) async => {
-          'displays': [
-            {
-              'id': 'main',
-              'size': {'width': 1920.0, 'height': 1080.0},
-              'visiblePosition': {'dx': 0.0, 'dy': 0.0},
-              'visibleSize': {'width': 1920.0, 'height': 1040.0},
-              'scaleFactor': 1,
-            },
-          ],
-        },
-      );
+      floatingWindow!.testView = QuickControlTestView(tester.view);
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         nativeChannel,
-        (_) async => true,
+        (call) async => switch (call.method) {
+          'placement' => quickControlPlacement,
+          'show' => floatingWindow!.testView!.viewId,
+          'hide' => true,
+          _ => throw MissingPluginException(),
+        },
       );
       addTearDown(() async {
         await floatingWindow!.dismiss();
+        floatingWindow!.testView = null;
         if (!sharedFloating) floatingWindow!.dispose();
-        for (final channel in [
-          windowChannel,
-          trayChannel,
-          screenChannel,
-          nativeChannel,
-        ]) {
+        for (final channel in [windowChannel, nativeChannel]) {
           tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
             channel,
             null,
@@ -303,7 +284,14 @@ void main() {
     if (dir.isNotEmpty) {
       await captureFlutterFrame(
         tester,
-        find.byKey(const ValueKey('quick-capture')),
+        floatingWindow?.active == true
+            ? find
+                  .descendant(
+                    of: find.byType(QuickControlFloatingPanel),
+                    matching: find.byType(RepaintBoundary),
+                  )
+                  .first
+            : find.byKey(const ValueKey('quick-capture')),
         '$dir/$name.png',
       );
     }
@@ -378,34 +366,30 @@ void main() {
         platform: platform,
         showPanel: false,
         mockDesktopWindow: true,
-        floating: platform == 'windows',
-        sharedFloating: platform == 'windows',
+        floating: true,
+        sharedFloating: true,
       );
       final navigator = globalState.navigatorKey.currentState!;
-      Future<void>? opened;
-      if (platform != 'windows') {
-        opened = showQuickControl();
-        await tester.pumpAndSettle();
-      }
       windowCalls.clear();
       await tester.tap(find.byType(AppBrandIcon));
       await tester.pumpAndSettle();
-      expect(find.byType(QuickControlPanel), findsNothing);
+      expect(find.byType(QuickControlPanel), findsOneWidget);
       expect(globalState.navigatorKey.currentState, same(navigator));
       expect(
         windowCalls.map((c) => c.method),
         containsAllInOrder(['show', 'focus']),
       );
-      if (platform == 'windows') {
-        expect(quickControlWindow.active, isFalse);
-        expect(quickControlWindow.ownsGeometry, isFalse);
-        expect(
-          windowCalls.any(
-            (c) => c.method == 'setBounds' && c.arguments['width'] == 1000,
-          ),
-          isTrue,
-        );
-      }
+      expect(quickControlWindow.active, isTrue);
+      expect(
+        View.of(tester.element(find.byType(QuickControlPanel))).viewId,
+        17,
+      );
+      expect(View.of(navigator.context).viewId, tester.view.viewId);
+      expect(windowCalls.map((c) => c.method), isNot(contains('setBounds')));
+      await quickControlWindow.dismiss();
+      await tester.pumpAndSettle();
+      expect(find.byType(QuickControlPanel), findsNothing);
+      expect(globalState.navigatorKey.currentState, same(navigator));
       if (platform != 'macOS') {
         expect(
           windowCalls
@@ -415,7 +399,6 @@ void main() {
         );
       }
       expect(controller.starts, 0);
-      await opened;
     });
   }
 
@@ -663,6 +646,7 @@ void main() {
       await mouse.addPointer(location: Offset.zero);
       await mouse.moveTo(
         tester.getCenter(find.byTooltip(appLocalizations.quickControlSettings)),
+        view: tester.viewOf(find.byType(QuickControlPanel)),
       );
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);

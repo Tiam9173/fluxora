@@ -32,6 +32,7 @@ import 'package:synchronized/synchronized.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'common/common.dart';
+import 'common/quick_control_window.dart';
 import 'common/startup_cancellation.dart';
 import 'controller.dart';
 import 'manager/chain_proxy_manager.dart';
@@ -109,20 +110,15 @@ class GlobalState {
 
   bool get hasConfig => _config != null;
 
-  Config get config =>
-      _config ??
-      Config(
-        themeProps: defaultThemeProps,
-        patchClashConfig: system.isAndroid
-            ? const ClashConfig(findProcessMode: FindProcessMode.always)
-            : defaultClashConfig,
-        networkProps: defaultNetworkProps.copyWith(
-          systemProxy: system.isDesktop,
-        ),
-        appSetting: defaultAppSettingProps.copyWith(
-          showStartSwitch: _isAndroidTV ?? false,
-        ),
-      );
+  Config get config => _config ?? initialConfig();
+
+  static Config initialConfig() => Config(
+    themeProps: defaultThemeProps,
+    patchClashConfig: system.isAndroid
+        ? const ClashConfig(findProcessMode: FindProcessMode.always)
+        : defaultClashConfig,
+    networkProps: defaultNetworkProps.copyWith(systemProxy: system.isDesktop),
+  );
 
   set config(Config value) => _config = value;
   late AppState appState;
@@ -297,27 +293,7 @@ class GlobalState {
     if (system.isAndroid) {
       _isAndroidTV = await app.isAndroidTV();
     }
-    config =
-        await preferences.getConfig() ??
-        Config(
-          themeProps: defaultThemeProps,
-          patchClashConfig: system.isAndroid
-              ? const ClashConfig(findProcessMode: FindProcessMode.always)
-              : defaultClashConfig,
-          networkProps: defaultNetworkProps.copyWith(
-            systemProxy: system.isDesktop,
-          ),
-          appSetting: defaultAppSettingProps.copyWith(
-            // Android TV always showed it; a phone now does too. On a phone the
-            // Hero sits at the top of the dashboard grid, but the title-bar
-            // switch stays reachable without scrolling — which is the whole
-            // point. Desktop keeps it off: it has the tray and the Hero is
-            // already prominent there.
-            showStartSwitch: defaultShowStartSwitch(
-              isAndroidTV: _isAndroidTV == true,
-            ),
-          ),
-        );
+    config = await preferences.getConfig() ?? initialConfig();
     // P1 ② — move legacy inline script content into side files before
     // anything reads it, and persist right away so the migration runs once.
     final scriptProps = await config.scriptProps.externalize();
@@ -395,6 +371,8 @@ class GlobalState {
     timer = null;
   }
 
+  int _foregroundRevision = 0;
+
   Future<void> handleBackground() async {
     if (isExiting) {
       animationEnabled.value = false;
@@ -405,9 +383,12 @@ class GlobalState {
       return;
     }
     if (system.isDesktop) {
+      final revision = _foregroundRevision;
       final isMinimized = await window?.isMinimized ?? false;
       final isVisible = await window?.isVisible ?? true;
-      if (!isMinimized && isVisible) {
+      if (revision != _foregroundRevision ||
+          quickControlWindow.active ||
+          (!isMinimized && isVisible)) {
         return;
       }
       animationEnabled.value = false;
@@ -431,6 +412,7 @@ class GlobalState {
 
   void handleForeground() {
     if (isExiting) return;
+    _foregroundRevision++;
     if (system.isDesktop) {
       animationEnabled.value = true;
     }
@@ -2317,7 +2299,7 @@ class DashboardRefreshManager {
   Future<bool> _isActive() async {
     if (system.isDesktop) {
       final isPinned = globalState.config.windowProps.isPinned;
-      if (isPinned) return true;
+      if (isPinned || quickControlWindow.active) return true;
       final visible = await window?.isVisible;
       if (visible == false) {
         return false;

@@ -313,24 +313,6 @@ std::optional<LRESULT> TrayManagerPlugin::HandleWindowProc(HWND hWnd,
       channel->InvokeMethod("onMenuOpen",
                             std::make_unique<flutter::EncodableValue>());
     }
-  } else if (message == WM_MENUSELECT) {
-    HMENU hmenu = (HMENU)lParam;
-    if (hmenu == hMenu || hmenu == NULL) {
-      UINT flags = (UINT)HIWORD(wParam);
-
-      if (hmenu == NULL && flags == 0xFFFF && is_menu_open_) {
-        is_menu_open_ = false;
-        channel->InvokeMethod("onMenuClose",
-                              std::make_unique<flutter::EncodableValue>());
-      }
-    }
-  } else if (message == WM_COMMAND) {
-    flutter::EncodableMap eventData = flutter::EncodableMap();
-    eventData[flutter::EncodableValue("id")] =
-        flutter::EncodableValue((int)wParam);
-
-    channel->InvokeMethod("onTrayMenuItemClick",
-                          std::make_unique<flutter::EncodableValue>(eventData));
   } else if (message == WM_MYMESSAGE) {
     switch (lParam) {
       case WM_LBUTTONUP:
@@ -500,11 +482,19 @@ void TrayManagerPlugin::PopUpContextMenu(
   // The menu owner must be foreground for outside clicks to dismiss a tray
   // menu. This also works for a hidden window without showing the application.
   SetForegroundWindow(hWnd);
-  TrackPopupMenu(hMenu, TPM_BOTTOMALIGN | TPM_LEFTALIGN, static_cast<int>(x),
-                 static_cast<int>(y), 0, hWnd, NULL);
+  // Dispatch the selected ID before onMenuClose lets Dart install a queued
+  // menu. WM_COMMAND would arrive after the old IDs had been retired.
+  const int selected = TrackPopupMenu(
+      hMenu, TPM_BOTTOMALIGN | TPM_LEFTALIGN | TPM_RETURNCMD,
+      static_cast<int>(x), static_cast<int>(y), 0, hWnd, nullptr);
+  if (selected != 0) {
+    flutter::EncodableMap eventData;
+    eventData[flutter::EncodableValue("id")] = flutter::EncodableValue(selected);
+    channel->InvokeMethod("onTrayMenuItemClick",
+                          std::make_unique<flutter::EncodableValue>(eventData));
+  }
   // Complete the notification-area menu cycle before another tray click.
   PostMessage(hWnd, WM_NULL, 0, 0);
-  // Fallback: ensure onMenuClose is sent if WM_MENUSELECT didn't trigger it
   if (is_menu_open_) {
     is_menu_open_ = false;
     channel->InvokeMethod("onMenuClose",

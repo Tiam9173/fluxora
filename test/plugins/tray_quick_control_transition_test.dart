@@ -4,12 +4,15 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/quick_control_window.dart';
 import 'package:fluxora/manager/tray_manager.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/models/quick_control.dart';
+import 'package:fluxora/providers/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/phase_acceptance.dart';
+import '../support/quick_control_view.dart';
 import '../support/recording_app_controller.dart';
 
 class _Controller extends RecordingAppController {
@@ -28,115 +31,84 @@ void main() {
   setUpAll(initializePhaseAcceptance);
   setUp(resetPhaseAcceptance);
 
-  for (final blurFirst in [false, true]) {
+  for (final minimized in [false, true]) {
     testWidgets(
-      'tray menu waits for popup dismissal and coalesces clicks blur=$blurFirst',
+      'menu restores the application without tearing down the panel, minimized=$minimized',
       (tester) async {
         System.platformOverride = 'windows';
+        globalState.isExiting = true;
         final messenger = tester.binding.defaultBinaryMessenger;
         const windowChannel = MethodChannel('window_manager');
         const trayChannel = MethodChannel('tray_manager');
-        const screenChannel = MethodChannel(
-          'dev.leanflutter.plugins/screen_retriever',
-        );
         const panelChannel = MethodChannel('fluxora/quick_control_window');
-        const originalBounds = {
-          'x': 100.0,
-          'y': 80.0,
-          'width': 1000.0,
-          'height': 720.0,
-        };
-        var bounds = originalBounds;
-        var visible = false;
-        var focused = false;
+        quickControlWindow.testView = QuickControlTestView(tester.view);
         final calls = <String>[];
-        Completer<void>? hideGate;
         final menuGate = Completer<void>();
-        final menus = <({bool visible, bool panelActive, Map bounds})>[];
+        globalState.config = globalState.config.copyWith(
+          appSetting: globalState.config.appSetting.copyWith(
+            quickControl: const QuickControlPreferences(
+              primaryClick: QuickControlClick.controlCenter,
+            ),
+          ),
+        );
+        int? showId;
+        var visible = false;
+        var panelVisible = false;
         messenger.setMockMethodCallHandler(windowChannel, (call) async {
           calls.add(call.method);
-          switch (call.method) {
-            case 'isVisible':
-              return visible;
-            case 'isFocused':
-              return focused;
-            case 'isResizable':
-              return true;
-            case 'isMinimized':
-            case 'isMaximized':
-            case 'isFullScreen':
-            case 'isAlwaysOnTop':
-              return false;
-            case 'getBounds':
-              return bounds;
-            case 'setBounds':
-              bounds = {
-                for (final key in originalBounds.keys)
-                  key: (call.arguments[key] as num).toDouble(),
-              };
-            case 'show':
-              visible = true;
-            case 'focus':
-              focused = true;
-            case 'hide':
-              await hideGate?.future;
-              visible = focused = false;
-          }
+          if (call.method == 'isMinimized') return minimized;
+          if (call.method == 'isVisible') return visible;
+          if (call.method == 'show') visible = true;
+          if (call.method == 'hide') visible = false;
           return null;
         });
-        messenger.setMockMethodCallHandler(panelChannel, (_) async => true);
+        messenger.setMockMethodCallHandler(panelChannel, (call) async {
+          switch (call.method) {
+            case 'placement':
+              return quickControlPlacement;
+            case 'show':
+              panelVisible = true;
+              return 17;
+            case 'hide':
+              panelVisible = false;
+              return true;
+          }
+          throw MissingPluginException();
+        });
         messenger.setMockMethodCallHandler(trayChannel, (call) async {
-          if (call.method == 'getBounds') {
-            return {'x': 1800.0, 'y': 1042.0, 'width': 24.0, 'height': 24.0};
+          if (call.method == 'setContextMenu') {
+            final items = call.arguments['menu']['items'] as List;
+            showId =
+                items.singleWhere((item) => item['key'] == 'show-app')['id']
+                    as int;
           }
           if (call.method == 'popUpContextMenu') {
             calls.add('menu');
-            menus.add((
-              visible: visible,
-              panelActive: quickControlWindow.active,
-              bounds: Map.of(bounds),
-            ));
             await menuGate.future;
           }
           return null;
         });
-        messenger.setMockMethodCallHandler(
-          screenChannel,
-          (_) async => {
-            'displays': [
-              {
-                'id': 'main',
-                'size': {'width': 1920.0, 'height': 1080.0},
-                'visiblePosition': {'dx': 0.0, 'dy': 0.0},
-                'visibleSize': {'width': 1920.0, 'height': 1040.0},
-                'scaleFactor': 1,
-              },
-            ],
-          },
-        );
         addTearDown(() async {
-          if (hideGate != null && !hideGate.isCompleted) hideGate.complete();
           if (!menuGate.isCompleted) menuGate.complete();
           await quickControlWindow.dismiss();
+          quickControlWindow.testView = null;
+          globalState.isExiting = false;
           globalState.handleForeground();
           render?.resume();
           dashboardRefreshManager.stop();
           globalState.stopUpdateTasks();
-          for (final channel in [
-            windowChannel,
-            trayChannel,
-            screenChannel,
-            panelChannel,
-          ]) {
+          for (final channel in [windowChannel, trayChannel, panelChannel]) {
             messenger.setMockMethodCallHandler(channel, null);
           }
           System.platformOverride = null;
         });
+        late WidgetRef viewRef;
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
               home: Consumer(
                 builder: (context, ref, _) {
+                  viewRef = ref;
                   globalState.appController = _Controller(context, ref);
                   return const TrayManager(child: SizedBox());
                 },
@@ -144,59 +116,75 @@ void main() {
             ),
           ),
         );
-        expect(await quickControlWindow.toggle(), isTrue);
-        expect(visible, isTrue);
-        calls.clear();
-        hideGate = Completer<void>();
-        if (blurFirst) {
-          focused = false;
-          quickControlWindow.onWindowBlur();
-        }
-        Future<void> rightClick() async {
+        final source = Tray();
+        addTearDown(source.dispose);
+        await source.update(
+          trayState: viewRef.read(trayStateProvider),
+          force: true,
+          silent: true,
+        );
+        expect(showId, isNotNull);
+        Future<void> event(String name, [Object? arguments]) async {
           final done = Completer<void>();
           messenger.handlePlatformMessage(
             trayChannel.name,
             const StandardMethodCodec().encodeMethodCall(
-              const MethodCall('onTrayIconRightMouseDown'),
+              MethodCall(name, arguments),
             ),
             (_) => done.complete(),
           );
           await done.future;
         }
 
+        Future<void> rightClick() => event('onTrayIconRightMouseDown');
+        await event('onTrayIconMouseDown');
+        await tester.pump();
+        expect(visible, isFalse);
+        expect(panelVisible, isTrue);
         await rightClick();
         await rightClick();
         await tester.pump();
-        final menusBeforeHide = List.of(menus);
-        hideGate.complete();
-        await tester.pump();
+        expect(calls.where((m) => m == 'menu'), hasLength(1));
+        expect(quickControlWindow.active, isTrue);
+        expect(panelVisible, isTrue);
+        // While the native menu is open, queue a change in the number of
+        // items. Windows must deliver the selected ID before onMenuClose.
+        await event('onMenuOpen');
+        final selectedId = showId;
+        viewRef
+            .read(appSettingProvider.notifier)
+            .updateState(
+              (s) => s.copyWith(
+                quickControl: s.quickControl.withValue('showMode', false),
+              ),
+            );
+        await source.update(
+          trayState: viewRef.read(trayStateProvider),
+          force: true,
+          silent: true,
+        );
+        expect(showId, selectedId);
+        final saved = Completer<void>();
+        final closing = window!.hide(beforeHide: () => saved.future);
+        await event('onTrayMenuItemClick', {'id': selectedId});
+        await event('onMenuClose');
+        expect(showId, isNot(selectedId));
         menuGate.complete();
-        await tester.pump();
-        expect(
-          menusBeforeHide,
-          isEmpty,
-          reason: 'native menu must wait for hidden HWND',
-        );
-        expect(menus, hasLength(1));
-        expect(menus.single.visible, isFalse);
-        expect(menus.single.panelActive, isFalse);
-        expect(menus.single.bounds, originalBounds);
-        expect(calls.indexOf('menu'), greaterThan(calls.indexOf('setBounds')));
-        expect(calls, isNot(contains('show')));
-        expect(quickControlWindow.ownsGeometry, isFalse);
+        await tester.pump(Duration.zero);
+        saved.complete();
+        await closing;
+        expect(visible, isTrue);
+        expect(panelVisible, isTrue);
+        if (minimized) expect(calls, containsAllInOrder(['restore', 'show']));
+        expect(calls, containsAllInOrder(['show', 'focus', 'setSkipTaskbar']));
         await rightClick();
         await tester.pump();
-        expect(
-          menus,
-          hasLength(2),
-          reason: 'the menu can reopen after closing',
-        );
-        expect(menus.last.visible, isFalse);
-        expect(await quickControlWindow.toggle(), isTrue);
-        expect(visible, isTrue);
+        expect(calls.where((m) => m == 'menu'), hasLength(2));
         await quickControlWindow.dismiss();
-        globalState.handleForeground();
-        render?.resume();
+        expect(visible, isTrue);
+        expect(panelVisible, isFalse);
+        expect(calls, isNot(contains('setBounds')));
+        expect(calls, isNot(contains('hide')));
         await tester.pumpWidget(const SizedBox());
       },
     );

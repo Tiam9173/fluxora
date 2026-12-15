@@ -39,6 +39,7 @@ import 'common/backup_secret_policy.dart';
 import 'common/backup_transaction.dart';
 import 'common/config_diff.dart';
 import 'common/common.dart';
+import 'common/quick_control_window.dart';
 import 'common/startup_cancellation.dart';
 import 'common/startup_timing.dart';
 import 'common/external_control.dart';
@@ -165,13 +166,10 @@ class AppController {
     stopCoreWatchdog();
     stopWakelockAutoRecovery();
     _idleGcTimer?.cancel();
-    _ipRefreshTimer?.cancel();
+    _cancelConnectionCheck();
     _updateGroupsRetryTimer?.cancel();
-    _connectionCheckClient?.close(force: true);
-    _connectionCheckClient = null;
     _coreGeneration++;
     _backgroundLoadVersion++;
-    _connectionCheckGeneration++;
     _groupDelayGeneration++;
     _localIpRequest++;
     globalState.stopUpdateTasks();
@@ -269,10 +267,7 @@ class AppController {
     _groupsRefreshGeneration = null;
     _pendingStartupDelayRetry = false;
     _pendingStartupProfileId = null;
-    _connectionCheckGeneration++;
-    _connectionCheckClient?.close(force: true);
-    _connectionCheckClient = null;
-    _ipRefreshTimer?.cancel();
+    _cancelConnectionCheck();
     _updateGroupsRetryTimer?.cancel();
     _updateGroupsRetryTimer = null;
     _updateGroupsRetryCount = 0;
@@ -612,6 +607,18 @@ class AppController {
   Timer? _ipRefreshTimer;
   int _connectionCheckGeneration = 0;
   HttpClient? _connectionCheckClient;
+  VoidCallback? _resumeConnectionCheck;
+
+  void _cancelConnectionCheck() {
+    _connectionCheckGeneration++;
+    _ipRefreshTimer?.cancel();
+    _connectionCheckClient?.close(force: true);
+    _connectionCheckClient = null;
+    if (_resumeConnectionCheck case final resume?) {
+      globalState.backgroundMode.removeListener(resume);
+      _resumeConnectionCheck = null;
+    }
+  }
 
   void refreshConnectionCheck({bool immediate = false}) {
     refreshSystemProxyStatus();
@@ -638,16 +645,15 @@ class AppController {
   }
 
   void _scheduleCheckIpRefresh({bool immediate = false}) {
+    if (_disposed || !context.mounted || globalState.isExiting) return;
     detectionState.invalidate();
-    final generation = ++_connectionCheckGeneration;
-    _connectionCheckClient?.close(force: true);
-    _connectionCheckClient = null;
+    _cancelConnectionCheck();
+    final generation = _connectionCheckGeneration;
     _ref
         .read(connectionCheckProvider.notifier)
         .state = immediate && _ref.read(runTimeProvider.notifier).isStart
         ? ConnectionCheck.checking
         : ConnectionCheck.untested;
-    _ipRefreshTimer?.cancel();
     if (!_ref.read(runTimeProvider.notifier).isStart &&
         _ref.read(connectionTargetProvider) != true) {
       return;
@@ -672,6 +678,7 @@ class AppController {
   }
 
   bool _canCheckConnection(int generation) =>
+      !_disposed &&
       context.mounted &&
       !globalState.isExiting &&
       generation == _connectionCheckGeneration &&
@@ -680,15 +687,41 @@ class AppController {
       !desktopLocalProxyOnly;
 
   Future<void> _checkConnection(int generation, {int retries = 0}) async {
-    connectionCheckAttemptsForTest++;
     if (!_canCheckConnection(generation)) return;
+    if (globalState.backgroundMode.value) {
+      // Do not leave startup data waiting on a hidden window or poll in the tray.
+      _loadPendingStartupData();
+      void resume() {
+        if (globalState.backgroundMode.value) return;
+        globalState.backgroundMode.removeListener(resume);
+        _resumeConnectionCheck = null;
+        unawaited(_checkConnection(generation, retries: retries));
+      }
+
+      _resumeConnectionCheck = resume;
+      globalState.backgroundMode.addListener(resume);
+      return;
+    }
+    connectionCheckAttemptsForTest++;
     if (retries == 0) {
       _ref.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.checking;
     }
-    final probe = connectionProbeForTest ?? _probeConnection;
-    final reachable = await probe();
+    final configured = getRealTestUrl(null);
+    final port = effectiveMixedPort;
+    // A single service can fail while the proxy still works. Alternate only
+    // the built-in target, with one request per attempt through the same port.
+    final target =
+        configured == defaultTestUrl && retries >= 2 && retries.isEven
+        ? TargetService.google.testUrl
+        : configured;
+    final reachable =
+        await (connectionProbeForTest?.call() ??
+            _probeConnection(target, port));
     if (!_canCheckConnection(generation)) return;
+    if (configured != getRealTestUrl(null) || port != effectiveMixedPort) {
+      return _checkConnection(generation);
+    }
 
     _ref.read(connectionCheckProvider.notifier).state = reachable
         ? ConnectionCheck.reachable
@@ -702,21 +735,25 @@ class AppController {
     if (reachable && !awaitingStartupData) {
       _requestStartupDelayRetry();
     }
-    if (reachable || retries >= 3) return;
+    if (reachable) return;
 
+    // Long transfers can outlast startup retries. Keep the warning visible
+    // until a fresh probe succeeds, backing off while the outage persists.
     final delay = switch (retries) {
       0 => const Duration(milliseconds: 600),
       1 => const Duration(seconds: 10),
-      _ => const Duration(seconds: 30),
+      2 => const Duration(seconds: 30),
+      3 => const Duration(minutes: 1),
+      4 => const Duration(minutes: 2),
+      _ => const Duration(minutes: 5),
     };
     _ipRefreshTimer = Timer(delay, () {
       unawaited(_checkConnection(generation, retries: retries + 1));
     });
   }
 
-  Future<bool> _probeConnection() async {
-    final port = effectiveMixedPort;
-    final uri = Uri.tryParse(getRealTestUrl(null));
+  Future<bool> _probeConnection(String target, int port) async {
+    final uri = Uri.tryParse(target);
     final client = _connectionCheckClient = HttpClient();
     try {
       return await probeProxyConnection(client, uri ?? Uri(), port);
@@ -936,6 +973,7 @@ class AppController {
           lifecycleState == AppLifecycleState.resumed;
     }
 
+    if (quickControlWindow.active) return true;
     final bucket = DateTime.now().millisecondsSinceEpoch ~/ 500;
     if (_tickAllowedBucket == bucket) return _tickAllowed;
 
@@ -2659,7 +2697,8 @@ class AppController {
       return;
     }
     if (system.isDesktop) {
-      await savePreferences();
+      await window?.hide(beforeHide: savePreferences);
+      return;
     }
     await system.back();
   }
