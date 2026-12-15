@@ -20,7 +20,7 @@ import tempfile
 import threading
 import time
 
-from measure_core_idle_windows import ProcessMemory, http_get, process_sample, read_exact, reserve_port, rpc, wint
+from measure_core_idle_windows import CORE_VERSION, ProcessMemory, http_get, process_sample, read_exact, reserve_port, rpc, wint
 
 
 LOCAL = '127.0.0.1'
@@ -112,7 +112,7 @@ def core(binary, output, dns='  enable: false', *, route='rules: ["MATCH,DIRECT"
                     ):
                         result, startup[name + '_ms'] = timed(rpc, conn, name, arg)
                         assert result == expected, (name, result)
-                    assert json.loads(http_get(api, '/version'))['version'] == 'v1.19.34'
+                    assert json.loads(http_get(api, '/version'))['version'] == CORE_VERSION
                     yield proc, conn, mixed, api, startup
                     assert rpc(conn, 'shutdown') is True
                 assert proc.wait(timeout=10) == 0

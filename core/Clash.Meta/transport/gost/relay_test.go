@@ -11,7 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/metacubex/http"
+	"github.com/metacubex/http/httptest"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/transport/vmess"
 )
 
 type pipeDialer struct {
@@ -107,6 +110,66 @@ func TestRelayAcceptsDeferredConnectResponse(t *testing.T) {
 	}
 }
 
+func TestRelayWebSocketDeferredResponse(t *testing.T) {
+	for _, path := range []string{"", "/custom"} {
+		want := path
+		if want == "" {
+			want = "/ws"
+		}
+		t.Run(want, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != want || r.Header.Get("X-Relay") != "test" {
+					http.Error(w, "wrong relay endpoint", http.StatusBadRequest)
+					return
+				}
+				conn, err := vmess.StreamUpgradedWebsocketConn(w, r)
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				defer conn.Close()
+				conn.SetDeadline(time.Now().Add(3 * time.Second))
+				if err := consumeRelayRequest(conn); err != nil {
+					t.Error(err)
+					return
+				}
+				var payload [4]byte
+				if _, err := io.ReadFull(conn, payload[:]); err != nil {
+					t.Error(err)
+					return
+				}
+				if _, err := conn.Write(append([]byte{relayVersion1, relayStatusOK, 0, 0}, payload[:]...)); err != nil {
+					t.Error(err)
+				}
+			}))
+			defer server.Close()
+			client, err := net.DialTimeout("tcp", server.Listener.Addr().String(), 3*time.Second)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+			client.SetDeadline(time.Now().Add(3 * time.Second))
+			d := NewRelayDialer(pipeDialer{conn: client}, &RelayOption{
+				Server: "relay.invalid", Port: 80, WS: true, WSPath: path,
+				WSHeaders: map[string]string{"X-Relay": "test"},
+			})
+			conn, err := d.DialContext(context.Background(), "tcp", "example.invalid:443")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close()
+			conn.SetDeadline(time.Now().Add(3 * time.Second))
+			if _, err := conn.Write([]byte("ping")); err != nil {
+				t.Fatal(err)
+			}
+			var got [4]byte
+			if _, err := io.ReadFull(conn, got[:]); err != nil || string(got[:]) != "ping" {
+				t.Fatalf("relay echo %q, err %v", got, err)
+			}
+		})
+	}
+}
+
 func TestRelayDeferredResponseRejectsAuthentication(t *testing.T) {
 	for _, network := range []string{"tcp", "udp"} {
 		t.Run(network, func(t *testing.T) {
@@ -155,6 +218,7 @@ func (c *halfClosePipe) CloseWrite() error {
 }
 
 func TestRelayPreservesHalfCloseAndEmptyRead(t *testing.T) {
+	type closeWriter interface{ CloseWrite() error }
 	client, server := net.Pipe()
 	defer client.Close()
 	defer server.Close()

@@ -11,7 +11,16 @@
 - `b65b32aa` 仅调整两个 Go 测试的回环地址；不变更生产网络行为。最新 dev 的三平台云端回归全部通过，预览仍对应同一生产内容。
 - 本次接续决定：**NO_PATCH**。未发现需要额外生产补丁的可复现退化；不重启之前已否决的 DNS key、adapter history 或 PGO 方案。
 
-当前上游基线为 Mihomo [v1.19.34](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.34)，提交 `0455d0d28c4526937380505153e65a843d8612e8`。前一基线为 v1.19.33，提交 `3f27ef39f8c96bbfbc8b0b9bb10f5c9ef60149d8`。
+## Mihomo v1.19.35
+
+当前上游基线为 Mihomo [v1.19.35](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35)，提交 `af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0`，前一基线为 v1.19.34（`0455d0d28c4526937380505153e65a843d8612e8`）。
+
+- 同步正式版的协议、DNS、TUN 和 UDP 变更。两层 Go 模块使用同一版 wazero，保留本地替换、Mesh 控制桥及 SOCKS5 UDP 缓冲池。
+- DNS 重置按代次隔离主、代理、直连和引导解析器未完成的查询。旧答复仍可交给原调用者，但不能回写新缓存或发起跨代重试。开启 `fake-ip-disable-mapping` 的 Fake-IP 配置不继承旧的真实 IP 映射。
+- EasyTier 仅在同一网络的未关闭连接与 Peer 路由对应时报告已连接，避免把握手中或已关闭的连接计为在线。
+- XHTTP 保留冷连接合并和并发释放保护，支持 HTTP/2 流接收窗口。域名匹配保留本地不区分大小写的快速路径和正则显式大小写选项。
+
+### 此前基线保留的补丁
 
 | 位置 | 变更与兼容性 |
 | --- | --- |

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/netip"
+	"sync"
 	"time"
 
 	"github.com/metacubex/mihomo/common/arc"
@@ -45,10 +46,13 @@ type Resolver struct {
 	fallbackDomainFilters []C.DomainMatcher
 	fallbackIPFilters     []C.IpMatcher
 	fallbackLazyQuery     bool
+	resetMu               sync.RWMutex
+	generation            uint64
 	group                 singleflight.Group[*D.Msg]
 	cache                 dnsCache
 	policy                []dnsPolicy
 	resetClients          []dnsClient
+	resetPeers            []*Resolver
 }
 
 func (r *Resolver) LookupIPPrimaryIPv4(ctx context.Context, host string) (ips []netip.Addr, err error) {
@@ -211,6 +215,8 @@ func (r *Resolver) ExchangeContext(ctx context.Context, m *D.Msg) (msg *D.Msg, e
 func (r *Resolver) exchangeWithoutCache(ctx context.Context, m *D.Msg) (msg *D.Msg, err error) {
 	q := m.Question[0]
 
+	r.resetMu.RLock()
+	generation := r.generation
 	retryNum := 0
 	retryMax := 3
 	fn := func() (result *D.Msg, err error) {
@@ -227,7 +233,12 @@ func (r *Resolver) exchangeWithoutCache(ctx context.Context, m *D.Msg) (msg *D.M
 			}
 
 			if cache {
-				putMsgToCache(r.cache, q, result)
+				// A detached lookup can still finish after a network change.
+				r.resetMu.RLock()
+				if generation == r.generation {
+					putMsgToCache(r.cache, q, result)
+				}
+				r.resetMu.RUnlock()
 			}
 		}()
 
@@ -245,7 +256,9 @@ func (r *Resolver) exchangeWithoutCache(ctx context.Context, m *D.Msg) (msg *D.M
 		return
 	}
 
-	ch := r.group.DoChan(q.String(), fn)
+	key := q.String()
+	ch := r.group.DoChan(key, fn)
+	r.resetMu.RUnlock()
 
 	var result singleflight.Result[*D.Msg]
 
@@ -261,7 +274,7 @@ func (r *Resolver) exchangeWithoutCache(ctx context.Context, m *D.Msg) (msg *D.M
 				result := <-ch
 				ret, err, shared := result.Val, result.Err, result.Shared
 				if err != nil && !shared && ret.Opcode < retryMax { // retry
-					r.group.DoChan(q.String(), fn)
+					r.retryLookup(generation, key, fn)
 				}
 			}()
 			return nil, ctx.Err()
@@ -270,7 +283,7 @@ func (r *Resolver) exchangeWithoutCache(ctx context.Context, m *D.Msg) (msg *D.M
 
 	ret, err, shared := result.Val, result.Err, result.Shared
 	if err != nil && !shared && ret.Opcode < retryMax { // retry
-		r.group.DoChan(q.String(), fn)
+		r.retryLookup(generation, key, fn)
 	}
 
 	if err == nil {
@@ -281,6 +294,14 @@ func (r *Resolver) exchangeWithoutCache(ctx context.Context, m *D.Msg) (msg *D.M
 	}
 
 	return
+}
+
+func (r *Resolver) retryLookup(generation uint64, key string, fn func() (*D.Msg, error)) {
+	r.resetMu.RLock()
+	if generation == r.generation {
+		r.group.DoChan(key, fn)
+	}
+	r.resetMu.RUnlock()
 }
 
 func (r *Resolver) matchPolicy(m *D.Msg) []dnsClient {
@@ -421,13 +442,32 @@ func (r *Resolver) ClearCache() {
 	}
 }
 
+func (r *Resolver) resetLookups() {
+	if r == nil {
+		return
+	}
+	r.resetMu.Lock()
+	r.generation++
+	r.group.Reset()
+	r.resetMu.Unlock()
+}
+
 func (r *Resolver) ResetConnection() {
 	if r != nil {
-		r.group.Reset()
+		// All resolvers share transports but have independent in-flight queries.
+		reset := func() {
+			r.resetLookups()
+			for _, peer := range r.resetPeers {
+				if peer != r {
+					peer.resetLookups()
+				}
+			}
+		}
+		reset()
 		for _, c := range r.resetClients {
 			c.ResetConnection()
 		}
-		r.group.Reset()
+		reset()
 	}
 }
 
@@ -652,8 +692,10 @@ func NewResolver(config Config) (rs Resolvers) {
 		r.fallbackLazyQuery = config.FallbackLazyQuery
 	}
 
-	for _, r := range []*Resolver{rs.Resolver, rs.ProxyResolver, rs.DirectResolver} {
+	peers := []*Resolver{rs.Resolver, rs.ProxyResolver, rs.DirectResolver, defaultResolver}
+	for _, r := range peers {
 		if r != nil {
+			r.resetPeers = peers
 			r.resetClients = resetClients
 		}
 	}

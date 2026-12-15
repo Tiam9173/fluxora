@@ -473,6 +473,9 @@ abstract class Dns with _$Dns {
     @Default([])
     @JsonKey(name: 'fake-ip-filter-bypass')
     List<String> fakeIpFilterBypass,
+    @Default(false)
+    @JsonKey(name: 'fake-ip-disable-mapping')
+    bool fakeIpDisableMapping,
     @Default(1) @JsonKey(name: 'fake-ip-ttl') int fakeIpTtl,
     @Default(<String, dynamic>{})
     @JsonKey(name: 'nameserver-policy')

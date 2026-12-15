@@ -279,6 +279,7 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
           ?.map((e) => e as String)
           .toList() ??
       const [],
+  fakeIpDisableMapping: json['fake-ip-disable-mapping'] as bool? ?? false,
   fakeIpTtl: (json['fake-ip-ttl'] as num?)?.toInt() ?? 1,
   nameserverPolicy:
       json['nameserver-policy'] as Map<String, dynamic>? ??
@@ -337,6 +338,7 @@ Map<String, dynamic> _$DnsToJson(_Dns instance) => <String, dynamic>{
   'fake-ip-filter-mode': _$FilterModeEnumMap[instance.fakeIpFilterMode]!,
   'fake-ip-filter': instance.fakeIpFilter,
   'fake-ip-filter-bypass': instance.fakeIpFilterBypass,
+  'fake-ip-disable-mapping': instance.fakeIpDisableMapping,
   'fake-ip-ttl': instance.fakeIpTtl,
   'nameserver-policy': instance.nameserverPolicy,
   'nameserver': instance.nameserver,
