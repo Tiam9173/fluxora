@@ -3,6 +3,8 @@ import 'package:fluxora/widgets/scaffold.dart';
 import 'package:fluxora/widgets/floating_dock_metrics.dart';
 import 'package:flutter/material.dart';
 
+import 'constant.dart';
+
 extension BuildContextExtension on BuildContext {
   /// Run [callback] once the current route's transition has finished.
   ///
@@ -50,7 +52,14 @@ extension BuildContextExtension on BuildContext {
     EdgeInsets margin;
     if (width < 600) {
       margin = EdgeInsets.only(
-        bottom: 16 + FloatingDockMetrics.maybeHeightOf(this),
+        // Use the same measured reserve as page content. The 84 px fallback
+        // also keeps early feedback clear before HomePage measures its dock;
+        // standalone routes with no dock keep their normal snackbar position.
+        bottom:
+            16 +
+            (FloatingDockMetrics.isMountedOf(this)
+                ? getFloatingBottomBarReserveHeight(this)
+                : 0),
         right: 16,
         left: 16,
       );

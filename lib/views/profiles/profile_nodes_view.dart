@@ -332,8 +332,18 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     }
   }
 
-  bool get _isActiveProfile =>
-      globalState.config.currentProfileId == _profile.id;
+  bool get _isActiveProfile {
+    final config = globalState.config;
+    if (config.currentProfileId == _profile.id) return true;
+
+    // A subscription can be active through the selected aggregate profile.
+    // Its source page should still be able to test the nodes that aggregate
+    // exposes through the running Core.
+    final aggregate = config.currentAggregate;
+    return aggregate != null &&
+        (aggregate.baseProfileId == _profile.id ||
+            aggregate.memberIds.contains(_profile.id));
+  }
 
   String get _testUrl {
     final configured = globalState.config.appSetting.testUrl.trim();
@@ -347,19 +357,15 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       context.showSnackBar(appLocalizations.uiProviderNodeAmbiguous(name));
       return;
     }
-    final scripted =
-        _profile.useScriptOverride &&
-        globalState.config.scriptProps.currentScript != null;
-    if (!_isActiveProfile ||
-        (scripted &&
-            !globalState.appState.groups.any(
-              (group) => group.all.any((node) => node.name == name),
-            ))) {
+    if (!_isActiveProfile) {
       if (mounted) {
         context.showSnackBar(appLocalizations.nodeTestUnavailable);
       }
       return;
     }
+    // The Core may expose configured/provider nodes that are not currently
+    // present in a policy group's cached UI snapshot. Let the delay API decide
+    // whether the node exists in the live config instead of rejecting it here.
     setState(() => _delays[name] = 0);
     try {
       final result = await clashCore.getDelay(_testUrl, name);

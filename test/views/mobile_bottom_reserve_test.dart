@@ -166,6 +166,79 @@ void main() {
     });
   });
 
+  testWidgets('a first-frame snackbar clears the floating dock', (
+    tester,
+  ) async {
+    var scheduled = false;
+    await pumpMobilePage(
+      tester,
+      CommonScaffold(
+        title: 'early-message',
+        body: Builder(
+          builder: (ctx) {
+            if (!scheduled) {
+              scheduled = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (ctx.mounted) ctx.showSnackBar('Early feedback');
+              });
+            }
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final snackbar = find.byType(SnackBar);
+    expect(snackbar, findsOneWidget);
+    final margin = tester.widget<SnackBar>(snackbar).margin!;
+    final dockHeight = tester.getRect(find.byType(AuroraBottomNavBar)).height;
+    expect(
+      margin.resolve(TextDirection.ltr).bottom,
+      greaterThanOrEqualTo(dockHeight + 8),
+      reason: 'the fallback must reserve space before the dock is measured',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a snackbar without a dock keeps its normal position', (
+    tester,
+  ) async {
+    var scheduled = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) {
+              if (!scheduled) {
+                scheduled = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (ctx.mounted) ctx.showSnackBar('Standalone feedback');
+                });
+              }
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final snackbar = find.byType(SnackBar);
+    expect(snackbar, findsOneWidget);
+    expect(
+      tester
+          .widget<SnackBar>(snackbar)
+          .margin!
+          .resolve(TextDirection.ltr)
+          .bottom,
+      16,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   group('LogsView — the page that had no reserve', () {
     /// The list is `reverse: true`, so index 0 (the newest line) renders at the
     /// bottom — directly under the dock. It only ever had a flat 16 px.

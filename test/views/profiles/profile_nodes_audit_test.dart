@@ -398,6 +398,101 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('batch delay works for a subscription in the active aggregate', (
+    tester,
+  ) async {
+    final core = _ProviderCore();
+    clashCore.clashInterface = core;
+    await open(tester, count: 1);
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: 'active-aggregate-profile',
+      currentAggregateId: 'active-aggregate',
+      aggregates: [
+        AggregateProfile(
+          id: 'active-aggregate',
+          name: 'Active aggregate',
+          profileId: 'active-aggregate-profile',
+          memberIds: [fixture.profile.id],
+        ),
+      ],
+    );
+
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.nodeTestAll));
+    await tester.pump();
+
+    expect(
+      core.delays,
+      hasLength(1),
+      reason: 'the selected aggregate includes this subscription',
+    );
+    core.delays.single.complete(
+      jsonEncode({
+        'name': '节点 0 · 旅行与办公的长名称',
+        'url': defaultTestUrl,
+        'value': 25,
+      }),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge))
+          .delay,
+      25,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('delay test trusts Core when script group state is stale', (
+    tester,
+  ) async {
+    final core = _ProviderCore();
+    clashCore.clashInterface = core;
+    await open(tester, count: 1);
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: fixture.profile.id,
+      scriptProps: const ScriptProps(
+        currentId: 'active-script',
+        scripts: [
+          Script(
+            id: 'active-script',
+            label: 'Active script',
+            content: 'function main(config) { return config; }',
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.nodeTestAll));
+    await tester.pump();
+
+    expect(
+      core.delays,
+      hasLength(1),
+      reason: 'the running Core, not a stale UI group snapshot, owns the probe',
+    );
+    core.delays.single.complete(
+      jsonEncode({
+        'name': '节点 0 · 旅行与办公的长名称',
+        'url': defaultTestUrl,
+        'value': 31,
+      }),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge))
+          .delay,
+      31,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('rejected batch import leaves the node page usable', (
     tester,
   ) async {

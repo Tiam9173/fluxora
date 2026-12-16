@@ -27,7 +27,11 @@ import 'package:flutter/widgets.dart';
 /// estimate.
 @immutable
 class FloatingDockMetrics extends InheritedWidget {
-  const FloatingDockMetrics({super.key, required this.height, required super.child});
+  const FloatingDockMetrics({
+    super.key,
+    required this.height,
+    required super.child,
+  });
 
   /// Measured dock height in logical pixels, or `0` before the first
   /// post-frame measure has landed.
@@ -42,6 +46,9 @@ class FloatingDockMetrics extends InheritedWidget {
         .dependOnInheritedWidgetOfExactType<FloatingDockMetrics>();
     return metrics?.height ?? 0;
   }
+
+  static bool isMountedOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<FloatingDockMetrics>() != null;
 
   @override
   bool updateShouldNotify(FloatingDockMetrics oldWidget) =>
