@@ -41,7 +41,7 @@ func handleMeshControl(data string) string {
 		}
 		return encode()
 	}
-	if request.Op != "status" && request.Op != "start" && request.Op != "login" && request.Op != "logout" && request.Op != "cancel" && request.Op != "forget" && request.Op != "forgetCarrier" {
+	if request.Op != "status" && request.Op != "start" && request.Op != "login" && request.Op != "logout" && request.Op != "cancel" && request.Op != "forget" {
 		response.Error = "invalid"
 		return encode()
 	}
@@ -49,24 +49,6 @@ func handleMeshControl(data string) string {
 	// use the same gate and report contention without waking the core.
 	if !runLock.TryLock() {
 		response.Error = "busy"
-		return encode()
-	}
-	if request.Op == "forgetCarrier" {
-		defer runLock.Unlock()
-		if request.Revision != "" || request.CredentialRef != "" ||
-			request.Protocol != "" || request.Credential != "" {
-			response.Error = "invalid"
-			return encode()
-		}
-		if tunnel.HasCarrierIdentity(request.ID) {
-			response.Error = "inUse"
-			return encode()
-		}
-		if err := mesh.RemoveIdentity(C.Path.HomeDir(), request.ID); err != nil {
-			response.Error = "unavailable"
-			return encode()
-		}
-		response.ID = request.ID
 		return encode()
 	}
 	proxy := tunnel.LookupProxy("mesh:" + request.ID)

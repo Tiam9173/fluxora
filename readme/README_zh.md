@@ -122,12 +122,6 @@ Fluxora意为: Make routing legible. - 更好的体验，亦开箱可用
 * 构建完成后，最终产物位于 `dist/` 目录
 ```
 
-**Aether/WireGuard、Psiphon 与 Tor**。在支持的平台上，`setup.dart` 使用 Python 3.9+ 下载并校验 [Aether v2.5.0](https://github.com/CluvexStudio/Aether/releases/tag/v2.5.0)，运行时无需下载。Windows ARM64 暂无官方组件。Android 需要 10 或更高版本，64 位构建使用 Go 1.26.11 和项目 NDK 从固定源码重建两个传输程序，以支持 16 KiB 内存页。
-
-Aether/WireGuard 以用户态代理运行，仅转发 TCP；不会创建系统 WireGuard 网卡，VPN/TUN 和高权限模式不可用。每个节点的生成身份保存在应用本地数据目录，未使用平台密钥库加密。
-
-离线构建可用 `FLUXORA_CARRIER_CACHE` 指定已校验的归档缓存目录（默认 `build/carrier-cache`），Android 64 位还需预缓存上述 Go 工具链与模块。仅需本地构建主程序时，可在全新构建目录设置 `FLUXORA_SKIP_CARRIERS=1`，该包无法使用 Aether/WireGuard、Psiphon 和 Tor 节点。
-
 自定义脚本 UI 适配：
 
 * Fluxora自v1.18.8版本起支持外置覆写脚本适配UI，例如以AIsouler的**[脚本/配置分享](https://github.com/AIsouler/MyClash)**为例，仅需要在脚本首行添加以下声明，即可直接使用Fluxora内置的可视化开关。

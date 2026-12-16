@@ -6060,26 +6060,12 @@
   "backupPreviewValidProfiles": "پیش‌نمایش نمایه‌های قابل بازیابی",
   "backupPartialHint": "فقط نمایه‌هایی که بررسی را با موفقیت گذرانده‌اند ادغام می‌شوند. نمایه‌های خراب یا مفقود، تجمیع‌ها، اسکریپت‌ها و سایر تنظیمات نادیده گرفته می‌شوند.",
   "backupCheckDetails": "جزئیات بررسی",
-  "carrierNotice": "فقط TCP در حالت عادی پروکسی. در اولین اتصال منتظر اجرای Aether روی یک درگاه تصادفی لوپ‌بک بمانید. VPN/TUN و حالت دسترسی بالا پشتیبانی نمی‌شوند.",
-  "carrierRegion": "منطقهٔ خروجی (اختیاری)",
-  "carrierRegionHint": "دو حرف مانند DE. برای انتخاب خودکار خالی بگذارید.",
-  "carrierDirect": "اتصال مستقیم به Psiphon",
-  "carrierCdn": "از طریق CDN",
-  "carrierBridges": "پل‌های Tor",
-  "carrierFirst": "ابتدا پل‌ها",
-  "carrierNever": "بدون پل",
-  "carrierSource": "منبع پل",
-  "carrierRelaysOnly": "فقط رله‌ها",
-  "carrierBridgeDbOnly": "فقط BridgeDB",
-  "carrierInvalid": "تنظیمات Psiphon یا Tor نامعتبر است. پل‌های سفارشی Tor پشتیبانی نمی‌شوند.",
-  "carrierAdvice": "گزینه‌های پروتکل را بررسی و تنظیمات سرور، درگاه و شنود را حذف کنید.",
-  "carrierNoCustom": "پل‌های سفارشی Tor پشتیبانی نمی‌شوند.",
-  "carrierRestartRequired": "برای استفاده از Aether/WireGuard، Tor یا Psiphon، سرویس را متوقف و در حالت عادی پروکسی دوباره راه‌اندازی کنید.",
-  "aetherWgSummary": "پروکسی WireGuard مدیریت‌شده توسط Aether",
-  "aetherWgImportHint": "گره Aether/WireGuard را می‌توان از یک ورودی YAML ساده وارد کرد.",
-  "aetherWgNotice": "Aether، WireGuard را به‌صورت پروکسی فضای کاربر با هویت پایدار محلی اجرا می‌کند. رابط VPN سیستمی ایجاد نمی‌شود.",
-  "aetherWgInvalid": "هویت Aether/WireGuard نامعتبر است.",
-  "aetherWgDuplicateIdentity": "این هویت Aether/WireGuard قبلاً برای گره دیگری استفاده شده است.",
-  "aetherWgAdvice": "گره را در Fluxora ایجاد یا دوباره وارد کنید تا هویت محلی یکتایی بسازد.",
-  "aetherWgIdentityRetained": "گره Aether/WireGuard حذف شد، اما هویت محلی آن به‌دلیل احتمال استفاده در نمایه‌ای دیگر یا در دسترس نبودن Core حفظ شد."
+  "uiConfigRemovedProxyTypeMessage": "Fluxora این نوع پروکسی را حذف کرده است.",
+  "@uiConfigRemovedProxyTypeMessage": {
+    "description": "بررسی پیکربندی Fluxora: نوع پروکسی حذف‌شده در نمایه قدیمی."
+  },
+  "uiConfigRemovedProxyTypeAdvice": "این گره را حذف کنید یا آن را با پروتکلی پشتیبانی‌شده جایگزین کنید. WireGuard معمولی همچنان پشتیبانی می‌شود.",
+  "@uiConfigRemovedProxyTypeAdvice": {
+    "description": "بررسی پیکربندی Fluxora: راهنمای مهاجرت از پروتکل‌های حذف‌شده."
+  }
 }

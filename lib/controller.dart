@@ -24,7 +24,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' hide windows;
+import 'package:path/path.dart';
 import 'package:restart_app/restart_app.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:tray_manager/tray_manager.dart';
@@ -351,7 +351,6 @@ class AppController {
     final configured = setupConfig
         ? await _setupCoreConfig(
             requireRequestedTun: wasRunning,
-            startingService: wasRunning && !requireWindowsHelper,
             preferCachedProviderNodes: true,
             cancellation: cancellation,
           )
@@ -540,7 +539,6 @@ class AppController {
     final startupTimer = Stopwatch()..start();
     if (!await _setupCoreConfig(
       requireRequestedTun: true,
-      startingService: true,
       preferCachedProviderNodes: true,
       cancellation: cancellation,
     )) {
@@ -828,7 +826,6 @@ class AppController {
   Future<bool> _setupCoreConfig({
     Profile? profile,
     bool requireRequestedTun = false,
-    bool startingService = false,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
   }) async {
@@ -878,56 +875,29 @@ class AppController {
     commonPrint.log(
       '[Config] prepare start provider_cache=$preferCachedProviderNodes',
     );
-    final helper = system.isWindows &&
-            !targetTun &&
-            !realTunEnable &&
-            clashService?.usesHelper == true
-        ? clashService
-        : null;
-    var hasCarrier = false;
     final params = await globalState.getSetupParams(
       pathConfig: effectivePatchConfig,
       profile: currentProfile,
       preferCachedProviderNodes: preferCachedProviderNodes,
       cancellation: cancellation,
-      onCarrierNodes: helper == null ? null : (value) => hasCarrier = value,
     );
     checkStartupCancellation(cancellation);
     final generateMs = setupTimer.elapsedMilliseconds;
     commonPrint.log('[Config] prepared=${generateMs}ms; applying to Core');
     setupTimer.reset();
-    var message = '';
-    Future<void> apply() async {
-      checkStartupCancellation(cancellation);
-      message = await clashCore.setupConfig(params);
-      checkStartupCancellation(cancellation);
-      if (message.isNotEmpty &&
-          !(_ref.read(appSettingProvider).tolerateRuleProviderErrors &&
-              isRuleProviderOnlyWarning(message))) {
-        commonPrint.log('[Core] Setup config failed: $message');
-        throw message;
-      }
-    }
-
-    // Never stop a running service because a profile refresh added a carrier.
-    // The helper cannot spawn its transports under the LocalSystem account.
-    if (helper != null &&
-        hasCarrier &&
-        startingService &&
-        !globalState.isStart &&
-        windows?.isElevated == false) {
-      _invalidateCoreReads();
-      await helper.applyWithCarrierCore(initialize: _initCore, apply: apply);
-    } else {
-      await apply();
-      if (hasCarrier && globalState.isStart) {
-        globalState.showNotifier(appLocalizations.carrierRestartRequired);
-      }
-    }
+    final message = await clashCore.setupConfig(params);
+    checkStartupCancellation(cancellation);
     commonPrint.log(
       '[Config] generate=${generateMs}ms apply=${setupTimer.elapsedMilliseconds}ms',
     );
     if (message.isNotEmpty) {
+      final tolerable =
+          _ref.read(appSettingProvider).tolerateRuleProviderErrors &&
+          isRuleProviderOnlyWarning(message);
+      if (!tolerable) {
+        commonPrint.log('[Core] Setup config failed: $message');
+        throw message;
+      }
       // Applied, but with rules missing — the user must be able to tell the
       // difference between "all rules loaded" and "some were skipped".
       commonPrint.log('[Core] Applied with ruleset warnings: $message');

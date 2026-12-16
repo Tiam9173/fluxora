@@ -393,27 +393,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "adminAutoLaunch": MessageLookupByLibrary.simpleMessage("管理员自启动"),
     "adminAutoLaunchDesc": MessageLookupByLibrary.simpleMessage("使用管理员模式开机自启动"),
     "advancedSettings": MessageLookupByLibrary.simpleMessage("进阶设置"),
-    "aetherWgAdvice": MessageLookupByLibrary.simpleMessage(
-      "请通过 Fluxora 创建或重新导入节点，以生成唯一的本机身份。",
-    ),
-    "aetherWgDuplicateIdentity": MessageLookupByLibrary.simpleMessage(
-      "此 Aether/WireGuard 身份已被其他节点使用。",
-    ),
-    "aetherWgIdentityRetained": MessageLookupByLibrary.simpleMessage(
-      "Aether/WireGuard 节点已删除，但其他订阅可能仍在使用该身份或内核不可用，因此保留了本机身份。",
-    ),
-    "aetherWgImportHint": MessageLookupByLibrary.simpleMessage(
-      "可通过精简 YAML 节点导入 Aether/WireGuard。",
-    ),
-    "aetherWgInvalid": MessageLookupByLibrary.simpleMessage(
-      "Aether/WireGuard 身份无效。",
-    ),
-    "aetherWgNotice": MessageLookupByLibrary.simpleMessage(
-      "Aether 以用户态代理运行 WireGuard，并使用本机持久身份；不会创建系统 VPN 网卡。",
-    ),
-    "aetherWgSummary": MessageLookupByLibrary.simpleMessage(
-      "Aether 管理的 WireGuard 代理",
-    ),
     "ageKeyGenerateTitle": MessageLookupByLibrary.simpleMessage("Age Key 生成"),
     "ageKeyPairGeneratedSuccess": MessageLookupByLibrary.simpleMessage(
       "已生成 X25519 密钥对，请妥善保存",
@@ -642,31 +621,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardHopValue": m17,
     "cardNodeSelect": MessageLookupByLibrary.simpleMessage("节点选择"),
     "cardSelect": MessageLookupByLibrary.simpleMessage("选择"),
-    "carrierAdvice": MessageLookupByLibrary.simpleMessage(
-      "请检查协议选项，移除服务器地址、端口和监听设置。",
-    ),
-    "carrierBridgeDbOnly": MessageLookupByLibrary.simpleMessage("仅 BridgeDB"),
-    "carrierBridges": MessageLookupByLibrary.simpleMessage("Tor 网桥"),
-    "carrierCdn": MessageLookupByLibrary.simpleMessage("通过 CDN"),
-    "carrierDirect": MessageLookupByLibrary.simpleMessage("直连 Psiphon 服务器"),
-    "carrierFirst": MessageLookupByLibrary.simpleMessage("优先使用网桥"),
-    "carrierInvalid": MessageLookupByLibrary.simpleMessage(
-      "Psiphon 或 Tor 参数无效。暂不支持自定义 Tor 网桥。",
-    ),
-    "carrierNever": MessageLookupByLibrary.simpleMessage("不使用网桥"),
-    "carrierNoCustom": MessageLookupByLibrary.simpleMessage("暂不支持自定义 Tor 网桥。"),
-    "carrierNotice": MessageLookupByLibrary.simpleMessage(
-      "仅限普通代理模式的 TCP 流量。首次连接需等待本机 Aether 在随机回环端口启动。不支持 VPN/TUN 或高权限模式。",
-    ),
-    "carrierRegion": MessageLookupByLibrary.simpleMessage("出口地区（可选）"),
-    "carrierRegionHint": MessageLookupByLibrary.simpleMessage(
-      "填两位字母，如 DE。留空自动选择。",
-    ),
-    "carrierRelaysOnly": MessageLookupByLibrary.simpleMessage("仅中继节点"),
-    "carrierRestartRequired": MessageLookupByLibrary.simpleMessage(
-      "请在普通代理模式下停止并重新启动服务，以使用 Aether/WireGuard、Tor 或 Psiphon。",
-    ),
-    "carrierSource": MessageLookupByLibrary.simpleMessage("网桥来源"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryAll": MessageLookupByLibrary.simpleMessage("全部"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("国内直连"),
@@ -3107,6 +3061,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiConfigRelayProviderMessage": MessageLookupByLibrary.simpleMessage(
       "Provider 更新可能改变链式组跳数和顺序。",
+    ),
+    "uiConfigRemovedProxyTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "请删除此节点，或替换为受支持的协议；普通 WireGuard 节点仍可使用。",
+    ),
+    "uiConfigRemovedProxyTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "Fluxora 已移除此代理类型。",
     ),
     "uiConfigRequiredTextAdvice": MessageLookupByLibrary.simpleMessage(
       "填写非空文本。",

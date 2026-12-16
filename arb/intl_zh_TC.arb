@@ -6060,26 +6060,12 @@
   "backupPreviewValidProfiles": "預覽可用訂閱",
   "backupPartialHint": "僅合併通過檢查的訂閱。略過異常訂閱、彙總、指令碼和其他設定。",
   "backupCheckDetails": "檢查詳細資料",
-  "carrierNotice": "僅限一般代理模式的 TCP 流量。首次連線需等待本機 Aether 在隨機回環連接埠啟動。不支援 VPN/TUN 或高權限模式。",
-  "carrierRegion": "出口地區（選填）",
-  "carrierRegionHint": "填入兩個字母，例如 DE。留空即自動選擇。",
-  "carrierDirect": "直連 Psiphon 伺服器",
-  "carrierCdn": "透過 CDN",
-  "carrierBridges": "Tor 橋接器",
-  "carrierFirst": "優先使用橋接器",
-  "carrierNever": "不使用橋接器",
-  "carrierSource": "橋接器來源",
-  "carrierRelaysOnly": "僅中繼節點",
-  "carrierBridgeDbOnly": "僅 BridgeDB",
-  "carrierInvalid": "Psiphon 或 Tor 參數無效。暫不支援自訂 Tor 橋接器。",
-  "carrierAdvice": "請檢查協定選項，移除伺服器位址、連接埠和監聽設定。",
-  "carrierNoCustom": "暫不支援自訂 Tor 橋接器。",
-  "carrierRestartRequired": "請在一般代理模式下停止並重新啟動服務，以使用 Aether/WireGuard、Tor 或 Psiphon。",
-  "aetherWgSummary": "Aether 管理的 WireGuard 代理",
-  "aetherWgImportHint": "可透過精簡 YAML 節點匯入 Aether/WireGuard。",
-  "aetherWgNotice": "Aether 以使用者空間代理執行 WireGuard，並使用本機持久身分；不會建立系統 VPN 網卡。",
-  "aetherWgInvalid": "Aether/WireGuard 身分無效。",
-  "aetherWgDuplicateIdentity": "此 Aether/WireGuard 身分已由其他節點使用。",
-  "aetherWgAdvice": "請透過 Fluxora 建立或重新匯入節點，以產生唯一的本機身分。",
-  "aetherWgIdentityRetained": "Aether/WireGuard 節點已刪除，但其他訂閱可能仍在使用該身分或核心無法使用，因此保留了本機身分。"
+  "uiConfigRemovedProxyTypeMessage": "Fluxora 已移除此代理類型。",
+  "@uiConfigRemovedProxyTypeMessage": {
+    "description": "Fluxora 組態檢查：舊組態仍包含已移除的代理類型。"
+  },
+  "uiConfigRemovedProxyTypeAdvice": "請刪除此節點，或替換為支援的協定；一般 WireGuard 節點仍可使用。",
+  "@uiConfigRemovedProxyTypeAdvice": {
+    "description": "Fluxora 組態檢查：已移除協定的遷移建議。"
+  }
 }

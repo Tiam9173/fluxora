@@ -614,7 +614,6 @@ jobs:
             exit 1
           fi
           echo "Checking $APK_FILE"
-          python3 tool/carrier_runtime.py --verify-apk "$APK_FILE" "${{ matrix.arch }}"
           APKSIGNER=$(find $ANDROID_SDK_ROOT/build-tools -name apksigner | sort -r | head -n 1)
           if [ -z "$APKSIGNER" ]; then
             echo "Error: apksigner not found!"

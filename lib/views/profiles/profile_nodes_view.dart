@@ -3,9 +3,6 @@ import 'dart:convert';
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
-import 'package:fluxora/common/node_overrides.dart';
-import 'package:fluxora/models/carrier_node.dart';
-import 'package:fluxora/models/aether_wg_node.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/node_share_link.dart';
 import 'package:fluxora/state.dart';
@@ -14,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:yaml/yaml.dart';
 import 'package:fluxora/views/proxies/node_details_dialog.dart';
-import 'package:fluxora/views/proxies/carrier_fields.dart';
 import 'package:fluxora/views/mesh/mesh_page.dart';
 
 class ProfileNodesView extends StatefulWidget {
@@ -102,10 +98,6 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       final nodes = override == null
           ? await ManualProxyHelper.getProfileNodes(_profile)
           : [for (final config in override) ProfileNode(config)];
-      if (nodes.any((node) => node.config['type'] == AetherWgNode.type) ||
-          nodes.any((node) => CarrierNode.isType(node.config['type']))) {
-        await NodeOverrideStore.instance.ensureLoaded();
-      }
       if (!mounted || generation != _loadGeneration) return;
       final names = {for (final node in nodes) node.name};
       final keys = nodes.map((node) => node.key).toSet();
@@ -186,9 +178,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                       // 只列内核真正支持的协议：trojan-go / awg / juicity / naive
                       // 是 sing-box 的东西，导入进来也加载不了。
                       'vmess://, vless://, ss://, ssr://, trojan://, hy2://, hysteria://, tuic://, '
-                      'wireguard://, snell://, mierus://, anytls://, ssh://, shadow-tls://, socks5://, http://, '
-                      'psiphon://, tor://, direct://, '
-                      '${context.l10n.aetherWgImportHint}',
+                      'wireguard://, snell://, mierus://, anytls://, ssh://, shadow-tls://, socks5://, http://, direct://',
                       style: TextStyle(
                         fontSize: 12,
                         // Secondary hint copy: the theme's muted foreground rather
@@ -235,22 +225,10 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                   if (_isLoading) return;
                   final text = controller.text.trim();
                   if (text.isEmpty) return;
-                  var invalidCarrier = false;
-                  var invalidAether = false;
-                  final parsedList = ManualProxyHelper.parseMultipleLinks(
-                    text,
-                    onInvalidCarrier: () => invalidCarrier = true,
-                    onInvalidAether: () => invalidAether = true,
-                  );
+                  final parsedList = ManualProxyHelper.parseMultipleLinks(text);
                   if (parsedList.isEmpty) {
                     if (ctx.mounted) {
-                      ctx.showSnackBar(
-                        invalidCarrier
-                            ? appLocalizations.carrierInvalid
-                            : invalidAether
-                            ? appLocalizations.aetherWgInvalid
-                            : appLocalizations.batchImportParseFailed,
-                      );
+                      ctx.showSnackBar(appLocalizations.batchImportParseFailed);
                     }
                     return;
                   }
@@ -347,12 +325,6 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       case 'socks':
       case 'http':
         return Colors.amber.shade800;
-      case 'psiphon':
-        return ManualProtocol.psiphon.badgeColor;
-      case 'tor':
-        return ManualProtocol.tor.badgeColor;
-      case AetherWgNode.type:
-        return ManualProtocol.aetherWg.badgeColor;
       case 'direct':
         return Colors.green.shade700;
       default:
@@ -508,31 +480,12 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     });
   }
 
-  Map<String, dynamic> _effectiveNode(Map<String, dynamic> node) {
-    if ((!CarrierNode.isType(node['type']) &&
-            !AetherWgNode.isType(node['type'])) ||
-        !_source(node).isEditable) {
-      return node;
-    }
-    final sourceName = _source(node).name;
-    final renamed = NodeOverrideStore.instance.renameFor(
-      _profile.id,
-      sourceName,
-    );
-    return {
-      ...node,
-      if (renamed case final String renamedName) 'name': renamedName,
-      ...?NodeOverrideStore.instance.overridesFor(_profile.id, sourceName),
-    };
-  }
-
   /// 把勾选的节点转成分享链接并放进剪贴板。
   ///
   /// 复制而不是只展示：这些链接的用途就是粘到导入框里，剪贴板是最近的一步。
   Future<void> _exportSelected() async {
     final chosen = _proxies
         .where((p) => _selected.contains(_source(p).key))
-        .map(_effectiveNode)
         .toList();
     if (chosen.isEmpty) {
       context.showSnackBar(appLocalizations.nodeExportEmpty);
@@ -566,14 +519,6 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   }
 
   String _fingerprint(Map<String, dynamic> proxy) {
-    if (CarrierNode.isType(proxy['type'])) {
-      final effective = _effectiveNode(proxy);
-      if (!CarrierNode.valid(effective)) return jsonEncode(proxy['name']);
-      return jsonEncode([proxy['type'], CarrierNode.options(effective)]);
-    }
-    if (AetherWgNode.isType(proxy['type'])) {
-      return jsonEncode([proxy['type'], proxy[AetherWgNode.idField]]);
-    }
     const keys = [
       'type',
       'server',
@@ -609,13 +554,6 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         if (_source(proxy).isEditable) _source(proxy).name,
     });
     if (names.isEmpty) return;
-    final aetherIds = <String>{
-      for (final proxy in _proxies)
-        if (names.contains(_source(proxy).name) &&
-            _source(proxy).isEditable &&
-            AetherWgNode.valid(proxy))
-          proxy[AetherWgNode.idField] as String,
-    };
     try {
       final result = await ManualProxyHelper.deleteProxiesFromProfile(
         _profile,
@@ -638,56 +576,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         }
         return;
       }
-      var retainAetherIdentity = false;
-      if (aetherIds.isNotEmpty) {
-        final isActive = globalState.config.currentProfileId == _profile.id;
-        var activeConfigApplied = !isActive;
-        if (isActive && clashCore.hasLiveProcess) {
-          try {
-            await globalState.appController.applyProfile(silence: true);
-            activeConfigApplied = true;
-          } catch (_) {
-            retainAetherIdentity = true;
-          }
-        } else if (isActive) {
-          retainAetherIdentity = true;
-        }
-
-        if (activeConfigApplied) {
-          for (final id in aetherIds) {
-            var referenced = false;
-            for (final profile in globalState.config.profiles) {
-              if (await ManualProxyHelper.mayReferenceAetherIdentity(
-                profile,
-                id,
-              )) {
-                referenced = true;
-                break;
-              }
-            }
-            if (referenced || !clashCore.hasLiveProcess) {
-              retainAetherIdentity = true;
-              continue;
-            }
-            try {
-              final status = await clashCore.meshControl(
-                'forgetCarrier',
-                id: id,
-              );
-              if (status.error.isNotEmpty) retainAetherIdentity = true;
-            } catch (_) {
-              retainAetherIdentity = true;
-            }
-          }
-        }
+      if (globalState.config.currentProfileId == _profile.id) {
+        globalState.appController.applyProfileDebounce(silence: true);
       }
       if (mounted) {
-        final message = appLocalizations.nodeDeletedCount(result.removed);
-        context.showNotifier(
-          retainAetherIdentity
-              ? '$message\n${appLocalizations.aetherWgIdentityRetained}'
-              : message,
-        );
+        context.showNotifier(appLocalizations.nodeDeletedCount(result.removed));
       }
     } catch (error) {
       if (mounted) {
@@ -840,43 +733,14 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     bool grid = false,
   }) {
     final colorScheme = context.colorScheme;
-    final source = _source(proxy);
-    final effective = _effectiveNode(proxy);
-    final name = effective['name']?.toString() ?? appLocalizations.unnamedNode;
+    final name = proxy['name']?.toString() ?? appLocalizations.unnamedNode;
     final type =
         proxy['type']?.toString().toUpperCase() ?? appLocalizations.proxies;
     final server = proxy['server']?.toString() ?? '';
     final port = proxy['port']?.toString() ?? '';
-    final protoColor = switch (type) {
-      'PSIPHON' || 'TOR' when colorScheme.brightness == Brightness.dark =>
-        type == 'TOR' ? Colors.deepPurple.shade200 : Colors.red.shade200,
-      _ => _getProtocolColor(type),
-    };
+    final protoColor = _getProtocolColor(type);
+    final source = _source(proxy);
     final selected = _selected.contains(source.key);
-    final carrier = CarrierNode.isType(proxy['type']);
-    final aetherWg = AetherWgNode.isType(proxy['type']);
-    final managedLocal = carrier || aetherWg;
-
-    Future<void> details() async {
-      final revision = NodeOverrideStore.instance.revision;
-      await showNodeDetailsDialog(
-        context,
-        proxyName: source.name,
-        displayName: name,
-        profileId: _profile.id,
-        sourceConfig: managedLocal
-            ? effective
-            : source.isEditable
-            ? null
-            : proxy,
-        editableCarrier: source.isEditable && managedLocal,
-      );
-      if (mounted &&
-          managedLocal &&
-          revision != NodeOverrideStore.instance.revision) {
-        setState(() => _delays.remove(name));
-      }
-    }
 
     return Card(
       margin: grid ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
@@ -891,17 +755,18 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(FluxoraRadius.card),
-        onTap: _exportMode
-            ? () => _toggleSelected(source.key)
-            : managedLocal
-            ? details
-            : null,
+        onTap: _exportMode ? () => _toggleSelected(source.key) : null,
         onLongPress: () {
           if (_exportMode) {
             _toggleSelected(source.key);
             return;
           }
-          details();
+          showNodeDetailsDialog(
+            context,
+            proxyName: name,
+            profileId: _profile.id,
+            sourceConfig: source.isEditable ? null : proxy,
+          );
         },
         child: Padding(
           padding: const EdgeInsets.all(FluxoraSpacing.md),
@@ -953,7 +818,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                         size: 20,
                       ),
                       tooltip: appLocalizations.deleteNode,
-                      onPressed: () => _handleDeleteProxy(source.name),
+                      onPressed: () => _handleDeleteProxy(name),
                     ),
                   if (!_exportMode && !source.isEditable)
                     Tooltip(
@@ -968,11 +833,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
               ),
               const SizedBox(height: FluxoraSpacing.xs),
               Text(
-                carrier
-                    ? CarrierFields.summary(context, effective)
-                    : aetherWg
-                    ? context.l10n.aetherWgSummary
-                    : server.isNotEmpty
+                server.isNotEmpty
                     ? '$server:$port'
                     : appLocalizations.customConfigNode,
                 maxLines: 1,
@@ -980,7 +841,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                 style: TextStyle(
                   color: colorScheme.onSurfaceVariant,
                   fontSize: 12,
-                  fontFamily: managedLocal ? null : 'monospace',
+                  fontFamily: 'monospace',
                 ),
               ),
               const SizedBox(height: FluxoraSpacing.sm),
@@ -1375,7 +1236,6 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
   String _snellMode = 'default';
   bool _snellReuse = false;
   String _mieruTransport = 'TCP';
-  Map<String, String> _carrier = {};
 
   @override
   void dispose() {
@@ -1487,14 +1347,6 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
         case ManualProtocol.http:
           _portCtrl.text = '8080';
           break;
-        case ManualProtocol.psiphon:
-        case ManualProtocol.tor:
-          _carrier = CarrierNode.options({'type': proto.typeKey});
-          if (_nameCtrl.text == 'DIRECT_NODE') _nameCtrl.clear();
-          break;
-        case ManualProtocol.aetherWg:
-          if (_nameCtrl.text == 'DIRECT_NODE') _nameCtrl.clear();
-          break;
         case ManualProtocol.direct:
           _nameCtrl.text = 'DIRECT_NODE';
           break;
@@ -1513,27 +1365,12 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
         if (loaded is Map &&
             loaded['name'] is String &&
             loaded['type'] is String &&
-            (loaded['name'] as String).trim().isNotEmpty) {
+            (loaded['name'] as String).trim().isNotEmpty &&
+            (loaded['type'] as String).trim().isNotEmpty) {
           return ManualProxyHelper.deepConvertYamlMap(loaded);
         }
       } catch (_) {}
       return null;
-    }
-
-    if (_protocol.isAetherWg) {
-      return AetherWgNode.create(
-        _nameCtrl.text.trim().isEmpty ? _protocol.displayName : _nameCtrl.text,
-      );
-    }
-
-    if (_protocol.isCarrier) {
-      final name = _nameCtrl.text.trim();
-      return {
-        'name': name.isEmpty ? _protocol.displayName : name,
-        'type': _protocol.typeKey,
-        for (final entry in _carrier.entries)
-          if (entry.value.isNotEmpty) entry.key: entry.value,
-      };
     }
 
     if (_protocol == ManualProtocol.direct) {
@@ -1791,9 +1628,6 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
         if (_security == 'tls') map['tls'] = true;
         break;
 
-      case ManualProtocol.psiphon:
-      case ManualProtocol.tor:
-      case ManualProtocol.aetherWg:
       case ManualProtocol.direct:
       case ManualProtocol.custom:
         break;
@@ -1899,41 +1733,15 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                     border: const OutlineInputBorder(),
                   ),
                 ),
-              ] else if (_protocol == ManualProtocol.direct ||
-                  _protocol.isManagedLocal) ...[
+              ] else if (_protocol == ManualProtocol.direct) ...[
                 TextField(
                   controller: _nameCtrl,
                   decoration: InputDecoration(
                     labelText: context.l10n.nodeNameLabel,
-                    hintText: _protocol.isManagedLocal
-                        ? _protocol.displayName
-                        : 'DIRECT_NODE',
+                    hintText: 'DIRECT_NODE',
                     border: const OutlineInputBorder(),
                   ),
                 ),
-                if (_protocol.isCarrier) ...[
-                  const SizedBox(height: FluxoraSpacing.md),
-                  CarrierFields(
-                    key: ValueKey(_protocol.typeKey),
-                    type: _protocol.typeKey,
-                    options: _carrier,
-                  ),
-                ],
-                if (_protocol.isAetherWg) ...[
-                  const SizedBox(height: FluxoraSpacing.md),
-                  Text(
-                    context.l10n.aetherWgNotice,
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    context.l10n.carrierNotice,
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
               ] else ...[
                 // Name
                 TextField(
@@ -2528,8 +2336,6 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
               : () async {
                   if (_protocol != ManualProtocol.custom &&
                       _protocol != ManualProtocol.direct &&
-                      !_protocol.isCarrier &&
-                      !_protocol.isAetherWg &&
                       _serverCtrl.text.trim().isEmpty) {
                     context.showSnackBar(context.l10n.serverAddressRequired);
                     return;
@@ -2572,20 +2378,6 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   final proxyMap = _buildProxyMap();
                   if (proxyMap == null) {
                     context.showSnackBar(context.l10n.formatError);
-                    return;
-                  }
-                  if (CarrierNode.isType(proxyMap['type']) &&
-                      !CarrierNode.valid(proxyMap)) {
-                    context.showSnackBar(
-                      _protocol == ManualProtocol.psiphon
-                          ? context.l10n.carrierRegionHint
-                          : context.l10n.carrierInvalid,
-                    );
-                    return;
-                  }
-                  if (AetherWgNode.isType(proxyMap['type']) &&
-                      !AetherWgNode.valid(proxyMap)) {
-                    context.showSnackBar(context.l10n.aetherWgInvalid);
                     return;
                   }
                   setState(() => _saving = true);
