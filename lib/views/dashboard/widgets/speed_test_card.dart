@@ -209,14 +209,7 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
     ].join('\n');
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      // 默认贴底会被底部导航栏挡住，改成浮起并抬高。
-      SnackBar(
-        content: Text(appLocalizations.stCopied),
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-      ),
-    );
+    context.showSnackBar(appLocalizations.stCopied);
   }
 
   @override
