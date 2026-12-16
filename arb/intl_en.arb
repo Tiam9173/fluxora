@@ -2375,7 +2375,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "Export without encryption. Configurations with secrets require encryption.",
+  "uiIConfirmExportingSecretsInPlaintext": "I understand an unencrypted backup may expose credentials and passwords.",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },

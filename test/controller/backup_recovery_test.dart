@@ -126,6 +126,7 @@ class _FailConfigOnce extends Fake implements SharedPreferences {
 class _BackupPicker extends FilePicker {
   _BackupPicker(this.path);
   final String path;
+  Uint8List? savedBytes;
 
   @override
   Future<FilePickerResult?> pickFiles({
@@ -143,6 +144,21 @@ class _BackupPicker extends FilePicker {
     bool readSequential = false,
   }) async =>
       FilePickerResult([PlatformFile(name: 'backup.zip', size: 0, path: path)]);
+
+  @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    String? fileName,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Uint8List? bytes,
+    bool lockParentWindow = false,
+  }) async {
+    savedBytes = bytes;
+    if (bytes != null) await File(path).writeAsBytes(bytes);
+    return path;
+  }
 }
 
 void main() {
@@ -260,7 +276,7 @@ void main() {
     return BackupCrypto.decrypt(sealed, password);
   }
 
-  testWidgets('sensitive settings require encryption even without profiles', (
+  testWidgets('plaintext export requires explicit consent for sensitive data', (
     tester,
   ) async {
     await mount(tester);
@@ -273,6 +289,12 @@ void main() {
         controller.backupData(password: ' ', onInspect: (_) => fail('unexpected preview')),
         throwsA(isA<BackupValidationException>()),
       );
+      final plain = await controller.backupData(
+        allowUnencryptedSensitiveContent: true,
+      );
+      expect(BackupCrypto.hasEncryptedHeader(plain), isFalse);
+      final config = inspectBackup(plain).config;
+      expect(jsonEncode(config['chainProxy']), contains('fixture-password'));
     });
   });
 
@@ -334,7 +356,7 @@ void main() {
     });
   });
 
-  testWidgets('raw subscriptions and provider secrets require sealed export', (
+  testWidgets('raw secrets require explicit plaintext consent or encryption', (
     tester,
   ) async {
     await mount(tester);
@@ -382,6 +404,22 @@ void main() {
       await file.writeAsString(yaml);
       const providerYaml = 'proxies: [{network-secret: fixture-cache}]\n';
       await provider.writeAsString(providerYaml);
+      final explicitlyPlain = await controller.backupData(
+        allowUnencryptedSensitiveContent: true,
+      );
+      final plainArchive = inspectBackup(explicitlyPlain).archive;
+      const cacheName = 'profiles/providers/probe/cache';
+      expect(
+        utf8.decode(plainArchive.findFile('profiles/probe.yaml')!.content),
+        yaml,
+      );
+      expect(
+        utf8.decode(plainArchive.findFile(cacheName)!.content),
+        providerYaml,
+      );
+      expect(await file.readAsString(), yaml);
+      expect(await provider.readAsString(), providerYaml);
+
       const password = 'local backup test passphrase';
       final sealed = await controller.backupData(
         password: password,
@@ -407,7 +445,6 @@ void main() {
         password,
       );
       final archive = inspectBackup(unsealed).archive;
-      const cacheName = 'profiles/providers/probe/cache';
       expect(utf8.decode(archive.findFile('profiles/probe.yaml')!.content), yaml);
       expect(utf8.decode(archive.findFile(cacheName)!.content), providerYaml);
       // Existing sensitive files must not block the in-memory comparison.
@@ -1485,7 +1522,11 @@ rules: ["MATCH,DIRECT"]
 
   const screen = Key('backup-screen');
 
-  Future<void> openRecoveryPage(WidgetTester tester, File file) async {
+  Future<void> openRecoveryPage(
+    WidgetTester tester,
+    File file, {
+    _BackupPicker? backupPicker,
+  }) async {
     globalState.appState = AppState(
       viewSize: const Size(400, 700),
       brightness: Brightness.light,
@@ -1496,7 +1537,7 @@ rules: ["MATCH,DIRECT"]
       totalTraffic: Traffic(),
       systemUiOverlayStyle: const SystemUiOverlayStyle(),
     );
-    FilePicker.platform = _BackupPicker(file.path);
+    FilePicker.platform = backupPicker ?? _BackupPicker(file.path);
     await tester.pumpWidget(
       ProviderScope(
         child: RepaintBoundary(
@@ -1594,6 +1635,65 @@ rules: ["MATCH,DIRECT"]
     }
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'explicit plaintext consent exports sensitive backup without encryption',
+    (tester) async {
+      final output = File(p.join(sandbox.path, 'unencrypted-backup.zip'));
+      final backupPicker = _BackupPicker(output.path);
+      await openRecoveryPage(tester, output, backupPicker: backupPicker);
+
+      Future<void> waitFor(Finder finder) async {
+        for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 40));
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 25)),
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(finder, findsOneWidget);
+      }
+
+      final export = find.text(appLocalizations.localBackupDesc);
+      await tester.ensureVisible(export);
+      await tester.tap(export);
+      await waitFor(find.byType(BackupEncryptDialog));
+      await tester.tap(find.byTooltip(appLocalizations.encryptBackupDesc));
+      await waitFor(find.text(appLocalizations.encryptBackupDesc));
+      await tester.tap(
+        find.widgetWithText(TextButton, appLocalizations.close),
+      );
+      await waitFor(find.byType(BackupEncryptDialog));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(TextButton, appLocalizations.confirm),
+      );
+      await waitFor(find.byType(BackupInspectionDialog));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BackupInspectionDialog),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      await waitFor(
+        find.textContaining(
+          appLocalizations.backupSuccess,
+          findRichText: true,
+        ),
+      );
+
+      final bytes = backupPicker.savedBytes;
+      expect(bytes, isNotNull);
+      expect(BackupCrypto.hasEncryptedHeader(bytes!), isFalse);
+      expect(
+        jsonEncode(inspectBackup(bytes).config['chainProxy']),
+        contains('fixture-password'),
+      );
+    },
+  );
 
   testWidgets('local recovery dialog reports a missing script body', (
     tester,

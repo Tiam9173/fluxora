@@ -3952,7 +3952,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("시간대별 사용량"),
     "uiIConfirmExportingSecretsInPlaintext":
         MessageLookupByLibrary.simpleMessage(
-          "암호화하지 않고 내보냅니다. 키가 포함된 설정은 암호화해야 합니다.",
+          "암호화하지 않은 백업에 인증 정보와 비밀번호가 노출될 수 있음을 이해했습니다.",
         ),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP 정보"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 주소"),

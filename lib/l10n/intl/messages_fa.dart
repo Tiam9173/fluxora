@@ -4756,7 +4756,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("مصرف ساعتی"),
     "uiIConfirmExportingSecretsInPlaintext":
         MessageLookupByLibrary.simpleMessage(
-          "خروجی بدون رمزگذاری. تنظیمات حاوی کلید باید رمزگذاری شوند.",
+          "می‌دانم که نسخه پشتیبانِ بدون رمزگذاری ممکن است اطلاعات ورود و گذرواژه‌ها را آشکار کند.",
         ),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("اطلاعات IP"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("نشانی IPv4"),

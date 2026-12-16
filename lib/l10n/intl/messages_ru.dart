@@ -4963,7 +4963,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("Почасовой расход"),
     "uiIConfirmExportingSecretsInPlaintext":
         MessageLookupByLibrary.simpleMessage(
-          "Экспорт без шифрования. Для настроек с ключами требуется шифрование.",
+          "Я понимаю, что в незашифрованной резервной копии могут быть раскрыты учетные данные и пароли.",
         ),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("Сведения об IP"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("Адрес IPv4"),

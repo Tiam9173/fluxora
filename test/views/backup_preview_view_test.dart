@@ -219,6 +219,13 @@ void main() {
       await pumpPhasePage(tester, const BackupEncryptDialog());
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNWidgets(2));
+      expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+      expect(
+        find.text(
+          '备份包含订阅认证、密码和脚本正文。请妥善保管；密码遗失后无法解密。',
+        ),
+        findsNothing,
+      );
       final toggle = find.byType(Switch);
       expect(tester.widget<Switch>(toggle).value, isTrue);
       await tester.tap(toggle);

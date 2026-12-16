@@ -1921,7 +1921,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "خروجی بدون رمزگذاری. تنظیمات حاوی کلید باید رمزگذاری شوند.",
+  "uiIConfirmExportingSecretsInPlaintext": "می‌دانم که نسخه پشتیبانِ بدون رمزگذاری ممکن است اطلاعات ورود و گذرواژه‌ها را آشکار کند.",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
