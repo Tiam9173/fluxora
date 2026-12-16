@@ -23942,6 +23942,221 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `TCP only in standard proxy mode. Requires Aether, started on demand on a random loopback port. The first connection can take time. VPN/TUN and elevated mode are unavailable.`
+  String get carrierNotice {
+    return Intl.message(
+      'TCP only in standard proxy mode. Requires Aether, started on demand on a random loopback port. The first connection can take time. VPN/TUN and elevated mode are unavailable.',
+      name: 'carrierNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit region (optional)`
+  String get carrierRegion {
+    return Intl.message(
+      'Exit region (optional)',
+      name: 'carrierRegion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Two letters, e.g. DE. Leave blank for automatic selection.`
+  String get carrierRegionHint {
+    return Intl.message(
+      'Two letters, e.g. DE. Leave blank for automatic selection.',
+      name: 'carrierRegionHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct to Psiphon`
+  String get carrierDirect {
+    return Intl.message(
+      'Direct to Psiphon',
+      name: 'carrierDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Via CDN`
+  String get carrierCdn {
+    return Intl.message('Via CDN', name: 'carrierCdn', desc: '', args: []);
+  }
+
+  /// `Tor bridges`
+  String get carrierBridges {
+    return Intl.message(
+      'Tor bridges',
+      name: 'carrierBridges',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Try bridges first`
+  String get carrierFirst {
+    return Intl.message(
+      'Try bridges first',
+      name: 'carrierFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Never use bridges`
+  String get carrierNever {
+    return Intl.message(
+      'Never use bridges',
+      name: 'carrierNever',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bridge source`
+  String get carrierSource {
+    return Intl.message(
+      'Bridge source',
+      name: 'carrierSource',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Relays only`
+  String get carrierRelaysOnly {
+    return Intl.message(
+      'Relays only',
+      name: 'carrierRelaysOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `BridgeDB only`
+  String get carrierBridgeDbOnly {
+    return Intl.message(
+      'BridgeDB only',
+      name: 'carrierBridgeDbOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Invalid Psiphon or Tor settings. Custom Tor bridges are not supported.`
+  String get carrierInvalid {
+    return Intl.message(
+      'Invalid Psiphon or Tor settings. Custom Tor bridges are not supported.',
+      name: 'carrierInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check protocol options. Omit server, port and listener fields.`
+  String get carrierAdvice {
+    return Intl.message(
+      'Check protocol options. Omit server, port and listener fields.',
+      name: 'carrierAdvice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Custom Tor bridges are not supported.`
+  String get carrierNoCustom {
+    return Intl.message(
+      'Custom Tor bridges are not supported.',
+      name: 'carrierNoCustom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stop and restart the service in standard proxy mode to use Aether/WireGuard, Tor, or Psiphon.`
+  String get carrierRestartRequired {
+    return Intl.message(
+      'Stop and restart the service in standard proxy mode to use Aether/WireGuard, Tor, or Psiphon.',
+      name: 'carrierRestartRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Aether-managed WireGuard proxy`
+  String get aetherWgSummary {
+    return Intl.message(
+      'Aether-managed WireGuard proxy',
+      name: 'aetherWgSummary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Aether/WireGuard can be imported from a minimal YAML node.`
+  String get aetherWgImportHint {
+    return Intl.message(
+      'Aether/WireGuard can be imported from a minimal YAML node.',
+      name: 'aetherWgImportHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Aether runs WireGuard as a user-space proxy with a local persistent identity. It does not create a system VPN interface.`
+  String get aetherWgNotice {
+    return Intl.message(
+      'Aether runs WireGuard as a user-space proxy with a local persistent identity. It does not create a system VPN interface.',
+      name: 'aetherWgNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Invalid Aether/WireGuard identity.`
+  String get aetherWgInvalid {
+    return Intl.message(
+      'Invalid Aether/WireGuard identity.',
+      name: 'aetherWgInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This Aether/WireGuard identity is already used by another node.`
+  String get aetherWgDuplicateIdentity {
+    return Intl.message(
+      'This Aether/WireGuard identity is already used by another node.',
+      name: 'aetherWgDuplicateIdentity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create the node in Fluxora or import it again to generate a unique local identity.`
+  String get aetherWgAdvice {
+    return Intl.message(
+      'Create the node in Fluxora or import it again to generate a unique local identity.',
+      name: 'aetherWgAdvice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Aether/WireGuard node deleted; its local identity was kept because another profile may reference it or Core was unavailable.`
+  String get aetherWgIdentityRetained {
+    return Intl.message(
+      'Aether/WireGuard node deleted; its local identity was kept because another profile may reference it or Core was unavailable.',
+      name: 'aetherWgIdentityRetained',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

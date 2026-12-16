@@ -159,6 +159,73 @@ func TestMeshControlOfflineContentionAndStaleResponse(t *testing.T) {
 	}
 }
 
+func TestForgetCarrierRequiresUnboundIdentityAndNoActiveLease(t *testing.T) {
+	oldHome := C.Path.HomeDir()
+	C.SetHomeDir(t.TempDir())
+	defer C.SetHomeDir(oldHome)
+
+	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
+	defer tunnel.UpdateProxies(oldProxies, oldProviders)
+	const id = "123e4567-e89b-42d3-a456-426614174000"
+
+	lease, err := mesh.AcquireIdentity(C.Path.HomeDir(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := lease.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	node, err := adapter.ParseProxy(map[string]any{
+		"name": "Aether fixture", "type": "aether-wg", "fluxora-id": id,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tunnel.UpdateProxies(map[string]C.Proxy{"Aether fixture": node}, nil)
+	bound, _ := json.Marshal(meshRequest{Op: "forgetCarrier", ID: id})
+	var status mesh.Status
+	if err := json.Unmarshal([]byte(handleMeshControl(string(bound))), &status); err != nil {
+		t.Fatal(err)
+	}
+	if status.Error != "inUse" {
+		t.Fatalf("bound identity removal was not rejected: %+v", status)
+	}
+	if _, err := os.Stat(lease.Path); err != nil {
+		t.Fatal("bound identity was removed", err)
+	}
+
+	tunnel.UpdateProxies(nil, nil)
+	active, err := mesh.AcquireIdentity(C.Path.HomeDir(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	status = mesh.Status{}
+	if err := json.Unmarshal([]byte(handleMeshControl(string(bound))), &status); err != nil {
+		t.Fatal(err)
+	}
+	if status.Error != "unavailable" {
+		t.Fatalf("active identity lease was not respected: %+v", status)
+	}
+	if _, err := os.Stat(active.Path); err != nil {
+		t.Fatal("active identity was removed", err)
+	}
+	if err := active.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	status = mesh.Status{}
+	if err := json.Unmarshal([]byte(handleMeshControl(string(bound))), &status); err != nil {
+		t.Fatal(err)
+	}
+	if status.Error != "" || status.ID != id {
+		t.Fatalf("unbound inactive identity was not removed: %+v", status)
+	}
+	if _, err := os.Stat(active.Path); !os.IsNotExist(err) {
+		t.Fatalf("identity still exists after removal: %v", err)
+	}
+}
+
 func TestMeshRejectedControllerDoesNotStopLiveIdentity(t *testing.T) {
 	prepareConfigUpdateTest(t)
 	oldHome := C.Path.HomeDir()

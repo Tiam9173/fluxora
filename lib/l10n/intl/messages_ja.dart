@@ -417,6 +417,27 @@ class MessageLookup extends MessageLookupByLibrary {
       "管理者モードでOS起動時に自動開始",
     ),
     "advancedSettings": MessageLookupByLibrary.simpleMessage("高度な設定"),
+    "aetherWgAdvice": MessageLookupByLibrary.simpleMessage(
+      "Fluxora でノードを作成するか再インポートして、新しいローカル ID を生成してください。",
+    ),
+    "aetherWgDuplicateIdentity": MessageLookupByLibrary.simpleMessage(
+      "この Aether/WireGuard ID は別のノードですでに使用されています。",
+    ),
+    "aetherWgIdentityRetained": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard ノードを削除しましたが、他のプロファイルでの使用可能性または Core が利用できないため、ローカル ID は保持しました。",
+    ),
+    "aetherWgImportHint": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard は最小限の YAML ノードからインポートできます。",
+    ),
+    "aetherWgInvalid": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard の ID が無効です。",
+    ),
+    "aetherWgNotice": MessageLookupByLibrary.simpleMessage(
+      "Aether は WireGuard をユーザー空間プロキシとして実行し、ローカルの永続 ID を使用します。システム VPN インターフェイスは作成しません。",
+    ),
+    "aetherWgSummary": MessageLookupByLibrary.simpleMessage(
+      "Aether 管理の WireGuard プロキシ",
+    ),
     "ageKeyGenerateTitle": MessageLookupByLibrary.simpleMessage("Age Key 生成"),
     "ageKeyPairGeneratedSuccess": MessageLookupByLibrary.simpleMessage(
       "X25519鍵ペアを生成しました。大切に保管してください",
@@ -687,6 +708,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardHopValue": m17,
     "cardNodeSelect": MessageLookupByLibrary.simpleMessage("ノード選択"),
     "cardSelect": MessageLookupByLibrary.simpleMessage("選択"),
+    "carrierAdvice": MessageLookupByLibrary.simpleMessage(
+      "プロトコルの設定を確認し、サーバー、ポート、待ち受けの設定を削除してください。",
+    ),
+    "carrierBridgeDbOnly": MessageLookupByLibrary.simpleMessage("BridgeDB のみ"),
+    "carrierBridges": MessageLookupByLibrary.simpleMessage("Tor ブリッジ"),
+    "carrierCdn": MessageLookupByLibrary.simpleMessage("CDN 経由"),
+    "carrierDirect": MessageLookupByLibrary.simpleMessage("Psiphon サーバーに直接接続"),
+    "carrierFirst": MessageLookupByLibrary.simpleMessage("ブリッジを優先"),
+    "carrierInvalid": MessageLookupByLibrary.simpleMessage(
+      "Psiphon または Tor の設定が無効です。独自の Tor ブリッジには対応していません。",
+    ),
+    "carrierNever": MessageLookupByLibrary.simpleMessage("ブリッジを使わない"),
+    "carrierNoCustom": MessageLookupByLibrary.simpleMessage(
+      "独自の Tor ブリッジには対応していません。",
+    ),
+    "carrierNotice": MessageLookupByLibrary.simpleMessage(
+      "通常のプロキシモードの TCP のみ対応。初回接続時は Aether がローカルのランダムなループバックポートで起動するまでお待ちください。VPN/TUN と特権モードは非対応です。",
+    ),
+    "carrierRegion": MessageLookupByLibrary.simpleMessage("出口地域（任意）"),
+    "carrierRegionHint": MessageLookupByLibrary.simpleMessage(
+      "DE などの英字 2 文字。空欄なら自動選択。",
+    ),
+    "carrierRelaysOnly": MessageLookupByLibrary.simpleMessage("リレーのみ"),
+    "carrierRestartRequired": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard、Tor、または Psiphon を使うには、サービスを停止し、通常のプロキシモードで再起動してください。",
+    ),
+    "carrierSource": MessageLookupByLibrary.simpleMessage("ブリッジの取得元"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryAll": MessageLookupByLibrary.simpleMessage("すべて"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("中国直通"),

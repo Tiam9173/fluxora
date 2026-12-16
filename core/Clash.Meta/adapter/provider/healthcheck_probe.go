@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/common/utils"
+	"github.com/metacubex/mihomo/component/carrier"
 	C "github.com/metacubex/mihomo/constant"
 )
 
@@ -88,7 +89,7 @@ func runHealthProbe(ctx context.Context, proxy C.Proxy, url string, status utils
 			probeCtx, end := context.WithTimeout(probeCtx, timeout)
 			defer end()
 			probeStarted := time.Now()
-			delay, err := proxy.URLTest(probeCtx, url, status)
+			delay, err := proxy.URLTest(carrier.BackgroundCheck(probeCtx), url, status)
 			flight.probe = time.Since(probeStarted)
 			flight.noDelay = err == nil && (delay == 0 || delay == ^uint16(0))
 			flight.timedOut = errors.Is(err, context.DeadlineExceeded)

@@ -100,15 +100,15 @@ func ApplyConfigWithController(cfg, previous *config.Config, force bool, beforeC
 	mux.Lock()
 	defer mux.Unlock()
 	if beforeCommit == nil {
-		requiresOwner := tunnel.HasManagedMesh()
+		requiresOwner := tunnel.RequiresAppLifecycle()
 		for _, p := range cfg.Proxies {
-			if node, ok := p.Adapter().(mesh.Managed); ok && node.MeshID() != "" {
+			if node, ok := p.Adapter().(mesh.Managed); p.Type().IsCarrier() || (ok && node.MeshID() != "") {
 				requiresOwner = true
 				break
 			}
 		}
 		if requiresOwner {
-			return errors.New("managed mesh configuration requires the Fluxora lifecycle transaction; apply it in the app")
+			return errors.New("managed node configuration requires the Fluxora lifecycle transaction; apply it in the app")
 		}
 	}
 	if applyController != nil {

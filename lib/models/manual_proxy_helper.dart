@@ -3,7 +3,10 @@ import 'dart:io';
 
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/common/provider_route_nodes.dart';
+import 'package:fluxora/models/aether_wg_node.dart';
+import 'package:fluxora/models/carrier_node.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -41,11 +44,20 @@ enum ManualProtocol {
   naive,
   socks5,
   http,
+  psiphon,
+  tor,
+  aetherWg,
   direct,
   custom,
 }
 
 extension ManualProtocolExt on ManualProtocol {
+  bool get isCarrier =>
+      this == ManualProtocol.psiphon || this == ManualProtocol.tor;
+  bool get isAetherWg => this == ManualProtocol.aetherWg;
+
+  bool get isManagedLocal => isCarrier || isAetherWg;
+
   /// 内核（mihomo）不实现的协议。
   ///
   /// 这些是 sing-box 才有的类型，写进配置内核会拒绝加载 —— 保留枚举值是为了
@@ -79,6 +91,9 @@ extension ManualProtocolExt on ManualProtocol {
     ManualProtocol.naive => 'Naïve (NaiveProxy)',
     ManualProtocol.socks5 => 'SOCKS5',
     ManualProtocol.http => 'HTTP(S)',
+    ManualProtocol.psiphon => 'Psiphon',
+    ManualProtocol.tor => 'Tor',
+    ManualProtocol.aetherWg => 'Aether / WireGuard',
     ManualProtocol.direct => appLocalizations.direct,
     ManualProtocol.custom => appLocalizations.custom,
   };
@@ -103,6 +118,9 @@ extension ManualProtocolExt on ManualProtocol {
     ManualProtocol.naive => 'http',
     ManualProtocol.socks5 => 'socks5',
     ManualProtocol.http => 'http',
+    ManualProtocol.psiphon => 'psiphon',
+    ManualProtocol.tor => 'tor',
+    ManualProtocol.aetherWg => AetherWgNode.type,
     ManualProtocol.direct => 'direct',
     ManualProtocol.anytls => 'anytls',
     ManualProtocol.custom => 'custom',
@@ -128,6 +146,9 @@ extension ManualProtocolExt on ManualProtocol {
     ManualProtocol.naive => Colors.blueGrey,
     ManualProtocol.socks5 => Colors.blueGrey.shade600,
     ManualProtocol.http => Colors.grey.shade700,
+    ManualProtocol.psiphon => Colors.red.shade700,
+    ManualProtocol.tor => Colors.deepPurple.shade400,
+    ManualProtocol.aetherWg => Colors.green.shade700,
     ManualProtocol.direct => Colors.green.shade700,
     ManualProtocol.anytls => Colors.teal.shade400,
     ManualProtocol.custom => Colors.grey.shade600,
@@ -205,6 +226,8 @@ class ManualProxyHelper {
         return _parseHttp(raw);
       } else if (raw.startsWith('direct://')) {
         return _parseDirect(raw);
+      } else if (CarrierNode.isLink(raw)) {
+        return CarrierNode.fromLink(raw);
       } else if (raw.startsWith('{') || raw.contains('type:')) {
         return _parseRawYamlOrJson(raw);
       }
@@ -217,7 +240,11 @@ class ManualProxyHelper {
   }
 
   /// Parse multiple links or YAML/JSON snippets (newline or whitespace delimited)
-  static List<Map<String, dynamic>> parseMultipleLinks(String text) {
+  static List<Map<String, dynamic>> parseMultipleLinks(
+    String text, {
+    VoidCallback? onInvalidCarrier,
+    VoidCallback? onInvalidAether,
+  }) {
     final results = <Map<String, dynamic>>[];
     final trimmed = text.trim();
     if (trimmed.isEmpty) return results;
@@ -240,6 +267,21 @@ class ManualProxyHelper {
         }
         if (yaml is Map && yaml['proxies'] is List) {
           for (final p in yaml['proxies']) {
+            if (p is Map && AetherWgNode.isType(p['type'])) {
+              final imported = AetherWgNode.fromImport(p);
+              if (imported == null) {
+                onInvalidAether?.call();
+                return [];
+              }
+              results.add(imported);
+              continue;
+            }
+            if (p is Map &&
+                CarrierNode.isType(p['type']) &&
+                !CarrierNode.valid(p)) {
+              onInvalidCarrier?.call();
+              return [];
+            }
             if (p is Map && p['name'] != null && p['type'] != null) {
               results.add(deepConvertYamlMap(p));
             }
@@ -247,6 +289,18 @@ class ManualProxyHelper {
           if (results.isNotEmpty) return results;
         }
         if (yaml is Map && yaml['name'] != null && yaml['type'] != null) {
+          if (AetherWgNode.isType(yaml['type'])) {
+            final imported = AetherWgNode.fromImport(yaml);
+            if (imported == null) {
+              onInvalidAether?.call();
+              return [];
+            }
+            return [imported];
+          }
+          if (CarrierNode.isType(yaml['type']) && !CarrierNode.valid(yaml)) {
+            onInvalidCarrier?.call();
+            return [];
+          }
           return [deepConvertYamlMap(yaml)];
         }
       } catch (_) {}
@@ -257,6 +311,10 @@ class ManualProxyHelper {
       final lineTrimmed = line.trim();
       if (lineTrimmed.isEmpty) continue;
       final parsed = parseShareLink(lineTrimmed);
+      if (parsed == null && CarrierNode.isLink(lineTrimmed)) {
+        onInvalidCarrier?.call();
+        return [];
+      }
       if (parsed != null && parsed['name'] != null) {
         results.add(parsed);
       }
@@ -1037,6 +1095,12 @@ class ManualProxyHelper {
       if (loaded is Map) {
         final map = deepConvertYamlMap(loaded);
         if (map.containsKey('type') && map.containsKey('name')) {
+          if (AetherWgNode.isType(map['type'])) {
+            return AetherWgNode.fromImport(map);
+          }
+          if (CarrierNode.isType(map['type']) && !CarrierNode.valid(map)) {
+            return null;
+          }
           return map;
         }
       }
@@ -1124,14 +1188,45 @@ class ManualProxyHelper {
         : <dynamic>[];
 
     final newNames = <String>[];
+    final carriers = <String>{};
+    final managedNames = <String>{};
+    final incomingAetherIds = <String>{};
     for (final newP in newProxies) {
       final pName = newP['name']?.toString() ?? '';
+      if (AetherWgNode.isType(newP['type'])) {
+        if (!AetherWgNode.valid(newP)) {
+          throw FormatException(appLocalizations.aetherWgInvalid);
+        }
+        final id = newP[AetherWgNode.idField] as String;
+        if (!incomingAetherIds.add(id)) {
+          throw FormatException(appLocalizations.aetherWgDuplicateIdentity);
+        }
+        for (final current in currentProxies.whereType<Map>()) {
+          if (current[AetherWgNode.idField] == id && current['name'] != pName) {
+            throw FormatException(appLocalizations.aetherWgDuplicateIdentity);
+          }
+        }
+        if (pName.isNotEmpty) managedNames.add(pName);
+      }
+      if (CarrierNode.isType(newP['type'])) {
+        if (!CarrierNode.valid(newP)) {
+          throw FormatException(appLocalizations.carrierInvalid);
+        }
+        carriers.add(pName);
+        managedNames.add(pName);
+      }
       if (pName.isEmpty) continue;
       newNames.add(pName);
-      // Remove existing proxy with same name if any
-      currentProxies.removeWhere(
-        (item) => item is Map && item['name'] == pName,
-      );
+      // A name clash must not redirect existing policies through a carrier.
+      currentProxies.removeWhere((item) {
+        if (item is! Map || item['name'] != pName) return false;
+        if (managedNames.contains(pName) ||
+            AetherWgNode.isType(item['type']) ||
+            CarrierNode.isType(item['type'])) {
+          throw StateError(appLocalizations.uiConfigDuplicateNameMessage);
+        }
+        return true;
+      });
       currentProxies.add(newP);
     }
     configMap['proxies'] = currentProxies;
@@ -1139,11 +1234,13 @@ class ManualProxyHelper {
     // Ensure proxy-groups list has standard groups containing these proxies
     if (configMap['proxy-groups'] is! List ||
         (configMap['proxy-groups'] as List).isEmpty) {
+      final hasManagedNodes = managedNames.isNotEmpty;
       configMap['proxy-groups'] = [
         {
           'name': 'PROXY',
           'type': 'select',
-          'proxies': [...newNames, 'DIRECT'],
+          'proxies': [...newNames, if (!hasManagedNodes) 'DIRECT'],
+          if (hasManagedNodes) 'empty-fallback': 'REJECT',
         },
       ];
     } else {
@@ -1153,12 +1250,23 @@ class ManualProxyHelper {
             (g['type'] == 'select' ||
                 g['type'] == 'url-test' ||
                 g['type'] == 'fallback')) {
+          if (g['type'] != 'select' &&
+              newNames.isNotEmpty &&
+              managedNames.containsAll(newNames)) {
+            continue;
+          }
           final pList = g['proxies'] is List
               ? List<dynamic>.from(g['proxies'] as List)
               : <dynamic>[];
           for (final n in newNames) {
+            // An automatic health check would start a local runtime on import.
+            if (managedNames.contains(n) && g['type'] != 'select') continue;
             if (!pList.contains(n)) {
-              pList.insert(0, n);
+              if (managedNames.contains(n)) {
+                pList.add(n);
+              } else {
+                pList.insert(0, n);
+              }
             }
           }
           g['proxies'] = pList;
@@ -1248,6 +1356,65 @@ class ManualProxyHelper {
     if (store.length != before) await _writeManualStore(profile, store);
   }
 
+  /// Returns true when a profile may still depend on an Aether identity.
+  ///
+  /// A malformed, encrypted, or provider-backed profile is treated as
+  /// indeterminate so deleting a node from another profile cannot retire an
+  /// identity that might still be referenced.
+  static Future<bool> mayReferenceAetherIdentity(
+    Profile profile,
+    String id,
+  ) async {
+    if (profile.ageSecretKey?.isNotEmpty == true) return true;
+    try {
+      final profileFile = File(await appPath.getProfilePath(profile.id));
+      if (await profileFile.exists() &&
+          _yamlMayReferenceAetherIdentity(
+            await profileFile.readAsString(),
+            id,
+          )) {
+        return true;
+      }
+
+      final manualStore = File(await _manualStorePath(profile));
+      if (!await manualStore.exists()) return false;
+      final raw = jsonDecode(await manualStore.readAsString());
+      if (raw is! List) return true;
+      for (final value in raw) {
+        if (value is! Map) return true;
+        if (AetherWgNode.isType(value['type']) &&
+            value[AetherWgNode.idField] == id) {
+          return true;
+        }
+      }
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static bool _yamlMayReferenceAetherIdentity(String raw, String id) {
+    try {
+      final loaded = loadYaml(raw);
+      if (loaded is! Map) return true;
+      final config = deepConvertYamlMap(loaded);
+      final proxies = config['proxies'];
+      if (proxies is List &&
+          proxies.any(
+            (proxy) =>
+                proxy is Map &&
+                AetherWgNode.isType(proxy['type']) &&
+                proxy[AetherWgNode.idField] == id,
+          )) {
+        return true;
+      }
+      final providers = config['proxy-providers'];
+      return providers is Map && providers.isNotEmpty;
+    } catch (_) {
+      return true;
+    }
+  }
+
   /// 订阅更新后把手动节点补回去。没有手动节点时是空操作。
   static Future<Profile> restoreManualProxies(Profile profile) async {
     final store = await _readManualStore(profile);
@@ -1287,7 +1454,12 @@ class ManualProxyHelper {
       return (profile: profile, removed: 0);
     }
 
-    final removed = removeProxiesFromConfig(configMap, proxyNames);
+    final carriers = <String>{};
+    final removed = removeProxiesFromConfig(
+      configMap,
+      proxyNames,
+      removedCarriers: carriers,
+    );
 
     // 一个都没删掉就别重写文件：写回去是同样的内容，只会让"没反应"更像没反应，
     // 还白白触发一次文件监听。
@@ -1298,6 +1470,15 @@ class ManualProxyHelper {
 
     final newYaml = await encodeYamlTask(configMap);
     final updated = await profile.saveFileWithString(newYaml);
+    if (carriers.isNotEmpty) {
+      final overrides = NodeOverrideStore.instance;
+      await overrides.ensureLoaded();
+      for (final name in carriers) {
+        if (overrides.hasOverride(profile.id, name)) {
+          await overrides.clear(profile.id, name);
+        }
+      }
+    }
     await _forgetManual(profile, proxyNames);
     return (profile: updated, removed: removed);
   }
@@ -1310,26 +1491,45 @@ class ManualProxyHelper {
   @visibleForTesting
   static int removeProxiesFromConfig(
     Map<String, dynamic> configMap,
-    Set<String> proxyNames,
-  ) {
+    Set<String> proxyNames, {
+    Set<String>? removedCarriers,
+  }) {
     if (proxyNames.isEmpty) return 0;
     var removed = 0;
+    final deletedCarriers = <String>{};
     if (configMap['proxies'] is List) {
       final list = List<dynamic>.from(configMap['proxies'] as List);
       final before = list.length;
-      list.removeWhere(
-        (item) => item is Map && proxyNames.contains(item['name']?.toString()),
-      );
+      list.removeWhere((item) {
+        if (item is! Map || !proxyNames.contains(item['name']?.toString())) {
+          return false;
+        }
+        if (CarrierNode.isType(item['type']) ||
+            AetherWgNode.isType(item['type'])) {
+          deletedCarriers.add(item['name'].toString());
+        }
+        return true;
+      });
       removed = before - list.length;
       configMap['proxies'] = list;
     }
     if (removed == 0) return 0;
+    removedCarriers?.addAll(deletedCarriers);
 
     if (configMap['proxy-groups'] is List) {
       for (final g in configMap['proxy-groups']) {
         if (g is Map && g['proxies'] is List) {
           final pList = List<dynamic>.from(g['proxies'] as List);
+          final hadCarrier = pList.any(deletedCarriers.contains);
           pList.removeWhere((name) => proxyNames.contains(name?.toString()));
+          if (hadCarrier &&
+              pList.isEmpty &&
+              g['include-all'] != true &&
+              g['include-all-proxies'] != true &&
+              g['include-all-providers'] != true &&
+              !(g['use'] is List && (g['use'] as List).isNotEmpty)) {
+            pList.add('REJECT');
+          }
           g['proxies'] = pList;
         }
       }

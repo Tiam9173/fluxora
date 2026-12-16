@@ -395,6 +395,27 @@ class MessageLookup extends MessageLookupByLibrary {
       "使用管理員模式開機自動啟動",
     ),
     "advancedSettings": MessageLookupByLibrary.simpleMessage("進階設定"),
+    "aetherWgAdvice": MessageLookupByLibrary.simpleMessage(
+      "請透過 Fluxora 建立或重新匯入節點，以產生唯一的本機身分。",
+    ),
+    "aetherWgDuplicateIdentity": MessageLookupByLibrary.simpleMessage(
+      "此 Aether/WireGuard 身分已由其他節點使用。",
+    ),
+    "aetherWgIdentityRetained": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard 節點已刪除，但其他訂閱可能仍在使用該身分或核心無法使用，因此保留了本機身分。",
+    ),
+    "aetherWgImportHint": MessageLookupByLibrary.simpleMessage(
+      "可透過精簡 YAML 節點匯入 Aether/WireGuard。",
+    ),
+    "aetherWgInvalid": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard 身分無效。",
+    ),
+    "aetherWgNotice": MessageLookupByLibrary.simpleMessage(
+      "Aether 以使用者空間代理執行 WireGuard，並使用本機持久身分；不會建立系統 VPN 網卡。",
+    ),
+    "aetherWgSummary": MessageLookupByLibrary.simpleMessage(
+      "Aether 管理的 WireGuard 代理",
+    ),
     "ageKeyGenerateTitle": MessageLookupByLibrary.simpleMessage("Age Key 生成"),
     "ageKeyPairGeneratedSuccess": MessageLookupByLibrary.simpleMessage(
       "已生成 X25519 金鑰對，請妥善保存",
@@ -623,6 +644,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardHopValue": m17,
     "cardNodeSelect": MessageLookupByLibrary.simpleMessage("節點選擇"),
     "cardSelect": MessageLookupByLibrary.simpleMessage("選擇"),
+    "carrierAdvice": MessageLookupByLibrary.simpleMessage(
+      "請檢查協定選項，移除伺服器位址、連接埠和監聽設定。",
+    ),
+    "carrierBridgeDbOnly": MessageLookupByLibrary.simpleMessage("僅 BridgeDB"),
+    "carrierBridges": MessageLookupByLibrary.simpleMessage("Tor 橋接器"),
+    "carrierCdn": MessageLookupByLibrary.simpleMessage("透過 CDN"),
+    "carrierDirect": MessageLookupByLibrary.simpleMessage("直連 Psiphon 伺服器"),
+    "carrierFirst": MessageLookupByLibrary.simpleMessage("優先使用橋接器"),
+    "carrierInvalid": MessageLookupByLibrary.simpleMessage(
+      "Psiphon 或 Tor 參數無效。暫不支援自訂 Tor 橋接器。",
+    ),
+    "carrierNever": MessageLookupByLibrary.simpleMessage("不使用橋接器"),
+    "carrierNoCustom": MessageLookupByLibrary.simpleMessage("暫不支援自訂 Tor 橋接器。"),
+    "carrierNotice": MessageLookupByLibrary.simpleMessage(
+      "僅限一般代理模式的 TCP 流量。首次連線需等待本機 Aether 在隨機回環連接埠啟動。不支援 VPN/TUN 或高權限模式。",
+    ),
+    "carrierRegion": MessageLookupByLibrary.simpleMessage("出口地區（選填）"),
+    "carrierRegionHint": MessageLookupByLibrary.simpleMessage(
+      "填入兩個字母，例如 DE。留空即自動選擇。",
+    ),
+    "carrierRelaysOnly": MessageLookupByLibrary.simpleMessage("僅中繼節點"),
+    "carrierRestartRequired": MessageLookupByLibrary.simpleMessage(
+      "請在一般代理模式下停止並重新啟動服務，以使用 Aether/WireGuard、Tor 或 Psiphon。",
+    ),
+    "carrierSource": MessageLookupByLibrary.simpleMessage("橋接器來源"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryAll": MessageLookupByLibrary.simpleMessage("全部"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("國內直連"),
