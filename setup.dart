@@ -177,6 +177,48 @@ class Build {
     return digest.toString();
   }
 
+  static bool _withCarrier(BuildItem item) =>
+      !(item.target == Target.windows && item.arch != Arch.amd64) &&
+      Platform.environment['FLUXORA_SKIP_CARRIERS'] != '1';
+
+  static Future<String> _stageCarrier(BuildItem item, String dir) async {
+    if (!_withCarrier(item)) {
+      // An explicit core-only development build must not pick up stale files.
+      final android = item.target == Target.android;
+      final files = android
+          ? ['libaether.so', 'liblyrebird.so', 'libpsiphon-tunnel-core.so']
+          : ['carrier'];
+      for (final file in files) {
+        final path = join(dir, file);
+        if (FileSystemEntity.typeSync(path, followLinks: false) !=
+                FileSystemEntityType.notFound &&
+            !(file == 'carrier' && Directory(path).listSync().isEmpty)) {
+          throw 'Carrier-free builds require a fresh output directory: $dir';
+        }
+      }
+      if (item.target == Target.macos) {
+        await Directory(join(dir, 'carrier')).create(recursive: true);
+      }
+      return '';
+    }
+    await exec([
+      Platform.isWindows ? 'python' : 'python3',
+      '-B',
+      join('tool', 'carrier_runtime.py'),
+      item.target.name,
+      item.arch!.name,
+      outDir,
+    ], name: 'stage verified carrier runtimes', runInShell: false);
+    if (item.target != Target.android || item.arch == Arch.arm) return '';
+
+    // These two executables were relinked from pinned sources for 16 KiB.
+    const pkg = 'github.com/metacubex/mihomo/component/carrier';
+    final psiphon = await calcSha256(join(dir, 'libpsiphon-tunnel-core.so'));
+    final lyrebird = await calcSha256(join(dir, 'liblyrebird.so'));
+    return ' -X $pkg.androidPsiphonSHA256=$psiphon'
+        ' -X $pkg.androidLyrebirdSHA256=$lyrebird';
+  }
+
   static Future<List<String>> buildCore({
     required Mode mode,
     required Target target,
@@ -229,6 +271,7 @@ class Build {
       }
 
       final buildTags = getTags(item);
+      final carrierFlags = await _stageCarrier(item, outFileDir);
 
       await exec(
         ['go', 'mod', 'tidy'],
@@ -241,7 +284,7 @@ class Build {
         'go',
         'build',
         '-trimpath',
-        '-ldflags=-w -s -X github.com/metacubex/mihomo/constant.Version=$mihomoVersion${item.target == Target.android && (item.arch == Arch.arm64 || item.arch == Arch.amd64) ? ' -extldflags "-Wl,-z,max-page-size=16384"' : ''}',
+        '-ldflags=-w -s -X github.com/metacubex/mihomo/constant.Version=$mihomoVersion$carrierFlags${item.target == Target.android && (item.arch == Arch.arm64 || item.arch == Arch.amd64) ? ' -extldflags "-Wl,-z,max-page-size=16384"' : ''}',
         '-tags=$buildTags',
         if (isLib) '-buildmode=c-shared',
         '-o',
@@ -587,6 +630,15 @@ class BuildCommand extends Command {
     final outputs = <String>[];
     for (final item in items) {
       final outFileDir = join(Build.outDir, item.target.name, item.archName);
+      if (Build._withCarrier(item)) {
+        for (final name in ['aether', 'lyrebird', 'psiphon-tunnel-core']) {
+          outputs.add(
+            target == Target.android
+                ? join(outFileDir, 'lib$name.so')
+                : join(outFileDir, 'carrier', '$name${target.executableExtensionName}'),
+          );
+        }
+      }
       if (target == Target.android) {
         outputs.add(join(outFileDir, '${Build.libName}.so'));
         outputs.add(join(outFileDir, '${Build.libName}.h'));

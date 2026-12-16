@@ -15,6 +15,7 @@ import 'package:fluxora/clash/generated/clash_ffi.dart';
 import 'package:fluxora/clash/lib.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/aether_wg_node.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/manager/warp_manager.dart';
@@ -199,6 +200,29 @@ void main() {
         .setMockMethodCallHandler(const MethodChannel('app'), null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('service'), null);
+  });
+
+  test('setup reports Aether nodes to the carrier start path', () async {
+    final aether = AetherWgNode.create('Local Aether');
+    serviceCore.profiles['cold-start'] = {
+      'proxies': [aether],
+      'proxy-groups': [
+        {
+          'name': 'Select',
+          'type': 'select',
+          'proxies': [aether['name']],
+        },
+      ],
+      'rule': ['MATCH,Select'],
+    };
+    var hasCarrier = false;
+
+    await globalState.getSetupParams(
+      pathConfig: const ClashConfig(),
+      onCarrierNodes: (value) => hasCarrier = value,
+    );
+
+    expect(hasCarrier, isTrue);
   });
 
   for (final scriptMode in ['off', 'flatten', 'provider-aware']) {

@@ -416,6 +416,27 @@ class MessageLookup extends MessageLookupByLibrary {
       "관리자 모드로 부팅 시 자동 실행",
     ),
     "advancedSettings": MessageLookupByLibrary.simpleMessage("고급 설정"),
+    "aetherWgAdvice": MessageLookupByLibrary.simpleMessage(
+      "Fluxora에서 노드를 만들거나 다시 가져와 고유한 로컬 ID를 생성하세요.",
+    ),
+    "aetherWgDuplicateIdentity": MessageLookupByLibrary.simpleMessage(
+      "이 Aether/WireGuard ID는 다른 노드에서 이미 사용 중입니다.",
+    ),
+    "aetherWgIdentityRetained": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard 노드는 삭제했지만 다른 프로필에서 사용할 수 있거나 Core에 연결할 수 없어 로컬 ID는 보존했습니다.",
+    ),
+    "aetherWgImportHint": MessageLookupByLibrary.simpleMessage(
+      "간단한 YAML 노드에서 Aether/WireGuard를 가져올 수 있습니다.",
+    ),
+    "aetherWgInvalid": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard ID가 올바르지 않습니다.",
+    ),
+    "aetherWgNotice": MessageLookupByLibrary.simpleMessage(
+      "Aether는 WireGuard를 사용자 공간 프록시로 실행하며 로컬의 지속적인 ID를 사용합니다. 시스템 VPN 인터페이스를 만들지 않습니다.",
+    ),
+    "aetherWgSummary": MessageLookupByLibrary.simpleMessage(
+      "Aether 관리 WireGuard 프록시",
+    ),
     "ageKeyGenerateTitle": MessageLookupByLibrary.simpleMessage("Age Key 생성"),
     "ageKeyPairGeneratedSuccess": MessageLookupByLibrary.simpleMessage(
       "X25519 키 쌍이 생성되었습니다. 잘 보관하세요",
@@ -688,6 +709,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardHopValue": m17,
     "cardNodeSelect": MessageLookupByLibrary.simpleMessage("노드 선택"),
     "cardSelect": MessageLookupByLibrary.simpleMessage("선택"),
+    "carrierAdvice": MessageLookupByLibrary.simpleMessage(
+      "프로토콜 옵션을 확인하고 서버, 포트 및 수신 대기 설정을 제거하세요.",
+    ),
+    "carrierBridgeDbOnly": MessageLookupByLibrary.simpleMessage("BridgeDB만"),
+    "carrierBridges": MessageLookupByLibrary.simpleMessage("Tor 브리지"),
+    "carrierCdn": MessageLookupByLibrary.simpleMessage("CDN 경유"),
+    "carrierDirect": MessageLookupByLibrary.simpleMessage("Psiphon 서버에 직접 연결"),
+    "carrierFirst": MessageLookupByLibrary.simpleMessage("브리지 우선"),
+    "carrierInvalid": MessageLookupByLibrary.simpleMessage(
+      "Psiphon 또는 Tor 설정이 잘못되었습니다. 사용자 지정 Tor 브리지는 지원하지 않습니다.",
+    ),
+    "carrierNever": MessageLookupByLibrary.simpleMessage("브리지 사용 안 함"),
+    "carrierNoCustom": MessageLookupByLibrary.simpleMessage(
+      "사용자 지정 Tor 브리지는 지원하지 않습니다.",
+    ),
+    "carrierNotice": MessageLookupByLibrary.simpleMessage(
+      "일반 프록시 모드에서 TCP만 지원합니다. 처음 연결할 때 임의의 루프백 포트에서 Aether가 시작될 때까지 기다려 주세요. VPN/TUN 및 관리자 모드는 지원하지 않습니다.",
+    ),
+    "carrierRegion": MessageLookupByLibrary.simpleMessage("출구 지역(선택 사항)"),
+    "carrierRegionHint": MessageLookupByLibrary.simpleMessage(
+      "DE 같은 영문 두 글자. 비워 두면 자동으로 선택합니다.",
+    ),
+    "carrierRelaysOnly": MessageLookupByLibrary.simpleMessage("릴레이만"),
+    "carrierRestartRequired": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard, Tor 또는 Psiphon을 사용하려면 서비스를 중지한 후 일반 프록시 모드에서 다시 시작하세요.",
+    ),
+    "carrierSource": MessageLookupByLibrary.simpleMessage("브리지 소스"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryAll": MessageLookupByLibrary.simpleMessage("전체"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("중국 다이렉트"),

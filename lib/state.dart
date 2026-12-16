@@ -11,6 +11,8 @@ import 'package:fluxora/common/node_exclusion.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/common/provider_script.dart';
 import 'package:fluxora/common/provider_route_nodes.dart';
+import 'package:fluxora/models/aether_wg_node.dart';
+import 'package:fluxora/models/carrier_node.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/l10n/l10n.dart';
@@ -881,6 +883,7 @@ class GlobalState {
     Completer<void>? cancellation,
     bool? overrideDns,
     bool validateBeforeWrite = false,
+    void Function(bool)? onCarrierNodes,
   }) async {
     final setupTimer = preferCachedProviderNodes
         ? (Stopwatch()..start())
@@ -926,6 +929,19 @@ class GlobalState {
     lastGeneratedConfigProfileId = sourceProfileId;
     chainPolicyAliases = aliases;
     injectionLabels = labels;
+    // Excluding a name from groups keeps its raw definition in the YAML.
+    if (onCarrierNodes != null) {
+      final proxies = clashConfig['proxies'];
+      final excluded = proxyNameFilters(config.nodeExcludeFilter);
+      onCarrierNodes(
+        proxies is List &&
+            proxies.whereType<Map>().any(
+              (node) =>
+                  (CarrierNode.valid(node) || AetherWgNode.valid(node)) &&
+                  !excluded.any((re) => re.hasMatch(node['name'] as String)),
+            ),
+      );
+    }
     return SetupParams(
       selectedMap: selectedMap,
       testUrl: config.appSetting.testUrl,

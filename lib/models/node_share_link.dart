@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:fluxora/models/carrier_node.dart';
+
 /// 把节点配置反向序列化成分享链接。
 ///
 /// 导出的链接必须能被 `ManualProxyHelper.parseMultipleLinks` 读回来，否则就是
@@ -24,8 +26,8 @@ class NodeShareLink {
         : rawServer;
     final port = proxy['port']?.toString() ?? '';
     final name = proxy['name']?.toString() ?? '$server:$port';
-    // `direct` has no address at all, so it has to be answered before the
-    // server/port guard that every other protocol needs.
+    // Serverless protocols must be handled before checking the address.
+    if (CarrierNode.isType(type)) return CarrierNode.toLink(proxy);
     if (type == 'direct') return 'direct://#${Uri.encodeComponent(name)}';
     if (type == 'mieru' && server.isNotEmpty) {
       final binding = proxy['port-range']?.toString() ?? port;

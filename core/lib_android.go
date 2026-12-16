@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/process"
+	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/listener/sing_tun"
@@ -135,6 +136,8 @@ func handleStopTun() {
 // Called with runLock held, which also protects native TUN start/stop writes.
 func meshServiceReady() bool { return isRunning && runTime != nil }
 
+func carrierTunnelActive(_ *config.Config) bool { return tunHandler.Load() != nil }
+
 func stopTunLocked() {
 	runTime = nil
 	handler := tunHandler.Swap(nil)
@@ -149,6 +152,13 @@ func handleStartTun(fd int, callback unsafe.Pointer) bool {
 	tunLock.Lock()
 	defer tunLock.Unlock()
 	newSession := runTime == nil
+	if fd != 0 {
+		if err := setCarriers(currentConfig, false); err != nil {
+			_ = syscall.Close(fd)
+			releaseObject(callback)
+			return false
+		}
+	}
 	stopTunLocked()
 	if fd != 0 {
 		if currentConfig == nil {

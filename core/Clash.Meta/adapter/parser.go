@@ -29,6 +29,11 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 		err   error
 	)
 	switch proxyType {
+	case "psiphon", "tor", "aether-wg":
+		if opt.ProviderName != "" || opt.DialerForAPI != nil {
+			return nil, fmt.Errorf("%s requires a top-level Fluxora node", proxyType)
+		}
+		proxy, err = outbound.NewCarrier(mapping)
 	case "ss":
 		ssOption := &outbound.ShadowSocksOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, ssOption)

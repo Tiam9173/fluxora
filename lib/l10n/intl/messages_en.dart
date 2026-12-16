@@ -465,6 +465,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "advancedSettings": MessageLookupByLibrary.simpleMessage(
       "Advanced Settings",
     ),
+    "aetherWgAdvice": MessageLookupByLibrary.simpleMessage(
+      "Create the node in Fluxora or import it again to generate a unique local identity.",
+    ),
+    "aetherWgDuplicateIdentity": MessageLookupByLibrary.simpleMessage(
+      "This Aether/WireGuard identity is already used by another node.",
+    ),
+    "aetherWgIdentityRetained": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard node deleted; its local identity was kept because another profile may reference it or Core was unavailable.",
+    ),
+    "aetherWgImportHint": MessageLookupByLibrary.simpleMessage(
+      "Aether/WireGuard can be imported from a minimal YAML node.",
+    ),
+    "aetherWgInvalid": MessageLookupByLibrary.simpleMessage(
+      "Invalid Aether/WireGuard identity.",
+    ),
+    "aetherWgNotice": MessageLookupByLibrary.simpleMessage(
+      "Aether runs WireGuard as a user-space proxy with a local persistent identity. It does not create a system VPN interface.",
+    ),
+    "aetherWgSummary": MessageLookupByLibrary.simpleMessage(
+      "Aether-managed WireGuard proxy",
+    ),
     "ageKeyGenerateTitle": MessageLookupByLibrary.simpleMessage(
       "Age Key Generation",
     ),
@@ -809,6 +830,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardHopValue": m17,
     "cardNodeSelect": MessageLookupByLibrary.simpleMessage("Choose a node"),
     "cardSelect": MessageLookupByLibrary.simpleMessage("Select"),
+    "carrierAdvice": MessageLookupByLibrary.simpleMessage(
+      "Check protocol options. Omit server, port and listener fields.",
+    ),
+    "carrierBridgeDbOnly": MessageLookupByLibrary.simpleMessage(
+      "BridgeDB only",
+    ),
+    "carrierBridges": MessageLookupByLibrary.simpleMessage("Tor bridges"),
+    "carrierCdn": MessageLookupByLibrary.simpleMessage("Via CDN"),
+    "carrierDirect": MessageLookupByLibrary.simpleMessage("Direct to Psiphon"),
+    "carrierFirst": MessageLookupByLibrary.simpleMessage("Try bridges first"),
+    "carrierInvalid": MessageLookupByLibrary.simpleMessage(
+      "Invalid Psiphon or Tor settings. Custom Tor bridges are not supported.",
+    ),
+    "carrierNever": MessageLookupByLibrary.simpleMessage("Never use bridges"),
+    "carrierNoCustom": MessageLookupByLibrary.simpleMessage(
+      "Custom Tor bridges are not supported.",
+    ),
+    "carrierNotice": MessageLookupByLibrary.simpleMessage(
+      "TCP only in standard proxy mode. Requires Aether, started on demand on a random loopback port. The first connection can take time. VPN/TUN and elevated mode are unavailable.",
+    ),
+    "carrierRegion": MessageLookupByLibrary.simpleMessage(
+      "Exit region (optional)",
+    ),
+    "carrierRegionHint": MessageLookupByLibrary.simpleMessage(
+      "Two letters, e.g. DE. Leave blank for automatic selection.",
+    ),
+    "carrierRelaysOnly": MessageLookupByLibrary.simpleMessage("Relays only"),
+    "carrierRestartRequired": MessageLookupByLibrary.simpleMessage(
+      "Stop and restart the service in standard proxy mode to use Aether/WireGuard, Tor, or Psiphon.",
+    ),
+    "carrierSource": MessageLookupByLibrary.simpleMessage("Bridge source"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryAll": MessageLookupByLibrary.simpleMessage("All"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("China Direct"),

@@ -79,6 +79,12 @@ import 'package:fluxora/l10n/l10n.dart';
       l10n.uiConfigProviderReferenceUnknownMessage,
       l10n.uiConfigProviderReferenceUnknownAdvice,
     ),
+    'carrier_invalid' => (l10n.carrierInvalid, l10n.carrierAdvice),
+    'aether_wg_invalid' => (l10n.aetherWgInvalid, l10n.aetherWgAdvice),
+    'aether_wg_duplicate_identity' => (
+      l10n.aetherWgDuplicateIdentity,
+      l10n.aetherWgAdvice,
+    ),
     'port_range' => (
       l10n.uiConfigPortRangeMessage,
       l10n.uiConfigPortRangeAdvice,

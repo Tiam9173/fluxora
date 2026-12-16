@@ -55,6 +55,9 @@ const (
 	ZeroTier
 	EasyTier
 	GostRelay
+	Psiphon
+	Tor
+	AetherWG
 )
 
 const (
@@ -177,6 +180,10 @@ type Proxy interface {
 // AdapterType is enum of adapter type
 type AdapterType int
 
+func (at AdapterType) IsCarrier() bool {
+	return at == Psiphon || at == Tor || at == AetherWG
+}
+
 func (at AdapterType) String() string {
 	switch at {
 	case Direct:
@@ -243,6 +250,12 @@ func (at AdapterType) String() string {
 		return "EasyTier"
 	case GostRelay:
 		return "GostRelay"
+	case Psiphon:
+		return "Psiphon"
+	case Tor:
+		return "Tor"
+	case AetherWG:
+		return "Aether/WireGuard"
 	case Relay:
 		return "Relay"
 	case Selector:

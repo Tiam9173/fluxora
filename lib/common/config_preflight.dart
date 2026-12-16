@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/models/carrier_node.dart';
+import 'package:fluxora/models/aether_wg_node.dart';
 import 'package:fluxora/models/clash_config.dart';
 import 'package:yaml/yaml.dart';
 
@@ -431,11 +433,46 @@ ConfigPreflightResult preflightConfig(
     }
   }
 
+  final aetherIdentities = <String, int>{};
   for (var i = 0; i < nodes.length; i++) {
     final node = nodes[i];
     if (node is! Map) continue;
     final path = 'proxies[$i]';
     final type = node['type'];
+    if (CarrierNode.isType(type) && !CarrierNode.valid(node)) {
+      add(
+        error,
+        'carrier_invalid',
+        path,
+        'Invalid Psiphon or Tor settings. Custom Tor bridges are unsupported.',
+        'Check the protocol options. Omit server, port and listener fields.',
+      );
+    }
+    if (AetherWgNode.isType(type)) {
+      if (!AetherWgNode.valid(node)) {
+        add(
+          error,
+          'aether_wg_invalid',
+          path,
+          'Invalid Aether/WireGuard node identity.',
+          'Create or import an Aether/WireGuard node through Fluxora so it receives a valid local identity.',
+        );
+      } else {
+        final id = node[AetherWgNode.idField] as String;
+        final previous = aetherIdentities[id];
+        if (previous != null) {
+          add(
+            error,
+            'aether_wg_duplicate_identity',
+            '$path.${AetherWgNode.idField}',
+            'This Aether/WireGuard identity is already assigned to proxies[$previous].',
+            'Give each Aether/WireGuard node a unique local identity.',
+          );
+        } else {
+          aetherIdentities[id] = i;
+        }
+      }
+    }
     // Protocol-specific validation belongs to Core. Only enforce the common
     // fields for protocols whose endpoint contract is known here.
     const endpointTypes = {

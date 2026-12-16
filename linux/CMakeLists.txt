@@ -148,6 +148,9 @@ endif()
 install(PROGRAMS "${CORE_PATH}" DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
 
+install(DIRECTORY "${CLASH_DIR}/carrier" DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  USE_SOURCE_PERMISSIONS COMPONENT Runtime OPTIONAL)
+
 # GPL-3.0 licence text and attribution notices, installed into the bundle root
 # beside the executable. All three Linux artifacts are produced from this bundle
 # directory (deb / rpm / AppImage), so the licence travels with the binary as

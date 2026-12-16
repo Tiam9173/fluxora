@@ -105,7 +105,10 @@ class _ValidationCore extends Fake implements ClashHandlerInterface {
       }
     }
     for (final group in raw['proxy-groups'] as List) {
-      for (final member in (group as Map)['proxies'] as List) {
+      final members = (group as Map)['proxies'];
+      // A wildcard-only group has no explicit members to resolve.
+      if (members == null && group['include-all'] == true) continue;
+      for (final member in members as List) {
         if (!names.contains(member)) return 'Dangling group reference';
       }
     }

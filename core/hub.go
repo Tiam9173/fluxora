@@ -126,6 +126,7 @@ func handleStartListener() bool {
 	if err := updateListeners(); err != nil {
 		log.Errorln("[APP] failed to start listeners: %s", err)
 		isRunning = false
+		_ = setCarriers(currentConfig, false)
 		listener.StopListener()
 		return false
 	}
@@ -133,6 +134,7 @@ func handleStartListener() bool {
 	if (general.MixedPort > 0 && listener.GetPorts().MixedPort != general.MixedPort) ||
 		(!features.Android && general.Tun.Enable && !listener.GetTunConf().Enable) {
 		isRunning = false
+		_ = setCarriers(currentConfig, false)
 		listener.StopListener()
 		return false
 	}
