@@ -50,6 +50,7 @@ enum _NodeSortMode { original, name, protocol, delay }
 class _ProfileNodesViewState extends State<ProfileNodesView> {
   late Profile _profile;
   List<Map<String, dynamic>> _proxies = [];
+  List<String> _protocols = [];
   final Map<Map<String, dynamic>, ProfileNode> _sources = Map.identity();
   Set<String> _ambiguousNames = {};
   String? _loadError;
@@ -60,6 +61,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   final Set<(String?, String)> _selected = {};
   bool _isLoading = true;
   final Map<String, int?> _delays = {};
+  Object? _sortedProxiesCacheKey;
+  List<Map<String, dynamic>> _sortedProxiesCache = const [];
+  int _delayRevision = 0;
   _NodeSortMode _sortMode = _NodeSortMode.original;
   bool _batchTesting = false;
   bool _cancelBatch = false;
@@ -69,6 +73,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   String _query = '';
   String? _protocolFilter;
   bool _onlyFailed = false;
+
+  void _invalidateSortedProxiesCache() {
+    _delayRevision++;
+    _sortedProxiesCacheKey = null;
+  }
 
   @override
   void dispose() {
@@ -92,6 +101,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       _loadError = null;
       _cancelBatch = true;
       _delays.removeWhere((_, delay) => delay == 0);
+      _invalidateSortedProxiesCache();
     });
     try {
       final override = ProfileNodesView.proxiesOverrideForTest;
@@ -101,19 +111,26 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       if (!mounted || generation != _loadGeneration) return;
       final names = {for (final node in nodes) node.name};
       final keys = nodes.map((node) => node.key).toSet();
+      final proxies = nodes.map((node) => node.config).toList();
+      final protocols = {
+        for (final proxy in proxies)
+          if (proxy['type'] is String) (proxy['type'] as String).toUpperCase(),
+      }.toList()..sort();
       final seen = <String>{};
       final ambiguous = <String>{};
       for (final node in nodes) {
         if (!seen.add(node.name)) ambiguous.add(node.name);
       }
       setState(() {
-        _proxies = nodes.map((node) => node.config).toList();
+        _proxies = proxies;
+        _protocols = protocols;
         _sources
           ..clear()
           ..addEntries(nodes.map((node) => MapEntry(node.config, node)));
         _delays.removeWhere(
           (name, _) => !names.contains(name) || ambiguous.contains(name),
         );
+        _invalidateSortedProxiesCache();
         _ambiguousNames = ambiguous;
         _selected.removeWhere((key) => !keys.contains(key));
         _isLoading = false;
@@ -366,17 +383,24 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     // The Core may expose configured/provider nodes that are not currently
     // present in a policy group's cached UI snapshot. Let the delay API decide
     // whether the node exists in the live config instead of rejecting it here.
-    setState(() => _delays[name] = 0);
+    setState(() {
+      _delays[name] = 0;
+      _invalidateSortedProxiesCache();
+    });
     try {
       final result = await clashCore.getDelay(_testUrl, name);
       final value = result.value;
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _delays[name] = value == null || value <= 0 ? -1 : value;
+        _invalidateSortedProxiesCache();
       });
     } catch (_) {
       if (!mounted || generation != _loadGeneration) return;
-      setState(() => _delays[name] = -1);
+      setState(() {
+        _delays[name] = -1;
+        _invalidateSortedProxiesCache();
+      });
     }
   }
 
@@ -419,8 +443,20 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   }
 
   List<Map<String, dynamic>> get _sortedProxies {
-    final delays = ProfileNodesView.delaysOverrideForTest ?? _delays;
     final query = _query.trim().toLowerCase();
+    final delayOverride = ProfileNodesView.delaysOverrideForTest;
+    final delays = delayOverride ?? _delays;
+    final cacheKey = (
+      _proxies,
+      query,
+      _protocolFilter,
+      _onlyFailed,
+      _sortMode,
+      _sortMode == _NodeSortMode.delay || _onlyFailed ? _delayRevision : null,
+      delayOverride,
+    );
+    if (_sortedProxiesCacheKey == cacheKey) return _sortedProxiesCache;
+
     final list = _proxies.where((proxy) {
       final name = (proxy['name']?.toString() ?? '').toLowerCase();
       final server = (proxy['server']?.toString() ?? '').toLowerCase();
@@ -440,8 +476,16 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     }).toList();
     switch (_sortMode) {
       case _NodeSortMode.original:
-        return list;
+        break;
       case _NodeSortMode.name:
+        // A rebuild can happen for each batch-test result. Cache the page
+        // projection above and compute each node's pinyin key only once per
+        // sort, rather than from every O(n log n) comparator call.
+        final pinyinByName = <String, String>{};
+        for (final proxy in list) {
+          final name = proxy['name']?.toString() ?? '';
+          pinyinByName.putIfAbsent(name, () => utils.getPinyin(name));
+        }
         list.sort((a, b) {
           final aName = a['name']?.toString() ?? '';
           final bName = b['name']?.toString() ?? '';
@@ -449,8 +493,8 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
           // first-character pinyin compared case-insensitively, then the whole
           // name by code point. Both pages must agree on one order.
           final byPinyin = utils.sortByChar(
-            utils.getPinyin(aName),
-            utils.getPinyin(bName),
+            pinyinByName[aName] ?? '',
+            pinyinByName[bName] ?? '',
           );
           if (byPinyin != 0) return byPinyin;
           return aName.compareTo(bName);
@@ -477,7 +521,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         });
         break;
     }
-    return list;
+    _sortedProxiesCacheKey = cacheKey;
+    _sortedProxiesCache = list;
+    return _sortedProxiesCache;
   }
 
   void _toggleSelected((String?, String) key) {
@@ -512,16 +558,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     context.showSnackBar(appLocalizations.nodeExportDone);
   }
 
-  List<String> get _protocols {
-    final values = {
-      for (final proxy in _proxies)
-        if (proxy['type'] is String) (proxy['type'] as String).toUpperCase(),
-    }.toList()..sort();
-    return values;
-  }
-
   void _clearResults() {
-    setState(_delays.clear);
+    setState(() {
+      _delays.clear();
+      _invalidateSortedProxiesCache();
+    });
   }
 
   String _fingerprint(Map<String, dynamic> proxy) {
@@ -569,6 +610,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       setState(() {
         _profile = result.profile;
         _delays.removeWhere((name, _) => names.contains(name));
+        _invalidateSortedProxiesCache();
         _selected.removeWhere(
           (key) => key.$1 == null && names.contains(key.$2),
         );
@@ -941,6 +983,8 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     final visibleProxies = _sortedProxies;
     final hasNodes = !_isLoading && _loadError == null && _proxies.isNotEmpty;
     final width = MediaQuery.sizeOf(context).width;
+    final nodeListBottomReserve =
+        64 + MediaQuery.textScalerOf(context).scale(16);
     final compact = width < 380;
     final name = _profile.label ?? _profile.id;
     final title = context.l10n.nodeManagement(name);
@@ -1131,9 +1175,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                       }
                       if (constraints.maxWidth < 700) {
                         return ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: FluxoraSpacing.lg,
-                            vertical: FluxoraSpacing.sm,
+                          padding: EdgeInsets.fromLTRB(
+                            FluxoraSpacing.lg,
+                            FluxoraSpacing.sm,
+                            FluxoraSpacing.lg,
+                            nodeListBottomReserve,
                           ),
                           itemCount: visibleProxies.length,
                           itemBuilder: (_, index) =>
@@ -1141,9 +1187,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                         );
                       }
                       return GridView.builder(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: FluxoraSpacing.lg,
-                          vertical: FluxoraSpacing.sm,
+                        padding: EdgeInsets.fromLTRB(
+                          FluxoraSpacing.lg,
+                          FluxoraSpacing.sm,
+                          FluxoraSpacing.lg,
+                          nodeListBottomReserve,
                         ),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,

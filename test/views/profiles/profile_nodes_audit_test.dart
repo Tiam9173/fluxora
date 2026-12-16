@@ -445,6 +445,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('delay-sorted list moves a node when its live result arrives', (
+    tester,
+  ) async {
+    final core = _ProviderCore();
+    clashCore.clashInterface = core;
+    await open(tester, count: 2);
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: fixture.profile.id,
+    );
+
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text(appLocalizations.nodeSortDelay),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FluxoraLatencyBadge).first);
+    await tester.pump();
+    expect(core.delays, hasLength(1));
+    core.delays.single.complete(
+      jsonEncode({
+        'name': '节点 0 · 旅行与办公的长名称',
+        'url': defaultTestUrl,
+        'value': 25,
+      }),
+    );
+    await tester.pumpAndSettle();
+
+    final measuredNode = tester.getTopLeft(find.text('节点 0 · 旅行与办公的长名称'));
+    final unmeasuredNode = tester.getTopLeft(find.text('节点 1 · 旅行与办公的长名称'));
+    expect(
+      measuredNode.dy,
+      lessThan(unmeasuredNode.dy),
+      reason: 'the live latency update invalidates the cached delay order',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('delay test trusts Core when script group state is stale', (
     tester,
   ) async {
@@ -592,6 +632,62 @@ void main() {
                 'Flutter widget JIT; synthetic nodes; not native frame timing',
           }),
         ),
+      );
+    }
+  });
+
+  testWidgets('the final node clears the floating add action when scrolled', (
+    tester,
+  ) async {
+    await open(tester, count: 10);
+    await tester.fling(
+      find.byType(ListView).first,
+      const Offset(0, -2400),
+      2600,
+    );
+    await tester.pumpAndSettle();
+
+    final lastCard = tester.getRect(find.byType(Card).last);
+    final addButton = tester.getRect(find.byType(FloatingActionButton));
+    expect(
+      lastCard.bottom,
+      lessThan(addButton.top),
+      reason: 'the final node must be readable above the persistent add action',
+    );
+    expect(tester.takeException(), isNull);
+    if (output.isNotEmpty) {
+      await captureFlutterFrame(
+        tester,
+        find.byKey(const ValueKey('node-audit')),
+        '$output/nodes-final-row-clear.png',
+      );
+    }
+  });
+
+  testWidgets('large text keeps the final node above the floating add action', (
+    tester,
+  ) async {
+    await open(tester, size: const Size(320, 740), scale: 2, count: 10);
+    await tester.fling(
+      find.byType(ListView).first,
+      const Offset(0, -2400),
+      2600,
+    );
+    await tester.pumpAndSettle();
+
+    final lastCard = tester.getRect(find.byType(Card).last);
+    final addButton = tester.getRect(find.byType(FloatingActionButton));
+    expect(
+      lastCard.bottom,
+      lessThan(addButton.top),
+      reason: 'large text must not put the final node behind the add action',
+    );
+    expect(tester.takeException(), isNull);
+    if (output.isNotEmpty) {
+      await captureFlutterFrame(
+        tester,
+        find.byKey(const ValueKey('node-audit')),
+        '$output/nodes-final-row-clear-text200.png',
       );
     }
   });
