@@ -410,7 +410,7 @@
     },
     {
       "file": "lib/views/profiles/profile_nodes_view.dart",
-      "text": "{…}\nvmess://, vless://, ss://, ssr://, trojan://, hy2://, hysteria://, tuic://, wireguard://, snell://, mierus://, anytls://, ssh://, shadow-tls://, socks5://, http://, psiphon://, tor://, direct://",
+      "text": "{…}\nvmess://, vless://, ss://, ssr://, trojan://, hy2://, hysteria://, tuic://, wireguard://, snell://, mierus://, anytls://, ssh://, shadow-tls://, socks5://, http://, direct://",
       "reason": "Localized description followed by exact supported URI scheme syntax."
     },
     {

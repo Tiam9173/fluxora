@@ -473,27 +473,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "advancedSettings": MessageLookupByLibrary.simpleMessage(
       "Расширенные настройки",
     ),
-    "aetherWgAdvice": MessageLookupByLibrary.simpleMessage(
-      "Создайте узел во Fluxora или импортируйте его заново, чтобы создать уникальную локальную идентичность.",
-    ),
-    "aetherWgDuplicateIdentity": MessageLookupByLibrary.simpleMessage(
-      "Эта идентичность Aether/WireGuard уже используется другим узлом.",
-    ),
-    "aetherWgIdentityRetained": MessageLookupByLibrary.simpleMessage(
-      "Узел Aether/WireGuard удалён, но локальная идентичность сохранена: её может использовать другой профиль или Core недоступен.",
-    ),
-    "aetherWgImportHint": MessageLookupByLibrary.simpleMessage(
-      "Aether/WireGuard можно импортировать из краткой записи узла YAML.",
-    ),
-    "aetherWgInvalid": MessageLookupByLibrary.simpleMessage(
-      "Недопустимая идентичность Aether/WireGuard.",
-    ),
-    "aetherWgNotice": MessageLookupByLibrary.simpleMessage(
-      "Aether запускает WireGuard как прокси в пользовательском пространстве с локальной постоянной идентичностью. Системный VPN-интерфейс не создаётся.",
-    ),
-    "aetherWgSummary": MessageLookupByLibrary.simpleMessage(
-      "Прокси WireGuard под управлением Aether",
-    ),
     "ageKeyGenerateTitle": MessageLookupByLibrary.simpleMessage(
       "Генерация ключа Age",
     ),
@@ -854,39 +833,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardHopValue": m17,
     "cardNodeSelect": MessageLookupByLibrary.simpleMessage("Выбор узла"),
     "cardSelect": MessageLookupByLibrary.simpleMessage("Выбрать"),
-    "carrierAdvice": MessageLookupByLibrary.simpleMessage(
-      "Проверьте параметры протокола и уберите адрес сервера, порт и настройки прослушивания.",
-    ),
-    "carrierBridgeDbOnly": MessageLookupByLibrary.simpleMessage(
-      "Только BridgeDB",
-    ),
-    "carrierBridges": MessageLookupByLibrary.simpleMessage("Мосты Tor"),
-    "carrierCdn": MessageLookupByLibrary.simpleMessage("Через CDN"),
-    "carrierDirect": MessageLookupByLibrary.simpleMessage("Напрямую к Psiphon"),
-    "carrierFirst": MessageLookupByLibrary.simpleMessage("Сначала мосты"),
-    "carrierInvalid": MessageLookupByLibrary.simpleMessage(
-      "Неверные параметры Psiphon или Tor. Свои мосты Tor не поддерживаются.",
-    ),
-    "carrierNever": MessageLookupByLibrary.simpleMessage("Без мостов"),
-    "carrierNoCustom": MessageLookupByLibrary.simpleMessage(
-      "Свои мосты Tor не поддерживаются.",
-    ),
-    "carrierNotice": MessageLookupByLibrary.simpleMessage(
-      "Только TCP в обычном режиме прокси. При первом подключении дождитесь запуска Aether на случайном локальном порту. VPN/TUN и запуск с повышенными правами не поддерживаются.",
-    ),
-    "carrierRegion": MessageLookupByLibrary.simpleMessage(
-      "Регион выхода (необязательно)",
-    ),
-    "carrierRegionHint": MessageLookupByLibrary.simpleMessage(
-      "Две буквы, например DE. Оставьте пустым для автовыбора.",
-    ),
-    "carrierRelaysOnly": MessageLookupByLibrary.simpleMessage(
-      "Только ретрансляторы",
-    ),
-    "carrierRestartRequired": MessageLookupByLibrary.simpleMessage(
-      "Чтобы использовать Aether/WireGuard, Tor или Psiphon, остановите службу и запустите её в обычном режиме прокси.",
-    ),
-    "carrierSource": MessageLookupByLibrary.simpleMessage("Источник мостов"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryAll": MessageLookupByLibrary.simpleMessage("Все"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("Китай (прямой)"),
@@ -4388,6 +4334,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiConfigRelayProviderMessage": MessageLookupByLibrary.simpleMessage(
       "Обновления провайдера могут изменить число и порядок промежуточных узлов.",
+    ),
+    "uiConfigRemovedProxyTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "Удалите этот узел или замените его поддерживаемым протоколом. Обычный WireGuard по-прежнему поддерживается.",
+    ),
+    "uiConfigRemovedProxyTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "Fluxora больше не поддерживает этот тип прокси.",
     ),
     "uiConfigRequiredTextAdvice": MessageLookupByLibrary.simpleMessage(
       "Укажите непустое текстовое значение.",

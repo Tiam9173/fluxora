@@ -6060,26 +6060,12 @@
   "backupPreviewValidProfiles": "복원 가능한 프로필 미리보기",
   "backupPartialHint": "검사를 통과한 프로필만 병합합니다. 손상되거나 누락된 프로필, 집계, 스크립트 및 기타 설정은 건너뜁니다.",
   "backupCheckDetails": "검사 세부 정보",
-  "carrierNotice": "일반 프록시 모드에서 TCP만 지원합니다. 처음 연결할 때 임의의 루프백 포트에서 Aether가 시작될 때까지 기다려 주세요. VPN/TUN 및 관리자 모드는 지원하지 않습니다.",
-  "carrierRegion": "출구 지역(선택 사항)",
-  "carrierRegionHint": "DE 같은 영문 두 글자. 비워 두면 자동으로 선택합니다.",
-  "carrierDirect": "Psiphon 서버에 직접 연결",
-  "carrierCdn": "CDN 경유",
-  "carrierBridges": "Tor 브리지",
-  "carrierFirst": "브리지 우선",
-  "carrierNever": "브리지 사용 안 함",
-  "carrierSource": "브리지 소스",
-  "carrierRelaysOnly": "릴레이만",
-  "carrierBridgeDbOnly": "BridgeDB만",
-  "carrierInvalid": "Psiphon 또는 Tor 설정이 잘못되었습니다. 사용자 지정 Tor 브리지는 지원하지 않습니다.",
-  "carrierAdvice": "프로토콜 옵션을 확인하고 서버, 포트 및 수신 대기 설정을 제거하세요.",
-  "carrierNoCustom": "사용자 지정 Tor 브리지는 지원하지 않습니다.",
-  "carrierRestartRequired": "Aether/WireGuard, Tor 또는 Psiphon을 사용하려면 서비스를 중지한 후 일반 프록시 모드에서 다시 시작하세요.",
-  "aetherWgSummary": "Aether 관리 WireGuard 프록시",
-  "aetherWgImportHint": "간단한 YAML 노드에서 Aether/WireGuard를 가져올 수 있습니다.",
-  "aetherWgNotice": "Aether는 WireGuard를 사용자 공간 프록시로 실행하며 로컬의 지속적인 ID를 사용합니다. 시스템 VPN 인터페이스를 만들지 않습니다.",
-  "aetherWgInvalid": "Aether/WireGuard ID가 올바르지 않습니다.",
-  "aetherWgDuplicateIdentity": "이 Aether/WireGuard ID는 다른 노드에서 이미 사용 중입니다.",
-  "aetherWgAdvice": "Fluxora에서 노드를 만들거나 다시 가져와 고유한 로컬 ID를 생성하세요.",
-  "aetherWgIdentityRetained": "Aether/WireGuard 노드는 삭제했지만 다른 프로필에서 사용할 수 있거나 Core에 연결할 수 없어 로컬 ID는 보존했습니다."
+  "uiConfigRemovedProxyTypeMessage": "Fluxora에서 이 프록시 유형이 제거되었습니다.",
+  "@uiConfigRemovedProxyTypeMessage": {
+    "description": "Fluxora 구성 검사: 이전 프로필에 남아 있는 제거된 프록시 유형."
+  },
+  "uiConfigRemovedProxyTypeAdvice": "이 노드를 삭제하거나 지원되는 프로토콜로 바꾸세요. 일반 WireGuard는 계속 지원됩니다.",
+  "@uiConfigRemovedProxyTypeAdvice": {
+    "description": "Fluxora 구성 검사: 제거된 프로토콜의 마이그레이션 안내."
+  }
 }

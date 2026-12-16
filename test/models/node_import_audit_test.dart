@@ -144,4 +144,18 @@ void main() {
       );
     }
   });
+
+  test('removed Tor and Psiphon links are no longer imported', () {
+    expect(ManualProxyHelper.parseShareLink('tor://?bridges=first#Tor'), isNull);
+    expect(
+      ManualProxyHelper.parseShareLink('psiphon://?mode=auto#Psiphon'),
+      isNull,
+    );
+    expect(
+      ManualProxyHelper.parseMultipleLinks(
+        'tor://?bridges=first#Tor\npsiphon://?mode=auto#Psiphon',
+      ),
+      isEmpty,
+    );
+  });
 }

@@ -122,12 +122,6 @@ Building on Windows:
 * Output binaries are located in the `dist/` directory
 ```
 
-**Aether/WireGuard, Psiphon and Tor**. On supported targets, `setup.dart` uses Python 3.9+ to download and verify [Aether v2.5.0](https://github.com/CluvexStudio/Aether/releases/tag/v2.5.0) at build time. Windows ARM64 has no official package. Android requires version 10 or later. For 64-bit Android, the build uses Go 1.26.11 and the project NDK to rebuild both transports from pinned sources for 16 KiB pages.
-
-Aether/WireGuard runs as a user-space proxy and forwards TCP only. It does not create a system WireGuard interface and is unavailable with VPN/TUN or elevated mode. Each node's generated identity is stored in local app data and is not encrypted with the platform key store.
-
-For offline builds, set `FLUXORA_CARRIER_CACHE` to a populated archive cache (default `build/carrier-cache`). Cache the Go toolchain and modules as well for 64-bit Android. To build locally without the Aether/WireGuard, Psiphon and Tor outbounds, set `FLUXORA_SKIP_CARRIERS=1` in a fresh build tree.
-
 Custom Script UI Adaptation:
 
 * Starting from v1.18.8, Fluxora supports external override scripts for UI adaptation. Taking AIsouler's **[Script/Config Repository](https://github.com/AIsouler/MyClash)** as an example, simply add the following declaration on the first line of your script to enable Fluxora built-in visual toggles:

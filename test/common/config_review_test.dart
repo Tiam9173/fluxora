@@ -85,6 +85,32 @@ void main() {
     expect(issues.any((issue) => issue.code == 'duplicate_name'), isTrue);
   });
 
+  test('removed standalone proxy types are reported before Core apply', () {
+    final config = exampleConfig();
+    config['proxies'] = [
+      for (final type in ['tor', 'psiphon', 'aether-wg'])
+        {'name': 'legacy-$type', 'type': type},
+      {
+        'name': 'ordinary WireGuard',
+        'type': 'wireguard',
+        'server': 'wg.example.invalid',
+        'port': 51820,
+      },
+    ];
+
+    final report = preflightConfig(jsonEncode(config));
+
+    final removedTypeIssues = report.issues
+        .where((issue) => issue.code == 'removed_proxy_type')
+        .toList();
+    expect(removedTypeIssues, hasLength(3));
+    expect(removedTypeIssues.map((issue) => issue.path), [
+      'proxies[0]',
+      'proxies[1]',
+      'proxies[2]',
+    ]);
+  });
+
   test('missing policies, providers and rule providers are distinct', () {
     final config = exampleConfig();
     config['proxy-groups'][0]['proxies'] = ['missing'];

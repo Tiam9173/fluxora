@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
-import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/l10n/l10n.dart';
@@ -19,7 +18,6 @@ import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/profile_nodes_view.dart';
 import 'package:fluxora/widgets/widgets.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/manual_profile_fixture.dart';
 import '../../support/render_capture.dart';
@@ -76,8 +74,6 @@ void main() {
   const output = String.fromEnvironment('NODE_AUDIT_OUTPUT');
   late ManualProfileFixture fixture;
   setUpAll(() async {
-    SharedPreferences.setMockInitialValues({});
-    await NodeOverrideStore.instance.ensureLoaded();
     await AppLocalizations.load(const Locale('zh', 'CN'));
     if (output.isNotEmpty) {
       await (FontLoader('HarmonyOS_Sans')..addFont(
@@ -312,307 +308,6 @@ void main() {
     },
   );
 
-  Future<void> choose(WidgetTester tester, Finder picker, String label) async {
-    await tester.ensureVisible(picker);
-    await tester.tap(picker);
-    await tester.pumpAndSettle();
-    final option = find.text(label);
-    if (option.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        option,
-        220,
-        scrollable: find.byType(Scrollable).last,
-      );
-    } else {
-      await tester.ensureVisible(option.last);
-    }
-    await tester.pumpAndSettle();
-    await tester.tap(option.last);
-    await tester.pumpAndSettle();
-  }
-
-  for (final protocol in [ManualProtocol.psiphon, ManualProtocol.tor]) {
-    testWidgets('carrier create and edit ${protocol.name}', (tester) async {
-      final tor = protocol == ManualProtocol.tor;
-      final l10n = appLocalizations;
-      final name = 'Test ${protocol.displayName}';
-      addTearDown(
-        () => NodeOverrideStore.instance.clear(fixture.profile.id, name),
-      );
-      await open(
-        tester,
-        platform: tor ? 'windows' : 'android',
-        size: tor ? const Size(1050, 800) : const Size(360, 780),
-        brightness: tor ? Brightness.dark : Brightness.light,
-        realSource: true,
-      );
-      await tester.tap(find.text(l10n.manualAddNode));
-      await tester.pumpAndSettle();
-      await choose(
-        tester,
-        find.byType(DropdownButtonFormField<ManualProtocol>),
-        protocol.displayName,
-      );
-      expect(find.text(l10n.serverAddressLabel), findsNothing);
-      expect(find.text(l10n.portLabel), findsNothing);
-      expect(find.text(l10n.enableUdpForwarding), findsNothing);
-      await tester.enterText(
-        find.widgetWithText(TextField, l10n.nodeNameLabel),
-        name,
-      );
-      if (tor) {
-        await choose(
-          tester,
-          find.byKey(const ValueKey('bridges')),
-          l10n.carrierNever,
-        );
-        expect(find.byKey(const ValueKey('relays')), findsNothing);
-        await choose(
-          tester,
-          find.byKey(const ValueKey('bridges')),
-          l10n.carrierFirst,
-        );
-        await choose(
-          tester,
-          find.byKey(const ValueKey('relays')),
-          l10n.carrierRelaysOnly,
-        );
-      } else {
-        final region = find.byType(TextFormField);
-        await tester.enterText(region, 'ABC');
-        await tester.tap(find.text(l10n.saveNode));
-        await tester.pump();
-        expect(find.byType(Dialog), findsOneWidget);
-        expect(fixture.core.validations, 0);
-        await tester.enterText(region, 'de');
-        await choose(
-          tester,
-          find.byKey(const ValueKey('mode')),
-          l10n.carrierCdn,
-        );
-      }
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      if (output.isNotEmpty) {
-        await captureFlutterFrame(
-          tester,
-          find.byKey(const ValueKey('node-audit')),
-          '$output/${protocol.name}-create.png',
-        );
-      }
-      await tester.runAsync(() async {
-        await tester.tap(find.text(l10n.saveNode));
-        for (var i = 0; i < 250; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-          await tester.pump(const Duration(milliseconds: 30));
-          if (find.byType(Dialog).evaluate().isEmpty &&
-              find.text(name).evaluate().isNotEmpty) {
-            break;
-          }
-        }
-        expect((await fixture.readStore()).last, {
-          'name': name,
-          'type': protocol.typeKey,
-          if (tor) ...{
-            'bridges': 'first',
-            'relays': 'only',
-          } else ...{
-            'region': 'DE',
-            'mode': 'cdn',
-          },
-        });
-      });
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(name));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.nodeDetailEdit));
-      await tester.pumpAndSettle();
-      if (tor) {
-        await choose(
-          tester,
-          find.byKey(const ValueKey('relays')),
-          l10n.carrierBridgeDbOnly,
-        );
-      } else {
-        await tester.enterText(find.byType(TextFormField), '');
-      }
-      await tester.runAsync(() async {
-        await tester.tap(find.text(l10n.nodeDetailSave));
-        for (var i = 0; i < 80; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-          await tester.pump(const Duration(milliseconds: 30));
-          if (find.byType(Dialog).evaluate().isEmpty) break;
-        }
-      });
-      await tester.pump(const Duration(seconds: 6));
-      await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsNothing);
-      expect(
-        find.textContaining(tor ? l10n.carrierBridgeDbOnly : l10n.carrierCdn),
-        findsOneWidget,
-      );
-      expect(
-        NodeOverrideStore.instance.overridesFor(fixture.profile.id, name),
-        tor ? {'relays': 'off'} : {'region': ''},
-      );
-      expect(tester.takeException(), isNull);
-      if (output.isNotEmpty) {
-        await captureFlutterFrame(
-          tester,
-          find.byKey(const ValueKey('node-audit')),
-          '$output/${protocol.name}-list.png',
-        );
-      }
-      if (tor) {
-        String? link;
-        final messenger = tester.binding.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(SystemChannels.platform, (
-          call,
-        ) async {
-          if (call.method == 'Clipboard.setData') link = call.arguments['text'];
-          return null;
-        });
-        addTearDown(
-          () =>
-              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-        );
-        await tester.tap(find.byTooltip(l10n.nodeExport));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(name));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip(l10n.nodeExport));
-        await tester.pumpAndSettle();
-        expect(ManualProxyHelper.parseShareLink(link!), {
-          'name': name,
-          'type': 'tor',
-          'bridges': 'first',
-          'relays': 'off',
-        });
-      }
-    });
-  }
-
-  testWidgets('Aether WireGuard create and rename preserve local identity', (
-    tester,
-  ) async {
-    const originalName = 'Local Aether';
-    const renamedName = 'Renamed Aether';
-    addTearDown(
-      () => NodeOverrideStore.instance.clear(fixture.profile.id, originalName),
-    );
-    await open(
-      tester,
-      platform: 'windows',
-      size: const Size(1050, 800),
-      realSource: true,
-    );
-    await tester.tap(find.text(appLocalizations.manualAddNode));
-    await tester.pumpAndSettle();
-    await choose(
-      tester,
-      find.byType(DropdownButtonFormField<ManualProtocol>),
-      ManualProtocol.aetherWg.displayName,
-    );
-    expect(find.text(appLocalizations.serverAddressLabel), findsNothing);
-    expect(find.text(appLocalizations.portLabel), findsNothing);
-    expect(find.text(appLocalizations.aetherWgNotice), findsOneWidget);
-    await tester.enterText(
-      find.widgetWithText(TextField, appLocalizations.nodeNameLabel),
-      originalName,
-    );
-    await tester.runAsync(() async {
-      await tester.tap(find.text(appLocalizations.saveNode));
-      for (var i = 0; i < 100; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-        await tester.pump(const Duration(milliseconds: 30));
-        if (find.byType(Dialog).evaluate().isEmpty) break;
-      }
-    });
-    await tester.pumpAndSettle();
-    late Map stored;
-    await tester.runAsync(() async {
-      stored = (await fixture.readStore()).whereType<Map>().singleWhere(
-        (node) => node['name'] == originalName,
-      );
-    });
-    final identity = stored['fluxora-id'];
-    expect(stored, {
-      'name': originalName,
-      'type': 'aether-wg',
-      'fluxora-id': isA<String>(),
-    });
-    expect(identity, matches(RegExp(r'^[0-9a-f-]{36}$')));
-
-    await tester.tap(find.text(originalName));
-    await tester.pumpAndSettle();
-    expect(find.text(appLocalizations.aetherWgNotice), findsOneWidget);
-    await tester.tap(find.text(appLocalizations.nodeDetailEdit));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'name'), renamedName);
-    await tester.runAsync(() async {
-      await tester.tap(find.text(appLocalizations.nodeDetailSave));
-      for (var i = 0; i < 100; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-        await tester.pump(const Duration(milliseconds: 30));
-        if (find.byType(Dialog).evaluate().length < 2) break;
-      }
-    });
-    await tester.pumpAndSettle();
-    expect(find.text(renamedName), findsOneWidget);
-    expect(
-      NodeOverrideStore.instance.renameFor(fixture.profile.id, originalName),
-      renamedName,
-    );
-    await tester.runAsync(() async {
-      final saved = (await fixture.readStore()).whereType<Map>().singleWhere(
-        (node) => node['name'] == originalName,
-      );
-      expect(saved['fluxora-id'], identity);
-    });
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-    'carrier private bridge or malformed custom YAML writes nothing',
-    (tester) async {
-      await open(tester);
-      await tester.tap(find.byTooltip(appLocalizations.batchImportLinks));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.descendant(
-          of: find.byType(Dialog),
-          matching: find.byType(TextField),
-        ),
-        'psiphon://?mode=auto#A\ntor://?bridges_own=synthetic#B',
-      );
-      await tester.tap(find.text(appLocalizations.confirmImport));
-      await tester.pumpAndSettle();
-      expect(find.text(appLocalizations.carrierInvalid), findsOneWidget);
-      expect(fixture.core.validations, 0);
-      await tester.tap(find.text(appLocalizations.cancel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(appLocalizations.manualAddNode));
-      await tester.pumpAndSettle();
-      await choose(
-        tester,
-        find.byType(DropdownButtonFormField<ManualProtocol>),
-        appLocalizations.custom,
-      );
-      await tester.enterText(
-        find.widgetWithText(TextField, appLocalizations.customConfigLabel),
-        'name: T\ntype: tor\nbridges: [bad',
-      );
-      await tester.tap(find.text(appLocalizations.saveNode));
-      await tester.pumpAndSettle();
-      expect(fixture.core.validations, 0);
-      expect(find.byType(Dialog), findsOneWidget);
-      await tester.tap(find.text(appLocalizations.cancel));
-      await tester.pumpAndSettle();
-    },
-  );
-
   testWidgets('manual TLS nodes validate certificates by default', (
     tester,
   ) async {
@@ -626,6 +321,37 @@ void main() {
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     await tester.tap(find.text(appLocalizations.cancel));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('invalid custom node YAML is rejected without adding DIRECT', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.text(appLocalizations.manualAddNode));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<ManualProtocol>));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(appLocalizations.custom),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text(appLocalizations.custom).last);
+    await tester.pumpAndSettle();
+
+    final configField = find.byType(TextField).last;
+    for (final invalid in [
+      '',
+      'type: [broken',
+      'type: vless\nserver: 192.0.2.1\nport: 443',
+    ]) {
+      await tester.enterText(configField, invalid);
+      await tester.tap(find.text(appLocalizations.saveNode));
+      await tester.pump();
+      expect(find.text(appLocalizations.formatError), findsOneWidget);
+      expect(find.text(appLocalizations.saveNode), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('refresh discards pending delay state and late results', (

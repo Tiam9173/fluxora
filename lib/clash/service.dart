@@ -463,51 +463,8 @@ class ClashService extends ClashHandlerInterface {
     );
   }
 
-  /// Switch only an idle, owned helper Core. A failed direct launch must leave
-  /// the UI with a usable Core for retries, without applying traffic settings
-  /// or starting listeners through the helper as a substitute.
-  Future<void> applyWithCarrierCore({
-    required Future<void> Function() initialize,
-    required Future<void> Function() apply,
-  }) async {
-    if (!system.isWindows ||
-        _restartCompleter != null ||
-        !usesHelper ||
-        globalState.config.patchClashConfig.tun.enable ||
-        globalState.isStart ||
-        globalState.isExiting) {
-      throw StateError('Carrier Core requires an idle Windows helper Core');
-    }
-    try {
-      await _restart(requireHelper: false, carrier: true);
-      await initialize();
-      await apply();
-    } catch (error) {
-      if (!_coreStartedViaHelper && !globalState.isExiting && !_isDestroying) {
-        // _doRestart also confirms direct process exit before invoking the
-        // helper. If either stop fails, preserve ownership for the next retry.
-        try {
-          await reStart(requireHelper: true);
-          await initialize();
-        } catch (rollback) {
-          throw StateError(
-            'Carrier Core switch failed: $error. '
-            'Could not restore helper Core: $rollback',
-          );
-        }
-      }
-      rethrow;
-    }
-  }
-
   @override
-  Future<void> reStart({bool requireHelper = false}) =>
-      _restart(requireHelper: requireHelper);
-
-  Future<void> _restart({
-    required bool requireHelper,
-    bool carrier = false,
-  }) async {
+  Future<void> reStart({bool requireHelper = false}) async {
     if (_teardownRequested) throw StateError('ClashService was destroyed');
     final completer = Completer<void>();
     final previous = _restartCompleter;
@@ -520,7 +477,7 @@ class ClashService extends ClashHandlerInterface {
     try {
       // Perform a real restart so every caller is guaranteed to see a fresh
       // core after this call returns. Queued calls will run sequentially.
-      await _doRestart(requireHelper: requireHelper, carrier: carrier);
+      await _doRestart(requireHelper: requireHelper);
       lastStartFailure = null;
     } catch (e) {
       // P9-S04 — the single funnel for every start path, so the failure is
@@ -547,10 +504,7 @@ class ClashService extends ClashHandlerInterface {
     }
   }
 
-  Future<void> _doRestart({
-    required bool requireHelper,
-    required bool carrier,
-  }) async {
+  Future<void> _doRestart({required bool requireHelper}) async {
     isStarting = true;
     _isDestroying = false;
     // P9-S07 — a helper-owned core has no `Process` handle, so the kill below
@@ -632,7 +586,7 @@ class ClashService extends ClashHandlerInterface {
 
     final hooks = startHooksForTest;
 
-    if (system.isWindows && !carrier) {
+    if (system.isWindows) {
       final probeService = hooks?.registerService;
       final serviceOk = probeService != null
           ? await probeService()

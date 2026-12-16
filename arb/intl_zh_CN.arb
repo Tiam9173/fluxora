@@ -6060,26 +6060,12 @@
   "backupPreviewValidProfiles": "预览可用订阅",
   "backupPartialHint": "仅合并通过检查的订阅。跳过异常订阅、聚合、脚本和其他设置。",
   "backupCheckDetails": "检查详情",
-  "carrierNotice": "仅限普通代理模式的 TCP 流量。首次连接需等待本机 Aether 在随机回环端口启动。不支持 VPN/TUN 或高权限模式。",
-  "carrierRegion": "出口地区（可选）",
-  "carrierRegionHint": "填两位字母，如 DE。留空自动选择。",
-  "carrierDirect": "直连 Psiphon 服务器",
-  "carrierCdn": "通过 CDN",
-  "carrierBridges": "Tor 网桥",
-  "carrierFirst": "优先使用网桥",
-  "carrierNever": "不使用网桥",
-  "carrierSource": "网桥来源",
-  "carrierRelaysOnly": "仅中继节点",
-  "carrierBridgeDbOnly": "仅 BridgeDB",
-  "carrierInvalid": "Psiphon 或 Tor 参数无效。暂不支持自定义 Tor 网桥。",
-  "carrierAdvice": "请检查协议选项，移除服务器地址、端口和监听设置。",
-  "carrierNoCustom": "暂不支持自定义 Tor 网桥。",
-  "carrierRestartRequired": "请在普通代理模式下停止并重新启动服务，以使用 Aether/WireGuard、Tor 或 Psiphon。",
-  "aetherWgSummary": "Aether 管理的 WireGuard 代理",
-  "aetherWgImportHint": "可通过精简 YAML 节点导入 Aether/WireGuard。",
-  "aetherWgNotice": "Aether 以用户态代理运行 WireGuard，并使用本机持久身份；不会创建系统 VPN 网卡。",
-  "aetherWgInvalid": "Aether/WireGuard 身份无效。",
-  "aetherWgDuplicateIdentity": "此 Aether/WireGuard 身份已被其他节点使用。",
-  "aetherWgAdvice": "请通过 Fluxora 创建或重新导入节点，以生成唯一的本机身份。",
-  "aetherWgIdentityRetained": "Aether/WireGuard 节点已删除，但其他订阅可能仍在使用该身份或内核不可用，因此保留了本机身份。"
+  "uiConfigRemovedProxyTypeMessage": "Fluxora 已移除此代理类型。",
+  "@uiConfigRemovedProxyTypeMessage": {
+    "description": "Fluxora 配置检查：旧配置中仍包含已移除的代理类型。"
+  },
+  "uiConfigRemovedProxyTypeAdvice": "请删除此节点，或替换为受支持的协议；普通 WireGuard 节点仍可使用。",
+  "@uiConfigRemovedProxyTypeAdvice": {
+    "description": "Fluxora 配置检查：已移除协议的迁移建议。"
+  }
 }

@@ -74,5 +74,32 @@ void main() {
       final group = (config['proxy-groups'] as List).first as Map;
       expect(group['proxies'], ['DIRECT', 'a']);
     });
+
+    test('deleting a legacy removed node clears references without direct fallback', () {
+      final config = <String, dynamic>{
+        'proxies': [
+          {'name': 'Legacy Tor', 'type': 'tor'},
+          {'name': 'Legacy Aether', 'type': 'aether-wg'},
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Legacy group',
+            'type': 'select',
+            'proxies': ['Legacy Tor', 'Legacy Aether'],
+          },
+        ],
+      };
+      final removedLegacy = <String>{};
+
+      final removed = ManualProxyHelper.removeProxiesFromConfig(
+        config,
+        {'Legacy Tor', 'Legacy Aether'},
+        removedLegacyNodes: removedLegacy,
+      );
+
+      expect(removed, 2);
+      expect(removedLegacy, {'Legacy Tor', 'Legacy Aether'});
+      expect((config['proxy-groups'] as List).single['proxies'], ['REJECT']);
+    });
   });
 }

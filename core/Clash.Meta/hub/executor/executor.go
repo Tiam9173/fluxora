@@ -102,7 +102,7 @@ func ApplyConfigWithController(cfg, previous *config.Config, force bool, beforeC
 	if beforeCommit == nil {
 		requiresOwner := tunnel.RequiresAppLifecycle()
 		for _, p := range cfg.Proxies {
-			if node, ok := p.Adapter().(mesh.Managed); p.Type().IsCarrier() || (ok && node.MeshID() != "") {
+			if node, ok := p.Adapter().(mesh.Managed); ok && node.MeshID() != "" {
 				requiresOwner = true
 				break
 			}

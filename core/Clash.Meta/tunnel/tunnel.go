@@ -15,7 +15,6 @@ import (
 	"github.com/metacubex/mihomo/common/atomic"
 	N "github.com/metacubex/mihomo/common/net"
 	"github.com/metacubex/mihomo/common/utils"
-	"github.com/metacubex/mihomo/component/carrier"
 	"github.com/metacubex/mihomo/component/loopback"
 	"github.com/metacubex/mihomo/component/mesh"
 	"github.com/metacubex/mihomo/component/nat"
@@ -255,41 +254,11 @@ func LookupProxy(name string) C.Proxy {
 	return proxies[name]
 }
 
-func HasCarrier() bool {
-	configMux.RLock()
-	defer configMux.RUnlock()
-	for _, p := range proxies {
-		if p.Type().IsCarrier() {
-			return true
-		}
-	}
-	return false
-}
-
-// HasCarrierIdentity inspects only committed top-level Aether/WireGuard nodes.
-func HasCarrierIdentity(id string) bool {
-	configMux.RLock()
-	defer configMux.RUnlock()
-	for _, p := range proxies {
-		if p.Type() != C.AetherWG {
-			continue
-		}
-		if node, ok := p.Adapter().(interface{ CarrierIdentityID() string }); ok &&
-			node.CarrierIdentityID() == id {
-			return true
-		}
-	}
-	return false
-}
-
 // RequiresAppLifecycle inspects only committed, app-owned adapters.
 func RequiresAppLifecycle() bool {
 	configMux.RLock()
 	defer configMux.RUnlock()
 	for _, p := range proxies {
-		if p.Type().IsCarrier() {
-			return true
-		}
 		if node, ok := p.Adapter().(mesh.Managed); ok && node.MeshID() != "" {
 			return true
 		}
@@ -814,10 +783,6 @@ func match(metadata *C.Metadata, helper C.RuleMatchHelper) (C.Proxy, C.Rule, err
 
 				// parse multi-layer nesting
 				for adapter := adapter; adapter != nil; adapter = adapter.Unwrap(metadata, false) {
-					// Never let an unsupported datagram fall through to a later DIRECT rule.
-					if metadata.NetWork == C.UDP && adapter.Type().IsCarrier() {
-						return nil, rule, fmt.Errorf("%s requires TCP", adapter.Type())
-					}
 					if adapter.Type() == C.Pass {
 						log.Debugln("%s match Pass rule", adapter.Name())
 						continue GetRules
@@ -870,9 +835,6 @@ func getRules(metadata *C.Metadata) []C.Rule {
 }
 
 func shouldStopRetry(err error) bool {
-	if errors.Is(err, carrier.ErrUnavailable) {
-		return true
-	}
 	if errors.Is(err, resolver.ErrIPNotFound) {
 		return true
 	}

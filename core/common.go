@@ -315,12 +315,7 @@ func updateConfig(params *UpdateParams) error {
 		if restoreErr := updateListeners(); restoreErr != nil {
 			return errors.Join(err, errors.New("listener rollback failed"), restoreErr)
 		}
-		return errors.Join(err, setCarriers(currentConfig, meshServiceReady()))
-	}
-	if params.Tun != nil && general.Tun.Enable && !features.Android {
-		if err := stopCarriersBeforeTun(currentConfig); err != nil {
-			return err
-		}
+		return err
 	}
 	applyRuntime(general)
 	candidate := *currentConfig
@@ -360,9 +355,6 @@ func updateConfig(params *UpdateParams) error {
 	*previous = nextGeneral
 	if params.ExternalController != nil {
 		controller.ExternalController = nextExternalController
-	}
-	if params.Tun != nil && !features.Android {
-		return setCarriers(currentConfig, meshServiceReady())
 	}
 	return nil
 }
@@ -485,11 +477,6 @@ func setupConfig(params *SetupParams) error {
 	previousConfig := currentConfig
 	meshTransitioned := false
 	if err := hub.ApplyConfigWithCommit(nextConfig, previousConfig, func() error {
-		if carrierBlocked(nextConfig) {
-			if err := setCarriers(previousConfig, false); err != nil {
-				return err
-			}
-		}
 		if err := applyListeners(nextConfig); err != nil {
 			return err
 		}
@@ -499,8 +486,6 @@ func setupConfig(params *SetupParams) error {
 		err = errors.Join(err, restoreListeners())
 		if meshTransitioned {
 			err = errors.Join(err, setMeshRunning(previousConfig, meshServiceReady()))
-		} else if carrierBlocked(nextConfig) && !listener.GetTunConf().Enable {
-			err = errors.Join(err, setCarriers(previousConfig, meshServiceReady()))
 		}
 		return err
 	}

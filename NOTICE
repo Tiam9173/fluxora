@@ -22,18 +22,6 @@ and the Windows loopback component — was developed on top of that base startin
 
 ## Bundled components
 
-- **Aether v2.5.0** (AGPL-3.0), **Psiphon Tunnel Core** (GPL-3.0) and
-  **Lyrebird** are separate programs used by the Aether/WireGuard, Psiphon and
-  Tor outbounds on supported targets. Their original licence texts and
-  dependency notices are included under `carrier/LICENSES` (Android:
-  `assets/carrier/<ABI>/LICENSES`).
-  Sources and build instructions:
-  - <https://github.com/CluvexStudio/Aether/tree/88393a60b4976f334446ce59f125fa7426fa4ec7>
-  - <https://github.com/CluvexStudio/psiphon-tunnel-core/tree/83aa73b9b982e7421e00117f5b0c5aceb5dda452>
-  - <https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird/-/tree/fc105a03c0e0>
-  - Fluxora's `tool/carrier_runtime.py` rebuilds the last two for Android
-    arm64-v8a and x86_64 with 16 KiB ELF alignment from those revisions.
-
 - Delay-batch cancellation and shared health-probe scheduling reference Bettbox
   (`lib/views/proxies/common.dart`, `core/Clash.Meta/adapter/provider/patch_healthcheck.go`,
   GPL-3.0, commit `84fa28168412576359eb72349a8825d42087f70f`). Fluxora preserves

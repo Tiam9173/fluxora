@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:fluxora/widgets/dialog.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_latency_badge.dart';
 import 'package:flutter/material.dart';
@@ -12,10 +10,7 @@ import 'dart:isolate';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/node_details.dart';
-import 'package:fluxora/models/aether_wg_node.dart';
-import 'package:fluxora/models/carrier_node.dart';
 import 'package:fluxora/models/models.dart';
-import 'package:fluxora/views/proxies/carrier_fields.dart';
 
 /// 节点详情。
 ///
@@ -26,22 +21,14 @@ import 'package:fluxora/views/proxies/carrier_fields.dart';
 Future<void> showNodeDetailsDialog(
   BuildContext context, {
   required String proxyName,
-  String? displayName,
   String? profileId,
   String? protocol,
   int? delay,
   Map<String, dynamic>? sourceConfig,
-  bool editableCarrier = false,
 }) async {
   final config = sourceConfig == null
       ? _readNodeDetails(proxyName, profileId)
-      : Future.value((
-          config: sourceConfig,
-          editable:
-              editableCarrier &&
-              (CarrierNode.valid(sourceConfig) ||
-                  AetherWgNode.valid(sourceConfig)),
-        ));
+      : Future.value((config: sourceConfig, editable: false));
   await showDialog(
     context: context,
     builder: (ctx) => FutureBuilder(
@@ -49,9 +36,7 @@ Future<void> showNodeDetailsDialog(
       builder: (ctx, snapshot) {
         final loaded = snapshot.connectionState == ConnectionState.done;
         final overriddenFields =
-            sourceConfig != null && !editableCarrier ||
-                profileId == null ||
-                !loaded
+            sourceConfig != null || profileId == null || !loaded
             ? const <String>{}
             : NodeOverrideStore.instance
                       .overridesFor(profileId, proxyName)
@@ -62,34 +47,20 @@ Future<void> showNodeDetailsDialog(
         final theme = Theme.of(ctx);
         final colors = theme.colorScheme;
         final data = snapshot.data?.config;
-        final carrier = CarrierNode.isType(data?['type']);
-        final aetherWg = AetherWgNode.isType(data?['type']);
-        final managedLocal = carrier || aetherWg;
-        final invalidCarrier = carrier && !CarrierNode.valid(data!);
-        final invalidAether = aetherWg && !AetherWgNode.valid(data!);
-        final type = carrier
-            ? (data?['type'] == 'tor'
-                      ? ManualProtocol.tor
-                      : ManualProtocol.psiphon)
-                  .displayName
-            : aetherWg
-            ? ManualProtocol.aetherWg.displayName
-            : protocol ?? data?['type']?.toString();
+        final type = protocol ?? data?['type']?.toString();
         final endpoint = [
-          if (!managedLocal && data?['server'] != null)
-            MapEntry('server', data!['server'] as Object),
-          if (!managedLocal && data?['port'] != null)
-            MapEntry('port', data!['port'] as Object),
+          if (data?['server'] case final Object server)
+            MapEntry('server', server),
+          if (data?['port'] case final Object port) MapEntry('port', port),
         ];
         final parameters = [
-          if (data != null && !invalidCarrier && !invalidAether)
+          if (data != null)
             for (final entry in data.entries)
               if (!const {
                     'name',
                     'type',
                     'server',
                     'port',
-                    AetherWgNode.idField,
                   }.contains(entry.key) &&
                   entry.value != null)
                 MapEntry(entry.key, entry.value as Object),
@@ -151,9 +122,9 @@ Future<void> showNodeDetailsDialog(
               const SizedBox(width: FluxoraSpacing.sm),
               Expanded(
                 child: Tooltip(
-                  message: displayName ?? proxyName,
+                  message: proxyName,
                   child: Text(
-                    displayName ?? proxyName,
+                    proxyName,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -207,19 +178,6 @@ Future<void> showNodeDetailsDialog(
                       color: colors.onSurfaceVariant,
                     ),
                   ),
-                if (carrier)
-                  Text(
-                    invalidCarrier
-                        ? appLocalizations.carrierInvalid
-                        : appLocalizations.carrierNotice,
-                  ),
-                if (aetherWg)
-                  Text(
-                    invalidAether
-                        ? appLocalizations.aetherWgInvalid
-                        : appLocalizations.aetherWgNotice,
-                  ),
-                if (aetherWg) Text(appLocalizations.carrierNotice),
                 if (endpoint.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -254,18 +212,16 @@ Future<void> showNodeDetailsDialog(
             ),
           ),
           actions: [
-            if (data != null && !invalidCarrier && !invalidAether)
+            if (data != null)
               IconButton(
                 tooltip: appLocalizations.nodeDetailCopyConfig,
                 icon: const Icon(Icons.copy_outlined),
                 onPressed: () async {
                   await Clipboard.setData(
                     ClipboardData(
-                      text: jsonEncode({
-                        for (final entry in data.entries)
-                          if (entry.key != AetherWgNode.idField)
-                            entry.key: entry.value,
-                      }),
+                      text: data.entries
+                          .map((e) => '${e.key}: ${e.value}')
+                          .join('\n'),
                     ),
                   );
                   if (!ctx.mounted) return;
@@ -293,11 +249,7 @@ Future<void> showNodeDetailsDialog(
               onPressed: () => Navigator.of(ctx).pop(),
               child: Text(appLocalizations.nodeDetailClose),
             ),
-            if (data != null &&
-                !invalidCarrier &&
-                !invalidAether &&
-                snapshot.data!.editable &&
-                profileId != null)
+            if (data != null && snapshot.data!.editable && profileId != null)
               FilledButton(
                 onPressed: () async {
                   final changed = await showNodeEditDialog(
@@ -424,24 +376,11 @@ Future<({Map<String, dynamic> config, bool editable})?> _readNodeDetails(
     commonPrint.log('showNodeDetailsDialog: ${e.runtimeType}');
   }
   await NodeOverrideStore.instance.ensureLoaded();
-  final original = findNodeConfig(sourceConfig, proxyName);
-  if (original != null &&
-      (CarrierNode.isType(original['type']) ||
-          AetherWgNode.isType(original['type'])) &&
-      raw?['type'] == original['type']) {
-    raw = {
-      ...raw!,
-      ...?NodeOverrideStore.instance.overridesFor(profileId, proxyName),
-    };
-  }
   return raw == null
       ? null
       : (
           config: raw,
-          editable:
-              original?['server'] != null ||
-              original?['type'] == raw['type'] &&
-                  (CarrierNode.valid(raw) || AetherWgNode.valid(raw)),
+          editable: findNodeConfig(sourceConfig, proxyName)?['server'] != null,
         );
 }
 
@@ -492,24 +431,15 @@ Future<bool> showNodeEditDialog(
 }) async {
   await NodeOverrideStore.instance.ensureLoaded();
   if (!context.mounted) return false;
-  final carrier = CarrierNode.isType(raw['type']);
-  final aetherWg = AetherWgNode.isType(raw['type']);
-  if (carrier && !CarrierNode.valid(raw)) {
-    context.showSnackBar(context.l10n.carrierInvalid);
-    return false;
-  }
-  final options = carrier ? CarrierNode.options(raw) : null;
   final controllers = <String, TextEditingController>{};
   for (final e in raw.entries) {
-    if (carrier) break;
-    if (aetherWg && e.key != 'name') continue;
     // name 现在允许改：改名会连带更新策略组和规则里的引用，见 NodeOverrideStore。
     if (e.key == 'type') continue;
     final value = e.value;
     if (value is Map || value is List || value == null) continue;
     controllers[e.key] = TextEditingController(text: value.toString());
   }
-  if (!carrier && controllers.isEmpty) return false;
+  if (controllers.isEmpty) return false;
   ModalRoute<dynamic>? dialogRoute;
 
   Object? parseField(String key, String text) => switch (raw[key]) {
@@ -534,11 +464,6 @@ Future<bool> showNodeEditDialog(
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  if (options != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: CarrierFields(type: raw['type'], options: options),
-                    ),
                   for (final entry in controllers.entries)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -566,11 +491,6 @@ Future<bool> showNodeEditDialog(
             ),
             TextButton(
               onPressed: () {
-                if (options != null &&
-                    !CarrierNode.valid({...raw, ...options})) {
-                  ctx.showSnackBar(appLocalizations.carrierRegionHint);
-                  return;
-                }
                 for (final entry in controllers.entries) {
                   if (parseField(entry.key, entry.value.text) == null) {
                     ctx.showSnackBar(
@@ -590,12 +510,6 @@ Future<bool> showNodeEditDialog(
     if (saved != true) return false;
 
     final fields = <String, dynamic>{};
-    if (options != null) {
-      final original = CarrierNode.options(raw);
-      for (final field in options.entries) {
-        if (field.value != original[field.key]) fields[field.key] = field.value;
-      }
-    }
     String? newName;
     for (final entry in controllers.entries) {
       final original = raw[entry.key];

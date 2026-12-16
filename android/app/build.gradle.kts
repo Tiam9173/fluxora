@@ -75,10 +75,6 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            // Executable PIEs are verified byte-for-byte by Core before launch.
-            keepDebugSymbols += setOf(
-                "**/libaether.so", "**/liblyrebird.so", "**/libpsiphon-tunnel-core.so"
-            )
         }
     }
 

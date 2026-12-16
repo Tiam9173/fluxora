@@ -339,11 +339,6 @@ func patchConfigs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if general.Tun != nil && general.Tun.Enable && tunnel.HasCarrier() {
-		render.Status(r, http.StatusConflict)
-		render.JSON(w, r, newError("change TUN in Fluxora to stop active Aether carrier sessions"))
-		return
-	}
 	oldAllowLan, oldAddress := listener.AllowLan(), listener.BindAddress()
 	if general.AllowLan != nil {
 		listener.SetAllowLan(*general.AllowLan)

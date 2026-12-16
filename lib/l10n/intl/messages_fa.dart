@@ -456,27 +456,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "اجرای خودکار با دسترسی Admin هنگام بووت",
     ),
     "advancedSettings": MessageLookupByLibrary.simpleMessage("تنظیمات پیشرفته"),
-    "aetherWgAdvice": MessageLookupByLibrary.simpleMessage(
-      "گره را در Fluxora ایجاد یا دوباره وارد کنید تا هویت محلی یکتایی بسازد.",
-    ),
-    "aetherWgDuplicateIdentity": MessageLookupByLibrary.simpleMessage(
-      "این هویت Aether/WireGuard قبلاً برای گره دیگری استفاده شده است.",
-    ),
-    "aetherWgIdentityRetained": MessageLookupByLibrary.simpleMessage(
-      "گره Aether/WireGuard حذف شد، اما هویت محلی آن به‌دلیل احتمال استفاده در نمایه‌ای دیگر یا در دسترس نبودن Core حفظ شد.",
-    ),
-    "aetherWgImportHint": MessageLookupByLibrary.simpleMessage(
-      "گره Aether/WireGuard را می‌توان از یک ورودی YAML ساده وارد کرد.",
-    ),
-    "aetherWgInvalid": MessageLookupByLibrary.simpleMessage(
-      "هویت Aether/WireGuard نامعتبر است.",
-    ),
-    "aetherWgNotice": MessageLookupByLibrary.simpleMessage(
-      "Aether، WireGuard را به‌صورت پروکسی فضای کاربر با هویت پایدار محلی اجرا می‌کند. رابط VPN سیستمی ایجاد نمی‌شود.",
-    ),
-    "aetherWgSummary": MessageLookupByLibrary.simpleMessage(
-      "پروکسی WireGuard مدیریت‌شده توسط Aether",
-    ),
     "ageKeyGenerateTitle": MessageLookupByLibrary.simpleMessage(
       "تولید کلید Age",
     ),
@@ -821,37 +800,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardHopValue": m17,
     "cardNodeSelect": MessageLookupByLibrary.simpleMessage("انتخاب گره"),
     "cardSelect": MessageLookupByLibrary.simpleMessage("انتخاب"),
-    "carrierAdvice": MessageLookupByLibrary.simpleMessage(
-      "گزینه‌های پروتکل را بررسی و تنظیمات سرور، درگاه و شنود را حذف کنید.",
-    ),
-    "carrierBridgeDbOnly": MessageLookupByLibrary.simpleMessage("فقط BridgeDB"),
-    "carrierBridges": MessageLookupByLibrary.simpleMessage("پل‌های Tor"),
-    "carrierCdn": MessageLookupByLibrary.simpleMessage("از طریق CDN"),
-    "carrierDirect": MessageLookupByLibrary.simpleMessage(
-      "اتصال مستقیم به Psiphon",
-    ),
-    "carrierFirst": MessageLookupByLibrary.simpleMessage("ابتدا پل‌ها"),
-    "carrierInvalid": MessageLookupByLibrary.simpleMessage(
-      "تنظیمات Psiphon یا Tor نامعتبر است. پل‌های سفارشی Tor پشتیبانی نمی‌شوند.",
-    ),
-    "carrierNever": MessageLookupByLibrary.simpleMessage("بدون پل"),
-    "carrierNoCustom": MessageLookupByLibrary.simpleMessage(
-      "پل‌های سفارشی Tor پشتیبانی نمی‌شوند.",
-    ),
-    "carrierNotice": MessageLookupByLibrary.simpleMessage(
-      "فقط TCP در حالت عادی پروکسی. در اولین اتصال منتظر اجرای Aether روی یک درگاه تصادفی لوپ‌بک بمانید. VPN/TUN و حالت دسترسی بالا پشتیبانی نمی‌شوند.",
-    ),
-    "carrierRegion": MessageLookupByLibrary.simpleMessage(
-      "منطقهٔ خروجی (اختیاری)",
-    ),
-    "carrierRegionHint": MessageLookupByLibrary.simpleMessage(
-      "دو حرف مانند DE. برای انتخاب خودکار خالی بگذارید.",
-    ),
-    "carrierRelaysOnly": MessageLookupByLibrary.simpleMessage("فقط رله‌ها"),
-    "carrierRestartRequired": MessageLookupByLibrary.simpleMessage(
-      "برای استفاده از Aether/WireGuard، Tor یا Psiphon، سرویس را متوقف و در حالت عادی پروکسی دوباره راه‌اندازی کنید.",
-    ),
-    "carrierSource": MessageLookupByLibrary.simpleMessage("منبع پل"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryAll": MessageLookupByLibrary.simpleMessage("همه"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("مستقیم چین"),
@@ -4206,6 +4154,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiConfigRelayProviderMessage": MessageLookupByLibrary.simpleMessage(
       "به‌روزرسانی ارائه‌دهنده ممکن است تعداد و ترتیب گام‌های میانی را تغییر دهد.",
+    ),
+    "uiConfigRemovedProxyTypeAdvice": MessageLookupByLibrary.simpleMessage(
+      "این گره را حذف کنید یا آن را با پروتکلی پشتیبانی‌شده جایگزین کنید. WireGuard معمولی همچنان پشتیبانی می‌شود.",
+    ),
+    "uiConfigRemovedProxyTypeMessage": MessageLookupByLibrary.simpleMessage(
+      "Fluxora این نوع پروکسی را حذف کرده است.",
     ),
     "uiConfigRequiredTextAdvice": MessageLookupByLibrary.simpleMessage(
       "یک مقدار متنی غیرخالی وارد کنید.",
