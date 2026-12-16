@@ -1921,7 +1921,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "암호화하지 않고 내보냅니다. 키가 포함된 설정은 암호화해야 합니다.",
+  "uiIConfirmExportingSecretsInPlaintext": "암호화하지 않은 백업에 인증 정보와 비밀번호가 노출될 수 있음을 이해했습니다.",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },

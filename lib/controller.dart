@@ -4640,6 +4640,7 @@ class AppController {
   /// Restore comparisons use an internal snapshot, never an export.
   Future<Uint8List> backupData({
     String? password,
+    bool allowUnencryptedSensitiveContent = false,
     void Function(BackupInspection)? onInspect,
   }) async {
     if (password != null && password.trim().isEmpty) {
@@ -4647,13 +4648,20 @@ class AppController {
         appLocalizations.emptyTip(appLocalizations.password),
       );
     }
-    final plain = await _backupSnapshot(plainExport: password == null);
+    final plain = await _backupSnapshot(
+      plainExport: password == null,
+      allowUnencryptedSensitiveContent:
+          password == null && allowUnencryptedSensitiveContent,
+    );
     if (onInspect != null) onInspect(await inspectBackupData(plain));
     if (password == null) return plain;
     return Isolate.run(() => BackupCrypto.encrypt(plain, password));
   }
 
-  Future<Uint8List> _backupSnapshot({required bool plainExport}) async {
+  Future<Uint8List> _backupSnapshot({
+    required bool plainExport,
+    bool allowUnencryptedSensitiveContent = false,
+  }) async {
     await meshManager.init();
     final sensitiveMessage = appLocalizations.meshBackupBlocked;
     final homeDirPath = await appPath.homeDirPath;
@@ -4694,7 +4702,9 @@ class AppController {
             'Backup contents exceed the supported size limit.',
           );
         }
-        if (plainExport && backupRequiresEncryption(name, bytes)) {
+        if (plainExport &&
+            !allowUnencryptedSensitiveContent &&
+            backupRequiresEncryption(name, bytes)) {
           throw BackupValidationException(sensitiveMessage);
         }
         archive.addFile(ArchiveFile.bytes(name, bytes));

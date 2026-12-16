@@ -14760,10 +14760,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Export without encryption. Configurations with secrets require encryption.`
+  /// `I understand an unencrypted backup may expose credentials and passwords.`
   String get uiIConfirmExportingSecretsInPlaintext {
     return Intl.message(
-      'Export without encryption. Configurations with secrets require encryption.',
+      'I understand an unencrypted backup may expose credentials and passwords.',
       name: 'uiIConfirmExportingSecretsInPlaintext',
       desc: 'Fluxora UI: lib/views/backup_and_recovery.dart',
       args: [],

@@ -1921,7 +1921,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "我確認匯出未加密的備份。含金鑰的設定需加密。",
+  "uiIConfirmExportingSecretsInPlaintext": "我了解未加密備份可能會暴露訂閱憑證與密碼。",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },

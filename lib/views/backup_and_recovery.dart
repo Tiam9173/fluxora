@@ -58,7 +58,13 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
 
   Future<Uint8List?> _prepareExport() async {
     final choice = await globalState
-        .showCommonDialog<({bool encrypt, String password})>(
+        .showCommonDialog<
+          ({
+            bool encrypt,
+            String password,
+            bool allowUnencryptedSensitiveContent,
+          })
+        >(
           child: const BackupEncryptDialog(),
         );
     if (choice == null || !mounted) return null;
@@ -66,6 +72,8 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
     final bytes = await globalState.appController.safeRun<Uint8List>(
       () => globalState.appController.backupData(
         password: choice.encrypt ? choice.password : null,
+        allowUnencryptedSensitiveContent:
+            choice.allowUnencryptedSensitiveContent,
         onInspect: (value) => inspection = value,
       ),
       needLoading: true,
@@ -1219,13 +1227,48 @@ class _BackupEncryptDialogState extends State<BackupEncryptDialog> {
 
   void _submit() {
     if (!_encrypt) {
-      Navigator.of(context).pop((encrypt: false, password: ''));
+      Navigator.of(context).pop((
+        encrypt: false,
+        password: '',
+        allowUnencryptedSensitiveContent: _plainAccepted,
+      ));
       return;
     }
     if (_formKey.currentState?.validate() != true) return;
     Navigator.of(
       context,
-    ).pop((encrypt: true, password: _passwordController.text));
+    ).pop((
+      encrypt: true,
+      password: _passwordController.text,
+      allowUnencryptedSensitiveContent: false,
+    ));
+  }
+
+  void _showEncryptionDetails() {
+    globalState.showCommonDialog<void>(
+      child: CommonDialog(
+        title: appLocalizations.encryptBackup,
+        maxWidth: 420,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(appLocalizations.close),
+          ),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: FluxoraSpacing.md,
+          children: [
+            Text(appLocalizations.encryptBackupDesc),
+            Text(
+              context
+                  .l10n
+                  .uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -1250,16 +1293,15 @@ class _BackupEncryptDialogState extends State<BackupEncryptDialog> {
             ListItem.switchItem(
               leading: const Icon(Icons.lock_outline),
               title: Text(appLocalizations.encryptBackup),
-              subtitle: Text(appLocalizations.encryptBackupDesc),
+              trailing: IconButton(
+                tooltip: appLocalizations.encryptBackupDesc,
+                onPressed: _showEncryptionDetails,
+                icon: const Icon(Icons.info_outline_rounded),
+              ),
               delegate: SwitchDelegate(
                 value: _encrypt,
                 onChanged: (value) => setState(() => _encrypt = value),
               ),
-            ),
-            Text(
-              context
-                  .l10n
-                  .uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep,
             ),
             if (!_encrypt)
               CheckboxListTile(

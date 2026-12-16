@@ -3606,7 +3606,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHorizontalPosition": MessageLookupByLibrary.simpleMessage("水平位置"),
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("每小時用量"),
     "uiIConfirmExportingSecretsInPlaintext":
-        MessageLookupByLibrary.simpleMessage("我確認匯出未加密的備份。含金鑰的設定需加密。"),
+        MessageLookupByLibrary.simpleMessage("我了解未加密備份可能會暴露訂閱憑證與密碼。"),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP 資訊"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 位址"),
     "uiIPv4IPv6UseSystemResolutionWithoutStartingThe":

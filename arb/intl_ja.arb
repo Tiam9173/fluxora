@@ -1921,7 +1921,7 @@
   "@uiBackupsContainSubscriptionCredentialsPasswordsAndScriptsKeep": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },
-  "uiIConfirmExportingSecretsInPlaintext": "暗号化せずに出力します。鍵を含む設定には暗号化が必要です。",
+  "uiIConfirmExportingSecretsInPlaintext": "暗号化しないバックアップでは、認証情報やパスワードが漏れる可能性があることを理解しました。",
   "@uiIConfirmExportingSecretsInPlaintext": {
     "description": "Fluxora UI: lib/views/backup_and_recovery.dart"
   },

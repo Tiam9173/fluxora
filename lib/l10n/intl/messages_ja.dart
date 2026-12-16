@@ -3970,7 +3970,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHorizontalPosition": MessageLookupByLibrary.simpleMessage("水平方向の位置"),
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("時間帯別の通信量"),
     "uiIConfirmExportingSecretsInPlaintext":
-        MessageLookupByLibrary.simpleMessage("暗号化せずに出力します。鍵を含む設定には暗号化が必要です。"),
+        MessageLookupByLibrary.simpleMessage(
+          "暗号化しないバックアップでは、認証情報やパスワードが漏れる可能性があることを理解しました。",
+        ),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP 情報"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 アドレス"),
     "uiIPv4IPv6UseSystemResolutionWithoutStartingThe":

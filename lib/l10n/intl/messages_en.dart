@@ -4753,7 +4753,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiHourlyUsage": MessageLookupByLibrary.simpleMessage("Hourly usage"),
     "uiIConfirmExportingSecretsInPlaintext":
         MessageLookupByLibrary.simpleMessage(
-          "Export without encryption. Configurations with secrets require encryption.",
+          "I understand an unencrypted backup may expose credentials and passwords.",
         ),
     "uiIPInformation": MessageLookupByLibrary.simpleMessage("IP information"),
     "uiIPv4Address": MessageLookupByLibrary.simpleMessage("IPv4 address"),
