@@ -79,6 +79,22 @@ void main() {
     expect(container.read(delayDataSourceProvider)['https://x']?['Node-A'], 42);
   });
 
+  test('batched delay results publish one immutable snapshot', () {
+    final before = container.read(delayDataSourceProvider);
+    container.read(delayDataSourceProvider.notifier).setDelays([
+      const Delay(url: 'https://x', name: 'Node-A', value: 42),
+      const Delay(url: 'https://x', name: 'Node-B', value: 58),
+      const Delay(url: 'https://y', name: 'Node-C', value: -1),
+    ]);
+
+    final after = container.read(delayDataSourceProvider);
+    expect(after, isNot(same(before)));
+    expect(before, isEmpty);
+    expect(after['https://x'], {'Node-A': 42, 'Node-B': 58});
+    expect(after['https://y'], {'Node-C': -1});
+    expect(globalState.appState.delayMap, after);
+  });
+
   test('the appState copy follows the provider even with no listeners', () {
     // `lib/views/proxies/list.dart` keys its sliver cache on
     // `globalState.appState.delayMap` — a copy that `DelayDataSource.onUpdate`

@@ -156,7 +156,11 @@ func handleAction(action *Action, result ActionResult) {
 		})
 		return
 	case getConnectionsMethod:
-		result.success(handleGetConnections())
+		if isConnectionCountRequest(action.Data) {
+			result.success(handleGetConnectionCount())
+		} else {
+			result.success(handleGetConnections())
+		}
 		return
 	case closeConnectionsMethod:
 		result.success(handleCloseConnections())
@@ -343,4 +347,9 @@ func handleAction(action *Action, result ActionResult) {
 	default:
 		nextHandle(action, result)
 	}
+}
+
+func isConnectionCountRequest(data interface{}) bool {
+	request, ok := data.(map[string]interface{})
+	return ok && request["countOnly"] == true
 }

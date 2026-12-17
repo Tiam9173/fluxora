@@ -16,6 +16,24 @@ import 'package:fluxora/state.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 
+const _connectionSnapshotIsolateThresholdCharacters = 512 * 1024;
+
+List<TrackerInfo> _decodeConnectionsSnapshot(String content) {
+  final connectionsData = json.decode(content) as Map;
+  if (!connectionsData.containsKey('connections')) {
+    throw const FormatException('Missing connections snapshot');
+  }
+  final connectionsRaw = connectionsData['connections'] as List? ?? [];
+  return connectionsRaw
+      .map((item) => TrackerInfo.fromJson(item as Map<String, Object?>))
+      .toList(growable: false);
+}
+
+int _countConnectionsSnapshot(String content) {
+  final snapshot = json.decode(content) as Map;
+  return (snapshot['connections'] as List?)?.length ?? 0;
+}
+
 /// item 6 — map one Go-side `logEntry` to a Fluxora [Log].
 ///
 /// The Go bridge stamps every history entry with `time` (ms since epoch),
@@ -246,12 +264,10 @@ class ClashCore {
       return [];
     }
     try {
-      final connectionsData = json.decode(res) as Map;
-      if (!connectionsData.containsKey('connections')) {
-        throw const FormatException('Missing connections snapshot');
+      if (res.length >= _connectionSnapshotIsolateThresholdCharacters) {
+        return await Isolate.run(() => _decodeConnectionsSnapshot(res));
       }
-      final connectionsRaw = connectionsData['connections'] as List? ?? [];
-      return connectionsRaw.map((e) => TrackerInfo.fromJson(e)).toList();
+      return _decodeConnectionsSnapshot(res);
     } catch (e) {
       // A malformed reply can contain private destinations; do not log it.
       commonPrint.log('Failed to parse connections');
@@ -261,9 +277,17 @@ class ClashCore {
   }
 
   Future<int> getConnectionCount() async {
-    final response = await clashInterface.getConnections();
+    final response = await clashInterface.getConnectionCount();
+    if (response is int) return response;
+    if (response is num) return response.toInt();
+    if (response is! String) {
+      throw const FormatException('Invalid connection count reply');
+    }
     if (response.isEmpty) return 0;
-    return (json.decode(response)['connections'] as List?)?.length ?? 0;
+    if (response.length >= _connectionSnapshotIsolateThresholdCharacters) {
+      return Isolate.run(() => _countConnectionsSnapshot(response));
+    }
+    return _countConnectionsSnapshot(response);
   }
 
   void closeConnection(String id) {

@@ -8,8 +8,10 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/providers/app.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/dashboard/widgets/memory_info.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../support/test_localizations.dart';
 
 class _MemoryCore extends Fake implements ClashHandlerInterface {
@@ -26,6 +28,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late ClashHandlerInterface previous;
   late _MemoryCore core;
+  late ProviderContainer container;
   setUpAll(() async => AppLocalizations.load(const Locale('en')));
   setUp(() {
     previous = clashCore.clashInterface;
@@ -41,27 +44,35 @@ void main() {
       totalTraffic: Traffic(),
       systemUiOverlayStyle: const SystemUiOverlayStyle(),
     );
+    container = ProviderContainer();
   });
-  tearDown(() => clashCore.clashInterface = previous);
+  tearDown(() {
+    container.dispose();
+    clashCore.clashInterface = previous;
+  });
   Widget scene(bool enabled) => MaterialApp(
     locale: testLocale,
     supportedLocales: testSupportedLocales,
     localizationsDelegates: testLocalizationsDelegates,
-    home: Builder(
-      builder: (context) {
-        globalState.theme = CommonTheme.of(context, 1);
-        globalState.measure = Measure.of(context, 1);
-        return TickerMode(
-          enabled: enabled,
-          child: const Scaffold(body: MemoryInfo()),
-        );
-      },
+    home: UncontrolledProviderScope(
+      container: container,
+      child: Builder(
+        builder: (context) {
+          globalState.theme = CommonTheme.of(context, 1);
+          globalState.measure = Measure.of(context, 1);
+          return TickerMode(
+            enabled: enabled,
+            child: const Scaffold(body: MemoryInfo()),
+          );
+        },
+      ),
     ),
   );
 
   testWidgets('closing during an IPC read does not schedule another retry', (
     tester,
   ) async {
+    container.read(runTimeProvider.notifier).state = 1;
     await tester.pumpWidget(scene(true));
     await tester.pump(const Duration(milliseconds: 1));
     expect(core.reads, 1);

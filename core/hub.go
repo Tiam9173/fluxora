@@ -464,6 +464,12 @@ func handleGetConnections() string {
 	return string(data)
 }
 
+func handleGetConnectionCount() int {
+	runLock.Lock()
+	defer runLock.Unlock()
+	return statistic.DefaultManager.ConnectionCount()
+}
+
 func handleCloseConnections() bool {
 	closeConnections()
 	return true
