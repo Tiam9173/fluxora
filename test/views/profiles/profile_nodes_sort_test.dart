@@ -119,16 +119,11 @@ void main() {
   /// Opens the overflow menu and taps the sort entry labelled [label].
   Future<void> chooseSort(WidgetTester tester, String label) async {
     await tester.tap(find.byTooltip(appLocalizations.more));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
 
-    // The label is a `Text` inside a `_MenuItem`, so the tap offset is computed
-    // from the paragraph, which is not itself hit-testable — the menu item
-    // underneath is. `warnIfMissed: false` silences that false alarm; the
-    // assertions in each test are what prove the selection actually landed.
+    // The text itself is not hit-testable; its parent menu row receives taps.
     await tester.tap(find.text(label).last, warnIfMissed: false);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
   }
 
   /// Node names in the order the page renders them.

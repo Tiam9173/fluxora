@@ -5,9 +5,11 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/node_share_link.dart';
+import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:yaml/yaml.dart';
 import 'package:fluxora/views/proxies/node_details_dialog.dart';
@@ -46,6 +48,9 @@ class ProfileNodesView extends StatefulWidget {
 }
 
 enum _NodeSortMode { original, name, protocol, delay }
+
+typedef _RuntimeProxyIndex = Map<String, List<MapEntry<dynamic, dynamic>>>;
+typedef _SourceNodeIndex = Map<String, List<Map<String, dynamic>>>;
 
 class _ProfileNodesViewState extends State<ProfileNodesView> {
   late Profile _profile;
@@ -367,7 +372,210 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     return configured.isEmpty ? defaultTestUrl : configured;
   }
 
-  Future<void> _testProxy(String name) async {
+  String _testUrlForNode(String name) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final groups = container.read(groupsProvider);
+    Group? matchingGroup;
+    for (final group in groups) {
+      if (!group.all.any((proxy) => proxy.name == name)) continue;
+      if (group.name == _profile.currentGroupName) {
+        matchingGroup = group;
+        break;
+      }
+      matchingGroup ??= group;
+    }
+
+    final proxyState = container.read(getProxyCardStateProvider(name));
+    final fallbackUrl =
+        matchingGroup?.testUrl.getSafeValue(_testUrl) ?? _testUrl;
+    final configuredUrl = proxyState.testUrl.getSafeValue(fallbackUrl);
+    return container.read(getRealTestUrlProvider(configuredUrl));
+  }
+
+  bool get _usesScriptOverride =>
+      _profile.useScriptOverride &&
+      globalState.config.scriptProps.currentScript != null;
+
+  Future<Map<dynamic, dynamic>> _readRuntimeProxyConfigs() async {
+    final proxies = Map<dynamic, dynamic>.from(
+      await clashCore.clashInterface.getProxies(),
+    );
+    final providers = await clashCore.getExternalProviders();
+    for (final provider in providers) {
+      for (final proxy in provider.proxies ?? const []) {
+        if (proxy is! Map || proxy['name'] is! String) continue;
+        proxies.putIfAbsent(proxy['name'], () => proxy);
+      }
+    }
+    return proxies;
+  }
+
+  String? _nodeEndpointKey(Map node) {
+    final type = node['type']?.toString().toLowerCase();
+    final server = node['server']?.toString();
+    final port = node['port']?.toString();
+    if (type == null ||
+        type.isEmpty ||
+        server == null ||
+        server.isEmpty ||
+        port == null ||
+        port.isEmpty) {
+      return null;
+    }
+    return jsonEncode([type, server, port]);
+  }
+
+  _RuntimeProxyIndex _indexRuntimeProxyConfigs(Map proxies) {
+    final index = <String, List<MapEntry<dynamic, dynamic>>>{};
+    for (final entry in proxies.entries) {
+      final proxy = entry.value;
+      if (proxy is! Map || proxy['all'] is List) continue;
+      final key = _nodeEndpointKey(proxy);
+      if (key == null) continue;
+      index.putIfAbsent(key, () => []).add(entry);
+    }
+    return index;
+  }
+
+  _SourceNodeIndex _indexSourceNodes() {
+    final index = <String, List<Map<String, dynamic>>>{};
+    for (final proxy in _proxies) {
+      final key = _nodeEndpointKey(proxy);
+      if (key == null) continue;
+      index.putIfAbsent(key, () => []).add(proxy);
+    }
+    return index;
+  }
+
+  String? _runtimeNodeName(
+    String name,
+    Map<String, dynamic> source,
+    _RuntimeProxyIndex runtimeProxies,
+    _SourceNodeIndex sourceNodes,
+  ) {
+    final key = _nodeEndpointKey(source);
+    if (key == null) return null;
+    final candidates = runtimeProxies[key] ?? const [];
+    final exact = candidates.where((entry) => entry.key == name).firstOrNull;
+    if (exact?.value is Map &&
+        _sameNodeIdentity(source, exact!.value as Map) &&
+        _matchesRuntimeProvider(source, exact.value as Map)) {
+      return name;
+    }
+    final matches = <String>[];
+    for (final entry in candidates) {
+      final runtime = entry.value;
+      if (runtime is! Map) continue;
+      if (_sameNodeIdentity(source, runtime) &&
+          _matchesRuntimeProvider(source, runtime)) {
+        matches.add(entry.key.toString());
+      }
+    }
+    if (matches.length != 1) return null;
+    final matchedRuntime = candidates
+        .firstWhere((entry) => entry.key.toString() == matches.single)
+        .value as Map;
+    final matchingSources = (sourceNodes[key] ?? const [])
+        .where(
+          (candidate) =>
+              _sameNodeIdentity(candidate, matchedRuntime) &&
+              _matchesRuntimeProvider(candidate, matchedRuntime),
+        )
+        .length;
+    return matchingSources == 1 ? matches.single : null;
+  }
+
+  bool _matchesRuntimeProvider(Map<String, dynamic> source, Map runtime) {
+    final sourceProvider = _source(source).provider;
+    if (sourceProvider == null) return true;
+    final runtimeProvider = runtime['provider-name'];
+    return runtimeProvider == null ||
+        runtimeProvider == '' ||
+        runtimeProvider == sourceProvider;
+  }
+
+  bool _sameNodeIdentity(Map<String, dynamic> source, Map runtime) {
+    if (source['type']?.toString().toLowerCase() !=
+            runtime['type']?.toString().toLowerCase() ||
+        source['server'] == null ||
+        source['port'] == null ||
+        source['server'] != runtime['server'] ||
+        source['port'].toString() != runtime['port']?.toString()) {
+      return false;
+    }
+
+    // A script may rename a node. Match only when the runtime adapter retains
+    // the source endpoint and every supplied credential/transport identity
+    // field, and the result is unique. Never infer a mapping from a similar
+    // name or server alone.
+    const identityFields = {
+      'uuid',
+      'password',
+      'cipher',
+      'username',
+      'token',
+      'auth',
+      'alterId',
+      'client-fingerprint',
+      'servername',
+      'sni',
+      'flow',
+      'network',
+      'ws-opts',
+      'grpc-opts',
+      'reality-opts',
+      'tls',
+      'plugin',
+      'plugin-opts',
+      'obfs',
+      'private-key',
+      'public-key',
+      'pre-shared-key',
+      'ip',
+      'ipv6',
+      'mtu',
+      'up',
+      'down',
+      'dialer-proxy',
+      'skip-cert-verify',
+      'alpn',
+      'socks5',
+    };
+    for (final key in identityFields) {
+      if (!source.containsKey(key) || source[key] == null) continue;
+      if (!runtime.containsKey(key) ||
+          jsonEncode(_canonicalValue(source[key])) !=
+              jsonEncode(_canonicalValue(runtime[key]))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Object? _canonicalValue(Object? value) {
+    if (value is Map) {
+      final keys = value.keys.map((key) => key.toString()).toList()..sort();
+      return {
+        for (final key in keys)
+          key: _canonicalValue(
+            value.entries
+                .firstWhere((entry) => entry.key.toString() == key)
+                .value,
+          ),
+      };
+    }
+    if (value is List) {
+      return value.map(_canonicalValue).toList();
+    }
+    return value;
+  }
+
+  Future<void> _testProxy(
+    String name, {
+    Map<String, dynamic>? source,
+    _RuntimeProxyIndex? runtimeProxyIndex,
+    _SourceNodeIndex? sourceNodeIndex,
+  }) async {
     final generation = _loadGeneration;
     if (_delays[name] == 0) return;
     if (_ambiguousNames.contains(name)) {
@@ -380,15 +588,53 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       }
       return;
     }
-    // The Core may expose configured/provider nodes that are not currently
-    // present in a policy group's cached UI snapshot. Let the delay API decide
-    // whether the node exists in the live config instead of rejecting it here.
+    final sourceConfig =
+        source ??
+        _proxies.firstWhere(
+          (proxy) => proxy['name']?.toString() == name,
+          orElse: () => <String, dynamic>{'name': name},
+        );
+    var runtimeName = name;
+    if (_usesScriptOverride) {
+      _RuntimeProxyIndex liveProxies;
+      try {
+        liveProxies =
+            runtimeProxyIndex ??
+            _indexRuntimeProxyConfigs(await _readRuntimeProxyConfigs());
+      } catch (_) {
+        if (mounted && generation == _loadGeneration) {
+          context.showSnackBar(appLocalizations.networkErrorRetryLater);
+        }
+        return;
+      }
+      runtimeName =
+          _runtimeNodeName(
+            name,
+            sourceConfig,
+            liveProxies,
+            sourceNodeIndex ?? _indexSourceNodes(),
+          ) ??
+          '';
+      if (runtimeName.isEmpty) {
+        // Script-filtered or ambiguously transformed source nodes are not
+        // running targets. Leave them unmeasured instead of showing a false
+        // timeout for a name that the Core cannot resolve.
+        if (mounted && generation == _loadGeneration) {
+          setState(() {
+            _delays.remove(name);
+            _invalidateSortedProxiesCache();
+          });
+        }
+        return;
+      }
+    }
+    final testUrl = _testUrlForNode(runtimeName);
     setState(() {
       _delays[name] = 0;
       _invalidateSortedProxiesCache();
     });
     try {
-      final result = await clashCore.getDelay(_testUrl, name);
+      final result = await clashCore.getDelay(testUrl, runtimeName);
       final value = result.value;
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
@@ -413,31 +659,54 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       context.showSnackBar(appLocalizations.nodeTestUnavailable);
       return;
     }
-    final names = _sortedProxies
-        .map((proxy) => proxy['name']?.toString())
-        .whereType<String>()
-        .where((name) => !_ambiguousNames.contains(name))
+    final nodes = _sortedProxies
+        .where((proxy) => proxy['name'] is String)
+        .where((proxy) => !_ambiguousNames.contains(proxy['name']?.toString()))
         .toList();
-    if (names.isEmpty) return;
+    if (nodes.isEmpty) return;
+    _RuntimeProxyIndex? runtimeProxyIndex;
+    _SourceNodeIndex? sourceNodeIndex;
+    if (_usesScriptOverride) {
+      try {
+        runtimeProxyIndex = _indexRuntimeProxyConfigs(
+          await _readRuntimeProxyConfigs(),
+        );
+        sourceNodeIndex = _indexSourceNodes();
+      } catch (_) {
+        if (mounted) {
+          context.showSnackBar(appLocalizations.networkErrorRetryLater);
+        }
+        return;
+      }
+    }
+    if (!mounted) return;
     setState(() {
       _batchTesting = true;
       _cancelBatch = false;
       _batchDone = 0;
-      _batchTotal = names.length;
+      _batchTotal = nodes.length;
     });
     var next = 0;
     Future<void> worker() async {
       while (true) {
         if (_cancelBatch) return;
         final index = next++;
-        if (index >= names.length) return;
-        await _testProxy(names[index]);
+        if (index >= nodes.length) return;
+        final node = nodes[index];
+        await _testProxy(
+          node['name'].toString(),
+          source: node,
+          runtimeProxyIndex: runtimeProxyIndex,
+          sourceNodeIndex: sourceNodeIndex,
+        );
         if (!mounted) return;
         setState(() => _batchDone++);
       }
     }
 
-    await Future.wait(List.generate(4, (_) => worker()));
+    final concurrencyLimit = globalState.config.proxiesStyle.concurrencyLimit
+        .clamp(1, maxConcurrentDelayTests);
+    await Future.wait(List.generate(concurrencyLimit, (_) => worker()));
     if (!mounted) return;
     setState(() => _batchTesting = false);
   }
@@ -1014,89 +1283,96 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
             tooltip: context.l10n.refresh,
             onPressed: _isLoading ? null : _loadProxies,
           ),
-          PopupMenuButton<Object>(
-            icon: const Icon(Icons.more_vert),
-            tooltip: context.l10n.more,
-            onSelected: (value) {
-              if (value is _NodeSortMode) {
-                setState(() => _sortMode = value);
-              } else if (value == 'mesh') {
-                MeshPage.open(context, profileId: _profile.id);
-              } else if (value == 'export' && hasNodes) {
-                setState(() => _exportMode = true);
-              } else if (value == 'test') {
-                _testAll();
-              } else if (value == 'clear') {
-                _clearResults();
-              } else if (value == 'update') {
-                _updateSubscription();
-              } else if (value == 'duplicates') {
-                _deleteDuplicates();
-              } else if (value == 'clean') {
-                _cleanUnavailable();
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'update',
-                enabled: _profile.url.isNotEmpty,
-                child: Text(context.l10n.nodeUpdateSubscription),
-              ),
-              PopupMenuItem(value: 'mesh', child: Text(context.l10n.meshTitle)),
-              if (compact)
-                PopupMenuItem(
-                  value: 'export',
-                  enabled: hasNodes,
-                  child: Text(context.l10n.nodeExport),
+          CommonPopupBox(
+            popup: CommonPopupMenu(
+              minWidth: 224,
+              minItemVerticalPadding: 8,
+              fontSize: 14,
+              items: [
+                PopupMenuItemData(
+                  section: context.l10n.tools,
+                  icon: Icons.system_update_alt_rounded,
+                  label: context.l10n.nodeUpdateSubscription,
+                  onPressed: _profile.url.isEmpty ? null : _updateSubscription,
                 ),
-              PopupMenuItem(
-                value: 'duplicates',
-                enabled: hasNodes,
-                child: Text(context.l10n.nodeDeleteDuplicates),
-              ),
-              PopupMenuItem(
-                value: 'clean',
-                enabled: hasNodes,
-                child: Text(context.l10n.nodeCleanUnavailable),
-              ),
-              const PopupMenuDivider(),
-              PopupMenuItem(
-                value: 'test',
-                enabled: _batchTesting || hasNodes,
-                child: Text(
-                  _batchTesting
+                PopupMenuItemData(
+                  icon: Icons.hub_outlined,
+                  label: context.l10n.meshTitle,
+                  onPressed: () =>
+                      MeshPage.open(context, profileId: _profile.id),
+                ),
+                if (compact)
+                  PopupMenuItemData(
+                    icon: Icons.ios_share_rounded,
+                    label: context.l10n.nodeExport,
+                    onPressed: hasNodes
+                        ? () => setState(() => _exportMode = true)
+                        : null,
+                  ),
+                PopupMenuItemData(
+                  icon: Icons.copy_all_rounded,
+                  label: context.l10n.nodeDeleteDuplicates,
+                  onPressed: hasNodes ? _deleteDuplicates : null,
+                ),
+                PopupMenuItemData(
+                  icon: Icons.cleaning_services_rounded,
+                  label: context.l10n.nodeCleanUnavailable,
+                  onPressed: hasNodes ? _cleanUnavailable : null,
+                ),
+                PopupMenuItemData(
+                  icon: _batchTesting
+                      ? Icons.stop_circle_outlined
+                      : Icons.network_ping_rounded,
+                  label: _batchTesting
                       ? context.l10n.nodeTestCancel
                       : context.l10n.nodeTestAll,
+                  onPressed: hasNodes || _batchTesting ? _testAll : null,
                 ),
-              ),
-              const PopupMenuDivider(),
-              CheckedPopupMenuItem(
-                value: _NodeSortMode.original,
-                checked: _sortMode == _NodeSortMode.original,
-                child: Text(context.l10n.nodeSortDefault),
-              ),
-              CheckedPopupMenuItem(
-                value: _NodeSortMode.name,
-                checked: _sortMode == _NodeSortMode.name,
-                child: Text(context.l10n.nodeSortName),
-              ),
-              CheckedPopupMenuItem(
-                value: _NodeSortMode.protocol,
-                checked: _sortMode == _NodeSortMode.protocol,
-                child: Text(context.l10n.nodeSortProtocol),
-              ),
-              CheckedPopupMenuItem(
-                value: _NodeSortMode.delay,
-                checked: _sortMode == _NodeSortMode.delay,
-                child: Text(context.l10n.nodeSortDelay),
-              ),
-              const PopupMenuDivider(),
-              PopupMenuItem(
-                value: 'clear',
-                enabled: _delays.isNotEmpty,
-                child: Text(context.l10n.nodeClearResults),
-              ),
-            ],
+                PopupMenuItemData(
+                  icon: Icons.clear_all_rounded,
+                  label: context.l10n.nodeClearResults,
+                  onPressed: _delays.isNotEmpty ? _clearResults : null,
+                ),
+                PopupMenuItemData(
+                  section: context.l10n.uiDisplayFilters,
+                  icon: _sortMode == _NodeSortMode.original
+                      ? Icons.check_circle_rounded
+                      : Icons.sort_rounded,
+                  label: context.l10n.nodeSortDefault,
+                  onPressed: () =>
+                      setState(() => _sortMode = _NodeSortMode.original),
+                ),
+                PopupMenuItemData(
+                  icon: _sortMode == _NodeSortMode.name
+                      ? Icons.check_circle_rounded
+                      : Icons.sort_by_alpha_rounded,
+                  label: context.l10n.nodeSortName,
+                  onPressed: () =>
+                      setState(() => _sortMode = _NodeSortMode.name),
+                ),
+                PopupMenuItemData(
+                  icon: _sortMode == _NodeSortMode.protocol
+                      ? Icons.check_circle_rounded
+                      : Icons.category_outlined,
+                  label: context.l10n.nodeSortProtocol,
+                  onPressed: () =>
+                      setState(() => _sortMode = _NodeSortMode.protocol),
+                ),
+                PopupMenuItemData(
+                  icon: _sortMode == _NodeSortMode.delay
+                      ? Icons.check_circle_rounded
+                      : Icons.speed_rounded,
+                  label: context.l10n.nodeSortDelay,
+                  onPressed: () =>
+                      setState(() => _sortMode = _NodeSortMode.delay),
+                ),
+              ],
+            ),
+            targetBuilder: (open) => IconButton(
+              icon: const Icon(Icons.more_vert),
+              tooltip: context.l10n.more,
+              onPressed: () => open(offset: const Offset(0, 20)),
+            ),
           ),
         ],
         if (_exportMode) ...[
