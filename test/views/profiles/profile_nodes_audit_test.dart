@@ -32,13 +32,23 @@ class _ProviderCore extends Fake implements ClashHandlerInterface {
   bool fail = false;
   int reads = 0;
   final delays = <Completer<String>>[];
+  final delayRequests = <({String url, String proxyName})>[];
+  Map<dynamic, dynamic> runtimeProxies = {};
+  String externalProvidersJson = '[]';
 
   @override
   Future<String> asyncTestDelay(String url, String proxyName) {
+    delayRequests.add((url: url, proxyName: proxyName));
     final pending = Completer<String>();
     delays.add(pending);
     return pending.future;
   }
+
+  @override
+  Future<Map> getProxies() async => runtimeProxies;
+
+  @override
+  FutureOr<String> getExternalProviders() async => externalProvidersJson;
 
   @override
   Future<T> invoke<T>({
@@ -445,6 +455,74 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('node menu uses the compact grouped glass menu', (tester) async {
+    await open(tester, count: 1);
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CommonPopupMenu), findsOneWidget);
+    expect(find.byType(PopupMenuButton<Object>), findsNothing);
+    expect(find.text(appLocalizations.tools), findsOneWidget);
+    expect(find.text(appLocalizations.uiDisplayFilters), findsOneWidget);
+    expect(find.text(appLocalizations.nodeSortDefault), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    if (output.isNotEmpty) {
+      await captureFlutterFrame(
+        tester,
+        find.byKey(const ValueKey('node-audit')),
+        '$output/nodes-actions-menu.png',
+      );
+    }
+  });
+
+  testWidgets('batch delay uses the matching policy group test URL', (
+    tester,
+  ) async {
+    const policyTestUrl = 'https://policy.example.test/204';
+    final core = _ProviderCore();
+    clashCore.clashInterface = core;
+    await open(tester, count: 1);
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: fixture.profile.id,
+    );
+    final context = tester.element(find.byType(ProfileNodesView));
+    final container = ProviderScope.containerOf(context);
+    container.read(overrideTestUrlProvider.notifier).value = false;
+    container.read(groupsProvider.notifier).value = [
+      Group(
+        name: 'Policy',
+        type: GroupType.Selector,
+        testUrl: policyTestUrl,
+        all: [const Proxy(name: '节点 0 · 旅行与办公的长名称', type: 'trojan')],
+      ),
+    ];
+
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.nodeTestAll));
+    await tester.pump();
+
+    expect(core.delayRequests, hasLength(1));
+    expect(core.delayRequests.single.url, policyTestUrl);
+    expect(core.delayRequests.single.proxyName, '节点 0 · 旅行与办公的长名称');
+    core.delays.single.complete(
+      jsonEncode({
+        'name': '节点 0 · 旅行与办公的长名称',
+        'url': policyTestUrl,
+        'value': 18,
+      }),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge))
+          .delay,
+      18,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('delay-sorted list moves a node when its live result arrives', (
     tester,
   ) async {
@@ -488,7 +566,15 @@ void main() {
   testWidgets('delay test trusts Core when script group state is stale', (
     tester,
   ) async {
-    final core = _ProviderCore();
+    final core = _ProviderCore()
+      ..runtimeProxies = {
+        '节点 0 · 旅行与办公的长名称': {
+          'name': '节点 0 · 旅行与办公的长名称',
+          'type': 'trojan',
+          'server': 'node-0.example.invalid',
+          'port': 443,
+        },
+      };
     clashCore.clashInterface = core;
     await open(tester, count: 1);
     globalState.config = globalState.config.copyWith(
@@ -508,6 +594,10 @@ void main() {
     await tester.tap(find.byTooltip(appLocalizations.more));
     await tester.pumpAndSettle();
     await tester.tap(find.text(appLocalizations.nodeTestAll));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
     await tester.pump();
 
     expect(
@@ -529,6 +619,167 @@ void main() {
           .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge))
           .delay,
       31,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('script-renamed subscription node tests its live Core name', (
+    tester,
+  ) async {
+    final core = _ProviderCore()
+      ..runtimeProxies = {
+        '改写后的节点名': {
+          'name': '改写后的节点名',
+          'type': 'trojan',
+          'server': 'node-0.example.invalid',
+          'port': 443,
+        },
+      };
+    clashCore.clashInterface = core;
+    await open(tester, count: 1);
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: fixture.profile.id,
+      scriptProps: const ScriptProps(
+        currentId: 'active-script',
+        scripts: [
+          Script(
+            id: 'active-script',
+            label: 'Active script',
+            content: 'function main(config) { return config; }',
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.nodeTestAll));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+
+    expect(core.delayRequests, hasLength(1));
+    expect(core.delayRequests.single.proxyName, '改写后的节点名');
+    core.delays.single.complete(
+      jsonEncode({'name': '改写后的节点名', 'url': defaultTestUrl, 'value': 24}),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge))
+          .delay,
+      24,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('script-renamed provider node tests its live Core name', (
+    tester,
+  ) async {
+    await tester.runAsync(() => seedProviders(mixed: false));
+    final core = _ProviderCore()
+      ..externalProvidersJson = jsonEncode([
+        {
+          'name': 'Subscription',
+          'type': 'proxy',
+          'vehicle-type': 'inline',
+          'count': 1,
+          'update-at': DateTime.utc(2026).toIso8601String(),
+          'proxies': [
+            {
+              'name': '改写后的 Provider 节点',
+              'type': 'trojan',
+              'server': 'provider.example.invalid',
+              'port': 443,
+              'password': 'synthetic-secret',
+              'provider-name': 'Subscription',
+            },
+          ],
+        },
+      ]);
+    clashCore.clashInterface = core;
+    await open(tester, realSource: true);
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: fixture.profile.id,
+      scriptProps: const ScriptProps(
+        currentId: 'active-script',
+        scripts: [
+          Script(
+            id: 'active-script',
+            label: 'Active script',
+            content: 'function main(config) { return config; }',
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.nodeTestAll));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+
+    expect(core.delayRequests, hasLength(1));
+    expect(core.delayRequests.single.proxyName, '改写后的 Provider 节点');
+    core.delays.single.complete(
+      jsonEncode({
+        'name': '改写后的 Provider 节点',
+        'url': defaultTestUrl,
+        'value': 26,
+      }),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge))
+          .delay,
+      26,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('script-filtered subscription node is not reported as timeout', (
+    tester,
+  ) async {
+    final core = _ProviderCore();
+    clashCore.clashInterface = core;
+    await open(tester, count: 1);
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: fixture.profile.id,
+      scriptProps: const ScriptProps(
+        currentId: 'active-script',
+        scripts: [
+          Script(
+            id: 'active-script',
+            label: 'Active script',
+            content: 'function main(config) { return config; }',
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.nodeTestAll));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(core.delayRequests, isEmpty);
+    expect(
+      tester
+          .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge))
+          .delay,
+      isNull,
     );
     expect(tester.takeException(), isNull);
   });
