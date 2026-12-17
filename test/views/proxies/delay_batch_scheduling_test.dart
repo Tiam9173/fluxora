@@ -120,6 +120,33 @@ void main() {
     expect(core.requests, ['slow', 'fast', 'third', 'fourth']);
     expect(core.peak, 2);
     expect(callbacks, 4);
+    final results = ref.read(delayDataSourceProvider).values.single;
+    expect(results.keys, containsAll(['slow', 'fast', 'third', 'fourth']));
+    expect(results.values, everyElement(20));
+  });
+
+  testWidgets('publishes each result after its in-flight state', (
+    tester,
+  ) async {
+    await setupBatch(tester);
+    final finished = delayTest(nodes);
+    try {
+      expect(core.requests, ['slow', 'fast']);
+      core.finish('fast');
+      await tester.pump();
+      expect(core.requests, ['slow', 'fast', 'third']);
+
+      core.finish('third');
+      await tester.pump();
+      expect(core.requests, ['slow', 'fast', 'third', 'fourth']);
+    } finally {
+      core.finishAll();
+      await finished;
+    }
+
+    final results = ref.read(delayDataSourceProvider).values.single;
+    expect(results, hasLength(4));
+    expect(results.values, everyElement(20));
   });
 
   testWidgets('does not dispatch delay probes before app initialization', (

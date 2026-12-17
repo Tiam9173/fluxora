@@ -161,6 +161,7 @@ Future<void> proxyDelayTest(
 Future<void> _testProxyDelay(
   DelayTestTarget target, {
   bool startup = false,
+  List<Delay>? deferredUpdates,
 }) async {
   final appController = globalState.appController;
   bool isCurrent() =>
@@ -172,7 +173,10 @@ Future<void> _testProxyDelay(
           target.groupGeneration == appController.groupDelayGeneration);
   if (!isCurrent()) return;
   if (!startup) {
-    appController.setDelay(Delay(url: target.url, name: target.name, value: 0));
+    appController.setDelay(
+      Delay(url: target.url, name: target.name, value: 0),
+      deferredUpdates: deferredUpdates,
+    );
   }
   final delay = await _delayTestRequestPool.run(target, () async {
     try {
@@ -183,7 +187,11 @@ Future<void> _testProxyDelay(
     }
   });
   if (isCurrent()) {
-    appController.setDelay(delay, startup: startup);
+    appController.setDelay(
+      delay,
+      startup: startup,
+      deferredUpdates: deferredUpdates,
+    );
   }
 }
 
@@ -247,12 +255,33 @@ Future<void> delayTest(
     }
     final concurrencyLimit = globalState.config.proxiesStyle.concurrencyLimit
         .clamp(1, maxConcurrentDelayTests);
+    // Keep the proxy list responsive during large batches while limiting the
+    // number of full DelayMap copies and provider rebuilds.
+    final updateBatchSize = concurrencyLimit.clamp(1, 32);
+    // Keep in-flight and result updates in one queue. Separate queues can
+    // publish a newer result before its in-flight update, leaving a stale 0.
+    final pendingUpdates = <Delay>[];
+    void flushPendingUpdates() {
+      if (pendingUpdates.isEmpty) return;
+      appController.setDelayBatch(List<Delay>.of(pendingUpdates));
+      pendingUpdates.clear();
+    }
 
     // Deduplicate the same path and URL; groups retain their own measurements.
     final delayTasks = targets.map((target) {
       return () async {
         try {
-          await _testProxyDelay(target);
+          final request = _testProxyDelay(
+            target,
+            deferredUpdates: pendingUpdates,
+          );
+          if (pendingUpdates.length >= updateBatchSize) {
+            flushPendingUpdates();
+          }
+          await request;
+          if (pendingUpdates.length >= updateBatchSize) {
+            flushPendingUpdates();
+          }
           await onDelayUpdated?.call();
         } catch (e) {
           commonPrint.log('Delay task failed for ${target.name}: $e');
@@ -271,10 +300,17 @@ Future<void> delayTest(
       }
     }
 
-    await Future.wait(List.generate(concurrencyLimit, (_) => runWorker()));
-    if (!appController.canTestProxyDelay ||
-        appController.ref.read(currentProfileIdProvider) != profileId ||
-        appController.delayConfigGeneration != configGeneration) {
+    final workers = List.generate(concurrencyLimit, (_) => runWorker());
+    flushPendingUpdates();
+    await Future.wait(workers);
+    final sameProfile =
+        appController.ref.read(currentProfileIdProvider) == profileId;
+    final sameGeneration =
+        appController.delayConfigGeneration == configGeneration;
+    if (sameProfile && sameGeneration) {
+      flushPendingUpdates();
+    }
+    if (!appController.canTestProxyDelay || !sameProfile || !sameGeneration) {
       return;
     }
     appController.addSortNum();

@@ -69,6 +69,10 @@ func (m *Manager) Get(id string) (c Tracker) {
 	return
 }
 
+func (m *Manager) ConnectionCount() int {
+	return m.connections.Size()
+}
+
 func (m *Manager) Range(f func(c Tracker) bool) {
 	m.connections.Range(func(key string, value Tracker) bool {
 		return f(value)
@@ -140,10 +144,10 @@ func (m *Manager) handle() {
 }
 
 type Snapshot struct {
-	DownloadTotal   int64         `json:"downloadTotal"`
-	UploadTotal     int64         `json:"uploadTotal"`
-	Connections     []TrackerInfo `json:"connections"`
-	Memory          uint64        `json:"memory"`
+	DownloadTotal int64         `json:"downloadTotal"`
+	UploadTotal   int64         `json:"uploadTotal"`
+	Connections   []TrackerInfo `json:"connections"`
+	Memory        uint64        `json:"memory"`
 }
 
 func (m *Manager) Snapshot() *Snapshot {
@@ -156,9 +160,9 @@ func (m *Manager) Snapshot() *Snapshot {
 	})
 
 	return &Snapshot{
-		DownloadTotal:   m.downloadTotal.Load(),
-		UploadTotal:     m.uploadTotal.Load(),
-		Connections:     connections,
-		Memory:          m.memory,
+		DownloadTotal: m.downloadTotal.Load(),
+		UploadTotal:   m.uploadTotal.Load(),
+		Connections:   connections,
+		Memory:        m.memory,
 	}
 }

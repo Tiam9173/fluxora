@@ -2,47 +2,90 @@ import 'dart:async';
 
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/providers/app.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/connection/connections.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ConnectionsCount extends StatefulWidget {
+class ConnectionsCount extends ConsumerStatefulWidget {
   const ConnectionsCount({super.key});
 
   @override
-  State<ConnectionsCount> createState() => _ConnectionsCountState();
+  ConsumerState<ConnectionsCount> createState() => _ConnectionsCountState();
 }
 
-class _ConnectionsCountState extends State<ConnectionsCount> {
+class _ConnectionsCountState extends ConsumerState<ConnectionsCount> {
   int _count = 0;
   late final VoidCallback _tickListener;
-  Timer? _initTimer;
+  ProviderSubscription<bool>? _runtimeSubscription;
+  bool _isCoreRunning = false;
+  bool _isPolling = false;
   bool _isUpdating = false;
+  int _requestGeneration = 0;
 
   @override
   void initState() {
     super.initState();
     _tickListener = _updateConnections;
-    dashboardRefreshManager.tick2s.addListener(_tickListener);
-    _initTimer = Timer(const Duration(milliseconds: 1000), _updateConnections);
+    _isCoreRunning = ref.read(runTimeProvider) != null;
+    _runtimeSubscription = ref.listenManual<bool>(
+      runTimeProvider.select((value) => value != null),
+      (_, isRunning) => _setCoreRunning(isRunning),
+    );
+    if (_isCoreRunning) _startPolling();
   }
 
   @override
   void dispose() {
-    _initTimer?.cancel();
-    dashboardRefreshManager.tick2s.removeListener(_tickListener);
+    _runtimeSubscription?.close();
+    if (_isPolling) {
+      dashboardRefreshManager.tick2s.removeListener(_tickListener);
+    }
     super.dispose();
   }
 
+  void _setCoreRunning(bool isRunning) {
+    if (_isCoreRunning == isRunning) return;
+    _requestGeneration++;
+    _isCoreRunning = isRunning;
+    if (isRunning) {
+      _startPolling();
+      return;
+    }
+    if (_isPolling) {
+      dashboardRefreshManager.tick2s.removeListener(_tickListener);
+      _isPolling = false;
+    }
+    if (mounted && _count != 0) {
+      setState(() => _count = 0);
+    }
+  }
+
+  void _startPolling() {
+    if (!mounted || _isPolling || !_isCoreRunning) return;
+    _isPolling = true;
+    dashboardRefreshManager.tick2s.addListener(_tickListener);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isCoreRunning) unawaited(_updateConnections());
+    });
+  }
+
   Future<void> _updateConnections() async {
-    if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+    if (!mounted || !_isCoreRunning || !TickerMode.valuesOf(context).enabled) {
+      return;
+    }
     if (_isUpdating) return;
     _isUpdating = true;
+    final generation = _requestGeneration;
 
     try {
       final count = await clashCore.getConnectionCount();
-      if (mounted && _count != count) {
+      if (mounted &&
+          _isCoreRunning &&
+          generation == _requestGeneration &&
+          _count != count) {
         setState(() {
           _count = count;
         });
@@ -51,6 +94,9 @@ class _ConnectionsCountState extends State<ConnectionsCount> {
       // Ignore error, keep current value
     } finally {
       _isUpdating = false;
+      if (mounted && _isCoreRunning && generation != _requestGeneration) {
+        unawaited(_updateConnections());
+      }
     }
   }
 

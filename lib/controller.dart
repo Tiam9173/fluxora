@@ -3786,7 +3786,12 @@ class AppController {
     return false;
   }
 
-  void setDelay(Delay delay, {bool background = false, bool startup = false}) {
+  void setDelay(
+    Delay delay, {
+    bool background = false,
+    bool startup = false,
+    List<Delay>? deferredUpdates,
+  }) {
     final target = DelayTestTarget(name: delay.name, url: delay.url);
     final previous = _ref.read(delayDataSourceProvider)[delay.url]?[delay.name];
     if (background || startup) {
@@ -3820,13 +3825,19 @@ class AppController {
         _isStarting ||
         (startedAt != null &&
             DateTime.now().difference(startedAt) < httpTimeoutDuration * 2);
+    final keepPreviousSuccess =
+        startup || (background && (settling || keepFirstTimeout));
+    if (deferredUpdates != null && !keepPreviousSuccess) {
+      deferredUpdates.add(delay);
+      return;
+    }
     _ref
         .read(delayDataSourceProvider.notifier)
-        .setDelay(
-          delay,
-          keepPreviousSuccess:
-              startup || (background && (settling || keepFirstTimeout)),
-        );
+        .setDelay(delay, keepPreviousSuccess: keepPreviousSuccess);
+  }
+
+  void setDelayBatch(Iterable<Delay> delays) {
+    _ref.read(delayDataSourceProvider.notifier).setDelays(delays);
   }
 
   Future<void> refreshAndroidPrivateDnsOnNetworkChanged() async {
@@ -4643,10 +4654,9 @@ class AppController {
     final iconCollections = await IconCollectionStore().load();
     final validIds = config.profiles.map((profile) => profile.id).toSet();
     final configJson = {
-      ...config.copyWith.scriptProps(
-        scripts: scripts,
-        currentId: config.scriptProps.realId,
-      ).toJson(),
+      ...config.copyWith
+          .scriptProps(scripts: scripts, currentId: config.scriptProps.realId)
+          .toJson(),
       'chainProxy': chainProxyManager.config.toJson(),
       'meshNodes': meshManager.backup(),
       'profileChains': {
@@ -4904,7 +4914,10 @@ class AppController {
     BackupRestorePreview original,
   ) async {
     final data = await Isolate.run(original.recoverableProfileBytes);
-    final preview = await previewRecoveryData(data, RecoveryOption.onlyProfiles);
+    final preview = await previewRecoveryData(
+      data,
+      RecoveryOption.onlyProfiles,
+    );
     if (preview.strategy != RecoveryStrategy.compatible ||
         preview.currentFingerprint != original.currentFingerprint) {
       throw const BackupValidationException(

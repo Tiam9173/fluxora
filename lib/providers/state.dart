@@ -1,4 +1,5 @@
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:collection/collection.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/enum/enum.dart';
@@ -28,6 +29,49 @@ const unprobeableProxyTypes = {
   'DNS',
 };
 
+/// The visible proxy list only depends on whether a delay is negative.
+///
+/// Probing updates successful delays frequently; comparing this projection
+/// prevents those updates from rerunning the full proxy-group filter. Keeping
+/// this derived from the complete delay map also covers direct state restores.
+class _TimeoutDelaySnapshot {
+  _TimeoutDelaySnapshot(DelayMap delays) : values = _onlyTimeouts(delays);
+
+  final DelayMap values;
+
+  static const _equality = DeepCollectionEquality();
+
+  static DelayMap _onlyTimeouts(DelayMap delays) {
+    final timeouts = <String, Map<String, int?>>{};
+    for (final urlEntry in delays.entries) {
+      Map<String, int?>? urlTimeouts;
+      for (final delay in urlEntry.value.entries) {
+        final value = delay.value;
+        if (value != null && value < 0) {
+          (urlTimeouts ??= {})[delay.key] = -1;
+        }
+      }
+      if (urlTimeouts != null) timeouts[urlEntry.key] = urlTimeouts;
+    }
+    return timeouts;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _TimeoutDelaySnapshot && _equality.equals(values, other.values);
+
+  @override
+  int get hashCode => _equality.hash(values);
+}
+
+final _timeoutDelayMapProvider = Provider.autoDispose<DelayMap>((ref) {
+  final snapshot = ref.watch(
+    delayDataSourceProvider.select(_TimeoutDelaySnapshot.new),
+  );
+  return snapshot.values;
+});
+
 /// RC.9 — hide the proxies whose **last** delay test timed out.
 ///
 /// A proxy is dropped only when a delay value exists for it AND that value is
@@ -54,21 +98,39 @@ List<Group> computeHideTimeout({
   required String defaultTestUrl,
   bool overrideTestUrl = false,
 }) {
+  return _computeHideTimeout(
+    groups: groups,
+    index: _indexProxies(allGroups),
+    delayMap: delayMap,
+    selectedMap: selectedMap,
+    defaultTestUrl: defaultTestUrl,
+    overrideTestUrl: overrideTestUrl,
+  );
+}
+
+List<Group> _computeHideTimeout({
+  required List<Group> groups,
+  required _ProxyIndex index,
+  required DelayMap delayMap,
+  required SelectedMap selectedMap,
+  required String defaultTestUrl,
+  bool overrideTestUrl = false,
+}) {
   final resolved = <String, ProxyCardState>{};
-  final (groupsByName, nodesByName) = _indexProxies(allGroups);
-  final proxyTypes = {
-    for (final group in allGroups)
-      for (final proxy in group.all) proxy.name: proxy.type.toUpperCase(),
-  };
+  final (groupsByName, nodesByName, proxyTypes) = index;
   return groups.map((group) {
     final groupTestUrl = group.testUrl.getSafeValue(defaultTestUrl);
     final liveGroup = groupsByName[group.name] ?? group;
+    final explicitlySelectedName = selectedMap[group.name];
     final selectedName = liveGroup.getCurrentSelectedName(
-      selectedMap[group.name] ?? '',
+      explicitlySelectedName ?? '',
     );
-    final visible = group.all.where((proxy) {
-      if (proxy.name == selectedName || proxy.name == selectedMap[group.name]) {
-        return true;
+    List<Proxy>? visible;
+    for (var i = 0; i < group.all.length; i++) {
+      final proxy = group.all[i];
+      if (proxy.name == selectedName || proxy.name == explicitlySelectedName) {
+        visible?.add(proxy);
+        continue;
       }
       final state = resolved.putIfAbsent(
         proxy.name,
@@ -80,21 +142,29 @@ List<Group> computeHideTimeout({
         ),
       );
       if (unprobeableProxyTypes.contains(proxyTypes[state.proxyName])) {
-        return true;
+        visible?.add(proxy);
+        continue;
       }
       final url = overrideTestUrl
           ? defaultTestUrl
           : state.testUrl.getSafeValue(groupTestUrl);
-      final delay =
-          delayMap[url]?[proxy.name] ?? delayMap[url]?[state.proxyName];
+      final delaysForUrl = delayMap[url];
+      final delay = delaysForUrl?[proxy.name] ?? delaysForUrl?[state.proxyName];
       // Only a definite negative measurement is a timeout. `null` (never
       // tested) and `0` (test in flight) are both kept — unlike FlClash, whose
       // delay map uses 0 for "no data"; Fluxora's convention is
       // `null` = untested / `0` = testing / `< 0` = timeout / `> 0` = ms.
       final isTimeout = delay != null && delay < 0;
-      return !isTimeout;
-    }).toList();
-    return group.copyWith(all: visible.isEmpty ? group.all : visible);
+      if (isTimeout) {
+        // Successful probe updates are common; defer allocating a filtered
+        // member list until the first item actually needs to be removed.
+        visible ??= group.all.take(i).toList();
+      } else {
+        visible?.add(proxy);
+      }
+    }
+    if (visible == null || visible.isEmpty) return group;
+    return group.copyWith(all: visible);
   }).toList();
 }
 
@@ -174,10 +244,10 @@ GroupsState visibleGroupsState(Ref ref) {
     return currentGroups;
   }
   return GroupsState(
-    value: computeHideTimeout(
+    value: _computeHideTimeout(
       groups: currentGroups.value,
-      allGroups: ref.watch(groupsProvider),
-      delayMap: ref.watch(delayDataSourceProvider),
+      index: ref.watch(_proxyIndexProvider),
+      delayMap: ref.watch(_timeoutDelayMapProvider),
       selectedMap: ref.watch(selectedMapProvider),
       defaultTestUrl: ref.watch(getRealTestUrlProvider()),
       overrideTestUrl: ref.watch(overrideTestUrlProvider),
@@ -653,18 +723,24 @@ int getProxiesColumns(Ref ref) {
   return utils.getProxiesColumns(viewWidth, proxiesLayout);
 }
 
-typedef _ProxyIndex = (Map<String, Group>, Map<String, Proxy>);
+typedef _ProxyIndex = (
+  Map<String, Group>,
+  Map<String, Proxy>,
+  Map<String, String>,
+);
 
 _ProxyIndex _indexProxies(List<Group> groups) {
   final groupsByName = <String, Group>{};
   final nodesByName = <String, Proxy>{};
+  final proxyTypes = <String, String>{};
   for (final group in groups) {
     groupsByName.putIfAbsent(group.name, () => group);
     for (final proxy in group.all) {
       nodesByName.putIfAbsent(proxy.name, () => proxy);
+      proxyTypes[proxy.name] = proxy.type.toUpperCase();
     }
   }
-  return (groupsByName, nodesByName);
+  return (groupsByName, nodesByName, proxyTypes);
 }
 
 final _proxyIndexProvider = Provider.autoDispose<_ProxyIndex>(
@@ -720,7 +796,7 @@ ProxyCardState _getProxyCardState(
 
 @riverpod
 ProxyCardState getProxyCardState(Ref ref, String proxyName) {
-  final (groups, nodes) = ref.watch(_proxyIndexProvider);
+  final (groups, nodes, _) = ref.watch(_proxyIndexProvider);
   final selectedMap = ref.watch(selectedMapProvider);
   return _getProxyCardState(
     groups,

@@ -94,6 +94,8 @@ mixin ClashInterface {
 
   FutureOr<String> getConnections();
 
+  FutureOr<Object?> getConnectionCount();
+
   FutureOr<bool> closeConnection(String id);
 
   FutureOr<bool> closeConnections();
@@ -454,6 +456,14 @@ abstract class ClashHandlerInterface with ClashInterface {
   @override
   FutureOr<String> getConnections() {
     return invoke<String>(method: ActionMethod.getConnections);
+  }
+
+  @override
+  FutureOr<Object?> getConnectionCount() {
+    return invoke<Object?>(
+      method: ActionMethod.getConnections,
+      data: const {'countOnly': true},
+    );
   }
 
   @override

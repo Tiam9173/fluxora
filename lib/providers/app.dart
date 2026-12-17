@@ -557,10 +557,23 @@ class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
             (delay.value ?? 0) <= 0)) {
       return;
     }
-    state = {
-      ...state,
-      delay.url: {...?results, delay.name: delay.value},
-    };
+    setDelays([delay]);
+  }
+
+  /// Applies a group of manual probe updates with one copy per test URL and
+  /// one provider notification. Single updates still use [setDelay].
+  void setDelays(Iterable<Delay> delays) {
+    final changed = <String, Map<String, int?>>{};
+    for (final delay in delays) {
+      final current = changed[delay.url] ?? state[delay.url];
+      if (current?[delay.name] == delay.value) continue;
+      changed.putIfAbsent(
+        delay.url,
+        () => Map<String, int?>.of(state[delay.url] ?? const {}),
+      )[delay.name] = delay.value;
+    }
+    if (changed.isEmpty) return;
+    state = {...state, ...changed};
   }
 }
 
