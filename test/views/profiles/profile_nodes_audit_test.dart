@@ -106,6 +106,7 @@ void main() {
   });
   tearDown(() async {
     ProfileNodesView.proxiesOverrideForTest = null;
+    ProfileNodesView.runtimeConfigOverrideForTest = null;
     System.platformOverride = null;
     await fixture.dispose();
   });
@@ -571,8 +572,8 @@ void main() {
         '节点 0 · 旅行与办公的长名称': {
           'name': '节点 0 · 旅行与办公的长名称',
           'type': 'trojan',
-          'server': 'node-0.example.invalid',
-          'port': 443,
+          'id': 'runtime-proxy-id',
+          'provider-name': '',
         },
       };
     clashCore.clashInterface = core;
@@ -623,7 +624,67 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('script-renamed subscription node tests its live Core name', (
+  testWidgets(
+    'script-enabled batch delay accepts the Core status snapshot shape',
+    (tester) async {
+      final core = _ProviderCore()
+        ..runtimeProxies = {
+          '节点 0 · 旅行与办公的长名称': {
+            'name': '节点 0 · 旅行与办公的长名称',
+            // Scripts may adjust connection fields while preserving the name.
+            // The real Core snapshot returns status metadata, not server/port.
+            'type': 'vless',
+            'id': 'runtime-proxy-id',
+            'provider-name': '',
+          },
+        };
+      clashCore.clashInterface = core;
+      await open(tester, count: 1);
+      globalState.config = globalState.config.copyWith(
+        currentProfileId: fixture.profile.id,
+        scriptProps: const ScriptProps(
+          currentId: 'active-script',
+          scripts: [
+            Script(
+              id: 'active-script',
+              label: 'Active script',
+              content: 'function main(config) { return config; }',
+            ),
+          ],
+        ),
+      );
+
+      await tester.tap(find.byTooltip(appLocalizations.more));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(appLocalizations.nodeTestAll));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+
+      expect(core.delayRequests, hasLength(1));
+      expect(core.delayRequests.single.proxyName, '节点 0 · 旅行与办公的长名称');
+      core.delays.single.complete(
+        jsonEncode({
+          'name': '节点 0 · 旅行与办公的长名称',
+          'url': defaultTestUrl,
+          'value': 24,
+        }),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge))
+            .delay,
+        24,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('script-renamed node maps through the applied Core config', (
     tester,
   ) async {
     final core = _ProviderCore()
@@ -631,8 +692,8 @@ void main() {
         '改写后的节点名': {
           'name': '改写后的节点名',
           'type': 'trojan',
-          'server': 'node-0.example.invalid',
-          'port': 443,
+          'id': 'runtime-proxy-id',
+          'provider-name': '',
         },
       };
     clashCore.clashInterface = core;
@@ -650,6 +711,16 @@ void main() {
         ],
       ),
     );
+    ProfileNodesView.runtimeConfigOverrideForTest = {
+      'proxies': [
+        {
+          'name': '改写后的节点名',
+          'type': 'trojan',
+          'server': 'node-0.example.invalid',
+          'port': 443,
+        },
+      ],
+    };
 
     await tester.tap(find.byTooltip(appLocalizations.more));
     await tester.pumpAndSettle();
@@ -666,7 +737,6 @@ void main() {
       jsonEncode({'name': '改写后的节点名', 'url': defaultTestUrl, 'value': 24}),
     );
     await tester.pumpAndSettle();
-
     expect(
       tester
           .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge))
@@ -676,7 +746,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('script-renamed provider node tests its live Core name', (
+  testWidgets('script-renamed provider node keeps its provider identity', (
     tester,
   ) async {
     await tester.runAsync(() => seedProviders(mixed: false));
@@ -692,9 +762,7 @@ void main() {
             {
               'name': '改写后的 Provider 节点',
               'type': 'trojan',
-              'server': 'provider.example.invalid',
-              'port': 443,
-              'password': 'synthetic-secret',
+              'id': 'provider-proxy-id',
               'provider-name': 'Subscription',
             },
           ],
@@ -715,6 +783,18 @@ void main() {
         ],
       ),
     );
+    ProfileNodesView.runtimeConfigOverrideForTest = {
+      'proxies': [
+        {
+          'name': '改写后的 Provider 节点',
+          'type': 'trojan',
+          'server': 'provider.example.invalid',
+          'port': 443,
+          'password': 'synthetic-secret',
+          'provider-name': 'Subscription',
+        },
+      ],
+    };
 
     await tester.tap(find.byTooltip(appLocalizations.more));
     await tester.pumpAndSettle();

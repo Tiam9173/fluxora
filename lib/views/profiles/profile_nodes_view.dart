@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
@@ -43,13 +44,19 @@ class ProfileNodesView extends StatefulWidget {
   @visibleForTesting
   static List<Map<String, dynamic>>? proxiesOverrideForTest;
 
+  @visibleForTesting
+  static Map<String, dynamic>? runtimeConfigOverrideForTest;
+
   @override
   State<ProfileNodesView> createState() => _ProfileNodesViewState();
 }
 
 enum _NodeSortMode { original, name, protocol, delay }
 
-typedef _RuntimeProxyIndex = Map<String, List<MapEntry<dynamic, dynamic>>>;
+typedef _RuntimeProxyIndex = ({
+  Map<String, MapEntry<dynamic, dynamic>> byName,
+  Map<String, List<MapEntry<dynamic, dynamic>>> byEndpoint,
+});
 typedef _SourceNodeIndex = Map<String, List<Map<String, dynamic>>>;
 
 class _ProfileNodesViewState extends State<ProfileNodesView> {
@@ -396,7 +403,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       _profile.useScriptOverride &&
       globalState.config.scriptProps.currentScript != null;
 
-  Future<Map<dynamic, dynamic>> _readRuntimeProxyConfigs() async {
+  Future<Map<dynamic, dynamic>> _readRuntimeProxyConfigs({
+    Iterable<String> sourceNames = const [],
+  }) async {
     final proxies = Map<dynamic, dynamic>.from(
       await clashCore.clashInterface.getProxies(),
     );
@@ -407,7 +416,41 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         proxies.putIfAbsent(proxy['name'], () => proxy);
       }
     }
+    final runtimeNames = _indexRuntimeProxyConfigs(proxies).byName;
+    if (sourceNames.any((name) => !runtimeNames.containsKey(name))) {
+      await _mergeAppliedProxyConfigs(proxies);
+    }
     return proxies;
+  }
+
+  Future<void> _mergeAppliedProxyConfigs(Map<dynamic, dynamic> proxies) async {
+    Map<String, dynamic>? config =
+        ProfileNodesView.runtimeConfigOverrideForTest;
+    if (config == null) {
+      try {
+        final file = File(await appPath.configFilePath);
+        if (await file.exists()) {
+          final parsed = loadYaml(await file.readAsString());
+          if (parsed is Map) {
+            config = ManualProxyHelper.deepConvertYamlMap(parsed);
+          }
+        }
+      } catch (_) {
+        // Keep name-based tests available when the local config snapshot
+        // cannot be read; it is only needed to map nodes renamed by a script.
+      }
+    }
+    final entries = config?['proxies'];
+    if (entries is! List) return;
+    for (final raw in entries) {
+      if (raw is! Map || raw['name'] is! String) continue;
+      final name = raw['name'] as String;
+      final live = proxies[name];
+      if (live is! Map || live['all'] is List) continue;
+      final applied = Map<dynamic, dynamic>.from(raw);
+      applied.putIfAbsent('provider-name', () => live['provider-name']);
+      proxies[name] = applied;
+    }
   }
 
   String? _nodeEndpointKey(Map node) {
@@ -426,15 +469,17 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   }
 
   _RuntimeProxyIndex _indexRuntimeProxyConfigs(Map proxies) {
-    final index = <String, List<MapEntry<dynamic, dynamic>>>{};
+    final byName = <String, MapEntry<dynamic, dynamic>>{};
+    final byEndpoint = <String, List<MapEntry<dynamic, dynamic>>>{};
     for (final entry in proxies.entries) {
       final proxy = entry.value;
       if (proxy is! Map || proxy['all'] is List) continue;
+      byName[entry.key.toString()] = entry;
       final key = _nodeEndpointKey(proxy);
       if (key == null) continue;
-      index.putIfAbsent(key, () => []).add(entry);
+      byEndpoint.putIfAbsent(key, () => []).add(entry);
     }
-    return index;
+    return (byName: byName, byEndpoint: byEndpoint);
   }
 
   _SourceNodeIndex _indexSourceNodes() {
@@ -453,15 +498,20 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     _RuntimeProxyIndex runtimeProxies,
     _SourceNodeIndex sourceNodes,
   ) {
-    final key = _nodeEndpointKey(source);
-    if (key == null) return null;
-    final candidates = runtimeProxies[key] ?? const [];
-    final exact = candidates.where((entry) => entry.key == name).firstOrNull;
+    // The Core's live `/proxies` snapshot intentionally exposes proxy names
+    // and status, not connection credentials or endpoint details. If the
+    // source name is present as a leaf proxy, use that exact runtime target;
+    // requiring server/port here makes every script-enabled test disappear
+    // against the real IPC response shape.
+    final exact = runtimeProxies.byName[name];
     if (exact?.value is Map &&
-        _sameNodeIdentity(source, exact!.value as Map) &&
-        _matchesRuntimeProvider(source, exact.value as Map)) {
+        _matchesRuntimeProvider(source, exact!.value as Map)) {
       return name;
     }
+
+    final key = _nodeEndpointKey(source);
+    if (key == null) return null;
+    final candidates = runtimeProxies.byEndpoint[key] ?? const [];
     final matches = <String>[];
     for (final entry in candidates) {
       final runtime = entry.value;
@@ -472,9 +522,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       }
     }
     if (matches.length != 1) return null;
-    final matchedRuntime = candidates
-        .firstWhere((entry) => entry.key.toString() == matches.single)
-        .value as Map;
+    final matchedRuntime =
+        candidates
+                .firstWhere((entry) => entry.key.toString() == matches.single)
+                .value
+            as Map;
     final matchingSources = (sourceNodes[key] ?? const [])
         .where(
           (candidate) =>
@@ -487,11 +539,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
 
   bool _matchesRuntimeProvider(Map<String, dynamic> source, Map runtime) {
     final sourceProvider = _source(source).provider;
-    if (sourceProvider == null) return true;
-    final runtimeProvider = runtime['provider-name'];
-    return runtimeProvider == null ||
-        runtimeProvider == '' ||
-        runtimeProvider == sourceProvider;
+    final runtimeProvider = runtime['provider-name']?.toString();
+    if (sourceProvider == null) {
+      return runtimeProvider == null || runtimeProvider.isEmpty;
+    }
+    return runtimeProvider == sourceProvider;
   }
 
   bool _sameNodeIdentity(Map<String, dynamic> source, Map runtime) {
@@ -600,7 +652,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       try {
         liveProxies =
             runtimeProxyIndex ??
-            _indexRuntimeProxyConfigs(await _readRuntimeProxyConfigs());
+            _indexRuntimeProxyConfigs(
+              await _readRuntimeProxyConfigs(sourceNames: [name]),
+            );
       } catch (_) {
         if (mounted && generation == _loadGeneration) {
           context.showSnackBar(appLocalizations.networkErrorRetryLater);
@@ -669,7 +723,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     if (_usesScriptOverride) {
       try {
         runtimeProxyIndex = _indexRuntimeProxyConfigs(
-          await _readRuntimeProxyConfigs(),
+          await _readRuntimeProxyConfigs(
+            sourceNames: nodes.map((proxy) => proxy['name'].toString()),
+          ),
         );
         sourceNodeIndex = _indexSourceNodes();
       } catch (_) {
