@@ -54,6 +54,14 @@ abstract class SubscriptionInfo with _$SubscriptionInfo {
       expire: map['expire'] ?? 0,
     );
   }
+
+  static SubscriptionInfo? fromHeaderOrPrevious(
+    String? info, {
+    SubscriptionInfo? previous,
+  }) {
+    if (info?.trim().isNotEmpty != true) return previous;
+    return SubscriptionInfo.formHString(info);
+  }
 }
 
 extension SubscriptionInfoExtension on SubscriptionInfo {
@@ -259,7 +267,10 @@ extension ProfileExtension on Profile {
     return await withSubscriptionPortalHeader(portalHeader)
         .copyWith(
           label: label ?? utils.getFileNameForDisposition(disposition) ?? id,
-          subscriptionInfo: SubscriptionInfo.formHString(userinfo),
+          subscriptionInfo: SubscriptionInfo.fromHeaderOrPrevious(
+            userinfo,
+            previous: subscriptionInfo,
+          ),
         )
         .saveFile(response.data, validate: validate);
   }

@@ -605,29 +605,26 @@ class ProfileItem extends StatelessWidget {
         ? appLocalizations.localFile
         : profile.subscriptionInfo?.expireDesc;
 
-    return LayoutBuilder(
-      builder: (context, constraints) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Tooltip(
-            message: profile.label ?? profile.id,
-            child: EmojiText(
-              profile.label ?? profile.id,
-              style: context.textTheme.titleMedium,
-              maxLines: constraints.maxWidth < 280 ? 1 : 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Tooltip(
+          message: profile.label ?? profile.id,
+          child: EmojiText(
+            profile.label ?? profile.id,
+            style: context.textTheme.titleMedium,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          if (subtitleText != null && subtitleText.isNotEmpty) ...[
-            Text(
-              subtitleText,
-              style: context.textTheme.labelMedium?.toLight,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ],
-      ),
+        ),
+        if (subtitleText != null && subtitleText.isNotEmpty)
+          Text(
+            subtitleText,
+            style: context.textTheme.labelMedium?.toLight,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+      ],
     );
   }
 
@@ -648,10 +645,12 @@ class ProfileItem extends StatelessWidget {
           .map((profile) => profile.label ?? profile.id)
           .join(' · ');
       final memberSummary = [
-        '${appLocalizations.aggregateMembers} · ${ids.length}',
         if (memberNames.isNotEmpty) memberNames,
-        if (missing)
-          '${appLocalizations.aggregateSourceMissing} · $missingCount',
+        [
+          '${appLocalizations.aggregateMembers} · ${ids.length}',
+          if (missing)
+            '${appLocalizations.aggregateSourceMissing} · $missingCount',
+        ].join(' · '),
       ].join('\n');
       return Padding(
         padding: const EdgeInsets.only(top: 6),
@@ -661,7 +660,7 @@ class ProfileItem extends StatelessWidget {
             Expanded(
               child: Text(
                 memberSummary,
-                maxLines: 3,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.textTheme.labelMedium?.copyWith(
                   color: missing
@@ -700,17 +699,23 @@ class ProfileItem extends StatelessWidget {
     }
     final subscriptionInfo = profile.subscriptionInfo;
     final updateTimeText = profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
-    final hasUsageBar =
+    final hasUsageInfo =
         subscriptionInfo != null &&
         ((subscriptionInfo.upload + subscriptionInfo.download > 0) ||
             subscriptionInfo.total > 0);
+    final hasUsageBar = hasUsageInfo && subscriptionInfo.total > 0;
+    final trafficText = hasUsageInfo
+        ? _getTrafficText(context, subscriptionInfo)
+        : appLocalizations.noUsageData;
 
     String bottomText;
     if (hasUsageBar) {
       bottomText = [
-        _getTrafficText(context, subscriptionInfo),
+        trafficText,
         if (updateTimeText.isNotEmpty) updateTimeText,
       ].join(' · ');
+    } else if (hasUsageInfo) {
+      bottomText = updateTimeText;
     } else if (profile.type == ProfileType.url) {
       bottomText = updateTimeText;
     } else if (updateTimeText.isNotEmpty) {
@@ -724,39 +729,51 @@ class ProfileItem extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (hasUsageBar) ...[
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 14,
-            child: Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2.5),
-                child: Container(
-                  height: 5,
-                  alignment: Alignment.centerLeft,
-                  color: context.colorScheme.primary.withValues(alpha: 0.15),
-                  child: FractionallySizedBox(
-                    widthFactor:
-                        (subscriptionInfo.total > 0
-                                ? (subscriptionInfo.upload +
-                                          subscriptionInfo.download) /
-                                      subscriptionInfo.total
-                                : 0.0)
-                            .clamp(0.0, 1.0),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 16,
+          child: hasUsageBar
+              ? Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2.5),
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: context.colorScheme.primary,
-                        borderRadius: BorderRadius.circular(2.5),
+                      height: 5,
+                      alignment: Alignment.centerLeft,
+                      color: context.colorScheme.primary.withValues(
+                        alpha: 0.15,
+                      ),
+                      child: FractionallySizedBox(
+                        widthFactor:
+                            (subscriptionInfo.total > 0
+                                    ? (subscriptionInfo.upload +
+                                              subscriptionInfo.download) /
+                                          subscriptionInfo.total
+                                    : 0.0)
+                                .clamp(0.0, 1.0),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: context.colorScheme.primary,
+                            borderRadius: BorderRadius.circular(2.5),
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                )
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    trafficText,
+                    style: context.textTheme.labelSmall?.toLight.copyWith(
+                      height: 1.0,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-            ),
-          ),
-        ],
+        ),
         if (bottomText.isNotEmpty) ...[
-          if (hasUsageBar) const SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
             bottomText,
             style: context.textTheme.labelMedium?.toLight,
@@ -1002,7 +1019,8 @@ class ProfileItem extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisSize: MainAxisSize.max,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Padding(
                       padding: EdgeInsets.only(right: trailingWidth),
@@ -1050,11 +1068,14 @@ class ProfileItem extends StatelessWidget {
     final isTV = globalState.isAndroidTV;
     return Semantics(
       selected: profile.id == groupValue,
-      child: CommonCard(
-        isSelected: profile.id == groupValue,
-        onPressed: isTV ? null : () => onChanged(profile.id),
-        onLongPress: isTV ? null : () => _handlePreviewRuntimeConfig(context),
-        child: isTV ? _buildTVLayout(context) : _buildNormalLayout(context),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 136),
+        child: CommonCard(
+          isSelected: profile.id == groupValue,
+          onPressed: isTV ? null : () => onChanged(profile.id),
+          onLongPress: isTV ? null : () => _handlePreviewRuntimeConfig(context),
+          child: isTV ? _buildTVLayout(context) : _buildNormalLayout(context),
+        ),
       ),
     );
   }
