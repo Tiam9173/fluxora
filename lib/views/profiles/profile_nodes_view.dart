@@ -131,6 +131,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       final seen = <String>{};
       final ambiguous = <String>{};
       for (final node in nodes) {
+        if (node.storedOnly) continue;
         if (!seen.add(node.name)) ambiguous.add(node.name);
       }
       setState(() {
@@ -159,13 +160,14 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   ProfileNode _source(Map<String, dynamic> proxy) =>
       _sources[proxy] ?? ProfileNode(proxy);
 
-  Future<void> _handleDeleteProxy(String proxyName) async {
+  Future<void> _handleDeleteProxy(ProfileNode node) async {
+    final generation = _loadGeneration;
     final confirm = await globalState.showMessage(
       title: appLocalizations.confirmDelete,
-      message: TextSpan(text: appLocalizations.confirmDeleteNodeMsg(proxyName)),
+      message: TextSpan(text: appLocalizations.confirmDeleteNodeMsg(node.name)),
     );
-    if (confirm != true || !mounted) return;
-    await _deleteNames({proxyName});
+    if (confirm != true || !mounted || generation != _loadGeneration) return;
+    await _deleteNames({node.name}, source: node);
   }
 
   Future<void> _showBatchImportDialog() async {
@@ -715,6 +717,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     }
     final nodes = _sortedProxies
         .where((proxy) => proxy['name'] is String)
+        .where((proxy) => !_source(proxy).retired)
         .where((proxy) => !_ambiguousNames.contains(proxy['name']?.toString()))
         .toList();
     if (nodes.isEmpty) return;
@@ -773,6 +776,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     final delays = delayOverride ?? _delays;
     final cacheKey = (
       _proxies,
+      _exportMode,
       query,
       _protocolFilter,
       _onlyFailed,
@@ -783,6 +787,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     if (_sortedProxiesCacheKey == cacheKey) return _sortedProxiesCache;
 
     final list = _proxies.where((proxy) {
+      if (_exportMode && _source(proxy).retired) return false;
       final name = (proxy['name']?.toString() ?? '').toLowerCase();
       final server = (proxy['server']?.toString() ?? '').toLowerCase();
       final type = (proxy['type']?.toString() ?? '').toLowerCase();
@@ -862,7 +867,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   /// 复制而不是只展示：这些链接的用途就是粘到导入框里，剪贴板是最近的一步。
   Future<void> _exportSelected() async {
     final chosen = _proxies
-        .where((p) => _selected.contains(_source(p).key))
+        .where((p) => !_source(p).retired && _selected.contains(_source(p).key))
         .toList();
     if (chosen.isEmpty) {
       context.showSnackBar(appLocalizations.nodeExportEmpty);
@@ -914,26 +919,36 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   List<List<Map<String, dynamic>>> get _duplicateGroups {
     final groups = <String, List<Map<String, dynamic>>>{};
     for (final proxy in _proxies) {
-      if (!_source(proxy).isEditable) continue;
+      if (!_source(proxy).isEditable || _source(proxy).retired) continue;
       groups.putIfAbsent(_fingerprint(proxy), () => []).add(proxy);
     }
     return groups.values.where((group) => group.length > 1).toList();
   }
 
-  Future<void> _deleteNames(Set<String> names) async {
+  Future<void> _deleteNames(Set<String> names, {ProfileNode? source}) async {
     names = names.intersection({
       for (final proxy in _proxies)
         if (_source(proxy).isEditable) _source(proxy).name,
     });
     if (names.isEmpty) return;
     try {
-      final result = await ManualProxyHelper.deleteProxiesFromProfile(
-        _profile,
-        names,
-      );
+      final result = source != null && source.storedOnly
+          ? (
+              profile: _profile,
+              removed: await ManualProxyHelper.deleteStoredLegacyNode(
+                _profile,
+                source,
+              ),
+            )
+          : await ManualProxyHelper.deleteProxiesFromProfile(
+              _profile,
+              names,
+              expectedType: source?.config['type']?.toString(),
+            );
       if (!mounted) return;
       setState(() {
         _profile = result.profile;
+        if (source?.storedOnly == true || result.removed == 0) return;
         _delays.removeWhere((name, _) => names.contains(name));
         _invalidateSortedProxiesCache();
         _selected.removeWhere(
@@ -949,7 +964,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         }
         return;
       }
-      if (globalState.config.currentProfileId == _profile.id) {
+      if (globalState.config.currentProfileId == _profile.id &&
+          source?.storedOnly != true &&
+          !_sources.values.any(
+            (n) => n.retired && !n.storedOnly && n.isEditable,
+          )) {
         globalState.appController.applyProfileDebounce(silence: true);
       }
       if (mounted) {
@@ -1000,6 +1019,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     final names = <String>{
       for (final proxy in _proxies)
         if (_source(proxy).isEditable &&
+            !_source(proxy).retired &&
             (_delays[proxy['name']?.toString() ?? ''] ?? 0) < 0)
           proxy['name']?.toString() ?? '',
     }..removeWhere((name) => name.isEmpty);
@@ -1130,6 +1150,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         borderRadius: BorderRadius.circular(FluxoraRadius.card),
         onTap: _exportMode ? () => _toggleSelected(source.key) : null,
         onLongPress: () {
+          if (source.retired) return;
           if (_exportMode) {
             _toggleSelected(source.key);
             return;
@@ -1191,7 +1212,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                         size: 20,
                       ),
                       tooltip: appLocalizations.deleteNode,
-                      onPressed: () => _handleDeleteProxy(name),
+                      onPressed: () => _handleDeleteProxy(source),
                     ),
                   if (!_exportMode && !source.isEditable)
                     Tooltip(
@@ -1214,13 +1235,25 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                 style: TextStyle(
                   color: colorScheme.onSurfaceVariant,
                   fontSize: 12,
-                  fontFamily: 'monospace',
+                  fontFamily: server.isNotEmpty ? 'monospace' : null,
                 ),
               ),
               const SizedBox(height: FluxoraSpacing.sm),
               Row(
                 children: [
-                  if (!_exportMode)
+                  if (source.retired)
+                    Expanded(
+                      child: Tooltip(
+                        message: context.l10n.meshUnsupported,
+                        child: Text(
+                          context.l10n.meshUnsupported,
+                          maxLines: grid ? 1 : null,
+                          overflow: grid ? TextOverflow.ellipsis : null,
+                          style: context.textTheme.labelMedium,
+                        ),
+                      ),
+                    )
+                  else if (!_exportMode)
                     FluxoraLatencyBadge(
                       delay: _delays[name],
                       dense: true,
@@ -1228,19 +1261,20 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                       onTap: () => _testProxy(name),
                     ),
                   const SizedBox(width: FluxoraSpacing.sm),
-                  Expanded(
-                    child: source.provider == null
-                        ? const SizedBox.shrink()
-                        : Text(
-                            source.provider!,
-                            textAlign: TextAlign.end,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                  if (!source.retired || source.provider != null)
+                    Expanded(
+                      child: source.provider == null
+                          ? const SizedBox.shrink()
+                          : Text(
+                              source.provider!,
+                              textAlign: TextAlign.end,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                  ),
+                    ),
                   if (_exportMode)
                     Checkbox(
                       value: selected,
@@ -1441,7 +1475,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                     setState(() {
                       _selected
                         ..clear()
-                        ..addAll(_proxies.map((p) => _source(p).key));
+                        ..addAll(
+                          _sources.values
+                              .where((n) => !n.retired)
+                              .map((n) => n.key),
+                        );
                     });
                   },
           ),

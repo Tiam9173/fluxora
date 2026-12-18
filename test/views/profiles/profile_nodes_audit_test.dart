@@ -290,8 +290,52 @@ void main() {
     expect(find.text('old-psiphon'), findsOneWidget);
     expect(find.text('old-aether'), findsOneWidget);
     expect(find.byTooltip(appLocalizations.deleteNode), findsNWidgets(3));
+    expect(find.text(appLocalizations.meshUnsupported), findsNWidgets(3));
+    expect(find.byType(FluxoraLatencyBadge), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'deleting a retired store entry leaves a same-name live node intact',
+    (tester) async {
+      final original = await tester.runAsync(() async {
+        await fixture.storeFile.writeAsString(
+          jsonEncode([
+            {'name': 'node-0', 'type': 'aether-wg', 'fluxora-id': 'fixture'},
+          ]),
+        );
+        return fixture.configFile.readAsString();
+      });
+      await open(tester, realSource: true);
+      expect(find.text('node-0'), findsNWidgets(2));
+      expect(find.byType(FluxoraLatencyBadge), findsOneWidget);
+      expect(find.text(appLocalizations.meshUnsupported), findsOneWidget);
+      if (output.isNotEmpty) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('node-audit')),
+          '$output/retired-store-entry.png',
+        );
+      }
+      await tester.tap(find.byTooltip(appLocalizations.deleteNode).last);
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.text(appLocalizations.confirm));
+        for (var i = 0; i < 200; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+          if (find.text('node-0').evaluate().length == 1) break;
+        }
+        expect(await fixture.configFile.readAsString(), original);
+        expect(await fixture.readStore(), isEmpty);
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('node-0'), findsOneWidget);
+      expect(find.byType(FluxoraLatencyBadge), findsOneWidget);
+      expect(find.text('AETHER-WG'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'failed provider read is retryable instead of an empty node page',

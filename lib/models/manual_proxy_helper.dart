@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fluxora/clash/core.dart';
+import 'package:fluxora/common/atomic_file.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/common/provider_route_nodes.dart';
@@ -12,10 +13,12 @@ import 'package:yaml/yaml.dart';
 
 /// A subscription source stays distinct from an equally named inline node.
 class ProfileNode {
-  const ProfileNode(this.config, {this.provider});
+  const ProfileNode(this.config, {this.provider, this.storedOnly = false});
 
   final Map<String, dynamic> config;
   final String? provider;
+  final bool storedOnly;
+  bool get retired => ManualProxyHelper._isRetired(config);
   String get name => config['name']?.toString() ?? '';
   (String?, String) get key => (provider, name);
   bool get isEditable => provider == null;
@@ -137,6 +140,8 @@ extension ManualProtocolExt on ManualProtocol {
 
 class ManualProxyHelper {
   static const _removedProxyTypes = {'tor', 'psiphon', 'aether-wg'};
+  static bool _isRetired(Map proxy) =>
+      _removedProxyTypes.contains(proxy['type']?.toString().toLowerCase());
 
   /// Base64 decoding with padding and URL-safe normalization
   static String safeBase64Decode(String input) {
@@ -1065,6 +1070,21 @@ class ManualProxyHelper {
           in (config['proxies'] as List? ?? const []).whereType<Map>())
         ProfileNode(Map<String, dynamic>.from(node)),
     ];
+    // A refresh replaces the subscription YAML. Retired manual nodes remain
+    // available for deletion, but never re-enter the running configuration.
+    final retired = {
+      for (final node in nodes)
+        if (node.retired)
+          (node.name, node.config['type'].toString().toLowerCase()),
+    };
+    for (final entry in await _readManualStore(profile)) {
+      if (!_isRetired(entry)) continue;
+      final name = entry['name']?.toString() ?? '';
+      final type = entry['type'].toString().toLowerCase();
+      if (name.isNotEmpty && retired.add((name, type))) {
+        nodes.add(ProfileNode({'name': name, 'type': type}, storedOnly: true));
+      }
+    }
     final providers = (config['proxy-providers'] as Map? ?? const {}).entries
         .toList();
     for (var start = 0; start < providers.length; start += 4) {
@@ -1094,7 +1114,13 @@ class ManualProxyHelper {
   static Future<Profile> addOrUpdateProxiesToProfile(
     Profile profile,
     List<Map<String, dynamic>> newProxies,
-  ) async {
+  ) => _mergeProxies(profile, newProxies, remember: true);
+
+  static Future<Profile> _mergeProxies(
+    Profile profile,
+    List<Map<String, dynamic>> newProxies, {
+    required bool remember,
+  }) async {
     final file = await profile.getFile();
     String content = await file.exists() ? await file.readAsString() : '';
 
@@ -1180,7 +1206,7 @@ class ManualProxyHelper {
     final newYaml = await encodeYamlTask(configMap);
     final updatedProfile = await profile.saveFileWithString(newYaml);
     // Rejected edits must not be replayed by a later subscription refresh.
-    await _rememberManual(profile, newProxies);
+    if (remember) await _rememberManual(profile, newProxies);
     return updatedProfile;
   }
 
@@ -1233,24 +1259,59 @@ class ManualProxyHelper {
     for (final proxy in proxies) {
       final name = proxy['name']?.toString() ?? '';
       if (name.isEmpty) continue;
-      store.removeWhere((e) => e['name']?.toString() == name);
+      store.removeWhere((e) => e['name']?.toString() == name && !_isRetired(e));
       store.add(proxy);
     }
     await _writeManualStore(profile, store);
   }
 
-  static Future<void> _forgetManual(Profile profile, Set<String> names) async {
+  static Future<void> _forgetManual(
+    Profile profile,
+    Set<String> names, {
+    Map<String, String> retired = const {},
+  }) async {
     final store = await _readManualStore(profile);
     final before = store.length;
-    store.removeWhere((e) => names.contains(e['name']?.toString()));
+    store.removeWhere((e) {
+      final name = e['name']?.toString();
+      if (!names.contains(name)) return false;
+      if (_isRetired(e)) {
+        return retired[name] == e['type'].toString().toLowerCase();
+      }
+      return !retired.containsKey(name);
+    });
     if (store.length != before) await _writeManualStore(profile, store);
   }
 
   /// 订阅更新后把手动节点补回去。没有手动节点时是空操作。
   static Future<Profile> restoreManualProxies(Profile profile) async {
-    final store = await _readManualStore(profile);
+    final store = await _readManualStore(profile)
+      ..removeWhere(_isRetired);
     if (store.isEmpty) return profile;
-    return addOrUpdateProxiesToProfile(profile, store);
+    return _mergeProxies(profile, store, remember: false);
+  }
+
+  static Future<int> deleteStoredLegacyNode(
+    Profile profile,
+    ProfileNode node,
+  ) async {
+    if (!node.storedOnly || !node.retired || !node.isEditable) return 0;
+    final store = await _readManualStore(profile);
+    final before = store.length;
+    store.removeWhere(
+      (entry) =>
+          entry['name'] == node.name &&
+          entry['type']?.toString().toLowerCase() == node.config['type'],
+    );
+    if (store.length == before) return 0;
+    // This is the only copy. A failed write must not claim success or
+    // truncate unrelated, still-supported entries in the same store.
+    await writeTextAtomically(
+      File(await _manualStorePath(profile)),
+      jsonEncode(store),
+      ownerOnly: true,
+    );
+    return before - store.length;
   }
 
   static Future<Profile> deleteProxyFromProfile(
@@ -1268,8 +1329,9 @@ class ManualProxyHelper {
   /// 「已删除 N 个」——用户看到的就是"点了没反应，但提示说删了"。
   static Future<({Profile profile, int removed})> deleteProxiesFromProfile(
     Profile profile,
-    Set<String> proxyNames,
-  ) async {
+    Set<String> proxyNames, {
+    String? expectedType,
+  }) async {
     if (proxyNames.isEmpty) return (profile: profile, removed: 0);
     final file = await profile.getFile();
     String content = await file.exists() ? await file.readAsString() : '';
@@ -1285,6 +1347,17 @@ class ManualProxyHelper {
       return (profile: profile, removed: 0);
     }
 
+    final original = configMap['proxies'];
+    if (original is! List) return (profile: profile, removed: 0);
+    // A subscription refresh can replace a stale row while confirmation is open.
+    if (expectedType != null &&
+        original.whereType<Map>().any(
+          (proxy) =>
+              proxyNames.contains(proxy['name']) &&
+              proxy['type'] != expectedType,
+        )) {
+      return (profile: profile, removed: 0);
+    }
     final removedLegacyNodes = <String>{};
     final removed = removeProxiesFromConfig(
       configMap,
@@ -1295,23 +1368,37 @@ class ManualProxyHelper {
     // 一个都没删掉就别重写文件：写回去是同样的内容，只会让"没反应"更像没反应，
     // 还白白触发一次文件监听。
     if (removed == 0) {
-      await _forgetManual(profile, proxyNames);
+      if (expectedType == null) await _forgetManual(profile, proxyNames);
       return (profile: profile, removed: 0);
     }
 
     final newYaml = await encodeYamlTask(configMap);
-    final hasOtherRemovedProxyTypes =
-        (configMap['proxies'] as List? ?? const []).whereType<Map>().any(
-          (proxy) => _removedProxyTypes.contains(
-            proxy['type']?.toString().toLowerCase(),
-          ),
-        );
-    // Core X rejects a profile while any removed protocol remains in it. Let
-    // users remove those legacy nodes one at a time; once the last one is gone,
-    // run the normal Core validation before committing the repaired profile.
+    final remaining = configMap['proxies'] as List;
+    final partialRepair =
+        removedLegacyNodes.length == removed &&
+        remaining.whereType<Map>().any(_isRetired);
+    if (partialRepair) {
+      // Core rejects retired protocols. Validate the rest of the profile,
+      // preserving all references; the stand-ins are never saved or applied.
+      final candidate = await encodeYamlTask({
+        ...configMap,
+        'proxies': [
+          for (final proxy in remaining)
+            if (proxy is Map && _isRetired(proxy))
+              {'name': proxy['name'], 'type': 'reject'}
+            else
+              proxy,
+        ],
+      });
+      final error = await clashCore.validateConfig(
+        candidate,
+        ageSecretKey: profile.ageSecretKey,
+      );
+      if (error.isNotEmpty) throw error;
+    }
     final updated = await profile.saveFileWithString(
       newYaml,
-      validate: !hasOtherRemovedProxyTypes,
+      validate: !partialRepair,
     );
     if (removedLegacyNodes.isNotEmpty) {
       final overrides = NodeOverrideStore.instance;
@@ -1322,7 +1409,16 @@ class ManualProxyHelper {
         }
       }
     }
-    await _forgetManual(profile, proxyNames);
+    await _forgetManual(
+      profile,
+      proxyNames,
+      retired: {
+        if (removedLegacyNodes.isNotEmpty)
+          for (final proxy in original.whereType<Map>())
+            if (_isRetired(proxy) && removedLegacyNodes.contains(proxy['name']))
+              proxy['name'].toString(): proxy['type'].toString().toLowerCase(),
+      },
+    );
     return (profile: updated, removed: removed);
   }
 
@@ -1347,9 +1443,7 @@ class ManualProxyHelper {
         if (item is! Map || !proxyNames.contains(item['name']?.toString())) {
           return false;
         }
-        if (_removedProxyTypes.contains(
-          item['type']?.toString().toLowerCase(),
-        )) {
+        if (_isRetired(item)) {
           deletedLegacyNodes.add(item['name'].toString());
         }
         return true;

@@ -134,7 +134,7 @@ void main() {
   );
 
   test(
-    'removed protocol nodes can be deleted one at a time before Core validation',
+    'each partial legacy deletion validates all remaining supported nodes',
     () async {
       final nodes = [
         {'name': 'old-tor', 'type': 'tor'},
@@ -170,11 +170,141 @@ void main() {
         );
       }
 
-      expect(fixture.core.validations, 1);
+      expect(fixture.core.validations, 3);
       expect(await fixture.readStore(), isEmpty);
       final config = loadYaml(await fixture.configFile.readAsString()) as Map;
       expect(config['proxies'], isEmpty);
       expect((config['proxy-groups'] as List).single['proxies'], ['DIRECT']);
+    },
+  );
+
+  test('a legacy node cannot mask unrelated validation failures', () async {
+    final nodes = [
+      {'name': 'old-tor', 'type': 'tor'},
+      {'name': 'old-psiphon', 'type': 'psiphon'},
+      {'name': 'ordinary', 'type': 'socks5'},
+    ];
+    final raw = jsonEncode({
+      'proxies': nodes,
+      'proxy-groups': [
+        {
+          'name': 'Select',
+          'type': 'select',
+          'proxies': ['old-tor', 'old-psiphon', 'ordinary', 'missing'],
+        },
+      ],
+      'rules': ['MATCH,Select'],
+    });
+    await fixture.storeFile.writeAsString(jsonEncode(nodes));
+    await fixture.configFile.writeAsString(raw);
+    fixture.core.rejectRemovedProxyTypes = true;
+    for (final name in ['ordinary', 'old-tor']) {
+      await expectLater(
+        ManualProxyHelper.deleteProxyFromProfile(fixture.profile, name),
+        throwsA(anything),
+      );
+      expect(await fixture.configFile.readAsString(), raw);
+      expect(await fixture.readStore(), nodes);
+    }
+  });
+
+  test(
+    'refresh keeps retired nodes in the store but restores WireGuard',
+    () async {
+      final nodes = [
+        {'name': 'old-tor', 'type': 'tor'},
+        {'name': 'old-psiphon', 'type': 'psiphon'},
+        {'name': 'old-aether', 'type': 'aether-wg', 'fluxora-id': 'fixture'},
+        {'name': 'ordinary', 'type': 'wireguard'},
+      ];
+      await fixture.storeFile.writeAsString(jsonEncode(nodes));
+      fixture.core.rejectRemovedProxyTypes = true;
+      await ManualProxyHelper.restoreManualProxies(fixture.profile);
+      final raw = loadYaml(await fixture.configFile.readAsString()) as Map;
+      final restored = raw['proxies'] as List;
+      expect(restored.last, nodes.last);
+      expect(restored, hasLength(7));
+      expect(
+        (raw['proxy-groups'] as List).single['proxies'],
+        isNot(contains('old-tor')),
+      );
+      expect(await fixture.readStore(), nodes);
+      final visible = await ManualProxyHelper.getProfileNodes(fixture.profile);
+      expect(
+        visible.map((n) => n.name),
+        containsAll(nodes.map((n) => n['name'])),
+      );
+      final storedOnly = visible.where((n) => n.storedOnly).toList();
+      expect(storedOnly, hasLength(3));
+      expect(storedOnly.last.config.keys, unorderedEquals(['name', 'type']));
+      expect(
+        await ManualProxyHelper.deleteStoredLegacyNode(
+          fixture.profile,
+          storedOnly.last,
+        ),
+        1,
+      );
+      expect(await fixture.readStore(), [nodes[0], nodes[1], nodes[3]]);
+      expect(
+        await ManualProxyHelper.deleteStoredLegacyNode(
+          fixture.profile,
+          storedOnly.last,
+        ),
+        0,
+      );
+    },
+  );
+
+  test(
+    'the same name in the refreshed subscription and old store stays isolated',
+    () async {
+      final raw = await fixture.configFile.readAsString();
+      const legacy = {'name': 'node-0', 'type': 'tor'};
+      await fixture.storeFile.writeAsString(jsonEncode([legacy]));
+      await ManualProxyHelper.restoreManualProxies(fixture.profile);
+      expect(await fixture.configFile.readAsString(), raw);
+      final stale = await ManualProxyHelper.deleteProxiesFromProfile(
+        fixture.profile,
+        {'node-0'},
+        expectedType: 'tor',
+      );
+      expect(stale.removed, 0);
+      expect(await fixture.configFile.readAsString(), raw);
+      expect(await fixture.readStore(), [legacy]);
+      final nodes = await ManualProxyHelper.getProfileNodes(fixture.profile);
+      expect(nodes.where((n) => n.name == 'node-0'), hasLength(2));
+      final retired = nodes.singleWhere((n) => n.storedOnly);
+      expect(
+        await ManualProxyHelper.deleteStoredLegacyNode(
+          fixture.profile,
+          retired,
+        ),
+        1,
+      );
+      expect(await fixture.configFile.readAsString(), raw);
+      expect(await fixture.readStore(), isEmpty);
+    },
+  );
+
+  test(
+    'deleting an inline legacy node preserves a different retired type',
+    () async {
+      const tor = {'name': 'old', 'type': 'tor'};
+      const psiphon = {'name': 'old', 'type': 'psiphon'};
+      await fixture.storeFile.writeAsString(jsonEncode([tor, psiphon]));
+      await fixture.configFile.writeAsString(
+        jsonEncode({
+          'proxies': [tor],
+          'rules': ['MATCH,REJECT'],
+        }),
+      );
+      final result = await ManualProxyHelper.deleteProxiesFromProfile(
+        fixture.profile,
+        {'old'},
+        expectedType: 'tor',
+      );
+      expect(result.removed, 1);
+      expect(await fixture.readStore(), [psiphon]);
     },
   );
 }
