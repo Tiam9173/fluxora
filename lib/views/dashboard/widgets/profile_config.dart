@@ -2,6 +2,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
+import 'package:fluxora/services/profile_sync.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -31,32 +32,28 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
 
   Future<void> _refresh(Profile profile) async {
     if (_refreshing) return;
-    final sources = _sources(
-      profile,
-    ).where((p) => p.type == ProfileType.url && !p.isUpdating).toList();
+    final sources = _sources(profile)
+        .where((source) => source.type == ProfileType.url && !source.isUpdating)
+        .toList();
     if (sources.isEmpty) return;
     setState(() => _refreshing = true);
-    final errors = <String>[];
     final keepAlive = ProviderScope.containerOf(
       context,
     ).listen(profilesProvider, (_, _) {});
     final notifier = ref.read(profilesProvider.notifier);
-    final controller = globalState.appController;
+    List<ProfileSyncFailure> errors = [];
     try {
-      for (final source in sources) {
-        notifier.updateProfile(source.id, (p) => p.copyWith(isUpdating: true));
-        try {
-          await controller.updateProfile(source);
-        } catch (error) {
-          errors.add('${source.label ?? source.id}: ${error.formatError}');
-        } finally {
+      errors = await syncRemoteProfiles(
+        profiles: sources,
+        update: globalState.appController.updateProfile,
+        setUpdating: (id, isUpdating) {
           // Preserve edits made while the download was running.
           notifier.updateProfile(
-            source.id,
-            (p) => p.copyWith(isUpdating: false),
+            id,
+            (profile) => profile.copyWith(isUpdating: isUpdating),
           );
-        }
-      }
+        },
+      );
     } finally {
       keepAlive.close();
       if (mounted) setState(() => _refreshing = false);
@@ -64,7 +61,15 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
     if (errors.isNotEmpty) {
       globalState.showMessage(
         title: appLocalizations.tip,
-        message: TextSpan(text: errors.join('\n')),
+        message: TextSpan(
+          text: errors
+              .map(
+                (failure) =>
+                    '${failure.profile.label ?? failure.profile.id}: '
+                    '${failure.error.formatError}',
+              )
+              .join('\n'),
+        ),
         cancelable: false,
       );
     }

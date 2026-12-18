@@ -1,13 +1,16 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/aggregate_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/l10n_page_harness.dart';
 import '../../support/phase_acceptance.dart';
+import '../../support/recording_app_controller.dart';
 import '../../support/render_capture.dart';
 
 Future<void> _waitForStats(WidgetTester tester) async {
@@ -298,6 +301,116 @@ void main() {
       expect(globalState.config.aggregates.single.hideSourceProfiles, expected);
       await tester.pumpAndSettle();
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('aggregate source sync updates unique remote sources', (
+    tester,
+  ) async {
+    final base = Profile(
+      id: 'base',
+      label: 'Base',
+      url: 'https://example.invalid/base',
+      autoUpdateDuration: const Duration(days: 1),
+    );
+    final member = Profile(
+      id: 'member',
+      label: 'Member',
+      url: 'https://example.invalid/member',
+      autoUpdateDuration: const Duration(days: 1),
+    );
+    final local = Profile(
+      id: 'local',
+      label: 'Local',
+      autoUpdateDuration: const Duration(days: 1),
+    );
+    final updating = Profile(
+      id: 'updating',
+      label: 'Already updating',
+      url: 'https://example.invalid/updating',
+      autoUpdateDuration: const Duration(days: 1),
+      isUpdating: true,
+    );
+    globalState.config = Config(
+      themeProps: defaultThemeProps,
+      currentProfileId: 'base',
+      profiles: [base, member, local, updating],
+      aggregates: const [
+        AggregateProfile(
+          id: 'work',
+          name: 'Work',
+          baseProfileId: 'base',
+          memberIds: ['member', 'member', 'local', 'updating', 'missing'],
+        ),
+      ],
+    );
+    await tester.runAsync(() async {
+      for (final profile in [base, member, local, updating]) {
+        final file = await profile.getFile();
+        await file.writeAsString(
+          'proxies: [{name: Example, type: direct}]\n'
+          'proxy-groups: []\nrules: []\n',
+        );
+      }
+    });
+    await pumpPhasePage(tester, const AggregateView(aggregateId: 'work'));
+    await _waitForStats(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AggregateView)),
+    );
+    final controller = globalState.appController as RecordingAppController;
+    final updated = <String>[];
+    controller.onProfileUpdate = (profile) async {
+      updated.add(profile.id);
+      expect(
+        container
+            .read(profilesProvider)
+            .singleWhere((item) => item.id == profile.id)
+            .isUpdating,
+        isTrue,
+      );
+      if (profile.id == 'member') {
+        final file = await profile.getFile();
+        await file.writeAsString(
+          'proxies: [{name: A, type: direct}, {name: B, type: direct}]\n'
+          'proxy-groups: []\nrules: []\n',
+        );
+      }
+    };
+
+    final syncButton = find.byKey(const ValueKey('aggregate-source-sync'));
+    await tester.ensureVisible(syncButton);
+    await tester.tap(syncButton);
+    for (var attempt = 0; attempt < 100; attempt++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+      final button = tester.widget<IconButton>(syncButton);
+      if (button.onPressed != null &&
+          button.icon is Icon &&
+          (button.icon as Icon).icon == Icons.refresh) {
+        break;
+      }
+    }
+    await tester.pumpAndSettle();
+
+    expect(updated, ['base', 'member']);
+    expect(
+      container
+          .read(profilesProvider)
+          .singleWhere((item) => item.id == 'base')
+          .isUpdating,
+      isFalse,
+    );
+    expect(
+      container
+          .read(profilesProvider)
+          .singleWhere((item) => item.id == 'member')
+          .isUpdating,
+      isFalse,
+    );
+    expect(find.text(appLocalizations.aggregateStats(2, 0, 0)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
