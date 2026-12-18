@@ -501,6 +501,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateBaseProfile": MessageLookupByLibrary.simpleMessage(
       "Базовая подписка",
     ),
+    "aggregateCollapseSources": MessageLookupByLibrary.simpleMessage(
+      "Свернуть исходные подписки",
+    ),
     "aggregateConflicts": MessageLookupByLibrary.simpleMessage(
       "Конфликты объединения",
     ),
@@ -526,6 +529,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateDiffRules": m4,
     "aggregateDroppedProxies": m5,
     "aggregateDroppedRules": m6,
+    "aggregateExpandSources": MessageLookupByLibrary.simpleMessage(
+      "Развернуть исходные подписки",
+    ),
     "aggregateFixAliases": MessageLookupByLibrary.simpleMessage(
       "Исправить повторяющиеся псевдонимы",
     ),
@@ -548,6 +554,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Агрегированные узлы",
     ),
     "aggregateGroupRenamed": m7,
+    "aggregateHideSources": MessageLookupByLibrary.simpleMessage(
+      "Свернуть исходные подписки в списке",
+    ),
+    "aggregateHideSourcesDesc": MessageLookupByLibrary.simpleMessage(
+      "Исходные подписки сохраняются и доступны для управления под карточкой агрегации.",
+    ),
     "aggregateJoin": MessageLookupByLibrary.simpleMessage(
       "Участвовать в общей группе",
     ),

@@ -469,6 +469,32 @@ void main() {
   );
 
   test(
+    'diff keeps JSON previews valid for colliding and overlapping secrets',
+    () {
+      final before = {
+        'token': '"abc"',
+        'password': 'abc',
+        'secret': 'bcde',
+        'labels': ['abc', '"abc"', 'abcde'],
+      };
+      final after = {
+        ...before,
+        'labels': ['abc', '"abc"', 'abcde!', 'changed'],
+      };
+
+      final diff = diffConfigs(before, after);
+      final labels = diff.entries.singleWhere(
+        (entry) => entry.path == 'labels',
+      );
+      final preview = jsonDecode(labels.after!) as List;
+      expect(preview.take(2), ['[REDACTED]', '[REDACTED]']);
+      expect(preview[2], isNot(contains('abc')));
+      expect(preview[2], isNot(contains('bcde')));
+      expect(preview.last, 'changed');
+    },
+  );
+
+  test(
     'top-level short credentials and script bodies never appear in diffs',
     () {
       final diff = diffConfigs(

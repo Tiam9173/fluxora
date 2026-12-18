@@ -369,6 +369,16 @@ class _AggregateViewState extends State<AggregateView> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _setHideSourceProfiles(bool value) async {
+    final aggregate = _activeAggregate;
+    if (aggregate == null || aggregate.hideSourceProfiles == value) return;
+    await globalState.appController.saveAggregate(
+      aggregate.copyWith(hideSourceProfiles: value),
+      applyIfActive: false,
+    );
+    if (mounted) setState(() {});
+  }
+
   Config _withAggregateSettings({
     AggregateMode? mode,
     bool? nodes,
@@ -1482,6 +1492,14 @@ class _AggregateViewState extends State<AggregateView> {
             ),
           ],
         ),
+        if (activeAggregate != null)
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.aggregateHideSources),
+            subtitle: Text(context.l10n.aggregateHideSourcesDesc),
+            value: activeAggregate.hideSourceProfiles,
+            onChanged: _setHideSourceProfiles,
+          ),
         for (final id in activeAggregate?.memberIds ?? <String>[])
           if (!profiles.any((p) => p.id == id))
             ListTile(

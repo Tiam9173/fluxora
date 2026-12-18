@@ -67,6 +67,7 @@ void main() {
       ).withAggregateProfiles();
       final aggregate = globalState.config.profiles.last;
       String? selected = a.id;
+      var sourcesExpanded = false;
       final boundary = GlobalKey();
       await tester.pumpWidget(
         ProviderScope(
@@ -102,6 +103,14 @@ void main() {
                                 groupValue: selected,
                                 onChanged: (id) =>
                                     setState(() => selected = id),
+                                canExpandSources: profile.id == aggregate.id,
+                                sourcesExpanded: sourcesExpanded,
+                                onToggleSources: profile.id == aggregate.id
+                                    ? () => setState(
+                                        () =>
+                                            sourcesExpanded = !sourcesExpanded,
+                                      )
+                                    : null,
                               ),
                             ),
                         ],
@@ -117,6 +126,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.layers_outlined), findsOneWidget);
       expect(find.textContaining('日常订阅 · 旅行订阅'), findsOneWidget);
+      final sourceToggle = find.byKey(
+        ValueKey('aggregate-source-toggle-${aggregate.id}'),
+      );
+      expect(sourceToggle, findsOneWidget);
+      final cardRect = tester.getRect(find.byType(ProfileItem).last);
+      final toggleRect = tester.getRect(sourceToggle);
+      expect(toggleRect.center.dy, greaterThan(cardRect.center.dy));
+      expect(toggleRect.right, greaterThan(cardRect.right - 80));
+      expect(toggleRect.bottom, lessThanOrEqualTo(cardRect.bottom));
+      if (const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(boundary),
+          'build/feedback-20261127/aggregate-$scenario.png',
+        );
+      }
+      await tester.tap(sourceToggle);
+      await tester.pumpAndSettle();
+      expect(sourcesExpanded, isTrue);
       if (missing) {
         expect(
           find.textContaining(appLocalizations.aggregateSourceMissing),
@@ -130,13 +158,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(selected, a.id);
       expect(tester.takeException(), isNull);
-      if (const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) {
-        await captureFlutterFrame(
-          tester,
-          find.byKey(boundary),
-          'build/feedback-20261127/aggregate-$scenario.png',
-        );
-      }
     });
   }
 }

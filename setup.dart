@@ -705,17 +705,7 @@ class BuildCommand extends Command {
       }
     }
 
-    final corePaths = await Build.buildCore(
-      target: target,
-      arch: arch,
-      mode: mode,
-      compatible: compatible,
-    );
-
-    if (actualOut == 'core-only') {
-      return;
-    }
-
+    // CI signs the core before this step. Do not rebuild it or its transports.
     if (actualOut == 'helper') {
       if (target != Target.windows) {
         throw '--out helper is only supported for windows';
@@ -724,6 +714,17 @@ class BuildCommand extends Command {
         throw '--core-hash is required when --out=helper';
       }
       await Build.buildHelper(target, coreHash);
+      return;
+    }
+
+    final corePaths = await Build.buildCore(
+      target: target,
+      arch: arch,
+      mode: mode,
+      compatible: compatible,
+    );
+
+    if (actualOut == 'core-only') {
       return;
     }
 

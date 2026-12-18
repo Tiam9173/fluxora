@@ -3593,9 +3593,13 @@ void main() {
     container.read(currentProfileIdProvider.notifier).value = aggregate.id;
     await tester.pumpAndSettle();
     expect(
-      find.text('${appLocalizations.aggregateMembers} · 3'),
+      find.text(
+        '${appLocalizations.aggregateMembers} · '
+        '${stackProfiles.map((profile) => profile.label).join(' · ')}',
+      ),
       findsOneWidget,
     );
+    await capture(tester, 'profile-stack-aggregate-names');
     await tester.tap(find.byKey(const ValueKey('profile-stack-refresh')));
     await tester.pumpAndSettle();
     expect((globalState.appController as _VisualController).updatedProfiles, [

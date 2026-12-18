@@ -63,6 +63,12 @@ class _FakeConnections implements ClashHandlerInterface {
   }
 
   @override
+  FutureOr<Object?> getConnectionCount() {
+    reads++;
+    return reply;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw StateError('Unexpected Core operation: ${invocation.memberName}');
 }
@@ -237,6 +243,42 @@ void main() {
       );
       fake.reply = '{"connections":[]}';
       expect(await clashCore.getConnections(throwOnError: true), isEmpty);
+    },
+  );
+
+  test(
+    'large connection snapshots parse fully without changing model data',
+    () async {
+      final host = List.filled(700, 'x').join();
+      fake.reply = jsonEncode({
+        'connections': [
+          for (var i = 0; i < 900; i++)
+            {
+              'id': 'large-$i',
+              'upload': i,
+              'download': i * 2,
+              'start': '2026-12-17T00:00:00Z',
+              'metadata': {
+                'network': 'tcp',
+                'host': host,
+                'destinationPort': 443,
+              },
+              'chains': ['Proxy', 'DIRECT'],
+              'rule': 'MATCH',
+              'rulePayload': 'fixture',
+            },
+        ],
+      });
+
+      expect(await clashCore.getConnectionCount(), 900);
+      final result = await clashCore.getConnections(throwOnError: true);
+
+      expect(fake.reads, 2);
+      expect(result, hasLength(900));
+      expect(result.first.id, 'large-0');
+      expect(result.first.metadata.destinationPort, '443');
+      expect(result.last.upload, 899);
+      expect(result.last.chains, ['Proxy', 'DIRECT']);
     },
   );
 

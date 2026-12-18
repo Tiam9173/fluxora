@@ -202,6 +202,18 @@ void main() {
     expect(restored.memberIds, ['member']);
   });
 
+  test('source-list visibility defaults off and survives serialization', () {
+    final legacy = AggregateProfile.fromJson({
+      'id': 'legacy',
+      'name': 'Legacy',
+    });
+    expect(legacy.hideSourceProfiles, isFalse);
+
+    final aggregate = legacy.copyWith(hideSourceProfiles: true);
+    final restored = AggregateProfile.fromJson(aggregate.toJson());
+    expect(restored.hideSourceProfiles, isTrue);
+  });
+
   test('default aggregate falls back to global merge settings', () {
     final config = Config(
       themeProps: defaultThemeProps,

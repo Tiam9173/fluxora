@@ -482,6 +482,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "اعمال ویرایش‌های محلی گره",
     ),
     "aggregateBaseProfile": MessageLookupByLibrary.simpleMessage("اشتراک پایه"),
+    "aggregateCollapseSources": MessageLookupByLibrary.simpleMessage(
+      "جمع‌کردن اشتراک‌های منبع",
+    ),
     "aggregateConflicts": MessageLookupByLibrary.simpleMessage(
       "تعارض‌های ادغام",
     ),
@@ -505,6 +508,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateDiffRules": m4,
     "aggregateDroppedProxies": m5,
     "aggregateDroppedRules": m6,
+    "aggregateExpandSources": MessageLookupByLibrary.simpleMessage(
+      "گسترش اشتراک‌های منبع",
+    ),
     "aggregateFixAliases": MessageLookupByLibrary.simpleMessage(
       "رفع نام‌های تکراری",
     ),
@@ -525,6 +531,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "گره‌های تجمیعی",
     ),
     "aggregateGroupRenamed": m7,
+    "aggregateHideSources": MessageLookupByLibrary.simpleMessage(
+      "جمع‌کردن اشتراک‌های منبع در فهرست",
+    ),
+    "aggregateHideSourcesDesc": MessageLookupByLibrary.simpleMessage(
+      "اشتراک‌های منبع حفظ می‌شوند و از کارت تجمیع قابل گسترش و مدیریت هستند.",
+    ),
     "aggregateJoin": MessageLookupByLibrary.simpleMessage(
       "عضویت در گروه تجمیعی",
     ),

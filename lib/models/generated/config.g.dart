@@ -635,6 +635,7 @@ _AggregateProfile _$AggregateProfileFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as String)
               .toList() ??
           const [],
+      hideSourceProfiles: json['hideSourceProfiles'] as bool? ?? false,
       mode: $enumDecodeNullable(_$AggregateModeEnumMap, json['mode']),
       scriptTiming: $enumDecodeNullable(
         _$AggregateScriptTimingEnumMap,
@@ -658,6 +659,7 @@ Map<String, dynamic> _$AggregateProfileToJson(_AggregateProfile instance) =>
       'profileId': instance.profileId,
       'baseProfileId': instance.baseProfileId,
       'memberIds': instance.memberIds,
+      'hideSourceProfiles': instance.hideSourceProfiles,
       'mode': _$AggregateModeEnumMap[instance.mode],
       'scriptTiming': _$AggregateScriptTimingEnumMap[instance.scriptTiming],
       'mergeNodes': instance.mergeNodes,

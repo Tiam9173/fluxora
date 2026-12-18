@@ -415,6 +415,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "套用成員本機節點編輯",
     ),
     "aggregateBaseProfile": MessageLookupByLibrary.simpleMessage("基礎訂閱"),
+    "aggregateCollapseSources": MessageLookupByLibrary.simpleMessage("收起來源訂閱"),
     "aggregateConflicts": MessageLookupByLibrary.simpleMessage("合併衝突"),
     "aggregateCurrent": MessageLookupByLibrary.simpleMessage("目前"),
     "aggregateCustom": MessageLookupByLibrary.simpleMessage("自訂合併"),
@@ -430,6 +431,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateDiffRules": m4,
     "aggregateDroppedProxies": m5,
     "aggregateDroppedRules": m6,
+    "aggregateExpandSources": MessageLookupByLibrary.simpleMessage("展開來源訂閱"),
     "aggregateFixAliases": MessageLookupByLibrary.simpleMessage("修復重複別名"),
     "aggregateFixAliasesDone": MessageLookupByLibrary.simpleMessage("別名已更新"),
     "aggregateFollowGlobalScript": MessageLookupByLibrary.simpleMessage(
@@ -442,6 +444,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateGroupAuto": MessageLookupByLibrary.simpleMessage("聚合自動選擇"),
     "aggregateGroupNodes": MessageLookupByLibrary.simpleMessage("聚合節點"),
     "aggregateGroupRenamed": m7,
+    "aggregateHideSources": MessageLookupByLibrary.simpleMessage("在訂閱列表中收起來源"),
+    "aggregateHideSourcesDesc": MessageLookupByLibrary.simpleMessage(
+      "來源訂閱仍保留，可在聚合卡片下展開管理。",
+    ),
     "aggregateJoin": MessageLookupByLibrary.simpleMessage("參與多訂閱聚合"),
     "aggregateJoinDesc": MessageLookupByLibrary.simpleMessage(
       "把本訂閱的節點合併進「聚合節點」組",

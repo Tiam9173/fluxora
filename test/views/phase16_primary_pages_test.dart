@@ -6,6 +6,7 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/views/dashboard/widgets/profile_config.dart';
 import 'package:fluxora/views/dashboard/widgets/start_button.dart';
 import 'package:fluxora/views/profiles/profiles.dart';
+import 'package:fluxora/views/profiles/edit_profile.dart';
 import 'package:fluxora/views/proxies/card.dart';
 import 'package:fluxora/views/proxies/common.dart';
 import 'package:fluxora/views/proxies/list.dart';
@@ -35,13 +36,26 @@ const _profile = Profile(
 );
 
 class _PrimaryController extends RecordingAppController {
-  _PrimaryController(super.context, super.ref);
+  _PrimaryController(super.context, super.ref) : _testRef = ref;
 
+  final WidgetRef _testRef;
   int retries = 0;
   int sorts = 0;
+  final updatedProfiles = <Profile>[];
+
+  @override
+  Future<void> selectProfile(String profileId) async {
+    _testRef.read(currentProfileIdProvider.notifier).value = profileId;
+  }
 
   @override
   void refreshConnectionCheck({bool immediate = false}) => retries++;
+
+  @override
+  Future<void> updateProfile(Profile profile, {bool validate = true}) async {
+    updatedProfiles.add(profile);
+    setProfile(profile.copyWith(isUpdating: false));
+  }
 
   @override
   List<Proxy> getSortProxies({
@@ -188,6 +202,264 @@ void main() {
       );
     });
   }
+
+  for (final width in [280.0, 390.0, 1100.0]) {
+    testWidgets('dashboard aggregate names remain readable at $width', (
+      tester,
+    ) async {
+      const base = Profile(
+        id: 'dashboard-base',
+        label: '日常订阅',
+        autoUpdateDuration: Duration(days: 1),
+      );
+      const member = Profile(
+        id: 'dashboard-member',
+        label: '工作专线与备用设备使用的长名称订阅',
+        autoUpdateDuration: Duration(days: 1),
+      );
+      const aggregate = Profile(
+        id: 'dashboard-aggregate',
+        label: '聚合订阅',
+        autoUpdateDuration: Duration(days: 1),
+      );
+      globalState.config = globalState.config.copyWith(
+        profiles: [member, base, aggregate],
+        currentProfileId: aggregate.id,
+        aggregates: const [
+          AggregateProfile(
+            id: 'dashboard-work',
+            name: '聚合订阅',
+            profileId: 'dashboard-aggregate',
+            baseProfileId: 'dashboard-base',
+            memberIds: ['dashboard-member', 'dashboard-base', 'missing'],
+          ),
+        ],
+      );
+      final binding = await pump(
+        tester,
+        Directionality(
+          textDirection: width == 280 ? TextDirection.rtl : TextDirection.ltr,
+          child: const Padding(
+            padding: EdgeInsets.all(16),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: 460,
+                height: 240,
+                child: ProfileConfigCard(),
+              ),
+            ),
+          ),
+        ),
+        size: Size(width, 844),
+        brightness: width == 280 ? Brightness.dark : Brightness.light,
+        scale: width == 280 ? 1.7 : 1,
+      );
+      await tester.pumpAndSettle();
+      final summary =
+          '${appLocalizations.aggregateMembers} · ${base.label} · '
+          '${member.label} · ${appLocalizations.aggregateSourceMissing}';
+      expect(find.text(summary), findsOneWidget);
+      expect(find.byTooltip(summary), findsOneWidget);
+      expect(tester.widget<Text>(find.text(summary)).maxLines, 2);
+      expect(
+        find.text('${appLocalizations.aggregateMembers} · 3'),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+      await capturePhasePage(
+        tester,
+        'dashboard-aggregate-names-${width.toInt()}',
+      );
+      if (width == 390) {
+        await tester.longPress(find.text(summary));
+        await tester.pumpAndSettle();
+        expect(find.text(summary), findsNWidgets(2));
+        await capturePhasePage(tester, 'dashboard-aggregate-names-tooltip');
+        Tooltip.dismissAllToolTips();
+        await tester.pumpAndSettle();
+      }
+
+      binding.container
+          .read(profilesProvider.notifier)
+          .updateProfile(
+            member.id,
+            (profile) => profile.copyWith(label: '已改名'),
+          );
+      await tester.pumpAndSettle();
+      final renamedSummary = summary.replaceFirst(member.label!, '已改名');
+      expect(find.text(renamedSummary), findsOneWidget);
+      expect(find.text(summary), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('profile-stack-switch')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(
+            const ValueKey('profile-stack-select-dashboard-aggregate'),
+          ),
+          matching: find.text(renamedSummary),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets(
+    'hidden aggregate sources remain available in an expandable group',
+    (tester) async {
+      const base = Profile(
+        id: 'aggregate-source-base',
+        label: '基础订阅',
+        url: 'https://subscription.example.test/base',
+        autoUpdateDuration: Duration(days: 1),
+      );
+      const member = Profile(
+        id: 'aggregate-source-member',
+        label: '额外订阅',
+        url: 'https://subscription.example.test/member',
+        autoUpdateDuration: Duration(days: 1),
+      );
+      const generated = Profile(
+        id: 'aggregate-profile',
+        label: '办公聚合',
+        autoUpdateDuration: Duration(days: 1),
+      );
+      globalState.config = globalState.config.copyWith(
+        profiles: [base, member, generated],
+        currentProfileId: generated.id,
+        aggregates: const [
+          AggregateProfile(
+            id: 'aggregate-work',
+            name: '办公聚合',
+            profileId: 'aggregate-profile',
+            baseProfileId: 'aggregate-source-base',
+            memberIds: ['aggregate-source-member'],
+            hideSourceProfiles: true,
+          ),
+        ],
+      );
+
+      final binding = await pump(tester, const ProfilesView(), scale: 1);
+      expect(find.text(base.label!), findsNothing);
+      expect(find.text(member.label!), findsNothing);
+      expect(find.text(generated.label!), findsOneWidget);
+      await capturePhasePage(tester, 'aggregate-source-group-collapsed');
+
+      final expand = find.byTooltip(appLocalizations.aggregateExpandSources);
+      expect(expand, findsOneWidget);
+      await tester.tap(expand);
+      await tester.pumpAndSettle();
+
+      expect(find.text(base.label!), findsOneWidget);
+      expect(find.text(member.label!), findsOneWidget);
+      expect(
+        find.byTooltip(appLocalizations.aggregateCollapseSources),
+        findsOneWidget,
+      );
+      await capturePhasePage(tester, 'aggregate-source-group-expanded');
+      expect(tester.takeException(), isNull);
+
+      final memberCard = find.byKey(
+        const ValueKey('aggregate-work-source-aggregate-source-member'),
+      );
+      await tester.tap(memberCard);
+      await tester.pumpAndSettle();
+      expect(binding.container.read(currentProfileIdProvider), member.id);
+      expect(globalState.config.currentAggregate, isNull);
+      expect(find.text(member.label!), findsOneWidget);
+      expect(
+        find.byTooltip(appLocalizations.aggregateCollapseSources),
+        findsOneWidget,
+      );
+
+      final memberMenu = find.descendant(
+        of: memberCard,
+        matching: find.byTooltip(appLocalizations.more),
+      );
+      expect(memberMenu, findsOneWidget);
+      await tester.tap(memberMenu);
+      await tester.pumpAndSettle();
+      expect(find.text(appLocalizations.profileManageNodes), findsOneWidget);
+      expect(find.text(appLocalizations.edit), findsOneWidget);
+      expect(find.text(appLocalizations.sync), findsOneWidget);
+      expect(find.text(appLocalizations.profileChainProxies), findsOneWidget);
+      expect(find.text(appLocalizations.override), findsOneWidget);
+      expect(find.text(appLocalizations.delete), findsOneWidget);
+      await tester.tap(find.text(appLocalizations.sync));
+      await tester.pumpAndSettle();
+      expect(binding.controller.updatedProfiles.single.id, member.id);
+      expect(binding.container.read(currentProfileIdProvider), member.id);
+      expect(memberCard, findsOneWidget);
+
+      await tester.tap(memberMenu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(appLocalizations.edit));
+      await tester.pumpAndSettle();
+      final edit = tester.widget<EditProfileView>(find.byType(EditProfileView));
+      expect(edit.profile.id, member.id);
+      expect(edit.profile.url, member.url);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('hidden aggregate sources fit the desktop grid', (tester) async {
+    System.platformOverride = 'windows';
+    addTearDown(() => System.platformOverride = null);
+    const base = Profile(
+      id: 'desktop-source-base',
+      label: 'Desktop base',
+      autoUpdateDuration: Duration(days: 1),
+    );
+    const member = Profile(
+      id: 'desktop-source-member',
+      label: 'Desktop member',
+      autoUpdateDuration: Duration(days: 1),
+    );
+    const generated = Profile(
+      id: 'desktop-aggregate',
+      label: 'Desktop aggregate',
+      autoUpdateDuration: Duration(days: 1),
+    );
+    const standalone = Profile(
+      id: 'desktop-standalone',
+      label: 'Standalone subscription',
+      autoUpdateDuration: Duration(days: 1),
+    );
+    globalState.config = globalState.config.copyWith(
+      profiles: [base, member, generated, standalone],
+      currentProfileId: generated.id,
+      aggregates: const [
+        AggregateProfile(
+          id: 'desktop-work',
+          name: 'Desktop aggregate',
+          profileId: 'desktop-aggregate',
+          baseProfileId: 'desktop-source-base',
+          memberIds: ['desktop-source-member'],
+          hideSourceProfiles: true,
+        ),
+      ],
+    );
+
+    await pump(
+      tester,
+      const ProfilesView(),
+      size: const Size(1100, 760),
+      scale: 1,
+    );
+    expect(find.text(base.label!), findsNothing);
+    expect(find.text(standalone.label!), findsOneWidget);
+    final expand = find.byTooltip(appLocalizations.aggregateExpandSources);
+    expect(expand, findsOneWidget);
+    await capturePhasePage(tester, 'aggregate-source-desktop-collapsed');
+    await tester.tap(expand);
+    await tester.pumpAndSettle();
+    expect(find.text(base.label!), findsOneWidget);
+    expect(find.text(member.label!), findsOneWidget);
+    await capturePhasePage(tester, 'aggregate-source-desktop-expanded');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'queued profile keeps the confirmed selection and reduced motion',

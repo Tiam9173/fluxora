@@ -238,6 +238,58 @@ void main() {
     });
   }
 
+  testWidgets('source-list option saves without reapplying the aggregate', (
+    tester,
+  ) async {
+    globalState.config = Config(
+      themeProps: defaultThemeProps,
+      currentProfileId: 'base',
+      profiles: const [
+        Profile(
+          id: 'base',
+          label: 'Base',
+          autoUpdateDuration: Duration(days: 1),
+        ),
+        Profile(
+          id: 'member',
+          label: 'Member',
+          autoUpdateDuration: Duration(days: 1),
+        ),
+      ],
+      aggregates: const [
+        AggregateProfile(
+          id: 'work',
+          name: 'Work',
+          baseProfileId: 'base',
+          memberIds: ['member'],
+        ),
+      ],
+    ).withAggregateProfiles();
+
+    await pumpPhasePage(
+      tester,
+      const Scaffold(body: AggregateView(aggregateId: 'work')),
+    );
+    await _waitForStats(tester);
+    final option = find.text(appLocalizations.aggregateHideSources);
+    await tester.scrollUntilVisible(
+      option,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final switchTile = find.ancestor(
+      of: option,
+      matching: find.byType(SwitchListTile),
+    );
+    expect(switchTile, findsOneWidget);
+    await tester.tap(switchTile);
+    await tester.pumpAndSettle();
+
+    expect(globalState.config.aggregates.single.hideSourceProfiles, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('renders aggregate modes and custom switches', (tester) async {
     globalState.config = Config(
       themeProps: defaultThemeProps,

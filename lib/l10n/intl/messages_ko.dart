@@ -438,6 +438,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "구성원 노드 편집 적용",
     ),
     "aggregateBaseProfile": MessageLookupByLibrary.simpleMessage("기본 구독"),
+    "aggregateCollapseSources": MessageLookupByLibrary.simpleMessage(
+      "원본 구독 접기",
+    ),
     "aggregateConflicts": MessageLookupByLibrary.simpleMessage("병합 충돌"),
     "aggregateCurrent": MessageLookupByLibrary.simpleMessage("현재"),
     "aggregateCustom": MessageLookupByLibrary.simpleMessage("사용자 지정 병합"),
@@ -455,6 +458,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateDiffRules": m4,
     "aggregateDroppedProxies": m5,
     "aggregateDroppedRules": m6,
+    "aggregateExpandSources": MessageLookupByLibrary.simpleMessage("원본 구독 펼치기"),
     "aggregateFixAliases": MessageLookupByLibrary.simpleMessage("중복 별칭 수정"),
     "aggregateFixAliasesDone": MessageLookupByLibrary.simpleMessage(
       "별칭이 업데이트되었습니다",
@@ -469,6 +473,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateGroupAuto": MessageLookupByLibrary.simpleMessage("집계 자동 선택"),
     "aggregateGroupNodes": MessageLookupByLibrary.simpleMessage("집계 노드"),
     "aggregateGroupRenamed": m7,
+    "aggregateHideSources": MessageLookupByLibrary.simpleMessage(
+      "목록에서 원본 구독 접기",
+    ),
+    "aggregateHideSourcesDesc": MessageLookupByLibrary.simpleMessage(
+      "원본 구독은 유지되며 집계 카드에서 펼쳐 관리할 수 있습니다.",
+    ),
     "aggregateJoin": MessageLookupByLibrary.simpleMessage("통합 그룹에 참여"),
     "aggregateJoinDesc": MessageLookupByLibrary.simpleMessage(
       "이 구독의 노드를 통합 그룹에 합칩니다",
