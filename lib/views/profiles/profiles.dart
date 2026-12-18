@@ -169,9 +169,12 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
         ? _aggregateSources(aggregate!)
         : const <Profile>[];
     final expanded =
-        aggregate != null &&
-        (sources.any((source) => source.id == currentProfileId) ||
-            _expandedAggregates.contains(aggregate.id));
+        aggregate != null && _expandedAggregates.contains(aggregate.id);
+    final visibleSources = expanded
+        ? sources
+        : sources
+              .where((source) => source.id == currentProfileId)
+              .toList(growable: false);
     void selectProfile(String? profileId) {
       if (profileId != null) {
         globalState.appController.selectProfile(profileId);
@@ -197,7 +200,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
                 }),
           onChanged: selectProfile,
         ),
-        if (sources.isNotEmpty && expanded)
+        if (visibleSources.isNotEmpty)
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 18, top: 8),
             child: DecoratedBox(
@@ -213,10 +216,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
                 padding: const EdgeInsetsDirectional.only(start: 12),
                 child: Column(
                   children: [
-                    for (final source in sources) ...[
-                      if (source != sources.first) const SizedBox(height: 10),
+                    for (final (index, source) in visibleSources.indexed) ...[
+                      if (index > 0) const SizedBox(height: 10),
                       ProfileItem(
-                        key: ValueKey('${aggregate.id}-source-${source.id}'),
+                        key: ValueKey('${aggregate!.id}-source-${source.id}'),
                         profile: source,
                         groupValue: currentProfileId,
                         isPending: source.id == pendingProfileId,
@@ -634,24 +637,30 @@ class ProfileItem extends StatelessWidget {
         if (aggregate.baseProfileId != null) aggregate.baseProfileId!,
         ...aggregate.memberIds,
       };
-      final members = ids.map(
-        (id) => globalState.config.profiles.getProfile(id),
-      );
+      final members = [
+        for (final id in ids) globalState.config.profiles.getProfile(id),
+      ];
       final missing = members.any((p) => p == null);
       final missingCount = members.where((profile) => profile == null).length;
       final hasSourcesDisclosure = canExpandSources && onToggleSources != null;
+      final memberNames = members
+          .whereType<Profile>()
+          .map((profile) => profile.label ?? profile.id)
+          .join(' · ');
+      final memberSummary = [
+        '${appLocalizations.aggregateMembers} · ${ids.length}',
+        if (memberNames.isNotEmpty) memberNames,
+        if (missing)
+          '${appLocalizations.aggregateSourceMissing} · $missingCount',
+      ].join('\n');
       return Padding(
-        padding: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.only(top: 6),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: Text(
-                aggregate.hideSourceProfiles
-                    ? '${appLocalizations.aggregateMembers} · ${ids.length}'
-                          '${missing ? '\n${appLocalizations.aggregateSourceMissing} · $missingCount' : ''}'
-                    : '${appLocalizations.aggregateMembers} · ${ids.length}\n'
-                          '${members.map((p) => p?.label ?? p?.id ?? appLocalizations.aggregateSourceMissing).join(' · ')}',
+                memberSummary,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: context.textTheme.labelMedium?.copyWith(
@@ -698,12 +707,16 @@ class ProfileItem extends StatelessWidget {
 
     String bottomText;
     if (hasUsageBar) {
-      bottomText =
-          '${_getTrafficText(context, subscriptionInfo)} · $updateTimeText';
+      bottomText = [
+        _getTrafficText(context, subscriptionInfo),
+        if (updateTimeText.isNotEmpty) updateTimeText,
+      ].join(' · ');
     } else if (profile.type == ProfileType.url) {
       bottomText = updateTimeText;
-    } else {
+    } else if (updateTimeText.isNotEmpty) {
       bottomText = '${appLocalizations.lastEdit} · $updateTimeText';
+    } else {
+      bottomText = '';
     }
 
     return Column(
@@ -711,58 +724,46 @@ class ProfileItem extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const SizedBox(height: 6),
-        SizedBox(
-          height: hasUsageBar ? 14 : MediaQuery.textScalerOf(context).scale(14),
-          child: hasUsageBar
-              ? Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(2.5),
+        if (hasUsageBar) ...[
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 14,
+            child: Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(2.5),
+                child: Container(
+                  height: 5,
+                  alignment: Alignment.centerLeft,
+                  color: context.colorScheme.primary.withValues(alpha: 0.15),
+                  child: FractionallySizedBox(
+                    widthFactor:
+                        (subscriptionInfo.total > 0
+                                ? (subscriptionInfo.upload +
+                                          subscriptionInfo.download) /
+                                      subscriptionInfo.total
+                                : 0.0)
+                            .clamp(0.0, 1.0),
                     child: Container(
-                      height: 5,
-                      alignment: Alignment.centerLeft,
-                      color: context.colorScheme.primary.withValues(
-                        alpha: 0.15,
+                      decoration: BoxDecoration(
+                        color: context.colorScheme.primary,
+                        borderRadius: BorderRadius.circular(2.5),
                       ),
-                      child: FractionallySizedBox(
-                        widthFactor:
-                            (subscriptionInfo.total > 0
-                                    ? (subscriptionInfo.upload +
-                                              subscriptionInfo.download) /
-                                          subscriptionInfo.total
-                                    : 0.0)
-                                .clamp(0.0, 1.0),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: context.colorScheme.primary,
-                            borderRadius: BorderRadius.circular(2.5),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              : Center(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      appLocalizations.noUsageData,
-                      style: context.textTheme.labelSmall?.toLight.copyWith(
-                        height: 1.0,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          bottomText,
-          style: context.textTheme.labelMedium?.toLight,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+              ),
+            ),
+          ),
+        ],
+        if (bottomText.isNotEmpty) ...[
+          if (hasUsageBar) const SizedBox(height: 6),
+          Text(
+            bottomText,
+            style: context.textTheme.labelMedium?.toLight,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ],
     );
   }

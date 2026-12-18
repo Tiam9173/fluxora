@@ -492,7 +492,17 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                                   ],
                                 ),
                                 Expanded(
-                                  child: SingleChildScrollView(child: details),
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) =>
+                                        SingleChildScrollView(
+                                          child: ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              minHeight: constraints.maxHeight,
+                                            ),
+                                            child: Center(child: details),
+                                          ),
+                                        ),
+                                  ),
                                 ),
                                 if (layered && !narrow)
                                   Row(
