@@ -35,30 +35,30 @@ class EffectGestureDetector extends StatefulWidget {
 class _EffectGestureDetectorState extends State<EffectGestureDetector> {
   double _scale = 1;
 
+  void _setScale(double value) {
+    if (_scale == value) return;
+    setState(() => _scale = value);
+  }
+
   @override
   Widget build(BuildContext context) {
-    // The press-shrink is a scale change, so reduced motion keeps the state
-    // (0.95 while held) but drops the tween — the finger already provides the
-    // feedback, the 200 ms ramp is what §10.5 asks to remove.
-    final reduce = FluxoraMotion.ofContext(context).reduceMotion;
+    final motion = FluxoraMotion.ofContext(context);
     return AnimatedScale(
       scale: _scale,
-      duration: reduce ? Duration.zero : FluxoraMotion.base,
-      curve: Curves.easeOut,
-      child: GestureDetector(
-        onLongPress: widget.onLongPress,
-        onLongPressStart: (_) {
-          setState(() {
-            _scale = 0.95;
-          });
-        },
-        onTap: widget.onTap,
-        onLongPressEnd: (_) {
-          setState(() {
-            _scale = 1;
-          });
-        },
-        child: widget.child,
+      duration: motion.fast,
+      curve: motion.standard,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) => _setScale(0.97),
+        onPointerUp: (_) => _setScale(1),
+        onPointerCancel: (_) => _setScale(1),
+        child: GestureDetector(
+          onLongPress: widget.onLongPress,
+          onLongPressStart: (_) => _setScale(0.95),
+          onTap: widget.onTap,
+          onLongPressEnd: (_) => _setScale(1),
+          child: widget.child,
+        ),
       ),
     );
   }

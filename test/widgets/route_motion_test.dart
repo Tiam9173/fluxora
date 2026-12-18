@@ -26,8 +26,10 @@ class _FormPageState extends State<_FormPage> {
         const Text('Form'),
         const TextField(),
         TextButton(
-          onPressed: () =>
-              BaseNavigator.push(context, const Scaffold(body: Text('Detail'))),
+          onPressed: () => BaseNavigator.push(
+            context,
+            const Scaffold(body: Text('Detail page')),
+          ),
           child: const Text('Detail'),
         ),
       ],
@@ -84,16 +86,24 @@ void main() {
           ),
         );
         await tester.tap(find.text('Open'));
+        if (!mobile) {
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 60));
+          final enteringSlide = tester.widget<SlideTransition>(
+            find
+                .ancestor(
+                  of: find.text('Form'),
+                  matching: find.byType(SlideTransition),
+                )
+                .first,
+          );
+          expect(enteringSlide.position.value.dy, greaterThan(0));
+          expect(enteringSlide.position.value.dy, lessThanOrEqualTo(4));
+        }
         await tester.pumpAndSettle();
         final route = ModalRoute.of(tester.element(find.text('Form')))!;
-        expect(
-          route.transitionDuration,
-          mobile ? FluxoraMotion.base : FluxoraMotion.fast,
-        );
-        expect(
-          route.reverseTransitionDuration,
-          mobile ? FluxoraMotion.fast : Duration.zero,
-        );
+        expect(route.transitionDuration, FluxoraMotion.base);
+        expect(route.reverseTransitionDuration, FluxoraMotion.fast);
         await tester.enterText(find.byType(TextField), 'keep my input');
         await tester.tap(find.text('Detail'));
         await tester.pumpAndSettle();
@@ -105,6 +115,19 @@ void main() {
           );
         } else {
           navigator.currentState!.pop();
+          await tester.pump();
+          expect(find.text('Detail page'), findsOneWidget);
+          await tester.pump(const Duration(milliseconds: 60));
+          expect(find.text('Detail page'), findsOneWidget);
+          final exitingSlide = tester.widget<SlideTransition>(
+            find
+                .ancestor(
+                  of: find.text('Detail page'),
+                  matching: find.byType(SlideTransition),
+                )
+                .first,
+          );
+          expect(exitingSlide.position.value.dy, greaterThan(0));
         }
         await tester.pump();
         if (!mobile) expect(find.text('keep my input'), findsOneWidget);

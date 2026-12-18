@@ -83,6 +83,7 @@ class _CleanCupertinoPageRoute<T> extends CupertinoPageRoute<T> {
 
 class CommonDesktopRoute<T> extends PageRoute<T> {
   final Widget Function(BuildContext context) builder;
+  CurvedAnimation? _transitionAnimation;
 
   CommonDesktopRoute({
     required this.builder,
@@ -112,30 +113,46 @@ class CommonDesktopRoute<T> extends PageRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
+    final motion = reduceMotion
+        ? FluxoraMotionSet.reduced
+        : FluxoraMotion.ofContext(context);
+    final transition = _transitionAnimation ??= CurvedAnimation(
+      parent: animation,
+      curve: motion.enter,
+      reverseCurve: motion.exit,
+    );
     final Widget result = builder(context);
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
       child: FadeTransition(
-        opacity: reduceMotion || FluxoraMotion.ofContext(context).reduceMotion
-            ? kAlwaysCompleteAnimation
-            : animation.drive(CurveTween(curve: FluxoraMotion.enter)),
-        child: result,
+        opacity: transition,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: motion.enterOffset,
+            end: Offset.zero,
+          ).animate(transition),
+          child: result,
+        ),
       ),
     );
   }
 
   @override
-  Duration get transitionDuration =>
-      _motion.expressive ? _motion.base : _motion.fast;
+  Duration get transitionDuration => _motion.base;
 
   @override
-  Duration get reverseTransitionDuration =>
-      _motion.expressive ? _motion.fast : Duration.zero;
+  Duration get reverseTransitionDuration => _motion.fast;
 
   @override
   bool didPop(T? result) {
     controller?.reverseDuration = reverseTransitionDuration;
     return super.didPop(result);
+  }
+
+  @override
+  void dispose() {
+    _transitionAnimation?.dispose();
+    super.dispose();
   }
 }

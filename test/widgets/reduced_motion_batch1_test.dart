@@ -73,6 +73,32 @@ void main() {
       await tester.pump(Duration(milliseconds: afterMs));
     }
 
+    testWidgets('tap press responds quickly and returns on release', (
+      tester,
+    ) async {
+      await setReduceMotion(tester, false);
+      await pumpDetector(tester);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('t')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final pressed = paintedScale(tester);
+      expect(pressed, lessThan(1));
+      expect(pressed, greaterThan(0.97));
+
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final released = paintedScale(tester);
+      expect(released, greaterThan(pressed));
+      expect(released, lessThan(1));
+
+      await tester.pumpAndSettle();
+      expect(paintedScale(tester), 1);
+    });
+
     testWidgets('motion allowed: the shrink is still ramping', (tester) async {
       await setReduceMotion(tester, false);
       await pumpDetector(tester);
