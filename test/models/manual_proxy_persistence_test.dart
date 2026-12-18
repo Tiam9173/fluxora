@@ -132,4 +132,49 @@ void main() {
       expect(await fixture.readStore(), store.take(5).toList());
     },
   );
+
+  test(
+    'removed protocol nodes can be deleted one at a time before Core validation',
+    () async {
+      final nodes = [
+        {'name': 'old-tor', 'type': 'tor'},
+        {'name': 'old-psiphon', 'type': 'psiphon'},
+        {'name': 'old-aether', 'type': 'aether-wg'},
+      ];
+      await fixture.storeFile.writeAsString(jsonEncode(nodes));
+      await fixture.configFile.writeAsString(
+        jsonEncode({
+          'proxies': nodes,
+          'proxy-groups': [
+            {
+              'name': 'Select',
+              'type': 'select',
+              'proxies': ['DIRECT', ...nodes.map((node) => node['name'])],
+            },
+          ],
+          'rules': ['MATCH,Select'],
+        }),
+      );
+      fixture.core.rejectRemovedProxyTypes = true;
+      fixture.core.validations = 0;
+
+      for (final name in ['old-tor', 'old-psiphon', 'old-aether']) {
+        final result = await ManualProxyHelper.deleteProxyFromProfile(
+          fixture.profile,
+          name,
+        );
+        expect(result.id, fixture.profile.id);
+        expect(
+          (loadYaml(await fixture.configFile.readAsString()) as Map)['proxies'],
+          hasLength(2 - ['old-tor', 'old-psiphon', 'old-aether'].indexOf(name)),
+        );
+      }
+
+      expect(fixture.core.validations, 1);
+      expect(await fixture.readStore(), isEmpty);
+      final config = loadYaml(await fixture.configFile.readAsString()) as Map;
+      expect(config['proxies'], isEmpty);
+      expect((config['proxy-groups'] as List).single['proxies'], ['DIRECT']);
+    },
+  );
 }

@@ -93,6 +93,7 @@ class _Paths extends Fake
 
 class _ValidationCore extends Fake implements ClashHandlerInterface {
   int validations = 0;
+  bool rejectRemovedProxyTypes = false;
 
   @override
   Future<String> validateConfig(String config, {String? ageSecretKey}) async {
@@ -100,6 +101,14 @@ class _ValidationCore extends Fake implements ClashHandlerInterface {
     final raw = loadYaml(config) as Map;
     final names = {'DIRECT', 'REJECT'};
     for (final proxy in raw['proxies'] as List) {
+      if (rejectRemovedProxyTypes &&
+          const {
+            'tor',
+            'psiphon',
+            'aether-wg',
+          }.contains((proxy as Map)['type']?.toString().toLowerCase())) {
+        return 'Unsupported removed proxy type';
+      }
       if (!names.add((proxy as Map)['name'] as String)) {
         return 'Duplicate proxy';
       }
