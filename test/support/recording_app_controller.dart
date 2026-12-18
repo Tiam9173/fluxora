@@ -1,5 +1,6 @@
 import 'package:fluxora/controller.dart';
 import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/models/profile.dart';
 
 /// An [AppController] that **records** the system-back-block calls instead of
 /// writing `backBlockProvider`.
@@ -35,6 +36,17 @@ class RecordingAppController extends AppController {
   /// recording the request is what lets a test assert "this destination maps to
   /// that page" without standing up the whole shell.
   final List<PageLabel> pages = <PageLabel>[];
+  Future<void> Function(Profile profile)? onProfileUpdate;
+
+  @override
+  Future<void> updateProfile(Profile profile, {bool validate = true}) async {
+    final callback = onProfileUpdate;
+    if (callback != null) {
+      await callback(profile);
+      return;
+    }
+    await super.updateProfile(profile, validate: validate);
+  }
 
   @override
   void backBlock() => calls.add('block');

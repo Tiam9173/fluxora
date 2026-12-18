@@ -5,6 +5,8 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/node_details.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/providers/providers.dart';
+import 'package:fluxora/services/profile_sync.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/card.dart';
 import 'package:fluxora/widgets/choice_picker.dart';
@@ -12,18 +14,19 @@ import 'package:fluxora/widgets/dialog.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
 import 'package:fluxora/widgets/section_icon.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'profile_export.dart';
 
 /// Edits a derived configuration without switching the active subscription.
-class AggregateView extends StatefulWidget {
+class AggregateView extends ConsumerStatefulWidget {
   final String? aggregateId;
 
   const AggregateView({super.key, this.aggregateId});
 
   @override
-  State<AggregateView> createState() => _AggregateViewState();
+  ConsumerState<AggregateView> createState() => _AggregateViewState();
 }
 
 class _AggregateMemberStats {
@@ -44,13 +47,14 @@ class _AggregateMemberStats {
 
 enum _AggregateMemberError { missing, unreadable, invalidConfig }
 
-class _AggregateViewState extends State<AggregateView> {
+class _AggregateViewState extends ConsumerState<AggregateView> {
   late List<Profile> profiles;
   String? _editingId;
   final Map<String, TextEditingController> _aliasControllers = {};
   final Map<String, Timer> _aliasTimers = {};
   final Map<String, _AggregateMemberStats> _stats = {};
   bool _loadingStats = true;
+  bool _syncingSources = false;
   bool _buildingPreview = false;
 
   @override
@@ -125,6 +129,76 @@ class _AggregateViewState extends State<AggregateView> {
         ..addAll(next);
       _loadingStats = false;
     });
+  }
+
+  Future<void> _syncSources() async {
+    if (_loadingStats || _syncingSources) return;
+    final aggregate = _activeAggregate;
+    if (aggregate == null) {
+      await _loadStats();
+      return;
+    }
+
+    final sourceIds = {aggregate.baseProfileId, ...aggregate.memberIds}
+      ..remove(null);
+    final sources = ref
+        .read(profilesProvider)
+        .where((profile) => sourceIds.contains(profile.id))
+        .toList();
+    if (!sources.any(
+      (profile) => profile.type == ProfileType.url && !profile.isUpdating,
+    )) {
+      await _loadStats();
+      return;
+    }
+
+    if (mounted) setState(() => _syncingSources = true);
+    final keepAlive = ProviderScope.containerOf(
+      context,
+    ).listen(profilesProvider, (_, _) {});
+    final notifier = ref.read(profilesProvider.notifier);
+    List<ProfileSyncFailure> failures = [];
+    try {
+      failures = await syncRemoteProfiles(
+        profiles: sources,
+        update: globalState.appController.updateProfile,
+        setUpdating: (id, isUpdating) {
+          notifier.updateProfile(
+            id,
+            (profile) => profile.copyWith(isUpdating: isUpdating),
+          );
+        },
+      );
+      if (mounted) {
+        profiles = ref
+            .read(profilesProvider)
+            .where(
+              (profile) =>
+                  globalState.config.aggregateForProfile(profile.id) == null,
+            )
+            .toList();
+      }
+      await _loadStats();
+    } finally {
+      keepAlive.close();
+      if (mounted) setState(() => _syncingSources = false);
+    }
+
+    if (failures.isNotEmpty) {
+      globalState.showMessage(
+        title: appLocalizations.tip,
+        message: TextSpan(
+          text: failures
+              .map(
+                (failure) =>
+                    '${failure.profile.label ?? failure.profile.id}: '
+                    '${failure.error.formatError}',
+              )
+              .join('\n'),
+        ),
+        cancelable: false,
+      );
+    }
   }
 
   @override
@@ -1481,8 +1555,9 @@ class _AggregateViewState extends State<AggregateView> {
             ),
             IconButton(
               tooltip: context.l10n.refresh,
-              onPressed: _loadingStats ? null : _loadStats,
-              icon: _loadingStats
+              key: const ValueKey('aggregate-source-sync'),
+              onPressed: _loadingStats || _syncingSources ? null : _syncSources,
+              icon: _loadingStats || _syncingSources
                   ? const SizedBox(
                       width: 18,
                       height: 18,
