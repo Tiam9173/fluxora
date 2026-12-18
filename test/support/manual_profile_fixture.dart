@@ -100,7 +100,7 @@ class _ValidationCore extends Fake implements ClashHandlerInterface {
     validations++;
     final raw = loadYaml(config) as Map;
     final names = {'DIRECT', 'REJECT'};
-    for (final proxy in raw['proxies'] as List) {
+    for (final proxy in (raw['proxies'] as List?) ?? const []) {
       if (rejectRemovedProxyTypes &&
           const {
             'tor',
@@ -113,7 +113,7 @@ class _ValidationCore extends Fake implements ClashHandlerInterface {
         return 'Duplicate proxy';
       }
     }
-    for (final group in raw['proxy-groups'] as List) {
+    for (final group in (raw['proxy-groups'] as List?) ?? const []) {
       final members = (group as Map)['proxies'];
       // A wildcard-only group has no explicit members to resolve.
       if (members == null && group['include-all'] == true) continue;
