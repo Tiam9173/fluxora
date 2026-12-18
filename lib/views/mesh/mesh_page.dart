@@ -125,9 +125,7 @@ class MeshPage extends ConsumerStatefulWidget {
       .join(' · ');
 
   static Future<void> open(BuildContext context, {String? profileId}) =>
-      Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => MeshPage(profileId: profileId)),
-      );
+      BaseNavigator.push<void>(context, MeshPage(profileId: profileId));
 
   const MeshPage({
     super.key,
@@ -295,24 +293,23 @@ class _MeshPageState extends ConsumerState<MeshPage> {
     final preferred =
         widget.profileId ??
         (original == null ? ref.read(currentProfileIdProvider) : null);
-    final result = await Navigator.of(context).push<MeshNode>(
-      MaterialPageRoute(
-        builder: (_) => MeshEditor(
-          node: node!,
-          profiles: profiles,
-          profileId: preferred,
-          loadChoices: widget.loadChoices ?? loadMeshChoices,
-          onSave: (updated) => store.update((nodes) {
-            final current = nodes.where((n) => n.id == id).firstOrNull;
-            if (!identical(current, original)) {
-              throw StateError('Mesh changed while editing');
-            }
-            return [
-              for (final n in nodes) n.id == id ? updated : n,
-              if (original == null) updated,
-            ];
-          }),
-        ),
+    final result = await BaseNavigator.push<MeshNode>(
+      context,
+      MeshEditor(
+        node: node,
+        profiles: profiles,
+        profileId: preferred,
+        loadChoices: widget.loadChoices ?? loadMeshChoices,
+        onSave: (updated) => store.update((nodes) {
+          final current = nodes.where((n) => n.id == id).firstOrNull;
+          if (!identical(current, original)) {
+            throw StateError('Mesh changed while editing');
+          }
+          return [
+            for (final n in nodes) n.id == id ? updated : n,
+            if (original == null) updated,
+          ];
+        }),
       ),
     );
     if (result != null && mounted) {
@@ -334,13 +331,16 @@ class _MeshPageState extends ConsumerState<MeshPage> {
   void _select(MeshNode node, bool wide) {
     setState(() => selected = node.id);
     if (wide) return;
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (routeContext) => CommonScaffold(
-          title: node.type.title,
-          body: _detail(
-            node,
-            onRemoved: () => Navigator.of(routeContext).pop(),
+    unawaited(
+      BaseNavigator.push<void>(
+        context,
+        Builder(
+          builder: (routeContext) => CommonScaffold(
+            title: node.type.title,
+            body: _detail(
+              node,
+              onRemoved: () => Navigator.of(routeContext).pop(),
+            ),
           ),
         ),
       ),
