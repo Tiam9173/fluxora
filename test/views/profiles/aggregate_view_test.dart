@@ -283,10 +283,21 @@ void main() {
       matching: find.byType(SwitchListTile),
     );
     expect(switchTile, findsOneWidget);
-    await tester.tap(switchTile);
-    await tester.pumpAndSettle();
-
-    expect(globalState.config.aggregates.single.hideSourceProfiles, isTrue);
+    expect(tester.widget<SwitchListTile>(switchTile).value, isTrue);
+    for (final expected in [false, true]) {
+      await tester.tap(switchTile);
+      // saveConfig encodes on another isolate, outside the widget clock.
+      for (var i = 0; i < 100; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+        if (tester.widget<SwitchListTile>(switchTile).value == expected) break;
+      }
+      expect(tester.widget<SwitchListTile>(switchTile).value, expected);
+      expect(globalState.config.aggregates.single.hideSourceProfiles, expected);
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
   });
 

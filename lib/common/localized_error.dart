@@ -239,7 +239,9 @@ String? localizedOwnedError(Object error, AppLocalizations l10n) {
     'WARP probe timed out' => l10n.uiErrorWarpProbeTimeout,
     'mesh timeout' => l10n.meshTimeout,
     'WARP probe unavailable' => l10n.uiErrorWarpProbeUnavailable,
-    'Empty connections reply' || 'Missing connections snapshot' =>
+    'Empty connections reply' ||
+    'Invalid connection count reply' ||
+    'Missing connections snapshot' =>
       '${l10n.uiConnectionsUnavailable}\n$message',
     'Empty delay response' => l10n.uiErrorDelayEmpty,
     'Start the service before running a speed test' =>
