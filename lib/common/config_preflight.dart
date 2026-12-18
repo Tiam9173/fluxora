@@ -178,7 +178,20 @@ ConfigPreflightResult preflightConfig(
   }
   Map<String, dynamic> config;
   try {
-    final raw = loadYaml(content);
+    final trimmed = content.trimLeft();
+    dynamic raw;
+    var parsedAsJson = false;
+    if (trimmed.startsWith('{')) {
+      try {
+        raw = jsonDecode(content);
+        parsedAsJson = true;
+      } on FormatException {
+        // Flow-style YAML also starts with a brace.
+        raw = loadYaml(content);
+      }
+    } else {
+      raw = loadYaml(content);
+    }
     if (raw is! Map || raw.keys.any((key) => key is! String)) {
       add(
         ConfigIssueSeverity.error,
@@ -192,7 +205,9 @@ ConfigPreflightResult preflightConfig(
     // JSON conversion follows decodeNodeConfig and detaches YAML collection
     // wrappers. It also rejects aliases with cycles and non-JSON scalar values.
     final resolved = content.contains('<<') ? _expandTemplates(raw) : raw;
-    config = Map<String, dynamic>.from(jsonDecode(jsonEncode(resolved)) as Map);
+    config = parsedAsJson && resolved is Map<String, dynamic>
+        ? Map<String, dynamic>.from(resolved)
+        : Map<String, dynamic>.from(jsonDecode(jsonEncode(resolved)) as Map);
   } on YamlException catch (error) {
     add(
       ConfigIssueSeverity.error,
