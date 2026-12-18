@@ -260,49 +260,23 @@ class _RenderSideSheetLayoutWithSizeListener extends RenderShiftedBox {
     return constraints.constrain(constraints.biggest);
   }
 
-  @override
-  double computeMinIntrinsicWidth(double height) {
-    final double width = _getSize(
-      BoxConstraints.tightForFinite(height: height),
-    ).width;
-    if (width.isFinite) {
-      return width;
-    }
-    return 0.0;
-  }
+  double _finite(double value) => value.isFinite ? value : 0.0;
 
   @override
-  double computeMaxIntrinsicWidth(double height) {
-    final double width = _getSize(
-      BoxConstraints.tightForFinite(height: height),
-    ).width;
-    if (width.isFinite) {
-      return width;
-    }
-    return 0.0;
-  }
+  double computeMinIntrinsicWidth(double height) =>
+      _finite(_getSize(BoxConstraints.tightForFinite(height: height)).width);
 
   @override
-  double computeMinIntrinsicHeight(double width) {
-    final double height = _getSize(
-      BoxConstraints.tightForFinite(width: width),
-    ).height;
-    if (height.isFinite) {
-      return height;
-    }
-    return 0.0;
-  }
+  double computeMaxIntrinsicWidth(double height) =>
+      computeMinIntrinsicWidth(height);
 
   @override
-  double computeMaxIntrinsicHeight(double width) {
-    final double height = _getSize(
-      BoxConstraints.tightForFinite(width: width),
-    ).height;
-    if (height.isFinite) {
-      return height;
-    }
-    return 0.0;
-  }
+  double computeMinIntrinsicHeight(double width) =>
+      _finite(_getSize(BoxConstraints.tightForFinite(width: width)).height);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {

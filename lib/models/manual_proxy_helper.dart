@@ -980,15 +980,7 @@ class ManualProxyHelper {
       'port': port,
     };
 
-    if (userInfo.isNotEmpty) {
-      if (userInfo.contains(':')) {
-        final colon = userInfo.indexOf(':');
-        map['username'] = Uri.decodeComponent(userInfo.substring(0, colon));
-        map['password'] = Uri.decodeComponent(userInfo.substring(colon + 1));
-      } else {
-        map['username'] = Uri.decodeComponent(userInfo);
-      }
-    }
+    _addUserInfo(map, userInfo);
 
     return map;
   }
@@ -1011,17 +1003,20 @@ class ManualProxyHelper {
       if (isHttps) 'tls': true,
     };
 
-    if (userInfo.isNotEmpty) {
-      if (userInfo.contains(':')) {
-        final colon = userInfo.indexOf(':');
-        map['username'] = Uri.decodeComponent(userInfo.substring(0, colon));
-        map['password'] = Uri.decodeComponent(userInfo.substring(colon + 1));
-      } else {
-        map['username'] = Uri.decodeComponent(userInfo);
-      }
-    }
+    _addUserInfo(map, userInfo);
 
     return map;
+  }
+
+  static void _addUserInfo(Map<String, dynamic> map, String userInfo) {
+    if (userInfo.isEmpty) return;
+    final colon = userInfo.indexOf(':');
+    map['username'] = Uri.decodeComponent(
+      colon < 0 ? userInfo : userInfo.substring(0, colon),
+    );
+    if (colon >= 0) {
+      map['password'] = Uri.decodeComponent(userInfo.substring(colon + 1));
+    }
   }
 
   static Map<String, dynamic>? _parseDirect(String rawUri) {

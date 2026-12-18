@@ -101,31 +101,6 @@ class _MediaUnlockState extends ConsumerState<MediaUnlock> {
     _invalidateCardCache();
   }
 
-  String _getStatusText(MediaUnlockStatus status, [MediaPlatform? platform]) {
-    switch (status) {
-      case MediaUnlockStatus.unlocked:
-        if (platform?.category == MediaCategory.streaming) {
-          return appLocalizations.mediaUnlocked;
-        }
-        return appLocalizations.unlocked;
-      case MediaUnlockStatus.limited:
-        if (platform?.category == MediaCategory.streaming) {
-          return appLocalizations.limitedUnlock;
-        }
-        return appLocalizations.flagged;
-      case MediaUnlockStatus.flagged:
-        return appLocalizations.flagged;
-      case MediaUnlockStatus.blocked:
-        return appLocalizations.notUnlocked;
-      case MediaUnlockStatus.failed:
-        return appLocalizations.checkFailed;
-      case MediaUnlockStatus.testing:
-        return '...';
-      case MediaUnlockStatus.unknown:
-        return '-';
-    }
-  }
-
   Widget _buildLatencyBar(
     MediaUnlockStatus status,
     int? latency,
@@ -211,7 +186,7 @@ class _MediaUnlockState extends ConsumerState<MediaUnlock> {
     } else if (latency != null) {
       statusDisplay = '${latency}ms';
     } else {
-      statusDisplay = _getStatusText(status, platform);
+      statusDisplay = mediaUnlockStatusLabel(status, platform, '...');
     }
 
     final isError =

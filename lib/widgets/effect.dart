@@ -4,6 +4,18 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:fluxora/common/tokens/fluxora_motion.dart';
 
+Widget animatedSizeForMotion(BuildContext context, Widget child) {
+  final motion = FluxoraMotion.ofContext(context);
+  return motion.reduceMotion
+      ? child
+      : AnimatedSize(
+          duration: motion.base,
+          curve: motion.standard,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+}
+
 class EffectGestureDetector extends StatefulWidget {
   final Widget child;
   final GestureLongPressCallback? onLongPress;

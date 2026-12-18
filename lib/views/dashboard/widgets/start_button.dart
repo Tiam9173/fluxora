@@ -280,18 +280,6 @@ class _StartButtonState extends ConsumerState<StartButton> {
     );
   }
 
-  Widget _sizeTransition(Widget child) {
-    final motion = FluxoraMotion.ofContext(context);
-    return motion.reduceMotion
-        ? child
-        : AnimatedSize(
-            duration: motion.base,
-            curve: motion.standard,
-            alignment: Alignment.topCenter,
-            child: child,
-          );
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(connectionTargetProvider, (_, next) {
@@ -348,7 +336,8 @@ class _StartButtonState extends ConsumerState<StartButton> {
             padding: EdgeInsets.zero,
             child: CustomPaint(
               painter: ConnectionGlass(scheme, material),
-              child: _sizeTransition(
+              child: animatedSizeForMotion(
+                context,
                 Padding(
                   padding: EdgeInsets.fromLTRB(padding, 12, padding, 4),
                   child: Column(

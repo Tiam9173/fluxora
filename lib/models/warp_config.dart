@@ -765,28 +765,8 @@ class WarpConfig {
         ? configuredHop
         : dedicatedWarpHopGroup;
 
-    // Filter out dummy/info nodes
-    bool isInformationalName(String name) {
-      final lower = name.toLowerCase();
-      return lower.contains('剩余') ||
-          lower.contains('流量') ||
-          lower.contains('到期') ||
-          lower.contains('重置') ||
-          lower.contains('官网') ||
-          lower.contains('网站') ||
-          lower.contains('通知') ||
-          lower.contains('更新') ||
-          lower.contains('维护') ||
-          lower.contains('群') ||
-          lower.contains('频道') ||
-          lower.contains('traffic') ||
-          lower.contains('expire') ||
-          lower.contains('reset') ||
-          lower.contains('notice');
-    }
-
     final validHopNodes = airportProxyNames
-        .where((n) => !isInformationalName(n) && n != proxyName)
+        .where((n) => !isInformationalProxyName(n) && n != proxyName)
         .toList();
 
     // Create ✈️ WARP跳板 group if needed

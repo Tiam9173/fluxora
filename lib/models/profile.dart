@@ -265,7 +265,22 @@ extension ProfileExtension on Profile {
   }
 
   Future<Profile> saveFile(Uint8List bytes, {bool validate = true}) async {
-    String content = utf8.decode(bytes);
+    return _saveContent(
+      utf8.decode(bytes),
+      validate: validate,
+      logLabel: 'Subscription',
+    );
+  }
+
+  Future<Profile> saveFileWithString(String value) =>
+      _saveContent(value, validate: true, logLabel: 'Profile');
+
+  Future<Profile> _saveContent(
+    String rawContent, {
+    required bool validate,
+    required String logLabel,
+  }) async {
+    var content = rawContent;
     final key = ageSecretKey;
     if (key != null && key.isNotEmpty) {
       try {
@@ -280,7 +295,7 @@ extension ProfileExtension on Profile {
     content = normalized.content;
     if (normalized.renamedCount > 0) {
       commonPrint.log(
-        '[Subscription] assigned unique names to '
+        '[$logLabel] assigned unique names to '
         '${normalized.renamedCount} duplicate proxy nodes',
       );
     }
@@ -306,52 +321,6 @@ extension ProfileExtension on Profile {
         } else {
           throw message;
         }
-      }
-    }
-    await writeTextAtomically(File(await appPath.getProfilePath(id)), content);
-    return copyWith(lastUpdateDate: DateTime.now());
-  }
-
-  Future<Profile> saveFileWithString(String value) async {
-    String content = value;
-    final key = ageSecretKey;
-    if (key != null && key.isNotEmpty) {
-      try {
-        final decrypted = await clashCore.decryptAgeConfig(content, key);
-        if (decrypted.isNotEmpty) {
-          content = decrypted;
-        }
-      } catch (_) {}
-    }
-    content = utils.patchYamlConfig(content);
-    final normalized = await normalizeDuplicateProxyNames(content);
-    content = normalized.content;
-    if (normalized.renamedCount > 0) {
-      commonPrint.log(
-        '[Profile] assigned unique names to '
-        '${normalized.renamedCount} duplicate proxy nodes before saving',
-      );
-    }
-    final message = await clashCore.validateConfig(
-      content,
-      ageSecretKey: ageSecretKey,
-    );
-    if (message.isNotEmpty) {
-      final patched = await repairDefaultProxyYaml(
-        utils.patchValidateConfig(content),
-      );
-      if (patched != content) {
-        final patchedMessage = await clashCore.validateConfig(
-          patched,
-          ageSecretKey: ageSecretKey,
-        );
-        if (patchedMessage.isEmpty) {
-          content = patched;
-        } else {
-          throw message;
-        }
-      } else {
-        throw message;
       }
     }
     await writeTextAtomically(File(await appPath.getProfilePath(id)), content);

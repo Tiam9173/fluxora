@@ -16,6 +16,37 @@ import 'package:flutter_riverpod/legacy.dart';
 // Force refresh icon flag
 final forceRefreshIconProvider = StateProvider<bool>((ref) => false);
 
+void _updateAccessPackageSelection(
+  WidgetRef ref,
+  List<String> valueList,
+  Package package,
+  bool? value,
+) {
+  if (value == true) {
+    valueList.add(package.packageName);
+  } else {
+    valueList.remove(package.packageName);
+  }
+  ref.read(vpnSettingProvider.notifier).updateState((state) {
+    final currentManualList = state.accessControl.manualList;
+    final newManualList =
+        value == false && currentManualList.contains(package.packageName)
+        ? currentManualList.where((e) => e != package.packageName).toList()
+        : currentManualList;
+    return switch (state.accessControl.mode ==
+        AccessControlMode.acceptSelected) {
+      true => state.copyWith.accessControl(
+        acceptList: valueList,
+        manualList: newManualList,
+      ),
+      false => state.copyWith.accessControl(
+        rejectList: valueList,
+        manualList: newManualList,
+      ),
+    };
+  });
+}
+
 class AccessView extends ConsumerStatefulWidget {
   const AccessView({super.key});
 
@@ -394,29 +425,7 @@ class _AccessViewState extends ConsumerState<AccessView>
   }
 
   void _handleSelected(List<String> valueList, Package package, bool? value) {
-    if (value == true) {
-      valueList.add(package.packageName);
-    } else {
-      valueList.remove(package.packageName);
-    }
-    ref.read(vpnSettingProvider.notifier).updateState((state) {
-      final currentManualList = state.accessControl.manualList;
-      final newManualList =
-          value == false && currentManualList.contains(package.packageName)
-          ? currentManualList.where((e) => e != package.packageName).toList()
-          : currentManualList;
-      return switch (state.accessControl.mode ==
-          AccessControlMode.acceptSelected) {
-        true => state.copyWith.accessControl(
-          acceptList: valueList,
-          manualList: newManualList,
-        ),
-        false => state.copyWith.accessControl(
-          rejectList: valueList,
-          manualList: newManualList,
-        ),
-      };
-    });
+    _updateAccessPackageSelection(ref, valueList, package, value);
   }
 
   @override
@@ -768,29 +777,7 @@ class AccessControlSearchDelegate extends SearchDelegate {
     Package package,
     bool? value,
   ) {
-    if (value == true) {
-      valueList.add(package.packageName);
-    } else {
-      valueList.remove(package.packageName);
-    }
-    ref.read(vpnSettingProvider.notifier).updateState((state) {
-      final currentManualList = state.accessControl.manualList;
-      final newManualList =
-          value == false && currentManualList.contains(package.packageName)
-          ? currentManualList.where((e) => e != package.packageName).toList()
-          : currentManualList;
-      return switch (state.accessControl.mode ==
-          AccessControlMode.acceptSelected) {
-        true => state.copyWith.accessControl(
-          acceptList: valueList,
-          manualList: newManualList,
-        ),
-        false => state.copyWith.accessControl(
-          rejectList: valueList,
-          manualList: newManualList,
-        ),
-      };
-    });
+    _updateAccessPackageSelection(ref, valueList, package, value);
   }
 
   Widget _packageList() {
