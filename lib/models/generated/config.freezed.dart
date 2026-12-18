@@ -3202,7 +3202,7 @@ return $default(_that.id,_that.name,_that.profileId,_that.baseProfileId,_that.me
 @JsonSerializable()
 
 class _AggregateProfile implements AggregateProfile {
-  const _AggregateProfile({required this.id, required this.name, this.profileId, this.baseProfileId,  List<String> memberIds = const [], this.hideSourceProfiles = false, this.mode, this.scriptTiming, this.mergeNodes, this.mergeGroups, this.mergeRules, this.mergeRuleProviders, this.mergeMemberScripts, this.applyNodeOverrides, this.overrideData}): _memberIds = memberIds;
+  const _AggregateProfile({required this.id, required this.name, this.profileId, this.baseProfileId,  List<String> memberIds = const [], this.hideSourceProfiles = true, this.mode, this.scriptTiming, this.mergeNodes, this.mergeGroups, this.mergeRules, this.mergeRuleProviders, this.mergeMemberScripts, this.applyNodeOverrides, this.overrideData}): _memberIds = memberIds;
   factory _AggregateProfile.fromJson(Map<String, dynamic> json) => _$AggregateProfileFromJson(json);
 
 @override final  String id;

@@ -146,7 +146,7 @@ void main() {
       );
       expect(titleText.maxLines, width < 400 ? 1 : 2);
       expect(find.text(appLocalizations.selected), findsNothing);
-      expect(find.text(appLocalizations.noUsageData), findsOneWidget);
+      expect(find.text(appLocalizations.noUsageData), findsNothing);
       final portal = find.byTooltip(appLocalizations.openSubscriptionWebsite);
       expect(portal, findsOneWidget);
       expect(tester.getSize(portal), const Size(48, 48));
@@ -373,6 +373,28 @@ void main() {
         find.byTooltip(appLocalizations.aggregateCollapseSources),
         findsOneWidget,
       );
+      await tester.tap(
+        find.byTooltip(appLocalizations.aggregateCollapseSources),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(
+          const ValueKey('aggregate-work-source-aggregate-source-base'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.byKey(
+          const ValueKey('aggregate-work-source-aggregate-source-member'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byTooltip(appLocalizations.aggregateExpandSources),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip(appLocalizations.aggregateExpandSources));
+      await tester.pumpAndSettle();
 
       final memberMenu = find.descendant(
         of: memberCard,

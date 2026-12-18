@@ -202,16 +202,24 @@ void main() {
     expect(restored.memberIds, ['member']);
   });
 
-  test('source-list visibility defaults off and survives serialization', () {
+  test('source-list hiding defaults on and preserves explicit preference', () {
     final legacy = AggregateProfile.fromJson({
       'id': 'legacy',
       'name': 'Legacy',
     });
-    expect(legacy.hideSourceProfiles, isFalse);
+    expect(legacy.hideSourceProfiles, isTrue);
+    expect(
+      AggregateProfile.fromJson({
+        'id': 'visible',
+        'name': 'Visible',
+        'hideSourceProfiles': false,
+      }).hideSourceProfiles,
+      isFalse,
+    );
 
-    final aggregate = legacy.copyWith(hideSourceProfiles: true);
+    final aggregate = legacy.copyWith(hideSourceProfiles: false);
     final restored = AggregateProfile.fromJson(aggregate.toJson());
-    expect(restored.hideSourceProfiles, isTrue);
+    expect(restored.hideSourceProfiles, isFalse);
   });
 
   test('default aggregate falls back to global merge settings', () {

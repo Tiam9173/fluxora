@@ -635,7 +635,7 @@ _AggregateProfile _$AggregateProfileFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as String)
               .toList() ??
           const [],
-      hideSourceProfiles: json['hideSourceProfiles'] as bool? ?? false,
+      hideSourceProfiles: json['hideSourceProfiles'] as bool? ?? true,
       mode: $enumDecodeNullable(_$AggregateModeEnumMap, json['mode']),
       scriptTiming: $enumDecodeNullable(
         _$AggregateScriptTimingEnumMap,
