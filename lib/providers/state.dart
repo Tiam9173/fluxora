@@ -521,11 +521,33 @@ StartButtonSelectorState startButtonSelectorState(Ref ref) {
 ProfilesSelectorState profilesSelectorState(Ref ref) {
   final currentProfileId = ref.watch(currentProfileIdProvider);
   final profiles = ref.watch(profilesProvider);
+  final aggregates = globalState.config.aggregates;
+  final profileIds = profiles.map((profile) => profile.id).toSet();
+  final aggregateProfileIds = aggregates
+      .map((aggregate) => aggregate.profileId)
+      .whereType<String>()
+      .where(profileIds.contains)
+      .toSet();
+  final hiddenSourceIds = <String>{
+    for (final aggregate in aggregates)
+      if (aggregate.hideSourceProfiles &&
+          aggregateProfileIds.contains(aggregate.profileId)) ...[
+        ?aggregate.baseProfileId,
+        ...aggregate.memberIds,
+      ],
+  };
+  final visibleProfiles = profiles
+      .where(
+        (profile) =>
+            !hiddenSourceIds.contains(profile.id) ||
+            aggregateProfileIds.contains(profile.id),
+      )
+      .toList();
   final columns = ref.watch(
     viewWidthProvider.select((state) => utils.getProfilesColumns(state)),
   );
   return ProfilesSelectorState(
-    profiles: profiles,
+    profiles: visibleProfiles,
     currentProfileId: currentProfileId,
     columns: columns,
   );

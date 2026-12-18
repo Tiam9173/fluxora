@@ -671,6 +671,7 @@ abstract class AggregateProfile with _$AggregateProfile {
     String? profileId,
     String? baseProfileId,
     @Default([]) List<String> memberIds,
+    @Default(false) bool hideSourceProfiles,
     AggregateMode? mode,
     AggregateScriptTiming? scriptTiming,
     bool? mergeNodes,

@@ -103,7 +103,15 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
     if (aggregate != null) {
       final ids = {aggregate.baseProfileId, ...aggregate.memberIds}
         ..remove(null);
-      return '${appLocalizations.aggregateMembers} · ${ids.length}';
+      final profiles = ref.read(profilesProvider);
+      final names = ids.map((id) {
+        final source = profiles.getProfile(id);
+        return source?.label ??
+            source?.id ??
+            appLocalizations.aggregateSourceMissing;
+      });
+      return '${appLocalizations.aggregateMembers} · '
+          '${names.isEmpty ? '0' : names.join(' · ')}';
     }
     final info = profile.subscriptionInfo;
     if (info != null && (info.total > 0 || info.upload + info.download > 0)) {
@@ -152,6 +160,7 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
               itemCount: profiles.length,
               itemBuilder: (context, index) {
                 final profile = profiles[index];
+                final summary = _summary(profile);
                 return ListTile(
                   key: ValueKey('profile-stack-select-${profile.id}'),
                   selected: current == profile.id,
@@ -168,10 +177,13 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  subtitle: Text(
-                    _summary(profile),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  subtitle: Tooltip(
+                    message: summary,
+                    child: Text(
+                      summary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   trailing: pending == profile.id
                       ? const SizedBox.square(
@@ -212,6 +224,7 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
     final motion = FluxoraMotion.ofContext(context);
     final title =
         profile?.label ?? profile?.id ?? context.l10n.noProfileInEffect;
+    final summary = profile != null ? _summary(profile) : '';
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = constraints.hasBoundedHeight
@@ -277,13 +290,16 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                 name,
                 if (profile != null && !compact) ...[
                   const SizedBox(height: 6),
-                  Text(
-                    _summary(profile),
-                    style: context.textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                  Tooltip(
+                    message: summary,
+                    child: Text(
+                      summary,
+                      style: context.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: narrow ? 2 : 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   if (profile.subscriptionInfo case final info?
                       when info.total > 0 &&

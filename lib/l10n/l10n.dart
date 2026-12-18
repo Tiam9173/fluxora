@@ -12650,6 +12650,46 @@ class AppLocalizations {
     );
   }
 
+  /// `Group sources in the subscription list`
+  String get aggregateHideSources {
+    return Intl.message(
+      'Group sources in the subscription list',
+      name: 'aggregateHideSources',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sources stay available and can be managed under the aggregate card.`
+  String get aggregateHideSourcesDesc {
+    return Intl.message(
+      'Sources stay available and can be managed under the aggregate card.',
+      name: 'aggregateHideSourcesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Expand source subscriptions`
+  String get aggregateExpandSources {
+    return Intl.message(
+      'Expand source subscriptions',
+      name: 'aggregateExpandSources',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Collapse source subscriptions`
+  String get aggregateCollapseSources {
+    return Intl.message(
+      'Collapse source subscriptions',
+      name: 'aggregateCollapseSources',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `No subscription has joined the aggregate yet`
   String get aggregateNoMembers {
     return Intl.message(

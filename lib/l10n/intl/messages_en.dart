@@ -493,6 +493,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateBaseProfile": MessageLookupByLibrary.simpleMessage(
       "Base subscription",
     ),
+    "aggregateCollapseSources": MessageLookupByLibrary.simpleMessage(
+      "Collapse source subscriptions",
+    ),
     "aggregateConflicts": MessageLookupByLibrary.simpleMessage(
       "Merge conflicts",
     ),
@@ -516,6 +519,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateDiffRules": m4,
     "aggregateDroppedProxies": m5,
     "aggregateDroppedRules": m6,
+    "aggregateExpandSources": MessageLookupByLibrary.simpleMessage(
+      "Expand source subscriptions",
+    ),
     "aggregateFixAliases": MessageLookupByLibrary.simpleMessage(
       "Fix duplicate aliases",
     ),
@@ -536,6 +542,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Aggregate nodes",
     ),
     "aggregateGroupRenamed": m7,
+    "aggregateHideSources": MessageLookupByLibrary.simpleMessage(
+      "Group sources in the subscription list",
+    ),
+    "aggregateHideSourcesDesc": MessageLookupByLibrary.simpleMessage(
+      "Sources stay available and can be managed under the aggregate card.",
+    ),
     "aggregateJoin": MessageLookupByLibrary.simpleMessage(
       "Join the aggregate group",
     ),

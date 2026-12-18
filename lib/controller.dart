@@ -1060,43 +1060,100 @@ class AppController {
   }
 
   Future<void> deleteProfile(String id) async {
-    final dependents = globalState.config.aggregates.where(
-      (item) => item.baseProfileId == id || item.memberIds.contains(id),
-    );
-    if (dependents.isNotEmpty) {
-      globalState.showNotifier(
-        appLocalizations.aggregateSourceInUse(
-          dependents.map((item) => item.name).join(', '),
-        ),
-      );
-      return;
+    final config = globalState.config;
+    final affectedAggregates = <String>{};
+    final promotedBases = <String, String?>{};
+    final nextAggregates = <AggregateProfile>[];
+    final removedAggregateProfiles = <String>{};
+    for (final aggregate in config.aggregates) {
+      final isBase = aggregate.baseProfileId == id;
+      final isMember = aggregate.memberIds.contains(id);
+      if (!isBase && !isMember) {
+        nextAggregates.add(aggregate);
+        continue;
+      }
+      affectedAggregates.add(aggregate.id);
+      if (isBase) {
+        final replacement = aggregate.memberIds.firstOrNull;
+        promotedBases[aggregate.id] = replacement;
+        if (replacement == null) {
+          if (aggregate.profileId case final profileId?) {
+            removedAggregateProfiles.add(profileId);
+          }
+          continue;
+        }
+        nextAggregates.add(
+          aggregate.copyWith(
+            baseProfileId: replacement,
+            memberIds: aggregate.memberIds.skip(1).toList(),
+          ),
+        );
+      } else {
+        nextAggregates.add(
+          aggregate.copyWith(
+            memberIds: aggregate.memberIds
+                .where((memberId) => memberId != id)
+                .toList(),
+          ),
+        );
+      }
     }
     final aggregate = globalState.config.aggregateForProfile(id);
     if (aggregate != null) {
-      globalState.config = globalState.config.copyWith(
-        aggregates: globalState.config.aggregates
-            .where((item) => item.id != aggregate.id)
-            .toList(),
-        currentAggregateId:
-            globalState.config.currentAggregateId == aggregate.id
-            ? null
-            : globalState.config.currentAggregateId,
-      );
+      affectedAggregates.add(aggregate.id);
+      nextAggregates.removeWhere((item) => item.id == aggregate.id);
+      removedAggregateProfiles.add(id);
     }
-    _ref.read(profilesProvider.notifier).deleteProfileById(id);
-    await clearEffect(id);
-    if (globalState.config.currentProfileId == id) {
-      final profiles = globalState.config.profiles;
+
+    final removedIds = {id, ...removedAggregateProfiles};
+    final nextProfiles = config.profiles
+        .where((profile) => !removedIds.contains(profile.id))
+        .toList();
+    final activeAggregateId = config.currentAggregate?.id;
+    final activeProfileDeleted = removedIds.contains(config.currentProfileId);
+    String? fallbackProfileId;
+    if (activeProfileDeleted) {
+      for (final aggregateId in affectedAggregates) {
+        final promoted = promotedBases[aggregateId];
+        if (promoted != null &&
+            nextProfiles.getProfile(promoted) != null) {
+          fallbackProfileId = promoted;
+          break;
+        }
+      }
+      fallbackProfileId ??= nextProfiles.firstOrNull?.id;
+    }
+    final nextCurrentProfileId = activeProfileDeleted
+        ? fallbackProfileId
+        : config.currentProfileId;
+    final nextCurrentAggregateId =
+        nextAggregates.any((item) => item.id == config.currentAggregateId)
+        ? config.currentAggregateId
+        : null;
+    globalState.config = config.copyWith(
+      profiles: nextProfiles,
+      aggregates: nextAggregates,
+      currentProfileId: nextCurrentProfileId,
+      currentAggregateId: nextCurrentAggregateId,
+    );
+    _ref.read(profilesProvider.notifier).value = nextProfiles;
+    for (final removedId in removedIds) {
+      await clearEffect(removedId);
+    }
+    await preferences.saveConfig(globalState.config);
+    if (activeProfileDeleted) {
       final currentProfileId = _ref.read(currentProfileIdProvider.notifier);
-      if (profiles.isNotEmpty) {
-        final updateId =
-            profiles.getProfile(aggregate?.baseProfileId)?.id ??
-            profiles.first.id;
-        currentProfileId.value = updateId;
+      if (fallbackProfileId != null) {
+        currentProfileId.value = fallbackProfileId;
       } else {
         currentProfileId.value = null;
         updateStatus(false);
       }
+    }
+    if (activeAggregateId != null &&
+        affectedAggregates.contains(activeAggregateId) &&
+        nextAggregates.any((item) => item.id == activeAggregateId)) {
+      applyProfileDebounce(silence: true);
     }
   }
 
@@ -1952,7 +2009,10 @@ class AppController {
     await selectProfile(target);
   }
 
-  Future<void> saveAggregate(AggregateProfile aggregate) async {
+  Future<void> saveAggregate(
+    AggregateProfile aggregate, {
+    bool applyIfActive = true,
+  }) async {
     final current = globalState.config;
     final exists = current.aggregates.any((item) => item.id == aggregate.id);
     final normalized = current
@@ -1972,7 +2032,9 @@ class AppController {
     );
     setProfiles(globalState.config.profiles);
     await preferences.saveConfig(globalState.config);
-    if (exists && globalState.config.currentAggregate?.id == aggregate.id) {
+    if (applyIfActive &&
+        exists &&
+        globalState.config.currentAggregate?.id == aggregate.id) {
       applyProfileDebounce(silence: true);
     }
   }

@@ -406,8 +406,13 @@ class _Controller extends AppController {
   }
 
   @override
-  Future<void> saveAggregate(AggregateProfile aggregate) =>
-      lastAggregateSave = super.saveAggregate(aggregate);
+  Future<void> saveAggregate(
+    AggregateProfile aggregate, {
+    bool applyIfActive = true,
+  }) => lastAggregateSave = super.saveAggregate(
+    aggregate,
+    applyIfActive: applyIfActive,
+  );
 
   @override
   Future<void> applyProfile({
@@ -2573,17 +2578,6 @@ rules: ['MATCH,Remote']
             globalState.config.currentProfile!.selectedMap['Select'],
             '[B] B-node',
           );
-          // Source deletion must not leave a selectable aggregate with dangling
-          // references or remove the YAML used by the running configuration.
-          for (final source in profiles) {
-            await controller.deleteProfile(source.id);
-            expect(
-              globalState.config.profiles.getProfile(source.id),
-              isNotNull,
-            );
-            expect(await (await source.getFile()).exists(), isTrue);
-          }
-          expect(globalState.config.currentProfileId, aggregateId);
           // Updating a member refreshes the independent runtime configuration.
           final memberFile = await profiles.last.getFile();
           await memberFile.writeAsString(
@@ -2619,6 +2613,7 @@ rules: ['MATCH,Remote']
             await (await profiles.first.getFile()).readAsString(),
             original,
           );
+
           expect(
             globalState.config.profiles.getProfile('switch-A')!.url,
             profiles.first.url,
@@ -2661,6 +2656,81 @@ rules: ['MATCH,Remote']
             await (await profiles.first.getFile()).readAsString(),
             original,
           );
+        });
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+  }
+
+  for (final platform in ['android', 'windows']) {
+    testWidgets(
+      'deleting an aggregate source detaches it safely on $platform',
+      (tester) async {
+        System.platformOverride = platform;
+        globalState.config = globalState.config
+            .copyWith(
+              currentProfileId: profiles.last.id,
+              aggregates: const [
+                AggregateProfile(
+                  id: 'work',
+                  name: 'Work',
+                  baseProfileId: 'switch-A',
+                  memberIds: ['switch-B'],
+                  mode: AggregateMode.full,
+                ),
+              ],
+            )
+            .withAggregateProfiles();
+        final aggregateId = globalState.config.aggregates.single.profileId!;
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        var bound = false;
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              locale: testLocale,
+              supportedLocales: testSupportedLocales,
+              localizationsDelegates: testLocalizationsDelegates,
+              navigatorKey: globalState.navigatorKey,
+              home: ClashManager(
+                child: Consumer(
+                  builder: (context, r, _) {
+                    if (!bound) {
+                      ref = r;
+                      controller = _Controller(context, ref);
+                      globalState.appController = controller;
+                      bound = true;
+                    }
+                    return const SizedBox();
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.runAsync(() async {
+          await controller.applyProfile(silence: true);
+          await controller.selectAggregate('work');
+          container.read(needSetupProvider);
+          await controller.lastChange!.timeout(const Duration(seconds: 20));
+          expect(globalState.config.currentProfileId, aggregateId);
+
+          await controller.deleteProfile('switch-B');
+          expect(globalState.config.profiles.getProfile('switch-B'), isNull);
+          expect(
+            globalState.config.aggregates.single.memberIds,
+            isEmpty,
+          );
+          expect(
+            await File(await appPath.getProfilePath(profiles.last.id)).exists(),
+            isFalse,
+          );
+          expect(globalState.config.currentProfileId, aggregateId);
+          await controller.lastApply?.timeout(const Duration(seconds: 20));
+          await Future<void>.delayed(const Duration(milliseconds: 700));
+          await controller.lastApply?.timeout(const Duration(seconds: 20));
         });
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 3));

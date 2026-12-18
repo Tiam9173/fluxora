@@ -44,6 +44,82 @@ class ConfigDiffResult {
 const _redacted = '[REDACTED]';
 const _equality = DeepCollectionEquality();
 
+class _SecretPatternNode {
+  final children = <int, _SecretPatternNode>{};
+  String? replacement;
+}
+
+/// Replaces all known secret values in one pass instead of rescanning each
+/// rendered preview once for every credential in the configuration.
+class _SecretScrubber {
+  _SecretScrubber(Iterable<String> secrets) {
+    for (final secret in secrets) {
+      _insert(jsonEncode(secret), jsonEncode(_redacted));
+    }
+    // Add raw patterns after JSON-encoded patterns so collisions keep JSON
+    // string delimiters and do not make a rendered preview invalid.
+    for (final secret in secrets) {
+      if (secret.length > 2) {
+        _insert(secret, _redacted);
+      } else {
+        _shortSecrets.add(secret);
+      }
+    }
+  }
+
+  final _root = _SecretPatternNode();
+  final _shortSecrets = <String>{};
+
+  void _insert(String pattern, String replacement) {
+    var node = _root;
+    for (final codeUnit in pattern.codeUnits) {
+      node = node.children.putIfAbsent(codeUnit, _SecretPatternNode.new);
+    }
+    // Prefer the JSON-string replacement when patterns collide so previews
+    // remain valid JSON.
+    node.replacement ??= replacement;
+  }
+
+  String scrub(String value) {
+    if (_shortSecrets.contains(value)) return _redacted;
+    if (_root.children.isEmpty) return redactConfigText(value);
+
+    final units = value.codeUnits;
+    StringBuffer? output;
+    var segmentStart = 0;
+    var offset = 0;
+    while (offset < units.length) {
+      var node = _root;
+      var cursor = offset;
+      var matchEnd = -1;
+      String? replacement;
+      while (cursor < units.length) {
+        final next = node.children[units[cursor]];
+        if (next == null) break;
+        node = next;
+        cursor++;
+        if (node.replacement != null) {
+          matchEnd = cursor;
+          replacement = node.replacement;
+        }
+      }
+      if (matchEnd < 0) {
+        offset++;
+        continue;
+      }
+      output ??= StringBuffer();
+      output
+        ..write(value.substring(segmentStart, offset))
+        ..write(replacement);
+      offset = matchEnd;
+      segmentStart = matchEnd;
+    }
+    if (output == null) return redactConfigText(value);
+    output.write(value.substring(segmentStart));
+    return redactConfigText(output.toString());
+  }
+}
+
 bool _secretKey(String key) {
   // Reuse the diagnostic export's secret policy, adding config-specific keys.
   final normalized = key.toLowerCase().replaceAll(RegExp(r'[-_\s]'), '');
@@ -136,54 +212,41 @@ ConfigDiffResult diffConfigs(
 }) {
   final entries = <ConfigDiffEntry>[];
   var total = 0;
-  final secrets = <String>{};
-  void collect(Object? value, [bool secret = false, int depth = 0]) {
-    if (depth > 64) return;
-    if (value is Map) {
-      for (final entry in value.entries) {
-        collect(
-          entry.value,
-          secret || _secretKey(entry.key.toString()),
-          depth + 1,
-        );
-      }
-    } else if (value is List) {
-      for (final item in value) {
-        collect(item, secret, depth + 1);
-      }
-    } else if (secret && value != null && value.toString().isNotEmpty) {
-      secrets.add(value.toString());
-    }
-  }
+  _SecretScrubber? scrubber;
+  _SecretScrubber secretScrubber() {
+    final existing = scrubber;
+    if (existing != null) return existing;
 
-  collect(current);
-  collect(candidate);
-  collect(currentOverrides);
-  collect(candidateOverrides);
-  // Longer tokens first, so one token cannot expose the suffix of another.
-  final secretValues = secrets.toList()
-    ..sort((a, b) => b.length.compareTo(a.length));
-  // A token is visited by every rendered path/preview. Encode it once per
-  // comparison, retaining the same longest-first replacement semantics.
-  final secretPatterns = [
-    for (final secret in secretValues) (raw: secret, json: jsonEncode(secret)),
-  ];
-  final encodedRedacted = jsonEncode(_redacted);
-  String scrub(String value) {
-    var output = value;
-    for (final secret in secretPatterns) {
-      output = output.replaceAll(secret.json, encodedRedacted);
-      if (secret.raw.length > 2) {
-        output = output.replaceAll(secret.raw, _redacted);
+    final secrets = <String>{};
+    void collect(Object? value, [bool secret = false, int depth = 0]) {
+      if (depth > 64) return;
+      if (value is Map) {
+        for (final entry in value.entries) {
+          collect(
+            entry.value,
+            secret || _secretKey(entry.key.toString()),
+            depth + 1,
+          );
+        }
+      } else if (value is List) {
+        for (final item in value) {
+          collect(item, secret, depth + 1);
+        }
+      } else if (secret && value != null && value.toString().isNotEmpty) {
+        secrets.add(value.toString());
       }
-      if (secret.raw.length <= 2 && output == secret.raw) output = _redacted;
     }
-    return redactConfigText(output);
+
+    collect(current);
+    collect(candidate);
+    collect(currentOverrides);
+    collect(candidateOverrides);
+    return scrubber = _SecretScrubber(secrets);
   }
 
   String? preview(Object? value) {
     if (value == null) return null;
-    final safe = scrub(jsonEncode(redactConfigValue(value)));
+    final safe = secretScrubber().scrub(jsonEncode(redactConfigValue(value)));
     return safe.length > 512 ? '${safe.substring(0, 512)}…' : safe;
   }
 
@@ -268,7 +331,7 @@ ConfigDiffResult diffConfigs(
             : reorder
             ? ConfigDiffKind.reordered
             : ConfigDiffKind.modified,
-        path: scrub(path),
+        path: secretScrubber().scrub(path),
         before: beforePresent ? preview(before) : null,
         after: afterPresent ? preview(after) : null,
         secretChanged: _secretKey(path) || secretDifference(before, after),

@@ -439,6 +439,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateBaseProfile": MessageLookupByLibrary.simpleMessage(
       "ベースのサブスクリプション",
     ),
+    "aggregateCollapseSources": MessageLookupByLibrary.simpleMessage(
+      "元のサブスクリプションを折りたたむ",
+    ),
     "aggregateConflicts": MessageLookupByLibrary.simpleMessage("統合の競合"),
     "aggregateCurrent": MessageLookupByLibrary.simpleMessage("現在"),
     "aggregateCustom": MessageLookupByLibrary.simpleMessage("カスタム統合"),
@@ -456,6 +459,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateDiffRules": m4,
     "aggregateDroppedProxies": m5,
     "aggregateDroppedRules": m6,
+    "aggregateExpandSources": MessageLookupByLibrary.simpleMessage(
+      "元のサブスクリプションを展開",
+    ),
     "aggregateFixAliases": MessageLookupByLibrary.simpleMessage("重複エイリアスを修正"),
     "aggregateFixAliasesDone": MessageLookupByLibrary.simpleMessage(
       "エイリアスを更新しました",
@@ -470,6 +476,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateGroupAuto": MessageLookupByLibrary.simpleMessage("集約自動選択"),
     "aggregateGroupNodes": MessageLookupByLibrary.simpleMessage("集約ノード"),
     "aggregateGroupRenamed": m7,
+    "aggregateHideSources": MessageLookupByLibrary.simpleMessage(
+      "一覧で元のサブスクリプションをまとめる",
+    ),
+    "aggregateHideSourcesDesc": MessageLookupByLibrary.simpleMessage(
+      "元のサブスクリプションは保持され、集約カードから展開して管理できます。",
+    ),
     "aggregateJoin": MessageLookupByLibrary.simpleMessage("集約グループに参加"),
     "aggregateJoinDesc": MessageLookupByLibrary.simpleMessage(
       "この購読のノードを集約グループに統合します",

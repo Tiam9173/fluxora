@@ -7,13 +7,41 @@
     "source": "current local ARB at task audit start; not the older remote snapshot in the handoff",
     "missingKeyLocalePairs": 512,
     "languages": {
-      "en": {"total": 1551, "missing": 0, "empty": 0},
-      "zh_CN": {"total": 1551, "missing": 0, "empty": 0},
-      "zh_TC": {"total": 1519, "missing": 32, "empty": 0},
-      "ja": {"total": 1431, "missing": 120, "empty": 0},
-      "ko": {"total": 1431, "missing": 120, "empty": 0},
-      "ru": {"total": 1431, "missing": 120, "empty": 0},
-      "fa": {"total": 1431, "missing": 120, "empty": 0}
+      "en": {
+        "total": 1551,
+        "missing": 0,
+        "empty": 0
+      },
+      "zh_CN": {
+        "total": 1551,
+        "missing": 0,
+        "empty": 0
+      },
+      "zh_TC": {
+        "total": 1519,
+        "missing": 32,
+        "empty": 0
+      },
+      "ja": {
+        "total": 1431,
+        "missing": 120,
+        "empty": 0
+      },
+      "ko": {
+        "total": 1431,
+        "missing": 120,
+        "empty": 0
+      },
+      "ru": {
+        "total": 1431,
+        "missing": 120,
+        "empty": 0
+      },
+      "fa": {
+        "total": 1431,
+        "missing": 120,
+        "empty": 0
+      }
     }
   },
   "after": {
@@ -51,14 +79,18 @@
   "visualEvidence": {
     "renderedWidgetTests": 718,
     "screenshots": 32,
-    "criticalPageScreenshots": 32,
-    "locations": ["D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261210/screenshots", "D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261210/review-screenshots"],
-    "coverage": "Seven locales with dark and light home/proxy cards",
+    "criticalPageScreenshots": 14,
+    "locations": [
+      "D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261210/screenshots",
+      "D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261210/review-screenshots"
+    ],
+    "coverage": "Seven locales with dark and light home/proxy cards; incremental screenshots additionally cover LAN network labels and Persian live chart footers.",
     "retainedEarlierScreenshots": {
       "ui": 743,
       "chainWarp": 1058,
       "location": "D:/MyASUS/Documents/ChatGPT/codex/fluxora-l10n-20261209"
-    }
+    },
+    "incrementalScreenshots": 18
   },
   "limitations": [
     "The 3504 conservative review candidates (3077 Dart, 427 native) are not all manually classified; zero candidates were classified as unresolved UI sink by the static scanner.",

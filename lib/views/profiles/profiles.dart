@@ -32,6 +32,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
   Function? applyConfigDebounce;
 
   final _profilesGridKey = GlobalKey<SuperGridState>();
+  final Set<String> _expandedAggregates = {};
   bool _reordering = false;
 
   void _handleProfilesReordered() {
@@ -146,6 +147,91 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
     );
   }
 
+  List<Profile> _aggregateSources(AggregateProfile aggregate) {
+    final ids = <String>{?aggregate.baseProfileId, ...aggregate.memberIds};
+    return [
+      for (final id in ids)
+        if (globalState.config.profiles.getProfile(id) case final profile?
+            when globalState.config.aggregateForProfile(id) == null)
+          profile,
+    ];
+  }
+
+  Widget _buildProfileEntry(
+    Profile profile, {
+    required String? currentProfileId,
+    required String? pendingProfileId,
+  }) {
+    final aggregate = _reordering
+        ? null
+        : globalState.config.aggregateForProfile(profile.id);
+    final sources = aggregate?.hideSourceProfiles == true
+        ? _aggregateSources(aggregate!)
+        : const <Profile>[];
+    final expanded =
+        aggregate != null &&
+        (sources.any((source) => source.id == currentProfileId) ||
+            _expandedAggregates.contains(aggregate.id));
+    void selectProfile(String? profileId) {
+      if (profileId != null) {
+        globalState.appController.selectProfile(profileId);
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProfileItem(
+          key: Key(profile.id),
+          profile: profile,
+          groupValue: currentProfileId,
+          isPending: profile.id == pendingProfileId,
+          canExpandSources: sources.isNotEmpty,
+          sourcesExpanded: expanded,
+          onToggleSources: sources.isEmpty
+              ? null
+              : () => setState(() {
+                  if (!_expandedAggregates.add(aggregate!.id)) {
+                    _expandedAggregates.remove(aggregate.id);
+                  }
+                }),
+          onChanged: selectProfile,
+        ),
+        if (sources.isNotEmpty && expanded)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 18, top: 8),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: BorderDirectional(
+                  start: BorderSide(
+                    color: context.colorScheme.outlineVariant,
+                    width: 2,
+                  ),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 12),
+                child: Column(
+                  children: [
+                    for (final source in sources) ...[
+                      if (source != sources.first) const SizedBox(height: 10),
+                      ProfileItem(
+                        key: ValueKey('${aggregate.id}-source-${source.id}'),
+                        profile: source,
+                        groupValue: currentProfileId,
+                        isPending: source.id == pendingProfileId,
+                        onChanged: selectProfile,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(appSettingProvider.select((state) => state.locale));
@@ -181,14 +267,16 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
                 );
                 final pendingProfileId = ref.watch(pendingProfileIdProvider);
                 final isMobileView = ref.watch(isMobileViewProvider);
-                if (profilesSelectorState.profiles.isEmpty) {
+                final displayProfiles = _reordering
+                    ? globalState.config.profiles
+                    : profilesSelectorState.profiles;
+                if (displayProfiles.isEmpty) {
                   return const ProfileImportEmptyState();
                 }
                 final columns = system.isAndroid
                     ? 1
-                    : profilesSelectorState.profiles.length <
-                          profilesSelectorState.columns
-                    ? profilesSelectorState.profiles.length
+                    : displayProfiles.length < profilesSelectorState.columns
+                    ? displayProfiles.length
                     : profilesSelectorState.columns;
                 return Align(
                   alignment: Alignment.topCenter,
@@ -199,10 +287,8 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
                       right: 16,
                       top: 16,
                       bottom:
-                          (profilesSelectorState.profiles.isNotEmpty &&
-                                  profilesSelectorState.profiles.length %
-                                          columns ==
-                                      0
+                          (displayProfiles.isNotEmpty &&
+                                  displayProfiles.length % columns == 0
                               ? 88
                               : 16) +
                           (isMobileView
@@ -218,7 +304,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
                       reorderEnabled: _reordering,
                       longPressToDrag: true,
                       children: [
-                        for (final profile in profilesSelectorState.profiles)
+                        for (final profile in displayProfiles)
                           GridItem(
                             // Read back by `_handleProfilesReordered` after a reorder.
                             key: ValueKey(profile.id),
@@ -227,19 +313,11 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
                             // over the card's top-right, stealing the tap that selects
                             // a profile.
                             isDeletable: false,
-                            child: ProfileItem(
-                              key: Key(profile.id),
-                              profile: profile,
-                              groupValue:
+                            child: _buildProfileEntry(
+                              profile,
+                              currentProfileId:
                                   profilesSelectorState.currentProfileId,
-                              isPending: profile.id == pendingProfileId,
-                              onChanged: (profileId) {
-                                if (profileId != null) {
-                                  globalState.appController.selectProfile(
-                                    profileId,
-                                  );
-                                }
-                              },
+                              pendingProfileId: pendingProfileId,
                             ),
                           ),
                       ],
@@ -300,6 +378,9 @@ class ProfileItem extends StatelessWidget {
   final Profile profile;
   final String? groupValue;
   final bool isPending;
+  final bool canExpandSources;
+  final bool sourcesExpanded;
+  final VoidCallback? onToggleSources;
   final void Function(String? value) onChanged;
 
   AggregateProfile? get _aggregate =>
@@ -311,6 +392,9 @@ class ProfileItem extends StatelessWidget {
     required this.groupValue,
     required this.onChanged,
     this.isPending = false,
+    this.canExpandSources = false,
+    this.sourcesExpanded = false,
+    this.onToggleSources,
   });
 
   Future<void> _handleDeleteProfile(BuildContext context) async {
@@ -554,18 +638,54 @@ class ProfileItem extends StatelessWidget {
         (id) => globalState.config.profiles.getProfile(id),
       );
       final missing = members.any((p) => p == null);
+      final missingCount = members.where((profile) => profile == null).length;
+      final hasSourcesDisclosure = canExpandSources && onToggleSources != null;
       return Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Text(
-          '${appLocalizations.aggregateMembers} · ${ids.length}\n'
-          '${members.map((p) => p?.label ?? p?.id ?? appLocalizations.aggregateSourceMissing).join(' · ')}',
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-          style: context.textTheme.labelMedium?.copyWith(
-            color: missing
-                ? context.colorScheme.error
-                : context.colorScheme.onSurfaceVariant,
-          ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Text(
+                aggregate.hideSourceProfiles
+                    ? '${appLocalizations.aggregateMembers} · ${ids.length}'
+                          '${missing ? '\n${appLocalizations.aggregateSourceMissing} · $missingCount' : ''}'
+                    : '${appLocalizations.aggregateMembers} · ${ids.length}\n'
+                          '${members.map((p) => p?.label ?? p?.id ?? appLocalizations.aggregateSourceMissing).join(' · ')}',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: missing
+                      ? context.colorScheme.error
+                      : context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            if (hasSourcesDisclosure) ...[
+              const SizedBox(width: 8),
+              IconButton(
+                key: ValueKey('aggregate-source-toggle-${profile.id}'),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 48,
+                ),
+                color: context.colorScheme.primary,
+                tooltip: sourcesExpanded
+                    ? appLocalizations.aggregateCollapseSources
+                    : appLocalizations.aggregateExpandSources,
+                onPressed: onToggleSources,
+                icon: AnimatedRotation(
+                  turns: sourcesExpanded ? .5 : 0,
+                  duration: FluxoraMotion.ofContext(context).reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  curve: Curves.easeOutCubic,
+                  child: const Icon(Icons.expand_more_rounded, size: 22),
+                ),
+              ),
+            ],
+          ],
         ),
       );
     }
@@ -796,6 +916,7 @@ class ProfileItem extends StatelessWidget {
 
   Widget _buildNormalLayout(BuildContext context) {
     final hasPortal = profile.portalUrl.isSafeWebUrl;
+    final trailingWidth = hasPortal ? 88.0 : 40.0;
     final trailingWidget = FadeThroughBox(
       child: profile.isUpdating
           ? SizedBox.square(
@@ -883,7 +1004,7 @@ class ProfileItem extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Padding(
-                      padding: EdgeInsets.only(right: hasPortal ? 88 : 40),
+                      padding: EdgeInsets.only(right: trailingWidth),
                       child: _buildTitleRow(context),
                     ),
                     _buildContentInfo(context),
