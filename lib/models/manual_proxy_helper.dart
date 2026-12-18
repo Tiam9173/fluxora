@@ -1349,12 +1349,15 @@ class ManualProxyHelper {
 
     final original = configMap['proxies'];
     if (original is! List) return (profile: profile, removed: 0);
-    // A subscription refresh can replace a stale row while confirmation is open.
+    // A refresh can replace a stale row while confirmation is open. A same
+    // name with another type is valid, though, and must survive a targeted
+    // deletion of the retired node.
     if (expectedType != null &&
-        original.whereType<Map>().any(
+        !original.whereType<Map>().any(
           (proxy) =>
               proxyNames.contains(proxy['name']) &&
-              proxy['type'] != expectedType,
+              proxy['type']?.toString().toLowerCase() ==
+                  expectedType.toLowerCase(),
         )) {
       return (profile: profile, removed: 0);
     }
@@ -1362,6 +1365,7 @@ class ManualProxyHelper {
     final removed = removeProxiesFromConfig(
       configMap,
       proxyNames,
+      expectedType: expectedType,
       removedLegacyNodes: removedLegacyNodes,
     );
 
@@ -1404,7 +1408,10 @@ class ManualProxyHelper {
       final overrides = NodeOverrideStore.instance;
       await overrides.ensureLoaded();
       for (final name in removedLegacyNodes) {
-        if (overrides.hasOverride(profile.id, name)) {
+        final nameStillExists = remaining.whereType<Map>().any(
+          (proxy) => proxy['name']?.toString() == name,
+        );
+        if (!nameStillExists && overrides.hasOverride(profile.id, name)) {
           await overrides.clear(profile.id, name);
         }
       }
@@ -1431,6 +1438,7 @@ class ManualProxyHelper {
   static int removeProxiesFromConfig(
     Map<String, dynamic> configMap,
     Set<String> proxyNames, {
+    String? expectedType,
     Set<String>? removedLegacyNodes,
   }) {
     if (proxyNames.isEmpty) return 0;
@@ -1441,6 +1449,11 @@ class ManualProxyHelper {
       final before = list.length;
       list.removeWhere((item) {
         if (item is! Map || !proxyNames.contains(item['name']?.toString())) {
+          return false;
+        }
+        if (expectedType != null &&
+            item['type']?.toString().toLowerCase() !=
+                expectedType.toLowerCase()) {
           return false;
         }
         if (_isRetired(item)) {
@@ -1454,12 +1467,23 @@ class ManualProxyHelper {
     if (removed == 0) return 0;
     removedLegacyNodes?.addAll(deletedLegacyNodes);
 
+    final remainingNames = {
+      for (final item in configMap['proxies'] as List)
+        if (item is Map) item['name']?.toString(),
+    };
+    final removedReferences = proxyNames.difference(remainingNames);
     if (configMap['proxy-groups'] is List) {
       for (final g in configMap['proxy-groups']) {
         if (g is Map && g['proxies'] is List) {
           final pList = List<dynamic>.from(g['proxies'] as List);
-          final hadLegacyNode = pList.any(deletedLegacyNodes.contains);
-          pList.removeWhere((name) => proxyNames.contains(name?.toString()));
+          final hadLegacyNode = pList.any(
+            (name) =>
+                deletedLegacyNodes.contains(name?.toString()) &&
+                removedReferences.contains(name?.toString()),
+          );
+          pList.removeWhere(
+            (name) => removedReferences.contains(name?.toString()),
+          );
           if (hadLegacyNode &&
               pList.isEmpty &&
               g['include-all'] != true &&

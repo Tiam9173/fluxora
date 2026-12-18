@@ -307,4 +307,45 @@ void main() {
       expect(await fixture.readStore(), [psiphon]);
     },
   );
+
+  test(
+    'deleting a same-name legacy node preserves supported node and group reference',
+    () async {
+      const legacy = {'name': 'same-name', 'type': 'tor'};
+      const supported = {
+        'name': 'same-name',
+        'type': 'ss',
+        'server': 'node.example.invalid',
+        'port': 443,
+        'cipher': 'aes-128-gcm',
+        'password': 'synthetic-secret',
+      };
+      await fixture.storeFile.writeAsString(jsonEncode([legacy, supported]));
+      await fixture.configFile.writeAsString(
+        jsonEncode({
+          'proxies': [legacy, supported],
+          'proxy-groups': [
+            {
+              'name': 'Select',
+              'type': 'select',
+              'proxies': ['same-name'],
+            },
+          ],
+          'rules': ['MATCH,Select'],
+        }),
+      );
+
+      final result = await ManualProxyHelper.deleteProxiesFromProfile(
+        fixture.profile,
+        {'same-name'},
+        expectedType: 'tor',
+      );
+
+      expect(result.removed, 1);
+      final config = loadYaml(await fixture.configFile.readAsString()) as Map;
+      expect(config['proxies'], [supported]);
+      expect((config['proxy-groups'] as List).single['proxies'], ['same-name']);
+      expect(await fixture.readStore(), [supported]);
+    },
+  );
 }
