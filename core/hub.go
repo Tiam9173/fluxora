@@ -315,17 +315,21 @@ func handleResetTraffic() {
 
 var delayTestSlots = make(chan struct{}, 50)
 
+func delayGroupMembers(groupName string) []constant.Proxy {
+	group, ok := tunnel.Proxies()[groupName].(*adapter.Proxy)
+	if !ok {
+		return nil
+	}
+	members, ok := group.ProxyAdapter.(interface{ GetProxies(bool) []constant.Proxy })
+	if !ok {
+		return nil
+	}
+	return members.GetProxies(false)
+}
+
 func findDelayProxy(name, groupName string) constant.Proxy {
 	if groupName != "" {
-		group, ok := tunnel.Proxies()[groupName].(*adapter.Proxy)
-		if !ok {
-			return nil
-		}
-		members, ok := group.ProxyAdapter.(interface{ GetProxies(bool) []constant.Proxy })
-		if !ok {
-			return nil
-		}
-		for _, proxy := range members.GetProxies(false) {
+		for _, proxy := range delayGroupMembers(groupName) {
 			if proxy.Name() == name {
 				return proxy
 			}

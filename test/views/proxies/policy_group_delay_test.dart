@@ -55,6 +55,23 @@ class _Core extends Fake implements ClashHandlerInterface {
       Delay(name: proxyName, url: url, value: proxyName == 'node' ? 10 : 80),
     );
   }
+
+  @override
+  Future<String> asyncTestDelays(String params, Duration timeout) async {
+    final targets =
+        ((jsonDecode(params) as Map<String, dynamic>)['targets'] as List)
+            .cast<Map<String, dynamic>>();
+    names.addAll(targets.map((target) => target['name'] as String));
+    await pending?.future;
+    return jsonEncode([
+      for (final target in targets)
+        Delay(
+          name: target['name'] as String,
+          url: target['url'] as String,
+          value: target['name'] == 'node' ? 10 : 80,
+        ),
+    ]);
+  }
 }
 
 void main() {
@@ -114,7 +131,10 @@ void main() {
       ],
     );
   });
-  tearDown(() => clashCore.clashInterface = previous);
+  tearDown(() {
+    debouncer.cancel(FunctionTag.addCheckIpNum);
+    clashCore.clashInterface = previous;
+  });
 
   Future<void> pump(
     WidgetTester tester, {
@@ -267,6 +287,15 @@ void main() {
       controller.updateCurrentSelectedMap('Selector', 'another-node');
       expect(ref.read(delayDataSourceProvider)[url]?['Selector'], isNull);
       expect(ref.read(delayDataSourceProvider)[url]?['node'], 10);
+      controller.setDelay(
+        Delay(name: 'Selector', url: url, value: 99),
+        background: true,
+      );
+      expect(
+        ref.read(delayDataSourceProvider)[url]?['Selector'],
+        isNull,
+        reason: 'a late health event cannot republish an invalidated batch',
+      );
 
       final pending = core.pending!;
       core.pending = null;
@@ -276,6 +305,16 @@ void main() {
       pending.complete();
       await old;
       expect(ref.read(getDelayProvider(proxyName: 'Selector')), 33);
+      controller.setDelay(
+        Delay(name: 'Selector', url: url, value: 44),
+        background: true,
+      );
+      expect(
+        ref.read(getDelayProvider(proxyName: 'Selector')),
+        33,
+        reason:
+            'ending the invalidated batch preserves the newer manual result',
+      );
     },
   );
 }

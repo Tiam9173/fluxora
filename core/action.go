@@ -155,6 +155,12 @@ func handleAction(action *Action, result ActionResult) {
 			result.success(value)
 		})
 		return
+	case asyncTestDelaysMethod:
+		data, _ := action.Data.(string)
+		handleAsyncTestDelays(data, func(value string) {
+			result.success(value)
+		})
+		return
 	case getConnectionsMethod:
 		if isConnectionCountRequest(action.Data) {
 			result.success(handleGetConnectionCount())

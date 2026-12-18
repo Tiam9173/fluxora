@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
+import 'package:fluxora/clash/message.dart';
 import 'package:fluxora/clash/service.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/controller.dart';
@@ -20,31 +21,63 @@ import 'package:fluxora/views/proxies/common.dart';
 
 class _DelayCore extends Fake implements ClashHandlerInterface {
   final requests = <String>[];
-  final pending = <String, Completer<void>>{};
+  final paramsLog = <Map<String, dynamic>>[];
+  final batches = <List<String>>[];
+  final pendingBatches = <Completer<String>>[];
+  final pendingResponses = <String>[];
   bool completeImmediately = false;
-  int peak = 0;
 
   @override
   Future<String> asyncTestDelay(String url, String proxyName) {
     requests.add(proxyName);
-    final delay = jsonEncode(Delay(url: url, name: proxyName, value: 20));
-    if (completeImmediately) {
-      return Future.value(delay);
-    }
-    final result = pending[proxyName] = Completer<void>();
-    if (pending.length > peak) peak = pending.length;
-    return result.future.then((_) => delay);
+    return Future.value(
+      jsonEncode(Delay(url: url, name: proxyName, value: 20)),
+    );
   }
 
-  void finish(String name) {
-    pending.remove(name)!.complete();
+  @override
+  Future<String> asyncTestDelays(String params, Duration timeout) {
+    final decoded = jsonDecode(params) as Map<String, dynamic>;
+    paramsLog.add(decoded);
+    final targets = (decoded['targets'] as List).cast<Map<String, dynamic>>();
+    final names = targets.map((target) => target['name'] as String).toList();
+    requests.addAll(names);
+    batches.add(names);
+    final response = jsonEncode([
+      for (final target in targets)
+        Delay(
+          url: target['url'] as String,
+          name: target['name'] as String,
+          value: names.length == 1 ? 12 : 20,
+        ),
+    ]);
+    if (completeImmediately || names.length == 1) {
+      return Future.value(response);
+    }
+    final result = Completer<String>();
+    pendingBatches.add(result);
+    pendingResponses.add(response);
+    return result.future;
   }
 
   void finishAll() {
-    completeImmediately = true;
-    for (final name in pending.keys.toList()) {
-      finish(name);
+    for (var index = 0; index < pendingBatches.length; index++) {
+      final batch = pendingBatches[index];
+      if (batch.isCompleted) continue;
+      batch.complete(pendingResponses[index]);
     }
+  }
+
+  void progress(String id, int index, int value) {
+    clashMessage.controller.add({
+      'type': 'delayBatch',
+      'data': {
+        'batchId': id,
+        'values': [
+          [index, value],
+        ],
+      },
+    });
   }
 }
 
@@ -101,51 +134,60 @@ void main() {
     ref.read(initProvider.notifier).value = initialized;
   }
 
-  testWidgets('finishing a node starts the next while a slow node runs', (
+  testWidgets('dispatches a bounded Core batch and applies all results', (
     tester,
   ) async {
     await setupBatch(tester);
     var callbacks = 0;
     final finished = delayTest(nodes, onDelayUpdated: () async => callbacks++);
     try {
-      expect(core.requests, ['slow', 'fast']);
-      core.finish('fast');
+      expect(core.batches, [
+        ['slow', 'fast', 'third', 'fourth'],
+      ]);
+      expect(core.paramsLog.single['concurrency'], 2);
+      expect(
+        ref.read(delayDataSourceProvider).values.single.values,
+        everyElement(0),
+      );
+      clashMessage.controller.add({
+        'type': 'delay',
+        'data': jsonDecode(
+          jsonEncode(
+            Delay(
+              url: globalState.appController.getRealTestUrl(''),
+              name: 'slow',
+              value: 20,
+            ),
+          ),
+        ),
+      });
+      final id = core.paramsLog.single['batchId'] as String;
+      core.progress('old-batch', 0, 99);
       await tester.pump();
-      expect(core.requests, ['slow', 'fast', 'third']);
-      expect(core.pending.keys, contains('slow'));
+      expect(callbacks, 0);
+      expect(ref.read(delayDataSourceProvider).values.single['slow'], 0);
+      core.progress(id, 0, 20);
+      core.progress(id, 0, 20);
+      await tester.pump();
+      expect(ref.read(delayDataSourceProvider).values.single['slow'], 20);
+      expect(ref.read(delayDataSourceProvider).values.single['third'], 0);
+      expect(
+        callbacks,
+        1,
+        reason: 'Core progress updates the UI incrementally',
+      );
     } finally {
       core.finishAll();
       await finished;
     }
     expect(core.requests, ['slow', 'fast', 'third', 'fourth']);
-    expect(core.peak, 2);
-    expect(callbacks, 4);
+    expect(
+      callbacks,
+      2,
+      reason: 'one callback per frame, including the final frame',
+    );
     final results = ref.read(delayDataSourceProvider).values.single;
     expect(results.keys, containsAll(['slow', 'fast', 'third', 'fourth']));
-    expect(results.values, everyElement(20));
-  });
-
-  testWidgets('publishes each result after its in-flight state', (
-    tester,
-  ) async {
-    await setupBatch(tester);
-    final finished = delayTest(nodes);
-    try {
-      expect(core.requests, ['slow', 'fast']);
-      core.finish('fast');
-      await tester.pump();
-      expect(core.requests, ['slow', 'fast', 'third']);
-
-      core.finish('third');
-      await tester.pump();
-      expect(core.requests, ['slow', 'fast', 'third', 'fourth']);
-    } finally {
-      core.finishAll();
-      await finished;
-    }
-
-    final results = ref.read(delayDataSourceProvider).values.single;
-    expect(results, hasLength(4));
     expect(results.values, everyElement(20));
   });
 
@@ -201,22 +243,95 @@ void main() {
     expect(shown().map((node) => node.name), ['slow', 'fast']);
   });
 
-  testWidgets('changing profile stops dispatching queued nodes', (
+  testWidgets('search batch uses only the visible proxy subset', (
     tester,
   ) async {
     await setupBatch(tester);
-    final finished = delayTest(nodes);
+    const group = Group(
+      type: GroupType.Selector,
+      name: 'search group',
+      now: 'fast',
+      all: nodes,
+      testUrl: 'https://fixture.invalid/204',
+    );
+    ref.read(groupsProvider.notifier).value = [group];
+    final done = delayTest(
+      [nodes[1]],
+      groupName: group.name,
+      testUrl: group.testUrl,
+      visibleOnly: true,
+    );
     try {
-      expect(core.requests, ['slow', 'fast']);
-      ref.read(currentProfileIdProvider.notifier).value = 'new';
-      core.finish('fast');
-      await tester.pump();
-      expect(core.requests, ['slow', 'fast']);
+      expect(core.batches, [
+        ['fast'],
+      ]);
+      expect(core.paramsLog.single['targets'].single['group-name'], group.name);
     } finally {
       core.finishAll();
-      await finished;
+      await done;
     }
-    expect(core.requests, ['slow', 'fast']);
+  });
+
+  testWidgets('manual node probe completes while the group batch is running', (
+    tester,
+  ) async {
+    await setupBatch(tester);
+    const group = Group(
+      type: GroupType.Selector,
+      name: 'manual group',
+      now: 'slow',
+      all: nodes,
+      testUrl: 'https://fixture.invalid/204',
+    );
+    ref.read(groupsProvider.notifier).value = [group];
+    final bulk = delayTest(
+      nodes,
+      groupName: group.name,
+      testUrl: group.testUrl,
+    );
+    try {
+      expect(delayTestCoordinator.isTesting, isTrue);
+      await proxyDelayTest(
+        nodes.first,
+        testUrl: group.testUrl,
+        groupName: group.name,
+      );
+      expect(core.batches, [
+        ['slow', 'fast', 'third', 'fourth'],
+        ['slow'],
+      ]);
+      expect(delayTestCoordinator.isTesting, isTrue);
+      core.progress(core.paramsLog.first['batchId'], 0, 20);
+      await tester.pump();
+      expect(
+        ref.read(getDelayProvider(proxyName: 'slow', testUrl: group.testUrl)),
+        12,
+      );
+    } finally {
+      core.finishAll();
+      await bulk;
+    }
+    expect(
+      ref.read(getDelayProvider(proxyName: 'slow', testUrl: group.testUrl)),
+      12,
+      reason: 'the older batch must not overwrite the individual retest',
+    );
+  });
+
+  testWidgets('profile changes do not publish stale batch results', (
+    tester,
+  ) async {
+    await setupBatch(tester);
+    var updates = 0;
+    final finished = delayTest(nodes, onDelayUpdated: () async => updates++);
+    ref.read(currentProfileIdProvider.notifier).value = 'new';
+    core.progress(core.paramsLog.single['batchId'], 0, 99);
+    await tester.pump();
+    core.finishAll();
+    await finished;
+    expect(updates, 0);
+    final results = ref.read(delayDataSourceProvider).values.single;
+    expect(results.values, everyElement(0));
   });
 
   testWidgets('retiring a controller releases the old group test immediately', (
@@ -233,13 +348,13 @@ void main() {
       );
       expect(delayTestCoordinator.isTesting, false);
       final next = delayTest(nodes.skip(2).toList(), groupName: 'new');
-      expect(core.requests, ['slow', 'fast', 'third', 'fourth']);
-      core.finish('slow');
-      core.finish('fast');
-      await tester.pump();
-      await old;
+      expect(core.batches, [
+        ['slow', 'fast', 'third', 'fourth'],
+        ['third', 'fourth'],
+      ]);
       expect(delayTestCoordinator.testingGroupName, 'new');
       core.finishAll();
+      await old;
       await next;
       expect(delayTestCoordinator.isTesting, false);
     } finally {

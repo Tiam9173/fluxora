@@ -179,6 +179,21 @@ class _VisualCore implements ClashHandlerInterface {
       onDelay?.call(url, proxyName) ?? delayReply!.future;
 
   @override
+  Future<String> asyncTestDelays(String params, Duration timeout) async {
+    final targets = jsonDecode(params)['targets'] as List;
+    return jsonEncode(
+      await Future.wait(
+        targets.map((target) async {
+          final reply = await asyncTestDelay(target['url'], target['name']);
+          return Delay.fromJson(
+            jsonDecode(reply),
+          ).copyWith(name: target['name'], url: target['url']);
+        }),
+      ),
+    );
+  }
+
+  @override
   Future<Result> getConfig(String path, {String? ageSecretKey}) {
     return configRead?.future ??
         Future.value(Result.success(<String, dynamic>{}));
@@ -1583,6 +1598,89 @@ void main() {
     expect(container.read(notificationDetailsProvider).nodeName, isEmpty);
     expect(tester.takeException(), isNull);
   });
+
+  for (final layout in [ProxiesType.tab, ProxiesType.list]) {
+    testWidgets('filtered proxy batch and manual retest in $layout', (
+      tester,
+    ) async {
+      const groupName = 'Second';
+      final container = await show(
+        tester,
+        page: PageLabel.proxies,
+        reduce: true,
+        groups: const [
+          Group(
+            type: GroupType.Selector,
+            name: '节点选择',
+            all: [Proxy(name: 'Tokyo', type: 'VLESS')],
+          ),
+          Group(
+            type: GroupType.Selector,
+            name: groupName,
+            all: [
+              Proxy(name: 'Osaka A', type: 'VLESS'),
+              Proxy(name: 'Osaka B', type: 'Trojan'),
+              Proxy(name: 'Tokyo B', type: 'Trojan'),
+            ],
+          ),
+        ],
+      );
+      if (layout == ProxiesType.list) {
+        container
+            .read(proxiesStyleSettingProvider.notifier)
+            .updateState((state) => state.copyWith(type: layout));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(
+        find.byTooltip(appLocalizations.search).hitTestable().first,
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).hitTestable().first,
+        'osaka',
+      );
+      await tester.pumpAndSettle();
+      if (layout == ProxiesType.list) {
+        await tester.tap(find.byKey(const ValueKey('toggle-group-Second')));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Osaka A'), findsOneWidget);
+      expect(find.text('Tokyo B'), findsNothing);
+      final core = clashCore.clashInterface as _VisualCore;
+      final requested = <String>[];
+      final batch = Completer<void>();
+      core.onDelay = (url, name) async {
+        requested.add(name);
+        final manual = requested.length > 2;
+        if (!manual) await batch.future;
+        return jsonEncode(Delay(url: url, name: name, value: manual ? 37 : 96));
+      };
+      addTearDown(() {
+        if (!batch.isCompleted) batch.complete();
+        core.onDelay = null;
+      });
+      await tester.tap(
+        layout == ProxiesType.tab
+            ? find.byType(DelayTestButton)
+            : find.widgetWithIcon(IconButton, Icons.network_ping),
+      );
+      await tester.pump();
+      expect(requested, ['Osaka A', 'Osaka B']);
+      await tester.tap(
+        find.byKey(const ValueKey('proxy-delay-testing-Second-Osaka A')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(requested, ['Osaka A', 'Osaka B', 'Osaka A']);
+      expect(find.text('37 ms'), findsOneWidget);
+      await capture(tester, 'proxy-filter-single-${layout.name}');
+      batch.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('37 ms'), findsOneWidget);
+      expect(find.text('96 ms'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('proxy latency stays visible until a manual retest', (
     tester,
@@ -4824,12 +4922,11 @@ void main() {
               ? back.first
               : find.byIcon(Icons.close).first,
         );
-        await tester.pump();
+        await tester.pumpAndSettle();
         if (size.width >= 600) {
           expect(find.byType(ThemeView), findsNothing);
           expect(find.byType(ToolsView), findsOneWidget);
         }
-        await tester.pumpAndSettle();
         expect(find.byType(ToolsView), findsOneWidget);
         await capture(tester, '$screen-settings-return-${brightness.name}');
         await tester.pumpWidget(const SizedBox());

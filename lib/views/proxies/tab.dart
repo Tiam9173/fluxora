@@ -70,17 +70,25 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
   }
 
   void scrollToGroupSelected() {
-    final currentGroupName = globalState.appController.getCurrentGroupName();
-    _keyMap[currentGroupName]?.currentState?.scrollToSelected();
+    _keyMap[_visibleGroup?.name]?.currentState?.scrollToSelected();
+  }
+
+  // Filtering can remove entire groups. Tab indices belong to the filtered
+  // list, even before the selected name is persisted on the next frame.
+  Group? get _visibleGroup {
+    final index = _tabController?.index;
+    if (index == null) return null;
+    return ref.read(proxiesTabStateProvider).groups.elementAtOrNull(index);
   }
 
   Future<void> delayTestCurrentGroup() async {
-    final currentGroupName = globalState.appController.getCurrentGroupName();
-    final currentState = _keyMap[currentGroupName]?.currentState;
+    final group = _visibleGroup;
+    if (group == null) return;
     await delayTest(
-      currentState?.proxies ?? [],
-      testUrl: currentState?.testUrl,
-      groupName: currentGroupName,
+      group.all,
+      testUrl: group.testUrl,
+      groupName: group.name,
+      visibleOnly: ref.read(queryProvider).isNotEmpty,
     );
   }
 
@@ -180,7 +188,7 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
       }
       groupIndex = controller.index;
     }
-    final currentGroups = appController.getCurrentGroups();
+    final currentGroups = ref.read(proxiesTabStateProvider).groups;
     if (groupIndex < 0 || groupIndex >= currentGroups.length) {
       return;
     }
@@ -189,7 +197,9 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      globalState.appController.updateCurrentGroupName(currentGroup.name);
+      if (mounted && _visibleGroup?.name == currentGroup.name) {
+        appController.updateCurrentGroupName(currentGroup.name);
+      }
     });
   }
 
@@ -497,7 +507,6 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
   late final ScrollController _controller;
 
   List<Proxy> proxies = [];
-  String? testUrl;
   List<Proxy>? _cachedSortedProxies;
   ProxiesSortType? _lastSortType;
   List<Proxy>? _lastProxies;
@@ -592,7 +601,6 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
     final isMobileView = ref.watch(isMobileViewProvider);
     final sortedProxies = _getSortedProxies();
     proxies = sortedProxies;
-    testUrl = widget.group.testUrl;
     // The delay-test FAB floats over the grid's bottom-right corner: `Scaffold`
     // puts it 16 px above the bottom edge and it is 56 px tall, so it covers the
     // bottom 72 px of the viewport. Reserve 88 px (72 + a 16 px gap) of scroll
