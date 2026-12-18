@@ -189,6 +189,7 @@ Map<String, dynamic> _$AppMessageToJson(_AppMessage instance) =>
 const _$AppMessageTypeEnumMap = {
   AppMessageType.log: 'log',
   AppMessageType.delay: 'delay',
+  AppMessageType.delayBatch: 'delayBatch',
   AppMessageType.request: 'request',
   AppMessageType.loaded: 'loaded',
   AppMessageType.speedTest: 'speedTest',
@@ -308,6 +309,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.trafficInsights: 'trafficInsights',
   ActionMethod.resetTraffic: 'resetTraffic',
   ActionMethod.asyncTestDelay: 'asyncTestDelay',
+  ActionMethod.asyncTestDelays: 'asyncTestDelays',
   ActionMethod.getConnections: 'getConnections',
   ActionMethod.closeConnections: 'closeConnections',
   ActionMethod.resetConnections: 'resetConnections',

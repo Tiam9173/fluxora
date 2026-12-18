@@ -17,6 +17,14 @@ class ClashMessage {
             listener.onLog(Log.fromJson(m.data));
           case AppMessageType.delay:
             listener.onDelay(Delay.fromJson(m.data));
+          case AppMessageType.delayBatch:
+            if (m.data case {'batchId': String id, 'values': List entries}) {
+              listener.onDelayBatch(id, [
+                for (final pair in entries)
+                  if (pair case [int index, int value] when value != 0)
+                    (index, value),
+              ]);
+            }
           case AppMessageType.request:
             listener.onRequest(TrackerInfo.fromJson(m.data));
           case AppMessageType.loaded:

@@ -32,6 +32,22 @@ class _DelayCore implements ClashHandlerInterface {
   }
 
   @override
+  Future<String> asyncTestDelays(String params, Duration timeout) async {
+    final targets =
+        ((jsonDecode(params) as Map<String, dynamic>)['targets'] as List)
+            .cast<Map<String, dynamic>>();
+    names.addAll(targets.map((target) => target['name'] as String));
+    return jsonEncode([
+      for (final target in targets)
+        Delay(
+          name: target['name'] as String,
+          url: target['url'] as String,
+          value: 62,
+        ),
+    ]);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw StateError('${invocation.memberName}');
 }

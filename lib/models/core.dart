@@ -62,6 +62,8 @@ abstract mixin class AppMessageListener {
 
   void onDelay(Delay delay) {}
 
+  void onDelayBatch(String batchId, List<(int, int)> values) {}
+
   void onRequest(TrackerInfo connection) {}
 
   void onLoaded(String providerName) {}

@@ -156,7 +156,7 @@ enum ResultType {
   error,
 }
 
-enum AppMessageType { log, delay, request, loaded, speedTest }
+enum AppMessageType { log, delay, delayBatch, request, loaded, speedTest }
 
 enum InvokeMessageType { protect, process }
 
@@ -279,6 +279,7 @@ enum ActionMethod {
   trafficInsights,
   resetTraffic,
   asyncTestDelay,
+  asyncTestDelays,
   getConnections,
   closeConnections,
   resetConnections,

@@ -38,6 +38,8 @@ mixin ClashInterface {
 
   Future<String> asyncTestDelay(String url, String proxyName);
 
+  Future<String> asyncTestDelays(String params, Duration timeout);
+
   FutureOr<String> updateConfig(
     UpdateParams updateParams, {
     String? externalController,
@@ -146,7 +148,8 @@ abstract class ClashHandlerInterface with ClashInterface {
     }
     // Finish only delay RPCs, leaving configuration and lifecycle acknowledgements intact.
     for (final entry in callbackCompleterMap.entries.toList()) {
-      if (entry.key.startsWith('${ActionMethod.asyncTestDelay.name}#') &&
+      if ((entry.key.startsWith('${ActionMethod.asyncTestDelay.name}#') ||
+              entry.key.startsWith('${ActionMethod.asyncTestDelays.name}#')) &&
           !entry.value.isCompleted) {
         entry.value.complete('');
       }
@@ -533,6 +536,16 @@ abstract class ClashHandlerInterface with ClashInterface {
   @override
   Future<String> asyncTestDelay(String url, String proxyName) =>
       _testDelay(url, proxyName);
+
+  @override
+  Future<String> asyncTestDelays(String params, Duration timeout) =>
+      _invoke<String>(
+        method: ActionMethod.asyncTestDelays,
+        data: params,
+        timeout: timeout,
+        timeoutAfterSend: true,
+        onTimeout: () => '',
+      );
 
   Future<String> asyncTestHopDelay(
     String url,

@@ -81,6 +81,20 @@ type TestDelayParams struct {
 	Timeout   int64     `json:"timeout"`
 }
 
+type TestDelaysParams struct {
+	BatchID     string        `json:"batchId,omitempty"`
+	Targets     []DelayTarget `json:"targets"`
+	Timeout     int64         `json:"timeout"`
+	Concurrency int           `json:"concurrency"`
+}
+
+type DelayTarget struct {
+	Name      string         `json:"name"`
+	GroupName string         `json:"group-name,omitempty"`
+	Url       string         `json:"url"`
+	proxy     constant.Proxy // Bound to the current config once, never part of IPC.
+}
+
 type DelayHop struct {
 	Name     string `json:"name"`
 	Provider string `json:"provider"`
@@ -116,6 +130,7 @@ const (
 	trafficInsightsMethod                Method = "trafficInsights"
 	resetTrafficMethod                   Method = "resetTraffic"
 	asyncTestDelayMethod                 Method = "asyncTestDelay"
+	asyncTestDelaysMethod                Method = "asyncTestDelays"
 	getConnectionsMethod                 Method = "getConnections"
 	closeConnectionsMethod               Method = "closeConnections"
 	resetConnectionsMethod               Method = "resetConnections"
@@ -169,10 +184,11 @@ type Message struct {
 }
 
 const (
-	LogMessage     MessageType = "log"
-	DelayMessage   MessageType = "delay"
-	RequestMessage MessageType = "request"
-	LoadedMessage  MessageType = "loaded"
+	LogMessage        MessageType = "log"
+	DelayMessage      MessageType = "delay"
+	DelayBatchMessage MessageType = "delayBatch"
+	RequestMessage    MessageType = "request"
+	LoadedMessage     MessageType = "loaded"
 	// 测速进度帧：每 200ms 一帧，和日志/延迟一样走消息通道。
 	SpeedTestMessage MessageType = "speedTest"
 )

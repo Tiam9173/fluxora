@@ -249,7 +249,10 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       builder: (_, ref, _) {
         final isMobileView = ref.watch(isMobileViewProvider);
         final currentGroupName = ref.watch(
-          proxiesTabControllerStateProvider.select((state) => state.b),
+          proxiesTabControllerStateProvider.select(
+            (state) =>
+                state.a.contains(state.b) ? state.b : state.a.firstOrNull,
+          ),
         );
         return Padding(
           padding: EdgeInsets.only(

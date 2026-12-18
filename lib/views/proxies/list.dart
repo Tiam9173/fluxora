@@ -526,7 +526,7 @@ class _GroupHeader extends ConsumerWidget {
                   if (group.type.isComputedSelected)
                     GroupSelectionControl(group: group),
                   if (isExpand && !_stackGroupActions(context)) ...[
-                    _buildActions(context),
+                    _buildActions(ref),
                     const SizedBox(width: 6),
                   ],
                   IconButton.filledTonal(
@@ -554,7 +554,7 @@ class _GroupHeader extends ConsumerWidget {
                   height: 48,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
-                    children: [_buildActions(context)],
+                    children: [_buildActions(ref)],
                   ),
                 ),
             ],
@@ -564,7 +564,7 @@ class _GroupHeader extends ConsumerWidget {
     );
   }
 
-  Widget _buildActions(BuildContext context) => FluxoraActionCapsule(
+  Widget _buildActions(WidgetRef ref) => FluxoraActionCapsule(
     key: ValueKey('group-actions-${group.name}'),
     children: [
       IconButton(
@@ -583,7 +583,7 @@ class _GroupHeader extends ConsumerWidget {
               : const Icon(Icons.network_ping),
           onPressed: delayTestCoordinator.isTesting
               ? null
-              : () => _delayTest(context),
+              : () => _delayTest(ref),
           tooltip: appLocalizations.startTest,
         ),
       ),
@@ -653,7 +653,12 @@ class _GroupHeader extends ConsumerWidget {
     );
   }
 
-  Future<void> _delayTest(BuildContext context) async {
-    await delayTest(group.all, testUrl: group.testUrl, groupName: group.name);
+  Future<void> _delayTest(WidgetRef ref) async {
+    await delayTest(
+      group.all,
+      testUrl: group.testUrl,
+      groupName: group.name,
+      visibleOnly: ref.read(queryProvider).isNotEmpty,
+    );
   }
 }

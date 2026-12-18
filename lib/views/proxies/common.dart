@@ -50,6 +50,7 @@ final delayTestCoordinator = DelayTestCoordinator();
 class DelayTestTarget {
   final String name;
   final String url;
+  final String? groupName;
   final String? profileId;
   final int? configGeneration;
   final int? groupGeneration;
@@ -57,6 +58,7 @@ class DelayTestTarget {
   const DelayTestTarget({
     required this.name,
     required this.url,
+    this.groupName,
     this.profileId,
     this.configGeneration,
     this.groupGeneration,
@@ -67,14 +69,21 @@ class DelayTestTarget {
     return other is DelayTestTarget &&
         other.name == name &&
         other.url == url &&
+        other.groupName == groupName &&
         other.profileId == profileId &&
         other.configGeneration == configGeneration &&
         other.groupGeneration == groupGeneration;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(name, url, profileId, configGeneration, groupGeneration);
+  int get hashCode => Object.hash(
+    name,
+    url,
+    groupName,
+    profileId,
+    configGeneration,
+    groupGeneration,
+  );
 }
 
 class DelayTestRequestPool {
@@ -127,6 +136,7 @@ double getItemHeight(ProxyCardType proxyCardType) {
 Future<void> proxyDelayTest(
   Proxy proxy, {
   String? testUrl,
+  String? groupName,
   bool startup = false,
 }) async {
   if (!isDelayTestableProxy(proxy)) return;
@@ -144,6 +154,7 @@ Future<void> proxyDelayTest(
       DelayTestTarget(
         name: proxy.name,
         url: url,
+        groupName: groupName,
         profileId: appController.ref.read(currentProfileIdProvider),
         configGeneration: appController.delayConfigGeneration,
         groupGeneration: GroupTypeExtension.getGroupType(proxy.type) != null
@@ -161,7 +172,6 @@ Future<void> proxyDelayTest(
 Future<void> _testProxyDelay(
   DelayTestTarget target, {
   bool startup = false,
-  List<Delay>? deferredUpdates,
 }) async {
   final appController = globalState.appController;
   bool isCurrent() =>
@@ -173,25 +183,28 @@ Future<void> _testProxyDelay(
           target.groupGeneration == appController.groupDelayGeneration);
   if (!isCurrent()) return;
   if (!startup) {
-    appController.setDelay(
-      Delay(url: target.url, name: target.name, value: 0),
-      deferredUpdates: deferredUpdates,
-    );
+    appController.setDelay(Delay(url: target.url, name: target.name, value: 0));
   }
   final delay = await _delayTestRequestPool.run(target, () async {
     try {
-      final delay = await clashCore.getDelay(target.url, target.name);
+      final Delay delay;
+      if (target.groupName == null) {
+        delay = await clashCore.getDelay(target.url, target.name);
+      } else {
+        final results = await clashCore.getDelays([
+          (name: target.name, url: target.url, groupName: target.groupName),
+        ], concurrency: 1);
+        delay = results.isEmpty
+            ? Delay(url: target.url, name: target.name, value: -1)
+            : results.first;
+      }
       return delay.copyWith(url: target.url, name: target.name);
     } catch (e) {
       return Delay(url: target.url, name: target.name, value: -1);
     }
   });
   if (isCurrent()) {
-    appController.setDelay(
-      delay,
-      startup: startup,
-      deferredUpdates: deferredUpdates,
-    );
+    appController.setDelay(delay, startup: startup);
   }
 }
 
@@ -206,6 +219,7 @@ Future<void> delayTest(
   String? groupName,
   Future<void> Function()? onDelayUpdated,
   bool useExactTargets = false,
+  bool visibleOnly = false,
 }) async {
   Future<void> runTest() async {
     final appController = globalState.appController;
@@ -214,110 +228,141 @@ Future<void> delayTest(
     final configGeneration = appController.delayConfigGeneration;
     final groups = appController.getCurrentGroups();
     final sourceGroup = groups.getGroup(groupName ?? '');
+    final groupGeneration = appController.groupDelayGeneration;
     final targets = <DelayTestTarget>{};
-    for (final proxy in sourceGroup?.all ?? proxies) {
-      if (useExactTargets) {
-        if (proxy.name.isNotEmpty) {
-          targets.add(
-            DelayTestTarget(
-              name: proxy.name,
-              url: appController.getRealTestUrl(testUrl ?? ''),
-              profileId: profileId,
-              configGeneration: configGeneration,
-              groupGeneration:
-                  GroupTypeExtension.getGroupType(proxy.type) != null
-                  ? appController.groupDelayGeneration
-                  : null,
-            ),
-          );
-        }
+    final policies = <String>{};
+    final testProxies = visibleOnly ? proxies : sourceGroup?.all ?? proxies;
+    final defaultUrl = sourceGroup?.testUrl ?? testUrl ?? '';
+    final resolvedUrl = appController.getRealTestUrl(defaultUrl);
+    for (final proxy in testProxies) {
+      if (proxy.name.isEmpty ||
+          (!useExactTargets && !isDelayTestableProxy(proxy))) {
         continue;
       }
-      if (!isDelayTestableProxy(proxy)) {
-        continue;
-      }
-      final state = appController.getProxyCardState(proxy.name);
-      final url = appController.getRealTestUrl(
-        state.testUrl.getSafeValue(sourceGroup?.testUrl ?? testUrl ?? ''),
-      );
-      if (proxy.name.isEmpty) continue;
-      targets.add(
-        DelayTestTarget(
-          name: proxy.name,
-          url: url,
-          profileId: profileId,
-          configGeneration: configGeneration,
-          groupGeneration: GroupTypeExtension.getGroupType(proxy.type) != null
-              ? appController.groupDelayGeneration
-              : null,
-        ),
-      );
-    }
-    final concurrencyLimit = globalState.config.proxiesStyle.concurrencyLimit
-        .clamp(1, maxConcurrentDelayTests);
-    // Keep the proxy list responsive during large batches while limiting the
-    // number of full DelayMap copies and provider rebuilds.
-    final updateBatchSize = concurrencyLimit.clamp(1, 32);
-    // Keep in-flight and result updates in one queue. Separate queues can
-    // publish a newer result before its in-flight update, leaving a stale 0.
-    final pendingUpdates = <Delay>[];
-    void flushPendingUpdates() {
-      if (pendingUpdates.isEmpty) return;
-      appController.setDelayBatch(List<Delay>.of(pendingUpdates));
-      pendingUpdates.clear();
-    }
-
-    // Deduplicate the same path and URL; groups retain their own measurements.
-    final delayTasks = targets.map((target) {
-      return () async {
-        try {
-          final request = _testProxyDelay(
-            target,
-            deferredUpdates: pendingUpdates,
+      var url = resolvedUrl;
+      // Only policy groups can inherit a nested test URL. Avoid creating
+      // per-node Riverpod subscriptions for every leaf in a large list.
+      if (GroupTypeExtension.getGroupType(proxy.type) != null) {
+        policies.add(proxy.name);
+        if (!useExactTargets) {
+          url = appController.getRealTestUrl(
+            appController
+                .getProxyCardState(proxy.name)
+                .testUrl
+                .getSafeValue(defaultUrl),
           );
-          if (pendingUpdates.length >= updateBatchSize) {
-            flushPendingUpdates();
-          }
-          await request;
-          if (pendingUpdates.length >= updateBatchSize) {
-            flushPendingUpdates();
-          }
-          await onDelayUpdated?.call();
-        } catch (e) {
-          commonPrint.log('Delay task failed for ${target.name}: $e');
         }
-      };
-    }).toList();
-
-    var nextTask = 0;
-    Future<void> runWorker() async {
-      while (appController.canTestProxyDelay &&
-          appController.ref.read(currentProfileIdProvider) == profileId &&
-          appController.delayConfigGeneration == configGeneration) {
-        if (nextTask >= delayTasks.length) return;
-        final task = delayTasks[nextTask++];
-        await task();
       }
+      targets.add(DelayTestTarget(name: proxy.name, url: url));
     }
+    if (targets.isEmpty) return;
 
-    final workers = List.generate(concurrencyLimit, (_) => runWorker());
-    flushPendingUpdates();
-    await Future.wait(workers);
-    final sameProfile =
+    bool isCurrent() =>
+        appController.canTestProxyDelay &&
+        appController.delayConfigGeneration == configGeneration &&
         appController.ref.read(currentProfileIdProvider) == profileId;
-    final sameGeneration =
-        appController.delayConfigGeneration == configGeneration;
-    if (sameProfile && sameGeneration) {
-      flushPendingUpdates();
+    bool isCurrentTarget(DelayTestTarget target) =>
+        !policies.contains(target.name) ||
+        groupGeneration == appController.groupDelayGeneration;
+
+    // Only reserve a slot when the batch would fill the native pool.
+    final concurrency = globalState.config.proxiesStyle.concurrencyLimit.clamp(
+      1,
+      maxConcurrentDelayTests - 1,
+    );
+    final batchId = utils.id;
+    final visibleNames = proxies.map((proxy) => proxy.name).toSet();
+    final ordered = targets.toList(growable: false);
+    Future<void> callbacks = Future.value();
+    void publish(List<Delay> updates) {
+      if (updates.isEmpty || !isCurrent()) return;
+      appController.setDelayBatch(batchId, updates);
+      if (onDelayUpdated != null) {
+        callbacks = callbacks
+            .then((_) async {
+              if (isCurrent()) await onDelayUpdated();
+            })
+            .catchError((Object error) {
+              commonPrint.log(
+                'Batch delay update failed: ${error.runtimeType}',
+              );
+            });
+      }
     }
-    if (!appController.canTestProxyDelay || !sameProfile || !sameGeneration) {
-      return;
+
+    appController.beginDelayBatch(batchId, targets);
+    try {
+      appController.setDelayBatch(batchId, [
+        for (final target in ordered)
+          if (visibleNames.contains(target.name))
+            Delay(url: target.url, name: target.name, value: 0),
+      ]);
+
+      // Bound both the request and response on desktop's framed transport.
+      var start = 0;
+      while (start < ordered.length && isCurrent()) {
+        var end = start;
+        var budget = 256 * 1024;
+        while (end < ordered.length && end - start < 1024) {
+          final target = ordered[end];
+          budget -=
+              target.name.length + target.url.length + (groupName?.length ?? 0);
+          if (budget < 0 && end > start) break;
+          end++;
+        }
+        final chunk = ordered.sublist(start, end);
+        final requestId = '$batchId:$start';
+        final reported = <int>{};
+        final listener = _BatchDelayProgressListener(requestId, (entries) {
+          if (!isCurrent()) return;
+          final updates = <Delay>[];
+          for (final (index, value) in entries) {
+            if (index < 0 || index >= chunk.length || !reported.add(index)) {
+              continue;
+            }
+            final target = chunk[index];
+            if (isCurrentTarget(target)) {
+              updates.add(
+                Delay(name: target.name, url: target.url, value: value),
+              );
+            }
+          }
+          publish(updates);
+        });
+        clashMessage.addListener(listener);
+        List<Delay> results;
+        try {
+          results = await clashCore.getDelays(
+            [
+              for (final target in chunk)
+                (name: target.name, url: target.url, groupName: groupName),
+            ],
+            concurrency: concurrency,
+            batchId: requestId,
+          );
+        } catch (error) {
+          commonPrint.log('Batch delay test failed: ${error.runtimeType}');
+          results = const [];
+        } finally {
+          clashMessage.removeListener(listener);
+        }
+        if (!isCurrent()) return;
+        publish([
+          for (final (index, target) in chunk.indexed)
+            if (isCurrentTarget(target) && !reported.contains(index))
+              index < results.length
+                  ? results[index]
+                  : Delay(url: target.url, name: target.name, value: -1),
+        ]);
+        start = end;
+      }
+    } finally {
+      appController.endDelayBatch(targets);
     }
+    await callbacks;
+    if (!isCurrent()) return;
     appController.addSortNum();
-    // A `url-test` group would otherwise keep whatever the core picked at its
-    // last interval tick, which is what makes "自动选择" feel dead right after
-    // a speed test. Push the winner we just measured.
-    if (!useExactTargets) {
+    if (!useExactTargets && !visibleOnly) {
       await appController.selectFastestForGroup(groupName ?? '');
     }
   }
@@ -327,6 +372,18 @@ Future<void> delayTest(
     return;
   }
   await delayTestCoordinator.run(groupName, runTest);
+}
+
+class _BatchDelayProgressListener with AppMessageListener {
+  final String requestId;
+  final void Function(List<(int, int)>) onProgress;
+
+  _BatchDelayProgressListener(this.requestId, this.onProgress);
+
+  @override
+  void onDelayBatch(String batchId, List<(int, int)> values) {
+    if (batchId == requestId) onProgress(values);
+  }
 }
 
 double getScrollToSelectedOffset({

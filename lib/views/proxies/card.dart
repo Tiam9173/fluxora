@@ -67,7 +67,7 @@ class ProxyCard extends StatelessWidget {
 
   void _handleTestCurrentDelay() {
     if (_isNonTestableProxy) return;
-    proxyDelayTest(proxy, testUrl: testUrl);
+    proxyDelayTest(proxy, testUrl: testUrl, groupName: groupName);
   }
 
   /// The latency slot handed to [FluxoraProxyTile].
@@ -95,20 +95,41 @@ class ProxyCard extends StatelessWidget {
             }
 
             if (delay == 0) {
-              return Semantics(
-                label: appLocalizations.checking,
-                liveRegion: true,
-                child: SizedBox.square(
-                  dimension: measure.labelSmallHeight,
-                  child: FluxoraMotion.ofContext(context).reduceMotion
-                      ? const Icon(Icons.hourglass_top_rounded, size: 18)
-                      : delayAnimation == DelayAnimationType.none
-                      ? const CircularProgressIndicator(strokeWidth: 2)
-                      : _buildDelayAnimation(
-                          delayAnimation,
-                          measure.labelSmallHeight,
-                          context.colorScheme.primary,
+              return Tooltip(
+                message: appLocalizations.checking,
+                child: Semantics(
+                  button: true,
+                  label: appLocalizations.checking,
+                  hint: appLocalizations.startTest,
+                  liveRegion: true,
+                  onTap: _handleTestCurrentDelay,
+                  child: InkResponse(
+                    key: ValueKey(
+                      'proxy-delay-testing-$groupName-${proxy.name}',
+                    ),
+                    radius: 20,
+                    onTap: _handleTestCurrentDelay,
+                    child: SizedBox.square(
+                      dimension: measure.labelSmallHeight + 8,
+                      child: Center(
+                        child: SizedBox.square(
+                          dimension: measure.labelSmallHeight,
+                          child: FluxoraMotion.ofContext(context).reduceMotion
+                              ? const Icon(
+                                  Icons.hourglass_top_rounded,
+                                  size: 18,
+                                )
+                              : delayAnimation == DelayAnimationType.none
+                              ? const CircularProgressIndicator(strokeWidth: 2)
+                              : _buildDelayAnimation(
+                                  delayAnimation,
+                                  measure.labelSmallHeight,
+                                  context.colorScheme.primary,
+                                ),
                         ),
+                      ),
+                    ),
+                  ),
                 ),
               );
             }

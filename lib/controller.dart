@@ -116,7 +116,9 @@ class AppController {
       canTestProxyDelay &&
       _ref.read(currentProfileIdProvider) == profileId &&
       (_appliedProfileId == null || _appliedProfileId == profileId);
-  final Set<DelayTestTarget> _manualDelayTargets = {};
+  // null marks an individual probe. A newer probe takes ownership immediately.
+  final Map<DelayTestTarget, String?> _manualDelayTargets = {};
+  final Map<DelayTestTarget, int> _activeDelayBatchTargets = {};
   final Map<DelayTestTarget, int> _backgroundTimeoutCounts = {};
   final Set<String> _updatingProfileIds = {};
   Timer? _idleGcTimer;
@@ -1115,8 +1117,7 @@ class AppController {
     if (activeProfileDeleted) {
       for (final aggregateId in affectedAggregates) {
         final promoted = promotedBases[aggregateId];
-        if (promoted != null &&
-            nextProfiles.getProfile(promoted) != null) {
+        if (promoted != null && nextProfiles.getProfile(promoted) != null) {
           fallbackProfileId = promoted;
           break;
         }
@@ -1776,7 +1777,9 @@ class AppController {
         for (final proxy in group.all) proxy.name,
       ],
     };
-    _manualDelayTargets.removeWhere((target) => !names.contains(target.name));
+    _manualDelayTargets.removeWhere(
+      (target, _) => !names.contains(target.name),
+    );
     final retained = <String, Map<String, int?>>{};
     var removed = false;
     for (final entry in delays.entries) {
@@ -3848,12 +3851,7 @@ class AppController {
     return false;
   }
 
-  void setDelay(
-    Delay delay, {
-    bool background = false,
-    bool startup = false,
-    List<Delay>? deferredUpdates,
-  }) {
+  void setDelay(Delay delay, {bool background = false, bool startup = false}) {
     final target = DelayTestTarget(name: delay.name, url: delay.url);
     final previous = _ref.read(delayDataSourceProvider)[delay.url]?[delay.name];
     if (background || startup) {
@@ -3861,9 +3859,12 @@ class AppController {
       // A new successful health/startup probe may replace an old timeout,
       // but must not overwrite a user's in-flight test or measured success.
       final recovered = (previous ?? 0) < 0 && (delay.value ?? 0) > 0;
-      if (_manualDelayTargets.contains(target) && !recovered) return;
+      if (_activeDelayBatchTargets.containsKey(target) ||
+          (_manualDelayTargets.containsKey(target) && !recovered)) {
+        return;
+      }
     } else {
-      _manualDelayTargets.add(target);
+      _manualDelayTargets[target] = null;
     }
     // A failed node stays hidden until its retry reports a result.
     if (delay.value == 0 &&
@@ -3889,17 +3890,41 @@ class AppController {
             DateTime.now().difference(startedAt) < httpTimeoutDuration * 2);
     final keepPreviousSuccess =
         startup || (background && (settling || keepFirstTimeout));
-    if (deferredUpdates != null && !keepPreviousSuccess) {
-      deferredUpdates.add(delay);
-      return;
-    }
     _ref
         .read(delayDataSourceProvider.notifier)
         .setDelay(delay, keepPreviousSuccess: keepPreviousSuccess);
   }
 
-  void setDelayBatch(Iterable<Delay> delays) {
-    _ref.read(delayDataSourceProvider.notifier).setDelays(delays);
+  void beginDelayBatch(String batchId, Iterable<DelayTestTarget> targets) {
+    for (final target in targets) {
+      _manualDelayTargets[target] = batchId;
+      _backgroundTimeoutCounts.remove(target);
+      _activeDelayBatchTargets.update(target, (n) => n + 1, ifAbsent: () => 1);
+    }
+  }
+
+  // The Core's generic health hook also fires for manual probes, but carries
+  // no request identity. Keep it blocked until even invalidated batches end.
+  void endDelayBatch(Iterable<DelayTestTarget> targets) {
+    for (final target in targets) {
+      final count = _activeDelayBatchTargets[target]!;
+      if (count == 1) {
+        _activeDelayBatchTargets.remove(target);
+      } else {
+        _activeDelayBatchTargets[target] = count - 1;
+      }
+    }
+  }
+
+  void setDelayBatch(String batchId, Iterable<Delay> delays) {
+    _ref
+        .read(delayDataSourceProvider.notifier)
+        .setDelays(
+          delays.where((delay) {
+            final target = DelayTestTarget(name: delay.name, url: delay.url);
+            return _manualDelayTargets[target] == batchId;
+          }),
+        );
   }
 
   Future<void> refreshAndroidPrivateDnsOnNetworkChanged() async {
@@ -4441,9 +4466,9 @@ class AppController {
   void _invalidateGroupDelays() {
     _groupDelayGeneration++;
     final names = _ref.read(groupsProvider).map((group) => group.name).toSet();
+    _manualDelayTargets.removeWhere((target, _) => names.contains(target.name));
     final delays = _ref.read(delayDataSourceProvider);
     if (!delays.values.any((values) => values.keys.any(names.contains))) return;
-    _manualDelayTargets.removeWhere((target) => names.contains(target.name));
     _ref.read(delayDataSourceProvider.notifier).value = {
       for (final entry in delays.entries)
         entry.key: {

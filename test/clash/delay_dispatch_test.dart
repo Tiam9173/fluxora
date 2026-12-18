@@ -145,7 +145,192 @@ class _ResponseCore extends ClashHandlerInterface {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _BatchDispatchCore extends ClashHandlerInterface {
+  final actions = <Action>[];
+  bool respondToBatch = true;
+  bool failBatchSend = false;
+
+  @override
+  void sendMessage(String message) {
+    final action = Action.fromJson(jsonDecode(message));
+    actions.add(action);
+    if (action.method == ActionMethod.asyncTestDelays) {
+      if (failBatchSend) throw StateError('batch transport unavailable');
+      if (respondToBatch) {
+        final params =
+            jsonDecode(action.data as String) as Map<String, dynamic>;
+        final targets = (params['targets'] as List)
+            .cast<Map<String, dynamic>>();
+        scheduleMicrotask(
+          () => handleResult(
+            ActionResult(
+              id: action.id,
+              method: action.method,
+              data: jsonEncode([
+                for (final target in targets)
+                  Delay(
+                    name: target['name'] as String,
+                    url: target['url'] as String,
+                    value: 42,
+                  ),
+              ]),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    scheduleMicrotask(
+      () => handleResult(
+        ActionResult(id: action.id, method: action.method, data: true),
+      ),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  test('batch probes use one Core request and retain target order', () {
+    fakeAsync((clock) {
+      final core = _BatchDispatchCore();
+      String? response;
+      core
+          .asyncTestDelays(
+            jsonEncode({
+              'targets': [
+                {'name': 'first', 'url': 'https://one.test/204'},
+                {'name': 'second', 'url': 'https://two.test/204'},
+              ],
+              'timeout': 8000,
+              'concurrency': 2,
+            }),
+            const Duration(seconds: 20),
+          )
+          .then((value) => response = value);
+
+      clock.flushMicrotasks();
+
+      expect(core.actions.map((action) => action.method), [
+        ActionMethod.asyncTestDelays,
+      ]);
+      final request = jsonDecode(core.actions.single.data as String);
+      expect(request['timeout'], 8000);
+      expect(request['concurrency'], 2);
+      expect(
+        (jsonDecode(response!) as List).map(
+          (item) => (item as Map<String, dynamic>)['name'],
+        ),
+        ['first', 'second'],
+      );
+      expect(core.callbackCompleterMap, isEmpty);
+    });
+  });
+
+  test('batch timeout retires its callback and ignores a late response', () {
+    fakeAsync((clock) {
+      final core = _BatchDispatchCore()..respondToBatch = false;
+      String? response;
+      core
+          .asyncTestDelays(
+            jsonEncode({
+              'targets': [
+                {'name': 'silent', 'url': 'https://silent.test/204'},
+              ],
+              'timeout': 10000,
+              'concurrency': 1,
+            }),
+            const Duration(seconds: 5),
+          )
+          .then((value) => response = value);
+      clock.flushMicrotasks();
+      final action = core.actions.single;
+      expect(core.callbackCompleterMap, hasLength(1));
+
+      clock.elapse(const Duration(seconds: 5));
+      clock.flushMicrotasks();
+      expect(response, '');
+      expect(core.callbackCompleterMap, isEmpty);
+
+      core.handleResult(
+        ActionResult(
+          id: action.id,
+          method: action.method,
+          data: jsonEncode([
+            const Delay(
+              name: 'silent',
+              url: 'https://silent.test/204',
+              value: 25,
+            ),
+          ]),
+        ),
+      );
+      clock.flushMicrotasks();
+      expect(response, '');
+      expect(core.callbackCompleterMap, isEmpty);
+    });
+  });
+
+  test('stopping retires an in-flight batch before its late response', () {
+    fakeAsync((clock) {
+      final core = _BatchDispatchCore()..respondToBatch = false;
+      String? response;
+      core
+          .asyncTestDelays(
+            jsonEncode({
+              'targets': [
+                {'name': 'pending', 'url': 'https://pending.test/204'},
+              ],
+              'timeout': 10000,
+              'concurrency': 1,
+            }),
+            const Duration(minutes: 1),
+          )
+          .then((value) => response = value);
+      clock.flushMicrotasks();
+      final batchAction = core.actions.single;
+      final stopped = core.stopListener();
+      clock.flushMicrotasks();
+
+      expect(response, '');
+      expect(core.callbackCompleterMap, isEmpty);
+      var stopResult = false;
+      stopped.then((value) => stopResult = value);
+      clock.flushMicrotasks();
+      expect(stopResult, isTrue);
+
+      core.handleResult(
+        ActionResult(
+          id: batchAction.id,
+          method: batchAction.method,
+          data: 'stale batch response',
+        ),
+      );
+      clock.flushMicrotasks();
+      expect(response, '');
+      expect(core.callbackCompleterMap, isEmpty);
+    });
+  });
+
+  test('failed batch transport retires its callback', () async {
+    final core = _BatchDispatchCore()..failBatchSend = true;
+    await expectLater(
+      core.asyncTestDelays(
+        jsonEncode({
+          'targets': [
+            {'name': 'offline', 'url': 'https://offline.test/204'},
+          ],
+          'timeout': 10000,
+          'concurrency': 1,
+        }),
+        const Duration(seconds: 20),
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(core.callbackCompleterMap, isEmpty);
+  });
+
   test(
     'unresponsive transport releases delay callbacks within a bounded wait',
     () {

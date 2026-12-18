@@ -459,6 +459,58 @@ class ClashCore {
     }
   }
 
+  Future<List<Delay>> getDelays(
+    List<({String name, String url, String? groupName})> targets, {
+    required int concurrency,
+    String? batchId,
+  }) async {
+    if (targets.isEmpty) return const [];
+
+    final effectiveConcurrency = concurrency
+        .clamp(1, maxConcurrentDelayTests)
+        .toInt();
+    final configuredTimeout = globalState.config.healthCheckTimeout;
+    final probeTimeout = Duration(
+      milliseconds: configuredTimeout > delayTestTimeout.inMilliseconds
+          ? configuredTimeout
+          : delayTestTimeout.inMilliseconds,
+    );
+    final rounds = (targets.length / effectiveConcurrency).ceil();
+    final response = await clashInterface.asyncTestDelays(
+      json.encode({
+        'batchId': ?batchId,
+        'targets': [
+          for (final target in targets)
+            {
+              'name': target.name,
+              'url': target.url,
+              'group-name': target.groupName ?? '',
+            },
+        ],
+        'timeout': probeTimeout.inMilliseconds,
+        'concurrency': effectiveConcurrency,
+      }),
+      (probeTimeout + const Duration(seconds: 2)) * rounds +
+          const Duration(seconds: 10),
+    );
+    if (response.isEmpty) return const [];
+    final decoded = json.decode(response);
+    if (decoded is! List || decoded.length != targets.length) return const [];
+    final results = <Delay>[];
+    for (var index = 0; index < decoded.length; index++) {
+      final result = Delay.fromJson(decoded[index] as Map<String, dynamic>);
+      final target = targets[index];
+      if (result.name != target.name ||
+          (target.url.isNotEmpty && result.url != target.url) ||
+          result.value == null ||
+          result.value == 0) {
+        return const [];
+      }
+      results.add(result);
+    }
+    return results;
+  }
+
   bool get canProbeHop => switch (clashInterface) {
     ClashLib bridge => bridge.sendPort != null,
     ClashService bridge => bridge.hasLiveProcess && bridge.hasReadyTransport,
