@@ -144,9 +144,9 @@ void main() {
       final titleText = tester.widget<EmojiText>(
         find.descendant(of: title, matching: find.byType(EmojiText)),
       );
-      expect(titleText.maxLines, width < 400 ? 1 : 2);
+      expect(titleText.maxLines, 1);
       expect(find.text(appLocalizations.selected), findsNothing);
-      expect(find.text(appLocalizations.noUsageData), findsNothing);
+      expect(find.text(appLocalizations.noUsageData), findsOneWidget);
       final portal = find.byTooltip(appLocalizations.openSubscriptionWebsite);
       expect(portal, findsOneWidget);
       expect(tester.getSize(portal), const Size(48, 48));
@@ -202,6 +202,99 @@ void main() {
       );
     });
   }
+
+  testWidgets('profile cards retain usage and align when metadata is missing', (
+    tester,
+  ) async {
+    const withoutUsage = Profile(
+      id: 'profile-no-usage',
+      label: '暂不可用量订阅',
+      url: 'https://subscription.example.test/no-usage',
+      autoUpdateDuration: Duration(days: 1),
+    );
+    const withUsage = Profile(
+      id: 'profile-with-usage',
+      label: '正常用量订阅',
+      url: 'https://subscription.example.test/with-usage',
+      autoUpdateDuration: Duration(days: 1),
+      subscriptionInfo: SubscriptionInfo(download: 512, total: 4096),
+    );
+    globalState.config = globalState.config.copyWith(
+      profiles: [withoutUsage, withUsage],
+      currentProfileId: withoutUsage.id,
+    );
+
+    await pump(
+      tester,
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (final profile in const [withoutUsage, withUsage])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ProfileItem(
+                profile: profile,
+                groupValue: withoutUsage.id,
+                onChanged: (_) {},
+              ),
+            ),
+        ],
+      ),
+      size: const Size(390, 844),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(appLocalizations.noUsageData), findsOneWidget);
+    final expectedUsage =
+        '${TrafficValue(value: 512).show} / ${TrafficValue(value: 4096).show}';
+    expect(find.text(expectedUsage), findsOneWidget);
+    final cards = find.byType(ProfileItem);
+    final noUsageHeight = tester.getSize(cards.at(0)).height;
+    final usageHeight = tester.getSize(cards.at(1)).height;
+    expect(noUsageHeight, greaterThanOrEqualTo(136));
+    expect(usageHeight, noUsageHeight);
+    expect(tester.takeException(), isNull);
+    await capturePhasePage(tester, 'subscription-cards-usage');
+  });
+
+  testWidgets('compact dashboard subscription card still shows usage', (
+    tester,
+  ) async {
+    const profile = Profile(
+      id: 'compact-profile',
+      label: '移动办公订阅',
+      url: 'https://subscription.example.test/compact',
+      autoUpdateDuration: Duration(days: 1),
+      subscriptionInfo: SubscriptionInfo(download: 512, total: 4096),
+    );
+    globalState.config = globalState.config.copyWith(
+      profiles: [profile],
+      currentProfileId: profile.id,
+    );
+
+    await pump(
+      tester,
+      const SizedBox(width: 360, height: 120, child: ProfileConfigCard()),
+      size: const Size(390, 844),
+    );
+    await tester.pumpAndSettle();
+
+    final used = TrafficValue(value: 512);
+    final total = TrafficValue(value: 4096);
+    final expectedSummary = used.showUnit == total.showUnit
+        ? '${used.trafficValueShow.value.fixed(decimals: 1)} / '
+              '${total.shortShow}'
+        : '${used.shortShow} / ${total.shortShow}';
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Text && widget.data == expectedSummary,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(appLocalizations.noUsageData), findsNothing);
+    expect(tester.takeException(), isNull);
+    await capturePhasePage(tester, 'subscription-dashboard-compact');
+  });
 
   for (final width in [280.0, 390.0, 1100.0]) {
     testWidgets('dashboard aggregate names remain readable at $width', (

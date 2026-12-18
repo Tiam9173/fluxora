@@ -293,7 +293,7 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 name,
-                if (profile != null && !compact) ...[
+                if (profile != null) ...[
                   const SizedBox(height: 6),
                   Tooltip(
                     message: summary,
@@ -302,26 +302,32 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                       style: context.textTheme.labelMedium?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
-                      maxLines: 2,
+                      maxLines: compact ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (profile.subscriptionInfo case final info?
-                      when info.total > 0 &&
-                          globalState.config.aggregateForProfile(profile.id) ==
-                              null) ...[
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: FluxoraRadius.fullAll,
-                      child: LinearProgressIndicator(
-                        value: ((info.upload + info.download) / info.total)
-                            .clamp(0, 1),
-                        minHeight: 4,
-                        backgroundColor: scheme.primary.withValues(alpha: .12),
+                  if (!compact)
+                    if (profile.subscriptionInfo case final info?
+                        when info.total > 0 &&
+                            globalState.config.aggregateForProfile(
+                                  profile.id,
+                                ) ==
+                                null) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: FluxoraRadius.fullAll,
+                        child: LinearProgressIndicator(
+                          value: ((info.upload + info.download) / info.total)
+                              .clamp(0, 1),
+                          minHeight: 4,
+                          backgroundColor: scheme.primary.withValues(
+                            alpha: .12,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                  if (!narrow &&
+                    ],
+                  if (!compact &&
+                      !narrow &&
                       profile.subscriptionInfo?.expireDesc != null) ...[
                     const SizedBox(height: 6),
                     Text(

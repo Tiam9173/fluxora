@@ -27,6 +27,32 @@ void main() {
     expect(SubscriptionInfo.formHString(''), const SubscriptionInfo());
   });
 
+  test('missing usage headers preserve the last known usage', () {
+    const previous = SubscriptionInfo(
+      upload: 12,
+      download: 34,
+      total: 1000,
+      expire: 1800000000,
+    );
+
+    expect(
+      SubscriptionInfo.fromHeaderOrPrevious(null, previous: previous),
+      previous,
+    );
+    expect(
+      SubscriptionInfo.fromHeaderOrPrevious('  ', previous: previous),
+      previous,
+    );
+    expect(SubscriptionInfo.fromHeaderOrPrevious(null), isNull);
+    expect(
+      SubscriptionInfo.fromHeaderOrPrevious(
+        'upload=1; download=2; total=3',
+        previous: previous,
+      ),
+      const SubscriptionInfo(upload: 1, download: 2, total: 3),
+    );
+  });
+
   test('out-of-range metadata does not overflow usage or expiry display', () {
     final info = SubscriptionInfo.formHString(
       'upload=1e100; download=1e100; total=1e100; expire=8640000000001',
