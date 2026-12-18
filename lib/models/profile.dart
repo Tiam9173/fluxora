@@ -272,8 +272,8 @@ extension ProfileExtension on Profile {
     );
   }
 
-  Future<Profile> saveFileWithString(String value) =>
-      _saveContent(value, validate: true, logLabel: 'Profile');
+  Future<Profile> saveFileWithString(String value, {bool validate = true}) =>
+      _saveContent(value, validate: validate, logLabel: 'Profile');
 
   Future<Profile> _saveContent(
     String rawContent, {

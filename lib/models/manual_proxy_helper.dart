@@ -136,6 +136,8 @@ extension ManualProtocolExt on ManualProtocol {
 }
 
 class ManualProxyHelper {
+  static const _removedProxyTypes = {'tor', 'psiphon', 'aether-wg'};
+
   /// Base64 decoding with padding and URL-safe normalization
   static String safeBase64Decode(String input) {
     String normalized = input.trim().replaceAll('-', '+').replaceAll('_', '/');
@@ -1298,7 +1300,19 @@ class ManualProxyHelper {
     }
 
     final newYaml = await encodeYamlTask(configMap);
-    final updated = await profile.saveFileWithString(newYaml);
+    final hasOtherRemovedProxyTypes =
+        (configMap['proxies'] as List? ?? const []).whereType<Map>().any(
+          (proxy) => _removedProxyTypes.contains(
+            proxy['type']?.toString().toLowerCase(),
+          ),
+        );
+    // Core X rejects a profile while any removed protocol remains in it. Let
+    // users remove those legacy nodes one at a time; once the last one is gone,
+    // run the normal Core validation before committing the repaired profile.
+    final updated = await profile.saveFileWithString(
+      newYaml,
+      validate: !hasOtherRemovedProxyTypes,
+    );
     if (removedLegacyNodes.isNotEmpty) {
       final overrides = NodeOverrideStore.instance;
       await overrides.ensureLoaded();
@@ -1322,8 +1336,7 @@ class ManualProxyHelper {
     Map<String, dynamic> configMap,
     Set<String> proxyNames, {
     Set<String>? removedLegacyNodes,
-  }
-  ) {
+  }) {
     if (proxyNames.isEmpty) return 0;
     var removed = 0;
     final deletedLegacyNodes = <String>{};
@@ -1331,12 +1344,12 @@ class ManualProxyHelper {
       final list = List<dynamic>.from(configMap['proxies'] as List);
       final before = list.length;
       list.removeWhere((item) {
-        if (item is! Map ||
-            !proxyNames.contains(item['name']?.toString())) {
+        if (item is! Map || !proxyNames.contains(item['name']?.toString())) {
           return false;
         }
-        if (const {'tor', 'psiphon', 'aether-wg'}
-            .contains(item['type']?.toString().toLowerCase())) {
+        if (_removedProxyTypes.contains(
+          item['type']?.toString().toLowerCase(),
+        )) {
           deletedLegacyNodes.add(item['name'].toString());
         }
         return true;

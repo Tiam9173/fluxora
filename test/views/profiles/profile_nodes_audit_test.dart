@@ -260,6 +260,39 @@ void main() {
     });
   }
 
+  testWidgets('removed proxy types retain the manual delete action', (
+    tester,
+  ) async {
+    final nodes = [
+      {'name': 'old-tor', 'type': 'tor'},
+      {'name': 'old-psiphon', 'type': 'psiphon'},
+      {'name': 'old-aether', 'type': 'aether-wg'},
+    ];
+    await tester.runAsync(() async {
+      await fixture.storeFile.writeAsString(jsonEncode(nodes));
+      await fixture.configFile.writeAsString(
+        jsonEncode({
+          'proxies': nodes,
+          'proxy-groups': [
+            {
+              'name': 'Select',
+              'type': 'select',
+              'proxies': ['DIRECT', ...nodes.map((node) => node['name'])],
+            },
+          ],
+          'rules': ['MATCH,Select'],
+        }),
+      );
+    });
+    fixture.core.rejectRemovedProxyTypes = true;
+    await open(tester, realSource: true);
+    expect(find.text('old-tor'), findsOneWidget);
+    expect(find.text('old-psiphon'), findsOneWidget);
+    expect(find.text('old-aether'), findsOneWidget);
+    expect(find.byTooltip(appLocalizations.deleteNode), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'failed provider read is retryable instead of an empty node page',
     (tester) async {
