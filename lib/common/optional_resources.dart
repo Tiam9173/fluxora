@@ -10,6 +10,7 @@ import 'package:synchronized/synchronized.dart';
 
 import 'path.dart';
 import 'request.dart';
+import 'bounded_output.dart';
 
 enum OptionalResource { mrs, dashboard }
 
@@ -377,7 +378,10 @@ void extractDashboardArchive(String archivePath, String destination) {
     if (prefix.isNotEmpty && !name.toLowerCase().startsWith(prefix)) {
       throw const FormatException('Unexpected dashboard archive root');
     }
-    final output = _BoundedDashboardOutput(header.uncompressedSize);
+    final output = BoundedOutputMemoryStream(
+      header.uncompressedSize,
+      const FormatException('Dashboard entry exceeds its declared size'),
+    );
     header.file!.decompress(output);
     final content = output.getBytes();
     if (content.length != header.uncompressedSize ||
@@ -394,40 +398,6 @@ void extractDashboardArchive(String archivePath, String destination) {
   File(
     p.join(destination, '.ui_version'),
   ).writeAsStringSync(OptionalResourceAsset.dashboard.sha256);
-}
-
-class _BoundedDashboardOutput extends OutputMemoryStream {
-  _BoundedDashboardOutput(this.limit);
-  final int limit;
-  void _check(int count) {
-    if (count < 0 || length + count > limit) {
-      throw const FormatException('Dashboard entry exceeds its declared size');
-    }
-  }
-
-  @override
-  void writeByte(int value) {
-    _check(1);
-    super.writeByte(value);
-  }
-
-  @override
-  void writeBytes(List<int> bytes, {int? length}) {
-    _check(length ?? bytes.length);
-    super.writeBytes(bytes, length: length);
-  }
-
-  @override
-  void writeStream(InputStream stream) {
-    _check(stream.length);
-    super.writeStream(stream);
-  }
-
-  @override
-  void writeBackReference(int distance, int count) {
-    _check(count);
-    super.writeBackReference(distance, count);
-  }
 }
 
 final optionalResources = OptionalResources(

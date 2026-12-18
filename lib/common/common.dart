@@ -58,4 +58,6 @@ export 'optional_resources.dart';
 export 'utils.dart';
 export 'window.dart';
 export 'media_unlock_checker.dart';
+export 'media_unlock_labels.dart';
 export 'script_naming.dart';
+export 'secure_random.dart';

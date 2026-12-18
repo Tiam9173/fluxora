@@ -55,31 +55,6 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage> {
     );
   }
 
-  String _getStatusText(MediaUnlockStatus status, [MediaPlatform? platform]) {
-    switch (status) {
-      case MediaUnlockStatus.unlocked:
-        if (platform?.category == MediaCategory.streaming) {
-          return appLocalizations.mediaUnlocked;
-        }
-        return appLocalizations.unlocked;
-      case MediaUnlockStatus.limited:
-        if (platform?.category == MediaCategory.streaming) {
-          return appLocalizations.limitedUnlock;
-        }
-        return appLocalizations.flagged;
-      case MediaUnlockStatus.flagged:
-        return appLocalizations.flagged;
-      case MediaUnlockStatus.blocked:
-        return appLocalizations.notUnlocked;
-      case MediaUnlockStatus.failed:
-        return appLocalizations.checkFailed;
-      case MediaUnlockStatus.testing:
-        return appLocalizations.testing;
-      case MediaUnlockStatus.unknown:
-        return '-';
-    }
-  }
-
   String _getPlatformSvgPath(MediaPlatform platform) {
     return 'assets/images/platforms/${platform.name}.svg';
   }
@@ -450,7 +425,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage> {
         : status.statusColor(context.colorScheme);
     final statusText = isTesting
         ? appLocalizations.testing
-        : _getStatusText(status, platform);
+        : mediaUnlockStatusLabel(status, platform);
     final rawRegion = result?.region;
     final region = rawRegion != null && rawRegion.isNotEmpty
         ? utils.normalizeRegion(rawRegion)

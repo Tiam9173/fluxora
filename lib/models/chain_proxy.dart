@@ -8,6 +8,31 @@ import 'package:fluxora/services/runtime_config_patch.dart';
 typedef ChainPolicyAliases =
     Map<String, ({String source, Map<String, String> members})>;
 
+bool isInformationalProxyName(String name, {bool extended = false}) {
+  final lower = name.toLowerCase();
+  const common = {
+    '剩余',
+    '流量',
+    '到期',
+    '重置',
+    '官网',
+    '网站',
+    '通知',
+    '更新',
+    '维护',
+    '群',
+    '频道',
+    'traffic',
+    'expire',
+    'reset',
+    'notice',
+  };
+  if (common.any(lower.contains)) return true;
+  if (!extended) return false;
+  const extra = {'发布', '提示', 'website', 'info', 'subscribe'};
+  return extra.any(lower.contains);
+}
+
 /// Only subscription-owned, visible manual groups can be explicitly targeted.
 bool isInjectionSelector(Map group) {
   final name = group['name'];
@@ -1544,32 +1569,8 @@ class ChainProxyConfig {
         (g) => g is Map && g['name'] == dedicatedHopGroupName,
       );
 
-      bool isInformationalName(String name) {
-        final lower = name.toLowerCase();
-        return lower.contains('剩余') ||
-            lower.contains('流量') ||
-            lower.contains('到期') ||
-            lower.contains('重置') ||
-            lower.contains('官网') ||
-            lower.contains('网站') ||
-            lower.contains('通知') ||
-            lower.contains('更新') ||
-            lower.contains('维护') ||
-            lower.contains('群') ||
-            lower.contains('频道') ||
-            lower.contains('发布') ||
-            lower.contains('提示') ||
-            lower.contains('traffic') ||
-            lower.contains('expire') ||
-            lower.contains('reset') ||
-            lower.contains('website') ||
-            lower.contains('notice') ||
-            lower.contains('info') ||
-            lower.contains('subscribe');
-      }
-
       final cleanAirportProxyNames = airportProxyNames
-          .where((name) => !isInformationalName(name))
+          .where((name) => !isInformationalProxyName(name, extended: true))
           .toList();
 
       final hopProxies = cleanAirportProxyNames.isNotEmpty

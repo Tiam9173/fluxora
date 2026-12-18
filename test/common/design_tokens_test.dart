@@ -20,8 +20,6 @@ import 'package:fluxora/common/common.dart';
 ///   implementation choice, so a future switch to absolute line heights must
 ///   not fail this guard. Numeric variants are still compared against their
 ///   level, and `numericTitle` against its own documented 1.33.
-/// * `FluxoraSpacing.settingsRowInsets()` — currently unreferenced by any call
-///   site, so its shape is not yet a contract.
 void main() {
   group('FluxoraSpacing — 4-based ladder', () {
     test('rung values', () {

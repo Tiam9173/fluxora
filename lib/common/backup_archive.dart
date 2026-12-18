@@ -6,6 +6,7 @@ import 'package:yaml/yaml.dart' show yamlWarningCallback;
 
 import 'config_preflight.dart';
 import 'node_overrides.dart';
+import 'bounded_output.dart';
 import '../models/models.dart';
 
 const backupManifestName = 'backup-manifest.json';
@@ -213,7 +214,12 @@ BackupInspection inspectBackup(List<int> bytes) {
     for (final header in directory.fileHeaders) {
       final file = header.file!;
       if (file.filename.endsWith('/') || file.filename.endsWith('\\')) continue;
-      final output = _BoundedBackupOutput(header.uncompressedSize);
+      final output = BoundedOutputMemoryStream(
+        header.uncompressedSize,
+        const BackupValidationException(
+          'Backup entry exceeds its declared size.',
+        ),
+      );
       file.decompress(output);
       final data = output.getBytes();
       if (data.length != header.uncompressedSize ||
@@ -554,40 +560,4 @@ String backupPayloadFingerprint(Archive archive) {
         ),
       )
       .toString();
-}
-
-class _BoundedBackupOutput extends OutputMemoryStream {
-  _BoundedBackupOutput(this.limit);
-  final int limit;
-  void _check(int count) {
-    if (count < 0 || length + count > limit) {
-      throw const BackupValidationException(
-        'Backup entry exceeds its declared size.',
-      );
-    }
-  }
-
-  @override
-  void writeByte(int value) {
-    _check(1);
-    super.writeByte(value);
-  }
-
-  @override
-  void writeBytes(List<int> bytes, {int? length}) {
-    _check(length ?? bytes.length);
-    super.writeBytes(bytes, length: length);
-  }
-
-  @override
-  void writeStream(InputStream stream) {
-    _check(stream.length);
-    super.writeStream(stream);
-  }
-
-  @override
-  void writeBackReference(int distance, int count) {
-    _check(count);
-    super.writeBackReference(distance, count);
-  }
 }

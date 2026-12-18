@@ -432,18 +432,6 @@ class _ConnectionAdvancedCardState
     }
   }
 
-  Widget _expand(Widget child) {
-    final motion = FluxoraMotion.ofContext(context);
-    return motion.reduceMotion
-        ? child
-        : AnimatedSize(
-            duration: motion.base,
-            curve: motion.standard,
-            alignment: Alignment.topCenter,
-            child: child,
-          );
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(connectionRouteKeyProvider, (previous, next) {
@@ -478,7 +466,8 @@ class _ConnectionAdvancedCardState
               if (_advanced) _count = _connectionCount();
             }),
           ),
-          _expand(
+          animatedSizeForMotion(
+            context,
             _advanced
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),

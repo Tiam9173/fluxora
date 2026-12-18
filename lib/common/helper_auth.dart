@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -33,10 +32,13 @@ class HelperAuthManager {
     }
 
     if (Platform.isWindows) {
-      commonPrint.log('[HelperAuth] Trying to sync auth key from registry for service: $appHelperService');
+      commonPrint.log(
+        '[HelperAuth] Trying to sync auth key from registry for service: $appHelperService',
+      );
       RegistryKey? key;
       try {
-        final keyPath = 'SYSTEM\\CurrentControlSet\\Services\\$appHelperService';
+        final keyPath =
+            'SYSTEM\\CurrentControlSet\\Services\\$appHelperService';
         key = Registry.openPath(
           RegistryHive.localMachine,
           path: keyPath,
@@ -51,7 +53,9 @@ class HelperAuthManager {
                 _authKey = val;
                 final file = File(await appPath.helperAuthKeyPath);
                 await _persistAuthKey(file, _authKey!);
-                commonPrint.log('[HelperAuth] Successfully synced auth key from registry.');
+                commonPrint.log(
+                  '[HelperAuth] Successfully synced auth key from registry.',
+                );
                 return false;
               }
             }
@@ -104,11 +108,7 @@ class HelperAuthManager {
     }
   }
 
-  static String _generateRandomKey() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(32, (_) => random.nextInt(256));
-    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
+  static String _generateRandomKey() => secureRandomHex();
 
   static Future<String?> _readPersistedAuthKey(File file) async {
     if (!await file.exists()) {

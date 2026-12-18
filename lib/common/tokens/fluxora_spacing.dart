@@ -76,12 +76,4 @@ abstract final class FluxoraSpacing {
   );
   static const inlineInsets = EdgeInsets.symmetric(horizontal: inlineGap);
   static const zeroInsets = EdgeInsets.zero;
-
-  /// Horizontal insets used by settings rows (icon + title + trailing).
-  static EdgeInsets settingsRowInsets({double scale = 1}) => EdgeInsets.only(
-    left: pagePadding * scale,
-    right: pagePadding * scale,
-    top: listItemPadding * scale,
-    bottom: listItemPadding * scale,
-  );
 }
