@@ -4116,13 +4116,17 @@ class AppController {
   }
 
   List<Proxy> _sortOfName(List<Proxy> proxies) {
+    final pinyinByName = <String, String>{};
+    for (final proxy in proxies) {
+      pinyinByName.putIfAbsent(proxy.name, () => utils.getPinyin(proxy.name));
+    }
     return List.of(proxies)..sort((a, b) {
       // Primary rule: the pinyin of the **first character**, compared
       // case-insensitively (`sortByChar` lowercases each character). This is
       // what makes `北` sort as `bei` instead of U+5317.
       final byPinyin = utils.sortByChar(
-        utils.getPinyin(a.name),
-        utils.getPinyin(b.name),
+        pinyinByName[a.name]!,
+        pinyinByName[b.name]!,
       );
       if (byPinyin != 0) return byPinyin;
 
