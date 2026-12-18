@@ -448,16 +448,48 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                 ),
               Expanded(
                 child: rows.isEmpty
-                    ? FluxoraEmptyState(
-                        compact: true,
-                        icon: _scope == _ConnectionScope.closed
-                            ? Icons.history
-                            : Icons.swap_calls_outlined,
-                        title: _loading
-                            ? (context.l10n.uiLoadingConnections)
-                            : _refreshFailed
-                            ? (context.l10n.uiConnectionsUnavailable)
-                            : context.l10n.nullTip(context.l10n.connections),
+                    ? Center(
+                        key: const ValueKey('connections-empty-state'),
+                        child: FluxoraEmptyState(
+                          compact: false,
+                          illustration: Container(
+                            key: const ValueKey('connection-empty-artwork'),
+                            width: 76,
+                            height: 76,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _refreshFailed
+                                  ? context.colorScheme.errorContainer
+                                  : context.colorScheme.primaryContainer,
+                              border: Border.all(
+                                color:
+                                    (_refreshFailed
+                                            ? context.colorScheme.error
+                                            : context.colorScheme.primary)
+                                        .withValues(alpha: .16),
+                              ),
+                              borderRadius: BorderRadius.circular(25),
+                            ),
+                            child: Icon(
+                              _refreshFailed
+                                  ? Icons.cloud_off_rounded
+                                  : _scope == _ConnectionScope.closed
+                                  ? Icons.history_rounded
+                                  : _loading
+                                  ? Icons.sync_rounded
+                                  : Icons.swap_calls_rounded,
+                              size: 34,
+                              color: _refreshFailed
+                                  ? context.colorScheme.onErrorContainer
+                                  : context.colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                          title: _loading
+                              ? context.l10n.uiLoadingConnections
+                              : _refreshFailed
+                              ? context.l10n.uiConnectionsUnavailable
+                              : context.l10n.nullTip(context.l10n.connections),
+                        ),
                       )
                     : ScrollToEndBox(
                         controller: _scrollController,
