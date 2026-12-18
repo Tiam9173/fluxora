@@ -280,6 +280,28 @@ ConfigDiffResult diffConfigs(
 
   bool sameMembers(List a, List b) {
     if (a.length != b.length) return false;
+    // Names and rule strings are by far the common case. Comparing their
+    // multiplicities directly avoids canonical-map creation and JSON encoding
+    // for every element in large configs.
+    if (a.every((item) => item is String) &&
+        b.every((item) => item is String)) {
+      final counts = <String, int>{};
+      for (final item in a) {
+        final value = item as String;
+        counts[value] = (counts[value] ?? 0) + 1;
+      }
+      for (final item in b) {
+        final value = item as String;
+        final count = counts[value] ?? 0;
+        if (count == 0) return false;
+        if (count == 1) {
+          counts.remove(value);
+        } else {
+          counts[value] = count - 1;
+        }
+      }
+      return counts.isEmpty;
+    }
     // Multiset matching via canonical JSON is linear after key sorting, unlike
     // matching each element against the whole list for large rule sets.
     Object? canonical(Object? value) {

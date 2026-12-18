@@ -52,6 +52,14 @@ void main() {
     expect(result.issues.last.code, 'runtime_not_verified');
   });
 
+  test('flow-style YAML with an opening brace still uses the YAML parser', () {
+    const source =
+        '{proxies: [], proxy-groups: [], rules: [MATCH,DIRECT], dns: {enable: true}}';
+    final result = preflightConfig(source);
+    expect(result.isParsed, isTrue);
+    expect(result.config?['dns'], {'enable': true});
+  });
+
   test('syntax diagnostics give a position without echoing secrets', () {
     const secret = 'fixture-token-that-must-stay-private';
     final result = preflightConfig('password: "$secret\nproxies: [');
@@ -343,6 +351,23 @@ void main() {
           .where((entry) => entry.kind == ConfigDiffKind.reordered)
           .every((entry) => entry.orderMayAffectBehavior),
       isTrue,
+    );
+  });
+
+  test('diff compares duplicate string members as a multiset', () {
+    final before = exampleConfig();
+    final after = exampleConfig();
+    before['proxy-groups'][0]['proxies'] = ['node-a', 'node-a', 'node-b'];
+    after['proxy-groups'][0]['proxies'] = ['node-b', 'node-a', 'node-a'];
+    expect(
+      diffConfigs(before, after).entries.single.kind,
+      ConfigDiffKind.reordered,
+    );
+
+    after['proxy-groups'][0]['proxies'] = ['node-a', 'node-b', 'node-b'];
+    expect(
+      diffConfigs(before, after).entries.single.kind,
+      ConfigDiffKind.modified,
     );
   });
 

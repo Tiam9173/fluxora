@@ -35,7 +35,7 @@ void main() {
         });
       }
 
-      for (final count in [1000, 5000]) {
+      for (final count in [100, 500, 1000, 5000]) {
         for (final duplicate in [false, true]) {
           final source = <String, dynamic>{
             'proxies': [
@@ -82,7 +82,7 @@ void main() {
       final fixture = ManualProfileFixture('subscription-bench');
       await fixture.init();
       try {
-        for (final count in [200, 1000]) {
+        for (final count in [100, 200, 500, 1000, 5000]) {
           final selected = {for (var i = 0; i < count ~/ 2; i++) 'node-$i'};
           await sample('manual-batch-delete', count, () async {
             await fixture.seed(count);
@@ -119,7 +119,10 @@ void main() {
       if (!RegExp(r'^[a-z0-9-]{1,40}$').hasMatch(label)) {
         throw ArgumentError(label);
       }
-      final file = File('build/comprehensive-subscriptions/$label.json');
+      final outputPath = Platform.environment['FLUXORA_BENCH_OUTPUT'];
+      final file = File(
+        outputPath ?? 'build/comprehensive-subscriptions/$label.json',
+      );
       await file.parent.create(recursive: true);
       await file.writeAsString(
         const JsonEncoder.withIndent('  ').convert({

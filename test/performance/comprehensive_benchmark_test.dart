@@ -98,7 +98,7 @@ void main() {
         print(jsonEncode(row));
       }
 
-      for (final count in [1000, 5000]) {
+      for (final count in [100, 500, 1000, 5000]) {
         Map<String, dynamic> config(bool changed) => {
           'proxies': [
             for (var i = 0; i < count; i++)
@@ -126,7 +126,7 @@ void main() {
           'config-diff',
           count,
           () async => diffConfigs(before, after).totalChanges,
-          300,
+          math.min(300, count),
         );
         await sample(
           'config-diff-unchanged',
@@ -178,7 +178,7 @@ void main() {
         }, count * 2 + 1);
       }
 
-      for (final count in [250, 1000]) {
+      for (final count in [100, 250, 500, 1000, 5000]) {
         globalState.appState = AppState(
           viewSize: Size.zero,
           brightness: Brightness.dark,
@@ -195,31 +195,36 @@ void main() {
         final delaySource = container.read(delayDataSourceProvider.notifier);
         var generation = 1;
         try {
-          await sample(
-            'delay-map-single-update',
-            count,
-            () async {
-              final valueBase = generation++ * count;
-              for (var i = 0; i < count; i++) {
-                delaySource.setDelay(
-                  Delay(
-                    url: 'https://fixture.invalid/204',
-                    name: 'node-$i',
-                    value: valueBase + i,
-                  ),
-                );
-              }
-              final result = container.read(delayDataSourceProvider);
-              if (result['https://fixture.invalid/204']?.length != count) {
-                throw StateError('Delay results were lost');
-              }
-              return count;
-            },
-            count,
-            warmups: 2,
-            measurements: 5,
-          );
-          rows.last['notifications'] = notifications;
+          // The intentionally quadratic single-result path is measured only
+          // through 1,000 nodes; repeating it at 5,000 made the benchmark
+          // allocate several GB without adding useful production evidence.
+          if (count <= 1000) {
+            await sample(
+              'delay-map-single-update',
+              count,
+              () async {
+                final valueBase = generation++ * count;
+                for (var i = 0; i < count; i++) {
+                  delaySource.setDelay(
+                    Delay(
+                      url: 'https://fixture.invalid/204',
+                      name: 'node-$i',
+                      value: valueBase + i,
+                    ),
+                  );
+                }
+                final result = container.read(delayDataSourceProvider);
+                if (result['https://fixture.invalid/204']?.length != count) {
+                  throw StateError('Delay results were lost');
+                }
+                return count;
+              },
+              count,
+              warmups: 2,
+              measurements: 5,
+            );
+            rows.last['notifications'] = notifications;
+          }
           await sample(
             'delay-map-chunks-32',
             count,
@@ -276,7 +281,7 @@ void main() {
         }
       }
 
-      for (final count in [250, 1000, 5000]) {
+      for (final count in [100, 250, 500, 1000, 5000]) {
         final nodes = [
           for (var i = 0; i < count; i++) Proxy(name: 'node-$i', type: 'ss'),
         ];
@@ -360,7 +365,7 @@ void main() {
           appSetting: AppSettingProps(testUrl: delayUrl),
           proxiesStyle: ProxiesStyle(hideTimeoutProxies: true),
         );
-        for (final count in [1000, 5000]) {
+        for (final count in [100, 500, 1000, 5000]) {
           final group = Group(
             type: GroupType.Selector,
             name: 'Main',
@@ -429,7 +434,7 @@ void main() {
             container.dispose();
           }
         }
-        for (final count in [1000, 5000]) {
+        for (final count in [100, 500, 1000, 5000]) {
           final group = Group(
             type: GroupType.Selector,
             name: 'Main',
@@ -538,7 +543,89 @@ void main() {
         rows.last['notifications'] = publications;
       }
 
-      for (final count in [1000, 5000]) {
+      final previousLogAppState = globalState.appState;
+      try {
+        for (final count in [100, 500, 1000, 5000, 10000]) {
+          globalState.appState = AppState(
+            viewSize: Size.zero,
+            brightness: Brightness.dark,
+            version: 1,
+            requests: FixedList(maxLength),
+            logs: FixedList(maxLength),
+            traffics: FixedList(30),
+            totalTraffic: Traffic(),
+            systemUiOverlayStyle: const SystemUiOverlayStyle(),
+          );
+          final container = ProviderContainer();
+          final events = [
+            for (var i = 0; i < count; i++)
+              Log(
+                logLevel: LogLevel.info,
+                payload: '[APP] synthetic-entry-$i',
+                dateTime: '2026-12-18T00:00:00Z',
+              ),
+          ];
+          var notifications = 0;
+          container.listen(logsProvider, (_, _) => notifications++);
+          final logs = container.read(logsProvider.notifier);
+          final retained = math.min(count, maxLength);
+          try {
+            var batchNotifications = 0;
+            await sample(
+              'logs-batched-ingest',
+              count,
+              () async {
+                logs.clearLogs();
+                final before = notifications;
+                for (final event in events) {
+                  logs.addLog(event);
+                }
+                await Future<void>.delayed(Duration.zero);
+                batchNotifications = notifications - before;
+                final result = container.read(logsProvider).list;
+                if (result.length != retained ||
+                    result.last.payload !=
+                        '[APP] synthetic-entry-${count - 1}') {
+                  throw StateError(
+                    'Log history exceeded its bound or lost its newest row',
+                  );
+                }
+                return result.length;
+              },
+              retained,
+              warmups: 1,
+              measurements: 5,
+            );
+            rows.last['notifications_per_batch'] = batchNotifications;
+
+            var query = 0;
+            await sample(
+              'logs-filter-retained-window',
+              count,
+              () async {
+                final index = count - 1 - query++ % retained;
+                container.read(logsSearchProvider.notifier).state =
+                    'synthetic-entry-$index';
+                final result = container.read(filteredLogsProvider);
+                if (result.length != 1 ||
+                    result.single.payload != '[APP] synthetic-entry-$index') {
+                  throw StateError('Log filtering returned an unexpected row');
+                }
+                return result.length;
+              },
+              1,
+              warmups: 2,
+              measurements: 7,
+            );
+          } finally {
+            container.dispose();
+          }
+        }
+      } finally {
+        globalState.appState = previousLogAppState;
+      }
+
+      for (final count in [100, 500, 1000, 5000]) {
         final liveConnections = [
           for (var i = 0; i < count; i++)
             TrackerInfo(
@@ -578,7 +665,7 @@ void main() {
         }
       }
 
-      for (final count in [1000, 5000]) {
+      for (final count in [100, 500, 1000, 5000]) {
         final encoded = jsonEncode({
           'connections': [
             for (var i = 0; i < count; i++)
@@ -679,7 +766,8 @@ void main() {
       if (!RegExp(r'^[a-z0-9-]{1,40}$').hasMatch(label)) {
         throw ArgumentError(label);
       }
-      final file = File('build/comprehensive/$label.json');
+      final outputPath = Platform.environment['FLUXORA_BENCH_OUTPUT'];
+      final file = File(outputPath ?? 'build/comprehensive/$label.json');
       await file.parent.create(recursive: true);
       await file.writeAsString(
         const JsonEncoder.withIndent('  ').convert({
