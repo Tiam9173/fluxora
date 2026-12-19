@@ -546,7 +546,13 @@ void main() {
     await running.writeAsString('previous running config');
     await expectLater(
       globalState.getSetupParams(pathConfig: const ClashConfig()),
-      throwsA(isA<StateError>()),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          'provider unavailable',
+        ),
+      ),
     );
     expect(await running.readAsString(), 'previous running config');
   });

@@ -118,7 +118,7 @@ class EditorPage extends ConsumerStatefulWidget {
 
 class _EditorPageState extends ConsumerState<EditorPage> {
   CodeForgeController? _controller;
-  _EditorFindController? _findController;
+  FindController? _findController;
   UndoRedoController? _undoController;
   late TextEditingController _titleController;
   late TextEditingController _fallbackTextController;
@@ -248,7 +248,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       controller.tabSize = 2;
       controller.text = widget.content;
       _controller = controller;
-      _findController = _EditorFindController(controller);
+      _findController = FindController(controller);
       _undoController = UndoRedoController();
       _hasRustBackend = true;
     } catch (e) {
@@ -833,19 +833,6 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 }
 
-class _EditorFindController extends FindController {
-  _EditorFindController(super.codeController);
-
-  final ValueNotifier<bool> isOpenNotifier = ValueNotifier<bool>(false);
-
-  @override
-  set isActive(bool value) {
-    if (value == isActive) return;
-    super.isActive = value;
-    isOpenNotifier.value = value;
-  }
-}
-
 class FindPanel extends StatelessWidget implements PreferredSizeWidget {
   final FindController controller;
   final bool readOnly;
@@ -1067,6 +1054,7 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
           hintText: appLocalizations.search,
           prefixIcon: Icons.search,
           onSubmitted: () {
+            controller.flushPendingSearch();
             if (controller.matchCount == 0) {
               return;
             }
@@ -1105,6 +1093,7 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
       hintText: appLocalizations.replace,
       prefixIcon: Icons.find_replace,
       onSubmitted: () {
+        controller.flushPendingSearch();
         if (controller.matchCount == 0) return;
         controller.replace();
         controller.replaceInputFocusNode.requestFocus();

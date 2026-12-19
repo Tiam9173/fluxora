@@ -236,9 +236,10 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
             ? constraints.maxHeight
             : getWidgetHeight(2);
         final compact = height < 150;
+        final compactText = MediaQuery.textScalerOf(context).scale(14) > 18;
         final narrow = constraints.maxWidth < 140;
         final layered = profiles.length > 1;
-        const faceInset = 12.0;
+        final faceInset = compact ? 0.0 : 12.0;
         final material = FluxoraMaterial.of(context);
         const layout = DashboardWidgetLayoutMenu(
           key: ValueKey('profile-stack-layout'),
@@ -282,52 +283,62 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
             if (!narrow) const Icon(Icons.unfold_more_rounded, size: 18),
           ],
         );
+        final summaryText = Tooltip(
+          message: summary,
+          child: Text(
+            summary,
+            style: context.textTheme.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+            maxLines: compact ? 1 : 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+        final heading = compact
+            ? Row(
+                children: [
+                  const SectionIcon(Icons.layers_rounded, size: 20),
+                  const SizedBox(width: 6),
+                  Expanded(flex: 2, child: name),
+                  if (compactText && profile != null) ...[
+                    const SizedBox(width: 6),
+                    Expanded(child: summaryText),
+                  ],
+                ],
+              )
+            : name;
         Widget details = InkWell(
           key: const ValueKey('profile-stack-switch'),
           borderRadius: FluxoraRadius.mdAll,
           onTap: _showProfiles,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: EdgeInsets.symmetric(vertical: compact ? 0 : 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                name,
-                if (profile != null) ...[
-                  const SizedBox(height: 6),
-                  Tooltip(
-                    message: summary,
-                    child: Text(
-                      summary,
-                      style: context.textTheme.labelMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                heading,
+                if (profile != null && !(compact && compactText)) ...[
+                  SizedBox(height: compact ? 2 : 6),
+                  summaryText,
+                ],
+                if (!compact && profile != null) ...[
+                  if (profile.subscriptionInfo case final info?
+                      when info.total > 0 &&
+                          globalState.config.aggregateForProfile(profile.id) ==
+                              null) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: FluxoraRadius.fullAll,
+                      child: LinearProgressIndicator(
+                        value: ((info.upload + info.download) / info.total)
+                            .clamp(0, 1),
+                        minHeight: 4,
+                        backgroundColor: scheme.primary.withValues(alpha: .12),
                       ),
-                      maxLines: compact ? 1 : 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  if (!compact)
-                    if (profile.subscriptionInfo case final info?
-                        when info.total > 0 &&
-                            globalState.config.aggregateForProfile(
-                                  profile.id,
-                                ) ==
-                                null) ...[
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: FluxoraRadius.fullAll,
-                        child: LinearProgressIndicator(
-                          value: ((info.upload + info.download) / info.total)
-                              .clamp(0, 1),
-                          minHeight: 4,
-                          backgroundColor: scheme.primary.withValues(
-                            alpha: .12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  if (!compact &&
-                      !narrow &&
+                  ],
+                  if (!narrow &&
                       profile.subscriptionInfo?.expireDesc != null) ...[
                     const SizedBox(height: 6),
                     Text(
@@ -388,7 +399,7 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                 if (layered)
                   Positioned.fill(
                     child: ClipPath(
-                      clipper: const _ProfileStackClipper(faceInset),
+                      clipper: _ProfileStackClipper(faceInset),
                       child: Stack(
                         children: [
                           for (final layer in [2, 1])
@@ -419,7 +430,7 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                       key: const ValueKey('profile-stack-face'),
                       padding: EdgeInsets.symmetric(
                         horizontal: narrow ? 6 : 12,
-                        vertical: compact ? 8 : 4,
+                        vertical: compact ? 2 : 4,
                       ),
                       child: compact
                           ? Row(
@@ -430,34 +441,6 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Row(
-                                        children: [
-                                          const SectionIcon(
-                                            Icons.layers_rounded,
-                                            size: 24,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              context.l10n.profile,
-                                              style:
-                                                  (narrow
-                                                          ? context
-                                                                .textTheme
-                                                                .labelSmall
-                                                          : context
-                                                                .textTheme
-                                                                .titleSmall)
-                                                      ?.copyWith(
-                                                        color: scheme
-                                                            .onSurfaceVariant,
-                                                      ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
                                       Flexible(child: details),
                                       if (pending != null)
                                         const LinearProgressIndicator(

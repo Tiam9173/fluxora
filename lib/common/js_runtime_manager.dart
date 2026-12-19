@@ -3,6 +3,9 @@ import 'dart:convert';
 
 import 'package:code_forge/code_forge.dart' as rust_script;
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/config_diff.dart';
+import 'package:fluxora/common/provider_script.dart'
+    show missingProviderNodesSignal;
 import 'package:flutter/foundation.dart';
 
 class _ScriptOptionsCache {
@@ -66,7 +69,7 @@ class JavaScriptRuntimeManager {
             : json.encode(customOptions),
         token: token,
       );
-      _logScriptLines(run.logs);
+      _logConsoleSummary(run.logs);
       final output = run.config;
       timer.reset();
       final decoded = output.length >= 512 * 1024
@@ -82,13 +85,15 @@ class JavaScriptRuntimeManager {
       // 脚本返回了非对象：保持旧行为，原样交回输入配置。
       return config;
     } on rust_script.ScriptError catch (error) {
-      _logScriptLines(error.logs);
-      // 带上脚本开头：语法错误只说"某个 token 不对"，不给出上下文的话，
-      // 用户只能反复截图猜是哪个脚本、哪一段。
-      throw 'JS Script Error: ${error.message}'
-          '${_snippetFor(scriptContent)}';
+      _logConsoleSummary(error.logs);
+      throw StateError('JS Script Error: ${_diagnostic(error, config)}');
     } catch (error) {
-      throw 'JS Script Error: $error';
+      // Encoder/decoder exceptions may include the original profile.
+      final message = error is StateError
+          ? error.message.toString()
+          : error.toString();
+      final retrySignal = missingProviderNodesSignal(message);
+      throw StateError('JS Script Error: ${retrySignal ?? error.runtimeType}');
     }
   }
 
@@ -108,14 +113,11 @@ class JavaScriptRuntimeManager {
       _ScriptOptionsCache.put(scriptContent, result);
       return result;
     } on rust_script.ScriptError catch (error) {
-      _logScriptLines(error.logs);
-      commonPrint.log(
-        'extractScriptOptions error: ${error.kind} ${error.message}',
-      );
-      throw StateError(error.message);
+      final diagnostic = _diagnostic(error);
+      commonPrint.log('extractScriptOptions error: $diagnostic');
+      throw StateError(diagnostic);
     } catch (error) {
-      commonPrint.log('extractScriptOptions error: $error');
-      rethrow;
+      throw StateError('extractScriptOptions: ${error.runtimeType}');
     }
   }
 
@@ -136,18 +138,34 @@ class JavaScriptRuntimeManager {
     return true;
   }
 
-  /// 出错时附上脚本开头，让错误信息能直接指认是哪个文件、哪一段。
-  static String _snippetFor(String scriptContent) {
-    final flat = scriptContent.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (flat.isEmpty) return '';
-    final head = flat.length > 80 ? flat.substring(0, 80) : flat;
-    return ' | ${appLocalizations.uiScriptExcerpt(head)}';
+  static String _diagnostic(
+    rust_script.ScriptError error, [
+    Map<String, dynamic>? config,
+  ]) {
+    // Parser errors, option extraction and raw stack frames can contain source.
+    final location = RegExp(
+      r':(\d{1,7}(?::\d{1,6})?)\)?$',
+      multiLine: true,
+    ).firstMatch(error.stack ?? '')?.group(1);
+    final kind = error.kind.name;
+    final label = location == null ? kind : '$kind @$location';
+    if (config == null || error.kind != rust_script.ScriptErrorKind.runtime) {
+      return label;
+    }
+    // Preserve evaluateProviderScript's retry signal, never the attached data.
+    final missing = missingProviderNodesSignal(error.message);
+    if (missing != null) return '$label: $missing';
+    if (error.message.contains(RegExp(r'[{}]|=>|\bfunction\s'))) return label;
+    return '$label: ${redactConfigDiagnostic(error.message, config)}';
   }
 
-  /// 把脚本里的 `console.*` 输出转到 App 日志，方便用户排查自己的脚本。
-  static void _logScriptLines(List<rust_script.ScriptLog> lines) {
+  /// JS can log even a fragment of a credential. Only levels come from the engine.
+  static void _logConsoleSummary(List<rust_script.ScriptLog> lines) {
+    if (lines.isEmpty) return;
+    final counts = <String, int>{};
     for (final line in lines) {
-      commonPrint.log('[script] ${line.level}: ${line.text}');
+      counts[line.level] = (counts[line.level] ?? 0) + 1;
     }
+    commonPrint.log('[script] console: $counts');
   }
 }

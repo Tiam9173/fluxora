@@ -3,6 +3,36 @@ import 'package:fluxora/common/proxy_name_normalizer.dart';
 import 'package:yaml/yaml.dart';
 
 void main() {
+  test(
+    'background-update preflight accepts supported provider and YAML shapes',
+    () async {
+      final documents = [
+        '\uFEFFproxy-providers: {}',
+        'dns: {enable: true}',
+        'rules: [MATCH, DIRECT]',
+        'rule-providers: {}',
+        '''
+custom-metadata: &metadata
+  vendor-field: retained
+proxies:
+  - name: fixture
+    type: socks5
+    server: 127.0.0.1
+    port: 1080
+    <<: *metadata
+''',
+      ];
+      for (final document in documents) {
+        final normalized = await normalizeDuplicateProxyNames(
+          document,
+          requireConfig: true,
+        );
+        expect(normalized.content, document);
+        expect(normalized.renamedCount, 0);
+      }
+    },
+  );
+
   test('renames collisions and keeps every group member reachable', () async {
     const input = '''
 proxies:

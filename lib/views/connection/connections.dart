@@ -15,7 +15,7 @@ import 'item.dart';
 
 enum _ConnectionScope { active, closed, all }
 
-class ConnectionsView extends ConsumerStatefulWidget {
+class ConnectionsView extends StatelessWidget {
   final bool respectCurrentPage;
   final bool startWithHistory;
 
@@ -26,10 +26,30 @@ class ConnectionsView extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ConnectionsView> createState() => _ConnectionsViewState();
+  Widget build(BuildContext context) => ProviderScope(
+    // Each entry point owns its search bar. Snapshots, history and sort stay shared.
+    overrides: [connectionsSearchProvider, connectionsKeywordsProvider],
+    child: _ConnectionsPanel(
+      respectCurrentPage: respectCurrentPage,
+      startWithHistory: startWithHistory,
+    ),
+  );
 }
 
-class _ConnectionsViewState extends ConsumerState<ConnectionsView>
+class _ConnectionsPanel extends ConsumerStatefulWidget {
+  final bool respectCurrentPage;
+  final bool startWithHistory;
+
+  const _ConnectionsPanel({
+    required this.respectCurrentPage,
+    required this.startWithHistory,
+  });
+
+  @override
+  ConsumerState<_ConnectionsPanel> createState() => _ConnectionsViewState();
+}
+
+class _ConnectionsViewState extends ConsumerState<_ConnectionsPanel>
     with WidgetsBindingObserver, WindowListener {
   late final ScrollController _scrollController;
   Timer? _timer;

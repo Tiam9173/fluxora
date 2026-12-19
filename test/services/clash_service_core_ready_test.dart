@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/state.dart';
 import 'package:fluxora/utils/frame_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -62,6 +63,35 @@ void main() {
         isFalse,
       );
       expect(service.callbackCompleterMap, isEmpty);
+    },
+  );
+
+  test(
+    'desktop shutdown asks Core to stop listeners while the app is exiting',
+    () async {
+      final service = ClashService();
+      final socket = _HealthSocket();
+      service.socketCompleter.complete(socket);
+      final previous = globalState.isExiting;
+      final methods = <ActionMethod>[];
+      socket.onSend = (frame) {
+        final payload = FrameDecoder().decode(Uint8List.fromList(frame)).single;
+        final action = Action.fromJson(jsonDecode(payload));
+        methods.add(action.method);
+        unawaited(
+          service.handleResult(
+            ActionResult(id: action.id, method: action.method, data: true),
+          ),
+        );
+      };
+      globalState.isExiting = true;
+      try {
+        expect(await service.shutdown(), isTrue);
+        expect(methods, [ActionMethod.shutdown]);
+        expect(service.callbackCompleterMap, isEmpty);
+      } finally {
+        globalState.isExiting = previous;
+      }
     },
   );
 
@@ -177,6 +207,9 @@ class _HealthSocket extends Fake implements Socket {
   late void Function(List<int>) onSend;
   @override
   void add(List<int> data) => onSend(data);
+
+  @override
+  void destroy() {}
 }
 
 class _ReadinessProcess extends Fake implements Process {

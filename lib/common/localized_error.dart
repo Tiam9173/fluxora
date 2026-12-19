@@ -42,6 +42,7 @@ String? localizedOwnedError(Object error, AppLocalizations l10n) {
   }
 
   final translated = switch (message) {
+    'Invalid subscription document' => l10n.formatError,
     'Existing profile must be a configuration map' ||
     'Existing profile is not valid YAML; no nodes were saved' =>
       l10n.uiErrorProfileYaml,

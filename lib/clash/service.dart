@@ -150,6 +150,7 @@ class ClashService extends ClashHandlerInterface {
   Future<bool> abortFailedStartForTest({required bool viaHelper}) =>
       _abortFailedStart(viaHelper: viaHelper);
   bool _isDestroying = false;
+  bool _isShuttingDownCore = false;
 
   /// Set once [destroy] has run and **never cleared**.
   ///
@@ -852,7 +853,9 @@ class ClashService extends ClashHandlerInterface {
   void onRequestFinished(String id) => _requestConnections.remove(id);
 
   Future<void> _sendMessage(String message, {String? requestId}) async {
-    if (_isDestroying || globalState.isExiting || _teardownRequested) {
+    if (_isDestroying ||
+        (globalState.isExiting && !_isShuttingDownCore) ||
+        _teardownRequested) {
       throw StateError('Core transport is shutting down');
     }
     // Restart replaces socketCompleter. Reading it before the restart settles
@@ -860,7 +863,7 @@ class ClashService extends ClashHandlerInterface {
     while (_restartCompleter != null) {
       await _restartCompleter!.future;
     }
-    if (_isDestroying || globalState.isExiting) {
+    if (_isDestroying || (globalState.isExiting && !_isShuttingDownCore)) {
       throw StateError('Core transport is shutting down');
     }
     final failure = lastStartFailure;
@@ -869,7 +872,7 @@ class ClashService extends ClashHandlerInterface {
     final connection = socketCompleter;
     final socket = await connection.future.timeout(coreReadyTimeout);
     if (_isDestroying ||
-        globalState.isExiting ||
+        (globalState.isExiting && !_isShuttingDownCore) ||
         _teardownRequested ||
         _bridgeClosed ||
         !identical(connection, socketCompleter) ||
@@ -956,6 +959,21 @@ class ClashService extends ClashHandlerInterface {
 
   @override
   shutdown() async {
+    if (!_isDestroying && !_bridgeClosed && socketCompleter.isCompleted) {
+      _isShuttingDownCore = true;
+      try {
+        if (!await invoke<bool>(
+          method: ActionMethod.shutdown,
+          timeout: const Duration(seconds: 5),
+        )) {
+          commonPrint.log('Core shutdown was not acknowledged');
+        }
+      } catch (e) {
+        commonPrint.log('Core shutdown failed: $e');
+      } finally {
+        _isShuttingDownCore = false;
+      }
+    }
     _isDestroying = true;
     _failRequests(callbackCompleterMap.keys.toList());
     try {

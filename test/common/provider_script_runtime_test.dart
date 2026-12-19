@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:code_forge/code_forge.dart' show RustLib;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart'
     show ExternalLibrary;
+import 'package:fluxora/common/config_diff.dart';
 import 'package:fluxora/common/js_runtime_manager.dart';
 import 'package:fluxora/common/provider_script.dart';
 
@@ -38,6 +40,133 @@ void main() {
       'password': 'fixture',
     },
   ];
+  test('script diagnostics redact nested provider values and links', () {
+    final config = <String, dynamic>{
+      'proxy-providers': {
+        'fixture': {'payload': nodes},
+      },
+    };
+    expect(
+      redactConfigDiagnostic('startup rejected', config),
+      'startup rejected',
+    );
+    expect(redactConfigDiagnostic('failed: fixture', config), '[REDACTED]');
+    expect(
+      redactConfigDiagnostic('failed: https://secret.invalid/?id=abc', config),
+      'failed: [REDACTED]',
+    );
+    expect(redactConfigDiagnostic('${'x' * 509}fixture', config), '[REDACTED]');
+  });
+
+  test(
+    'native script logs and errors never echo credentials or source excerpts',
+    () async {
+      final messages = <String>[];
+      final original = debugPrint;
+      addTearDown(() => debugPrint = original);
+      debugPrint = (String? text, {int? wrapWidth}) => messages.add(text ?? '');
+      final config = <String, dynamic>{'proxies': nodes};
+      final output = await JavaScriptRuntimeManager.evaluateScript(
+        '''function main(c) {
+          console.warn(c.proxies[0].password, 'https://secret.invalid/token');
+          console.log(c.proxies[0].password.slice(0, 4));
+          return c;
+        }''',
+        config,
+      );
+      expect(output['proxies'], nodes);
+      expect(messages.join(), contains('warn: 1'));
+      expect(messages.join(), contains('log: 1'));
+      await expectLater(
+        JavaScriptRuntimeManager.evaluateScript('''// private-source-marker
+          function main(c) {
+            console.error(c.proxies);
+            throw new Error('rejected ' + c.proxies[0].password);
+          }''', config),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            allOf(
+              startsWith('JS Script Error: runtime'),
+              contains('[REDACTED]'),
+              isNot(contains('fixture')),
+              isNot(contains('private-source-marker')),
+            ),
+          ),
+        ),
+      );
+      await expectLater(
+        JavaScriptRuntimeManager.extractScriptOptions(
+          "throw new Error('https://secret.invalid/private-source-marker')",
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            allOf(startsWith('runtime'), isNot(contains('secret.invalid'))),
+          ),
+        ),
+      );
+      expect(messages.join(), contains('error: 1'));
+      for (final marker in [
+        'fixt',
+        'secret.invalid',
+        'private-source-marker',
+      ]) {
+        expect(messages.join(), isNot(contains(marker)));
+      }
+    },
+    skip: !available,
+  );
+
+  test(
+    'native script errors retain only the fixed provider retry signal',
+    () async {
+      for (final (marker, expectedSignal) in [
+        ('未找到任何代理节点', '未找到任何代理节点'),
+        ('No proxies', 'no proxies'),
+        ('no proxy nodes', 'no proxy nodes'),
+      ]) {
+        await expectLater(
+          JavaScriptRuntimeManager.evaluateScript(
+            "function main(c) { throw new Error('$marker'); }",
+            {'proxies': nodes},
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              allOf(contains(expectedSignal), isNot(contains('fixture'))),
+            ),
+          ),
+        );
+      }
+      var providerReads = 0;
+      await expectLater(
+        evaluateProviderScript(
+          {
+            'proxies': nodes,
+            'proxy-providers': {
+              'fixture': {'type': 'inline', 'payload': nodes},
+            },
+          },
+          (input) => JavaScriptRuntimeManager.evaluateScript(
+            "function main(c) { throw new Error('ordinary failure'); }",
+            input,
+          ),
+          (_) async {
+            providerReads++;
+            return nodes;
+          },
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(providerReads, 0);
+    },
+    skip: !available,
+  );
+
   test(
     'native runtime receives provider nodes without altering source',
     () async {

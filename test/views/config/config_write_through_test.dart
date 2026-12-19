@@ -40,6 +40,28 @@ void main() {
   }
 
   group('settings write-through', () {
+    test('node exclusion and timeout each trigger the save listener', () async {
+      final container = containerWithListener();
+      final changes = <Config>[];
+      final sub = container.listen(
+        configStateProvider,
+        (_, next) => changes.add(next),
+      );
+      addTearDown(sub.close);
+      container
+          .read(nodeExcludeFilterProvider.notifier)
+          .updateState((_) => 'expired');
+      await container.pump();
+      expect(changes.single.nodeExcludeFilter, 'expired');
+      container
+          .read(healthCheckTimeoutProvider.notifier)
+          .updateState((_) => 7500);
+      await container.pump();
+      expect(changes, hasLength(2));
+      expect(changes.last.nodeExcludeFilter, 'expired');
+      expect(changes.last.healthCheckTimeout, 7500);
+    });
+
     test('the initial value comes from globalState.config', () {
       globalState.config = Config(themeProps: defaultThemeProps).copyWith(
         patchClashConfig: const ClashConfig().copyWith(keepAliveInterval: 17),
@@ -82,7 +104,9 @@ void main() {
           .read(patchClashConfigProvider.notifier)
           .updateState((s) => s.copyWith(keepAliveInterval: 42));
 
-      container.read(patchClashConfigProvider.notifier).updateState((_) => null);
+      container
+          .read(patchClashConfigProvider.notifier)
+          .updateState((_) => null);
 
       expect(container.read(patchClashConfigProvider).keepAliveInterval, 42);
       expect(globalState.config.patchClashConfig.keepAliveInterval, 42);

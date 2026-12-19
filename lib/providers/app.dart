@@ -593,8 +593,14 @@ class IsSmartStopped extends _$IsSmartStopped {
 
 // Connections providers
 final connectionsProvider = StateProvider<List<TrackerInfo>>((ref) => []);
-final connectionsSearchProvider = StateProvider<String>((ref) => '');
-final connectionsKeywordsProvider = StateProvider<List<String>>((ref) => []);
+final connectionsSearchProvider = StateProvider<String>(
+  (ref) => '',
+  dependencies: const [],
+);
+final connectionsKeywordsProvider = StateProvider<List<String>>(
+  (ref) => [],
+  dependencies: const [],
+);
 final connectionsSortProvider = StateProvider<ConnectionsSortType>(
   (ref) => ConnectionsSortType.creationTime,
 );
@@ -631,7 +637,7 @@ final filteredConnectionsProvider = Provider<List<TrackerInfo>>((ref) {
       break;
   }
   return filtered;
-});
+}, dependencies: [connectionsSearchProvider, connectionsKeywordsProvider]);
 
 final filteredConnectionHistoryProvider =
     Provider.autoDispose<List<TrackerInfo>>((ref) {
@@ -641,4 +647,4 @@ final filteredConnectionHistoryProvider =
       return history.reversed
           .where((item) => _trackerMatches(item, query, keywords))
           .toList();
-    });
+    }, dependencies: [connectionsSearchProvider, connectionsKeywordsProvider]);

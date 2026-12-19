@@ -302,7 +302,10 @@ extension ProfileExtension on Profile {
       } catch (_) {}
     }
     content = utils.patchYamlConfig(content);
-    final normalized = await normalizeDuplicateProxyNames(content);
+    final normalized = await normalizeDuplicateProxyNames(
+      content,
+      requireConfig: !validate,
+    );
     content = normalized.content;
     if (normalized.renamedCount > 0) {
       commonPrint.log(
