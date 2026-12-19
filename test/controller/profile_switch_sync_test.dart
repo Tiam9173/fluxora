@@ -89,6 +89,7 @@ class _Core extends Fake
   int proxyReads = 0;
   final privateDnsUpdates = <String>[];
   final delayRequests = <(String, String)>[];
+  final hopDelayRequests = <(String, String, String)>[];
   String privateDnsError = '';
   String dnsValidationError = '';
   String? rejectDnsListen;
@@ -294,9 +295,24 @@ class _Core extends Fake
   @override
   Future<String> getMode() async => 'rule';
   @override
+  bool get hasLiveProcess => true;
+  @override
   Future<String> asyncTestDelay(String url, String proxyName) async {
     delayRequests.add((url, proxyName));
     return jsonEncode(Delay(name: proxyName, url: url, value: 42));
+  }
+
+  @override
+  Future<String> asyncTestHopDelay(
+    String url,
+    String proxyName,
+    String provider, {
+    required bool Function() isCurrent,
+  }) async {
+    hopDelayRequests.add((url, proxyName, provider));
+    return isCurrent()
+        ? jsonEncode(Delay(name: proxyName, url: url, value: 42))
+        : '';
   }
 
   @override
@@ -356,9 +372,16 @@ class _ProbeRequest extends Fake implements HttpClientRequest {
   _ProbeRequest(this.status);
   final int status;
   @override
+  HttpConnectionInfo get connectionInfo => _ProbeSocket();
+  @override
   bool followRedirects = true;
   @override
   Future<HttpClientResponse> close() async => _ProbeResponse(status);
+}
+
+class _ProbeSocket extends Fake implements HttpConnectionInfo {
+  @override
+  int get localPort => 45678;
 }
 
 class _ProbeResponse extends Fake implements HttpClientResponse {
@@ -1713,7 +1736,13 @@ rules: ['MATCH,Select']
   ) async {
     await pumpStartup(tester);
     ref.read(initProvider.notifier).value = false;
-    controller.connectionProbeForTest = () async => true;
+    controller.connectionProbeForTest = () async {
+      ref.read(connectionProbeChainProvider.notifier).state = [
+        'A-node',
+        'Select',
+      ];
+      return true;
+    };
 
     await tester.runAsync(() => controller.updateStatus(true));
     await waitForStartupGroups(tester);
@@ -1726,16 +1755,16 @@ rules: ['MATCH,Select']
       ),
       background: true,
     );
-    expect(core.delayRequests, isEmpty);
+    expect(core.hopDelayRequests, isEmpty);
 
     ref.read(initProvider.notifier).value = true;
     controller.drainPendingStartupDelayRetryForTest();
     await tester.runAsync(() async {
-      for (var i = 0; i < 100 && core.delayRequests.isEmpty; i++) {
+      for (var i = 0; i < 100 && core.hopDelayRequests.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
     });
-    expect(core.delayRequests, hasLength(1));
+    expect(core.hopDelayRequests, hasLength(1));
 
     await tester.runAsync(() => controller.updateStatus(false));
     await tester.pumpWidget(const SizedBox());
@@ -1904,6 +1933,76 @@ rules: ['MATCH,Select']
     expect(controller.getRealTestUrl(null), defaultTestUrl);
   });
 
+  testWidgets('only the active health probe can identify the routed policy', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    System.platformOverride = 'android';
+    const ipTestUrl = 'https://192.0.2.18/generate_204';
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState((state) => state.copyWith(testUrl: ipTestUrl));
+    ref.read(runTimeProvider.notifier).value = 1000;
+    ref.read(groupsProvider.notifier).value = const [
+      Group(
+        name: 'First',
+        type: GroupType.Selector,
+        now: 'A',
+        all: [Proxy(name: 'A', type: 'VLESS')],
+      ),
+      Group(
+        name: 'Routed',
+        type: GroupType.LoadBalance,
+        all: [Proxy(name: 'B', type: 'VLESS')],
+      ),
+    ];
+    HttpOverrides.runZoned(
+      () => controller.refreshConnectionCheck(immediate: true),
+      createHttpClient: (_) => _ProbeClient((_, _) => HttpStatus.noContent),
+    );
+    await tester.pump();
+    void observe(
+      String port,
+      String host,
+      List<String> chain, {
+      String destinationIP = '',
+    }) {
+      controller.observeConnectionProbe(
+        TrackerInfo.fromJson({
+          'id': 'probe',
+          'metadata': {
+            'network': 'tcp',
+            'sourceIP': '127.0.0.1',
+            'sourcePort': port,
+            'destinationPort': 443,
+            'host': host,
+            'destinationIP': destinationIP,
+          },
+          'chains': chain,
+        }),
+      );
+    }
+
+    final host = Uri.parse(ipTestUrl).host;
+    observe('45679', '', ['B', 'Routed'], destinationIP: host);
+    observe('45678', 'other.invalid', ['B', 'Routed']);
+    expect(ref.read(runtimeOutboundProvider), isNull);
+    observe('45678', '', ['B', 'Routed'], destinationIP: host);
+    expect(ref.read(runtimeOutboundProvider)?.proxy.name, 'B');
+    expect(ref.read(runtimeOutboundProvider)?.group, 'Routed');
+    ref.read(connectionProbeChainProvider.notifier).state = ['A', 'Routed'];
+    expect(ref.read(runtimeOutboundProvider), isNull);
+    ref.read(connectionProbeChainProvider.notifier).state = ['B', 'Routed'];
+    observe('45678', '', ['A', 'First'], destinationIP: host);
+    expect(ref.read(runtimeOutboundProvider)?.proxy.name, 'B');
+    ref.read(connectionProbeChainProvider.notifier).state = ['DIRECT'];
+    expect(ref.read(runtimeOutboundProvider)?.proxy.name, 'DIRECT');
+    ref.read(runTimeProvider.notifier).value = null;
+    expect(ref.read(runtimeOutboundProvider), isNull);
+    ref.read(runTimeProvider.notifier).value = 1;
+    expect(ref.read(runtimeOutboundProvider), isNull);
+  });
+
   testWidgets('custom probe target remains authoritative on every retry', (
     tester,
   ) async {
@@ -1931,22 +2030,37 @@ rules: ['MATCH,Select']
     expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
   });
 
-  testWidgets('a local-only desktop start loads nodes without a health check', (
-    tester,
-  ) async {
-    await pumpStartup(tester, systemProxy: false);
-    var probes = 0;
-    controller.connectionProbeForTest = () async {
-      probes++;
-      return true;
-    };
-    await tester.runAsync(() => controller.updateStatus(true));
-    await waitForStartupGroups(tester);
-    expect(probes, 0);
-    expect(core.setups, ['A-node']);
-    await tester.runAsync(() => controller.updateStatus(false));
-    await tester.pumpWidget(const SizedBox());
-  });
+  testWidgets(
+    'a local-only desktop start probes the route without claiming device connectivity',
+    (tester) async {
+      await pumpStartup(tester, systemProxy: false);
+      ref.read(initProvider.notifier).state = true;
+      var probes = 0;
+      controller.connectionProbeForTest = () async {
+        probes++;
+        ref.read(connectionProbeChainProvider.notifier).state = [
+          'A-node',
+          'Select',
+        ];
+        return true;
+      };
+      await tester.runAsync(() => controller.updateStatus(true));
+      await waitForStartupGroups(tester);
+      expect(probes, 1);
+      expect(core.setups, ['A-node']);
+      expect(controller.desktopLocalProxyOnly, isTrue);
+      expect(controller.canTestProxyDelay, isTrue);
+      expect(globalState.backgroundMode.value, isFalse);
+      expect(ref.read(isSmartStoppedProvider), isFalse);
+      expect(ref.read(runtimeOutboundProvider)?.proxy.name, 'A-node');
+      await tester.runAsync(controller.refreshDashboardDelay);
+      expect(core.hopDelayRequests.single.$2, 'A-node');
+      expect(ref.read(connectionCheckProvider), ConnectionCheck.untested);
+      expect(core.delayRequests, isEmpty);
+      await tester.runAsync(() => controller.updateStatus(false));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets(
     'a rejected startup script never starts an unmodified configuration',
@@ -2763,10 +2877,7 @@ rules: ['MATCH,Remote']
 
           await controller.deleteProfile('switch-B');
           expect(globalState.config.profiles.getProfile('switch-B'), isNull);
-          expect(
-            globalState.config.aggregates.single.memberIds,
-            isEmpty,
-          );
+          expect(globalState.config.aggregates.single.memberIds, isEmpty);
           expect(
             await File(await appPath.getProfilePath(profiles.last.id)).exists(),
             isFalse,

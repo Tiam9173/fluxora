@@ -119,10 +119,30 @@ class _DetailsWarp extends ChangeNotifier implements WarpManager {
 class _DetailsCore extends Fake implements ClashHandlerInterface {
   int delayProbes = 0;
   int delayValue = 92;
+  final targets = <String>[];
+  final hopProviders = <String>[];
+  Completer<int>? pendingDelay;
   @override
   Future<String> asyncTestDelay(String url, String proxyName) async {
     delayProbes++;
-    return jsonEncode(Delay(name: proxyName, url: url, value: delayValue));
+    targets.add(proxyName);
+    final ms = await pendingDelay?.future ?? delayValue;
+    return jsonEncode(Delay(name: proxyName, url: url, value: ms));
+  }
+
+  @override
+  Future<String> asyncTestHopDelay(
+    String url,
+    String proxyName,
+    String provider, {
+    required bool Function() isCurrent,
+  }) async {
+    delayProbes++;
+    targets.add(proxyName);
+    hopProviders.add(provider);
+    if (!isCurrent()) return '';
+    final ms = await pendingDelay?.future ?? delayValue;
+    return jsonEncode(Delay(name: proxyName, url: url, value: ms));
   }
 
   @override
@@ -706,9 +726,13 @@ void main() {
         core.delayValue = value;
         final url = controller.getRealTestUrl(null);
         controller.setDelay(Delay(url: url, name: 'node', value: -1));
+        ref.read(runTimeProvider.notifier).value = 1000;
+        ref.read(connectionProbeChainProvider.notifier).state = [
+          'node',
+          '节点选择',
+        ];
         controller.connectionProbeForTest = () async => true;
         controller.delegateHealthCheck = true;
-        ref.read(runTimeProvider.notifier).value = 1000;
         controller.refreshConnectionCheck(immediate: true);
         await tester.pump(const Duration(milliseconds: 1));
         await tester.pump(const Duration(milliseconds: 1));
@@ -1164,6 +1188,144 @@ void main() {
     expect(find.text('23 ms'), findsOneWidget);
   });
 
+  testWidgets('the running card ignores tabs and stale samples across routes', (
+    tester,
+  ) async {
+    const profile = Profile(
+      id: 'running',
+      currentGroupName: 'Video',
+      selectedMap: {'Main': 'Saved', 'Auto': 'Saved', 'Video': 'Other'},
+      autoUpdateDuration: defaultUpdateDuration,
+    );
+    final active = ValueNotifier(true);
+    addTearDown(active.dispose);
+    final controller = await pumpHero(
+      tester,
+      profile: profile,
+      activity: active,
+    );
+    final ref = controller.bindingRef;
+    final core = clashCore.clashInterface as _DetailsCore;
+    const groups = [
+      Group(
+        name: 'GLOBAL',
+        type: GroupType.Selector,
+        now: 'Video',
+        all: [Proxy(name: 'Video', type: 'Selector')],
+      ),
+      Group(
+        name: 'Main',
+        type: GroupType.Selector,
+        now: 'Auto',
+        all: [Proxy(name: 'Auto', type: 'Selector')],
+      ),
+      Group(
+        name: 'Auto',
+        type: GroupType.Selector,
+        now: 'Live',
+        all: [
+          Proxy(name: 'Live', type: 'VLESS'),
+          Proxy(name: 'New', type: 'VLESS'),
+        ],
+      ),
+      Group(
+        name: 'Video',
+        type: GroupType.Selector,
+        now: 'Other',
+        all: [Proxy(name: 'Other', type: 'VLESS')],
+      ),
+    ];
+    ref.read(providersProvider.notifier).state = [
+      ExternalProvider(
+        name: 'live-provider',
+        type: 'proxy',
+        count: 1,
+        vehicleType: 'HTTP',
+        updateAt: DateTime.now(),
+        proxies: const [
+          {'name': 'Live', 'type': 'VLESS'},
+        ],
+      ),
+    ];
+    ref.read(runTimeProvider.notifier).value = 1;
+    ref.read(connectionProbeChainProvider.notifier).state = [
+      'Live',
+      'Auto',
+      'Main',
+    ];
+    Future<void> tick() async {
+      dashboardRefreshManager.tick1s.value++;
+      await tester.pumpAndSettle();
+    }
+
+    await tick();
+    expect(core.targets, isEmpty);
+    expect(find.text('Other'), findsNothing);
+    ref.read(groupsProvider.notifier).value = groups;
+    ref.read(connectionCheckProvider.notifier).state =
+        ConnectionCheck.reachable;
+    final old = Completer<int>();
+    core.pendingDelay = old;
+    await tick();
+    expect(find.text('Live'), findsOneWidget);
+    expect(find.text(appLocalizations.checking), findsOneWidget);
+    await capture(tester, 'runtime-checking');
+    controller.updateCurrentGroupName('GLOBAL');
+    await tick();
+    expect(core.targets, ['Live']);
+    expect(core.hopProviders, ['live-provider']);
+    core.pendingDelay = null;
+    ref.read(groupsProvider.notifier).value = [
+      ...groups.take(2),
+      groups[2].copyWith(now: 'New'),
+      groups.last,
+    ];
+    ref.read(connectionProbeChainProvider.notifier).state = [
+      'New',
+      'Auto',
+      'Main',
+    ];
+    await tick();
+    expect(core.targets, ['Live', 'New']);
+    expect(core.hopProviders, ['live-provider', '']);
+    old.complete(333);
+    controller.setDelay(
+      Delay(name: 'New', url: controller.getRealTestUrl(null), value: 456),
+    );
+    await tick();
+    expect(find.text('New'), findsOneWidget);
+    expect(find.text('92 ms'), findsOneWidget);
+    expect(core.targets, ['Live', 'New']);
+    await capture(tester, 'runtime-auto');
+
+    active.value = false;
+    await tester.pump();
+    ref
+        .read(patchClashConfigProvider.notifier)
+        .updateState((s) => s.copyWith(mode: Mode.global));
+    await tick();
+    expect(core.targets, ['Live', 'New']);
+    active.value = true;
+    await tester.pump();
+    core.delayValue = -1;
+    await tick();
+    expect(core.targets.last, 'Other');
+    expect(find.text('Other'), findsOneWidget);
+    expect(find.text(appLocalizations.timeoutLabel), findsOneWidget);
+    await capture(tester, 'runtime-timeout');
+    final sample = ref.read(runtimeDelayProvider.notifier);
+    sample.state = (
+      ms: -1,
+      at: DateTime.now().subtract(const Duration(minutes: 2)),
+    );
+    core.delayValue = 61;
+    await tick();
+    expect(find.text('61 ms'), findsOneWidget);
+    ref.read(runTimeProvider.notifier).value = null;
+    await tick();
+    expect(core.targets, ['Live', 'New', 'Other', 'Other']);
+  });
+
   testWidgets('proxy card keeps the last successful delay during a retest', (
     tester,
   ) async {
@@ -1196,18 +1358,29 @@ void main() {
       ),
     ];
     final url = ref.read(getRealTestUrlProvider());
-    ref
-        .read(delayDataSourceProvider.notifier)
-        .setDelay(Delay(name: node, value: 48, url: url));
+    final core = clashCore.clashInterface as _DetailsCore;
+    core.delayValue = 48;
     ref.read(runTimeProvider.notifier).value = 1;
+    ref.read(connectionProbeChainProvider.notifier).state = [
+      node,
+      'Auto',
+      'Main',
+    ];
+    dashboardRefreshManager.tick1s.value++;
     await tester.pumpAndSettle();
     expect(find.text('48 ms'), findsOneWidget);
 
+    core.pendingDelay = Completer<int>();
+    await tester.tap(find.byKey(const ValueKey('connection-latency')));
     ref
         .read(delayDataSourceProvider.notifier)
         .setDelay(Delay(name: node, value: 0, url: url));
     await tester.pump();
     expect(find.text('48 ms'), findsOneWidget);
+    core.pendingDelay!.complete(67);
+    await tester.pumpAndSettle();
+    expect(find.text('67 ms'), findsOneWidget);
+    expect(core.targets, [node, node]);
   });
 
   testWidgets(

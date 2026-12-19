@@ -771,6 +771,118 @@ final _proxyIndexProvider = Provider.autoDispose<_ProxyIndex>(
   (ref) => _indexProxies(ref.watch(groupsProvider)),
 );
 
+// The probe follows the user's rules. Its chain is leaf-first and belongs
+// only to this running profile, mode and check destination.
+final connectionProbeChainProvider = StateProvider<List<String>>((ref) {
+  ref.watch(runTimeProvider.select((time) => time != null));
+  ref.watch(currentProfileIdProvider);
+  ref.watch(patchClashConfigProvider.select((config) => config.mode));
+  ref.watch(getRealTestUrlProvider(null));
+  return const [];
+});
+
+typedef RuntimeOutbound = ({
+  String? profileId,
+  Mode mode,
+  String group,
+  String? memberGroup,
+  String? provider,
+  bool canProbe,
+  Proxy proxy,
+  String url,
+});
+
+/// Resolve the running policy, never the tab being browsed or a saved choice.
+/// In rule mode, a policy-group selection is not evidence of the route used by
+/// this probe destination, so wait for the Core's observed chain.
+final runtimeOutboundProvider = Provider<RuntimeOutbound?>((ref) {
+  if (!ref.watch(runTimeProvider.select((time) => time != null))) return null;
+  final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+  if (mode == Mode.direct) return null;
+  final chain = ref.watch(connectionProbeChainProvider);
+  final (groups, nodes, _) = ref.watch(_proxyIndexProvider);
+  final observed = chain.reversed.where(groups.containsKey).firstOrNull;
+  final terminal = chain.firstOrNull;
+  final root =
+      observed ??
+      (chain.isNotEmpty
+          ? terminal
+          : mode == Mode.global
+          ? GroupName.GLOBAL.name
+          : null);
+  if (root == null) return null;
+  var name = root;
+  String? memberGroup;
+  String? url;
+  final visited = <String>{};
+  while (true) {
+    if (!visited.add(name)) return null;
+    final group = groups[name];
+    if (group == null) {
+      final proxy = nodes[name];
+      if (proxy?.type.toUpperCase() == 'REMATCH' &&
+          proxy!.now?.isNotEmpty == true) {
+        name = proxy.now!;
+        memberGroup = null;
+        continue;
+      }
+      break;
+    }
+    if (group.testUrl?.isNotEmpty == true) url = group.testUrl;
+    // Load balancing has no fixed "now"; only a measured hop is evidence.
+    final index = chain.indexOf(name);
+    final candidate = index > 0 ? chain[index - 1] : group.realNow;
+    final next = group.all.any((proxy) => proxy.name == candidate)
+        ? candidate
+        : '';
+    if (next.isEmpty) return null;
+    memberGroup = name;
+    name = next;
+  }
+  final proxy = name == 'DIRECT'
+      ? const Proxy(name: 'DIRECT', type: 'Direct')
+      : nodes[name];
+  if (proxy == null || GroupTypeExtension.getGroupType(proxy.type) != null) {
+    return null;
+  }
+  final providerMatches = ref
+      .watch(providersProvider)
+      .where(
+        (provider) =>
+            provider.proxies?.any(
+              (item) => item is Map && item['name'] == name,
+            ) ==
+            true,
+      )
+      .toList();
+  return (
+    profileId: ref.watch(currentProfileIdProvider),
+    mode: mode,
+    group: groups.containsKey(root) ? root : '',
+    memberGroup: memberGroup,
+    provider: providerMatches.length == 1 ? providerMatches.single.name : null,
+    canProbe:
+        providerMatches.length < 2 &&
+        !providerMatches.any(
+          (provider) => provider.vehicleType.toLowerCase() == 'compatible',
+        ),
+    proxy: proxy,
+    url: ref.watch(getRealTestUrlProvider(url)),
+  );
+});
+
+// A proxy-list test (including a group or same-named provider member) cannot
+// replace a measurement for the running route.
+final runtimeDelayProvider = StateProvider<({int ms, DateTime at})?>((ref) {
+  ref.watch(runtimeOutboundProvider);
+  return null;
+});
+
+final runtimeDelayTestingProvider = StateProvider<bool>((ref) {
+  ref.watch(runtimeOutboundProvider);
+  return false;
+});
+
 ProxyCardState _getProxyCardState(
   Map<String, Group> groups,
   Map<String, Proxy> nodes,

@@ -7,8 +7,9 @@ import 'package:fluxora/state.dart';
 Future<bool> probeProxyConnection(
   HttpClient client,
   Uri target,
-  int port,
-) async {
+  int port, {
+  void Function(int localPort)? onConnected,
+}) async {
   try {
     if (port <= 0 ||
         !const {'http', 'https'}.contains(target.scheme) ||
@@ -22,6 +23,10 @@ Future<bool> probeProxyConnection(
     final status = await (() async {
       final request = await client.getUrl(target);
       request.followRedirects = false;
+      if (onConnected != null) {
+        final localPort = request.connectionInfo?.localPort;
+        if (localPort != null) onConnected(localPort);
+      }
       final response = await request.close();
       return response.statusCode;
     })().timeout(const Duration(seconds: 5));

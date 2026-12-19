@@ -151,9 +151,24 @@ typedef ConnectionSelection = ({
 });
 
 ConnectionSelection connectionSelection(WidgetRef ref) {
-  final profile = ref.watch(currentProfileProvider);
   final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
   final started = ref.watch(runTimeProvider.select((value) => value != null));
+  if (started) {
+    final path = ref.watch(runtimeOutboundProvider);
+    final leaf = mode == Mode.direct ? 'DIRECT' : path?.proxy.name ?? '';
+    return (
+      group: path?.group ?? '',
+      name: leaf.isEmpty
+          ? appLocalizations.connectionNoSelection
+          : leaf == 'DIRECT'
+          ? Intl.message(Mode.direct.name)
+          : leaf,
+      leaf: leaf,
+      mode: mode,
+      delay: ref.watch(runtimeDelayProvider)?.ms,
+    );
+  }
+  final profile = ref.watch(currentProfileProvider);
   final groups = ref.watch(groupsProvider);
   final group = activeProxyGroup(
     mode: mode,
@@ -174,11 +189,7 @@ ConnectionSelection connectionSelection(WidgetRef ref) {
     selectedMapProvider.select((map) => map[groupName] ?? ''),
   );
   final active = group?.realNow ?? '';
-  final name = mode == Mode.direct
-      ? 'DIRECT'
-      : started
-      ? active.getSafeValue(saved)
-      : saved.getSafeValue(active);
+  final name = mode == Mode.direct ? 'DIRECT' : saved.getSafeValue(active);
   final leaf = name.isEmpty
       ? ''
       : ref.watch(getProxyCardStateProvider(name)).proxyName;

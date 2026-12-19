@@ -160,7 +160,17 @@ void main() {
     testWidgets('connection failure retains retry and long node at $width', (
       tester,
     ) async {
-      globalState.appState = globalState.appState.copyWith(runTime: 42000);
+      globalState.appState = globalState.appState.copyWith(
+        runTime: 42000,
+        groups: const [
+          Group(
+            name: _groupName,
+            type: GroupType.Selector,
+            now: _longNode,
+            all: [Proxy(name: _longNode, type: 'VLESS')],
+          ),
+        ],
+      );
       final binding = await pump(
         tester,
         const SingleChildScrollView(
@@ -177,6 +187,9 @@ void main() {
         size: Size(width, 844),
         brightness: brightness,
       );
+      binding.container
+          .read(connectionProbeChainProvider.notifier)
+          .state = const [_longNode, _groupName];
       binding.container.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.limited;
       await tester.pump();

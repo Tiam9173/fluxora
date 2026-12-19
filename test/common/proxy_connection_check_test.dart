@@ -11,8 +11,11 @@ void main() {
       final proxy = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       var status = HttpStatus.serviceUnavailable;
       var requests = 0;
+      int? sourcePort;
+      int? reportedPort;
       proxy.listen((request) {
         requests++;
+        sourcePort = request.connectionInfo?.remotePort;
         expect(request.uri.host, 'unresolvable.invalid');
         request.response.statusCode = status;
         request.response.close();
@@ -25,9 +28,16 @@ void main() {
         );
         status = HttpStatus.noContent;
         expect(
-          await probeProxyConnection(HttpClient(), url, proxy.port),
+          await probeProxyConnection(
+            HttpClient(),
+            url,
+            proxy.port,
+            onConnected: (port) => reportedPort = port,
+          ),
           isTrue,
         );
+        expect(reportedPort, isNotNull);
+        expect(reportedPort, sourcePort);
         expect(requests, 2);
       } finally {
         await proxy.close(force: true);

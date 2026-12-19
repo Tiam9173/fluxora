@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/connection_timezone.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
@@ -10,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/views/profiles/add_profile.dart';
+import 'package:fluxora/views/proxies/common.dart' show isDelayTestableProxy;
 import 'package:fluxora/views/proxies/notification_switch_card.dart';
 import 'connection_details.dart';
 import 'connection_presentation.dart';
@@ -87,6 +90,21 @@ class StartButton extends ConsumerStatefulWidget {
 class _StartButtonState extends ConsumerState<StartButton> {
   final _actionUpdates = ValueNotifier<int>(0);
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tick = dashboardRefreshManager.tick1s;
+    tick.removeListener(_refreshLatency);
+    if (TickerMode.valuesOf(context).enabled) tick.addListener(_refreshLatency);
+  }
+
+  void _refreshLatency() {
+    if (!mounted || _testingLatency || ref.read(runTimeProvider) == null) {
+      return;
+    }
+    unawaited(globalState.appController.refreshDashboardDelay());
+  }
+
   void _updateAction(VoidCallback update) {
     if (!mounted) return;
     setState(update);
@@ -95,6 +113,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
 
   @override
   void dispose() {
+    dashboardRefreshManager.tick1s.removeListener(_refreshLatency);
     _actionUpdates.dispose();
     super.dispose();
   }
@@ -143,8 +162,6 @@ class _StartButtonState extends ConsumerState<StartButton> {
   bool _isDisabled = false;
   bool? _requestedStart;
   bool _testingLatency = false;
-  String? _lastProxyDelayKey;
-  int? _lastProxyDelay;
 
   Future<void> _retryInitialization() async {
     if (_isDisabled) return;
@@ -167,7 +184,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
     if (_testingLatency) return;
     setState(() => _testingLatency = true);
     try {
-      await globalState.appController.testCurrentProxyDelay();
+      await globalState.appController.testCurrentProxyDelay(dashboard: true);
     } finally {
       if (mounted) setState(() => _testingLatency = false);
     }
@@ -294,26 +311,6 @@ class _StartButtonState extends ConsumerState<StartButton> {
 
   void _refreshIp() => detectionState.manualRefresh();
 
-  int? _cardDelay({
-    required ConnectionSelection selection,
-    required bool running,
-    required NetworkDetectionState detection,
-  }) {
-    if (!running || selection.mode == Mode.direct) {
-      return detection.ipInfo?.probeDurationMs;
-    }
-    final key = '${selection.group}\u0000${selection.name}';
-    if (_lastProxyDelayKey != key) {
-      _lastProxyDelayKey = key;
-      _lastProxyDelay = null;
-    }
-    final current = selection.delay;
-    if (current != null && current > 0) {
-      _lastProxyDelay = current;
-    }
-    return current == 0 ? (_lastProxyDelay ?? current) : current;
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(connectionTargetProvider, (_, next) {
@@ -335,6 +332,18 @@ class _StartButtonState extends ConsumerState<StartButton> {
         restarting;
     final canPress = !busy && !suspended;
     final selection = connectionSelection(ref);
+    final path = ref.watch(runtimeOutboundProvider);
+    final runtimeDelay = ref.watch(runtimeDelayProvider);
+    final runtimeDelayTesting = ref.watch(runtimeDelayTestingProvider);
+    final useProbeDelay =
+        !running || selection.mode == Mode.direct || selection.leaf == 'DIRECT';
+    final canTest =
+        !busy &&
+        !suspended &&
+        !_testingLatency &&
+        path != null &&
+        path.canProbe &&
+        isDelayTestableProxy(path.proxy);
     final hero = connectionPresentation(
       ref,
       busy: _isDisabled,
@@ -491,6 +500,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                     ? _handleShowAddProfile
                                     : () => showNotificationSwitchCard(
                                         context,
+                                        initialGroupName: path?.group,
                                         onStart: () =>
                                             _handleStart(forceStart: true),
                                       ),
@@ -599,13 +609,10 @@ class _StartButtonState extends ConsumerState<StartButton> {
                             ValueListenableBuilder<NetworkDetectionState>(
                               valueListenable: detectionState.state,
                               builder: (context, detection, _) {
-                                final useProbeDelay =
-                                    !running || selection.mode == Mode.direct;
-                                final delay = _cardDelay(
-                                  selection: selection,
-                                  running: running,
-                                  detection: detection,
-                                );
+                                final delay = useProbeDelay
+                                    ? detection.ipInfo?.probeDurationMs
+                                    : runtimeDelay?.ms ??
+                                          (runtimeDelayTesting ? 0 : null);
                                 final tierDelay = useProbeDelay && delay == 0
                                     ? 1
                                     : delay;
@@ -618,14 +625,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                       '${context.l10n.delay} · ${context.l10n.startTest}',
                                   child: TextButton(
                                     key: const ValueKey('connection-latency'),
-                                    onPressed:
-                                        running &&
-                                            !busy &&
-                                            !_testingLatency &&
-                                            selection.mode != Mode.direct &&
-                                            selection.group.isNotEmpty
-                                        ? _testLatency
-                                        : null,
+                                    onPressed: canTest ? _testLatency : null,
                                     style: TextButton.styleFrom(
                                       minimumSize: const Size(48, 48),
                                       padding: const EdgeInsets.symmetric(

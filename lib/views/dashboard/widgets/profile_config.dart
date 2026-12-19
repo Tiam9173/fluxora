@@ -242,8 +242,10 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
         final controls = IconButtonThemeData(
           style: IconButton.styleFrom(
             minimumSize: const Size(40, 40),
+            fixedSize: const Size(40, 40),
             padding: EdgeInsets.zero,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            alignment: Alignment.center,
           ),
         );
         final refresh = IconButton(

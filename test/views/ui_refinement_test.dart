@@ -179,6 +179,16 @@ class _VisualCore implements ClashHandlerInterface {
       onDelay?.call(url, proxyName) ?? delayReply!.future;
 
   @override
+  Future<String> asyncTestHopDelay(
+    String url,
+    String proxyName,
+    String provider, {
+    required bool Function() isCurrent,
+  }) => isCurrent()
+      ? onDelay?.call(url, proxyName) ?? delayReply!.future
+      : Future.value('');
+
+  @override
   Future<String> asyncTestDelays(String params, Duration timeout) async {
     final targets = jsonDecode(params)['targets'] as List;
     return jsonEncode(
@@ -1403,12 +1413,28 @@ void main() {
           ConnectionCheck.reachable;
       final selected = nested ? '自动选择' : node;
       final results = container.read(delayDataSourceProvider.notifier);
-      results.setDelay(Delay(url: defaultTestUrl, name: selected, value: -1));
+      results.setDelay(Delay(url: defaultTestUrl, name: selected, value: 21));
       results.setDelay(
-        Delay(url: nested ? nestedUrl : groupUrl, name: selected, value: 86),
+        Delay(url: nested ? nestedUrl : groupUrl, name: selected, value: 345),
       );
+      final core = clashCore.clashInterface as _VisualCore;
+      core.live = true;
+      final requests = <(String, String)>[];
+      core.onDelay = (url, name) async {
+        requests.add((url, name));
+        return jsonEncode(
+          Delay(url: url, name: name, value: url == defaultTestUrl ? -1 : 86),
+        );
+      };
+      addTearDown(() => core.onDelay = null);
+      dashboardRefreshManager.tick1s.value++;
       await tester.pumpAndSettle();
+      expect(requests, [(nested ? nestedUrl : groupUrl, node)]);
       final start = find.byType(StartButton);
+      expect(
+        find.descendant(of: start, matching: find.text(node)),
+        findsOneWidget,
+      );
       expect(
         find.descendant(of: start, matching: find.text('86 ms')),
         findsOneWidget,
@@ -1422,7 +1448,9 @@ void main() {
       );
       // Enabling the override deliberately switches to that endpoint's own result.
       container.read(overrideTestUrlProvider.notifier).value = true;
+      dashboardRefreshManager.tick1s.value++;
       await tester.pumpAndSettle();
+      expect(requests.last, (defaultTestUrl, node));
       expect(
         find.descendant(
           of: start,
@@ -1457,13 +1485,15 @@ void main() {
       container.read(runTimeProvider.notifier).value = 1000;
       container.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.reachable;
-      globalState.appController.setDelay(
-        const Delay(url: url, name: node, value: -1),
-      );
       final core = clashCore.clashInterface as _VisualCore;
+      core.live = true;
+      core.onDelay = (url, name) async =>
+          jsonEncode(Delay(url: url, name: name, value: -1));
+      await globalState.appController.refreshDashboardDelay();
+      await tester.pumpAndSettle();
+      expect(find.text(appLocalizations.timeoutLabel), findsOneWidget);
       final reply = Completer<String>();
       var probes = 0;
-      core.live = true;
       core.onDelay = (targetUrl, name) {
         expect(targetUrl, url);
         expect(name, node);
@@ -3361,6 +3391,35 @@ void main() {
       autoUpdateDuration: Duration(days: 1),
     ),
   ];
+
+  testWidgets('profile stack action buttons share a consistent right edge', (
+    tester,
+  ) async {
+    final container = await show(
+      tester,
+      size: const Size(1200, 900),
+      dashboardWidgets: [DashboardWidget.profileConfig],
+      dashboardWidgetLayouts: {'profileConfig': 'fourByTwo'},
+    );
+    container.read(profilesProvider.notifier).value = stackProfiles;
+    container.read(currentProfileIdProvider.notifier).value =
+        stackProfiles.first.id;
+    await tester.pumpAndSettle();
+
+    final refresh = tester.getRect(
+      find.byKey(const ValueKey('profile-stack-refresh')),
+    );
+    final next = tester.getRect(
+      find.byKey(const ValueKey('profile-stack-next')),
+    );
+    expect(refresh.size, const Size(40, 40));
+    expect(next.size, const Size(40, 40));
+    expect(refresh.center.dx, closeTo(next.center.dx, 1));
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'profile-stack-action-controls-aligned');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 
   for (final size in [const Size(390, 844), const Size(1200, 900)]) {
     for (final brightness in Brightness.values) {
