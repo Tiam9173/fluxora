@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
@@ -135,14 +137,19 @@ void main() {
       final menuRect = tester.getRect(
         find.byKey(ValueKey('profile-menu-${aggregate.id}')),
       );
-      expect(toggleRect.center.dy, closeTo(menuRect.center.dy, 1));
+      expect(toggleRect.center.dx, closeTo(menuRect.center.dx, 1));
+      expect(toggleRect.top, greaterThanOrEqualTo(menuRect.bottom));
       expect(toggleRect.right, greaterThan(cardRect.right - 80));
       expect(toggleRect.bottom, lessThanOrEqualTo(cardRect.bottom));
       if (const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) {
+        final captureDirectory =
+            Platform.environment['FLUXORA_PHASE16_CAPTURE_DIR'] ??
+            'build/feedback-20261127';
         await captureFlutterFrame(
           tester,
           find.byKey(boundary),
-          'build/feedback-20261127/aggregate-$scenario.png',
+          '$captureDirectory${Platform.pathSeparator}'
+          'aggregate-alignment-$scenario.png',
         );
       }
       await tester.tap(sourceToggle);

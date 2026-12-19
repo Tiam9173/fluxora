@@ -126,6 +126,9 @@ class _ClashContainerState extends ConsumerState<ClashManager>
   @override
   void onRequest(TrackerInfo trackerInfo) async {
     ref.read(requestsProvider.notifier).addRequest(trackerInfo);
+    if (globalState.hasAppController) {
+      globalState.appController.observeConnectionProbe(trackerInfo);
+    }
     super.onRequest(trackerInfo);
   }
 
