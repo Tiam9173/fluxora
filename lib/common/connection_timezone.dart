@@ -4,6 +4,17 @@ import 'package:timezone/timezone.dart' as tz;
 
 bool _zonesLoaded = false;
 
+/// Loads the IANA database before a connection details panel needs it.
+///
+/// The database is intentionally initialized lazily, but doing the one-time
+/// synchronous load while an IP probe is already being processed keeps the
+/// first details open from paying that cost on its animation frame.
+void ensureConnectionTimeZones() {
+  if (_zonesLoaded) return;
+  data.initializeTimeZones();
+  _zonesLoaded = true;
+}
+
 /// Use the service's explicit IANA zone, never a country-to-city guess.
 ({Duration offset, bool estimated})? connectionExitTimezone(
   IpInfo? info,
@@ -12,10 +23,7 @@ bool _zonesLoaded = false;
   if (info == null) return null;
   final id = info.timezone;
   if (id != null && (id.contains('/') || id == 'UTC' || id == 'Etc/UTC')) {
-    if (!_zonesLoaded) {
-      data.initializeTimeZones();
-      _zonesLoaded = true;
-    }
+    ensureConnectionTimeZones();
     try {
       return (
         offset: tz.TZDateTime.from(instant, tz.getLocation(id)).timeZoneOffset,

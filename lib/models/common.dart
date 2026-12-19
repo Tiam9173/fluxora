@@ -482,6 +482,10 @@ class IpInfo {
   final String? continentCode;
   final String? timezone;
   final int? utcOffsetMinutes;
+
+  /// Elapsed milliseconds for the successful public-IP probe that produced
+  /// this record. Kept separate from proxy-node latency.
+  final int? probeDurationMs;
   final DateTime? observedAt;
   final String? source;
 
@@ -499,6 +503,7 @@ class IpInfo {
     this.continentCode,
     this.timezone,
     this.utcOffsetMinutes,
+    this.probeDurationMs,
     this.observedAt,
     this.source,
   });
@@ -546,9 +551,11 @@ class IpInfo {
       }
     }
     if (offset != null && offset.abs() > 14 * 60) offset = null;
+    final probeDurationMs = (json['probeDurationMs'] as num?)?.toInt();
     return _fromJson(json).copyWith(
       timezone: id?.trim().isNotEmpty == true ? id!.trim() : null,
       utcOffsetMinutes: offset,
+      probeDurationMs: probeDurationMs,
     );
   }
 
@@ -831,6 +838,9 @@ class IpInfo {
       utcOffsetMinutes:
           primary.utcOffsetMinutes ??
           (isSameIp ? secondary.utcOffsetMinutes : null),
+      probeDurationMs:
+          primary.probeDurationMs ??
+          (isSameIp ? secondary.probeDurationMs : null),
       observedAt: primary.observedAt,
       source: primary.source,
     );
@@ -850,6 +860,7 @@ class IpInfo {
     String? continentCode,
     String? timezone,
     int? utcOffsetMinutes,
+    int? probeDurationMs,
     DateTime? observedAt,
     String? source,
   }) {
@@ -867,6 +878,7 @@ class IpInfo {
       continentCode: continentCode ?? this.continentCode,
       timezone: timezone ?? this.timezone,
       utcOffsetMinutes: utcOffsetMinutes ?? this.utcOffsetMinutes,
+      probeDurationMs: probeDurationMs ?? this.probeDurationMs,
       observedAt: observedAt ?? this.observedAt,
       source: source ?? this.source,
     );
@@ -887,6 +899,7 @@ class IpInfo {
       if (continentCode != null) 'continent_code': continentCode,
       if (timezone != null) 'timezone': timezone,
       if (utcOffsetMinutes != null) 'utcOffsetMinutes': utcOffsetMinutes,
+      if (probeDurationMs != null) 'probeDurationMs': probeDurationMs,
     };
   }
 

@@ -74,6 +74,7 @@ void main() {
           _LoopbackClient(real, server.port, onProxyRule: rules.add),
     );
     expect(result.data?.ip, '192.0.2.10');
+    expect(result.data?.probeDurationMs, greaterThanOrEqualTo(0));
     expect(rules, isNotEmpty);
     expect(rules, everyElement('DIRECT'));
   });

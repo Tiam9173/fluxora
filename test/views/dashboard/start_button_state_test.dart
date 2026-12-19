@@ -1085,6 +1085,131 @@ void main() {
     expect(find.byKey(const ValueKey('connection-power')), findsOneWidget);
   });
 
+  testWidgets('IP tap refreshes detection and details has its own action', (
+    tester,
+  ) async {
+    final previousBackground = globalState.backgroundMode.value;
+    addTearDown(() {
+      globalState.backgroundMode.value = previousBackground;
+      detectionState.cancel();
+    });
+    globalState.backgroundMode.value = true;
+    await pumpHero(tester, reduceMotion: true);
+    final before = detectionState.requestRevision;
+    await tester.tap(find.byKey(const ValueKey('connection-ip')));
+    await tester.pump();
+    expect(detectionState.requestRevision, greaterThan(before));
+    expect(
+      find.byKey(const ValueKey('connection-details-scroll')),
+      findsNothing,
+    );
+
+    globalState.backgroundMode.value = false;
+    await tester.tap(find.byKey(const ValueKey('connection-details')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('connection-details-scroll')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('IP card keeps the last result while a refresh is in flight', (
+    tester,
+  ) async {
+    final previous = detectionState.state.value;
+    addTearDown(() => detectionState.state.value = previous);
+    await pumpHero(tester, reduceMotion: true);
+    detectionState.state.value = const NetworkDetectionState(
+      isLoading: true,
+      isStale: true,
+      ipInfo: IpInfo(ip: '192.0.2.10', countryCode: 'US'),
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('connection-ip')),
+        matching: find.text('192.0.2.10'),
+      ),
+      findsOneWidget,
+    );
+
+    detectionState.state.value = const NetworkDetectionState(
+      isLoading: false,
+      ipInfo: IpInfo(ip: '192.0.2.11', countryCode: 'US'),
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('connection-ip')),
+        matching: find.text('192.0.2.11'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('direct mode uses the measured IP probe latency', (tester) async {
+    final previous = detectionState.state.value;
+    addTearDown(() => detectionState.state.value = previous);
+    final controller = await pumpHero(tester, reduceMotion: true);
+    final ref = controller.bindingRef;
+    detectionState.state.value = const NetworkDetectionState(
+      isLoading: false,
+      ipInfo: IpInfo(ip: '192.0.2.20', countryCode: 'US', probeDurationMs: 23),
+    );
+    ref
+        .read(patchClashConfigProvider.notifier)
+        .updateState((config) => config.copyWith(mode: Mode.direct));
+    ref.read(runTimeProvider.notifier).value = 1;
+    await tester.pump();
+    expect(find.text('23 ms'), findsOneWidget);
+  });
+
+  testWidgets('proxy card keeps the last successful delay during a retest', (
+    tester,
+  ) async {
+    const node = 'Tokyo / fast';
+    const profile = Profile(
+      id: 'proxy-delay-fixture',
+      autoUpdateDuration: defaultUpdateDuration,
+      label: 'Proxy delay fixture',
+      currentGroupName: 'Main',
+      selectedMap: {'Main': 'Auto'},
+    );
+    final controller = await pumpHero(
+      tester,
+      profile: profile,
+      reduceMotion: true,
+    );
+    final ref = controller.bindingRef;
+    ref.read(groupsProvider.notifier).value = [
+      const Group(
+        type: GroupType.Selector,
+        name: 'Main',
+        now: 'Auto',
+        all: [Proxy(name: 'Auto', type: 'URLTest')],
+      ),
+      const Group(
+        type: GroupType.URLTest,
+        name: 'Auto',
+        now: node,
+        all: [Proxy(name: node, type: 'VLESS')],
+      ),
+    ];
+    final url = ref.read(getRealTestUrlProvider());
+    ref
+        .read(delayDataSourceProvider.notifier)
+        .setDelay(Delay(name: node, value: 48, url: url));
+    ref.read(runTimeProvider.notifier).value = 1;
+    await tester.pumpAndSettle();
+    expect(find.text('48 ms'), findsOneWidget);
+
+    ref
+        .read(delayDataSourceProvider.notifier)
+        .setDelay(Delay(name: node, value: 0, url: url));
+    await tester.pump();
+    expect(find.text('48 ms'), findsOneWidget);
+  });
+
   testWidgets(
     'ready core cannot report success before requested TUN is ready',
     (tester) async {
@@ -1208,6 +1333,16 @@ void main() {
       );
       final controller = await pumpHero(tester, profile: profile);
       final ref = controller.bindingRef;
+      final previousDetection = detectionState.state.value;
+      addTearDown(() => detectionState.state.value = previousDetection);
+      detectionState.state.value = const NetworkDetectionState(
+        isLoading: false,
+        ipInfo: IpInfo(
+          ip: '192.0.2.48',
+          countryCode: 'US',
+          probeDurationMs: 17,
+        ),
+      );
       ref.read(groupsProvider.notifier).value = [
         const Group(
           type: GroupType.Selector,
@@ -1228,7 +1363,9 @@ void main() {
           .setDelay(Delay(name: longNode, value: 48, url: url));
       await tester.pumpAndSettle();
       expect(find.text('Auto'), findsOneWidget);
-      expect(find.text('48 ms'), findsOneWidget);
+      // The core is stopped, so the card shows the real IP probe duration
+      // instead of the selected proxy node's cached 48 ms delay.
+      expect(find.text('17 ms'), findsOneWidget);
       expect(find.text(appLocalizations.connectionConnected), findsNothing);
       await tester.tap(find.byKey(const ValueKey('connection-details')));
       await tester.pumpAndSettle();

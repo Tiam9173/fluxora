@@ -20,7 +20,9 @@ class ConnectionIpLabel extends StatelessWidget {
       ValueListenableBuilder<NetworkDetectionState>(
         valueListenable: detectionState.state,
         builder: (context, state, _) {
-          final info = state.isStale ? null : state.ipInfo;
+          // Keep the last successful result visible while a refresh is in
+          // flight. A new result replaces it atomically in DetectionState.
+          final info = state.ipInfo;
           final country = info?.flagCountryCode;
           final text = info?.ip ?? '—';
           return Tooltip(
