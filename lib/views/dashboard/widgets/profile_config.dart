@@ -8,8 +8,6 @@ import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../widget_layout_menu.dart';
-
 class ProfileConfigCard extends ConsumerStatefulWidget {
   const ProfileConfigCard({super.key});
 
@@ -241,10 +239,6 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
         final layered = profiles.length > 1;
         final faceInset = compact ? 0.0 : 12.0;
         final material = FluxoraMaterial.of(context);
-        const layout = DashboardWidgetLayoutMenu(
-          key: ValueKey('profile-stack-layout'),
-          widgetType: DashboardWidget.profileConfig,
-        );
         final controls = IconButtonThemeData(
           style: IconButton.styleFrom(
             minimumSize: const Size(40, 40),
@@ -451,7 +445,6 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                                 ),
                                 if (constraints.maxWidth > 280 && canRefresh)
                                   refresh,
-                                layout,
                               ],
                             )
                           : Column(
@@ -482,7 +475,6 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
                                     ] else
                                       const Spacer(),
                                     if (canRefresh && !narrow) refresh,
-                                    layout,
                                   ],
                                 ),
                                 Expanded(
