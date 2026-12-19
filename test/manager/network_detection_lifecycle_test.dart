@@ -170,7 +170,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('an old snapshot is refreshed on foreground resume', (
+  testWidgets('an old snapshot stays visible while foreground refresh starts', (
     tester,
   ) async {
     await pump(tester);
@@ -183,7 +183,11 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(detectionState.state.value.isStale, isTrue);
-    expect(find.text('2001:db8::10'), findsNothing);
+    expect(
+      find.text('2001:db8::10'),
+      findsOneWidget,
+      reason: 'the last successful IP remains visible until a new result arrives',
+    );
     expect(detectionState.requestRevision, greaterThan(beforeResume));
     await unmount(tester);
   });
