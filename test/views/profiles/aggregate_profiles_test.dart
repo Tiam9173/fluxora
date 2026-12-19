@@ -132,7 +132,10 @@ void main() {
       expect(sourceToggle, findsOneWidget);
       final cardRect = tester.getRect(find.byType(ProfileItem).last);
       final toggleRect = tester.getRect(sourceToggle);
-      expect(toggleRect.center.dy, greaterThan(cardRect.center.dy));
+      final menuRect = tester.getRect(
+        find.byKey(ValueKey('profile-menu-${aggregate.id}')),
+      );
+      expect(toggleRect.center.dy, closeTo(menuRect.center.dy, 1));
       expect(toggleRect.right, greaterThan(cardRect.right - 80));
       expect(toggleRect.bottom, lessThanOrEqualTo(cardRect.bottom));
       if (const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) {

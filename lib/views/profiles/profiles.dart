@@ -639,7 +639,6 @@ class ProfileItem extends StatelessWidget {
       ];
       final missing = members.any((p) => p == null);
       final missingCount = members.where((profile) => profile == null).length;
-      final hasSourcesDisclosure = canExpandSources && onToggleSources != null;
       final memberNames = members
           .whereType<Profile>()
           .map((profile) => profile.label ?? profile.id)
@@ -669,30 +668,6 @@ class ProfileItem extends StatelessWidget {
                 ),
               ),
             ),
-            if (hasSourcesDisclosure) ...[
-              const SizedBox(width: 8),
-              IconButton(
-                key: ValueKey('aggregate-source-toggle-${profile.id}'),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: 48,
-                  height: 48,
-                ),
-                color: context.colorScheme.primary,
-                tooltip: sourcesExpanded
-                    ? appLocalizations.aggregateCollapseSources
-                    : appLocalizations.aggregateExpandSources,
-                onPressed: onToggleSources,
-                icon: AnimatedRotation(
-                  turns: sourcesExpanded ? .5 : 0,
-                  duration: FluxoraMotion.ofContext(context).reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 160),
-                  curve: Curves.easeOutCubic,
-                  child: const Icon(Icons.expand_more_rounded, size: 22),
-                ),
-              ),
-            ],
           ],
         ),
       );
@@ -934,7 +909,9 @@ class ProfileItem extends StatelessWidget {
 
   Widget _buildNormalLayout(BuildContext context) {
     final hasPortal = profile.portalUrl.isSafeWebUrl;
-    final trailingWidth = hasPortal ? 88.0 : 40.0;
+    final hasSourcesDisclosure = canExpandSources && onToggleSources != null;
+    final trailingWidth =
+        (hasPortal ? 88.0 : 40.0) + (hasSourcesDisclosure ? 48.0 : 0.0);
     final trailingWidget = FadeThroughBox(
       child: profile.isUpdating
           ? SizedBox.square(
@@ -956,6 +933,28 @@ class ProfileItem extends StatelessWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (hasSourcesDisclosure)
+                  IconButton(
+                    key: ValueKey('aggregate-source-toggle-${profile.id}'),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
+                    color: context.colorScheme.primary,
+                    tooltip: sourcesExpanded
+                        ? appLocalizations.aggregateCollapseSources
+                        : appLocalizations.aggregateExpandSources,
+                    onPressed: onToggleSources,
+                    icon: AnimatedRotation(
+                      turns: sourcesExpanded ? .5 : 0,
+                      duration: FluxoraMotion.ofContext(context).reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 160),
+                      curve: Curves.easeOutCubic,
+                      child: const Icon(Icons.expand_more_rounded, size: 22),
+                    ),
+                  ),
                 if (hasPortal)
                   IconButton(
                     padding: EdgeInsets.zero,
@@ -971,6 +970,7 @@ class ProfileItem extends StatelessWidget {
                   popup: CommonPopupMenu(items: _buildMenuItems(context)),
                   targetBuilder: (open) {
                     return IconButton(
+                      key: ValueKey('profile-menu-${profile.id}'),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(
                         width: 48,

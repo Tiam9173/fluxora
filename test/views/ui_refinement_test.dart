@@ -3513,7 +3513,17 @@ void main() {
           findsNothing,
         );
 
-        await tester.tap(find.byKey(const ValueKey('profile-stack-layout')));
+        // Size changes belong to dashboard edit mode; the live card stays
+        // focused on switching profiles and refreshing the current source.
+        expect(
+          find.byKey(const ValueKey('profile-stack-layout')),
+          findsNothing,
+        );
+        await tester.tap(find.byKey(const ValueKey('dashboard-edit-toggle')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('quick-layout-profileConfig')),
+        );
         await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('size-profileConfig-twoByTwo')),
@@ -3525,8 +3535,6 @@ void main() {
               .dashboardWidgetLayouts['profileConfig'],
           'twoByTwo',
         );
-        await tester.tap(find.byKey(const ValueKey('dashboard-edit-toggle')));
-        await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('quick-layout-profileConfig')),
         );
