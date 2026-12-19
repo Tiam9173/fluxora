@@ -26,6 +26,17 @@ void main() {
     );
   });
 
+  test('timezone data can be prewarmed before details are opened', () {
+    ensureConnectionTimeZones();
+    expect(
+      connectionExitTimezone(
+        info(timezone: 'America/New_York'),
+        DateTime.parse('2026-07-01T12:00:00Z'),
+      )?.offset,
+      const Duration(hours: -4),
+    );
+  });
+
   test('IANA offsets use the same instant on both sides of DST', () {
     final ny = info(timezone: 'America/New_York', offset: 0);
     expect(

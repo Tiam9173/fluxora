@@ -32,6 +32,7 @@ import 'package:synchronized/synchronized.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'common/common.dart';
+import 'common/connection_timezone.dart';
 import 'common/quick_control_window.dart';
 import 'common/startup_cancellation.dart';
 import 'controller.dart';
@@ -2488,6 +2489,11 @@ class DetectionState {
     if (requestId != _requestId) return;
     final type = InternetAddress.tryParse(info.ip)?.type;
     if (type == null) return;
+    if (info.timezone?.contains('/') == true ||
+        info.timezone == 'UTC' ||
+        info.timezone == 'Etc/UTC') {
+      ensureConnectionTimeZones();
+    }
     final primaryHost = Uri.tryParse(
       globalState.config.appSetting.networkDetectionUrl,
     )?.host;
@@ -2537,6 +2543,7 @@ class DetectionState {
       isDomestic: domestic,
       isDirect:
           globalState.appState.runTime == null ||
+          globalState.config.patchClashConfig.mode == Mode.direct ||
           (globalState.hasAppController &&
               globalState.appController.desktopLocalProxyOnly),
     );
@@ -2616,6 +2623,7 @@ class DetectionState {
         : await request.checkIpDomestic(
             cancelToken: _cancelToken,
             timeout: timeout,
+            direct: state.value.isDirect,
             onObservation: (info) => _onIpProgress(requestId, info),
           );
     if (requestId != _requestId) return;

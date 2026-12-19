@@ -846,6 +846,9 @@ class Request {
             options: Options(responseType: ResponseType.bytes),
           )
           .then((res) {
+            final probeDurationMs = DateTime.now()
+                .difference(startedAt)
+                .inMilliseconds;
             if (res.statusCode == HttpStatus.ok && res.data != null) {
               try {
                 final text = utf8
@@ -872,6 +875,7 @@ class Request {
                 if (ipInfo != null &&
                     InternetAddress.tryParse(ipInfo.ip) != null) {
                   ipInfo = ipInfo.copyWith(
+                    probeDurationMs: probeDurationMs,
                     observedAt: DateTime.now(),
                     source: Uri.parse(url).host,
                   );

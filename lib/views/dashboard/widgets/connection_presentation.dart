@@ -205,6 +205,14 @@ String connectionDelayLabel(int? delay) => delay == null
     ? appLocalizations.timeoutLabel
     : '$delay ms';
 
+/// Labels an elapsed public-IP probe. Unlike proxy-node delay, zero is a
+/// valid local measurement and must not be rendered as "checking".
+String connectionProbeDelayLabel(int? delay) => delay == null
+    ? '—'
+    : delay < 0
+    ? appLocalizations.timeoutLabel
+    : '$delay ms';
+
 String connectionRunTime(int? timeStamp) {
   if (timeStamp == null) return '—';
 

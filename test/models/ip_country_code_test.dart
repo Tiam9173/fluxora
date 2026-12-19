@@ -36,4 +36,38 @@ void main() {
     final known = primary.copyWith(countryCode: 'jp');
     expect(known.withCountryCodeFrom(fallback), same(known));
   });
+
+  test('IP probe duration survives cache serialization and same-IP merge', () {
+    const info = IpInfo(
+      ip: '192.0.2.1',
+      countryCode: 'US',
+      probeDurationMs: 37,
+    );
+    final restored = IpInfo.fromJson(info.toJson());
+    expect(restored.probeDurationMs, 37);
+    expect(
+      info
+          .merge(
+            const IpInfo(
+              ip: '192.0.2.1',
+              countryCode: 'US',
+              probeDurationMs: 99,
+            ),
+          )
+          .probeDurationMs,
+      37,
+    );
+    expect(
+      info
+          .merge(
+            const IpInfo(
+              ip: '192.0.2.2',
+              countryCode: 'US',
+              probeDurationMs: 99,
+            ),
+          )
+          .probeDurationMs,
+      37,
+    );
+  });
 }

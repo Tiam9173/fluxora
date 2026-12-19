@@ -1,6 +1,8 @@
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/connection_timezone.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
@@ -141,6 +143,8 @@ class _StartButtonState extends ConsumerState<StartButton> {
   bool _isDisabled = false;
   bool? _requestedStart;
   bool _testingLatency = false;
+  String? _lastProxyDelayKey;
+  int? _lastProxyDelay;
 
   Future<void> _retryInitialization() async {
     if (_isDisabled) return;
@@ -262,6 +266,14 @@ class _StartButtonState extends ConsumerState<StartButton> {
   String? _operationError;
 
   void _showDetails() {
+    // A probe normally prewarms this database. Only use the synchronous
+    // fallback when the current result actually carries an IANA zone.
+    final timezone = detectionState.state.value.ipInfo?.timezone;
+    if (timezone?.contains('/') == true ||
+        timezone == 'UTC' ||
+        timezone == 'Etc/UTC') {
+      ensureConnectionTimeZones();
+    }
     showExtend(
       context,
       props: ConnectionDetails.sheetProps,
@@ -278,6 +290,28 @@ class _StartButtonState extends ConsumerState<StartButton> {
         onRestart: _handleRestartCore,
       ),
     );
+  }
+
+  void _refreshIp() => detectionState.manualRefresh();
+
+  int? _cardDelay({
+    required ConnectionSelection selection,
+    required bool running,
+    required NetworkDetectionState detection,
+  }) {
+    if (!running || selection.mode == Mode.direct) {
+      return detection.ipInfo?.probeDurationMs;
+    }
+    final key = '${selection.group}\u0000${selection.name}';
+    if (_lastProxyDelayKey != key) {
+      _lastProxyDelayKey = key;
+      _lastProxyDelay = null;
+    }
+    final current = selection.delay;
+    if (current != null && current > 0) {
+      _lastProxyDelay = current;
+    }
+    return current == 0 ? (_lastProxyDelay ?? current) : current;
   }
 
   @override
@@ -308,10 +342,6 @@ class _StartButtonState extends ConsumerState<StartButton> {
       error: _operationError,
     );
     final scheme = context.colorScheme;
-    final delayColor = FluxoraLatencyBadge.colorOf(
-      context,
-      FluxoraLatencyBadge.tierOf(selection.delay),
-    );
     final material = FluxoraMaterial.of(context);
     final motion = FluxoraMotion.ofContext(context);
     final cancel =
@@ -566,47 +596,68 @@ class _StartButtonState extends ConsumerState<StartButton> {
                         constraints: const BoxConstraints(minHeight: 48),
                         child: Row(
                           children: [
-                            Tooltip(
-                              message:
-                                  '${context.l10n.delay} · ${context.l10n.startTest}',
-                              child: TextButton(
-                                key: const ValueKey('connection-latency'),
-                                onPressed:
-                                    running &&
-                                        !busy &&
-                                        !_testingLatency &&
-                                        selection.mode != Mode.direct &&
-                                        selection.group.isNotEmpty
-                                    ? _testLatency
-                                    : null,
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(48, 48),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
+                            ValueListenableBuilder<NetworkDetectionState>(
+                              valueListenable: detectionState.state,
+                              builder: (context, detection, _) {
+                                final useProbeDelay =
+                                    !running || selection.mode == Mode.direct;
+                                final delay = _cardDelay(
+                                  selection: selection,
+                                  running: running,
+                                  detection: detection,
+                                );
+                                final tierDelay = useProbeDelay && delay == 0
+                                    ? 1
+                                    : delay;
+                                final delayColor = FluxoraLatencyBadge.colorOf(
+                                  context,
+                                  FluxoraLatencyBadge.tierOf(tierDelay),
+                                );
+                                return Tooltip(
+                                  message:
+                                      '${context.l10n.delay} · ${context.l10n.startTest}',
+                                  child: TextButton(
+                                    key: const ValueKey('connection-latency'),
+                                    onPressed:
+                                        running &&
+                                            !busy &&
+                                            !_testingLatency &&
+                                            selection.mode != Mode.direct &&
+                                            selection.group.isNotEmpty
+                                        ? _testLatency
+                                        : null,
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                      foregroundColor: delayColor,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.signal_cellular_alt_rounded,
+                                          size: 16,
+                                          color: delayColor,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          useProbeDelay
+                                              ? connectionProbeDelayLabel(delay)
+                                              : connectionDelayLabel(delay),
+                                          style: context.textTheme.labelMedium
+                                              ?.copyWith(color: delayColor),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  foregroundColor: delayColor,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.signal_cellular_alt_rounded,
-                                      size: 16,
-                                      color: delayColor,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      connectionDelayLabel(selection.delay),
-                                      style: context.textTheme.labelMedium
-                                          ?.copyWith(color: delayColor),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                                );
+                              },
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: ConnectionIpLabel(onTap: _showDetails),
+                              child: ConnectionIpLabel(onTap: _refreshIp),
                             ),
                             const SizedBox(width: 4),
                             TextButton.icon(
