@@ -2,7 +2,9 @@ import 'dart:convert';
 
 String? missingProviderNodesSignal(String message) =>
     switch (message.trim().toLowerCase()) {
-      '未找到任何代理节点' || '配置文件中未找到任何代理节点' => '未找到任何代理节点',
+      '未找到任何代理节点' ||
+      '配置文件中未找到任何代理节点' ||
+      '配置文件中未找到任何代理节点，请使用机场提供的配置文件进行覆写' => '未找到任何代理节点',
       'no proxy nodes' => 'no proxy nodes',
       'no proxies' => 'no proxies',
       _ => null,

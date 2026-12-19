@@ -292,6 +292,41 @@ void main() {
     },
   );
 
+  test(
+    'the Mihomo script provider error with guidance retries provider-only input',
+    () async {
+      var calls = 0;
+      var reads = 0;
+      final output = await evaluateProviderScript(
+        {
+          'proxy-providers': {
+            'source': {'type': 'http'},
+          },
+        },
+        (input) async {
+          calls++;
+          if (input['proxies'] == null) {
+            throw StateError(
+              'JS Script Error: runtime @984:15: '
+              '配置文件中未找到任何代理节点，请使用机场提供的配置文件进行覆写',
+            );
+          }
+          return {'proxies': input['proxies']};
+        },
+        (_) async {
+          reads++;
+          return [
+            {'name': 'node', 'type': 'socks5', 'server': 'fixture.invalid'},
+          ];
+        },
+      );
+
+      expect(calls, 2);
+      expect(reads, 1);
+      expect(output['proxies'], hasLength(1));
+    },
+  );
+
   test('syntax errors do not trigger downloads or execute twice', () async {
     await expectLater(
       evaluateProviderScript(
