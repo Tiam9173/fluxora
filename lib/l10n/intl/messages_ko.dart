@@ -72,7 +72,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m24(name) => "빈 그룹 \"${name}\"이(가) 생성되었습니다. 노드를 추가하세요";
 
-  static String m25(count) => "${Intl.plural(count, other: '#일')}";
+  static String m25(count) => "${Intl.plural(count, other: '일')}";
 
   static String m26(label) => "선택한 ${label} 항목들을 삭제하시겠습니까?";
 
@@ -171,7 +171,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m68(node) => "장애 조치 성공, [${node}]로 원활하게 전환했습니다";
 
-  static String m69(count) => "${Intl.plural(count, other: '#시간')}";
+  static String m69(count) => "${Intl.plural(count, other: '시간')}";
 
   static String m70(count) => "랜딩 프록시 노드 ${count}개를 가져왔습니다";
 
@@ -184,9 +184,9 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m74(count) => "프로필 ${count}개";
 
-  static String m75(count) => "${Intl.plural(count, other: '#분')}";
+  static String m75(count) => "${Intl.plural(count, other: '분')}";
 
-  static String m76(count) => "${Intl.plural(count, other: '#개월')}";
+  static String m76(count) => "${Intl.plural(count, other: '개월')}";
 
   static String m77(name) => "노드를 추가했습니다: ${name}";
 
@@ -376,7 +376,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m163(label) => "${label}(으)로 전환했습니다";
 
-  static String m164(count) => "${Intl.plural(count, other: '#년')}";
+  static String m164(count) => "${Intl.plural(count, other: '년')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -572,7 +572,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "이 구독을 읽을 수 없습니다",
     ),
     "aggregateTitle": MessageLookupByLibrary.simpleMessage("집계 구독"),
-    "ago": MessageLookupByLibrary.simpleMessage("전"),
+    "ago": MessageLookupByLibrary.simpleMessage(" 전"),
     "agree": MessageLookupByLibrary.simpleMessage("동의함"),
     "allApps": MessageLookupByLibrary.simpleMessage("모든 앱"),
     "allocatedMemory": MessageLookupByLibrary.simpleMessage("할당됨"),

@@ -308,6 +308,73 @@ void main() {
   });
 
   test(
+    'ordinary errors mentioning proxies do not trigger provider retries',
+    () async {
+      var evaluations = 0;
+      var reads = 0;
+      await expectLater(
+        evaluateProviderScript(
+          {
+            'proxy-providers': {
+              'source': {'type': 'http'},
+            },
+          },
+          (_) async {
+            evaluations++;
+            throw StateError(
+              'HTTP request failed: no proxies returned by endpoint',
+            );
+          },
+          (_) async {
+            reads++;
+            return const [];
+          },
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            'HTTP request failed: no proxies returned by endpoint',
+          ),
+        ),
+      );
+      expect(evaluations, 1);
+      expect(reads, 0);
+    },
+  );
+
+  test(
+    'the fixed redacted missing-node diagnostic still retries once',
+    () async {
+      var evaluations = 0;
+      var reads = 0;
+      final output = await evaluateProviderScript(
+        {
+          'proxy-providers': {
+            'source': {'type': 'http'},
+          },
+        },
+        (input) async {
+          evaluations++;
+          if (evaluations == 1) {
+            throw StateError('JS Script Error: runtime: no proxy nodes');
+          }
+          return input;
+        },
+        (_) async {
+          reads++;
+          return [
+            {'name': 'fixture', 'type': 'socks5', 'server': 'fixture.invalid'},
+          ];
+        },
+      );
+      expect(evaluations, 2);
+      expect(reads, 1);
+      expect((output['proxies'] as List).single['name'], 'fixture');
+    },
+  );
+
+  test(
     'duplicate renamed provider nodes fail before corrupting references',
     () async {
       await expectLater(

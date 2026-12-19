@@ -173,7 +173,6 @@ class System {
       }
 
       window?.show();
-      final shell = Platform.environment['SHELL'] ?? 'bash';
       final password = await globalState.showCommonDialog<String>(
         child: InputDialog(
           obscureText: true,
@@ -185,18 +184,38 @@ class System {
         globalState.showNotifier(appLocalizations.tunEnableRequireAdmin);
         return AuthorizeCode.error;
       }
-      final escapedPassword = _shellEscape(password);
-      final result = await Process.run(shell, [
-        '-c',
-        'echo $escapedPassword | sudo -S chown root:root $escapedCorePath && echo $escapedPassword | sudo -S chmod u+s $escapedCorePath && sync',
-      ]);
-      if (result.exitCode != 0) {
-        globalState.showNotifier(appLocalizations.tunEnableRequireAdmin);
+      // Never expose the password in shell arguments or the process list.
+      try {
+        final path = appPath.corePath;
+        if (await _sudo(['chown', 'root:root', path], password) &&
+            await _sudo(['chmod', 'u+s', path], password) &&
+            (await Process.run('sync', [])).exitCode == 0) {
+          return AuthorizeCode.success;
+        }
+      } on ProcessException {
+        commonPrint.log('Linux authorization command unavailable');
       }
-      return result.exitCode == 0 ? AuthorizeCode.success : AuthorizeCode.error;
+      globalState.showNotifier(appLocalizations.tunEnableRequireAdmin);
+      return AuthorizeCode.error;
     }
 
     return AuthorizeCode.error;
+  }
+
+  static Future<bool> _sudo(List<String> command, String password) async {
+    final process = await Process.start('sudo', ['-S', '--', ...command]);
+    final drained = Future.wait([
+      process.stdout.drain<void>(),
+      process.stderr.drain<void>(),
+    ]);
+    try {
+      process.stdin.writeln(password);
+      await process.stdin.close();
+    } on IOException {
+      // Cached authorization can let sudo exit without consuming stdin.
+    }
+    await drained;
+    return await process.exitCode == 0;
   }
 
   Future<void> back() async {

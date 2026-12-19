@@ -2271,9 +2271,10 @@ class GlobalState {
         rethrow;
       } catch (e) {
         checkStartupCancellation(cancellation);
-        commonPrint.log('Script execution failed: $e');
+        final message = e is StateError ? e.message : e;
+        commonPrint.log('Script execution failed: $message');
         globalState.showNotifier(
-          '${appLocalizations.profileParseErrorDesc}: $e',
+          '${appLocalizations.profileParseErrorDesc}: $message',
         );
         if (rethrowScriptErrors) rethrow;
         return config;

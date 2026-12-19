@@ -54,18 +54,21 @@ class FindController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _findDebounceTimer?.cancel();
+    _isActive = false;
+    _cancelPendingFind();
     if (_controllerListener != null) {
       _codeController.removeListener(_controllerListener!);
     }
     findInputController.removeListener(_onFindInputChanged);
     findInputController.dispose();
     replaceInputController.dispose();
+    findInputFocusNode.dispose();
+    replaceInputFocusNode.dispose();
     super.dispose();
   }
 
   void _onCodeControllerChanged() {
-    if (!_isActive && _lastQuery.isEmpty) return;
+    if (!_isActive) return;
     final currentText = _codeController.text;
     if (currentText != _lastText) {
       _lastText = currentText;
@@ -126,11 +129,15 @@ class FindController extends ChangeNotifier {
     if (_isActive == value) return;
     _isActive = value;
     if (_isActive) {
-      Future.microtask(() => findInputFocusNode.requestFocus());
+      Future.microtask(() {
+        if (_isActive) findInputFocusNode.requestFocus();
+      });
+      _lastText = _codeController.text;
       if (_lastQuery.isNotEmpty) {
         _reperformSearch();
       }
     } else {
+      _cancelPendingFind();
       _clearMatches();
     }
     notifyListeners();
@@ -177,15 +184,30 @@ class FindController extends ChangeNotifier {
     _lastQuery = query;
 
     if (query.isEmpty) {
-      _findDebounceTimer?.cancel();
+      _cancelPendingFind();
       _clearMatches();
       return;
     }
 
-    _findDebounceTimer?.cancel();
+    _cancelPendingFind();
     _findDebounceTimer = Timer(_kFindDebounce, () {
+      _findDebounceTimer = null;
       _performFind(query, scrollToMatch: scrollToMatch);
     });
+  }
+
+  void _cancelPendingFind() {
+    _findDebounceTimer?.cancel();
+    _findDebounceTimer = null;
+  }
+
+  /// Runs a pending search immediately before a search action uses its results.
+  void flushPendingSearch() {
+    final timer = _findDebounceTimer;
+    if (timer == null) return;
+    timer.cancel();
+    _findDebounceTimer = null;
+    _performFind(_lastQuery, scrollToMatch: true);
   }
 
   void _performFind(String query, {required bool scrollToMatch}) {
@@ -207,7 +229,11 @@ class FindController extends ChangeNotifier {
         multiLine: true,
       );
 
-      final utf16Matches = regExp.allMatches(text).toList();
+      // One extra match distinguishes exactly 1,000 from 1,000+.
+      final utf16Matches = regExp
+          .allMatches(text)
+          .take(_kMaxSearchMatches + 1)
+          .toList();
       _hasMoreMatches = utf16Matches.length > _kMaxSearchMatches;
       final limitedMatches = _hasMoreMatches
           ? utf16Matches.sublist(0, _kMaxSearchMatches)
@@ -276,7 +302,8 @@ class FindController extends ChangeNotifier {
     int scalar = 0;
     int offsetIdx = 0;
 
-    while (offsetIdx < sortedOffsets.length && sortedOffsets[offsetIdx] <= utf16) {
+    while (offsetIdx < sortedOffsets.length &&
+        sortedOffsets[offsetIdx] <= utf16) {
       offsetToScalar[sortedOffsets[offsetIdx]] = scalar;
       offsetIdx++;
     }
@@ -285,7 +312,8 @@ class FindController extends ChangeNotifier {
       if (offsetIdx >= sortedOffsets.length) break;
       utf16 += rune > 0xFFFF ? 2 : 1;
       scalar++;
-      while (offsetIdx < sortedOffsets.length && sortedOffsets[offsetIdx] <= utf16) {
+      while (offsetIdx < sortedOffsets.length &&
+          sortedOffsets[offsetIdx] <= utf16) {
         offsetToScalar[sortedOffsets[offsetIdx]] = scalar;
         offsetIdx++;
       }
@@ -297,15 +325,18 @@ class FindController extends ChangeNotifier {
     }
 
     return utf16Matches
-        .map((m) => _SearchMatch(
-              start: offsetToScalar[m.start]!,
-              end: offsetToScalar[m.end]!,
-            ))
+        .map(
+          (m) => _SearchMatch(
+            start: offsetToScalar[m.start]!,
+            end: offsetToScalar[m.end]!,
+          ),
+        )
         .toList();
   }
 
   /// Moves to the next match.
   void next() {
+    flushPendingSearch();
     if (_matches.isEmpty) return;
     _currentMatchIndex = (_currentMatchIndex + 1) % _matches.length;
     _scrollToCurrentMatch();
@@ -314,6 +345,7 @@ class FindController extends ChangeNotifier {
 
   /// Moves to the previous match.
   void previous() {
+    flushPendingSearch();
     if (_matches.isEmpty) return;
     _currentMatchIndex =
         (_currentMatchIndex - 1 + _matches.length) % _matches.length;
@@ -323,12 +355,14 @@ class FindController extends ChangeNotifier {
 
   /// Clears search results and highlights.
   void clear() {
+    _cancelPendingFind();
     _lastQuery = '';
     _clearMatches();
   }
 
   /// Replaces the currently selected match with the text in [replaceInputController].
   void replace() {
+    flushPendingSearch();
     if (_currentMatchIndex < 0 || _currentMatchIndex >= _matches.length) return;
 
     final match = _matches[_currentMatchIndex];
@@ -341,6 +375,7 @@ class FindController extends ChangeNotifier {
 
   /// Replaces all matches with the text in [replaceInputController].
   void replaceAll() {
+    flushPendingSearch();
     if (_matches.isEmpty) return;
 
     final text = _codeController.text;
@@ -355,7 +390,11 @@ class FindController extends ChangeNotifier {
     }
 
     try {
-      final regExp = RegExp(pattern, caseSensitive: _caseSensitive);
+      final regExp = RegExp(
+        pattern,
+        caseSensitive: _caseSensitive,
+        multiLine: true,
+      );
       final newText = text.replaceAll(regExp, replaceInputController.text);
 
       _codeController.replaceRange(0, _codeController.length, newText);

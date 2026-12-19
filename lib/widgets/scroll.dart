@@ -218,11 +218,16 @@ class _CacheItemExtentSliverReorderableListState
     return SliverReorderableList(
       itemBuilder: widget.itemBuilder,
       itemCount: widget.itemCount,
-      itemExtentBuilder: (index, _) =>
-          globalState.computeHeightMapCache[widget.tag]?.updateCacheValue(
-            widget.keyBuilder(index),
-            () => widget.itemExtentBuilder(index),
-          ),
+      itemExtentBuilder: (index, _) {
+        // A resize can clear the shared cache without rebuilding this sliver.
+        if (!globalState.computeHeightMapCache.containsKey(widget.tag)) {
+          _updateCache();
+        }
+        return globalState.computeHeightMapCache[widget.tag]!.updateCacheValue(
+          widget.keyBuilder(index),
+          () => widget.itemExtentBuilder(index),
+        );
+      },
       // ignore: deprecated_member_use
       onReorder: widget.onReorder,
       proxyDecorator: widget.proxyDecorator,

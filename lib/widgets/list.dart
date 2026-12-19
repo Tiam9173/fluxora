@@ -261,11 +261,13 @@ class ListItem<T> extends StatelessWidget {
     Widget? trailing,
     Widget? leading,
     bool enabled = true,
+    bool? checked,
   }) {
-    return ListTile(
+    final tile = ListTile(
       key: key,
       dense: dense,
       enabled: enabled,
+      internalAddSemanticForOnTap: checked == null,
       focusColor: context.colorScheme.primary.withValues(alpha: 0.18),
       shape: const RoundedRectangleBorder(
         borderRadius: FluxoraRadius.listItemAll,
@@ -281,6 +283,14 @@ class ListItem<T> extends StatelessWidget {
       onTap: onTap,
       trailing: trailing ?? this.trailing,
       contentPadding: padding,
+    );
+    if (checked == null) return tile;
+    return MergeSemantics(
+      child: Semantics(
+        checked: checked,
+        inMutuallyExclusiveGroup: delegate is RadioDelegate,
+        child: tile,
+      ),
     );
   }
 
@@ -409,13 +419,14 @@ class ListItem<T> extends StatelessWidget {
     }
     if (delegate is CheckboxDelegate) {
       final checkboxDelegate = delegate as CheckboxDelegate;
+      final onChanged = checkboxDelegate.onChanged;
       return _buildListTile(
         context,
-        onTap: () {
-          if (checkboxDelegate.onChanged != null) {
-            checkboxDelegate.onChanged!(!checkboxDelegate.value);
-          }
-        },
+        checked: checkboxDelegate.value,
+        enabled: onChanged != null,
+        onTap: onChanged == null
+            ? null
+            : () => onChanged(!checkboxDelegate.value),
         trailing: Padding(
           padding: const EdgeInsets.only(right: 8),
           child: Icon(
@@ -456,13 +467,12 @@ class ListItem<T> extends StatelessWidget {
     if (delegate is RadioDelegate) {
       final radioDelegate = delegate as RadioDelegate<T>;
       final isSelected = radioDelegate.value == radioDelegate.groupValue;
+      final onChanged = radioDelegate.onChanged;
       return _buildListTile(
         context,
-        onTap: () {
-          if (radioDelegate.onChanged != null) {
-            radioDelegate.onChanged!(radioDelegate.value);
-          }
-        },
+        checked: isSelected,
+        enabled: onChanged != null,
+        onTap: onChanged == null ? null : () => onChanged(radioDelegate.value),
         leading: Icon(
           isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
           size: 21,

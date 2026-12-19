@@ -199,6 +199,48 @@ Object? redactConfigValue(Object? value) {
   return walk(value, 0);
 }
 
+Set<String> _configSecrets(Iterable<Object?> sources) {
+  final secrets = <String>{};
+  void collect(Object? value, [bool secret = false, int depth = 0]) {
+    if (depth > 64) return;
+    if (value is Map) {
+      for (final entry in value.entries) {
+        collect(
+          entry.value,
+          secret || _secretKey(entry.key.toString()),
+          depth + 1,
+        );
+      }
+    } else if (value is List) {
+      for (final item in value) {
+        collect(item, secret, depth + 1);
+      }
+    } else if (secret && value != null && value.toString().isNotEmpty) {
+      secrets.add(value.toString());
+    }
+  }
+
+  for (final source in sources) {
+    collect(source);
+  }
+  return secrets;
+}
+
+/// An exception can echo a bare password without its original field name.
+/// Check before truncation so a partial credential cannot escape.
+String redactConfigDiagnostic(String message, Map<String, dynamic> config) {
+  if (message.length > 512 || message.contains(RegExp(r'[\r\n]'))) {
+    return _redacted;
+  }
+  for (final secret in _configSecrets([config])) {
+    if (message.contains(secret) ||
+        (message.contains('\\') && message.contains(jsonEncode(secret)))) {
+      return _redacted;
+    }
+  }
+  return redactDiagnosticText(redactConfigText(message));
+}
+
 /// Compares parsed snapshots without mutating either one. Entry values and paths
 /// are safe to render; the original maps must never be logged or shown directly.
 ConfigDiffResult diffConfigs(
@@ -212,41 +254,13 @@ ConfigDiffResult diffConfigs(
 }) {
   final entries = <ConfigDiffEntry>[];
   var total = 0;
-  _SecretScrubber? scrubber;
-  _SecretScrubber secretScrubber() {
-    final existing = scrubber;
-    if (existing != null) return existing;
-
-    final secrets = <String>{};
-    void collect(Object? value, [bool secret = false, int depth = 0]) {
-      if (depth > 64) return;
-      if (value is Map) {
-        for (final entry in value.entries) {
-          collect(
-            entry.value,
-            secret || _secretKey(entry.key.toString()),
-            depth + 1,
-          );
-        }
-      } else if (value is List) {
-        for (final item in value) {
-          collect(item, secret, depth + 1);
-        }
-      } else if (secret && value != null && value.toString().isNotEmpty) {
-        secrets.add(value.toString());
-      }
-    }
-
-    collect(current);
-    collect(candidate);
-    collect(currentOverrides);
-    collect(candidateOverrides);
-    return scrubber = _SecretScrubber(secrets);
-  }
+  late final scrubber = _SecretScrubber(
+    _configSecrets([current, candidate, currentOverrides, candidateOverrides]),
+  );
 
   String? preview(Object? value) {
     if (value == null) return null;
-    final safe = secretScrubber().scrub(jsonEncode(redactConfigValue(value)));
+    final safe = scrubber.scrub(jsonEncode(redactConfigValue(value)));
     return safe.length > 512 ? '${safe.substring(0, 512)}…' : safe;
   }
 
@@ -353,7 +367,7 @@ ConfigDiffResult diffConfigs(
             : reorder
             ? ConfigDiffKind.reordered
             : ConfigDiffKind.modified,
-        path: secretScrubber().scrub(path),
+        path: scrubber.scrub(path),
         before: beforePresent ? preview(before) : null,
         after: afterPresent ? preview(after) : null,
         secretChanged: _secretKey(path) || secretDifference(before, after),

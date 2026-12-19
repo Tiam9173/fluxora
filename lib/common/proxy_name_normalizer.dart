@@ -7,16 +7,24 @@ import 'task.dart';
 /// Assigns stable, unique names to colliding inline nodes before core validation.
 /// Group references expand to every node that previously shared that name.
 Future<({String content, int renamedCount})> normalizeDuplicateProxyNames(
-  String content,
-) async {
+  String content, {
+  bool requireConfig = false,
+}) async {
   final result = await Isolate.run(() {
     try {
       final yaml = loadYaml(content);
+      if (requireConfig && !_isProfileDocument(yaml)) {
+        throw const FormatException();
+      }
       if (yaml is! Map || yaml['proxies'] is! List) return null;
       final result = normalizeDuplicateProxyNamesInConfig(_toPlainMap(yaml));
       if (result.renamedCount == 0) return null;
       return (config: result.config, renamedCount: result.renamedCount);
     } catch (_) {
+      // Do not propagate parser excerpts from a private subscription.
+      if (requireConfig) {
+        throw const FormatException('Invalid subscription document');
+      }
       return null;
     }
   });
@@ -26,6 +34,67 @@ Future<({String content, int renamedCount})> normalizeDuplicateProxyNames(
     content: await encodeYamlTask(result.config),
     renamedCount: result.renamedCount,
   );
+}
+
+// Background refresh skips Core validation. Reject error pages and malformed
+// sections before writing, without requiring inline nodes or fetching providers.
+bool _isProfileDocument(Object? yaml) {
+  if (yaml is! Map || yaml.isEmpty) return false;
+  const profileFields = {
+    'allow-lan',
+    'authentication',
+    'bind-address',
+    'dns',
+    'external-controller',
+    'external-ui',
+    'external-ui-name',
+    'external-ui-url',
+    'find-process-mode',
+    'geodata-loader',
+    'geodata-mode',
+    'geox-url',
+    'global-client-fingerprint',
+    'hosts',
+    'interface-name',
+    'ipv6',
+    'listeners',
+    'log-level',
+    'mode',
+    'mixed-port',
+    'port',
+    'profile',
+    'proxies',
+    'proxy-groups',
+    'proxy-providers',
+    'redir-port',
+    'rule-providers',
+    'rules',
+    'secret',
+    'socks-port',
+    'sniffer',
+    'sub-rules',
+    'tcp-concurrent',
+    'tproxy-port',
+    'tun',
+    'unified-delay',
+  };
+  final status = yaml['status'];
+  final code = yaml['code'];
+  if (yaml.containsKey('error') ||
+      yaml.containsKey('errors') ||
+      yaml['success'] == false ||
+      (status is num && status >= 400) ||
+      (code is num && code != 0) ||
+      !yaml.keys.any(profileFields.contains)) {
+    return false;
+  }
+  for (final key in ['proxies', 'proxy-groups', 'rules']) {
+    if (yaml[key] != null && yaml[key] is! List) return false;
+  }
+  for (final key in ['proxy-providers', 'rule-providers', 'dns']) {
+    if (yaml[key] != null && yaml[key] is! Map) return false;
+  }
+  return true;
 }
 
 /// Makes duplicate inline names unique after a script or aggregate has

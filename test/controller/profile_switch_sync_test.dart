@@ -2079,6 +2079,50 @@ proxy-groups:
   );
 
   testWidgets(
+    'background updates reject error bodies before replacing a profile',
+    (tester) async {
+      await tester.runAsync(() async {
+        final profile = profiles.first;
+        final file = await profile.getFile();
+        final original = await file.readAsString();
+        Future<Profile> update(String body) =>
+            profile.saveFile(utf8.encode(body), validate: false);
+        for (final body in [
+          '',
+          '<html>expired</html>',
+          'proxies: [fixture-secret',
+          '{"error":"fixture-secret","code":401}',
+          '{"error":"unauthorized","trace_id":"fixture-secret"}',
+          '{"message":"unauthorized","request_id":"fixture-secret"}',
+          'proxies: expired',
+          'proxy-providers: []',
+          '- not-a-config',
+        ]) {
+          await expectLater(
+            update(body),
+            throwsA(
+              isA<FormatException>().having(
+                (e) => e.toString(),
+                'message',
+                isNot(contains('fixture-secret')),
+              ),
+            ),
+          );
+          expect(await file.readAsString(), original);
+        }
+        for (final body in [
+          'proxy-providers: {local: {type: file, path: ./fixture.yaml}}',
+          'dns: {enable: true}',
+          'rules: [MATCH]',
+        ]) {
+          await update(body);
+          expect(await file.readAsString(), body);
+        }
+      });
+    },
+  );
+
+  testWidgets(
     'subscription validation repairs PROXY and retains other errors',
     (tester) async {
       await tester.runAsync(() async {

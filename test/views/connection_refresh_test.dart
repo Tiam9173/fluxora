@@ -117,8 +117,59 @@ void main() {
             },
     );
     await tester.pump();
-    return container;
+    return ProviderScope.containerOf(
+      tester.element(find.byKey(const ValueKey('connection-category-strip'))),
+      listen: false,
+    );
   }
+
+  testWidgets('nested connections share history but not search or chips', (
+    tester,
+  ) async {
+    final live = _records(3);
+    live[2] = live[2].copyWith(rule: 'LocalOnly');
+    final primary = await show(tester, live: live);
+    final context = tester.element(find.byType(ConnectionsView));
+    final root = ProviderScope.containerOf(context, listen: false);
+    final navigator = Navigator.of(context);
+    final rows = find.byType(TrackerInfoItem);
+    await tester.tap(find.text('LocalOnly'));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<TrackerInfoItem>(rows).trackerInfo.id, 'connection-2');
+    await tester.tap(find.byTooltip(appLocalizations.search));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.enterText(find.byType(TextField), 'host-2');
+    primary.read(requestsProvider.notifier).addRequest(live.first);
+    await tester.pump();
+
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute(
+          builder: (_) => UncontrolledProviderScope(
+            container: root,
+            child: const ConnectionsView(
+              respectCurrentPage: false,
+              startWithHistory: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<TrackerInfoItem>(rows).trackerInfo.id, 'connection-0');
+    await tester.tap(find.byTooltip(appLocalizations.search));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.enterText(find.byType(TextField), 'unmatched');
+    await tester.pump();
+    expect(rows, findsNothing);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(primary.read(connectionsSearchProvider), 'host-2');
+    expect(primary.read(connectionsKeywordsProvider), ['LocalOnly']);
+    expect(tester.widget<TrackerInfoItem>(rows).trackerInfo.id, 'connection-2');
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('closed history does not poll or sort live connections', (
     tester,

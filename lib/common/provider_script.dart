@@ -1,5 +1,25 @@
 import 'dart:convert';
 
+String? missingProviderNodesSignal(String message) =>
+    switch (message.trim().toLowerCase()) {
+      '未找到任何代理节点' || '配置文件中未找到任何代理节点' => '未找到任何代理节点',
+      'no proxy nodes' => 'no proxy nodes',
+      'no proxies' => 'no proxies',
+      _ => null,
+    };
+
+bool isMissingProviderNodesError(Object error) {
+  final message = error is StateError
+      ? error.message.toString()
+      : error.toString().trim();
+  if (missingProviderNodesSignal(message) != null) return true;
+  final match = RegExp(
+    r'^JS Script Error: (?:(?:runtime)(?: @\d+(?::\d+)?)?: )?(.+)$',
+    caseSensitive: false,
+  ).firstMatch(message);
+  return match != null && missingProviderNodesSignal(match.group(1)!) != null;
+}
+
 /// 将 provider 的节点加入脚本输入；原订阅及 provider 定义保持独立。
 Future<Map<String, dynamic>> materializeProviderNodes(
   Map<String, dynamic> config,
@@ -158,14 +178,9 @@ Future<Map<String, dynamic>> evaluateProviderScript(
   try {
     return await evaluate(config);
   } catch (error) {
-    final message = error.toString().toLowerCase();
-    final missingNodes =
-        message.contains('未找到任何代理节点') ||
-        message.contains('no proxy nodes') ||
-        message.contains('no proxies');
     if (config['proxy-providers'] is! Map ||
         (config['proxy-providers'] as Map).isEmpty ||
-        !missingNodes) {
+        !isMissingProviderNodesError(error)) {
       rethrow;
     }
     final input = await materializeProviderNodes(

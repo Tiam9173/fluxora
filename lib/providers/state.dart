@@ -189,6 +189,8 @@ Config configState(Ref ref) {
   final dav = ref.watch(appDAVSettingProvider);
   final windowProps = ref.watch(windowSettingProvider);
   return Config(
+    nodeExcludeFilter: ref.watch(nodeExcludeFilterProvider),
+    healthCheckTimeout: ref.watch(healthCheckTimeoutProvider),
     dav: dav,
     windowProps: windowProps,
     hotKeyActions: hotKeyActions,
