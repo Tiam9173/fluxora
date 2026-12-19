@@ -32,6 +32,7 @@ void main() {
     Duration duration = FluxoraMotion.slow,
     Offset enterOffset = FluxoraMotion.enterOffset,
     bool stableKeys = false,
+    IndexedWidgetBuilder? pageBuilder,
   }) {
     return MaterialApp(
       home: Scaffold(
@@ -42,13 +43,65 @@ void main() {
           inCurve: FluxoraMotion.enter,
           outCurve: FluxoraMotion.exit,
           enterOffset: enterOffset,
-          pageBuilder: (_, i) => _Probe(tag: tags[i], log: log),
+          pageBuilder: pageBuilder ?? (_, i) => _Probe(tag: tags[i], log: log),
         ),
       ),
     );
   }
 
   group('laziness', () {
+    testWidgets('does not rebuild cached page widgets while switching', (
+      tester,
+    ) async {
+      Widget pageBuilder(BuildContext _, int index) {
+        final tag = ['a', 'b', 'c'][index];
+        log.pageBuilds.add(tag);
+        return _Probe(tag: tag, log: log);
+      }
+
+      await tester.pumpWidget(
+        host(index: 0, tags: const ['a', 'b', 'c'], pageBuilder: pageBuilder),
+      );
+      await settle(tester);
+      await tester.pumpWidget(
+        host(index: 1, tags: const ['a', 'b', 'c'], pageBuilder: pageBuilder),
+      );
+      await settle(tester);
+      await tester.pumpWidget(
+        host(index: 2, tags: const ['a', 'b', 'c'], pageBuilder: pageBuilder),
+      );
+      await settle(tester);
+      await tester.pumpWidget(
+        host(index: 0, tags: const ['a', 'b', 'c'], pageBuilder: pageBuilder),
+      );
+      await settle(tester);
+
+      expect(log.pageBuilds, ['a', 'b', 'c']);
+      expect(log.inits, ['a', 'b', 'c']);
+    });
+
+    testWidgets('refreshes cached pages when the page builder changes', (
+      tester,
+    ) async {
+      Widget firstBuilder(BuildContext _, int _) => const Text('old-page');
+      Widget updatedBuilder(BuildContext _, int _) =>
+          const Text('updated-page');
+
+      await tester.pumpWidget(
+        host(index: 0, tags: const ['a'], pageBuilder: firstBuilder),
+      );
+      await settle(tester);
+      expect(find.text('old-page'), findsOneWidget);
+
+      await tester.pumpWidget(
+        host(index: 0, tags: const ['a'], pageBuilder: updatedBuilder),
+      );
+      await tester.pump();
+
+      expect(find.text('updated-page'), findsOneWidget);
+      expect(find.text('old-page'), findsNothing);
+    });
+
     testWidgets('responsive navigation changes retain state by page identity', (
       tester,
     ) async {
@@ -226,6 +279,51 @@ void main() {
   });
 
   group('inertness', () {
+    testWidgets('defers hidden page layout when the host changes size', (
+      tester,
+    ) async {
+      Widget pageBuilder(BuildContext _, int index) {
+        final tag = ['a', 'b'][index];
+        return _LayoutProbe(tag: tag, log: log);
+      }
+
+      Widget sizedHost(double width, int index) {
+        return MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: width,
+              child: KeptPageView(
+                pageKeys: const ['a', 'b'],
+                index: index,
+                duration: Duration.zero,
+                inCurve: Curves.linear,
+                outCurve: Curves.linear,
+                enterOffset: Offset.zero,
+                pageBuilder: pageBuilder,
+              ),
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(sizedHost(400, 0));
+      await tester.pump();
+      await tester.pumpWidget(sizedHost(400, 1));
+      await tester.pump();
+
+      final hiddenBefore = log.layoutBuilds['a'] ?? 0;
+      final visibleBefore = log.layoutBuilds['b'] ?? 0;
+      await tester.pumpWidget(sizedHost(700, 1));
+      await tester.pump();
+
+      expect(log.layoutBuilds['a'], hiddenBefore);
+      expect(log.layoutBuilds['b'], greaterThan(visibleBefore));
+
+      await tester.pumpWidget(sizedHost(700, 0));
+      await tester.pump();
+      expect(log.layoutBuilds['a'], greaterThan(hiddenBefore));
+    });
+
     testWidgets('a hidden page is off-stage and does not advance tickers', (
       tester,
     ) async {
@@ -418,6 +516,8 @@ void main() {
 
 class _Log {
   final List<String> inits = <String>[];
+  final List<String> pageBuilds = <String>[];
+  final Map<String, int> layoutBuilds = <String, int>{};
   final List<String> disposes = <String>[];
   final Map<String, AnimationController> controllers =
       <String, AnimationController>{};
@@ -425,6 +525,23 @@ class _Log {
 
   AnimationController? controllerOf(String tag) => controllers[tag];
   int tapsOf(String tag) => taps[tag] ?? 0;
+}
+
+class _LayoutProbe extends StatelessWidget {
+  const _LayoutProbe({required this.tag, required this.log});
+
+  final String tag;
+  final _Log log;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, _) {
+        log.layoutBuilds[tag] = (log.layoutBuilds[tag] ?? 0) + 1;
+        return Text('layout-$tag');
+      },
+    );
+  }
 }
 
 /// A page with (a) countable lifecycle, (b) its own mutable state, and (c) a

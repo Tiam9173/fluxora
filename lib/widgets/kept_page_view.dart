@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 /// Lazily retains visited pages and pauses hidden tickers, focus and semantics.
 /// Horizontal mode transitions directly to any tab and supports touch scrubbing.
@@ -57,6 +58,7 @@ class _KeptPageViewState extends State<KeptPageView>
 
   /// Pages that have ever been shown, in first-visit order.
   final Set<int> _built = <int>{};
+  final Map<Object, Widget> _pageWidgets = <Object, Widget>{};
 
   late int _current;
   int? _leaving;
@@ -121,17 +123,24 @@ class _KeptPageViewState extends State<KeptPageView>
   void _evictInactivePages() {
     if (!_memoryPressurePending) return;
     _built.retainWhere((index) => index == _current || index == _leaving);
+    final retainedKeys = _built.map(_pageIdentity).toSet();
+    _pageWidgets.removeWhere((key, _) => !retainedKeys.contains(key));
     _memoryPressurePending = false;
   }
+
+  Object _pageIdentity(int index) => widget.pageKeys?[index] ?? index;
 
   @override
   void didUpdateWidget(covariant KeptPageView oldWidget) {
     super.didUpdateWidget(oldWidget);
     final before = oldWidget.pageKeys, after = widget.pageKeys;
-    if (before != null &&
-        after != null &&
-        (before.length != after.length ||
-            before.asMap().entries.any((e) => e.value != after[e.key]))) {
+    final keysChanged =
+        (before == null) != (after == null) ||
+        (before != null &&
+            after != null &&
+            (before.length != after.length ||
+                before.asMap().entries.any((e) => e.value != after[e.key])));
+    if (before != null && after != null && keysChanged) {
       final kept = <int>{
         for (final index in _built)
           if (index < before.length && after.contains(before[index]))
@@ -145,6 +154,16 @@ class _KeptPageViewState extends State<KeptPageView>
       _leaving = null;
       _dragging = false;
       _controller.value = 1;
+    }
+    // A keyed caller can recreate its builder closure while keeping the same
+    // page identities (the home shell does this when inherited state changes).
+    // The key list is the explicit cache contract in that case. For unkeyed
+    // callers, a new builder remains a content change and invalidates the
+    // cached widgets.
+    if (keysChanged ||
+        (widget.pageKeys == null &&
+            !identical(oldWidget.pageBuilder, widget.pageBuilder))) {
+      _pageWidgets.clear();
     }
 
     if (oldWidget.enterOffset != widget.enterOffset ||
@@ -213,6 +232,13 @@ class _KeptPageViewState extends State<KeptPageView>
   /// same wrapper chain.
   static const _noSlide = AlwaysStoppedAnimation<Offset>(Offset.zero);
 
+  Widget _pageWidget(BuildContext context, int index) {
+    return _pageWidgets.putIfAbsent(
+      _pageIdentity(index),
+      () => widget.pageBuilder(context, index),
+    );
+  }
+
   /// One page slot.
   ///
   /// **The wrapper chain is identical for every page and never changes** — only
@@ -233,48 +259,51 @@ class _KeptPageViewState extends State<KeptPageView>
       child: Offstage(
         // Hidden pages retain state without painting or receiving input.
         offstage: !visible,
-        child: TickerMode(
-          // A hidden page must not keep animating behind the visible one.
-          enabled: isCurrent,
-          child: IgnorePointer(
-            ignoring: !isCurrent,
-            child: ExcludeFocus(
-              excluding: !isCurrent,
-              child: ExcludeSemantics(
+        child: _DeferredLayout(
+          deferred: !visible,
+          child: TickerMode(
+            // A hidden page must not keep animating behind the visible one.
+            enabled: isCurrent,
+            child: IgnorePointer(
+              ignoring: !isCurrent,
+              child: ExcludeFocus(
                 excluding: !isCurrent,
-                child: FadeTransition(
-                  opacity: fade
-                      ? (isCurrent ? _in : _fadeOut)
-                      : kAlwaysCompleteAnimation,
-                  child: SlideTransition(
-                    position: isCurrent && transitioning && !widget.horizontal
-                        ? _slide
-                        : _noSlide,
-                    child: AnimatedBuilder(
-                      animation: widget.horizontal && transitioning
-                          ? _controller
-                          : kAlwaysCompleteAnimation,
-                      child: RepaintBoundary(
-                        child: widget.pageBuilder(context, index),
+                child: ExcludeSemantics(
+                  excluding: !isCurrent,
+                  child: FadeTransition(
+                    opacity: fade
+                        ? (isCurrent ? _in : _fadeOut)
+                        : kAlwaysCompleteAnimation,
+                    child: SlideTransition(
+                      position: isCurrent && transitioning && !widget.horizontal
+                          ? _slide
+                          : _noSlide,
+                      child: AnimatedBuilder(
+                        animation: widget.horizontal && transitioning
+                            ? _controller
+                            : kAlwaysCompleteAnimation,
+                        child: RepaintBoundary(
+                          child: _pageWidget(context, index),
+                        ),
+                        builder: (context, child) {
+                          final progress = _controller.value;
+                          final horizontal = widget.horizontal && transitioning;
+                          final dx = horizontal
+                              ? _direction *
+                                    (isCurrent ? 1 - progress : -progress)
+                              : 0.0;
+                          final scale = widget.depth && horizontal
+                              ? 1 -
+                                    (isCurrent ? 1 - progress : progress) *
+                                        .035 *
+                                        widget.intensity
+                              : 1.0;
+                          return FractionalTranslation(
+                            translation: Offset(dx, 0),
+                            child: Transform.scale(scale: scale, child: child),
+                          );
+                        },
                       ),
-                      builder: (context, child) {
-                        final progress = _controller.value;
-                        final horizontal = widget.horizontal && transitioning;
-                        final dx = horizontal
-                            ? _direction *
-                                  (isCurrent ? 1 - progress : -progress)
-                            : 0.0;
-                        final scale = widget.depth && horizontal
-                            ? 1 -
-                                  (isCurrent ? 1 - progress : progress) *
-                                      .035 *
-                                      widget.intensity
-                            : 1.0;
-                        return FractionalTranslation(
-                          translation: Offset(dx, 0),
-                          child: Transform.scale(scale: scale, child: child),
-                        );
-                      },
                     ),
                   ),
                 ),
@@ -363,5 +392,51 @@ class _KeptPageViewState extends State<KeptPageView>
         _controller.value = 1;
       });
     }
+  }
+}
+
+/// Keeps an inactive page mounted while skipping its expensive render/layout
+/// pass. The surrounding [Offstage] still provides the normal finder and
+/// semantics behavior; this render object only defers the descendant layout
+/// until the page becomes visible again.
+class _DeferredLayout extends SingleChildRenderObjectWidget {
+  const _DeferredLayout({required this.deferred, required super.child});
+
+  final bool deferred;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderDeferredLayout(deferred);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderDeferredLayout renderObject,
+  ) {
+    renderObject.deferred = deferred;
+  }
+}
+
+class _RenderDeferredLayout extends RenderProxyBox {
+  _RenderDeferredLayout(this._deferred);
+
+  bool _deferred;
+
+  bool get deferred => _deferred;
+
+  set deferred(bool value) {
+    if (_deferred == value) return;
+    _deferred = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    if (deferred) {
+      size = constraints.smallest;
+      return;
+    }
+    super.performLayout();
   }
 }
