@@ -1944,7 +1944,24 @@ class MessageLookup extends MessageLookupByLibrary {
       "網路異常，請稍後再試",
     ),
     "networkFix": MessageLookupByLibrary.simpleMessage("網路修復"),
+    "networkFixClearFlag": MessageLookupByLibrary.simpleMessage("清除本機標記"),
+    "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
+      "將修改所有使用者的 Windows 連線偵測，包括 DNS、網頁探測、計時與輪詢。結束後仍生效，關閉此項僅還原仍由 Fluxora 管理的值。",
+    ),
+    "networkFixDenied": MessageLookupByLibrary.simpleMessage(
+      "未取得系統管理員權限或已取消授權。",
+    ),
     "networkFixDesc": MessageLookupByLibrary.simpleMessage("修復系統網路檢測地球圖示問題"),
+    "networkFixExternal": MessageLookupByLibrary.simpleMessage("已保留其他程式所做的變更。"),
+    "networkFixNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "找不到原值記錄，已保留 Windows 目前設定。",
+    ),
+    "networkFixRecovery": MessageLookupByLibrary.simpleMessage(
+      "設定已變更或僅部分生效，請先還原剩餘修改再重試。",
+    ),
+    "networkFixUnverified": MessageLookupByLibrary.simpleMessage(
+      "無法核實 Windows 連線偵測設定。",
+    ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("網路介面"),
     "networkLabel": MessageLookupByLibrary.simpleMessage("傳輸層"),
     "networkMatch": MessageLookupByLibrary.simpleMessage("網路匹配"),
@@ -1984,6 +2001,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeCleanUnavailableConfirm": m78,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "沒有可清理的失敗節點",
+    ),
+    "nodeCleanupDifferent": MessageLookupByLibrary.simpleMessage(
+      "同一端點，設定不同，已保留",
+    ),
+    "nodeCleanupFailures": MessageLookupByLibrary.simpleMessage("需連續兩次測速失敗"),
+    "nodeCleanupIdentical": MessageLookupByLibrary.simpleMessage("除名稱外設定相同"),
+    "nodeCleanupKeep": MessageLookupByLibrary.simpleMessage("保留"),
+    "nodeCleanupProtected": MessageLookupByLibrary.simpleMessage(
+      "已保留有參照或名稱衝突的節點",
+    ),
+    "nodeCleanupRenewal": MessageLookupByLibrary.simpleMessage(
+      "僅修改本機設定，來自訂閱的節點下次更新時可能再次出現。",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage("清理測速結果"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage("刪除重複伺服器"),
@@ -2299,6 +2328,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "progress": MessageLookupByLibrary.simpleMessage("處理程序"),
     "project": MessageLookupByLibrary.simpleMessage("專案"),
     "protocol": MessageLookupByLibrary.simpleMessage("代理協定"),
+    "providerImportInterrupted": MessageLookupByLibrary.simpleMessage(
+      "上次匯入未完成，原始檔案保存在應用程式資料目錄的 .provider-recovery 中。請重新載入設定並檢查來源。",
+    ),
+    "providerImportUnsupported": MessageLookupByLibrary.simpleMessage(
+      "僅支援可驗證的文字來源，未替換原檔案。",
+    ),
+    "providerImportUnverified": MessageLookupByLibrary.simpleMessage(
+      "無法確認更新結果，請重新載入設定並檢查來源。",
+    ),
     "providers": MessageLookupByLibrary.simpleMessage("提供者"),
     "provinceAndCity": MessageLookupByLibrary.simpleMessage("省份 / 城市"),
     "proxies": MessageLookupByLibrary.simpleMessage("代理"),
@@ -2474,6 +2512,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "rulesCount": MessageLookupByLibrary.simpleMessage("路由規則"),
     "runTime": MessageLookupByLibrary.simpleMessage("啟動時間"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("執行時配置"),
+    "runtimeHopDelay": MessageLookupByLibrary.simpleMessage("節點探測"),
+    "runtimeIpDelay": MessageLookupByLibrary.simpleMessage("IP 查詢耗時"),
+    "runtimeRoutePending": MessageLookupByLibrary.simpleMessage("尚未觀測到路徑"),
     "save": MessageLookupByLibrary.simpleMessage("儲存"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("儲存並套用"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("是否儲存更改？"),
@@ -2487,6 +2528,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "scenarioStreaming": MessageLookupByLibrary.simpleMessage("流媒體 / 短視頻"),
     "script": MessageLookupByLibrary.simpleMessage("腳本"),
     "scriptDesc": MessageLookupByLibrary.simpleMessage("配置全局覆寫腳本"),
+    "scriptSyncRejected": MessageLookupByLibrary.simpleMessage(
+      "未收到有效指令碼，已保留原指令碼。",
+    ),
     "scriptUrlNotAScript": MessageLookupByLibrary.simpleMessage(
       "該連結回傳的是網頁，不是腳本檔案。GitHub 請使用 Raw 連結。",
     ),

@@ -10,14 +10,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/l10n/l10n.dart';
+import 'package:fluxora/manager/mesh_manager.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/profile_nodes_view.dart';
 import 'package:fluxora/widgets/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/manual_profile_fixture.dart';
 import '../../support/render_capture.dart';
@@ -84,6 +87,8 @@ void main() {
   const output = String.fromEnvironment('NODE_AUDIT_OUTPUT');
   late ManualProfileFixture fixture;
   setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await NodeOverrideStore.instance.ensureLoaded();
     await AppLocalizations.load(const Locale('zh', 'CN'));
     if (output.isNotEmpty) {
       await (FontLoader('HarmonyOS_Sans')..addFont(
@@ -119,6 +124,7 @@ void main() {
     double scale = 1,
     int count = 3,
     bool realSource = false,
+    String url = '',
   }) async {
     System.platformOverride = platform;
     tester.view.physicalSize = size;
@@ -175,7 +181,9 @@ void main() {
                   child: child!,
                 ),
               ),
-              home: ProfileNodesView(profile: fixture.profile),
+              home: ProfileNodesView(
+                profile: fixture.profile.copyWith(url: url),
+              ),
             );
           },
         ),
@@ -532,6 +540,182 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  Future<void> cleanupMenu(WidgetTester tester, String action) async {
+    // Only the persisted, disabled Mesh binding refers to F at cold start.
+    await tester.runAsync(() async {
+      final file = File(await meshManager.filePath);
+      if (await file.exists()) return;
+      await file.parent.create(recursive: true);
+      await file.writeAsString(
+        jsonEncode({
+          'version': 1,
+          'nodes': [
+            {
+              'id': '00000000-0000-4000-8000-000000000001',
+              'type': 'tailscale',
+              'displayName': 'Offline',
+              'bindings': [
+                {
+                  'profileId': fixture.profile.id,
+                  'groups': ['Select'],
+                  'front': 'F',
+                },
+              ],
+            },
+          ],
+        }),
+      );
+    });
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(action));
+    await tester.tap(find.text(action));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      for (var i = 0; i < 200; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+        if (find.byType(GlassAlertDialog).evaluate().isNotEmpty ||
+            find.byType(SnackBar).evaluate().isNotEmpty) {
+          break;
+        }
+      }
+      expect(
+        meshManager.nodes,
+        isEmpty,
+        reason: 'Preview must not initialize Mesh',
+      );
+    });
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'cleanup previews kept, removed and protected names before cancel',
+    (tester) async {
+      final source = jsonEncode({
+        'proxies': [
+          for (final name in ['A', 'B', 'C', 'D', 'E', 'F'])
+            {
+              'name': name,
+              'server': 'same.invalid',
+              'type': 'socks5',
+              'port': 1080,
+              'password': name == 'E' ? 'synthetic-only-2' : 'synthetic-only',
+            },
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Select',
+            'type': 'select',
+            'proxies': ['C'],
+          },
+        ],
+        'rules': ['MATCH,Select'],
+      });
+      final store = await tester.runAsync(() async {
+        await fixture.configFile.writeAsString(source);
+        return fixture.storeFile.readAsString();
+      });
+      await open(
+        tester,
+        realSource: true,
+        url: 'https://example.invalid/profile',
+        size: const Size(320, 700),
+        scale: 1.3,
+      );
+      globalState.config = globalState.config.copyWith(
+        profiles: [
+          fixture.profile.copyWith(selectedMap: {'Saved': 'D'}),
+        ],
+      );
+      final l = appLocalizations;
+      await cleanupMenu(tester, l.nodeDeleteDuplicates);
+      expect(find.text(l.nodeCleanupIdentical), findsOneWidget);
+      expect(find.text(l.nodeCleanupRenewal), findsOneWidget);
+      expect(find.text('${l.nodeCleanupKeep} · A'), findsOneWidget);
+      expect(find.text('${l.delete} · B'), findsOneWidget);
+      for (final name in ['C', 'D', 'F']) {
+        expect(find.text('${l.nodeCleanupProtected} · $name'), findsOneWidget);
+      }
+      expect(find.text('${l.nodeCleanupDifferent} · E'), findsOneWidget);
+      expect(find.textContaining('synthetic-only'), findsNothing);
+      if (output.isNotEmpty) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('node-audit')),
+          '$output/nodes-cleanup.png',
+        );
+      }
+      await tester.tap(find.text(l.cancel));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        expect(await fixture.configFile.readAsString() == source, isTrue);
+        expect(await fixture.storeFile.readAsString() == store, isTrue);
+      });
+      expect(fixture.core.validations, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'cleanup requires two consecutive matching failures and resets on success',
+    (tester) async {
+      final core = _ProviderCore();
+      clashCore.clashInterface = core;
+      await open(
+        tester,
+        count: 1,
+        platform: 'windows',
+        size: const Size(1060, 780),
+        brightness: Brightness.dark,
+      );
+      globalState.config = globalState.config.copyWith(
+        currentProfileId: fixture.profile.id,
+        profiles: [fixture.profile],
+      );
+      final l = appLocalizations;
+      Future<void> measure(int value) async {
+        await tester.tap(find.byTooltip(l.more));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l.nodeTestAll));
+        await tester.pump();
+        final request = core.delayRequests.last;
+        core.delays.last.complete(
+          jsonEncode({
+            'name': request.proxyName,
+            'url': request.url,
+            'value': value,
+          }),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await measure(-1);
+      await cleanupMenu(tester, l.nodeCleanUnavailable);
+      expect(find.byType(GlassAlertDialog), findsNothing);
+      await measure(29);
+      await measure(-1);
+      await cleanupMenu(tester, l.nodeCleanUnavailable);
+      expect(find.byType(GlassAlertDialog), findsNothing);
+      await measure(-1);
+      await cleanupMenu(tester, l.nodeCleanUnavailable);
+      expect(find.byType(GlassAlertDialog), findsOneWidget);
+      expect(find.text('${l.delete} (1)'), findsOneWidget);
+      if (output.isNotEmpty) {
+        await captureFlutterFrame(
+          tester,
+          find.byKey(const ValueKey('node-audit')),
+          '$output/nodes-unavailable.png',
+        );
+      }
+      await tester.tap(find.text(l.cancel));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('node menu uses the compact grouped glass menu', (tester) async {
     await open(tester, count: 1);

@@ -2,6 +2,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -147,7 +148,6 @@ typedef ConnectionSelection = ({
   String name,
   String leaf,
   Mode mode,
-  int? delay,
 });
 
 ConnectionSelection connectionSelection(WidgetRef ref) {
@@ -159,13 +159,12 @@ ConnectionSelection connectionSelection(WidgetRef ref) {
     return (
       group: path?.group ?? '',
       name: leaf.isEmpty
-          ? appLocalizations.connectionNoSelection
+          ? appLocalizations.runtimeRoutePending
           : leaf == 'DIRECT'
           ? Intl.message(Mode.direct.name)
           : leaf,
       leaf: leaf,
       mode: mode,
-      delay: ref.watch(runtimeDelayProvider)?.ms,
     );
   }
   final profile = ref.watch(currentProfileProvider);
@@ -202,10 +201,70 @@ ConnectionSelection connectionSelection(WidgetRef ref) {
         : name,
     leaf: leaf,
     mode: mode,
-    delay: name.isEmpty
-        ? null
-        : ref.watch(getDelayProvider(proxyName: name, testUrl: group?.testUrl)),
   );
+}
+
+/// The compact card and advanced details must refer to the same sample.
+/// URL paths and query parameters can contain credentials.
+class ConnectionLatency extends ConsumerWidget {
+  const ConnectionLatency({super.key, required this.builder});
+
+  final Widget Function(String label, String description, int? tier) builder;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final running = ref.watch(runTimeProvider.select((v) => v != null));
+    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    final path = ref.watch(runtimeOutboundProvider);
+    final useIp =
+        !running || mode == Mode.direct || path?.proxy.name == 'DIRECT';
+    final sample = ref.watch(runtimeDelayProvider);
+    final testing = ref.watch(runtimeDelayTestingProvider);
+    final l = context.l10n;
+    if (useIp) {
+      return ValueListenableBuilder<NetworkDetectionState>(
+        valueListenable: detectionState.state,
+        builder: (context, state, _) {
+          final info = state.ipInfo;
+          final ms = info?.probeDurationMs;
+          final at = info?.observedAt ?? state.checkedAt;
+          final description = [
+            l.runtimeIpDelay,
+            if (state.isLoading) l.checking,
+            if (state.isStale) l.connectionStale,
+            if (at != null && ms != null) DateFormat.Hms().format(at.toLocal()),
+          ].join(' · ');
+          return builder(
+            connectionProbeDelayLabel(ms),
+            description,
+            ms == 0 ? 1 : ms,
+          );
+        },
+      );
+    }
+    final host = path == null ? null : Uri.tryParse(path.url)?.host;
+    final description = [
+      l.runtimeHopDelay,
+      if (host != null && host.isNotEmpty) host,
+      if (path == null)
+        l.runtimeRoutePending
+      else if (testing)
+        l.checking
+      else if (sample == null)
+        l.connectionUntested,
+      if (sample != null) ...[
+        if (DateTime.now().difference(sample.at) >= const Duration(minutes: 1))
+          l.connectionStale,
+        DateFormat.Hms().format(sample.at.toLocal()),
+      ],
+    ].join(' · ');
+    final ms = sample?.ms ?? (testing ? 0 : null);
+    return builder(
+      ms == null && sample != null ? l.checkError : connectionDelayLabel(ms),
+      description,
+      ms,
+    );
+  }
 }
 
 String connectionDelayLabel(int? delay) => delay == null

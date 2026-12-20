@@ -6071,5 +6071,25 @@
   "uiConfigRemovedProxyTypeAdvice": "このノードを削除するか、対応プロトコルに置き換えてください。通常の WireGuard は引き続き利用できます。",
   "@uiConfigRemovedProxyTypeAdvice": {
     "description": "Fluxora 設定チェック: 削除済みプロトコルからの移行案内。"
-  }
+  },
+  "networkFixConfirm": "すべてのユーザーの Windows 接続確認を変更しますか？ DNS と Web の確認、タイマー、ポーリングの設定は終了後も残ります。オフにすると Fluxora が管理中の値のみを復元します。",
+  "networkFixNoSnapshot": "元の値の記録がないため、Windows の設定は変更していません。",
+  "networkFixClearFlag": "ローカル記録を解除",
+  "networkFixRecovery": "設定が変更されたか、一部のみ適用されました。残りを復元してから再試行してください。",
+  "networkFixDenied": "管理者権限が拒否またはキャンセルされました。",
+  "networkFixUnverified": "Windows の接続確認設定を検証できませんでした。",
+  "nodeCleanupKeep": "残す",
+  "nodeCleanupProtected": "参照中または同名のノードを保護しました",
+  "nodeCleanupFailures": "連続して 2 回失敗した場合のみ対象",
+  "nodeCleanupIdentical": "名前以外の設定が同じ",
+  "nodeCleanupDifferent": "同一の接続先で設定が異なるため保持",
+  "nodeCleanupRenewal": "この端末の設定のみ変更します。購読元のノードは次の更新で再び表示されることがあります。",
+  "providerImportUnsupported": "検証できるテキスト形式のプロバイダーのみ読み込めます。元のファイルは変更していません。",
+  "providerImportUnverified": "更新を確認できません。プロファイルを再読み込みしてプロバイダーを確認してください。",
+  "scriptSyncRejected": "有効なスクリプトを受信できず、元のスクリプトを保持しました。",
+  "runtimeHopDelay": "ノード測定",
+  "runtimeIpDelay": "IP 照会時間",
+  "runtimeRoutePending": "経路は未確認です",
+  "networkFixExternal": "他のアプリによる変更は保持されました。",
+  "providerImportInterrupted": "読み込みが中断されました。元のファイルはアプリのデータフォルダーの .provider-recovery にあります。プロファイルを再読み込みし、プロバイダーを確認してください。"
 }

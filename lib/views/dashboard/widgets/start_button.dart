@@ -4,7 +4,6 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/connection_timezone.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/enum/enum.dart';
-import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
@@ -184,7 +183,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
     if (_testingLatency) return;
     setState(() => _testingLatency = true);
     try {
-      await globalState.appController.testCurrentProxyDelay(dashboard: true);
+      await globalState.appController.refreshDashboardDelay(manual: true);
     } finally {
       if (mounted) setState(() => _testingLatency = false);
     }
@@ -333,17 +332,16 @@ class _StartButtonState extends ConsumerState<StartButton> {
     final canPress = !busy && !suspended;
     final selection = connectionSelection(ref);
     final path = ref.watch(runtimeOutboundProvider);
-    final runtimeDelay = ref.watch(runtimeDelayProvider);
-    final runtimeDelayTesting = ref.watch(runtimeDelayTestingProvider);
-    final useProbeDelay =
-        !running || selection.mode == Mode.direct || selection.leaf == 'DIRECT';
     final canTest =
         !busy &&
         !suspended &&
         !_testingLatency &&
-        path != null &&
-        path.canProbe &&
-        isDelayTestableProxy(path.proxy);
+        !ref.watch(runtimeDelayTestingProvider) &&
+        running &&
+        (path == null
+            ? selection.mode == Mode.rule &&
+                  ref.watch(connectionCheckProvider) != ConnectionCheck.checking
+            : path.canProbe && isDelayTestableProxy(path.proxy));
     final hero = connectionPresentation(
       ref,
       busy: _isDisabled,
@@ -606,23 +604,16 @@ class _StartButtonState extends ConsumerState<StartButton> {
                         constraints: const BoxConstraints(minHeight: 48),
                         child: Row(
                           children: [
-                            ValueListenableBuilder<NetworkDetectionState>(
-                              valueListenable: detectionState.state,
-                              builder: (context, detection, _) {
-                                final delay = useProbeDelay
-                                    ? detection.ipInfo?.probeDurationMs
-                                    : runtimeDelay?.ms ??
-                                          (runtimeDelayTesting ? 0 : null);
-                                final tierDelay = useProbeDelay && delay == 0
-                                    ? 1
-                                    : delay;
+                            ConnectionLatency(
+                              builder: (label, description, tierDelay) {
                                 final delayColor = FluxoraLatencyBadge.colorOf(
                                   context,
                                   FluxoraLatencyBadge.tierOf(tierDelay),
                                 );
                                 return Tooltip(
-                                  message:
-                                      '${context.l10n.delay} · ${context.l10n.startTest}',
+                                  message: canTest
+                                      ? '$description · ${context.l10n.startTest}'
+                                      : description,
                                   child: TextButton(
                                     key: const ValueKey('connection-latency'),
                                     onPressed: canTest ? _testLatency : null,
@@ -643,9 +634,7 @@ class _StartButtonState extends ConsumerState<StartButton> {
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
-                                          useProbeDelay
-                                              ? connectionProbeDelayLabel(delay)
-                                              : connectionDelayLabel(delay),
+                                          label,
                                           style: context.textTheme.labelMedium
                                               ?.copyWith(color: delayColor),
                                         ),

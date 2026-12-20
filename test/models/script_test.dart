@@ -139,6 +139,124 @@ void main() {
     },
   );
 
+  group('script download receipts', () {
+    const original = 'function main(c) { return c }';
+    late Script script;
+    late ScriptState notifier;
+    late ProviderContainer container;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      script = await Script.create(
+        label: 'Local',
+        url: 'https://example.invalid/script.js',
+      ).writeContent(original);
+      globalState.config = Config(
+        themeProps: const ThemeProps(),
+        scriptProps: ScriptProps(scripts: [script], currentId: script.id),
+      );
+      container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.listen(scriptStateProvider, (_, _) {});
+      notifier = container.read(scriptStateProvider.notifier);
+    });
+
+    test('rejects invalid responses without changing the script', () async {
+      for (final bytes in <List<int>>[
+        [],
+        [0xff],
+        utf8.encode('  '),
+        utf8.encode('\ufeff <html>Error</html>'),
+        utf8.encode('a\x00b'),
+        utf8.encode('MRS\x01payload'),
+        utf8.encode('{"error":"synthetic error"}'),
+      ]) {
+        expect(
+          await notifier.syncScript(script.id, download: (_) async => bytes),
+          ScriptSyncResult.rejected,
+        );
+      }
+      expect(
+        await notifier.syncScript(
+          script.id,
+          download: (_) async =>
+              throw StateError('synthetic transport failure'),
+        ),
+        ScriptSyncResult.failed,
+      );
+      expect(container.read(scriptStateProvider).currentScript, script);
+      expect(await script.readContent(), original);
+    });
+
+    test('coalesces requests, distinguishes unchanged from updated', () async {
+      final response = Completer<List<int>>();
+      final first = notifier.syncScript(
+        script.id,
+        download: (_) => response.future,
+      );
+      final second = notifier.syncScript(
+        script.id,
+        download: (_) => throw StateError('duplicate'),
+      );
+      response.complete(utf8.encode(original));
+      expect(await first, ScriptSyncResult.unchanged);
+      expect(await second, ScriptSyncResult.unchanged);
+      const revised = 'function main(c) { c.proxy = true; return c }';
+      expect(
+        await notifier.syncScript(
+          script.id,
+          download: (_) async => utf8.encode(revised),
+        ),
+        ScriptSyncResult.updated,
+      );
+      expect(
+        container.read(scriptStateProvider).currentScript?.digest,
+        revised.toMd5(),
+      );
+      expect(await script.readContent(), revised);
+    });
+
+    test('editing or deleting while a download is pending wins', () async {
+      final response = Completer<List<int>>();
+      final sync = notifier.syncScript(
+        script.id,
+        download: (_) => response.future,
+      );
+      const edit = 'function main(c) { return { ...c } }';
+      final saving = notifier.saveEdited(script, edit, create: false);
+      response.complete(utf8.encode('function main(c) { return {} }'));
+      await saving;
+      expect(await sync, ScriptSyncResult.failed);
+      expect(await script.readContent(), edit);
+
+      final pending = Completer<List<int>>();
+      final next = notifier.syncScript(
+        script.id,
+        download: (_) => pending.future,
+      );
+      final deleting = notifier.del(script.label);
+      pending.complete(utf8.encode(original));
+      await deleting;
+      expect(await next, ScriptSyncResult.failed);
+      expect(container.read(scriptStateProvider).scripts, isEmpty);
+      expect(await script.readContent(), isEmpty);
+    });
+
+    test('an older download cannot replace a local change', () async {
+      final response = Completer<List<int>>();
+      final sync = notifier.syncScript(
+        script.id,
+        download: (_) => response.future,
+      );
+      final local = script.copyWith(label: 'Revised');
+      notifier.setScript(local);
+      response.complete(utf8.encode('function main(c){ return {}; }'));
+      expect(await sync, ScriptSyncResult.failed);
+      expect(container.read(scriptStateProvider).currentScript, local);
+      expect(await script.readContent(), original);
+    });
+  });
+
   test('script ids cannot escape the scripts directory', () async {
     final path = await appPath.getScriptPath('../../outside');
 

@@ -267,11 +267,10 @@ class AppController {
     _coreGeneration++;
     _backgroundLoadVersion++;
     _groupsRefreshGeneration = null;
-    _ref.invalidate(connectionProbeChainProvider);
-    _ref.invalidate(runtimeDelayProvider);
+    _discardObservedRoute();
     _pendingStartupDelayRetry = false;
     _pendingStartupProfileId = null;
-    _cancelConnectionCheck();
+    lastSpeedTestOutbound = null;
     _updateGroupsRetryTimer?.cancel();
     _updateGroupsRetryTimer = null;
     _updateGroupsRetryCount = 0;
@@ -609,6 +608,17 @@ class AppController {
       _drainPendingStartupDelayRetry();
 
   Timer? _ipRefreshTimer;
+  DateTime? _lastRouteAttempt;
+  bool _awaitingRoute = false;
+
+  void _discardObservedRoute() {
+    _lastRouteAttempt = null;
+    _awaitingRoute = false;
+    _cancelConnectionCheck();
+    _ref.invalidate(connectionProbeChainProvider);
+    _ref.invalidate(runtimeDelayProvider);
+  }
+
   int _connectionCheckGeneration = 0;
   HttpClient? _connectionCheckClient;
   ({
@@ -618,6 +628,7 @@ class AppController {
     String? profileId,
     Mode mode,
     int generation,
+    String configuredUrl,
     DateTime at,
   })?
   _probeEndpoint;
@@ -664,12 +675,10 @@ class AppController {
     detectionState.invalidate();
     _cancelConnectionCheck();
     final generation = _connectionCheckGeneration;
-    _ref
-        .read(connectionCheckProvider.notifier)
-        .state =
-            immediate &&
-                _ref.read(runTimeProvider.notifier).isStart &&
-                !desktopLocalProxyOnly
+    _ref.read(connectionCheckProvider.notifier).state =
+        immediate &&
+            _ref.read(runTimeProvider.notifier).isStart &&
+            !desktopLocalProxyOnly
         ? ConnectionCheck.checking
         : ConnectionCheck.untested;
     if (!_ref.read(runTimeProvider.notifier).isStart &&
@@ -808,17 +817,27 @@ class AppController {
     if (_ref.read(runTimeProvider) == null ||
         _ref.read(connectionTargetProvider) == false ||
         endpoint.generation != _coreGeneration ||
+        endpoint.configuredUrl != getRealTestUrl(null) ||
         endpoint.profileId != _ref.read(currentProfileIdProvider) ||
         endpoint.mode != _ref.read(patchClashConfigProvider).mode ||
         info.chains.isEmpty) {
       return;
     }
+    _awaitingRoute = false;
     _ref.read(connectionProbeChainProvider.notifier).state = info.chains;
   }
 
   Future<bool> _probeConnection(String target, int port) async {
     final uri = Uri.tryParse(target);
     if (uri == null) return false;
+    // Snapshot at dispatch. A connection may open after a profile change.
+    final generation = _coreGeneration;
+    final profileId = _ref.read(currentProfileIdProvider);
+    final mode = _ref.read(patchClashConfigProvider).mode;
+    final configuredUrl = getRealTestUrl(null);
+    _lastRouteAttempt = DateTime.now();
+    _awaitingRoute = mode == Mode.rule;
+    _probeEndpoint = null;
     final client = _connectionCheckClient = HttpClient();
     try {
       return await probeProxyConnection(
@@ -826,14 +845,19 @@ class AppController {
         uri,
         port,
         onConnected: (localPort) {
-          if (!identical(_connectionCheckClient, client)) return;
+          // The alternate reachability check may match a different rule.
+          if (!identical(_connectionCheckClient, client) ||
+              target != configuredUrl) {
+            return;
+          }
           _probeEndpoint = (
             localPort: localPort,
             host: uri.host,
             port: uri.port,
-            profileId: _ref.read(currentProfileIdProvider),
-            mode: _ref.read(patchClashConfigProvider).mode,
-            generation: _coreGeneration,
+            profileId: profileId,
+            mode: mode,
+            generation: generation,
+            configuredUrl: configuredUrl,
             at: DateTime.now(),
           );
         },
@@ -1438,7 +1462,7 @@ class AppController {
 
   /// A visible dashboard samples only its running outbound. Reuse a recent
   /// manual or startup result, not the proxy tab's sorting/health cache.
-  Future<void> refreshDashboardDelay() async {
+  Future<void> refreshDashboardDelay({bool manual = false}) async {
     if (_disposed ||
         !context.mounted ||
         !canTestProxyDelay ||
@@ -1450,13 +1474,42 @@ class AppController {
         _ref.read(isSmartStoppedProvider)) {
       return;
     }
-    final path = _ref.read(runtimeOutboundProvider);
-    if (path == null || path == _dashboardProbe) return;
-    final previous = _ref.read(runtimeDelayProvider);
-    if (previous != null) {
-      final age = DateTime.now().difference(previous.at);
-      if (!age.isNegative && age < const Duration(minutes: 1)) return;
+    if (_ref.read(runtimeDelayTestingProvider) ||
+        _ref.read(runTimeProvider) == null) {
+      return;
     }
+    final path = _ref.read(runtimeOutboundProvider);
+    final ruleMode = _ref.read(patchClashConfigProvider).mode == Mode.rule;
+    if (manual && ruleMode && path == null) {
+      if (_connectionCheckClient == null) {
+        refreshConnectionCheck(immediate: true);
+      }
+      return;
+    }
+    final previous = _ref.read(runtimeDelayProvider);
+    const interval = Duration(minutes: 1);
+    final now = DateTime.now();
+    if (!manual && previous != null) {
+      final age = now.difference(previous.at);
+      if (!age.isNegative && age < interval) return;
+    }
+
+    // Refresh the rule observation on the visible card's existing tick.
+    // HTTP completion alone cannot identify a hop: wait for the Core event.
+    final attempt = _lastRouteAttempt;
+    if (ruleMode && attempt != null) {
+      if (_connectionCheckClient != null || _ipRefreshTimer?.isActive == true) {
+        return;
+      }
+      if (now.difference(attempt) >= interval ||
+          now.isBefore(attempt) ||
+          (manual && _awaitingRoute)) {
+        await _probeConnection(getRealTestUrl(null), effectiveMixedPort);
+        return;
+      }
+      if (_awaitingRoute) return;
+    }
+    if (path == null || path == _dashboardProbe) return;
     _dashboardProbe = path;
     try {
       await testCurrentProxyDelay(dashboard: true);
@@ -1503,16 +1556,19 @@ class AppController {
         isCurrent: isCurrent,
       );
       if (!isCurrent()) return;
-      final delay = Delay(name: name, url: path.url, value: value ?? -1);
-      result.state = (ms: delay.value!, at: DateTime.now());
-      if (!dashboard) {
-        setDelay(delay, startup: startup);
+      // An unavailable hop or invalid response isn't a measured timeout.
+      result.state = (ms: value, at: DateTime.now());
+      if (!dashboard && value != null) {
+        setDelay(
+          Delay(name: name, url: path.url, value: value),
+          startup: startup,
+        );
         addSortNum();
       }
     } catch (error) {
       commonPrint.log('Dashboard delay probe failed: ${error.runtimeType}');
       if (isCurrent()) {
-        result.state = (ms: -1, at: DateTime.now());
+        result.state = (ms: null, at: DateTime.now());
       }
     } finally {
       if (identical(testing, _ref.read(runtimeDelayTestingProvider.notifier))) {
@@ -2731,6 +2787,7 @@ class AppController {
       }
       // A startup snapshot may still contain the selection from before this RPC.
       _backgroundLoadVersion++;
+      _discardObservedRoute();
       updateCurrentSelectedMap(groupName, proxyName);
       for (final entry in linked.entries) {
         updateCurrentSelectedMap(entry.key, entry.value);
@@ -2863,6 +2920,7 @@ class AppController {
       if (profileId != _ref.read(currentProfileIdProvider)) return false;
     }
 
+    _discardObservedRoute();
     if (_ref.read(appSettingProvider).closeConnections) {
       await clashCore.closeConnections();
     }
@@ -3244,9 +3302,11 @@ class AppController {
     }
   }
 
-  /// Measure the currently selected group through the running core.
-  Future<void> speedTest() => clashCore.speedTest(
-    outbound: switch (_ref.read(patchClashConfigProvider).mode) {
+  // Capture the target actually dispatched, even if the selected tab changes.
+  String? lastSpeedTestOutbound;
+
+  Future<void> speedTest() async {
+    final target = switch (_ref.read(patchClashConfigProvider).mode) {
       Mode.direct => UsedProxy.DIRECT.name,
       Mode.global => UsedProxy.GLOBAL.name,
       Mode.rule =>
@@ -3256,8 +3316,12 @@ class AppController {
               preferredName: getCurrentGroupName(),
             )?.name ??
             '',
-    },
-  );
+    };
+    final generation = _coreGeneration;
+    lastSpeedTestOutbound = null;
+    await clashCore.speedTest(outbound: target);
+    if (generation == _coreGeneration) lastSpeedTestOutbound = target;
+  }
 
   /// 内核看门狗：内核意外退出后自动拉起。
   ///
@@ -4136,9 +4200,10 @@ class AppController {
       );
 
       if (res != true) {
+        commonPrint.log('Install link: cancelled');
         return;
       }
-      addProfileFormURL(url);
+      await addProfileFormURL(url);
     });
   }
 
@@ -4197,7 +4262,9 @@ class AppController {
       }
       toProfiles();
       await addProfile(profile);
+      commonPrint.log('Profile URL import: completed');
     } on Object catch (e) {
+      commonPrint.log('Profile URL import: failed (${e.runtimeType})');
       await globalState.showMessage(
         title: appLocalizations.add,
         message: TextSpan(text: e.formatError),
@@ -4838,11 +4905,8 @@ class AppController {
   }
 
   Future<bool> exportLogs() async {
-    final logsRaw = _ref.read(logsProvider).list.map((item) => item.toString());
-    final data = await Isolate.run<List<int>>(() async {
-      final logsRawString = logsRaw.join('\n');
-      return utf8.encode(logsRawString);
-    });
+    final logs = _ref.read(logsProvider).list;
+    final data = await Isolate.run(() => encodeLogExport(logs));
     return await picker.saveFile(utils.logFile, Uint8List.fromList(data)) !=
         null;
   }

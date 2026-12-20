@@ -2702,8 +2702,29 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ошибка сети, попробуйте позже",
     ),
     "networkFix": MessageLookupByLibrary.simpleMessage("Исправление сети"),
+    "networkFixClearFlag": MessageLookupByLibrary.simpleMessage(
+      "Сбросить локальную отметку",
+    ),
+    "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
+      "Изменить проверку подключения Windows для всех пользователей? Пробы DNS и веба, таймеры и опрос сохранятся после выхода. При отключении восстановятся лишь значения под управлением Fluxora.",
+    ),
+    "networkFixDenied": MessageLookupByLibrary.simpleMessage(
+      "Доступ администратора отклонён или отменён.",
+    ),
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "Исправляет значок сети в системе",
+    ),
+    "networkFixExternal": MessageLookupByLibrary.simpleMessage(
+      "Изменения, сделанные вне Fluxora, сохранены.",
+    ),
+    "networkFixNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "Исходные значения не сохранены. Настройки Windows не изменены.",
+    ),
+    "networkFixRecovery": MessageLookupByLibrary.simpleMessage(
+      "Настройки изменились или применены частично. Восстановите оставшиеся изменения перед повтором.",
+    ),
+    "networkFixUnverified": MessageLookupByLibrary.simpleMessage(
+      "Не удалось проверить параметры диагностики подключения Windows.",
     ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("Интерфейс"),
     "networkLabel": MessageLookupByLibrary.simpleMessage("Транспорт"),
@@ -2762,6 +2783,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeCleanUnavailableConfirm": m78,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "Нет неудачных узлов для очистки",
+    ),
+    "nodeCleanupDifferent": MessageLookupByLibrary.simpleMessage(
+      "Сохранены разные настройки одного адреса",
+    ),
+    "nodeCleanupFailures": MessageLookupByLibrary.simpleMessage(
+      "Требуются две неудачные проверки подряд",
+    ),
+    "nodeCleanupIdentical": MessageLookupByLibrary.simpleMessage(
+      "Настройки одинаковы, кроме имени",
+    ),
+    "nodeCleanupKeep": MessageLookupByLibrary.simpleMessage("Оставить"),
+    "nodeCleanupProtected": MessageLookupByLibrary.simpleMessage(
+      "Сохранены узлы со ссылками или совпадающими именами",
+    ),
+    "nodeCleanupRenewal": MessageLookupByLibrary.simpleMessage(
+      "Изменится только локальный профиль. Узлы из подписки могут вернуться после обновления.",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage(
       "Очистить результаты",
@@ -3201,6 +3238,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "progress": MessageLookupByLibrary.simpleMessage("Процесс"),
     "project": MessageLookupByLibrary.simpleMessage("Проект"),
     "protocol": MessageLookupByLibrary.simpleMessage("Протокол прокси"),
+    "providerImportInterrupted": MessageLookupByLibrary.simpleMessage(
+      "Импорт прерван. Исходный файл находится в .provider-recovery в каталоге данных приложения. Перезагрузите профиль и проверьте источник.",
+    ),
+    "providerImportUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Доступен импорт только проверяемых текстовых источников. Исходный файл сохранён.",
+    ),
+    "providerImportUnverified": MessageLookupByLibrary.simpleMessage(
+      "Обновление не подтверждено. Перезагрузите профиль и проверьте источник.",
+    ),
     "providers": MessageLookupByLibrary.simpleMessage("Провайдеры"),
     "provinceAndCity": MessageLookupByLibrary.simpleMessage(
       "Провинция / Город",
@@ -3466,6 +3512,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "runtimeConfig": MessageLookupByLibrary.simpleMessage(
       "Рантайм-конфигурация",
     ),
+    "runtimeHopDelay": MessageLookupByLibrary.simpleMessage("Проверка узла"),
+    "runtimeIpDelay": MessageLookupByLibrary.simpleMessage("Время запроса IP"),
+    "runtimeRoutePending": MessageLookupByLibrary.simpleMessage(
+      "Маршрут пока не определён",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("Сохранить"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage(
       "Сохранить и применить",
@@ -3486,6 +3537,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "script": MessageLookupByLibrary.simpleMessage("Скрипт"),
     "scriptDesc": MessageLookupByLibrary.simpleMessage(
       "Настройка глобального скрипта переопределения",
+    ),
+    "scriptSyncRejected": MessageLookupByLibrary.simpleMessage(
+      "Не получен корректный скрипт. Сохранена предыдущая версия.",
     ),
     "scriptUrlNotAScript": MessageLookupByLibrary.simpleMessage(
       "Ссылка вернула веб-страницу, а не файл скрипта. На GitHub используйте ссылку Raw.",

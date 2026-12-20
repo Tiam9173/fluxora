@@ -1931,6 +1931,20 @@ rules: ['MATCH,Select']
     expect(routes, everyElement('PROXY 127.0.0.1:12345'));
     expect(ref.read(connectionCheckProvider), ConnectionCheck.reachable);
     expect(controller.getRealTestUrl(null), defaultTestUrl);
+    controller.observeConnectionProbe(
+      TrackerInfo.fromJson({
+        'id': 'alternate',
+        'metadata': {
+          'network': 'tcp',
+          'sourceIP': '127.0.0.1',
+          'sourcePort': '45678',
+          'destinationPort': 443,
+          'host': Uri.parse(alternate).host,
+        },
+        'chains': ['DIRECT'],
+      }),
+    );
+    expect(ref.read(connectionProbeChainProvider), isEmpty);
   });
 
   testWidgets('only the active health probe can identify the routed policy', (
@@ -1997,6 +2011,19 @@ rules: ['MATCH,Select']
     expect(ref.read(runtimeOutboundProvider)?.proxy.name, 'B');
     ref.read(connectionProbeChainProvider.notifier).state = ['DIRECT'];
     expect(ref.read(runtimeOutboundProvider)?.proxy.name, 'DIRECT');
+
+    // A matching socket from the old test URL cannot identify a new route.
+    HttpOverrides.runZoned(
+      () => controller.refreshConnectionCheck(immediate: true),
+      createHttpClient: (_) => _ProbeClient((_, _) => HttpStatus.noContent),
+    );
+    await tester.pump();
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState((state) => state.copyWith(testUrl: defaultTestUrl));
+    observe('45678', '', ['B', 'Routed'], destinationIP: host);
+    expect(ref.read(connectionProbeChainProvider), isEmpty);
+    expect(ref.read(runtimeOutboundProvider), isNull);
     ref.read(runTimeProvider.notifier).value = null;
     expect(ref.read(runtimeOutboundProvider), isNull);
     ref.read(runTimeProvider.notifier).value = 1;

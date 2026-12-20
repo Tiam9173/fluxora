@@ -96,15 +96,15 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
   }
 
   void _initConnectivityListener() {
-    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
-      results,
-    ) {
-      _onConnectivityChanged(results);
-    },
-    // P2.6-A: the connectivity EventChannel can deliver an error (e.g. no plugin
-    // implementation). Without a handler that becomes an unhandled async error —
-    // the same case `NetworkFingerprintProvider.start()` already guards.
-    onError: (_) {});
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
+      (results) {
+        _onConnectivityChanged(results);
+      },
+      // P2.6-A: the connectivity EventChannel can deliver an error (e.g. no plugin
+      // implementation). Without a handler that becomes an unhandled async error —
+      // the same case `NetworkFingerprintProvider.start()` already guards.
+      onError: (_) {},
+    );
   }
 
   void _onSettingsChanged() {
@@ -190,7 +190,7 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
           );
 
       commonPrint.log(
-        'SmartAutoStop: IPs=${candidateIps.join(",")}, Gateways=${candidateGateways.join(",")}, RuleMatch=$shouldStop, SmartStopped=$isSmartStopped',
+        'SmartAutoStop: RuleMatch=$shouldStop, SmartStopped=$isSmartStopped',
       );
 
       // Dedup: only act on state transitions
@@ -218,7 +218,7 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
         if (ips.isNotEmpty) return ips;
       }
     } catch (e) {
-      commonPrint.log('Smart Auto Stop: Native IP error: $e');
+      commonPrint.log('Smart Auto Stop: Native IP error: ${e.runtimeType}');
     }
     // Fallback to Flutter layer
     final ip = await _getLocalIpAddress();
@@ -233,7 +233,9 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
         if (gateways.isNotEmpty) return gateways;
       }
     } catch (e) {
-      commonPrint.log('Smart Auto Stop: Native gateway error: $e');
+      commonPrint.log(
+        'Smart Auto Stop: Native gateway error: ${e.runtimeType}',
+      );
     }
     return [];
   }
@@ -242,7 +244,9 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
     try {
       return await utils.getLocalGateways();
     } catch (e) {
-      commonPrint.log('Smart Auto Stop: Desktop gateway error: $e');
+      commonPrint.log(
+        'Smart Auto Stop: Desktop gateway error: ${e.runtimeType}',
+      );
       return [];
     }
   }

@@ -650,7 +650,7 @@ extension ScriptPropsExt on ScriptProps {
         next.add(await script.writeContent(script.content));
         changed = true;
       } catch (e) {
-        commonPrint.log('Failed to store script ${script.label}: $e');
+        commonPrint.log('Failed to store script: ${e.runtimeType}');
         next.add(script);
       }
     }

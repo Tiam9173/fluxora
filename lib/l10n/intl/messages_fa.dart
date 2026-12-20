@@ -2577,8 +2577,29 @@ class MessageLookup extends MessageLookupByLibrary {
       "خطای شبکه، لطفاً بعداً دوباره امتحان کنید",
     ),
     "networkFix": MessageLookupByLibrary.simpleMessage("ترمیم شبکه"),
+    "networkFixClearFlag": MessageLookupByLibrary.simpleMessage(
+      "پاک کردن نشان محلی",
+    ),
+    "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
+      "بررسی اتصال ویندوز برای همهٔ کاربران تغییر کند؟ تنظیمات بررسی DNS و وب، زمان‌سنج و پایش پس از خروج باقی می‌مانند. با خاموش کردن، فقط مقادیری که هنوز تحت کنترل Fluxora هستند بازگردانده می‌شوند.",
+    ),
+    "networkFixDenied": MessageLookupByLibrary.simpleMessage(
+      "مجوز مدیر رد یا لغو شد.",
+    ),
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "رفع مشکل آیکون کره زمین شبکه سیستم",
+    ),
+    "networkFixExternal": MessageLookupByLibrary.simpleMessage(
+      "تغییرات خارج از Fluxora حفظ شدند.",
+    ),
+    "networkFixNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "مقادیر اولیه ذخیره نشده‌اند. تنظیمات ویندوز تغییر نکرد.",
+    ),
+    "networkFixRecovery": MessageLookupByLibrary.simpleMessage(
+      "تنظیمات تغییر کرده یا فقط بخشی اعمال شده است. پیش از تلاش دوباره، تغییرات باقی‌مانده را برگردانید.",
+    ),
+    "networkFixUnverified": MessageLookupByLibrary.simpleMessage(
+      "تأیید تنظیمات بررسی اتصال ویندوز ممکن نشد.",
     ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("رابط"),
     "networkLabel": MessageLookupByLibrary.simpleMessage("لایه انتقال"),
@@ -2639,6 +2660,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeCleanUnavailableConfirm": m78,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "گره ناموفقی برای پاکسازی نیست",
+    ),
+    "nodeCleanupDifferent": MessageLookupByLibrary.simpleMessage(
+      "نقطه پایانی یکسان با تنظیمات متفاوت حفظ شد",
+    ),
+    "nodeCleanupFailures": MessageLookupByLibrary.simpleMessage(
+      "دو آزمایش ناموفق پیاپی لازم است",
+    ),
+    "nodeCleanupIdentical": MessageLookupByLibrary.simpleMessage(
+      "تنظیمات به‌جز نام یکسان هستند",
+    ),
+    "nodeCleanupKeep": MessageLookupByLibrary.simpleMessage("نگه داشتن"),
+    "nodeCleanupProtected": MessageLookupByLibrary.simpleMessage(
+      "گره‌های دارای ارجاع یا نام تکراری حفظ شدند",
+    ),
+    "nodeCleanupRenewal": MessageLookupByLibrary.simpleMessage(
+      "پاک‌سازی فقط روی نمایه محلی اعمال می‌شود. ممکن است گره‌های اشتراک در به‌روزرسانی بعدی بازگردند.",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage(
       "پاک کردن نتایج تست",
@@ -3062,6 +3099,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "progress": MessageLookupByLibrary.simpleMessage("پردازش"),
     "project": MessageLookupByLibrary.simpleMessage("پروژه"),
     "protocol": MessageLookupByLibrary.simpleMessage("پروتکل پروکسی"),
+    "providerImportInterrupted": MessageLookupByLibrary.simpleMessage(
+      "ورود متوقف شد. فایل اصلی در ‎.provider-recovery در پوشهٔ داده‌های برنامه است. پیکربندی را دوباره بارگیری و منبع را بررسی کنید.",
+    ),
+    "providerImportUnsupported": MessageLookupByLibrary.simpleMessage(
+      "فقط منابع متنی قابل تأیید را می‌توان وارد کرد. فایل اصلی جایگزین نشد.",
+    ),
+    "providerImportUnverified": MessageLookupByLibrary.simpleMessage(
+      "تأیید به‌روزرسانی ممکن نشد. پیکربندی را دوباره بارگیری و منبع را بررسی کنید.",
+    ),
     "providers": MessageLookupByLibrary.simpleMessage("ارائه‌دهندگان"),
     "provinceAndCity": MessageLookupByLibrary.simpleMessage("استان / شهر"),
     "proxies": MessageLookupByLibrary.simpleMessage("پروکسی‌ها"),
@@ -3327,6 +3373,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "rulesCount": MessageLookupByLibrary.simpleMessage("قوانین مسیریابی"),
     "runTime": MessageLookupByLibrary.simpleMessage("مدت زمان اجرا"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("پیکربندی زمان اجرا"),
+    "runtimeHopDelay": MessageLookupByLibrary.simpleMessage("بررسی گره"),
+    "runtimeIpDelay": MessageLookupByLibrary.simpleMessage("زمان جستجوی IP"),
+    "runtimeRoutePending": MessageLookupByLibrary.simpleMessage(
+      "مسیر هنوز مشخص نشده است",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("ذخیره"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("ذخیره و اعمال"),
     "saveChanges": MessageLookupByLibrary.simpleMessage(
@@ -3349,6 +3400,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "script": MessageLookupByLibrary.simpleMessage("اسکریپت"),
     "scriptDesc": MessageLookupByLibrary.simpleMessage(
       "تنظیمات اسکریپت اورراید سراسری",
+    ),
+    "scriptSyncRejected": MessageLookupByLibrary.simpleMessage(
+      "اسکریپت معتبر دریافت نشد. اسکریپت قبلی حفظ شد.",
     ),
     "scriptUrlNotAScript": MessageLookupByLibrary.simpleMessage(
       "این پیوند یک صفحه وب برگرداند، نه فایل اسکریپت. در GitHub از پیوند Raw استفاده کنید.",

@@ -24003,6 +24003,201 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Change Windows connectivity checks for all users? DNS and web probes, timers and polling settings persist after exit. Turning this off restores only values Fluxora still controls.`
+  String get networkFixConfirm {
+    return Intl.message(
+      'Change Windows connectivity checks for all users? DNS and web probes, timers and polling settings persist after exit. Turning this off restores only values Fluxora still controls.',
+      name: 'networkFixConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No saved originals. Windows settings were left unchanged.`
+  String get networkFixNoSnapshot {
+    return Intl.message(
+      'No saved originals. Windows settings were left unchanged.',
+      name: 'networkFixNoSnapshot',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear local flag`
+  String get networkFixClearFlag {
+    return Intl.message(
+      'Clear local flag',
+      name: 'networkFixClearFlag',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Settings changed or were only partly applied. Restore the remaining changes before retrying.`
+  String get networkFixRecovery {
+    return Intl.message(
+      'Settings changed or were only partly applied. Restore the remaining changes before retrying.',
+      name: 'networkFixRecovery',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Administrator permission was denied or cancelled.`
+  String get networkFixDenied {
+    return Intl.message(
+      'Administrator permission was denied or cancelled.',
+      name: 'networkFixDenied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not verify Windows connectivity settings.`
+  String get networkFixUnverified {
+    return Intl.message(
+      'Could not verify Windows connectivity settings.',
+      name: 'networkFixUnverified',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep`
+  String get nodeCleanupKeep {
+    return Intl.message('Keep', name: 'nodeCleanupKeep', desc: '', args: []);
+  }
+
+  /// `Kept due to references or ambiguous names`
+  String get nodeCleanupProtected {
+    return Intl.message(
+      'Kept due to references or ambiguous names',
+      name: 'nodeCleanupProtected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Requires two consecutive failed tests`
+  String get nodeCleanupFailures {
+    return Intl.message(
+      'Requires two consecutive failed tests',
+      name: 'nodeCleanupFailures',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Identical except for the name`
+  String get nodeCleanupIdentical {
+    return Intl.message(
+      'Identical except for the name',
+      name: 'nodeCleanupIdentical',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Same endpoint, different settings kept`
+  String get nodeCleanupDifferent {
+    return Intl.message(
+      'Same endpoint, different settings kept',
+      name: 'nodeCleanupDifferent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cleanup affects this local profile. The subscription may restore its nodes on the next update.`
+  String get nodeCleanupRenewal {
+    return Intl.message(
+      'Cleanup affects this local profile. The subscription may restore its nodes on the next update.',
+      name: 'nodeCleanupRenewal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only verifiable text providers can be imported. The original file was not replaced.`
+  String get providerImportUnsupported {
+    return Intl.message(
+      'Only verifiable text providers can be imported. The original file was not replaced.',
+      name: 'providerImportUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not verify the update. Reload the profile and check the provider.`
+  String get providerImportUnverified {
+    return Intl.message(
+      'Could not verify the update. Reload the profile and check the provider.',
+      name: 'providerImportUnverified',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No valid script was received. The previous script was kept.`
+  String get scriptSyncRejected {
+    return Intl.message(
+      'No valid script was received. The previous script was kept.',
+      name: 'scriptSyncRejected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node probe`
+  String get runtimeHopDelay {
+    return Intl.message(
+      'Node probe',
+      name: 'runtimeHopDelay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP lookup time`
+  String get runtimeIpDelay {
+    return Intl.message(
+      'IP lookup time',
+      name: 'runtimeIpDelay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Route not observed yet`
+  String get runtimeRoutePending {
+    return Intl.message(
+      'Route not observed yet',
+      name: 'runtimeRoutePending',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Changes made outside Fluxora were preserved.`
+  String get networkFixExternal {
+    return Intl.message(
+      'Changes made outside Fluxora were preserved.',
+      name: 'networkFixExternal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import was interrupted. The original file is in .provider-recovery under the app data directory. Reload the profile and check the provider.`
+  String get providerImportInterrupted {
+    return Intl.message(
+      'Import was interrupted. The original file is in .provider-recovery under the app data directory. Reload the profile and check the provider.',
+      name: 'providerImportInterrupted',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

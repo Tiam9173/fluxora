@@ -43,13 +43,32 @@ final _diagnosticPrivateKeys = RegExp(
   caseSensitive: false,
 );
 
+final _encodedLink = RegExp(
+  r'%(?:25)*3a%(?:25)*2f%(?:25)*2f',
+  caseSensitive: false,
+);
+
+/// Keep regular log messages intact. Never decode a nested URL into a log.
+String redactLogText(String value) {
+  if (value.contains('%') && _encodedLink.hasMatch(value)) {
+    return _hiddenDiagnosticValue;
+  }
+  if (value.contains('-----')) {
+    value = value.replaceAll(_diagnosticPrivateKeys, _hiddenDiagnosticValue);
+  }
+  if (value.contains('://')) {
+    value = value.replaceAll(_diagnosticUrls, _hiddenDiagnosticValue);
+  }
+  value = value.replaceAll(_diagnosticAuth, _hiddenDiagnosticValue);
+  if (value.contains(':') || value.contains('=')) {
+    value = value.replaceAll(_diagnosticSecrets, _hiddenDiagnosticValue);
+  }
+  return value;
+}
+
 /// Applies the same privacy and size bounds to diagnostic keys and values.
 String redactDiagnosticText(String value) {
-  final safe = value
-      .replaceAll(_diagnosticPrivateKeys, _hiddenDiagnosticValue)
-      .replaceAll(_diagnosticUrls, _hiddenDiagnosticValue)
-      .replaceAll(_diagnosticAuth, _hiddenDiagnosticValue)
-      .replaceAll(_diagnosticSecrets, _hiddenDiagnosticValue);
+  final safe = redactLogText(value);
   return safe.length > 256 ? '${safe.substring(0, 256)}...[TRUNCATED]' : safe;
 }
 

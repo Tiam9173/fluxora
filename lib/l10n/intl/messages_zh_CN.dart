@@ -1928,7 +1928,22 @@ class MessageLookup extends MessageLookupByLibrary {
       "网络异常，请稍后再试",
     ),
     "networkFix": MessageLookupByLibrary.simpleMessage("网络修复"),
+    "networkFixClearFlag": MessageLookupByLibrary.simpleMessage("清除本地标记"),
+    "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
+      "将修改所有用户的 Windows 联网检测，包括 DNS、网页探测、计时和轮询。退出后仍生效，关闭此项仅还原仍由 Fluxora 管理的值。",
+    ),
+    "networkFixDenied": MessageLookupByLibrary.simpleMessage("未获得管理员权限或已取消授权。"),
     "networkFixDesc": MessageLookupByLibrary.simpleMessage("修复系统网络检测地球图标问题"),
+    "networkFixExternal": MessageLookupByLibrary.simpleMessage("已保留其他程序所做的更改。"),
+    "networkFixNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "找不到原值记录，已保留 Windows 当前设置。",
+    ),
+    "networkFixRecovery": MessageLookupByLibrary.simpleMessage(
+      "设置已变化或仅部分生效，请先还原剩余修改再重试。",
+    ),
+    "networkFixUnverified": MessageLookupByLibrary.simpleMessage(
+      "无法核实 Windows 联网检测设置。",
+    ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("网卡"),
     "networkLabel": MessageLookupByLibrary.simpleMessage("传输层"),
     "networkMatch": MessageLookupByLibrary.simpleMessage("网络匹配"),
@@ -1968,6 +1983,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeCleanUnavailableConfirm": m78,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "没有可清理的失败节点",
+    ),
+    "nodeCleanupDifferent": MessageLookupByLibrary.simpleMessage(
+      "同一端点，配置不同，已保留",
+    ),
+    "nodeCleanupFailures": MessageLookupByLibrary.simpleMessage("需连续两次测速失败"),
+    "nodeCleanupIdentical": MessageLookupByLibrary.simpleMessage("除名称外配置相同"),
+    "nodeCleanupKeep": MessageLookupByLibrary.simpleMessage("保留"),
+    "nodeCleanupProtected": MessageLookupByLibrary.simpleMessage(
+      "已保留有引用或名称冲突的节点",
+    ),
+    "nodeCleanupRenewal": MessageLookupByLibrary.simpleMessage(
+      "仅修改本地配置，来自订阅的节点下次更新时可能重新出现。",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage("清理测速结果"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage("删除重复服务器"),
@@ -2275,6 +2302,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "progress": MessageLookupByLibrary.simpleMessage("进程"),
     "project": MessageLookupByLibrary.simpleMessage("项目"),
     "protocol": MessageLookupByLibrary.simpleMessage("代理协议"),
+    "providerImportInterrupted": MessageLookupByLibrary.simpleMessage(
+      "上次导入未完成，原文件保存在应用数据目录的 .provider-recovery 中。请重新加载配置并检查来源。",
+    ),
+    "providerImportUnsupported": MessageLookupByLibrary.simpleMessage(
+      "仅支持可验证的文本来源，未替换原文件。",
+    ),
+    "providerImportUnverified": MessageLookupByLibrary.simpleMessage(
+      "无法确认更新结果，请重新加载配置并检查来源。",
+    ),
     "providers": MessageLookupByLibrary.simpleMessage("提供者"),
     "provinceAndCity": MessageLookupByLibrary.simpleMessage("省份 / 城市"),
     "proxies": MessageLookupByLibrary.simpleMessage("代理"),
@@ -2448,6 +2484,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "rulesCount": MessageLookupByLibrary.simpleMessage("路由规则"),
     "runTime": MessageLookupByLibrary.simpleMessage("启动时间"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("运行时配置"),
+    "runtimeHopDelay": MessageLookupByLibrary.simpleMessage("节点探测"),
+    "runtimeIpDelay": MessageLookupByLibrary.simpleMessage("IP 查询耗时"),
+    "runtimeRoutePending": MessageLookupByLibrary.simpleMessage("尚未观测到路径"),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("保存并应用"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("是否保存更改？"),
@@ -2461,6 +2500,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "scenarioStreaming": MessageLookupByLibrary.simpleMessage("流媒体 / 短视频"),
     "script": MessageLookupByLibrary.simpleMessage("脚本"),
     "scriptDesc": MessageLookupByLibrary.simpleMessage("配置全局覆写脚本"),
+    "scriptSyncRejected": MessageLookupByLibrary.simpleMessage(
+      "未收到有效脚本，已保留原脚本。",
+    ),
     "scriptUrlNotAScript": MessageLookupByLibrary.simpleMessage(
       "该链接返回的是网页，不是脚本文件。GitHub 请使用 Raw 链接。",
     ),

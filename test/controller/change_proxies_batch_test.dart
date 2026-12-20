@@ -119,10 +119,20 @@ void main() {
     final controller = await pump(tester);
     fake.acceptAll = true;
     controller.readBack = () => [group(groupName, newNode)];
+    capturedRef.read(connectionProbeChainProvider.notifier).state = [
+      oldNode,
+      groupName,
+    ];
+    capturedRef.read(runtimeDelayProvider.notifier).state = (
+      ms: 27,
+      at: DateTime.now(),
+    );
 
     final ok = await controller.changeProxiesBatch({groupName: newNode});
 
     expect(ok, isTrue);
+    expect(capturedRef.read(connectionProbeChainProvider), isEmpty);
+    expect(capturedRef.read(runtimeDelayProvider), isNull);
     expect(fake.changeProxyCalls, [groupName], reason: 'exactly one attempt');
     expect(selectedMap()[groupName], newNode);
   });

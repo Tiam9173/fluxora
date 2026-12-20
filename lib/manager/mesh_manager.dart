@@ -102,6 +102,44 @@ class MeshManager extends ChangeNotifier {
     return AtomicConfigStorage(path);
   }
 
+  // A deletion preview must not run credential migrations or promote a backup.
+  // If only recovery files exist, defer cleanup until normal Mesh initialization.
+  Future<Set<String>> frontReferences(String profileId) async {
+    var records = _nodes;
+    if (records.isEmpty) {
+      final file = File((await _storage()).filePath);
+      if (!await file.exists()) {
+        if (await file.parent.exists() &&
+            await file.parent
+                .list(followLinks: false)
+                .any(
+                  (entry) => p.basename(entry.path).startsWith('nodes.json.'),
+                )) {
+          throw const FormatException('Mesh store requires recovery');
+        }
+        return {};
+      }
+      records = _decodeNodes(jsonDecode(await file.readAsString()) as Map);
+    }
+    return {
+      for (final node in records)
+        for (final binding in node.bindings)
+          if (binding.profileId == profileId) binding.front,
+    };
+  }
+
+  static List<MeshNode> _decodeNodes(Map data) {
+    if (data['version'] != 1) {
+      throw const FormatException('Unsupported mesh store version');
+    }
+    final nodes = [
+      for (final node in data['nodes'] as List)
+        MeshNode.fromJson(Map<String, dynamic>.from(node as Map)),
+    ];
+    _validate(nodes);
+    return nodes;
+  }
+
   Future<void> init() =>
       _initialization ??= _load().onError((Object error, StackTrace stack) {
         _initialization = null;
@@ -116,14 +154,7 @@ class MeshManager extends ChangeNotifier {
       }
       return;
     }
-    if (data['version'] != 1) {
-      throw const FormatException('Unsupported mesh store version');
-    }
-    final nodes = [
-      for (final node in data['nodes'] as List)
-        MeshNode.fromJson(Map<String, dynamic>.from(node as Map)),
-    ];
-    _validate(nodes);
+    final nodes = _decodeNodes(data);
     final retired = Set<String>.from(data['retired'] as List? ?? []);
     if (retired.any((id) => !MeshNode.validId.hasMatch(id))) {
       throw const FormatException('Invalid retired mesh identity');

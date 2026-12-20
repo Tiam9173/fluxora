@@ -142,7 +142,9 @@ class _DetailsCore extends Fake implements ClashHandlerInterface {
     hopProviders.add(provider);
     if (!isCurrent()) return '';
     final ms = await pendingDelay?.future ?? delayValue;
-    return jsonEncode(Delay(name: proxyName, url: url, value: ms));
+    return jsonEncode(
+      Delay(name: proxyName, url: url, value: ms, timedOut: ms == -1),
+    );
   }
 
   @override
@@ -792,6 +794,23 @@ void main() {
     },
   );
 
+  testWidgets('retry with no known route observes before probing a hop', (
+    tester,
+  ) async {
+    final controller = await pumpHero(tester);
+    final ref = controller.bindingRef;
+    ref.read(runTimeProvider.notifier).value = 1000;
+    ref.read(connectionCheckProvider.notifier).state =
+        ConnectionCheck.reachable;
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('connection-latency')));
+    await tester.pump();
+    expect(controller.refreshConnectionCheckCalls, 1);
+    expect(controller.lastConnectionCheckWasImmediate, isTrue);
+    expect((clashCore.clashInterface as _DetailsCore).targets, isEmpty);
+    expect(find.text(appLocalizations.timeoutLabel), findsNothing);
+  });
+
   testWidgets('a stop request disables the latency retry', (tester) async {
     final controller = await pumpHero(tester);
     final ref = controller.bindingRef;
@@ -1186,6 +1205,16 @@ void main() {
     ref.read(runTimeProvider.notifier).value = 1;
     await tester.pump();
     expect(find.text('23 ms'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('connection-details')));
+    await tester.pumpAndSettle();
+    final advanced = find.byKey(const ValueKey('connection-advanced'));
+    await tester.ensureVisible(advanced);
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('23 ms · ${appLocalizations.runtimeIpDelay}'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the running card ignores tabs and stale samples across routes', (
@@ -1297,6 +1326,27 @@ void main() {
     expect(find.text('92 ms'), findsOneWidget);
     expect(core.targets, ['Live', 'New']);
     await capture(tester, 'runtime-auto');
+
+    // A name alone cannot distinguish two providers. Drop the old result
+    // without guessing which one to test or reporting a timeout.
+    ref.read(providersProvider.notifier).state = [
+      for (final source in ['first', 'second'])
+        ExternalProvider(
+          name: source,
+          type: 'proxy',
+          count: 1,
+          vehicleType: 'HTTP',
+          updateAt: DateTime.now(),
+          proxies: const [
+            {'name': 'New', 'type': 'VLESS'},
+          ],
+        ),
+    ];
+    await tick();
+    expect(ref.read(runtimeOutboundProvider)?.canProbe, isFalse);
+    expect(core.targets, ['Live', 'New']);
+    expect(find.text('92 ms'), findsNothing);
+    expect(find.text(appLocalizations.timeoutLabel), findsNothing);
 
     active.value = false;
     await tester.pump();
@@ -1555,6 +1605,11 @@ void main() {
           .setDelay(Delay(name: longNode, value: -1, url: url));
       await tester.pumpAndSettle();
       expect(find.text(appLocalizations.timeoutLabel), findsOneWidget);
+      expect(
+        find.textContaining('17 ms · ${appLocalizations.runtimeIpDelay}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining(appLocalizations.uiCached), findsOneWidget);
       await tester.tap(find.byTooltip(appLocalizations.back));
       await tester.pumpAndSettle();
       expect(

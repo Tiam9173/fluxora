@@ -900,7 +900,9 @@ class Request {
           })
           .catchError((e) {
             final elapsed = DateTime.now().difference(startedAt).inMilliseconds;
-            commonPrint.log('[ip] $url -> ${e.runtimeType}: $e (${elapsed}ms)');
+            commonPrint.log(
+              '[ip] lookup failed: ${e.runtimeType} (${elapsed}ms)',
+            );
             if (e is DioException) {
               switch (e.type) {
                 case DioExceptionType.connectionTimeout:

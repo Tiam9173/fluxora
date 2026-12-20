@@ -2,6 +2,8 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter/cupertino.dart';
 
+import 'diagnostic_redaction.dart';
+
 class CommonPrint {
   static CommonPrint? _instance;
 
@@ -13,7 +15,7 @@ class CommonPrint {
   }
 
   void log(String? text) {
-    final payload = '[APP] $text';
+    final payload = '[APP] ${redactLogText(text ?? '')}';
     debugPrint(payload);
     if (!globalState.isInit) {
       return;

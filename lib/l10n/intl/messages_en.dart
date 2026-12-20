@@ -2602,8 +2602,29 @@ class MessageLookup extends MessageLookupByLibrary {
       "Network error, please try again later",
     ),
     "networkFix": MessageLookupByLibrary.simpleMessage("Network Fix"),
+    "networkFixClearFlag": MessageLookupByLibrary.simpleMessage(
+      "Clear local flag",
+    ),
+    "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
+      "Change Windows connectivity checks for all users? DNS and web probes, timers and polling settings persist after exit. Turning this off restores only values Fluxora still controls.",
+    ),
+    "networkFixDenied": MessageLookupByLibrary.simpleMessage(
+      "Administrator permission was denied or cancelled.",
+    ),
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "Fix system network globe icon issue",
+    ),
+    "networkFixExternal": MessageLookupByLibrary.simpleMessage(
+      "Changes made outside Fluxora were preserved.",
+    ),
+    "networkFixNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "No saved originals. Windows settings were left unchanged.",
+    ),
+    "networkFixRecovery": MessageLookupByLibrary.simpleMessage(
+      "Settings changed or were only partly applied. Restore the remaining changes before retrying.",
+    ),
+    "networkFixUnverified": MessageLookupByLibrary.simpleMessage(
+      "Could not verify Windows connectivity settings.",
     ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("Interface"),
     "networkLabel": MessageLookupByLibrary.simpleMessage("Network"),
@@ -2658,6 +2679,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeCleanUnavailableConfirm": m78,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "No failed nodes to clean",
+    ),
+    "nodeCleanupDifferent": MessageLookupByLibrary.simpleMessage(
+      "Same endpoint, different settings kept",
+    ),
+    "nodeCleanupFailures": MessageLookupByLibrary.simpleMessage(
+      "Requires two consecutive failed tests",
+    ),
+    "nodeCleanupIdentical": MessageLookupByLibrary.simpleMessage(
+      "Identical except for the name",
+    ),
+    "nodeCleanupKeep": MessageLookupByLibrary.simpleMessage("Keep"),
+    "nodeCleanupProtected": MessageLookupByLibrary.simpleMessage(
+      "Kept due to references or ambiguous names",
+    ),
+    "nodeCleanupRenewal": MessageLookupByLibrary.simpleMessage(
+      "Cleanup affects this local profile. The subscription may restore its nodes on the next update.",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage(
       "Clear test results",
@@ -3069,6 +3106,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "progress": MessageLookupByLibrary.simpleMessage("Progress"),
     "project": MessageLookupByLibrary.simpleMessage("Project"),
     "protocol": MessageLookupByLibrary.simpleMessage("Proxy Protocol"),
+    "providerImportInterrupted": MessageLookupByLibrary.simpleMessage(
+      "Import was interrupted. The original file is in .provider-recovery under the app data directory. Reload the profile and check the provider.",
+    ),
+    "providerImportUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Only verifiable text providers can be imported. The original file was not replaced.",
+    ),
+    "providerImportUnverified": MessageLookupByLibrary.simpleMessage(
+      "Could not verify the update. Reload the profile and check the provider.",
+    ),
     "providers": MessageLookupByLibrary.simpleMessage("Providers"),
     "provinceAndCity": MessageLookupByLibrary.simpleMessage("Province / City"),
     "proxies": MessageLookupByLibrary.simpleMessage("Proxies"),
@@ -3328,6 +3374,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "rulesCount": MessageLookupByLibrary.simpleMessage("Rules"),
     "runTime": MessageLookupByLibrary.simpleMessage("Uptime"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("Runtime Config"),
+    "runtimeHopDelay": MessageLookupByLibrary.simpleMessage("Node probe"),
+    "runtimeIpDelay": MessageLookupByLibrary.simpleMessage("IP lookup time"),
+    "runtimeRoutePending": MessageLookupByLibrary.simpleMessage(
+      "Route not observed yet",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("Save and apply"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("Save changes?"),
@@ -3344,6 +3395,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "script": MessageLookupByLibrary.simpleMessage("Script"),
     "scriptDesc": MessageLookupByLibrary.simpleMessage(
       "Global override script config",
+    ),
+    "scriptSyncRejected": MessageLookupByLibrary.simpleMessage(
+      "No valid script was received. The previous script was kept.",
     ),
     "scriptUrlNotAScript": MessageLookupByLibrary.simpleMessage(
       "This link returned a web page, not a script file. On GitHub, use the Raw link.",

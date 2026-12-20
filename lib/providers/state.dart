@@ -873,7 +873,7 @@ final runtimeOutboundProvider = Provider<RuntimeOutbound?>((ref) {
 
 // A proxy-list test (including a group or same-named provider member) cannot
 // replace a measurement for the running route.
-final runtimeDelayProvider = StateProvider<({int ms, DateTime at})?>((ref) {
+final runtimeDelayProvider = StateProvider<({int? ms, DateTime at})?>((ref) {
   ref.watch(runtimeOutboundProvider);
   return null;
 });

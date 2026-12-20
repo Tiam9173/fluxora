@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/state.dart';
@@ -22,6 +25,14 @@ class RealTunEnable extends _$RealTunEnable with AutoDisposeNotifierMixin {
   }
 }
 
+Log _safeLog(Log log) {
+  final safe = redactLogText(log.payload);
+  return safe == log.payload ? log : log.copyWith(payload: safe);
+}
+
+Uint8List encodeLogExport(List<Log> logs) =>
+    utf8.encode(logs.map(_safeLog).join('\n'));
+
 @Riverpod(keepAlive: true)
 class Logs extends _$Logs with AutoDisposeNotifierMixin {
   final _pending = FixedList<Log>(maxLength);
@@ -29,7 +40,9 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
 
   @override
   FixedList<Log> build() {
-    return globalState.appState.logs;
+    final logs = globalState.appState.logs;
+    if (logs.length == 0) return logs;
+    return FixedList(logs.maxLength, list: logs.list.map(_safeLog).toList());
   }
 
   void addLog(Log value) {
@@ -39,7 +52,7 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
     // building, where mutating a provider is not allowed.
     //
     // The container may be disposed before the queued write runs.
-    _pending.add(value);
+    _pending.add(_safeLog(value));
     if (_flushScheduled) return;
     _flushScheduled = true;
     Future.microtask(() {
@@ -67,7 +80,7 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
     Future.microtask(() {
       if (!ref.mounted) return;
       final merged = {
-        ...logs,
+        ...logs.map(_safeLog),
         ...state.list.where((log) => log.category == 'APP'),
       }.toList()..sort((a, b) => a.dateTime.compareTo(b.dateTime));
       state = FixedList(maxLength, list: merged);

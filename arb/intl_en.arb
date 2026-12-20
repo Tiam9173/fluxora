@@ -6829,5 +6829,25 @@
   "uiConfigRemovedProxyTypeAdvice": "Remove this node or replace it with a supported protocol. Standard WireGuard remains supported.",
   "@uiConfigRemovedProxyTypeAdvice": {
     "description": "Fluxora config review: migration guidance for removed proxy types."
-  }
+  },
+  "networkFixConfirm": "Change Windows connectivity checks for all users? DNS and web probes, timers and polling settings persist after exit. Turning this off restores only values Fluxora still controls.",
+  "networkFixNoSnapshot": "No saved originals. Windows settings were left unchanged.",
+  "networkFixClearFlag": "Clear local flag",
+  "networkFixRecovery": "Settings changed or were only partly applied. Restore the remaining changes before retrying.",
+  "networkFixDenied": "Administrator permission was denied or cancelled.",
+  "networkFixUnverified": "Could not verify Windows connectivity settings.",
+  "nodeCleanupKeep": "Keep",
+  "nodeCleanupProtected": "Kept due to references or ambiguous names",
+  "nodeCleanupFailures": "Requires two consecutive failed tests",
+  "nodeCleanupIdentical": "Identical except for the name",
+  "nodeCleanupDifferent": "Same endpoint, different settings kept",
+  "nodeCleanupRenewal": "Cleanup affects this local profile. The subscription may restore its nodes on the next update.",
+  "providerImportUnsupported": "Only verifiable text providers can be imported. The original file was not replaced.",
+  "providerImportUnverified": "Could not verify the update. Reload the profile and check the provider.",
+  "scriptSyncRejected": "No valid script was received. The previous script was kept.",
+  "runtimeHopDelay": "Node probe",
+  "runtimeIpDelay": "IP lookup time",
+  "runtimeRoutePending": "Route not observed yet",
+  "networkFixExternal": "Changes made outside Fluxora were preserved.",
+  "providerImportInterrupted": "Import was interrupted. The original file is in .provider-recovery under the app data directory. Reload the profile and check the provider."
 }

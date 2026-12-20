@@ -1374,6 +1374,44 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('home latency waits for an observed rule path', (tester) async {
+    final container = await show(
+      tester,
+      reduce: true,
+      groups: const [
+        Group(
+          name: '节点选择',
+          type: GroupType.Selector,
+          now: 'Unverified',
+          all: [Proxy(name: 'Unverified', type: 'VLESS')],
+        ),
+      ],
+    );
+    final core = clashCore.clashInterface as _VisualCore;
+    var attempts = 0;
+    core.live = true;
+    core.onDelay = (url, name) async {
+      attempts++;
+      return '';
+    };
+    addTearDown(() {
+      core.live = false;
+      core.onDelay = null;
+    });
+    container.read(runTimeProvider.notifier).value = 1000;
+    container.read(connectionCheckProvider.notifier).state =
+        ConnectionCheck.reachable;
+    dashboardRefreshManager.tick1s.value++;
+    await tester.pumpAndSettle();
+    expect(container.read(runtimeOutboundProvider), isNull);
+    expect(attempts, 0);
+    expect(find.text('Unverified'), findsNothing);
+    expect(find.text(appLocalizations.runtimeRoutePending), findsOneWidget);
+    expect(find.text(appLocalizations.timeoutLabel), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   for (final nested in [false, true]) {
     testWidgets('home latency reads the selected path URL nested=$nested', (
       tester,
@@ -1411,6 +1449,11 @@ void main() {
       container.read(runTimeProvider.notifier).value = 1000;
       container.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.reachable;
+      container.read(connectionProbeChainProvider.notifier).state = [
+        node,
+        if (nested) '自动选择',
+        '节点选择',
+      ];
       final selected = nested ? '自动选择' : node;
       final results = container.read(delayDataSourceProvider.notifier);
       results.setDelay(Delay(url: defaultTestUrl, name: selected, value: 21));
@@ -1423,7 +1466,12 @@ void main() {
       core.onDelay = (url, name) async {
         requests.add((url, name));
         return jsonEncode(
-          Delay(url: url, name: name, value: url == defaultTestUrl ? -1 : 86),
+          Delay(
+            url: url,
+            name: name,
+            value: url == defaultTestUrl ? -1 : 86,
+            timedOut: url == defaultTestUrl,
+          ),
         );
       };
       addTearDown(() => core.onDelay = null);
@@ -1485,10 +1533,14 @@ void main() {
       container.read(runTimeProvider.notifier).value = 1000;
       container.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.reachable;
+      container.read(connectionProbeChainProvider.notifier).state = [
+        node,
+        '节点选择',
+      ];
       final core = clashCore.clashInterface as _VisualCore;
       core.live = true;
       core.onDelay = (url, name) async =>
-          jsonEncode(Delay(url: url, name: name, value: -1));
+          jsonEncode(Delay(url: url, name: name, value: -1, timedOut: true));
       await globalState.appController.refreshDashboardDelay();
       await tester.pumpAndSettle();
       expect(find.text(appLocalizations.timeoutLabel), findsOneWidget);
@@ -1526,6 +1578,19 @@ void main() {
       );
       expect(container.read(selectedMapProvider), selection);
       await capture(tester, 'home-latency-retry');
+      // Invalid or mismatched replies are not timeout measurements.
+      core.onDelay = (url, name) async => '';
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: retry,
+          matching: find.text(appLocalizations.checkError),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(appLocalizations.timeoutLabel), findsNothing);
+      expect(container.read(selectedMapProvider), selection);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
     },
@@ -2193,8 +2258,16 @@ void main() {
       expect(find.text('Connection established'), findsNothing);
       expect(container.read(logsCategoryFilterProvider), 'DNS');
       await capture(tester, 'logs-dns-filter-narrow');
-      await tester.tap(find.text('Resolver failed token=sample-secret'));
+      const safeMessage = 'Resolver failed [REDACTED]';
+      expect(find.textContaining('sample-secret'), findsNothing);
+      await tester.tap(find.text(safeMessage));
       await tester.pumpAndSettle();
+      // The selectable detail is also the source for clipboard actions.
+      final detail = find.byWidgetPredicate(
+        (w) => w is SelectableText && w.data == '[DNS Server] $safeMessage',
+      );
+      expect(detail, findsOneWidget);
+      expect(find.textContaining('sample-secret'), findsNothing);
       await tester.tap(find.text('AI 搜索'));
       await tester.pumpAndSettle();
       final input = find.descendant(

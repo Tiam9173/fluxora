@@ -134,7 +134,21 @@ class JavaScriptRuntimeManager {
     final trimmed = content.trimLeft();
     if (trimmed.isEmpty) return false;
     // HTML / XML 页面
-    if (trimmed.startsWith('<')) return false;
+    if (trimmed.startsWith('<') ||
+        trimmed.startsWith('MRS\x01') ||
+        trimmed.contains('\x00')) {
+      return false;
+    }
+    // An HTTP 200 error envelope must not replace a working script. A JS
+    // block starting with a brace is valid, so reject only complete JSON.
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        jsonDecode(trimmed);
+        return false;
+      } on FormatException {
+        // JavaScript, not a JSON document.
+      }
+    }
     return true;
   }
 

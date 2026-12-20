@@ -14,6 +14,33 @@ void main() {
     await root.delete(recursive: true);
   });
   test(
+    'cleanup preview never promotes a recovery file or initializes Mesh',
+    () async {
+      final store = MeshManager(root: () async => root.path);
+      addTearDown(store.dispose);
+      expect(await store.frontReferences('profile'), isEmpty);
+      final primary = File(await store.filePath);
+      expect(await primary.parent.exists(), isFalse);
+      await primary.parent.create(recursive: true);
+      const data = '{"version":1,"nodes":[]}';
+      final backup = await File('${primary.path}.bak').writeAsString(data);
+      await expectLater(
+        store.frontReferences('profile'),
+        throwsFormatException,
+      );
+      expect(await primary.exists(), isFalse);
+      expect(await backup.readAsString(), data);
+      await primary.writeAsString('invalid');
+      await expectLater(
+        store.frontReferences('profile'),
+        throwsFormatException,
+      );
+      expect(await primary.readAsString(), 'invalid');
+      expect(store.nodes, isEmpty);
+    },
+  );
+
+  test(
     'system ancestor aliases allow empty load, save and identity reload',
     () async {
       final physical = await Directory(

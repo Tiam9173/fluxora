@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/quick_control.dart';
@@ -5,6 +7,7 @@ import 'package:fluxora/plugins/vpn.dart';
 import 'package:fluxora/state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:synchronized/synchronized.dart';
 
 part 'generated/config.g.dart';
 
@@ -387,8 +390,13 @@ class ProxiesStyleSetting extends _$ProxiesStyleSetting
   }
 }
 
+enum ScriptSyncResult { updated, unchanged, rejected, failed }
+
 @riverpod
 class ScriptState extends _$ScriptState with AutoDisposeNotifierMixin {
+  final _syncing = <String, Future<ScriptSyncResult>>{};
+  final _writes = Lock();
+
   @override
   ScriptProps build() {
     return globalState.config.scriptProps;
@@ -425,22 +433,41 @@ class ScriptState extends _$ScriptState with AutoDisposeNotifierMixin {
     }
   }
 
-  Future<void> del(String label) async {
-    final list = List<Script>.from(state.scripts);
-    final index = list.indexWhere((item) => item.label == label);
-    var nextId = state.currentId;
-    if (index != -1) {
-      final removed = list.removeAt(index);
-      if (nextId == removed.id) nextId = null;
-      // P1 ② — the side file outlives the list entry unless removed here.
-      try {
-        await removed.deleteContent();
-      } catch (e) {
-        commonPrint.log('Failed to delete script file: $e');
-      }
+  Future<void> del(String label) => _writes.synchronized(() async {
+    final removed = state.scripts
+        .where((item) => item.label == label)
+        .firstOrNull;
+    if (removed == null) return;
+    try {
+      await removed.deleteContent();
+    } catch (e) {
+      commonPrint.log('Failed to delete script file: ${e.runtimeType}');
     }
-    state = state.copyWith(scripts: list, currentId: nextId);
-  }
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      scripts: state.scripts.where((s) => s.id != removed.id).toList(),
+      currentId: state.currentId == removed.id ? null : state.currentId,
+    );
+  });
+
+  Future<Script> saveEdited(
+    Script draft,
+    String content, {
+    required bool create,
+  }) => _writes.synchronized(() async {
+    final current = state.scripts.where((s) => s.id == draft.id).firstOrNull;
+    if ((current == null) != create ||
+        state.scripts.any((s) => s.id != draft.id && s.label == draft.label)) {
+      throw StateError(appLocalizations.syncFailed);
+    }
+    final previous = await current?.readContent();
+    final saved = await draft.writeContent(content);
+    if (previous != null && previous != content) {
+      JavaScriptRuntimeManager.invalidateCachedOptions(previous);
+    }
+    if (ref.mounted) setScript(saved);
+    return saved;
+  });
 
   bool isExits(String label) {
     return state.scripts.indexWhere((item) => item.label == label) != -1;
@@ -457,18 +484,58 @@ class ScriptState extends _$ScriptState with AutoDisposeNotifierMixin {
     return '$baseLabel$i';
   }
 
-  Future<void> syncScript(String id) async {
-    final script = state.scripts.firstWhere((item) => item.id == id);
-    final url = script.url;
-    if (url == null || url.isEmpty) return;
-    final res = await request.getTextResponseForUrl(url);
-    // 订阅源被改成网页（比如 GitHub 改了重定向）时不要把旧脚本覆盖掉。
-    if (!JavaScriptRuntimeManager.looksLikeScript(res.data)) return;
-    final oldContent = await script.readContent();
-    if (oldContent != res.data) {
-      JavaScriptRuntimeManager.invalidateCachedOptions(oldContent);
+  Future<ScriptSyncResult> syncScript(
+    String id, {
+    Future<List<int>> Function(String url)? download,
+  }) => _syncing.putIfAbsent(
+    id,
+    () => _syncScript(id, download).whenComplete(() {
+      _syncing.remove(id);
+    }),
+  );
+
+  Future<ScriptSyncResult> _syncScript(
+    String id,
+    Future<List<int>> Function(String url)? download,
+  ) async {
+    final keepAlive = ref.keepAlive();
+    try {
+      final script = state.scripts.firstWhere((item) => item.id == id);
+      final url = script.url;
+      if (url == null || url.isEmpty) return ScriptSyncResult.failed;
+      final bytes = download != null
+          ? await download(url)
+          : (await request.getFileResponseForUrl(url)).data as List<int>;
+      final String source;
+      try {
+        source = utf8.decode(bytes);
+      } on FormatException {
+        return ScriptSyncResult.rejected;
+      }
+      if (!JavaScriptRuntimeManager.looksLikeScript(source)) {
+        return ScriptSyncResult.rejected;
+      }
+      // Keep the download outside the short edit/delete critical section.
+      return await _writes.synchronized(() async {
+        if (!ref.mounted || !state.scripts.contains(script)) {
+          return ScriptSyncResult.failed;
+        }
+        final oldContent = await script.readContent();
+        if (oldContent == source) return ScriptSyncResult.unchanged;
+        final saved = await script.writeContent(source);
+        JavaScriptRuntimeManager.invalidateCachedOptions(oldContent);
+        if (!ref.mounted) return ScriptSyncResult.failed;
+        final latest = state.scripts.where((s) => s.id == id).firstOrNull;
+        if (latest == null) return ScriptSyncResult.failed;
+        setScript(saved.copyWith(customOptions: latest.customOptions));
+        return ScriptSyncResult.updated;
+      });
+    } catch (_) {
+      // Transport errors may contain the complete script URL and credentials.
+      return ScriptSyncResult.failed;
+    } finally {
+      keepAlive.close();
     }
-    setScript(await script.writeContent(res.data));
   }
 }
 

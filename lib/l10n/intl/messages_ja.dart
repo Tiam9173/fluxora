@@ -2136,8 +2136,27 @@ class MessageLookup extends MessageLookupByLibrary {
       "ネットワークエラーが発生しました。後でもう一度お試しください",
     ),
     "networkFix": MessageLookupByLibrary.simpleMessage("ネットワーク修復"),
+    "networkFixClearFlag": MessageLookupByLibrary.simpleMessage("ローカル記録を解除"),
+    "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
+      "すべてのユーザーの Windows 接続確認を変更しますか？ DNS と Web の確認、タイマー、ポーリングの設定は終了後も残ります。オフにすると Fluxora が管理中の値のみを復元します。",
+    ),
+    "networkFixDenied": MessageLookupByLibrary.simpleMessage(
+      "管理者権限が拒否またはキャンセルされました。",
+    ),
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "システムネットワーク検出アイコンの問題を修復",
+    ),
+    "networkFixExternal": MessageLookupByLibrary.simpleMessage(
+      "他のアプリによる変更は保持されました。",
+    ),
+    "networkFixNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "元の値の記録がないため、Windows の設定は変更していません。",
+    ),
+    "networkFixRecovery": MessageLookupByLibrary.simpleMessage(
+      "設定が変更されたか、一部のみ適用されました。残りを復元してから再試行してください。",
+    ),
+    "networkFixUnverified": MessageLookupByLibrary.simpleMessage(
+      "Windows の接続確認設定を検証できませんでした。",
     ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("インターフェース"),
     "networkLabel": MessageLookupByLibrary.simpleMessage("トランスポート"),
@@ -2186,6 +2205,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeCleanUnavailableConfirm": m78,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "整理できる失敗ノードはありません",
+    ),
+    "nodeCleanupDifferent": MessageLookupByLibrary.simpleMessage(
+      "同一の接続先で設定が異なるため保持",
+    ),
+    "nodeCleanupFailures": MessageLookupByLibrary.simpleMessage(
+      "連続して 2 回失敗した場合のみ対象",
+    ),
+    "nodeCleanupIdentical": MessageLookupByLibrary.simpleMessage("名前以外の設定が同じ"),
+    "nodeCleanupKeep": MessageLookupByLibrary.simpleMessage("残す"),
+    "nodeCleanupProtected": MessageLookupByLibrary.simpleMessage(
+      "参照中または同名のノードを保護しました",
+    ),
+    "nodeCleanupRenewal": MessageLookupByLibrary.simpleMessage(
+      "この端末の設定のみ変更します。購読元のノードは次の更新で再び表示されることがあります。",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage("テスト結果を消去"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage("重複サーバーを削除"),
@@ -2531,6 +2564,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "progress": MessageLookupByLibrary.simpleMessage("プロセス"),
     "project": MessageLookupByLibrary.simpleMessage("プロジェクト"),
     "protocol": MessageLookupByLibrary.simpleMessage("プロキシプロトコル"),
+    "providerImportInterrupted": MessageLookupByLibrary.simpleMessage(
+      "読み込みが中断されました。元のファイルはアプリのデータフォルダーの .provider-recovery にあります。プロファイルを再読み込みし、プロバイダーを確認してください。",
+    ),
+    "providerImportUnsupported": MessageLookupByLibrary.simpleMessage(
+      "検証できるテキスト形式のプロバイダーのみ読み込めます。元のファイルは変更していません。",
+    ),
+    "providerImportUnverified": MessageLookupByLibrary.simpleMessage(
+      "更新を確認できません。プロファイルを再読み込みしてプロバイダーを確認してください。",
+    ),
     "providers": MessageLookupByLibrary.simpleMessage("プロバイダー"),
     "provinceAndCity": MessageLookupByLibrary.simpleMessage("都道府県 / 都市"),
     "proxies": MessageLookupByLibrary.simpleMessage("プロキシ"),
@@ -2724,6 +2766,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "rulesCount": MessageLookupByLibrary.simpleMessage("ルーティング規則"),
     "runTime": MessageLookupByLibrary.simpleMessage("稼働時間"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("ランタイム設定"),
+    "runtimeHopDelay": MessageLookupByLibrary.simpleMessage("ノード測定"),
+    "runtimeIpDelay": MessageLookupByLibrary.simpleMessage("IP 照会時間"),
+    "runtimeRoutePending": MessageLookupByLibrary.simpleMessage("経路は未確認です"),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("保存して適用"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("変更を保存しますか？"),
@@ -2737,6 +2782,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "scenarioStreaming": MessageLookupByLibrary.simpleMessage("動画配信"),
     "script": MessageLookupByLibrary.simpleMessage("スクリプト"),
     "scriptDesc": MessageLookupByLibrary.simpleMessage("グローバルオーバーライドスクリプト設定"),
+    "scriptSyncRejected": MessageLookupByLibrary.simpleMessage(
+      "有効なスクリプトを受信できず、元のスクリプトを保持しました。",
+    ),
     "scriptUrlNotAScript": MessageLookupByLibrary.simpleMessage(
       "このリンクはスクリプトファイルではなく Web ページを返しました。GitHub では Raw リンクを使用してください。",
     ),

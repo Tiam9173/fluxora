@@ -2123,8 +2123,27 @@ class MessageLookup extends MessageLookupByLibrary {
       "네트워크 오류가 발생했습니다. 나중에 다시 시도해 주세요",
     ),
     "networkFix": MessageLookupByLibrary.simpleMessage("네트워크 복구"),
+    "networkFixClearFlag": MessageLookupByLibrary.simpleMessage("로컬 표시 지우기"),
+    "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
+      "모든 사용자의 Windows 연결 확인 설정을 변경할까요? DNS 및 웹 검사, 타이머, 폴링 설정은 종료 후에도 유지됩니다. 끄면 Fluxora가 계속 관리하는 값만 복원합니다.",
+    ),
+    "networkFixDenied": MessageLookupByLibrary.simpleMessage(
+      "관리자 권한이 거부되었거나 취소되었습니다.",
+    ),
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 네트워크 상태 아이콘 문제 복구",
+    ),
+    "networkFixExternal": MessageLookupByLibrary.simpleMessage(
+      "다른 프로그램에서 변경한 설정은 유지했습니다.",
+    ),
+    "networkFixNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "저장된 원래 값이 없어 Windows 설정을 변경하지 않았습니다.",
+    ),
+    "networkFixRecovery": MessageLookupByLibrary.simpleMessage(
+      "설정이 변경되었거나 일부만 적용되었습니다. 남은 변경 사항을 복원한 후 다시 시도하세요.",
+    ),
+    "networkFixUnverified": MessageLookupByLibrary.simpleMessage(
+      "Windows 연결 확인 설정을 검증할 수 없습니다.",
     ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("인터페이스"),
     "networkLabel": MessageLookupByLibrary.simpleMessage("전송 계층"),
@@ -2171,6 +2190,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeCleanUnavailableConfirm": m78,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "정리할 실패 노드가 없습니다",
+    ),
+    "nodeCleanupDifferent": MessageLookupByLibrary.simpleMessage(
+      "같은 엔드포인트의 다른 설정 유지",
+    ),
+    "nodeCleanupFailures": MessageLookupByLibrary.simpleMessage(
+      "연속으로 두 번 테스트에 실패해야 합니다",
+    ),
+    "nodeCleanupIdentical": MessageLookupByLibrary.simpleMessage(
+      "이름 외에는 설정이 동일함",
+    ),
+    "nodeCleanupKeep": MessageLookupByLibrary.simpleMessage("유지"),
+    "nodeCleanupProtected": MessageLookupByLibrary.simpleMessage(
+      "참조 중이거나 이름이 중복된 노드를 유지했습니다",
+    ),
+    "nodeCleanupRenewal": MessageLookupByLibrary.simpleMessage(
+      "로컬 설정만 변경됩니다. 다음 업데이트 시 구독 노드가 다시 나타날 수 있습니다.",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage("테스트 결과 지우기"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage("중복 서버 삭제"),
@@ -2518,6 +2553,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "progress": MessageLookupByLibrary.simpleMessage("프로세스"),
     "project": MessageLookupByLibrary.simpleMessage("프로젝트"),
     "protocol": MessageLookupByLibrary.simpleMessage("프록시 프로토콜"),
+    "providerImportInterrupted": MessageLookupByLibrary.simpleMessage(
+      "가져오기가 중단되었습니다. 원본은 앱 데이터 폴더의 .provider-recovery 에 있습니다. 프로필을 다시 불러와 공급자를 확인하세요.",
+    ),
+    "providerImportUnsupported": MessageLookupByLibrary.simpleMessage(
+      "검증 가능한 텍스트 공급자만 가져올 수 있습니다. 원본 파일은 유지했습니다.",
+    ),
+    "providerImportUnverified": MessageLookupByLibrary.simpleMessage(
+      "업데이트를 확인할 수 없습니다. 프로필을 다시 불러와 공급자를 확인하세요.",
+    ),
     "providers": MessageLookupByLibrary.simpleMessage("프로바이더"),
     "provinceAndCity": MessageLookupByLibrary.simpleMessage("시 / 도 / 도시"),
     "proxies": MessageLookupByLibrary.simpleMessage("프록시"),
@@ -2703,6 +2747,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "rulesCount": MessageLookupByLibrary.simpleMessage("라우팅 규칙"),
     "runTime": MessageLookupByLibrary.simpleMessage("실행 시간"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("런타임 설정"),
+    "runtimeHopDelay": MessageLookupByLibrary.simpleMessage("노드 측정"),
+    "runtimeIpDelay": MessageLookupByLibrary.simpleMessage("IP 조회 시간"),
+    "runtimeRoutePending": MessageLookupByLibrary.simpleMessage(
+      "아직 경로가 확인되지 않음",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("저장"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("저장 및 적용"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("변경사항을 저장하시겠습니까?"),
@@ -2716,6 +2765,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "scenarioStreaming": MessageLookupByLibrary.simpleMessage("스트리밍"),
     "script": MessageLookupByLibrary.simpleMessage("스크립트"),
     "scriptDesc": MessageLookupByLibrary.simpleMessage("글로벌 오버라이드 스크립트 설정"),
+    "scriptSyncRejected": MessageLookupByLibrary.simpleMessage(
+      "유효한 스크립트를 받지 못해 이전 스크립트를 유지했습니다.",
+    ),
     "scriptUrlNotAScript": MessageLookupByLibrary.simpleMessage(
       "이 링크는 스크립트 파일이 아니라 웹 페이지를 반환했습니다. GitHub에서는 Raw 링크를 사용하세요.",
     ),

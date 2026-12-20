@@ -196,6 +196,13 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
     }
   }
 
+  String get _target {
+    final target = globalState.appController.lastSpeedTestOutbound;
+    return target == null || target.isEmpty
+        ? context.l10n.uiCoreRouting
+        : '${context.l10n.uiCoreRouting} · $target';
+  }
+
   Future<void> _copy() async {
     final p = _progress;
     final where = context.l10n.uiCoreRouting;
@@ -382,7 +389,7 @@ class _SpeedTestCardState extends State<SpeedTestCard> {
                 const SizedBox(height: 12),
                 if (p.serverName.isNotEmpty)
                   Text(
-                    '${p.serverName} · ${context.l10n.uiCoreRouting}',
+                    '${p.serverName} · $_target',
                     textAlign: TextAlign.center,
                     style: context.textTheme.bodySmall,
                   ),

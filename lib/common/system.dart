@@ -8,6 +8,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/helper_auth.dart';
 import 'package:fluxora/common/protected_helper.dart';
 import 'package:fluxora/common/win32_acl_inspector.dart';
+import 'package:fluxora/common/windows_network_fix.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/helper/helper.dart';
 import 'package:fluxora/plugins/app.dart';
@@ -472,9 +473,19 @@ class Windows {
     }
   }
 
-  Future<bool> _runElevatedHelperCommand(String executable, String args) async {
+  Future<int?> runNetworkFix(bool enable) => _runElevatedCommand(
+    r'WindowsPowerShell\v1.0\powershell.exe',
+    WindowsNetworkFix.command(enable),
+  );
+
+  Future<bool> _runElevatedHelperCommand(
+    String executable,
+    String args,
+  ) async => await _runElevatedCommand(executable, args) == 0;
+
+  Future<int?> _runElevatedCommand(String executable, String args) async {
     final command = _systemExecutable(executable);
-    if (command == null) return false;
+    if (command == null) return null;
     final arena = Arena();
     try {
       final info = arena<win32.SHELLEXECUTEINFO>();
@@ -488,8 +499,12 @@ class Windows {
         ..lpDirectory = dirname(command).toNativeUtf16(allocator: arena)
         ..nShow = win32.SW_HIDE;
       if (win32.ShellExecuteEx(info) == 0 || info.ref.hProcess == 0) {
-        commonPrint.log('Helper elevation failed: ${win32.GetLastError()}');
-        return false;
+        final error = win32.GetLastError();
+        commonPrint.log('Elevation failed: $error');
+        return error == win32.ERROR_CANCELLED ||
+                error == win32.ERROR_ACCESS_DENIED
+            ? error
+            : null;
       }
       final process = info.ref.hProcess;
       final exitCode = arena<Uint32>();
@@ -497,17 +512,17 @@ class Windows {
         for (var attempt = 0; attempt < 150; attempt++) {
           final status = win32.WaitForSingleObject(process, 0);
           if (status == win32.WAIT_OBJECT_0) {
-            if (win32.GetExitCodeProcess(process, exitCode) == 0) return false;
+            if (win32.GetExitCodeProcess(process, exitCode) == 0) return null;
             if (exitCode.value != 0) {
-              commonPrint.log('Helper command failed: ${exitCode.value}');
+              commonPrint.log('Elevated command exit code: ${exitCode.value}');
             }
-            return exitCode.value == 0;
+            return exitCode.value;
           }
-          if (status != win32.WAIT_TIMEOUT) return false;
+          if (status != win32.WAIT_TIMEOUT) return null;
           await Future<void>.delayed(const Duration(milliseconds: 200));
         }
-        commonPrint.log('Helper command timed out');
-        return false;
+        commonPrint.log('Elevated command timed out');
+        return null;
       } finally {
         win32.CloseHandle(process);
       }

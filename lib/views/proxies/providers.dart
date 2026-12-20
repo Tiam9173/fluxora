@@ -1,74 +1,122 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/models/common.dart';
 import 'package:fluxora/models/core.dart';
 import 'package:fluxora/models/profile.dart';
 import 'package:fluxora/pages/editor.dart';
 import 'package:fluxora/providers/app.dart';
+import 'package:fluxora/services/provider_updates.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-typedef UpdatingMap = Map<String, bool>;
+final _providerUpdates = ProviderUpdates(clashCore);
 
-/// Refresh one or all external providers.
-///
-/// item 6 (Bettbox 1.19.4) — hoisted out of `_ProvidersViewState` so the
-/// resources page can drive the same action from its own header. Two copies
-/// would drift the moment the update flow changes.
+/// Resource and proxy views share the same per-source update queue.
 Future<void> updateExternalProviders(
   WidgetRef ref,
   BuildContext context, {
   String? type,
+}) => _updateProviders(
+  ref
+      .read(providersProvider)
+      .where(
+        (s) =>
+            (type == null || s.type == type) &&
+            (s.vehicleType == 'HTTP' || s.vehicleType == 'File'),
+      ),
+);
+
+Future<void> _updateProviders(
+  Iterable<ExternalProvider> sources, {
+  bool pickFile = false,
 }) async {
-  final allProviders = ref.read(providersProvider);
-  final providers = type == null
-      ? allProviders
-      : allProviders.where((p) => p.type == type).toList();
+  final controller = globalState.appController;
+  final generation = controller.delayConfigGeneration;
+  final profileId = globalState.config.currentProfileId;
+  bool isCurrent() =>
+      !globalState.isExiting &&
+      controller.context.mounted &&
+      identical(controller, globalState.appController) &&
+      generation == controller.delayConfigGeneration &&
+      profileId == globalState.config.currentProfileId;
 
-  if (providers.isEmpty) return;
-
-  final providersNotifier = ref.read(providersProvider.notifier);
-  final messages = <String>[];
-  final updateProviders = providers.map<Future>((provider) async {
-    providersNotifier.setProvider(provider.copyWith(isUpdating: true));
-    ExternalProvider? refreshed;
-    try {
-      final message = await clashCore.updateExternalProvider(
-        providerName: provider.name,
-      );
-      if (message.isNotEmpty) messages.add('${provider.name}: $message\n');
-      refreshed = await clashCore.getExternalProvider(provider.name);
-    } catch (error) {
-      messages.add('${provider.name}: ${error.formatErrorLog}\n');
-    } finally {
-      providersNotifier.setProvider(
-        refreshed ?? provider.copyWith(isUpdating: false),
-      );
+  List<int>? bytes;
+  String? filename;
+  if (pickFile) {
+    if (sources.single.type != 'Proxy') {
+      globalState.showNotifier(appLocalizations.providerImportUnsupported);
+      return;
     }
-  });
-  final titleMedium = context.textTheme.titleMedium;
-  await Future.wait(updateProviders);
-  globalState.appController.updateGroupsDebounce();
-  final hasRuleProvider = providers.any((p) => p.type == 'Rule');
-  if (hasRuleProvider) {
-    globalState.appController.applyProfileDebounce(silence: true);
+    try {
+      final file = await picker.pickerFile();
+      if (file == null || !isCurrent()) return;
+      filename = file.name;
+      bytes = file.bytes;
+      if (bytes == null) {
+        globalState.showNotifier(appLocalizations.providerImportUnsupported);
+        return;
+      }
+    } catch (_) {
+      if (isCurrent()) globalState.showNotifier(appLocalizations.syncFailed);
+      return;
+    }
   }
-  if (messages.isNotEmpty) {
+
+  final errors = <String>[];
+  final confirmed = <String>{};
+  await Future.wait(
+    sources.map((source) async {
+      if (source.isUpdating && !pickFile || !isCurrent()) return;
+      final busy = source.copyWith(isUpdating: true);
+      controller.setProvider(busy);
+      try {
+        final current = await _providerUpdates.run(
+          source,
+          isCurrent: isCurrent,
+          upload: bytes,
+          filename: filename,
+        );
+        if (!isCurrent()) return;
+        controller.setProvider(current);
+        confirmed.add(current.type);
+      } on ProviderUpdateError catch (error) {
+        if (!isCurrent()) return;
+        // A provider callback can already have published a newer snapshot.
+        if (globalState.appState.providers.any((p) => identical(p, busy))) {
+          controller.setProvider(source.copyWith(isUpdating: false));
+        }
+        final message = switch (error) {
+          ProviderUpdateError.unsupported =>
+            appLocalizations.providerImportUnsupported,
+          ProviderUpdateError.rejected => appLocalizations.syncFailed,
+          ProviderUpdateError.unverified =>
+            appLocalizations.providerImportUnverified,
+          ProviderUpdateError.interrupted =>
+            appLocalizations.providerImportInterrupted,
+        };
+        errors.add('${redactDiagnosticText(source.name)}: $message');
+      }
+    }),
+  );
+
+  if (!isCurrent()) return;
+  if (confirmed.isNotEmpty) controller.updateGroupsDebounce();
+  if (confirmed.contains('Rule')) {
+    controller.applyProfileDebounce(silence: true);
+  }
+  if (errors.isNotEmpty) {
     globalState.showMessage(
       title: appLocalizations.tip,
-      message: TextSpan(
-        children: [
-          for (final message in messages)
-            TextSpan(text: message, style: titleMedium),
-        ],
-      ),
+      message: TextSpan(text: errors.join('\n')),
       cancelable: false,
     );
+  } else if (pickFile && confirmed.isNotEmpty) {
+    globalState.showNotifier(appLocalizations.success);
   }
 }
 
@@ -213,49 +261,6 @@ class ProviderItem extends StatelessWidget {
 
   const ProviderItem({super.key, required this.provider});
 
-  Future<void> _handleUpdateProvider() async {
-    final appController = globalState.appController;
-    if (provider.vehicleType != 'HTTP') return;
-    await globalState.appController.safeRun(() async {
-      appController.setProvider(provider.copyWith(isUpdating: true));
-      final message = await clashCore.updateExternalProvider(
-        providerName: provider.name,
-      );
-      if (message.isNotEmpty) throw message;
-    }, silence: false);
-    appController.setProvider(
-      await clashCore.getExternalProvider(provider.name),
-    );
-    globalState.appController.updateGroupsDebounce();
-    if (provider.type == 'Rule') {
-      globalState.appController.applyProfileDebounce(silence: true);
-    }
-  }
-
-  Future<void> _handleSideLoadProvider() async {
-    await globalState.appController.safeRun<void>(() async {
-      final platformFile = await picker.pickerFile();
-      final bytes = platformFile?.bytes;
-      if (bytes == null || provider.path == null) return;
-      final file = await File(provider.path!).create(recursive: true);
-      await file.writeAsBytes(bytes);
-      final providerName = provider.name;
-      var message = await clashCore.sideLoadExternalProvider(
-        providerName: providerName,
-        data: utf8.decode(bytes),
-      );
-      if (message.isNotEmpty) throw message;
-      globalState.appController.setProvider(
-        await clashCore.getExternalProvider(provider.name),
-      );
-      if (message.isNotEmpty) throw message;
-    });
-    globalState.appController.updateGroupsDebounce();
-    if (provider.type == 'Rule') {
-      globalState.appController.applyProfileDebounce(silence: true);
-    }
-  }
-
   Future<void> _handleViewProviderContent(BuildContext context) async {
     await globalState.appController.safeRun(
       () async {
@@ -377,7 +382,7 @@ class ProviderItem extends StatelessWidget {
               CommonChip(
                 avatar: const Icon(Icons.upload),
                 label: context.l10n.upload,
-                onPressed: _handleSideLoadProvider,
+                onPressed: () => _updateProviders([provider], pickFile: true),
               ),
               CommonChip(
                 avatar: const Icon(Icons.visibility),
@@ -400,7 +405,7 @@ class ProviderItem extends StatelessWidget {
                     : CommonChip(
                         avatar: const Icon(Icons.sync),
                         label: context.l10n.sync,
-                        onPressed: _handleUpdateProvider,
+                        onPressed: () => _updateProviders([provider]),
                       ),
             ],
           ),

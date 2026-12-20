@@ -1,6 +1,7 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/views/quick_control.dart';
 import 'package:fluxora/common/network_matcher.dart';
+import 'package:fluxora/common/windows_network_fix.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/plugins/app.dart';
 import 'package:fluxora/plugins/service.dart';
@@ -173,92 +174,158 @@ class QuickResponseItem extends ConsumerWidget {
   }
 }
 
-class NetworkFixItem extends ConsumerWidget {
-  const NetworkFixItem({super.key});
+class NetworkFixItem extends ConsumerStatefulWidget {
+  const NetworkFixItem({
+    super.key,
+    this.readStatus = WindowsNetworkFix.read,
+    this.run,
+  });
 
-  Future<void> _applyNetworkFix(bool enable) async {
+  final NetworkFixStatus Function() readStatus;
+  final Future<int?> Function(bool)? run;
+
+  @override
+  ConsumerState<NetworkFixItem> createState() => _NetworkFixItemState();
+}
+
+class _NetworkFixItemState extends ConsumerState<NetworkFixItem>
+    with WidgetsBindingObserver {
+  late NetworkFixStatus _status = widget.readStatus();
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_busy) _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _refresh() => setState(() => _status = widget.readStatus());
+
+  Future<void> _change(bool enable) async {
+    if (_busy) return;
+    final before = _status;
+    setState(() => _busy = true);
     try {
-      const regPath =
-          r'HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\NlaSvc\Parameters\Internet';
-
-      if (enable) {
-        final commands = [
-          'reg add "$regPath" /v ActiveDnsProbeContent /t REG_SZ /d "131.107.255.255" /f',
-          'reg add "$regPath" /v ActiveDnsProbeContentV6 /t REG_SZ /d "fd3e:4f5a:5b81::1" /f',
-          'reg add "$regPath" /v ActiveDnsProbeHost /t REG_SZ /d "dns.msftncsi.com" /f',
-          'reg add "$regPath" /v ActiveDnsProbeHostV6 /t REG_SZ /d "dns.msftncsi.com" /f',
-          'reg add "$regPath" /v ActiveWebProbeContent /t REG_SZ /d "" /f',
-          'reg add "$regPath" /v ActiveWebProbeContentV6 /t REG_SZ /d "" /f',
-          'reg add "$regPath" /v ActiveWebProbeHost /t REG_SZ /d "dns.alidns.com" /f',
-          'reg add "$regPath" /v ActiveWebProbeHostV6 /t REG_SZ /d "dns.alidns.com" /f',
-          'reg add "$regPath" /v ActiveWebProbePath /t REG_SZ /d "dns-query" /f',
-          'reg add "$regPath" /v ActiveWebProbePathV6 /t REG_SZ /d "dns-query" /f',
-          'reg add "$regPath" /v CaptivePortalTimer /t REG_DWORD /d 0x00000000 /f',
-          'reg add "$regPath" /v CaptivePortalTimerBackOffIncrementsInSeconds /t REG_DWORD /d 0x00000001 /f',
-          'reg add "$regPath" /v CaptivePortalTimerMaxInSeconds /t REG_DWORD /d 0x0000001e /f',
-          'reg add "$regPath" /v EnableActiveProbing /t REG_DWORD /d 0x00000001 /f',
-          'reg add "$regPath" /v PassivePollPeriod /t REG_DWORD /d 0x0000000f /f',
-          'reg add "$regPath" /v StaleThreshold /t REG_DWORD /d 0x0000001e /f',
-          'reg add "$regPath" /v WebTimeout /t REG_DWORD /d 0x00000023 /f',
-        ];
-
-        for (final cmd in commands) {
-          windows?.runas(cmd, '', showWindow: false);
-        }
-      } else {
-        final commands = [
-          'reg add "$regPath" /v ActiveDnsProbeContent /t REG_SZ /d "131.107.255.255" /f',
-          'reg add "$regPath" /v ActiveDnsProbeContentV6 /t REG_SZ /d "fd3e:4f5a:5b81::1" /f',
-          'reg add "$regPath" /v ActiveDnsProbeHost /t REG_SZ /d "dns.msftncsi.com" /f',
-          'reg add "$regPath" /v ActiveDnsProbeHostV6 /t REG_SZ /d "dns.msftncsi.com" /f',
-          'reg add "$regPath" /v ActiveWebProbeContent /t REG_SZ /d "Microsoft NCSI" /f',
-          'reg add "$regPath" /v ActiveWebProbeContentV6 /t REG_SZ /d "Microsoft NCSI" /f',
-          'reg add "$regPath" /v ActiveWebProbeHost /t REG_SZ /d "www.msftncsi.com" /f',
-          'reg add "$regPath" /v ActiveWebProbeHostV6 /t REG_SZ /d "ipv6.msftncsi.com" /f',
-          'reg add "$regPath" /v ActiveWebProbePath /t REG_SZ /d "ncsi.txt" /f',
-          'reg add "$regPath" /v ActiveWebProbePathV6 /t REG_SZ /d "ncsi.txt" /f',
-          'reg add "$regPath" /v CaptivePortalTimer /t REG_DWORD /d 0x00000000 /f',
-          'reg add "$regPath" /v CaptivePortalTimerBackOffIncrementsInSeconds /t REG_DWORD /d 0x00000001 /f',
-          'reg add "$regPath" /v CaptivePortalTimerMaxInSeconds /t REG_DWORD /d 0x0000001e /f',
-          'reg add "$regPath" /v EnableActiveProbing /t REG_DWORD /d 0x00000001 /f',
-          'reg add "$regPath" /v PassivePollPeriod /t REG_DWORD /d 0x0000000f /f',
-          'reg add "$regPath" /v StaleThreshold /t REG_DWORD /d 0x0000001e /f',
-          'reg add "$regPath" /v WebTimeout /t REG_DWORD /d 0x00000023 /f',
-        ];
-
-        for (final cmd in commands) {
-          windows?.runas(cmd, '', showWindow: false);
-        }
+      final l10n = context.l10n;
+      final confirmed = await globalState.showMessage(
+        title: l10n.networkFix,
+        confirmText: enable ? l10n.confirm : l10n.restore,
+        message: TextSpan(
+          text: enable
+              ? [
+                  l10n.networkFixConfirm,
+                  '',
+                  for (final entry in WindowsNetworkFix.targets.entries)
+                    '${entry.key} = ${entry.value == '' ? '""' : entry.value}',
+                ].join('\n')
+              : '${l10n.uiConfirmRestore}\n${l10n.writeToSystemDesc}',
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      if (widget.readStatus() != before) {
+        context.showSnackBar(l10n.networkFixUnverified);
+        return;
       }
-    } catch (e) {
-      commonPrint.log('Network fix error: $e');
-      rethrow;
+      final exit = await (widget.run ?? windows?.runNetworkFix)?.call(enable);
+      if (!mounted) return;
+      final live = widget.readStatus();
+      switch (WindowsNetworkFix.result(enable, exit, live)) {
+        case NetworkFixResult.verified:
+        case NetworkFixResult.externalChange:
+          ref
+              .read(vpnSettingProvider.notifier)
+              .updateState((state) => state.copyWith(networkFix: enable));
+          if (exit == 4) context.showSnackBar(l10n.networkFixExternal);
+        case NetworkFixResult.denied:
+          context.showSnackBar(l10n.networkFixDenied);
+        case NetworkFixResult.noSnapshot:
+          context.showSnackBar(l10n.networkFixNoSnapshot);
+        case NetworkFixResult.failed:
+          context.showSnackBar(l10n.networkFixUnverified);
+      }
+    } catch (_) {
+      if (mounted) context.showSnackBar(context.l10n.networkFixUnverified);
+    } finally {
+      if (mounted) {
+        _busy = false;
+        _refresh();
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final networkFix = ref.watch(
-      vpnSettingProvider.select((state) => state.networkFix),
-    );
+  Widget build(BuildContext context) {
+    final requested = ref.watch(vpnSettingProvider.select((s) => s.networkFix));
+    final l10n = context.l10n;
+    final title = Text(l10n.networkFix);
+    final restoring = _status == NetworkFixStatus.recovery;
+    final message = switch (_status) {
+      NetworkFixStatus.recovery => l10n.networkFixRecovery,
+      NetworkFixStatus.noSnapshot => l10n.networkFixNoSnapshot,
+      NetworkFixStatus.off when requested => l10n.networkFixNoSnapshot,
+      NetworkFixStatus.unknown => l10n.networkFixUnverified,
+      NetworkFixStatus.applied when !requested => l10n.systemProxyActualStatus,
+      _ => l10n.networkFixDesc,
+    };
+    // Legacy preferences can outlive a machine or an older install. Forgetting
+    // that preference must neither request elevation nor claim a restore.
+    if (requested &&
+        (_status == NetworkFixStatus.off ||
+            _status == NetworkFixStatus.noSnapshot)) {
+      return ListItem(
+        title: title,
+        subtitle: Text(message),
+        trailing: TextButton(
+          onPressed: _busy
+              ? null
+              : () {
+                  if (widget.readStatus() != _status) {
+                    _refresh();
+                    return;
+                  }
+                  ref
+                      .read(vpnSettingProvider.notifier)
+                      .updateState(
+                        (state) => state.copyWith(networkFix: false),
+                      );
+                },
+          child: Text(l10n.networkFixClearFlag),
+        ),
+      );
+    }
+    if (restoring ||
+        _status == NetworkFixStatus.unknown ||
+        _status == NetworkFixStatus.noSnapshot) {
+      return ListItem(
+        title: title,
+        subtitle: Text(message),
+        trailing: TextButton(
+          onPressed: _busy
+              ? null
+              : restoring
+              ? () => _change(false)
+              : _refresh,
+          child: Text(restoring ? l10n.restore : l10n.refresh),
+        ),
+      );
+    }
     return ListItem.switchItem(
-      title: Text(context.l10n.networkFix),
-      subtitle: Text(context.l10n.networkFixDesc),
+      title: title,
+      subtitle: Text(message),
       delegate: SwitchDelegate(
-        value: networkFix,
-        onChanged: (bool value) async {
-          try {
-            await _applyNetworkFix(value);
-
-            ref
-                .read(vpnSettingProvider.notifier)
-                .updateState((state) => state.copyWith(networkFix: value));
-          } catch (e) {
-            if (context.mounted) {
-              context.showSnackBar(context.l10n.uiNetworkFixFailed(e));
-            }
-          }
-        },
+        value: _status == NetworkFixStatus.applied,
+        onChanged: _busy ? null : _change,
       ),
     );
   }

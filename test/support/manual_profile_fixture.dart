@@ -8,6 +8,7 @@ import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/clash/service.dart';
 import 'package:fluxora/common/path.dart';
 import 'package:fluxora/models/profile.dart';
+import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -136,13 +137,29 @@ class CountedStoreFile extends Fake implements File {
     final parent = Zone.current;
     return IOOverrides.runZoned(
       body,
-      createFile: (path) =>
-          path == delegate.path ? this : parent.run(() => File(path)),
+      createFile: (path) {
+        if (path == delegate.path) return this;
+        final file = parent.run(() => File(path));
+        // Atomic replacements write to the store's *own* sibling directory.
+        // YAML staging lives under profiles/, not in this directory.
+        if (p.basename(path) == 'data' &&
+            p.basename(p.dirname(path)).startsWith('.fluxora-write-') &&
+            p.equals(p.dirname(p.dirname(path)), delegate.parent.path)) {
+          return _CountedStage(file, this);
+        }
+        return file;
+      },
     );
   }
 
   @override
   Future<bool> exists() => delegate.exists();
+
+  @override
+  String get path => delegate.path;
+
+  @override
+  Directory get parent => delegate.parent;
 
   @override
   Future<String> readAsString({Encoding encoding = utf8}) {
@@ -164,5 +181,31 @@ class CountedStoreFile extends Fake implements File {
       encoding: encoding,
       flush: flush,
     );
+  }
+}
+
+class _CountedStage extends Fake implements File {
+  _CountedStage(this.file, this.counter);
+  final File file;
+  final CountedStoreFile counter;
+
+  @override
+  String get path => file.path;
+  @override
+  Future<bool> exists() => file.exists();
+  @override
+  Future<File> rename(String newPath) => file.rename(newPath);
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) =>
+      file.delete(recursive: recursive);
+  @override
+  Future<File> writeAsBytes(
+    List<int> bytes, {
+    FileMode mode = FileMode.write,
+    bool flush = false,
+  }) async {
+    await file.writeAsBytes(bytes, mode: mode, flush: flush);
+    counter.writes++;
+    return file;
   }
 }

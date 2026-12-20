@@ -271,6 +271,7 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, appLocalizations.update));
     await tester.pumpAndSettle();
     expect(core.updates, ['Fixture']);
+    expect(core.readCounts, [0, 1]);
     expect(find.byType(MaterialBanner), findsNothing);
     expect(tester.takeException(), isNull);
     if (const bool.fromEnvironment('UI_REFINEMENT_CAPTURE')) {
@@ -302,20 +303,27 @@ void main() {
 }
 
 class _ProviderCore extends Fake implements ClashHandlerInterface {
-  final ExternalProvider provider;
+  ExternalProvider provider;
   final updates = <String>[];
+  final readCounts = <int>[];
 
   _ProviderCore(this.provider);
 
   @override
   Future<String> updateExternalProvider(String providerName) async {
     updates.add(providerName);
+    provider = provider.copyWith(
+      count: 1,
+      updateAt: provider.updateAt.add(const Duration(seconds: 1)),
+    );
     return '';
   }
 
   @override
-  Future<String> getExternalProvider(String externalProviderName) async =>
-      jsonEncode(provider.copyWith(count: 1).toJson());
+  Future<String> getExternalProvider(String externalProviderName) async {
+    readCounts.add(provider.count);
+    return jsonEncode(provider.toJson());
+  }
 }
 
 class _ProviderController extends AppController {

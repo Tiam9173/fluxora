@@ -6071,5 +6071,25 @@
   "uiConfigRemovedProxyTypeAdvice": "请删除此节点，或替换为受支持的协议；普通 WireGuard 节点仍可使用。",
   "@uiConfigRemovedProxyTypeAdvice": {
     "description": "Fluxora 配置检查：已移除协议的迁移建议。"
-  }
+  },
+  "networkFixConfirm": "将修改所有用户的 Windows 联网检测，包括 DNS、网页探测、计时和轮询。退出后仍生效，关闭此项仅还原仍由 Fluxora 管理的值。",
+  "networkFixNoSnapshot": "找不到原值记录，已保留 Windows 当前设置。",
+  "networkFixClearFlag": "清除本地标记",
+  "networkFixRecovery": "设置已变化或仅部分生效，请先还原剩余修改再重试。",
+  "networkFixDenied": "未获得管理员权限或已取消授权。",
+  "networkFixUnverified": "无法核实 Windows 联网检测设置。",
+  "nodeCleanupKeep": "保留",
+  "nodeCleanupProtected": "已保留有引用或名称冲突的节点",
+  "nodeCleanupFailures": "需连续两次测速失败",
+  "nodeCleanupIdentical": "除名称外配置相同",
+  "nodeCleanupDifferent": "同一端点，配置不同，已保留",
+  "nodeCleanupRenewal": "仅修改本地配置，来自订阅的节点下次更新时可能重新出现。",
+  "providerImportUnsupported": "仅支持可验证的文本来源，未替换原文件。",
+  "providerImportUnverified": "无法确认更新结果，请重新加载配置并检查来源。",
+  "scriptSyncRejected": "未收到有效脚本，已保留原脚本。",
+  "runtimeHopDelay": "节点探测",
+  "runtimeIpDelay": "IP 查询耗时",
+  "runtimeRoutePending": "尚未观测到路径",
+  "networkFixExternal": "已保留其他程序所做的更改。",
+  "providerImportInterrupted": "上次导入未完成，原文件保存在应用数据目录的 .provider-recovery 中。请重新加载配置并检查来源。"
 }

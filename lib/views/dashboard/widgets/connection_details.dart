@@ -836,6 +836,22 @@ class _AdvancedInfo extends ConsumerWidget {
     final chain = ref.watch(chainProxyConfigProvider).config;
     final warp = ref.watch(warpProvider).config;
     final total = ref.watch(totalTrafficProvider);
+    final savedDelay =
+        !running && selection.mode != Mode.direct && selection.leaf.isNotEmpty
+        ? ref.watch(
+            getDelayProvider(
+              proxyName: selection.name,
+              testUrl: ref.watch(
+                groupsProvider.select(
+                  (groups) => groups
+                      .where((group) => group.name == selection.group)
+                      .firstOrNull
+                      ?.testUrl,
+                ),
+              ),
+            ),
+          )
+        : null;
     final protocol = ref.watch(
       groupsProvider.select((groups) {
         for (final group in groups) {
@@ -870,10 +886,15 @@ class _AdvancedInfo extends ConsumerWidget {
           ),
         if (protocol.isNotEmpty)
           _Fact(label: context.l10n.protocol, value: protocol),
-        _Fact(
-          label: context.l10n.delay,
-          value: connectionDelayLabel(selection.delay),
+        ConnectionLatency(
+          builder: (label, description, _) =>
+              _Fact(label: context.l10n.delay, value: '$label · $description'),
         ),
+        if (savedDelay != null)
+          _Fact(
+            label: '${context.l10n.runtimeHopDelay} · ${context.l10n.uiCached}',
+            value: connectionDelayLabel(savedDelay),
+          ),
         _Fact(
           label: context.l10n.connectionDnsConfig,
           value: override

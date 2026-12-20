@@ -196,9 +196,12 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
   }
 
   Future<void> _handleSyncScript(String id) async {
-    await globalState.appController.safeRun(silence: false, () async {
-      await ref.read(scriptStateProvider.notifier).syncScript(id);
-      globalState.showNotifier(appLocalizations.success);
+    final result = await ref.read(scriptStateProvider.notifier).syncScript(id);
+    globalState.showNotifier(switch (result) {
+      ScriptSyncResult.updated => appLocalizations.success,
+      ScriptSyncResult.unchanged => appLocalizations.aggregateNoDiff,
+      ScriptSyncResult.rejected => appLocalizations.scriptSyncRejected,
+      ScriptSyncResult.failed => appLocalizations.syncFailed,
     });
   }
 
@@ -354,10 +357,6 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     Script? script,
     String? url,
   }) async {
-    final oldContent = script == null ? null : await script.readContent();
-    if (oldContent != null && oldContent != content) {
-      JavaScriptRuntimeManager.invalidateCachedOptions(oldContent);
-    }
     var finalLabel = title.trim();
     if (finalLabel.isEmpty) {
       finalLabel = ref
@@ -383,10 +382,11 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     }
     final newScript = await globalState.appController.safeRun(
       silence: false,
-      () => draft.writeContent(content),
+      () => ref
+          .read(scriptStateProvider.notifier)
+          .saveEdited(draft, content, create: script == null),
     );
     if (newScript == null || !mounted) return;
-    ref.read(scriptStateProvider.notifier).setScript(newScript);
     Navigator.of(context).pop();
   }
 

@@ -4,7 +4,13 @@ import 'dart:io';
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
+import 'package:fluxora/common/node_overrides.dart';
+import 'package:fluxora/manager/chain_proxy_manager.dart';
+import 'package:fluxora/manager/mesh_manager.dart';
+import 'package:fluxora/manager/profile_chain_manager.dart';
+import 'package:fluxora/manager/warp_manager.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/node_cleanup.dart';
 import 'package:fluxora/models/node_share_link.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
@@ -65,6 +71,8 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   List<String> _protocols = [];
   final Map<Map<String, dynamic>, ProfileNode> _sources = Map.identity();
   Set<String> _ambiguousNames = {};
+  Set<String> _references = {};
+  final _failures = <String, ({String target, String url, int count})>{};
   String? _loadError;
   int _loadGeneration = 0;
 
@@ -112,13 +120,18 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       _isLoading = true;
       _loadError = null;
       _cancelBatch = true;
+      _failures.clear();
       _delays.removeWhere((_, delay) => delay == 0);
       _invalidateSortedProxiesCache();
     });
     try {
       final override = ProfileNodesView.proxiesOverrideForTest;
+      var references = <String>{};
       final nodes = override == null
-          ? await ManualProxyHelper.getProfileNodes(_profile)
+          ? await ManualProxyHelper.getProfileNodes(
+              _profile,
+              onReferences: (names) => references = names,
+            )
           : [for (final config in override) ProfileNode(config)];
       if (!mounted || generation != _loadGeneration) return;
       final names = {for (final node in nodes) node.name};
@@ -145,6 +158,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         );
         _invalidateSortedProxiesCache();
         _ambiguousNames = ambiguous;
+        _references = references;
         _selected.removeWhere((key) => !keys.contains(key));
         _isLoading = false;
       });
@@ -678,12 +692,14 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         if (mounted && generation == _loadGeneration) {
           setState(() {
             _delays.remove(name);
+            _failures.remove(name);
             _invalidateSortedProxiesCache();
           });
         }
         return;
       }
     }
+    if (!mounted || generation != _loadGeneration || _delays[name] == 0) return;
     final testUrl = _testUrlForNode(runtimeName);
     setState(() {
       _delays[name] = 0;
@@ -694,12 +710,28 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       final value = result.value;
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
+        if (value != null &&
+            value < 0 &&
+            result.name == runtimeName &&
+            result.url == testUrl &&
+            _isActiveProfile) {
+          final last = _failures[name];
+          final repeated = last?.target == runtimeName && last?.url == testUrl;
+          _failures[name] = (
+            target: runtimeName,
+            url: testUrl,
+            count: repeated ? 2 : 1,
+          );
+        } else {
+          _failures.remove(name);
+        }
         _delays[name] = value == null || value <= 0 ? -1 : value;
         _invalidateSortedProxiesCache();
       });
     } catch (_) {
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
+        _failures.remove(name);
         _delays[name] = -1;
         _invalidateSortedProxiesCache();
       });
@@ -891,41 +923,89 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   void _clearResults() {
     setState(() {
       _delays.clear();
+      _failures.clear();
       _invalidateSortedProxiesCache();
     });
   }
 
-  String _fingerprint(Map<String, dynamic> proxy) {
-    const keys = [
-      'type',
-      'server',
-      'port',
-      'uuid',
-      'password',
-      'cipher',
-      'network',
-      'servername',
-      'sni',
-      'flow',
-      'auth',
-      'username',
-      'ws-opts',
-      'grpc-opts',
-      'reality-opts',
-    ];
-    return keys.map((key) => '$key=${jsonEncode(proxy[key])}').join('|');
-  }
-
-  List<List<Map<String, dynamic>>> get _duplicateGroups {
-    final groups = <String, List<Map<String, dynamic>>>{};
-    for (final proxy in _proxies) {
-      if (!_source(proxy).isEditable || _source(proxy).retired) continue;
-      groups.putIfAbsent(_fingerprint(proxy), () => []).add(proxy);
+  Set<String> _bindingNames() {
+    final config = globalState.config;
+    final profile = config.profiles.getProfile(_profile.id) ?? _profile;
+    final local = profileChainManager.getChain(profile.id);
+    final chain = chainProxyManager.config;
+    final overrides = NodeOverrideStore.instance;
+    final names = <String>{
+      ...profile.selectedMap.values,
+      ...nodeReferences({'dns': config.patchClashConfig.dns.toJson()}),
+      ?local.preProxy,
+      ?local.landingProxy,
+      chain.defaultDialerProxy,
+      ...chain.frontHops,
+      chain.hop1Node,
+      chain.hop2Node,
+      chain.hop3Node,
+      for (final landing in chain.landingProxies) ?landing.dialerProxy,
+      warpManager.config.defaultDialerProxy,
+    };
+    for (final node in _sources.values) {
+      final fields = overrides.overridesFor(profile.id, node.name);
+      if (fields != null && fields.isNotEmpty) {
+        names.add(node.name);
+        names.addAll(nodeReferences(fields));
+      }
+      final rename = overrides.renameFor(profile.id, node.name);
+      if (rename != null) names.addAll([node.name, rename]);
     }
-    return groups.values.where((group) => group.length > 1).toList();
+    for (final data in [
+      profile.overrideData,
+      config.aggregateOverrideData,
+      for (final aggregate in config.aggregates) ?aggregate.overrideData,
+    ]) {
+      for (final rule in [
+        ...data.rule.overrideRules,
+        ...data.rule.addedRules,
+      ]) {
+        final target = ParsedRule.parseString(rule.value).ruleTarget;
+        if (target != null) names.add(target);
+      }
+    }
+    // Aggregates disambiguate members with a generated "[alias] " prefix.
+    for (final member in config.profiles) {
+      names.addAll(
+        member.selectedMap.values.where((value) => value.startsWith('[')),
+      );
+    }
+    return {
+      ...names,
+      for (final name in names)
+        if (name.startsWith('[') && name.contains('] '))
+          name.substring(name.indexOf('] ') + 2),
+    };
   }
 
-  Future<void> _deleteNames(Set<String> names, {ProfileNode? source}) async {
+  NodeCleanupPlan _plan(
+    Iterable<ProfileNode> nodes,
+    Set<String> references,
+    bool failed,
+  ) => NodeCleanupPlan(
+    nodes,
+    references: {...references, ..._bindingNames()},
+    failed: failed
+        ? {
+            for (final entry in _failures.entries)
+              if (_isActiveProfile &&
+                  entry.value.count >= 2 &&
+                  _delays[entry.key] == -1)
+                entry.key,
+          }
+        : null,
+  );
+
+  Future<void> _deleteNames(
+    Set<String> names, {
+    ProfileNode? source,
+    Future<bool> Function()? stillCurrent,
+  }) async {
     names = names.intersection({
       for (final proxy in _proxies)
         if (_source(proxy).isEditable) _source(proxy).name,
@@ -944,6 +1024,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
               _profile,
               names,
               expectedType: source?.config['type']?.toString(),
+              stillCurrent: stillCurrent,
             );
       if (!mounted) return;
       setState(() {
@@ -976,77 +1057,131 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       }
     } catch (error) {
       if (mounted) {
-        context.showNotifier(redactDiagnosticText(error.formatError));
+        context.showNotifier(
+          stillCurrent == null
+              ? redactDiagnosticText(error.formatError)
+              : appLocalizations.nodeDeleteNoChange,
+        );
       }
     }
   }
 
-  Future<void> _deleteDuplicates() async {
-    final groups = _duplicateGroups;
-    if (groups.isEmpty) {
-      context.showSnackBar(appLocalizations.nodeDuplicatesNone);
-      return;
-    }
-    final names = <String>{
-      for (final group in groups)
-        for (final proxy in group.skip(1))
-          if (proxy['name'] is String) proxy['name'] as String,
-    };
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => GlassAlertDialog(
-        title: Text(appLocalizations.nodeDeleteDuplicates),
-        content: Text(
-          '${appLocalizations.nodeDuplicatesFound(groups.length)}\n'
-          '${appLocalizations.nodeDuplicatesDelete(names.length)}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(appLocalizations.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(appLocalizations.delete),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) await _deleteNames(names);
-  }
+  Future<void> _deleteDuplicates() => _confirmCleanup(failed: false);
 
-  Future<void> _cleanUnavailable() async {
-    final names = <String>{
-      for (final proxy in _proxies)
-        if (_source(proxy).isEditable &&
-            !_source(proxy).retired &&
-            (_delays[proxy['name']?.toString() ?? ''] ?? 0) < 0)
-          proxy['name']?.toString() ?? '',
-    }..removeWhere((name) => name.isEmpty);
-    if (names.isEmpty) {
-      context.showSnackBar(appLocalizations.nodeCleanUnavailableNone);
+  Future<void> _cleanUnavailable() => _confirmCleanup(failed: true);
+
+  Future<void> _confirmCleanup({required bool failed}) async {
+    final generation = _loadGeneration;
+    final meshGeneration = meshManager.generation;
+    final Set<String> fronts;
+    try {
+      await NodeOverrideStore.instance.ensureLoaded();
+      fronts = await meshManager.frontReferences(_profile.id);
+    } catch (_) {
+      if (mounted) context.showNotifier(appLocalizations.nodeDeleteNoChange);
       return;
     }
+    if (!mounted || generation != _loadGeneration) return;
+    if (meshManager.busy || meshManager.generation != meshGeneration) {
+      context.showNotifier(appLocalizations.nodeDeleteNoChange);
+      return;
+    }
+    final version = globalState.config.profiles
+        .getProfile(_profile.id)
+        ?.lastUpdateDate;
+    final nodes = _proxies.map(_source).toList();
+    final plan = _plan(nodes, {..._references, ...fronts}, failed);
+    final l = appLocalizations;
+    if (plan.remove.isEmpty &&
+        plan.protected.isEmpty &&
+        plan.different.isEmpty) {
+      context.showSnackBar(
+        failed ? l.nodeCleanupFailures : l.nodeDuplicatesNone,
+      );
+      return;
+    }
+    final rows = [
+      for (final name in plan.keep) (l.nodeCleanupKeep, name),
+      for (final name in plan.remove) (l.delete, name),
+      for (final name in plan.protected) (l.nodeCleanupProtected, name),
+      for (final name in plan.different) (l.nodeCleanupDifferent, name),
+    ];
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => GlassAlertDialog(
-        title: Text(appLocalizations.nodeCleanUnavailable),
-        content: Text(
-          appLocalizations.nodeCleanUnavailableConfirm(names.length),
+        title: Text(failed ? l.nodeCleanUnavailable : l.nodeDeleteDuplicates),
+        content: SizedBox(
+          width: 400,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: rows.length + 1,
+            itemBuilder: (_, index) {
+              if (index == 0) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      failed
+                          ? l.nodeCleanupFailures
+                          : plan.keep.isEmpty
+                          ? l.nodeDuplicatesNone
+                          : l.nodeCleanupIdentical,
+                    ),
+                    if (_profile.url.isNotEmpty && plan.remove.isNotEmpty)
+                      Text(l.nodeCleanupRenewal),
+                  ],
+                );
+              }
+              final (action, name) = rows[index - 1];
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('$action · ${redactDiagnosticText(name)}'),
+              );
+            },
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(appLocalizations.cancel),
+            child: Text(l.cancel),
           ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(appLocalizations.delete),
-          ),
+          if (plan.remove.isNotEmpty)
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text('${l.delete} (${plan.remove.length})'),
+            ),
         ],
       ),
     );
-    if (confirmed == true) await _deleteNames(names);
+    if (confirmed != true || !mounted || generation != _loadGeneration) return;
+    await _deleteNames(
+      plan.remove,
+      stillCurrent: () async {
+        var references = <String>{};
+        final latest = await ManualProxyHelper.getProfileNodes(
+          _profile,
+          onReferences: (names) => references = names,
+        );
+        references.addAll(await meshManager.frontReferences(_profile.id));
+        if (!mounted || generation != _loadGeneration) return false;
+        final current = globalState.config.profiles.getProfile(_profile.id);
+        if (current == null ||
+            meshManager.busy ||
+            meshManager.generation != meshGeneration ||
+            current.isUpdating ||
+            current.lastUpdateDate != version ||
+            current.url != _profile.url ||
+            current.ageSecretKey != _profile.ageSecretKey) {
+          return false;
+        }
+        if (!sameNodeSnapshot(nodes, latest)) return false;
+        return _plan(
+          latest,
+          references,
+          failed,
+        ).remove.containsAll(plan.remove);
+      },
+    );
   }
 
   Future<void> _updateSubscription() async {

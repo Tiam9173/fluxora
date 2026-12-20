@@ -6071,5 +6071,25 @@
   "uiConfigRemovedProxyTypeAdvice": "이 노드를 삭제하거나 지원되는 프로토콜로 바꾸세요. 일반 WireGuard는 계속 지원됩니다.",
   "@uiConfigRemovedProxyTypeAdvice": {
     "description": "Fluxora 구성 검사: 제거된 프로토콜의 마이그레이션 안내."
-  }
+  },
+  "networkFixConfirm": "모든 사용자의 Windows 연결 확인 설정을 변경할까요? DNS 및 웹 검사, 타이머, 폴링 설정은 종료 후에도 유지됩니다. 끄면 Fluxora가 계속 관리하는 값만 복원합니다.",
+  "networkFixNoSnapshot": "저장된 원래 값이 없어 Windows 설정을 변경하지 않았습니다.",
+  "networkFixClearFlag": "로컬 표시 지우기",
+  "networkFixRecovery": "설정이 변경되었거나 일부만 적용되었습니다. 남은 변경 사항을 복원한 후 다시 시도하세요.",
+  "networkFixDenied": "관리자 권한이 거부되었거나 취소되었습니다.",
+  "networkFixUnverified": "Windows 연결 확인 설정을 검증할 수 없습니다.",
+  "nodeCleanupKeep": "유지",
+  "nodeCleanupProtected": "참조 중이거나 이름이 중복된 노드를 유지했습니다",
+  "nodeCleanupFailures": "연속으로 두 번 테스트에 실패해야 합니다",
+  "nodeCleanupIdentical": "이름 외에는 설정이 동일함",
+  "nodeCleanupDifferent": "같은 엔드포인트의 다른 설정 유지",
+  "nodeCleanupRenewal": "로컬 설정만 변경됩니다. 다음 업데이트 시 구독 노드가 다시 나타날 수 있습니다.",
+  "providerImportUnsupported": "검증 가능한 텍스트 공급자만 가져올 수 있습니다. 원본 파일은 유지했습니다.",
+  "providerImportUnverified": "업데이트를 확인할 수 없습니다. 프로필을 다시 불러와 공급자를 확인하세요.",
+  "scriptSyncRejected": "유효한 스크립트를 받지 못해 이전 스크립트를 유지했습니다.",
+  "runtimeHopDelay": "노드 측정",
+  "runtimeIpDelay": "IP 조회 시간",
+  "runtimeRoutePending": "아직 경로가 확인되지 않음",
+  "networkFixExternal": "다른 프로그램에서 변경한 설정은 유지했습니다.",
+  "providerImportInterrupted": "가져오기가 중단되었습니다. 원본은 앱 데이터 폴더의 .provider-recovery 에 있습니다. 프로필을 다시 불러와 공급자를 확인하세요."
 }

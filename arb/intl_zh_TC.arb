@@ -6071,5 +6071,25 @@
   "uiConfigRemovedProxyTypeAdvice": "請刪除此節點，或替換為支援的協定；一般 WireGuard 節點仍可使用。",
   "@uiConfigRemovedProxyTypeAdvice": {
     "description": "Fluxora 組態檢查：已移除協定的遷移建議。"
-  }
+  },
+  "networkFixConfirm": "將修改所有使用者的 Windows 連線偵測，包括 DNS、網頁探測、計時與輪詢。結束後仍生效，關閉此項僅還原仍由 Fluxora 管理的值。",
+  "networkFixNoSnapshot": "找不到原值記錄，已保留 Windows 目前設定。",
+  "networkFixClearFlag": "清除本機標記",
+  "networkFixRecovery": "設定已變更或僅部分生效，請先還原剩餘修改再重試。",
+  "networkFixDenied": "未取得系統管理員權限或已取消授權。",
+  "networkFixUnverified": "無法核實 Windows 連線偵測設定。",
+  "nodeCleanupKeep": "保留",
+  "nodeCleanupProtected": "已保留有參照或名稱衝突的節點",
+  "nodeCleanupFailures": "需連續兩次測速失敗",
+  "nodeCleanupIdentical": "除名稱外設定相同",
+  "nodeCleanupDifferent": "同一端點，設定不同，已保留",
+  "nodeCleanupRenewal": "僅修改本機設定，來自訂閱的節點下次更新時可能再次出現。",
+  "providerImportUnsupported": "僅支援可驗證的文字來源，未替換原檔案。",
+  "providerImportUnverified": "無法確認更新結果，請重新載入設定並檢查來源。",
+  "scriptSyncRejected": "未收到有效指令碼，已保留原指令碼。",
+  "runtimeHopDelay": "節點探測",
+  "runtimeIpDelay": "IP 查詢耗時",
+  "runtimeRoutePending": "尚未觀測到路徑",
+  "networkFixExternal": "已保留其他程式所做的變更。",
+  "providerImportInterrupted": "上次匯入未完成，原始檔案保存在應用程式資料目錄的 .provider-recovery 中。請重新載入設定並檢查來源。"
 }

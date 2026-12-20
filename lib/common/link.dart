@@ -4,32 +4,44 @@ import 'package:app_links/app_links.dart';
 
 import 'print.dart';
 
-typedef InstallConfigCallBack = void Function(String url);
+typedef InstallConfigCallBack = FutureOr<void> Function(String url);
+
+// Keep the entire URI out of diagnostics, even before the confirmation dialog.
+// A nested subscription can contain credentials anywhere in its path or query.
+Future<void> handleInstallLink(Uri uri, InstallConfigCallBack install) async {
+  if (uri.host != 'install-config') return;
+  try {
+    final url = uri.queryParameters['url'];
+    final target = url == null ? null : Uri.tryParse(url);
+    if (url == null ||
+        target == null ||
+        target.host.isEmpty ||
+        !const {'http', 'https', 'ftp'}.contains(target.scheme)) {
+      commonPrint.log('Install link: invalid destination');
+      return;
+    }
+    commonPrint.log('Install link: confirmation requested');
+    await install(url);
+  } catch (error) {
+    commonPrint.log('Install link: failed (${error.runtimeType})');
+  }
+}
 
 class LinkManager {
   static LinkManager? _instance;
-  late AppLinks _appLinks;
-  StreamSubscription? subscription;
+  final AppLinks _appLinks = AppLinks();
+  StreamSubscription<Uri>? subscription;
 
-  LinkManager._internal() {
-    _appLinks = AppLinks();
-  }
+  LinkManager._internal();
 
-  Future<void> initAppLinksListen(
-    Function(String url) installConfigCallBack,
-  ) async {
-    commonPrint.log('initAppLinksListen');
+  Future<void> initAppLinksListen(InstallConfigCallBack install) async {
     destroy();
-    subscription = _appLinks.uriLinkStream.listen((uri) {
-      commonPrint.log('onAppLink: $uri');
-      if (uri.host == 'install-config') {
-        final parameters = uri.queryParameters;
-        final url = parameters['url'];
-        if (url != null) {
-          installConfigCallBack(url);
-        }
-      }
-    });
+    subscription = _appLinks.uriLinkStream.listen(
+      (uri) => handleInstallLink(uri, install),
+      onError: (Object error) {
+        commonPrint.log('App link stream: failed (${error.runtimeType})');
+      },
+    );
   }
 
   void destroy() {

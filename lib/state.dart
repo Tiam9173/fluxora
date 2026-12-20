@@ -2273,7 +2273,7 @@ class GlobalState {
       } catch (e) {
         checkStartupCancellation(cancellation);
         final message = e is StateError ? e.message : e;
-        commonPrint.log('Script execution failed: $message');
+        commonPrint.log('Script execution failed: ${e.runtimeType}');
         globalState.showNotifier(
           '${appLocalizations.profileParseErrorDesc}: $message',
         );

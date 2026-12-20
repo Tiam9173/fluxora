@@ -8,6 +8,7 @@ import 'package:fluxora/common/atomic_file.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:synchronized/synchronized.dart';
 
 import 'clash_config.dart';
 
@@ -204,6 +205,10 @@ extension ProfilesExt on List<Profile> {
 }
 
 extension ProfileExtension on Profile {
+  // Refreshes and edits share the final version check and file replacement.
+  // Network downloads and Core validation do not hold the publication lock.
+  static final _publishLocks = <String, Lock>{};
+
   ProfileType get type =>
       url.isEmpty == true ? ProfileType.file : ProfileType.url;
 
@@ -283,13 +288,22 @@ extension ProfileExtension on Profile {
     );
   }
 
-  Future<Profile> saveFileWithString(String value, {bool validate = true}) =>
-      _saveContent(value, validate: validate, logLabel: 'Profile');
+  Future<Profile> saveFileWithString(
+    String value, {
+    bool validate = true,
+    Future<void> Function()? beforeWrite,
+  }) => _saveContent(
+    value,
+    validate: validate,
+    logLabel: 'Profile',
+    beforeWrite: beforeWrite,
+  );
 
   Future<Profile> _saveContent(
     String rawContent, {
     required bool validate,
     required String logLabel,
+    Future<void> Function()? beforeWrite,
   }) async {
     var content = rawContent;
     final key = ageSecretKey;
@@ -337,7 +351,16 @@ extension ProfileExtension on Profile {
         }
       }
     }
-    await writeTextAtomically(File(await appPath.getProfilePath(id)), content);
-    return copyWith(lastUpdateDate: DateTime.now());
+    final file = File(await appPath.getProfilePath(id));
+    final lock = _publishLocks.putIfAbsent(id, Lock.new);
+    try {
+      return await lock.synchronized(() async {
+        if (beforeWrite != null) await beforeWrite();
+        await writeTextAtomically(file, content);
+        return copyWith(lastUpdateDate: DateTime.now());
+      });
+    } finally {
+      if (!lock.locked) _publishLocks.remove(id);
+    }
   }
 }
