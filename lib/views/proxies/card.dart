@@ -1,6 +1,7 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/delay_history.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
 import 'package:fluxora/providers/chain_proxy.dart';
 import 'package:fluxora/providers/providers.dart';
@@ -383,8 +384,25 @@ class ProxyCard extends StatelessWidget {
               showNotificationSwitchCard(context, initialGroupName: proxy.name);
               return;
             }
+            final url = ref.read(
+              getRealTestUrlProvider(
+                ref
+                    .read(getProxyCardStateProvider(proxy.name))
+                    .testUrl
+                    .getSafeValue(testUrl ?? ''),
+              ),
+            );
+            final key = DelaySources(ref.read(providersProvider)).key(
+              profileId: ref.read(currentProfileIdProvider),
+              generation: globalState.appController.delayConfigGeneration,
+              name: proxy.name,
+              url: url,
+              group: groupName,
+            );
             showNodeDetailsDialog(
               context,
+              historyKey: key,
+              ambiguousSource: key == null,
               proxyName: proxy.name,
               profileId: globalState.config.currentProfileId,
               protocol: proxy.type,

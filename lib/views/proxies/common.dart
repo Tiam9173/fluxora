@@ -2,6 +2,8 @@ import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/delay_history.dart';
+import 'package:fluxora/providers/app.dart';
 import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/state.dart';
 
@@ -114,6 +116,7 @@ final _delayTestRequestPool = DelayTestRequestPool();
 void cancelDelayTests() {
   delayTestCoordinator.cancel();
   _delayTestRequestPool.clear();
+  delayHistory.reset();
 }
 
 double get listHeaderHeight {
@@ -185,28 +188,57 @@ Future<void> _testProxyDelay(
   if (!startup) {
     appController.setDelay(Delay(url: target.url, name: target.name, value: 0));
   }
-  final delay = await _delayTestRequestPool.run(target, () async {
-    try {
-      final Delay delay;
-      if (target.groupName == null) {
-        delay = await clashCore.getDelay(target.url, target.name);
-      } else {
-        final results = await clashCore.getDelays([
-          (name: target.name, url: target.url, groupName: target.groupName),
-        ], concurrency: 1);
-        delay = results.isEmpty
-            ? Delay(url: target.url, name: target.name, value: -1)
-            : results.first;
+  final providers = appController.ref.read(providersProvider);
+  final delay = await measureProxyDelay(
+    target,
+    onResult: (result) {
+      if (!isCurrent() ||
+          target.groupGeneration != null ||
+          !identical(providers, appController.ref.read(providersProvider))) {
+        return;
       }
-      return delay.copyWith(url: target.url, name: target.name);
-    } catch (e) {
-      return Delay(url: target.url, name: target.name, value: -1);
-    }
-  });
+      delayHistory.record(
+        DelaySources(providers).key(
+          profileId: target.profileId,
+          generation: appController.delayConfigGeneration,
+          name: target.name,
+          url: target.url,
+          group: target.groupName,
+        ),
+        result,
+      );
+    },
+  );
   if (isCurrent()) {
     appController.setDelay(delay, startup: startup);
   }
 }
+
+/// Share the Core request without claiming a manual test or reordering a list.
+Future<Delay> measureProxyDelay(
+  DelayTestTarget target, {
+  void Function(Delay)? onResult,
+}) => _delayTestRequestPool.run(target, () async {
+  try {
+    final Delay delay;
+    if (target.groupName == null) {
+      delay = await clashCore.getDelay(target.url, target.name);
+    } else {
+      final results = await clashCore.getDelays([
+        (name: target.name, url: target.url, groupName: target.groupName),
+      ], concurrency: 1);
+      if (results.isEmpty) {
+        return Delay(url: target.url, name: target.name, value: -1);
+      }
+      delay = results.first;
+    }
+    // Count the native request only once, even for overlapping taps.
+    onResult?.call(delay);
+    return delay.copyWith(url: target.url, name: target.name);
+  } catch (e) {
+    return Delay(url: target.url, name: target.name, value: -1);
+  }
+});
 
 // Policy groups are testable paths, but are not ordinary chain-hop nodes.
 bool isDelayTestableProxy(Proxy proxy) =>
@@ -271,6 +303,8 @@ Future<void> delayTest(
       maxConcurrentDelayTests - 1,
     );
     final batchId = utils.id;
+    final providers = appController.ref.read(providersProvider);
+    final sources = DelaySources(providers);
     final visibleNames = proxies.map((proxy) => proxy.name).toSet();
     final ordered = targets.toList(growable: false);
     Future<void> callbacks = Future.value();
@@ -347,6 +381,26 @@ Future<void> delayTest(
           clashMessage.removeListener(listener);
         }
         if (!isCurrent()) return;
+        // Progress frames lack the timeout flag. The final response includes
+        // them again with their full result and is the only history source.
+        if (identical(providers, appController.ref.read(providersProvider))) {
+          for (final result in results) {
+            if (policies.contains(result.name) ||
+                !appController.ownsDelayResult(batchId, result)) {
+              continue;
+            }
+            delayHistory.record(
+              sources.key(
+                profileId: profileId,
+                generation: configGeneration,
+                name: result.name,
+                url: result.url,
+                group: groupName,
+              ),
+              result,
+            );
+          }
+        }
         publish([
           for (final (index, target) in chunk.indexed)
             if (isCurrentTarget(target) && !reported.contains(index))

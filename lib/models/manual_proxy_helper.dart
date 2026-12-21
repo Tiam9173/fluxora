@@ -60,6 +60,7 @@ extension ManualProtocolExt on ManualProtocol {
     ManualProtocol.trojanGo ||
     ManualProtocol.amneziaWg ||
     ManualProtocol.juicity ||
+    ManualProtocol.shadowTls ||
     ManualProtocol.naive => false,
     _ => true,
   };
@@ -144,9 +145,27 @@ class ManualProxyHelper {
   // Confirmation dialogs, subscription refresh and manual edits share the
   // profile file and its persistent manual-node list.
   static final _editLock = Lock();
+  // Retain decoding for existing profiles and share-link round trips. Only
+  // reject standalone adapters at the creation boundary, never plugin options.
+  static bool unsupportedStandalone(Map proxy) => const {
+    'shadow-tls',
+    'shadowtls',
+    'juicity',
+  }.contains(proxy['type']?.toString().trim().toLowerCase());
+
+  static final _unsupportedLinks = RegExp(
+    r'^\s*(?:shadow-?tls|juicity)://',
+    caseSensitive: false,
+    multiLine: true,
+  );
+
+  static bool containsUnsupportedLinks(String text) =>
+      _unsupportedLinks.hasMatch(text);
+
   static const _removedProxyTypes = {'tor', 'psiphon', 'aether-wg'};
   static bool _isRetired(Map proxy) =>
-      _removedProxyTypes.contains(proxy['type']?.toString().toLowerCase());
+      _removedProxyTypes.contains(proxy['type']?.toString().toLowerCase()) ||
+      unsupportedStandalone(proxy);
 
   /// Base64 decoding with padding and URL-safe normalization
   static String safeBase64Decode(String input) {
@@ -1102,7 +1121,14 @@ class ManualProxyHelper {
       final name = entry['name']?.toString() ?? '';
       final type = entry['type'].toString().toLowerCase();
       if (name.isNotEmpty && retired.add((name, type))) {
-        nodes.add(ProfileNode({'name': name, 'type': type}, storedOnly: true));
+        nodes.add(
+          ProfileNode(
+            unsupportedStandalone(entry)
+                ? {...entry, 'type': type}
+                : {'name': name, 'type': type},
+            storedOnly: true,
+          ),
+        );
       }
     }
     final providers = (config['proxy-providers'] as Map? ?? const {}).entries
@@ -1143,6 +1169,9 @@ class ManualProxyHelper {
     List<Map<String, dynamic>> newProxies, {
     required bool remember,
   }) async {
+    if (remember && newProxies.any(unsupportedStandalone)) {
+      throw const FormatException('Unsupported standalone proxy type');
+    }
     final file = await profile.getFile();
     String content = await file.exists() ? await file.readAsString() : '';
 
@@ -1169,16 +1198,45 @@ class ManualProxyHelper {
         ? List<dynamic>.from(configMap['proxies'] as List)
         : <dynamic>[];
 
+    // A renewal is not an explicit edit. Keep both identities when a
+    // subscription starts publishing an unrelated proxy under a local name.
+    final byName = {
+      for (final node in currentProxies.whereType<Map>()) node['name']: node,
+    };
+    final groupNames = {
+      if (configMap['proxy-groups'] case final List groups
+          when groups.isNotEmpty)
+        for (final group in groups.whereType<Map>()) group['name']
+      else
+        'PROXY',
+    };
+    final reserved = {
+      ...byName.keys,
+      ...groupNames,
+      for (final node in newProxies) node['name'],
+    };
+    final aliases = <String, String>{};
     final newNames = <String>[];
     for (final newP in newProxies) {
-      final pName = newP['name']?.toString() ?? '';
-      if (pName.isEmpty) continue;
-      newNames.add(pName);
-      // Remove existing proxy with same name if any
-      currentProxies.removeWhere(
-        (item) => item is Map && item['name'] == pName,
-      );
-      currentProxies.add(newP);
+      var name = newP['name']?.toString() ?? '';
+      if (name.isEmpty) continue;
+      if (!remember &&
+          (groupNames.contains(name) ||
+              (byName.containsKey(name) &&
+                  !nodeConfigEquality.equals(byName[name], newP)))) {
+        final original = name;
+        var suffix = 2;
+        do {
+          name = '$original (${suffix++})';
+        } while (!reserved.add(name));
+        aliases[original] = name;
+      } else {
+        currentProxies.removeWhere(
+          (item) => item is Map && item['name'] == name,
+        );
+      }
+      newNames.add(name);
+      currentProxies.add(name == newP['name'] ? newP : {...newP, 'name': name});
     }
     configMap['proxies'] = currentProxies;
 
@@ -1238,6 +1296,18 @@ class ManualProxyHelper {
     );
     // Rejected edits must not be replayed by a later subscription refresh.
     if (remember) await _rememberManual(profile, newProxies);
+    if (aliases.isNotEmpty) {
+      final stored = await _readManualStore(profile);
+      for (final node in stored) {
+        if (_isRetired(node)) continue;
+        if (aliases[node['name']] case final name?) node['name'] = name;
+      }
+      await writeTextAtomically(
+        File(await _manualStorePath(profile)),
+        jsonEncode(stored),
+        ownerOnly: true,
+      );
+    }
     return updatedProfile;
   }
 
@@ -1276,7 +1346,11 @@ class ManualProxyHelper {
   ) async {
     try {
       final path = await _manualStorePath(profile);
-      await File(path).writeAsString(jsonEncode(proxies));
+      await writeTextAtomically(
+        File(path),
+        jsonEncode(proxies),
+        ownerOnly: true,
+      );
     } catch (_) {
       // 存不下来不该影响主流程：节点这次已经写进配置了。
     }

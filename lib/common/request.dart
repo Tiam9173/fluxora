@@ -151,7 +151,32 @@ class Request {
     timeout: timeout,
   );
 
+  Future<Response<dynamic>> readRules({
+    required Uri controller,
+    required String secret,
+    required CancelToken cancelToken,
+    required Duration timeout,
+  }) {
+    if (secret.trim().isEmpty) {
+      throw const FormatException('Controller authorization required');
+    }
+    return _dnsControllerRequest(
+      controller: controller,
+      secret: secret,
+      path: '/rules',
+      cancelToken: cancelToken,
+      timeout: timeout,
+      onProgress: (received, total) {
+        const limit = 4 * 1024 * 1024;
+        if (total > limit || received > limit) {
+          cancelToken.cancel('Rules response too large');
+        }
+      },
+    );
+  }
+
   Future<Response<dynamic>> _dnsControllerRequest({
+    ProgressCallback? onProgress,
     required Uri controller,
     required String secret,
     required String path,
@@ -184,6 +209,7 @@ class Request {
       );
     return client.request<dynamic>(
       controller.replace(path: path).toString(),
+      onReceiveProgress: onProgress,
       queryParameters: query,
       data: data,
       cancelToken: cancelToken,

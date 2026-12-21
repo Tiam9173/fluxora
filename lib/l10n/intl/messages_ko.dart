@@ -638,6 +638,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "WebDAV 또는 로컬로 데이터 동기화",
     ),
     "backupCheckDetails": MessageLookupByLibrary.simpleMessage("검사 세부 정보"),
+    "backupDeviceAccess": MessageLookupByLibrary.simpleMessage(
+      "기기 키는 이전되지 않습니다. 새 기기에서 Mesh와 보호된 WebDAV 계정을 다시 인증하세요.",
+    ),
+    "backupManualConflict": MessageLookupByLibrary.simpleMessage(
+      "로컬 원본이 충돌하여 병합할 수 없습니다. 교체하면 원본을 덮어씁니다.",
+    ),
+    "backupManualRestorable": MessageLookupByLibrary.simpleMessage(
+      "복원 가능한 수동 노드 원본",
+    ),
+    "backupManualSkipped": MessageLookupByLibrary.simpleMessage(
+      "이전 불가 · 일치하는 노드가 고유하지 않음",
+    ),
     "backupPartialHint": MessageLookupByLibrary.simpleMessage(
       "검사를 통과한 프로필만 병합합니다. 손상되거나 누락된 프로필, 집계, 스크립트 및 기타 설정은 건너뜁니다.",
     ),
@@ -873,6 +885,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "지연 시간 테스트 최대 동시 실행 수",
     ),
+    "configAggregateStage": MessageLookupByLibrary.simpleMessage("구독 병합"),
+    "configAppliedAt": MessageLookupByLibrary.simpleMessage("코어가 마지막으로 수락한 시각"),
+    "configCandidate": MessageLookupByLibrary.simpleMessage("적용 전 미리보기"),
+    "configConstraints": MessageLookupByLibrary.simpleMessage("클라이언트 제약"),
+    "configPrivateDns": MessageLookupByLibrary.simpleMessage("비공개 DNS 보호"),
+    "configTrail": MessageLookupByLibrary.simpleMessage("설정 출처"),
+    "configTrailHint": MessageLookupByLibrary.simpleMessage(
+      "나중 변경이 우선합니다. 미리보기에서는 공급자를 펼치거나 스크립트를 실행하지 않습니다.",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("확인"),
     "confirmClearInvalid": MessageLookupByLibrary.simpleMessage(
       "검사에서 사용 불가로 판정된 주거용 IP를 모두 정리하시겠습니까?",
@@ -967,6 +988,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "content": MessageLookupByLibrary.simpleMessage("내용"),
     "contentScheme": MessageLookupByLibrary.simpleMessage("콘텐츠 테마"),
     "continent": MessageLookupByLibrary.simpleMessage("대륙"),
+    "controlNextStart": MessageLookupByLibrary.simpleMessage(
+      "서비스 중지됨 · 다음 시작 시 적용",
+    ),
     "controlSecret": MessageLookupByLibrary.simpleMessage("제어 비밀번호"),
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 접근 비밀번호",
@@ -1033,6 +1057,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "darkIcon": MessageLookupByLibrary.simpleMessage("다크 아이콘"),
     "darkIconDesc": MessageLookupByLibrary.simpleMessage("앱 아이콘을 어두운 색계열로 전환"),
     "dashboard": MessageLookupByLibrary.simpleMessage("홈"),
+    "davOldKeyNotRemoved": MessageLookupByLibrary.simpleMessage(
+      "설정을 저장했지만 키체인에서 이전 WebDAV 비밀번호를 삭제하지 못했습니다.",
+    ),
+    "davProtectPassword": MessageLookupByLibrary.simpleMessage(
+      "기기 키체인에 비밀번호 저장",
+    ),
+    "davVaultAddress": MessageLookupByLibrary.simpleMessage(
+      "인증 정보, 쿼리, 프래그먼트가 없는 주소를 사용하세요.",
+    ),
+    "davVaultUnavailable": MessageLookupByLibrary.simpleMessage(
+      "키체인 접근을 확인할 수 없습니다. 잠금 해제 후 다시 시도하세요.",
+    ),
     "days": m25,
     "dedicatedGroup": MessageLookupByLibrary.simpleMessage("전용 체인 프록시 그룹 생성"),
     "dedicatedGroupDesc": MessageLookupByLibrary.simpleMessage(
@@ -1738,6 +1774,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "hop": MessageLookupByLibrary.simpleMessage("입구 노드"),
     "host": MessageLookupByLibrary.simpleMessage("호스트"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("현재 프로필 Hosts 추가"),
+    "hotkeyBindingFailed": MessageLookupByLibrary.simpleMessage(
+      "단축키를 등록할 수 없습니다. 키 충돌 또는 데스크톱 제한을 확인하세요.",
+    ),
     "hotkeyConflict": MessageLookupByLibrary.simpleMessage("단축키 충돌"),
     "hotkeyManagement": MessageLookupByLibrary.simpleMessage("단축키 관리"),
     "hotkeyManagementDesc": MessageLookupByLibrary.simpleMessage(
@@ -2208,6 +2247,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "로컬 설정만 변경됩니다. 다음 업데이트 시 구독 노드가 다시 나타날 수 있습니다.",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage("테스트 결과 지우기"),
+    "nodeDelayAmbiguous": MessageLookupByLibrary.simpleMessage(
+      "출처가 불분명하여 기록하지 않음",
+    ),
+    "nodeDelayEmpty": MessageLookupByLibrary.simpleMessage("이 대상의 테스트 기록 없음"),
+    "nodeDelayHistory": MessageLookupByLibrary.simpleMessage("테스트 기록 · 최근 30분"),
+    "nodeDelayInconclusive": MessageLookupByLibrary.simpleMessage("확인된 결과 없음"),
+    "nodeDelayMedian": MessageLookupByLibrary.simpleMessage("중앙값"),
+    "nodeDelaySamples": MessageLookupByLibrary.simpleMessage("표본 수"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage("중복 서버 삭제"),
     "nodeDeleteNoChange": MessageLookupByLibrary.simpleMessage(
       "삭제된 노드가 없습니다(프로필 파일이 변경되지 않음)",
@@ -2262,12 +2309,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeSortDelay": MessageLookupByLibrary.simpleMessage("지연순"),
     "nodeSortName": MessageLookupByLibrary.simpleMessage("이름순"),
     "nodeSortProtocol": MessageLookupByLibrary.simpleMessage("프로토콜순"),
+    "nodeStandaloneUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Core X는 독립형 ShadowTLS와 Juicity를 지원하지 않습니다. 지원되는 노드 안에서 ShadowTLS를 사용하세요. 가져온 노드가 없습니다.",
+    ),
     "nodeTestAll": MessageLookupByLibrary.simpleMessage("전체 테스트"),
     "nodeTestCancel": MessageLookupByLibrary.simpleMessage("테스트 취소"),
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "URL 테스트 전에 이 구독을 적용하세요",
     ),
     "nodeTestingProgress": m86,
+    "nodeUnsupportedLegacy": MessageLookupByLibrary.simpleMessage(
+      "독립 프로토콜이 지원되지 않습니다. 프로필을 수정하거나 노드를 삭제하세요.",
+    ),
     "nodeUpdateSubscription": MessageLookupByLibrary.simpleMessage(
       "현재 구독 업데이트",
     ),
@@ -2737,12 +2790,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "roleRelay": MessageLookupByLibrary.simpleMessage("중계 노드"),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("단일 회전"),
     "rule": MessageLookupByLibrary.simpleMessage("규칙"),
+    "ruleConflict": MessageLookupByLibrary.simpleMessage("중복, 무효 또는 앞선 규칙과 충돌"),
+    "ruleContextChanged": MessageLookupByLibrary.simpleMessage(
+      "적용된 설정을 확인할 수 없습니다. 연결을 다시 열거나 재정의를 확인하세요.",
+    ),
+    "ruleExactHint": MessageLookupByLibrary.simpleMessage(
+      "이 대상만 해당합니다. 앞선 규칙이 우선할 수 있으니 적용 후 새 연결에서 확인하세요.",
+    ),
+    "ruleFirst": MessageLookupByLibrary.simpleMessage("로컬 규칙 맨 앞"),
+    "ruleFromConnection": MessageLookupByLibrary.simpleMessage(
+      "정확히 일치하는 규칙 만들기",
+    ),
+    "ruleHitsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "규칙이 고유하지 않거나 집계 없음",
+    ),
+    "ruleLast": MessageLookupByLibrary.simpleMessage("로컬 규칙 맨 뒤"),
     "ruleName": MessageLookupByLibrary.simpleMessage("규칙 이름"),
+    "ruleNoReceipt": MessageLookupByLibrary.simpleMessage(
+      "적용된 설정을 확인할 수 없습니다. 현재 프로필만 검토할 수 있습니다.",
+    ),
+    "ruleObservedExact": MessageLookupByLibrary.simpleMessage(
+      "새 연결의 규칙과 그룹이 일치합니다",
+    ),
     "ruleProviderWarningsTitle": MessageLookupByLibrary.simpleMessage(
       "일부 규칙 세트가 로드되지 않음",
     ),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("규칙 프로바이더"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("규칙 세트"),
+    "ruleScriptOwner": MessageLookupByLibrary.simpleMessage(
+      "스크립트 또는 병합 재정의를 먼저 확인하세요.",
+    ),
+    "ruleStatsRead": MessageLookupByLibrary.simpleMessage("현재 설정의 규칙 적중 수 읽기"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("규칙 목적지"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("라우팅 규칙"),
     "runTime": MessageLookupByLibrary.simpleMessage("실행 시간"),
@@ -2752,6 +2830,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "runtimeRoutePending": MessageLookupByLibrary.simpleMessage(
       "아직 경로가 확인되지 않음",
     ),
+    "safeReport": MessageLookupByLibrary.simpleMessage("진단 요약"),
     "save": MessageLookupByLibrary.simpleMessage("저장"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("저장 및 적용"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("변경사항을 저장하시겠습니까?"),
@@ -3011,7 +3090,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "topologyTarget": MessageLookupByLibrary.simpleMessage("대상 서비스"),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("전체 전송량"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy 포트"),
+    "trafficIdentityHint": MessageLookupByLibrary.simpleMessage(
+      "기록된 앱 트래픽만 집계합니다. 프로세스 정보가 없던 기록은 소급되지 않습니다. 설정은 새 연결에 적용됩니다.",
+    ),
+    "trafficKnownBytes": MessageLookupByLibrary.simpleMessage("식별됨"),
+    "trafficScopeLedger": MessageLookupByLibrary.simpleMessage(
+      "기록된 앱 연결에 직접 연결도 포함됩니다. 프록시 전용 집계는 별도입니다.",
+    ),
     "trafficSinceStart": MessageLookupByLibrary.simpleMessage("이번 실행 누적"),
+    "trafficUnknownBytes": MessageLookupByLibrary.simpleMessage("미확인"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("트래픽 사용량"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage("트레이 클릭 동작"),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("트레이 기능 향상"),
@@ -3085,6 +3172,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "tvLocalFile": MessageLookupByLibrary.simpleMessage("로컬 설정 파일"),
     "tvNameHint": MessageLookupByLibrary.simpleMessage("비우면 자동으로 인식합니다"),
     "tvNeedUrl": MessageLookupByLibrary.simpleMessage("먼저 구독 링크를 입력하세요"),
+    "tvPairConfirm": MessageLookupByLibrary.simpleMessage(
+      "본인의 휴대폰에서 전송한 경우에만 이 프로필을 가져오세요.",
+    ),
+    "tvPairInstructions": MessageLookupByLibrary.simpleMessage(
+      "휴대폰에서 Fluxora → 프로필 추가 → 스캔을 여세요. 이 코드는 2분 동안 한 번만 사용할 수 있습니다.",
+    ),
+    "tvPairLimits": MessageLookupByLibrary.simpleMessage(
+      "HTTPS 링크 또는 1 MiB 이하의 YAML 프로필을 보낼 수 있습니다. 본인의 TV에 표시된 코드만 스캔하세요.",
+    ),
+    "tvPairNotConfirmed": MessageLookupByLibrary.simpleMessage(
+      "TV에서 가져오기가 확인되지 않았습니다. 다시 시도하기 전에 TV를 확인하세요.",
+    ),
+    "tvPairSending": MessageLookupByLibrary.simpleMessage("TV에서 가져오기를 확인하세요."),
     "tvPickFile": MessageLookupByLibrary.simpleMessage(".yaml / .yml 설정 선택"),
     "tvPushConfig": MessageLookupByLibrary.simpleMessage("🚀 설정 파일 보내기"),
     "tvPushConnectFailed": MessageLookupByLibrary.simpleMessage(

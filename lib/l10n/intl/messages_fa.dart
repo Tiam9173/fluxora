@@ -738,6 +738,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "همگام‌سازی داده‌ها از طریق WebDAV یا محلی",
     ),
     "backupCheckDetails": MessageLookupByLibrary.simpleMessage("جزئیات بررسی"),
+    "backupDeviceAccess": MessageLookupByLibrary.simpleMessage(
+      "کلیدها در همین دستگاه می‌مانند. در دستگاه جدید اجازهٔ دسترسی Mesh و حساب‌های محافظت‌شدهٔ WebDAV را دوباره بدهید.",
+    ),
+    "backupManualConflict": MessageLookupByLibrary.simpleMessage(
+      "تداخل با منابع محلی مانع ادغام است. جایگزینی آن‌ها را بازنویسی می‌کند.",
+    ),
+    "backupManualRestorable": MessageLookupByLibrary.simpleMessage(
+      "منابع دستی قابل بازیابی",
+    ),
+    "backupManualSkipped": MessageLookupByLibrary.simpleMessage(
+      "غیرقابل انتقال · گره یکتایی یافت نشد",
+    ),
     "backupPartialHint": MessageLookupByLibrary.simpleMessage(
       "فقط نمایه‌هایی که بررسی را با موفقیت گذرانده‌اند ادغام می‌شوند. نمایه‌های خراب یا مفقود، تجمیع‌ها، اسکریپت‌ها و سایر تنظیمات نادیده گرفته می‌شوند.",
     ),
@@ -1045,6 +1057,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "حداکثر تعداد تست همزمان تاخیر",
     ),
+    "configAggregateStage": MessageLookupByLibrary.simpleMessage(
+      "ادغام اشتراک",
+    ),
+    "configAppliedAt": MessageLookupByLibrary.simpleMessage("آخرین پذیرش هسته"),
+    "configCandidate": MessageLookupByLibrary.simpleMessage(
+      "پیش‌نمایش تغییرات",
+    ),
+    "configConstraints": MessageLookupByLibrary.simpleMessage(
+      "محدودیت‌های برنامه",
+    ),
+    "configPrivateDns": MessageLookupByLibrary.simpleMessage("حفاظت DNS خصوصی"),
+    "configTrail": MessageLookupByLibrary.simpleMessage("منابع پیکربندی"),
+    "configTrailHint": MessageLookupByLibrary.simpleMessage(
+      "تغییرات بعدی اولویت دارند. پیش‌نمایش ارائه‌دهنده را باز و اسکریپت را اجرا نمی‌کند.",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("تایید"),
     "confirmClearInvalid": MessageLookupByLibrary.simpleMessage(
       "همه IPهای مسکونی که در بررسی ناموفق بودند پاک شوند؟",
@@ -1171,6 +1198,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "content": MessageLookupByLibrary.simpleMessage("محتوا"),
     "contentScheme": MessageLookupByLibrary.simpleMessage("پوسته محتوا"),
     "continent": MessageLookupByLibrary.simpleMessage("قاره"),
+    "controlNextStart": MessageLookupByLibrary.simpleMessage(
+      "سرویس متوقف است · در شروع بعدی اعمال می‌شود",
+    ),
     "controlSecret": MessageLookupByLibrary.simpleMessage("رمز عبور کنترل"),
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "رمز عبور دسترسی به RESTful API",
@@ -1249,6 +1279,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "تغییر آیکون برنامه به تم تاریک",
     ),
     "dashboard": MessageLookupByLibrary.simpleMessage("داشبورد"),
+    "davOldKeyNotRemoved": MessageLookupByLibrary.simpleMessage(
+      "تنظیمات ذخیره شد، اما گذرواژهٔ قبلی WebDAV از مخزن کلید حذف نشد.",
+    ),
+    "davProtectPassword": MessageLookupByLibrary.simpleMessage(
+      "ذخیره گذرواژه در دسته‌کلید دستگاه",
+    ),
+    "davVaultAddress": MessageLookupByLibrary.simpleMessage(
+      "نشانی بدون اطلاعات حساب، پارامتر جست‌وجو و بخش پایانی وارد کنید.",
+    ),
+    "davVaultUnavailable": MessageLookupByLibrary.simpleMessage(
+      "دسترسی به دسته‌کلید تأیید نشد. قفل را باز کرده و دوباره تلاش کنید.",
+    ),
     "days": m25,
     "dedicatedGroup": MessageLookupByLibrary.simpleMessage(
       "ایجاد گروه اختصاصی پروکسی زنجیره‌ای",
@@ -2064,6 +2106,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "افزودن Hosts به پروفایل فعلی",
     ),
+    "hotkeyBindingFailed": MessageLookupByLibrary.simpleMessage(
+      "ثبت میان‌بر ممکن نیست. تداخل میان‌برها یا محدودیت‌های محیط دسکتاپ را بررسی کنید.",
+    ),
     "hotkeyConflict": MessageLookupByLibrary.simpleMessage("تداخل کلید میانبر"),
     "hotkeyManagement": MessageLookupByLibrary.simpleMessage(
       "مدیریت کلیدهای میانبر",
@@ -2680,6 +2725,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeClearResults": MessageLookupByLibrary.simpleMessage(
       "پاک کردن نتایج تست",
     ),
+    "nodeDelayAmbiguous": MessageLookupByLibrary.simpleMessage(
+      "منبع مبهم است · ثبت نشد",
+    ),
+    "nodeDelayEmpty": MessageLookupByLibrary.simpleMessage(
+      "این مقصد هنوز آزمایش نشده است",
+    ),
+    "nodeDelayHistory": MessageLookupByLibrary.simpleMessage(
+      "تاریخچهٔ آزمون · ۳۰ دقیقهٔ اخیر",
+    ),
+    "nodeDelayInconclusive": MessageLookupByLibrary.simpleMessage(
+      "نتیجه تأیید نشده",
+    ),
+    "nodeDelayMedian": MessageLookupByLibrary.simpleMessage("میانه"),
+    "nodeDelaySamples": MessageLookupByLibrary.simpleMessage("نمونه‌ها"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage(
       "حذف سرورهای تکراری",
     ),
@@ -2744,12 +2803,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeSortDelay": MessageLookupByLibrary.simpleMessage("بر اساس تأخیر"),
     "nodeSortName": MessageLookupByLibrary.simpleMessage("بر اساس نام"),
     "nodeSortProtocol": MessageLookupByLibrary.simpleMessage("بر اساس پروتکل"),
+    "nodeStandaloneUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Core X از ShadowTLS مستقل یا Juicity پشتیبانی نمی‌کند. از ShadowTLS داخل یک گره سازگار استفاده کنید. هیچ گرهی وارد نشد.",
+    ),
     "nodeTestAll": MessageLookupByLibrary.simpleMessage("تست همه"),
     "nodeTestCancel": MessageLookupByLibrary.simpleMessage("لغو تست"),
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "برای تست URL ابتدا این اشتراک را اعمال کنید",
     ),
     "nodeTestingProgress": m86,
+    "nodeUnsupportedLegacy": MessageLookupByLibrary.simpleMessage(
+      "این پروتکل به‌صورت مستقل پشتیبانی نمی‌شود. نمایه را اصلاح یا گره را حذف کنید.",
+    ),
     "nodeUpdateSubscription": MessageLookupByLibrary.simpleMessage(
       "به‌روزرسانی اشتراک فعلی",
     ),
@@ -3361,7 +3426,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "roleRelay": MessageLookupByLibrary.simpleMessage("گره رله"),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("چرخش تک‌دایره"),
     "rule": MessageLookupByLibrary.simpleMessage("قوانین"),
+    "ruleConflict": MessageLookupByLibrary.simpleMessage(
+      "قانون تکراری، نامعتبر یا پوشیده است",
+    ),
+    "ruleContextChanged": MessageLookupByLibrary.simpleMessage(
+      "تنظیمات فعال تأیید نشد. اتصال را دوباره باز یا بازنویسی‌ها را بررسی کنید.",
+    ),
+    "ruleExactHint": MessageLookupByLibrary.simpleMessage(
+      "فقط همین مقصد. قوانین قبلی ممکن است اولویت داشته باشند. با اتصال جدید بررسی کنید.",
+    ),
+    "ruleFirst": MessageLookupByLibrary.simpleMessage("ابتدای قوانین محلی"),
+    "ruleFromConnection": MessageLookupByLibrary.simpleMessage(
+      "ایجاد قانون دقیق",
+    ),
+    "ruleHitsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "قانون یکتا یا شمارنده معتبر در دسترس نیست",
+    ),
+    "ruleLast": MessageLookupByLibrary.simpleMessage("انتهای قوانین محلی"),
     "ruleName": MessageLookupByLibrary.simpleMessage("نام قانون"),
+    "ruleNoReceipt": MessageLookupByLibrary.simpleMessage(
+      "تنظیمات فعال تأیید نشده است. فقط نمایهٔ فعلی قابل بررسی است.",
+    ),
+    "ruleObservedExact": MessageLookupByLibrary.simpleMessage(
+      "قانون و گروه اتصال جدید مطابقت دارند",
+    ),
     "ruleProviderWarningsTitle": MessageLookupByLibrary.simpleMessage(
       "برخی مجموعه‌قواعد بارگیری نشدند",
     ),
@@ -3369,6 +3457,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "ارائه‌دهندگان قوانین",
     ),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("مجموعه قوانین"),
+    "ruleScriptOwner": MessageLookupByLibrary.simpleMessage(
+      "ابتدا بازنویسی اسکریپت یا ادغام را بررسی کنید.",
+    ),
+    "ruleStatsRead": MessageLookupByLibrary.simpleMessage(
+      "خواندن تعداد تطبیق قوانین این پیکربندی",
+    ),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("مقصد قانون"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("قوانین مسیریابی"),
     "runTime": MessageLookupByLibrary.simpleMessage("مدت زمان اجرا"),
@@ -3378,6 +3472,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "runtimeRoutePending": MessageLookupByLibrary.simpleMessage(
       "مسیر هنوز مشخص نشده است",
     ),
+    "safeReport": MessageLookupByLibrary.simpleMessage("خلاصهٔ عیب‌یابی"),
     "save": MessageLookupByLibrary.simpleMessage("ذخیره"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("ذخیره و اعمال"),
     "saveChanges": MessageLookupByLibrary.simpleMessage(
@@ -3699,9 +3794,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "topologyTarget": MessageLookupByLibrary.simpleMessage("سرویس هدف"),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("مجموع ترافیک"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("پورت Tproxy"),
+    "trafficIdentityHint": MessageLookupByLibrary.simpleMessage(
+      "فقط ترافیک ثبت‌شدهٔ برنامه‌ها. سوابق فاقد اطلاعات پردازه قابل انتساب نیستند. تنظیمات برای اتصالات جدید است.",
+    ),
+    "trafficKnownBytes": MessageLookupByLibrary.simpleMessage("شناسایی‌شده"),
+    "trafficScopeLedger": MessageLookupByLibrary.simpleMessage(
+      "اتصالات ثبت‌شدهٔ برنامه‌ها شامل ارتباط مستقیم است. شمارندهٔ فقط پروکسی جداست.",
+    ),
     "trafficSinceStart": MessageLookupByLibrary.simpleMessage(
       "از شروع این اجرا",
     ),
+    "trafficUnknownBytes": MessageLookupByLibrary.simpleMessage("ناشناس"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("مصرف ترافیک"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage(
       "رفتار کلیک روی سینی",
@@ -3794,6 +3897,21 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tvNeedUrl": MessageLookupByLibrary.simpleMessage(
       "ابتدا پیوند اشتراک را وارد کنید",
+    ),
+    "tvPairConfirm": MessageLookupByLibrary.simpleMessage(
+      "نمایه را فقط در صورتی وارد کنید که خودتان آن را از تلفن ارسال کرده‌اید.",
+    ),
+    "tvPairInstructions": MessageLookupByLibrary.simpleMessage(
+      "در تلفن Fluxora ← افزودن نمایه ← اسکن را باز کنید. این کد یک‌بارمصرف و تا ۲ دقیقه معتبر است.",
+    ),
+    "tvPairLimits": MessageLookupByLibrary.simpleMessage(
+      "پیوند HTTPS یا نمایهٔ YAML تا ۱ مگابایت بفرستید. فقط کد روی تلویزیون خودتان را اسکن کنید.",
+    ),
+    "tvPairNotConfirmed": MessageLookupByLibrary.simpleMessage(
+      "ورود نمایه در تلویزیون تأیید نشد. پیش از تلاش دوباره تلویزیون را بررسی کنید.",
+    ),
+    "tvPairSending": MessageLookupByLibrary.simpleMessage(
+      "ورود نمایه را در تلویزیون تأیید کنید.",
     ),
     "tvPickFile": MessageLookupByLibrary.simpleMessage(
       "یک فایل .yaml / .yml انتخاب کنید",

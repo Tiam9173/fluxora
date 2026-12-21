@@ -6,6 +6,7 @@ import 'package:fluxora/common/constant.dart';
 import 'package:fluxora/common/preferences.dart';
 import 'package:fluxora/common/system.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
@@ -45,6 +46,24 @@ void main() {
     await preferences.clearPreferences();
     store.writes.clear();
   });
+
+  test(
+    'preference parser failures keep the type but never the source',
+    () async {
+      const fixture = '{"invalid":"synthetic-excerpt"';
+      await prefs.setString(configKey, fixture);
+      await prefs.setString(clashConfigKey, fixture);
+      final original = debugPrint;
+      final messages = <String>[];
+      debugPrint = (String? text, {int? wrapWidth}) => messages.add(text ?? '');
+      addTearDown(() => debugPrint = original);
+      expect(await preferences.getConfig(), isNull);
+      expect(await preferences.getClashConfig(), isNull);
+      expect(messages, hasLength(2));
+      expect(messages, everyElement(contains('FormatException')));
+      expect(messages.join(), isNot(contains('synthetic-excerpt')));
+    },
+  );
 
   test('unchanged config saves do not rewrite the preferences file', () async {
     expect(await preferences.saveConfig(config), isTrue);

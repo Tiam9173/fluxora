@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/models/delay_history.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
@@ -75,6 +76,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   final _failures = <String, ({String target, String url, int count})>{};
   String? _loadError;
   int _loadGeneration = 0;
+  final _measuredNames = <String, String>{};
 
   /// 同名节点按订阅来源分开，导出和测速不会串用另一个 Provider。
   bool _exportMode = false;
@@ -121,6 +123,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       _loadError = null;
       _cancelBatch = true;
       _failures.clear();
+      _measuredNames.clear();
       _delays.removeWhere((_, delay) => delay == 0);
       _invalidateSortedProxiesCache();
     });
@@ -223,7 +226,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                       // 只列内核真正支持的协议：trojan-go / awg / juicity / naive
                       // 是 sing-box 的东西，导入进来也加载不了。
                       'vmess://, vless://, ss://, ssr://, trojan://, hy2://, hysteria://, tuic://, '
-                      'wireguard://, snell://, mierus://, anytls://, ssh://, shadow-tls://, socks5://, http://, direct://',
+                      'wireguard://, snell://, mierus://, anytls://, ssh://, socks5://, http://, direct://',
                       style: TextStyle(
                         fontSize: 12,
                         // Secondary hint copy: the theme's muted foreground rather
@@ -271,6 +274,13 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                   final text = controller.text.trim();
                   if (text.isEmpty) return;
                   final parsedList = ManualProxyHelper.parseMultipleLinks(text);
+                  if (ManualProxyHelper.containsUnsupportedLinks(text) ||
+                      parsedList.any(ManualProxyHelper.unsupportedStandalone)) {
+                    ctx.showSnackBar(
+                      appLocalizations.nodeStandaloneUnsupported,
+                    );
+                    return;
+                  }
                   if (parsedList.isEmpty) {
                     if (ctx.mounted) {
                       ctx.showSnackBar(appLocalizations.batchImportParseFailed);
@@ -638,6 +648,34 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     return value;
   }
 
+  DelayHistoryKey? _historyKey(ProfileNode node, String url) {
+    final active = globalState.config.currentProfileId;
+    if (active == null ||
+        !_isActiveProfile ||
+        _ambiguousNames.contains(node.name) ||
+        !globalState.hasAppController) {
+      return null;
+    }
+    final controller = globalState.appController;
+    final provider = node.provider == null
+        ? null
+        : controller.ref
+              .read(providersProvider)
+              .where((p) => p.name == node.provider && p.type != 'Rule')
+              .firstOrNull;
+    if (provider?.isUpdating == true) return null;
+    return (
+      profileId: active,
+      generation: controller.delayConfigGeneration,
+      sourceId: _profile.id,
+      provider: node.provider,
+      revision: provider?.updateAt ?? _profile.lastUpdateDate,
+      group: null,
+      name: node.name,
+      url: url,
+    );
+  }
+
   Future<void> _testProxy(
     String name, {
     Map<String, dynamic>? source,
@@ -701,6 +739,8 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     }
     if (!mounted || generation != _loadGeneration || _delays[name] == 0) return;
     final testUrl = _testUrlForNode(runtimeName);
+    final node = _source(sourceConfig);
+    final key = _historyKey(node, testUrl);
     setState(() {
       _delays[name] = 0;
       _invalidateSortedProxiesCache();
@@ -709,6 +749,13 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       final result = await clashCore.getDelay(testUrl, runtimeName);
       final value = result.value;
       if (!mounted || generation != _loadGeneration) return;
+      if (result.name == runtimeName &&
+          result.url == testUrl &&
+          key != null &&
+          key == _historyKey(node, testUrl)) {
+        if (runtimeName != name) _measuredNames[name] = runtimeName;
+        delayHistory.record(key, result.copyWith(name: name));
+      }
       setState(() {
         if (value != null &&
             value < 0 &&
@@ -924,6 +971,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     setState(() {
       _delays.clear();
       _failures.clear();
+      _measuredNames.clear();
       _invalidateSortedProxiesCache();
     });
   }
@@ -1268,6 +1316,10 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     final port = proxy['port']?.toString() ?? '';
     final protoColor = _getProtocolColor(type);
     final source = _source(proxy);
+    final unsupported = ManualProxyHelper.unsupportedStandalone(proxy);
+    final supportHint = unsupported
+        ? context.l10n.nodeUnsupportedLegacy
+        : context.l10n.meshUnsupported;
     final selected = _selected.contains(source.key);
 
     return Card(
@@ -1285,7 +1337,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         borderRadius: BorderRadius.circular(FluxoraRadius.card),
         onTap: _exportMode ? () => _toggleSelected(source.key) : null,
         onLongPress: () {
-          if (source.retired) return;
+          if (source.retired && !unsupported) return;
           if (_exportMode) {
             _toggleSelected(source.key);
             return;
@@ -1294,7 +1346,14 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
             context,
             proxyName: name,
             profileId: _profile.id,
-            sourceConfig: source.isEditable ? null : proxy,
+            sourceConfig: source.isEditable && !unsupported ? null : proxy,
+            historyKey: unsupported
+                ? null
+                : _historyKey(
+                    source,
+                    _testUrlForNode(_measuredNames[name] ?? name),
+                  ),
+            ambiguousSource: _ambiguousNames.contains(name),
           );
         },
         child: Padding(
@@ -1379,9 +1438,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                   if (source.retired)
                     Expanded(
                       child: Tooltip(
-                        message: context.l10n.meshUnsupported,
+                        message: supportHint,
                         child: Text(
-                          context.l10n.meshUnsupported,
+                          supportHint,
                           maxLines: grid ? 1 : null,
                           overflow: grid ? TextOverflow.ellipsis : null,
                           style: context.textTheme.labelMedium,
@@ -2937,6 +2996,12 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                   final proxyMap = _buildProxyMap();
                   if (proxyMap == null) {
                     context.showSnackBar(context.l10n.formatError);
+                    return;
+                  }
+                  if (ManualProxyHelper.unsupportedStandalone(proxyMap)) {
+                    context.showSnackBar(
+                      context.l10n.nodeStandaloneUnsupported,
+                    );
                     return;
                   }
                   setState(() => _saving = true);

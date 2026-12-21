@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/node_details.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/delay_history.dart';
 
 /// 节点详情。
 ///
@@ -25,6 +26,8 @@ Future<void> showNodeDetailsDialog(
   String? protocol,
   int? delay,
   Map<String, dynamic>? sourceConfig,
+  DelayHistoryKey? historyKey,
+  bool ambiguousSource = false,
 }) async {
   final config = sourceConfig == null
       ? _readNodeDetails(proxyName, profileId)
@@ -169,6 +172,18 @@ Future<void> showNodeDetailsDialog(
                   ),
                   const SizedBox(height: FluxoraSpacing.sm),
                 ],
+                if (ambiguousSource)
+                  Text(context.l10n.nodeDelayAmbiguous)
+                else if (historyKey != null)
+                  _HistoryTile(historyKey),
+                if (data != null &&
+                    ManualProxyHelper.unsupportedStandalone(data))
+                  Text(
+                    appLocalizations.nodeUnsupportedLegacy,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.error,
+                    ),
+                  ),
                 if (!loaded)
                   const LinearProgressIndicator()
                 else if (data == null)
@@ -542,4 +557,88 @@ Future<bool> showNodeEditDialog(
       controller.dispose();
     }
   }
+}
+
+class _HistoryTile extends StatelessWidget {
+  const _HistoryTile(this.target);
+  final DelayHistoryKey target;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: delayHistory.changes(target),
+    builder: (context, _) {
+      final l = context.l10n;
+      final summary = delayHistory.read(target);
+      final latest = summary.samples.lastOrNull;
+      final median = summary.median;
+      String label(DelaySample sample) => sample.ms != null
+          ? '${sample.ms} ms'
+          : sample.timedOut
+          ? l.timeoutLabel
+          : l.nodeDelayInconclusive;
+      String time(DelaySample sample) =>
+          TimeOfDay.fromDateTime(sample.at.toLocal()).format(context);
+      if (latest == null) {
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.nodeDelayHistory),
+          subtitle: Text(l.nodeDelayEmpty),
+        );
+      }
+      return ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text(
+          l.nodeDelayHistory,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        subtitle: Wrap(
+          spacing: FluxoraSpacing.md,
+          children: [Text(label(latest)), Text(time(latest))],
+        ),
+        expandedAlignment: AlignmentDirectional.centerStart,
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: FluxoraSpacing.md,
+            children: [
+              Text(
+                '${l.nodeDelaySamples} ${summary.successes + summary.timeouts}',
+              ),
+              Text('${l.success} ${summary.successes}'),
+              Text('${l.timeoutLabel} ${summary.timeouts}'),
+              if (summary.inconclusive > 0)
+                Text('${l.nodeDelayInconclusive} ${summary.inconclusive}'),
+              if (median != null)
+                Text('${l.nodeDelayMedian} ${l.uiMilliseconds(median)}'),
+            ],
+          ),
+          const SizedBox(height: FluxoraSpacing.xs),
+          Wrap(
+            spacing: FluxoraSpacing.sm,
+            runSpacing: FluxoraSpacing.xs,
+            children: [
+              for (final sample in summary.samples)
+                Tooltip(
+                  message: time(sample),
+                  child: sample.ms == null && !sample.timedOut
+                      ? Text(
+                          label(sample),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        )
+                      : FluxoraLatencyBadge(
+                          delay: sample.ms ?? -1,
+                          timeoutLabel: l.timeoutLabel,
+                        ),
+                ),
+            ],
+          ),
+          TextButton.icon(
+            onPressed: () => delayHistory.clear(target),
+            icon: const Icon(Icons.clear_all),
+            label: Text(l.clear),
+          ),
+        ],
+      );
+    },
+  );
 }

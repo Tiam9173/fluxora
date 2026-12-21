@@ -75,6 +75,42 @@ void main() {
   });
   tearDown(() => System.platformOverride = null);
 
+  testWidgets(
+    'refresh cannot re-create a deleted profile or undo a newer URL edit',
+    (tester) async {
+      final before = globalState.config;
+      addTearDown(() => globalState.config = before);
+      const old = Profile(
+        id: 'guard',
+        url: 'https://old.invalid',
+        autoUpdateDuration: Duration.zero,
+      );
+      final current = old.copyWith(url: 'https://updated.invalid');
+      globalState.config = before.copyWith(profiles: [current]);
+      late _Controller controller;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: Consumer(
+            builder: (context, ref, _) {
+              controller = _Controller(context, ref);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      await expectLater(controller.updateProfile(old), throwsStateError);
+      await expectLater(
+        controller.applyProfileUrlEdit(old, expected: old),
+        throwsStateError,
+      );
+      await expectLater(
+        controller.updateProfile(old.copyWith(id: 'deleted')),
+        throwsStateError,
+      );
+      expect(globalState.config.profiles, [current]);
+    },
+  );
+
   Future<GlobalKey<EditProfileViewState>> open(
     WidgetTester tester, {
     required Profile profile,

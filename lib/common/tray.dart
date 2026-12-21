@@ -312,13 +312,16 @@ class Tray {
           MenuItem.checkbox(
             key: 'quick-system-proxy',
             label: appLocalizations.systemProxy,
-            sublabel: !system.isWindows
+            sublabel: !system.canSetSystemProxy
                 ? appLocalizations.quickControlProxyUnavailable
-                : isStarted && unknown
+                : !isStarted
+                ? appLocalizations.controlNextStart
+                : unknown
                 ? appLocalizations.quickControlUnknown
                 : null,
-            checked: (!isStarted || !unknown) && enabled,
-            disabled: !system.isWindows || busy,
+            checked:
+                system.canSetSystemProxy && (!isStarted || !unknown) && enabled,
+            disabled: !system.canSetSystemProxy || busy,
             onClick: (_) async {
               await run(actions.systemProxy(!enabled));
             },
@@ -338,7 +341,9 @@ class Tray {
           MenuItem.checkbox(
             key: 'quick-tun',
             label: appLocalizations.tun,
-            sublabel: isStarted && unknown
+            sublabel: !isStarted
+                ? appLocalizations.controlNextStart
+                : unknown
                 ? appLocalizations.quickControlUnknown
                 : null,
             checked: (!isStarted || !unknown) && enabled,

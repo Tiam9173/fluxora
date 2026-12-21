@@ -1,4 +1,6 @@
 import 'package:fluxora/common/diagnostic_redaction.dart';
+import 'package:fluxora/common/config_provenance.dart';
+import 'package:fluxora/common/connection_rule.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' show Abi;
@@ -102,6 +104,7 @@ class AppController {
   Timer? _updateGroupsRetryTimer;
   int _coreGeneration = 0;
   int get delayConfigGeneration => _coreGeneration;
+  RuleUndo? pendingRuleUndo;
   bool get canTestProxyDelay =>
       !_disposed &&
       _cancelStart == null &&
@@ -120,7 +123,8 @@ class AppController {
   final Map<DelayTestTarget, String?> _manualDelayTargets = {};
   final Map<DelayTestTarget, int> _activeDelayBatchTargets = {};
   final Map<DelayTestTarget, int> _backgroundTimeoutCounts = {};
-  final Set<String> _updatingProfileIds = {};
+  final _updatingProfileIds =
+      <String, ({Profile source, bool validate, Future<void> result})>{};
   Timer? _idleGcTimer;
   int _localIpRequest = 0;
 
@@ -982,7 +986,10 @@ class AppController {
     commonPrint.log(
       '[Config] prepare start provider_cache=$preferCachedProviderNodes',
     );
+    final trace = ConfigTrace();
+    final generation = _coreGeneration;
     final params = await globalState.getSetupParams(
+      trace: trace,
       pathConfig: effectivePatchConfig,
       profile: currentProfile,
       preferCachedProviderNodes: preferCachedProviderNodes,
@@ -1014,6 +1021,15 @@ class AppController {
     } else if (_ref.read(ruleProviderWarningsProvider).isNotEmpty) {
       // A fully clean apply retires the notice from the previous attempt.
       _ref.read(ruleProviderWarningsProvider.notifier).state = '';
+    }
+    if (!_disposed &&
+        generation == _coreGeneration &&
+        _ref.read(currentProfileIdProvider) == currentProfile.id) {
+      globalState.lastAppliedConfig = trace.accepted(
+        currentProfile.id,
+        generation,
+        warnings: message.isNotEmpty,
+      );
     }
     _appliedProfileId = currentProfile.id;
     unawaited(meshManager.cleanupRetired());
@@ -1281,24 +1297,90 @@ class AppController {
     }
   }
 
-  Future<void> updateProfile(Profile profile, {bool validate = true}) async {
-    if (_updatingProfileIds.contains(profile.id)) {
-      _ref
-          .read(profilesProvider.notifier)
-          .setProfile(profile.copyWith(isUpdating: false));
-      return;
+  Future<void> updateProfile(Profile profile, {bool validate = true}) =>
+      _refreshProfile(profile, validate: validate);
+
+  // Only the editor can replace a subscription URL. An old background
+  // snapshot is neither a request to undo an edit nor to recreate a profile.
+  Future<void> applyProfileUrlEdit(
+    Profile profile, {
+    required Profile expected,
+  }) => _refreshProfile(profile, validate: true, expected: expected);
+
+  Future<void> _refreshProfile(
+    Profile profile, {
+    required bool validate,
+    Profile? expected,
+  }) async {
+    Profile? current() => _ref.read(profilesProvider).getProfile(profile.id);
+    final original = current();
+    final editing = expected != null;
+    if (original == null ||
+        (editing
+            ? original != expected
+            : original.url != profile.url ||
+                  original.ageSecretKey != profile.ageSecretKey)) {
+      throw StateError(appLocalizations.syncFailed);
     }
-    _updatingProfileIds.add(profile.id);
-    try {
-      var newProfile = await profile.update(validate: validate);
-      // 更新是整体覆盖订阅文件，手动添加的节点会跟着消失；把它们补回去。
-      newProfile = await ManualProxyHelper.restoreManualProxies(newProfile);
-      _ref
-          .read(profilesProvider.notifier)
-          .setProfile(newProfile.copyWith(isUpdating: false));
+    final pending = _updatingProfileIds[profile.id];
+    final source = (editing ? profile : original).copyWith(isUpdating: false);
+    if (pending != null) {
+      if (pending.source != source || (validate && !pending.validate)) {
+        throw StateError(appLocalizations.syncFailed);
+      }
+      return pending.result;
+    }
+
+    Future<void> refresh() async {
+      void checkSource() {
+        final latest = _disposed ? null : current();
+        if (latest == null ||
+            latest.url != original.url ||
+            latest.ageSecretKey != original.ageSecretKey ||
+            latest.skipCertVerify != original.skipCertVerify ||
+            latest.userAgent != original.userAgent ||
+            latest.lastUpdateDate != original.lastUpdateDate ||
+            (editing && latest != original)) {
+          throw StateError(appLocalizations.syncFailed);
+        }
+      }
+
+      var updated = await source.update(
+        validate: validate,
+        beforeWrite: () async => checkSource(),
+      );
+      checkSource();
+      updated = await ManualProxyHelper.restoreManualProxies(updated);
+      checkSource();
+      final latest = current();
+      if (!editing && latest != null) {
+        // Never overwrite a concurrent rule, selection or local label edit
+        // with the profile snapshot that initiated this download.
+        updated = latest
+            .copyWith(
+              label: latest.label != original.label
+                  ? latest.label
+                  : updated.label,
+              subscriptionInfo: updated.subscriptionInfo,
+              lastUpdateDate: updated.lastUpdateDate,
+              isUpdating: false,
+            )
+            .withSubscriptionPortalHeader(updated.portalUrl);
+      }
+      _ref.read(profilesProvider.notifier).setProfile(updated);
       if (_profileFeedsCurrentConfig(profile.id)) {
         applyProfileDebounce(silence: true);
       }
+    }
+
+    final result = refresh();
+    _updatingProfileIds[profile.id] = (
+      source: source,
+      validate: validate,
+      result: result,
+    );
+    try {
+      await result;
     } finally {
       _updatingProfileIds.remove(profile.id);
     }
@@ -2021,7 +2103,21 @@ class AppController {
 
   /// YAML and form controls share one persisted DNS model. Do not publish a
   /// candidate until Core has accepted it; suppress only our synchronous echo.
-  Future<bool> saveDnsOverride(Dns dns, {required Dns expected}) {
+  Future<bool> saveDnsOverride(Dns dns, {required Dns expected}) =>
+      _saveOverride(dns, expected: expected);
+
+  Future<bool> saveConnectionRule(ConnectionRuleEdit change) {
+    final dns = _ref.read(patchClashConfigProvider).dns;
+    return _saveOverride(dns, expected: dns, change: change);
+  }
+
+  // Both editors need the same lifecycle lock, validated file swap, Core
+  // acknowledgement and compensation. A preview never enters this method.
+  Future<bool> _saveOverride(
+    Dns dns, {
+    required Dns expected,
+    ConnectionRuleEdit? change,
+  }) {
     _cancelDeferredStartupProfilePreparation();
     return _coreLifecycleLock.synchronized(
       () => _withCorePreparation((cancel) async {
@@ -2029,9 +2125,33 @@ class AppController {
         final enabled = _ref.read(overrideDnsProvider);
         final profile = _ref.read(currentProfileProvider);
         final scripts = globalState.config.scriptProps;
+        final settings = globalState.config;
+        final trace = ConfigTrace();
+        final originalGeneration = _coreGeneration;
+        var committing = false;
         final intent = _connectionIntent;
         void checkCurrent() {
           checkStartupCancellation(cancel);
+          if (change != null &&
+              (!globalState.isStart ||
+                  profile == null ||
+                  !change.current(
+                    profile,
+                    globalState.lastAppliedConfig,
+                    originalGeneration,
+                  ) ||
+                  _coreGeneration !=
+                      originalGeneration + (committing ? 1 : 0) ||
+                  globalState.config.aggregates != settings.aggregates ||
+                  globalState.config.effectiveAggregateOverride !=
+                      settings.effectiveAggregateOverride ||
+                  (scripts.currentScript != null &&
+                      profile.useScriptOverride) ||
+                  !_ref
+                      .read(groupsProvider)
+                      .any((group) => group.name == change.target))) {
+            throw StateError(appLocalizations.ruleContextChanged);
+          }
           if (_disposed ||
               !context.mounted ||
               patch.dns != expected ||
@@ -2050,7 +2170,10 @@ class AppController {
         }
         checkCurrent();
         final candidate = patch.copyWith(dns: dns);
-        final running = enabled && profile != null && globalState.isStart;
+        final running =
+            (enabled || change != null) &&
+            profile != null &&
+            globalState.isStart;
         final files = <File, String?>{};
         final oldAliases = globalState.chainPolicyAliases;
         final oldInjectionLabels = globalState.injectionLabels;
@@ -2059,6 +2182,8 @@ class AppController {
         final oldDiff = globalState.lastAggregateConfigDiff;
         var attemptedApply = false;
         var published = false;
+        void Function()? publishController;
+        Map<String, String>? remapped;
         void publish(Dns value) {
           _publishingDnsOverride = true;
           try {
@@ -2086,22 +2211,38 @@ class AppController {
                   ? await file.readAsString()
                   : null;
             }
+            checkCurrent();
+            if (change != null &&
+                !change.receipt.matches(
+                  utf8.encode(files.values.first ?? ''),
+                )) {
+              throw StateError(appLocalizations.ruleContextChanged);
+            }
             final params = await globalState.getSetupParams(
+              trace: trace,
+              verifyCandidate: change?.verify,
+              deferControllerPreferences: change == null
+                  ? null
+                  : (commit) => publishController = commit,
               pathConfig: candidate.copyWith(
                 mixedPort: effectiveMixedPort,
                 tun: candidate.tun.copyWith(
                   enable: _ref.read(realTunEnableProvider) ?? false,
                 ),
               ),
-              profile: profile,
+              profile: change == null
+                  ? profile
+                  : profile.copyWith(overrideData: change.next),
               preferCachedProviderNodes: true,
               cancellation: cancel,
-              overrideDns: true,
+              overrideDns: change == null ? true : enabled,
               validateBeforeWrite: true,
             );
+            remapped = params.selectedMap;
             checkCurrent();
             _invalidateCoreReads();
             attemptedApply = true;
+            committing = true;
             final error = await clashCore.setupConfig(params);
             if (error.isNotEmpty) throw StateError(error);
             checkCurrent();
@@ -2125,23 +2266,72 @@ class AppController {
             globalState.lastAggregateConfigSummary = oldSummary;
             globalState.lastAggregateConfigDiff = oldDiff;
           }
-          publish(dns);
+          if (change != null) {
+            setProfile(
+              profile!.copyWith(
+                overrideData: change.next,
+                selectedMap: remapped!,
+              ),
+            );
+          } else {
+            publish(dns);
+          }
           published = true;
           if (!await preferences.saveConfig(globalState.config)) {
             throw StateError(
               appLocalizations.uiSettingsCouldNotBeSavedPleaseRetry,
             );
           }
-          if (running) _scheduleCheckIpRefresh();
+          if (running) {
+            if (change != null &&
+                (_ref.read(currentProfileIdProvider) != profile.id ||
+                    _ref.read(currentProfileProvider)?.overrideData !=
+                        change.next ||
+                    _coreGeneration != originalGeneration + 1)) {
+              throw StateError(appLocalizations.ruleContextChanged);
+            }
+            publishController?.call();
+            final receipt = trace.accepted(profile.id, _coreGeneration);
+            globalState.lastAppliedConfig = receipt;
+            pendingRuleUndo = change == null || change.undo
+                ? null
+                : RuleUndo(
+                    receipt,
+                    profile.overrideData,
+                    change.next,
+                    change.rule,
+                    change.target,
+                  );
+            _scheduleCheckIpRefresh();
+          }
           return running;
         } catch (error, stack) {
-          if (published && _ref.read(patchClashConfigProvider).dns == dns) {
+          if (published && change != null) {
+            final active = _ref
+                .read(profilesProvider)
+                .getProfile(change.profile.id);
+            if (active != null && active.overrideData == change.next) {
+              setProfile(
+                active.copyWith(
+                  overrideData: change.profile.overrideData,
+                  selectedMap: mapEquals(active.selectedMap, remapped)
+                      ? change.profile.selectedMap
+                      : active.selectedMap,
+                ),
+              );
+            }
+          } else if (published &&
+              _ref.read(patchClashConfigProvider).dns == dns) {
             publish(expected);
           }
           try {
             for (final entry in files.entries) {
               if (entry.value != null) {
-                await writeTextAtomically(entry.key, entry.value!);
+                await writeTextAtomically(
+                  entry.key,
+                  entry.value!,
+                  ownerOnly: true,
+                );
               } else if (await entry.key.exists()) {
                 await entry.key.delete();
               }
@@ -2170,7 +2360,11 @@ class AppController {
               throw StateError('DNS persistence rollback failed');
             }
           } catch (_) {
-            throw StateError(appLocalizations.dnsConfigRollbackFailed);
+            throw StateError(
+              change == null
+                  ? appLocalizations.dnsConfigRollbackFailed
+                  : appLocalizations.ruleContextChanged,
+            );
           }
           Error.throwWithStackTrace(error, stack);
         }
@@ -4119,15 +4313,14 @@ class AppController {
     }
   }
 
+  bool ownsDelayResult(String batchId, Delay delay) =>
+      _manualDelayTargets[DelayTestTarget(name: delay.name, url: delay.url)] ==
+      batchId;
+
   void setDelayBatch(String batchId, Iterable<Delay> delays) {
     _ref
         .read(delayDataSourceProvider.notifier)
-        .setDelays(
-          delays.where((delay) {
-            final target = DelayTestTarget(name: delay.name, url: delay.url);
-            return _manualDelayTargets[target] == batchId;
-          }),
-        );
+        .setDelays(delays.where((delay) => ownsDelayResult(batchId, delay)));
   }
 
   Future<void> refreshAndroidPrivateDnsOnNetworkChanged() async {
@@ -4522,6 +4715,7 @@ class AppController {
   /// observation yields `unknown` — never a fabricated success.
   /// While stopped, only the next-start preference is changed.
   Future<void> setSystemProxy(bool enabled) async {
+    if (!system.canSetSystemProxy) return;
     final changed = _ref.read(networkSettingProvider).systemProxy != enabled;
     _ref
         .read(networkSettingProvider.notifier)
@@ -4951,6 +5145,8 @@ class AppController {
       ...config.copyWith
           .scriptProps(scripts: scripts, currentId: config.scriptProps.realId)
           .toJson(),
+      // A keychain reference has no meaning on another installation.
+      if (config.dav?.credentialRef != null) 'dav': null,
       'chainProxy': chainProxyManager.config.toJson(),
       'meshNodes': meshManager.backup(),
       'profileChains': {
@@ -4989,7 +5185,9 @@ class AppController {
       }
 
       addJson('.fluxora_marker', {'app': 'Fluxora', 'version': '1.0'});
-      addJson('config.json', configJson);
+      final sourceSlots = <String, List<int>>{};
+      var omittedSources = 0;
+      final generated = config.aggregates.map((a) => a.profileId).toSet();
       final background = config.themeProps.backgroundImage;
       if (background != null) {
         final name = 'backgrounds/$background';
@@ -5014,6 +5212,18 @@ class AppController {
             addBytes(name, await file.readAsBytes());
           }
         }
+        if (!generated.contains(id)) {
+          final body =
+              archive.findFile('profiles/$id.yaml') ??
+              archive.findFile('profiles/$id.yml');
+          final manual = await backupManualSources(
+            homeDirPath,
+            id,
+            body?.content,
+          );
+          if (manual.slots.isNotEmpty) sourceSlots[id] = manual.slots;
+          omittedSources += manual.omitted;
+        }
         final providerDirectory = Directory(
           await backupTargetPath(homeDirPath, 'profiles/providers/$id'),
         );
@@ -5037,6 +5247,11 @@ class AppController {
           }
         }
       }
+      addJson('config.json', {
+        ...configJson,
+        'manualSourceSlots': sourceSlots,
+        if (omittedSources > 0) 'omittedManualSources': omittedSources,
+      });
       sealBackupArchive(archive, appVersion: AppIdentity.appVersion);
       final bytes = ZipEncoder().encodeBytes(archive);
       if (bytes.length > backupMaxBytes) {
@@ -5111,11 +5326,17 @@ class AppController {
         );
       }
     }
+    final manual = await planManualRestore(
+      await appPath.homeDirPath,
+      inspection.manualSources,
+      plan,
+    );
     final currentSettings = current.config;
     final candidate = _buildRecoveryConfig(incoming, option);
     final candidateSettings = <String, dynamic>{
       ...currentSettings,
       ...candidate.toJson(),
+      if (candidate.dav?.credentialRef != null) 'dav': null,
     };
     if (option == RecoveryOption.all) {
       if (inspection.config.containsKey('nodeOverrides')) {
@@ -5197,7 +5418,9 @@ class AppController {
       inspection: inspection,
       option: option,
       strategy: strategy,
-      currentFingerprint: backupPayloadFingerprint(current.archive),
+      currentFingerprint:
+          backupPayloadFingerprint(current.archive) + manual.fingerprint,
+      manualConflicts: manual.conflicts,
       settingsDiff: settingsDiff,
       profileDiffs: List.unmodifiable(profileDiffs),
       sourceConfig: sourceConfig,
@@ -5228,7 +5451,16 @@ class AppController {
     final current = await inspectBackupData(
       await _backupSnapshot(plainExport: false),
     );
-    if (backupPayloadFingerprint(current.archive) !=
+    final source = preview.sourceConfig;
+    if (source == null || !preview.canRestore) {
+      throw const BackupValidationException('The backup cannot be restored.');
+    }
+    final manual = await planManualRestore(
+      await appPath.homeDirPath,
+      preview.inspection.manualSources,
+      _backupProfileRecoveryPlan(source),
+    );
+    if (backupPayloadFingerprint(current.archive) + manual.fingerprint !=
             preview.currentFingerprint ||
         _ref.read(appSettingProvider).recoveryStrategy != preview.strategy) {
       throw const BackupValidationException(
@@ -5279,6 +5511,7 @@ class AppController {
         () => _recoveryFromArchive(
           inspection.archive,
           recoveryOption,
+          manualSources: inspection.manualSources,
           preparedConfig: preparedConfig,
         ),
       );
@@ -5306,6 +5539,7 @@ class AppController {
   Future<List<String>> _recoveryFromArchive(
     Archive archive,
     RecoveryOption recoveryOption, {
+    required Map<String, List<Map<String, dynamic>>> manualSources,
     Config? preparedConfig,
   }) async {
     if (archive.files.isEmpty) {
@@ -5324,6 +5558,7 @@ class AppController {
         archive,
         recoveryOption,
         homeDirPath,
+        manualSources: manualSources,
         preparedConfig: preparedConfig,
       );
     }
@@ -5341,6 +5576,7 @@ class AppController {
     Archive archive,
     RecoveryOption recoveryOption,
     String homeDirPath, {
+    Map<String, List<Map<String, dynamic>>> manualSources = const {},
     Config? preparedConfig,
   }) async {
     final configFile = archive.files.firstWhereOrNull(
@@ -5411,8 +5647,19 @@ class AppController {
             entry.value as Map<String, dynamic>,
           ),
       };
+      final manual = await planManualRestore(
+        homeDirPath,
+        manualSources,
+        profileRecovery,
+      );
+      if (merge && manual.conflicts > 0) {
+        throw const BackupValidationException(
+          'Conflicting local node sources.',
+        );
+      }
       final transaction = BackupTransaction(homeDirPath, [
         'profiles',
+        ...manual.writes.keys,
         if (fullRestore) ...[
           'scripts',
           'backgrounds',
@@ -5438,6 +5685,12 @@ class AppController {
                 .map(profileRecovery.remapArchiveFile),
             homeDirPath,
           );
+          for (final entry in manual.writes.entries) {
+            await writeBackupBytes(
+              File(await backupTargetPath(homeDirPath, entry.key)),
+              entry.value,
+            );
+          }
           if (fullRestore) {
             final background = config.themeProps.backgroundImage;
             if (background != null) {
@@ -5763,6 +6016,13 @@ class AppController {
     result = result.copyWith(profiles: profiles, aggregates: aggregates);
     if (option == RecoveryOption.all) {
       result = result.copyWith(
+        // Never resolve an imported pointer against this device's keychain,
+        // or silently downgrade an already protected binding.
+        dav:
+            current.dav?.credentialRef != null ||
+                incoming.dav?.credentialRef != null
+            ? current.dav
+            : incoming.dav ?? current.dav,
         patchClashConfig: system.isDesktop
             ? incoming.patchClashConfig.copyWith.tun(
                 enable: current.patchClashConfig.tun.enable,

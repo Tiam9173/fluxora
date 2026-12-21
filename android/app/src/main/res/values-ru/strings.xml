@@ -40,7 +40,7 @@
     <string name="switch_card_delay">%1$d мс</string>
     <string name="switch_card_selected">Выбрано: %1$s</string>
     <string name="error_unknown">Неизвестная ошибка</string>
-    <string name="files_root_summary">Данные приложения</string>
+    <string name="files_root_summary">Сохранённые здесь файлы</string>
     <plurals name="switch_card_group_nodes">
         <item quantity="one">%1$s · %2$d узел</item>
         <item quantity="few">%1$s · %2$d узла</item>

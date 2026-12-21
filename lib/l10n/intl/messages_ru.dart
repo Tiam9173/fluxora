@@ -767,6 +767,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupCheckDetails": MessageLookupByLibrary.simpleMessage(
       "Подробности проверки",
     ),
+    "backupDeviceAccess": MessageLookupByLibrary.simpleMessage(
+      "Ключи остаются на устройстве. На новом устройстве заново авторизуйте Mesh и защищённые учётные записи WebDAV.",
+    ),
+    "backupManualConflict": MessageLookupByLibrary.simpleMessage(
+      "Конфликт локальных источников. Объединение невозможно. Замена перезапишет эти источники.",
+    ),
+    "backupManualRestorable": MessageLookupByLibrary.simpleMessage(
+      "Ручные узлы для восстановления",
+    ),
+    "backupManualSkipped": MessageLookupByLibrary.simpleMessage(
+      "Не переносятся · нет однозначного соответствия",
+    ),
     "backupPartialHint": MessageLookupByLibrary.simpleMessage(
       "Будут объединены только прошедшие проверку профили. Повреждённые и отсутствующие профили, агрегаты, скрипты и другие настройки будут пропущены.",
     ),
@@ -1078,6 +1090,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "Максимальное количество параллельных тестов задержки",
     ),
+    "configAggregateStage": MessageLookupByLibrary.simpleMessage("Объединение"),
+    "configAppliedAt": MessageLookupByLibrary.simpleMessage(
+      "Последнее принятие ядром",
+    ),
+    "configCandidate": MessageLookupByLibrary.simpleMessage(
+      "Предпросмотр изменений",
+    ),
+    "configConstraints": MessageLookupByLibrary.simpleMessage(
+      "Ограничения клиента",
+    ),
+    "configPrivateDns": MessageLookupByLibrary.simpleMessage(
+      "Защита частного DNS",
+    ),
+    "configTrail": MessageLookupByLibrary.simpleMessage(
+      "Источники конфигурации",
+    ),
+    "configTrailHint": MessageLookupByLibrary.simpleMessage(
+      "Поздние изменения приоритетнее. Предпросмотр не раскрывает провайдеры и не запускает скрипты.",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("Подтвердить"),
     "confirmClearInvalid": MessageLookupByLibrary.simpleMessage(
       "Удалить все резидентные IP, не прошедшие проверку?",
@@ -1236,6 +1267,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "content": MessageLookupByLibrary.simpleMessage("Содержимое"),
     "contentScheme": MessageLookupByLibrary.simpleMessage("Контентная тема"),
     "continent": MessageLookupByLibrary.simpleMessage("Континент"),
+    "controlNextStart": MessageLookupByLibrary.simpleMessage(
+      "Служба остановлена · Применится при следующем запуске",
+    ),
     "controlSecret": MessageLookupByLibrary.simpleMessage("Пароль управления"),
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "Пароль для доступа к RESTful API",
@@ -1316,6 +1350,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "Вручную переключить на тёмную иконку приложения",
     ),
     "dashboard": MessageLookupByLibrary.simpleMessage("Главная"),
+    "davOldKeyNotRemoved": MessageLookupByLibrary.simpleMessage(
+      "Настройки сохранены, но старый пароль WebDAV не удалось удалить из хранилища ключей.",
+    ),
+    "davProtectPassword": MessageLookupByLibrary.simpleMessage(
+      "Хранить пароль в связке ключей устройства",
+    ),
+    "davVaultAddress": MessageLookupByLibrary.simpleMessage(
+      "Укажите адрес без учётных данных, параметров запроса и фрагмента.",
+    ),
+    "davVaultUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Нет доступа к связке ключей. Разблокируйте её и повторите.",
+    ),
     "days": m25,
     "dedicatedGroup": MessageLookupByLibrary.simpleMessage(
       "Создать отдельную группу цепочки прокси",
@@ -2163,6 +2209,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "Добавить hosts к текущей конфигурации",
     ),
+    "hotkeyBindingFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось назначить сочетание клавиш. Проверьте конфликты и ограничения рабочего стола.",
+    ),
     "hotkeyConflict": MessageLookupByLibrary.simpleMessage(
       "Конфликт горячих клавиш",
     ),
@@ -2803,6 +2852,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeClearResults": MessageLookupByLibrary.simpleMessage(
       "Очистить результаты",
     ),
+    "nodeDelayAmbiguous": MessageLookupByLibrary.simpleMessage(
+      "Неоднозначный источник · без записи",
+    ),
+    "nodeDelayEmpty": MessageLookupByLibrary.simpleMessage(
+      "Проверок этой цели ещё нет",
+    ),
+    "nodeDelayHistory": MessageLookupByLibrary.simpleMessage(
+      "История проверок · 30 мин",
+    ),
+    "nodeDelayInconclusive": MessageLookupByLibrary.simpleMessage(
+      "Нет подтверждённого результата",
+    ),
+    "nodeDelayMedian": MessageLookupByLibrary.simpleMessage("Медиана"),
+    "nodeDelaySamples": MessageLookupByLibrary.simpleMessage("Измерения"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage(
       "Удалить дубликаты серверов",
     ),
@@ -2873,12 +2936,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeSortDelay": MessageLookupByLibrary.simpleMessage("По задержке"),
     "nodeSortName": MessageLookupByLibrary.simpleMessage("По имени"),
     "nodeSortProtocol": MessageLookupByLibrary.simpleMessage("По протоколу"),
+    "nodeStandaloneUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Core X не поддерживает отдельные узлы ShadowTLS и Juicity. Используйте ShadowTLS внутри совместимого узла. Импорт отменён.",
+    ),
     "nodeTestAll": MessageLookupByLibrary.simpleMessage("Проверить все"),
     "nodeTestCancel": MessageLookupByLibrary.simpleMessage("Отменить тест"),
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "Сначала примените эту подписку для URL-теста",
     ),
     "nodeTestingProgress": m86,
+    "nodeUnsupportedLegacy": MessageLookupByLibrary.simpleMessage(
+      "Отдельный протокол не поддерживается. Исправьте профиль или удалите узел.",
+    ),
     "nodeUpdateSubscription": MessageLookupByLibrary.simpleMessage(
       "Обновить текущую подписку",
     ),
@@ -3500,12 +3569,45 @@ class MessageLookup extends MessageLookupByLibrary {
     "roleRelay": MessageLookupByLibrary.simpleMessage("Транзитный узел"),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("Вращающийся круг"),
     "rule": MessageLookupByLibrary.simpleMessage("По правилам"),
+    "ruleConflict": MessageLookupByLibrary.simpleMessage(
+      "Правило дублируется, неверно или перекрыто",
+    ),
+    "ruleContextChanged": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подтвердить активную конфигурацию. Откройте соединение заново или проверьте переопределения.",
+    ),
+    "ruleExactHint": MessageLookupByLibrary.simpleMessage(
+      "Только эта цель. Предыдущие правила могут иметь приоритет. Проверьте новое соединение.",
+    ),
+    "ruleFirst": MessageLookupByLibrary.simpleMessage(
+      "В начале локальных правил",
+    ),
+    "ruleFromConnection": MessageLookupByLibrary.simpleMessage(
+      "Создать точное правило",
+    ),
+    "ruleHitsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Правило неоднозначно или счётчик недоступен",
+    ),
+    "ruleLast": MessageLookupByLibrary.simpleMessage(
+      "В конце локальных правил",
+    ),
     "ruleName": MessageLookupByLibrary.simpleMessage("Имя правила"),
+    "ruleNoReceipt": MessageLookupByLibrary.simpleMessage(
+      "Активная конфигурация не подтверждена. Доступен только просмотр профиля.",
+    ),
+    "ruleObservedExact": MessageLookupByLibrary.simpleMessage(
+      "Правило и группа нового соединения совпадают",
+    ),
     "ruleProviderWarningsTitle": MessageLookupByLibrary.simpleMessage(
       "Некоторые наборы правил не загружены",
     ),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("Провайдеры правил"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("Наборы правил"),
+    "ruleScriptOwner": MessageLookupByLibrary.simpleMessage(
+      "Проверьте переопределения скрипта или объединения.",
+    ),
+    "ruleStatsRead": MessageLookupByLibrary.simpleMessage(
+      "Прочитать попадания в этой конфигурации",
+    ),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Цель правила"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("Правила"),
     "runTime": MessageLookupByLibrary.simpleMessage("Время работы"),
@@ -3517,6 +3619,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "runtimeRoutePending": MessageLookupByLibrary.simpleMessage(
       "Маршрут пока не определён",
     ),
+    "safeReport": MessageLookupByLibrary.simpleMessage("Сводка диагностики"),
     "save": MessageLookupByLibrary.simpleMessage("Сохранить"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage(
       "Сохранить и применить",
@@ -3850,8 +3953,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "topologyTarget": MessageLookupByLibrary.simpleMessage("Целевой сервис"),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("Общий трафик"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Порт Tproxy"),
+    "trafficIdentityHint": MessageLookupByLibrary.simpleMessage(
+      "Только учтённый трафик приложений. Прошлые данные без процесса нельзя распределить. Настройки действуют для новых соединений.",
+    ),
+    "trafficKnownBytes": MessageLookupByLibrary.simpleMessage("Определено"),
+    "trafficScopeLedger": MessageLookupByLibrary.simpleMessage(
+      "Здесь учтены и прямые соединения приложений. Для прокси используется отдельный счётчик.",
+    ),
     "trafficSinceStart": MessageLookupByLibrary.simpleMessage(
       "С момента запуска",
+    ),
+    "trafficUnknownBytes": MessageLookupByLibrary.simpleMessage(
+      "Не определено",
     ),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("Трафик"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage(
@@ -3957,6 +4070,21 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tvNeedUrl": MessageLookupByLibrary.simpleMessage(
       "Сначала укажите ссылку подписки",
+    ),
+    "tvPairConfirm": MessageLookupByLibrary.simpleMessage(
+      "Импортируйте профиль, только если сами отправили его с телефона.",
+    ),
+    "tvPairInstructions": MessageLookupByLibrary.simpleMessage(
+      "На телефоне откройте Fluxora → Добавить профиль → Сканировать. Код одноразовый и действует 2 минуты.",
+    ),
+    "tvPairLimits": MessageLookupByLibrary.simpleMessage(
+      "Отправьте ссылку HTTPS или профиль YAML до 1 МиБ. Сканируйте код только на своём телевизоре.",
+    ),
+    "tvPairNotConfirmed": MessageLookupByLibrary.simpleMessage(
+      "Нет подтверждения импорта. Проверьте телевизор перед повторной попыткой.",
+    ),
+    "tvPairSending": MessageLookupByLibrary.simpleMessage(
+      "Подтвердите импорт на телевизоре.",
     ),
     "tvPickFile": MessageLookupByLibrary.simpleMessage("Выберите .yaml / .yml"),
     "tvPushConfig": MessageLookupByLibrary.simpleMessage(

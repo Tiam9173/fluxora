@@ -251,6 +251,7 @@ abstract class DAV with _$DAV {
     required String user,
     required String password,
     @Default(defaultDavFileName) String fileName,
+    @JsonKey(includeIfNull: false) String? credentialRef,
   }) = _DAV;
 
   factory DAV.fromJson(Map<String, Object?> json) => _$DAVFromJson(json);

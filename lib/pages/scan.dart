@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/plugins/app.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/services/tv_pairing.dart' show tvPairPrefix;
 import 'package:fluxora/widgets/activate_box.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -46,9 +47,13 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
     });
   }
 
+  bool _handled = false;
   void _handleBarcode(BarcodeCapture barcodeCapture) {
+    if (!mounted || _handled || barcodeCapture.barcodes.isEmpty) return;
+    _handled = true;
     final barcode = barcodeCapture.barcodes.first;
-    if (barcode.type == BarcodeType.url) {
+    if (barcode.type == BarcodeType.url ||
+        barcode.rawValue?.startsWith(tvPairPrefix) == true) {
       Navigator.pop<String>(context, barcode.rawValue);
     } else {
       Navigator.pop(context);

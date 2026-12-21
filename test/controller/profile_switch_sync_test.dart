@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/connection_rule.dart';
 import 'package:fluxora/common/dns_config_document.dart';
 import 'package:fluxora/controller.dart';
 import 'package:fluxora/enum/enum.dart';
@@ -4212,6 +4213,84 @@ dns:
       );
     }
     return container;
+  }
+
+  for (final rejected in [true, false]) {
+    testWidgets(
+      'connection rule applies with acknowledgement and guarded undo, rejected=$rejected',
+      (tester) async {
+        final container = await pumpDnsEditorTransaction(
+          tester,
+          enabled: false,
+        );
+        final before = container.read(currentProfileProvider)!;
+        controller.setProfile(
+          before.copyWith(selectedMap: {'Select': '[old] A-node'}),
+        );
+        final profile = container.read(currentProfileProvider)!;
+        final receipt = globalState.lastAppliedConfig!;
+        final change = Rule.value('DOMAIN,exact.example,Select');
+        final request = ConnectionRuleEdit(
+          receipt: receipt,
+          profile: profile,
+          next: withExactRule(profile.overrideData, change, true),
+          rule: change,
+          target: 'Select',
+        );
+        await tester.runAsync(() async {
+          final file = File(await appPath.configFilePath);
+          final original = await file.readAsString();
+          expect(receipt.id, profile.id);
+          expect(receipt.matches(await file.readAsBytes()), isTrue);
+          if (rejected) {
+            core.dnsValidationError = 'fixture rejected';
+            await expectLater(
+              controller.saveConnectionRule(request),
+              throwsA(anything),
+            );
+            expect(await file.readAsString(), original);
+            expect(globalState.lastAppliedConfig, same(receipt));
+            expect(container.read(currentProfileProvider), profile);
+            expect(controller.pendingRuleUndo, isNull);
+          } else {
+            expect(await controller.saveConnectionRule(request), isTrue);
+            final after = container.read(currentProfileProvider)!;
+            expect(after.overrideData.runningRule, contains(change.value));
+            expect(after.selectedMap['Select'], 'A-node');
+            expect(
+              await readAcceptedRules(
+                file.path,
+                globalState.lastAppliedConfig!,
+              ),
+              contains(change.value),
+            );
+            final undo = controller.pendingRuleUndo!;
+            expect(() => undo.edit(profile), throwsStateError);
+            await expectLater(
+              controller.saveConnectionRule(request),
+              throwsStateError,
+            );
+            expect(
+              await controller.saveConnectionRule(undo.edit(after)),
+              isTrue,
+            );
+            expect(controller.pendingRuleUndo, isNull);
+            expect(
+              await readAcceptedRules(
+                file.path,
+                globalState.lastAppliedConfig!,
+              ),
+              isNot(contains(change.value)),
+            );
+          }
+          expect(
+            container.read(currentProfileProvider)!.overrideData,
+            profile.overrideData,
+          );
+        });
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
   }
 
   testWidgets(

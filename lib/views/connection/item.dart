@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'rule_actions.dart';
+import 'diagnostic_summary.dart';
 import 'dart:typed_data';
 
 import 'package:fluxora/common/common.dart';
@@ -567,6 +569,14 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
             : live != null
             ? true
             : null,
+      ),
+      ConnectionRuleActions(key: ValueKey(info.id), info: info),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: DiagnosticSummaryButton(connection: info),
+        ),
       ),
       if (info.metadata.host.isNotEmpty &&
           !_isIpAddress(info.metadata.host) &&

@@ -892,38 +892,50 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
     final networkCategory = '$configCategory/${appLocalizations.network}';
     items.addAll([
-      _SearchItem(
-        title: 'VPN',
-        subtitle: appLocalizations.vpnEnableDesc,
-        category: networkCategory,
-        onTap: (context, _) => _pushPage(
-          context,
-          appLocalizations.network,
-          const NetworkListView(),
-        ),
-      ),
-      _SearchItem(
-        title: appLocalizations.allowBypass,
-        subtitle: appLocalizations.allowBypassDesc,
-        category: networkCategory,
-        onTap: (context, _) => _pushPage(
-          context,
-          appLocalizations.network,
-          const NetworkListView(),
-        ),
-      ),
-      if (system.isDesktop)
+      if (system.isAndroid)
         _SearchItem(
-          title: appLocalizations.systemProxy,
-          subtitle: appLocalizations.systemProxyDesc,
+          title: 'VPN',
+          subtitle: appLocalizations.vpnEnableDesc,
           category: networkCategory,
           onTap: (context, _) => _pushPage(
             context,
             appLocalizations.network,
-            const NetworkListView(),
+            generateListView(generateSection(items: [const VPNItem()])),
           ),
         ),
-      if (system.isDesktop)
+      if (system.isAndroid)
+        _SearchItem(
+          title: appLocalizations.allowBypass,
+          subtitle: appLocalizations.allowBypassDesc,
+          category: networkCategory,
+          onTap: (context, _) => _pushPage(
+            context,
+            appLocalizations.network,
+            generateListView(generateSection(items: [const AllowBypassItem()])),
+          ),
+        ),
+      if (system.isDesktop || system.isAndroid)
+        _SearchItem(
+          title: appLocalizations.systemProxy,
+          subtitle: system.isDesktop && !system.canSetSystemProxy
+              ? appLocalizations.quickControlProxyUnavailable
+              : appLocalizations.systemProxyDesc,
+          category: networkCategory,
+          onTap: (context, _) => _pushPage(
+            context,
+            appLocalizations.network,
+            generateListView(
+              generateSection(
+                items: [
+                  system.isAndroid
+                      ? const VpnSystemProxyItem()
+                      : const SystemProxyItem(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      if (system.canSetSystemProxy)
         _SearchItem(
           title: appLocalizations.bypassDomain,
           subtitle: appLocalizations.bypassDomainDesc,
@@ -931,7 +943,9 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           onTap: (context, _) => _pushPage(
             context,
             appLocalizations.network,
-            const NetworkListView(),
+            generateListView(
+              generateSection(items: [const BypassDomainItem()]),
+            ),
           ),
         ),
       if (system.isDesktop)
@@ -942,17 +956,19 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           onTap: (context, _) => _pushPage(
             context,
             appLocalizations.network,
-            const NetworkListView(),
+            generateListView(generateSection(items: [const TUNItem()])),
           ),
         ),
-      if (system.isMacOS)
+      if (system.isMacOS || system.isLinux)
         _SearchItem(
           title: appLocalizations.autoSetSystemDns,
           category: networkCategory,
           onTap: (context, _) => _pushPage(
             context,
             appLocalizations.network,
-            const NetworkListView(),
+            generateListView(
+              generateSection(items: [const AutoSetSystemDnsItem()]),
+            ),
           ),
         ),
       if (!system.isAndroid)
@@ -963,7 +979,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           onTap: (context, _) => _pushPage(
             context,
             appLocalizations.network,
-            const NetworkListView(),
+            generateListView(generateSection(items: [const StrictRouteItem()])),
           ),
         ),
       _SearchItem(
@@ -973,7 +989,9 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.network,
-          const NetworkListView(),
+          generateListView(
+            generateSection(items: [const IcmpForwardingItem()]),
+          ),
         ),
       ),
       _SearchItem(
@@ -983,7 +1001,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.network,
-          const NetworkListView(),
+          generateListView(generateSection(items: [const DnsHijackItem()])),
         ),
       ),
       _SearchItem(
@@ -993,7 +1011,9 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.network,
-          const NetworkListView(),
+          generateListView(
+            generateSection(items: [const EndpointIndependentNatItem()]),
+          ),
         ),
       ),
       _SearchItem(
@@ -1011,7 +1031,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.network,
-          const NetworkListView(),
+          generateListView(generateSection(items: [const MtuItem()])),
         ),
       ),
       _SearchItem(
@@ -1021,7 +1041,9 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.network,
-          const NetworkListView(),
+          generateListView(
+            generateSection(items: [const BypassPrivateRouteItem()]),
+          ),
         ),
       ),
     ]);

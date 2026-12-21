@@ -45,6 +45,32 @@ void main() {
       Expanded(child: TrafficInsightsView(repository: repo)),
     ],
   );
+  testWidgets(
+    'observed app totals include unknown and stay fixed while searching',
+    (tester) async {
+      final repo = FixtureTrafficRepository();
+      await pumpPhasePage(tester, page(repo), size: const Size(390, 820));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text(appLocalizations.allApps));
+      await tester.pumpAndSettle();
+      final coverage = find.textContaining(
+        '${appLocalizations.trafficUnknownBytes} ·',
+      );
+      await tapVisible(tester, coverage);
+      await tester.pumpAndSettle();
+      expect(find.text(appLocalizations.trafficScopeLedger), findsOneWidget);
+      final label = tester.widget<Text>(coverage).data;
+      expect(label, contains('%'));
+      await capturePhasePage(tester, 'traffic-coverage');
+      final field = find.byType(TextField).first;
+      await tester.enterText(field, 'DEMO');
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(coverage).data, label);
+      expect(repo.actions, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   for (final platform in [
     TargetPlatform.android,
     TargetPlatform.windows,

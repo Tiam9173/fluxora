@@ -90,6 +90,94 @@ rules:
     },
   );
 
+  test('legacy archives do not invent manual nodes; malformed slots fail', () {
+    const profile = {'id': 'p'};
+    const file = {
+      'profiles/p.yaml':
+          'proxies: [{type: direct, name: Local}, {type: direct, name: Other}]',
+    };
+    BackupInspection inspect(Map? sources) => inspectBackup(
+      ZipEncoder().encode(
+        backup(
+          config: {
+            'profiles': [profile],
+            'manualSourceSlots': ?sources,
+          },
+          files: file,
+        ),
+      ),
+    );
+    expect(inspect(null).manualCount, 0);
+    expect(
+      inspect({
+        'p': [1],
+      }).manualSources['p']!.single['name'],
+      'Other',
+    );
+    for (final invalidSources in [
+      {
+        'p': [-1],
+      },
+      {
+        'p': [2],
+      },
+      {
+        'p': [0, 0],
+      },
+      {
+        'p': ['0'],
+      },
+      {
+        'absent': [1],
+      },
+    ]) {
+      expect(() => inspect(invalidSources), invalid);
+    }
+    const record = {'name': 'n', 'type': 'direct'};
+    expect(manualSourceSlots([record], [record, record]), isEmpty);
+    expect(
+      manualSourceSlots(
+        [record],
+        [
+          {...record, 'server': 'changed.invalid'},
+        ],
+      ),
+      isEmpty,
+    );
+  });
+
+  test(
+    'unmatched edits invalidate a pending manual restore without entering the ZIP',
+    () async {
+      final home = await Directory.systemTemp.createTemp('manual-preview-');
+      addTearDown(() => home.delete(recursive: true));
+      final plan = ProfileRecoveryPlan.exact([
+        Profile.normal().copyWith(id: 'demo'),
+      ]);
+      final destination = File(p.join(home.path, manualSourceFile('demo')));
+      const node = {'name': 'n', 'type': 'direct'};
+      const sources = {
+        'demo': [node],
+      };
+      Future<String> preview(String secret) async {
+        await destination.writeAsString(
+          jsonEncode([
+            {...node, 'password': secret},
+          ]),
+        );
+        final result = await planManualRestore(home.path, sources, plan);
+        expect(result.conflicts, 1);
+        expect(result.fingerprint, isNot(contains(secret)));
+        return result.fingerprint;
+      }
+
+      expect(
+        await preview('first-marker'),
+        isNot(await preview('second-marker')),
+      );
+    },
+  );
+
   test('a stale script selection cannot mask an invalid profile', () {
     for (final yaml in [
       'proxies: [',
@@ -115,32 +203,33 @@ rules:
     }
   });
 
-  test('backup previews suppress YAML source excerpts and restore callbacks', () {
-    final callback = yamlWarningCallback;
-    final calls = <String>[];
-    yamlWarningCallback = (message, [span]) => calls.add(message);
-    try {
-      final installed = yamlWarningCallback;
-      final archive = backup(
-        config: {
-          'profiles': [
-            {'id': 'local'},
-          ],
-        },
-        files: {
-          'profiles/local.yaml': '%CUSTOM fixture\n---\nrules: []\n',
-        },
-      );
-      final preview = inspectBackup(ZipEncoder().encodeBytes(archive));
-      expect(preview.preflights, contains('profiles/local.yaml'));
-      expect(calls, isEmpty);
-      expect(yamlWarningCallback, same(installed));
-      expect(() => inspectBackup([]), invalid);
-      expect(yamlWarningCallback, same(installed));
-    } finally {
-      yamlWarningCallback = callback;
-    }
-  });
+  test(
+    'backup previews suppress YAML source excerpts and restore callbacks',
+    () {
+      final callback = yamlWarningCallback;
+      final calls = <String>[];
+      yamlWarningCallback = (message, [span]) => calls.add(message);
+      try {
+        final installed = yamlWarningCallback;
+        final archive = backup(
+          config: {
+            'profiles': [
+              {'id': 'local'},
+            ],
+          },
+          files: {'profiles/local.yaml': '%CUSTOM fixture\n---\nrules: []\n'},
+        );
+        final preview = inspectBackup(ZipEncoder().encodeBytes(archive));
+        expect(preview.preflights, contains('profiles/local.yaml'));
+        expect(calls, isEmpty);
+        expect(yamlWarningCallback, same(installed));
+        expect(() => inspectBackup([]), invalid);
+        expect(yamlWarningCallback, same(installed));
+      } finally {
+        yamlWarningCallback = callback;
+      }
+    },
+  );
   test(
     'missing backgrounds are explicit and only owned background paths can restore',
     () {

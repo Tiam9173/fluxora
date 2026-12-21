@@ -114,6 +114,11 @@ String? localizedOwnedError(Object error, AppLocalizations l10n) {
       l10n.uiErrorBackupUnsupportedFormat,
     'Backup manifest does not match its files.' => l10n.uiErrorBackupManifest,
     'Backup integrity verification failed.' => l10n.uiErrorBackupIntegrity,
+    'Invalid manual source identity.' ||
+    'Invalid local manual node data.' ||
+    'Invalid manual node source.' => l10n.uiErrorBackupMetadata(l10n.proxies),
+    'The backup cannot be restored.' => l10n.uiErrorRestoreFailed,
+    'Conflicting local node sources.' => l10n.backupManualConflict,
     'Invalid profile metadata.' => l10n.uiErrorBackupMetadata(l10n.profiles),
     'Invalid aggregate metadata.' => l10n.uiErrorBackupMetadata(
       l10n.aggregateProfiles,

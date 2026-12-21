@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/common.dart';
@@ -6,7 +8,10 @@ import 'package:fluxora/state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
+
+final failedHotKeysProvider = StateProvider<Set<HotAction>>((ref) => const {});
 
 class HotKeyManager extends ConsumerStatefulWidget {
   final Widget child;
@@ -23,7 +28,8 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
     super.initState();
     ref.listenManual(hotKeyActionsProvider, (prev, next) {
       if (!hotKeyActionListEquality.equals(prev, next)) {
-        _updateHotKeys(hotKeyActions: next);
+        final revision = ++_revision;
+        _pending = _pending.then((_) => _updateHotKeys(next, revision));
       }
     }, fireImmediately: true);
   }
@@ -43,30 +49,58 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
     }
   }
 
-  Future<void> _updateHotKeys({
-    required List<HotKeyAction> hotKeyActions,
-  }) async {
-    await hotKeyManager.unregisterAll();
-    final hotkeyActionHandles = hotKeyActions
-        .where((hotKeyAction) {
-          return hotKeyAction.key != null && hotKeyAction.modifiers.isNotEmpty;
-        })
-        .map<Future>((hotKeyAction) async {
-          final modifiers = hotKeyAction.modifiers
-              .map((item) => item.toHotKeyModifier())
-              .toList();
+  // Registration is process-wide. Serialize teardown and rebind, even if
+  // the manager itself is replaced while native registration is pending.
+  static Future<void> _pending = Future.value();
+  int _revision = 0;
+
+  Future<void> _updateHotKeys(List<HotKeyAction> actions, int revision) async {
+    bool current() => mounted && revision == _revision;
+    if (!current()) return;
+    final active = actions.where(
+      (a) =>
+          a.key != null &&
+          a.modifiers.isNotEmpty &&
+          (a.action != HotAction.proxy || system.canSetSystemProxy),
+    );
+    final failed = <HotAction>{};
+    try {
+      await hotKeyManager.unregisterAll();
+      for (final entry in active) {
+        if (!current()) return;
+        try {
           final hotKey = HotKey(
-            key: PhysicalKeyboardKey(hotKeyAction.key!),
-            modifiers: modifiers,
+            key: PhysicalKeyboardKey(entry.key!),
+            modifiers: entry.modifiers
+                .map((m) => m.toHotKeyModifier())
+                .toList(),
           );
-          return await hotKeyManager.register(
+          await hotKeyManager.register(
             hotKey,
             keyDownHandler: (_) {
-              _handleHotKeyAction(hotKeyAction.action);
+              if (current()) unawaited(_handleHotKeyAction(entry.action));
             },
           );
-        });
-    await Future.wait(hotkeyActionHandles);
+        } catch (_) {
+          failed.add(entry.action);
+        }
+      }
+    } catch (_) {
+      failed.addAll(active.map((e) => e.action));
+    }
+    if (current()) ref.read(failedHotKeysProvider.notifier).state = failed;
+  }
+
+  @override
+  void dispose() {
+    _pending = _pending.then((_) async {
+      try {
+        await hotKeyManager.unregisterAll();
+      } catch (_) {
+        commonPrint.log('Shortcut teardown unavailable');
+      }
+    });
+    super.dispose();
   }
 
   Shortcuts _buildShortcuts(Widget child) {

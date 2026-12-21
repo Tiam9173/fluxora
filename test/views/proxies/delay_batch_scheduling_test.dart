@@ -13,6 +13,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/controller.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/delay_history.dart';
 import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/providers/app.dart';
 import 'package:fluxora/providers/state.dart';
@@ -112,6 +113,7 @@ void main() {
       currentProfileId: 'original',
       proxiesStyle: const ProxiesStyle(concurrencyLimit: 2),
     );
+    delayHistory.reset();
     core = _DelayCore();
     final original = clashCore.clashInterface;
     clashCore.clashInterface = core;
@@ -185,6 +187,20 @@ void main() {
       callbacks,
       2,
       reason: 'one callback per frame, including the final frame',
+    );
+    final measured = delayHistory.read(
+      DelaySources(const []).key(
+        profileId: 'original',
+        generation: globalState.appController.delayConfigGeneration,
+        name: 'slow',
+        url: globalState.appController.getRealTestUrl(''),
+        group: null,
+      )!,
+    );
+    expect(
+      measured.samples.single.ms,
+      20,
+      reason: 'progress and final result refer to the same request',
     );
     final results = ref.read(delayDataSourceProvider).values.single;
     expect(results.keys, containsAll(['slow', 'fast', 'third', 'fourth']));
@@ -311,6 +327,20 @@ void main() {
       core.finishAll();
       await bulk;
     }
+    final measured = delayHistory.read(
+      DelaySources(const []).key(
+        profileId: 'original',
+        generation: globalState.appController.delayConfigGeneration,
+        name: 'slow',
+        url: globalState.appController.getRealTestUrl(group.testUrl),
+        group: group.name,
+      )!,
+    );
+    expect(
+      measured.samples.single.ms,
+      12,
+      reason: 'a late batch cannot replace the individual result',
+    );
     expect(
       ref.read(getDelayProvider(proxyName: 'slow', testUrl: group.testUrl)),
       12,
@@ -330,6 +360,20 @@ void main() {
     core.finishAll();
     await finished;
     expect(updates, 0);
+    expect(
+      delayHistory
+          .read(
+            DelaySources(const []).key(
+              profileId: 'original',
+              generation: globalState.appController.delayConfigGeneration,
+              name: 'slow',
+              url: globalState.appController.getRealTestUrl(''),
+              group: null,
+            )!,
+          )
+          .samples,
+      isEmpty,
+    );
     final results = ref.read(delayDataSourceProvider).values.single;
     expect(results.values, everyElement(0));
   });

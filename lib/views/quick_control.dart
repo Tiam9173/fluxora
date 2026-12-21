@@ -229,7 +229,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
     final proxyObserved = ref.watch(quickSystemProxyReadbackProvider);
     final proxyUnknown =
         started &&
-        system.isWindows &&
+        system.canSetSystemProxy &&
         (proxyObserved == null ||
             proxyObserved.actualState == SystemProxyActualState.unknown);
     final tunUnknown =
@@ -523,10 +523,14 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
                           title: Text(context.l10n.systemProxy),
-                          subtitle: !system.isWindows
+                          subtitle: !system.canSetSystemProxy
                               ? Text(context.l10n.quickControlProxyUnavailable)
+                              : !started
+                              ? Text(context.l10n.controlNextStart)
                               : null,
-                          value: started
+                          value: !system.canSetSystemProxy
+                              ? false
+                              : started
                               ? proxyObserved?.actualState ==
                                     SystemProxyActualState.enabled
                               : ref.watch(
@@ -534,7 +538,7 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                                     (s) => s.systemProxy,
                                   ),
                                 ),
-                          onChanged: !system.isWindows || busy
+                          onChanged: !system.canSetSystemProxy || busy
                               ? null
                               : ref.read(quickActionsProvider).systemProxy,
                         ),
@@ -555,6 +559,9 @@ class _QuickControlPanelState extends ConsumerState<QuickControlPanel> {
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
                           title: Text(context.l10n.tun),
+                          subtitle: started
+                              ? null
+                              : Text(context.l10n.controlNextStart),
                           value: started
                               ? tunObserved?.actualState ==
                                     TunActualState.enabled

@@ -75,6 +75,9 @@ class _RecoveryCore extends Fake implements ClashHandlerInterface {
   }
 
   @override
+  Future<String> validateConfig(String data, {String? ageSecretKey}) async =>
+      '';
+  @override
   Future<String> setupConfig(SetupParams params) async => '';
   @override
   Future<String> getExternalProviders() async => '[]';
@@ -286,7 +289,10 @@ void main() {
         throwsA(isA<BackupValidationException>()),
       );
       await expectLater(
-        controller.backupData(password: ' ', onInspect: (_) => fail('unexpected preview')),
+        controller.backupData(
+          password: ' ',
+          onInspect: (_) => fail('unexpected preview'),
+        ),
         throwsA(isA<BackupValidationException>()),
       );
       final plain = await controller.backupData(
@@ -298,63 +304,128 @@ void main() {
     });
   });
 
-  testWidgets('all three managed protocols restore with fresh, disabled identities', (
-    tester,
-  ) async {
-    await mount(tester);
-    await tester.runAsync(() async {
-      await chainProxyManager.restoreBackupConfig(const ChainProxyConfig());
-      await profileChainManager.restoreBackupConfig({}, merge: false);
-      final local = [
-        MeshNode.create('Tailnet').copyWith(
-          protocolConfig: {'auth-key': 'synthetic-tailnet-fixture'},
-        ),
-        MeshNode.create('EasyTier', type: MeshProtocol.easytier).copyWith(
-          protocolConfig: {
-            'network-name': 'isolated',
-            'network-secret': 'synthetic-easytier-fixture',
-            'peers': ['tcp://127.0.0.1:1'],
-          },
-        ),
-        MeshNode.create('ZeroTier', type: MeshProtocol.zerotier).copyWith(
-          enabled: true,
-          protocolConfig: {'network': '1234567890abcdef'},
-        ),
-      ];
-      await meshManager.update((_) => local, apply: false);
-      final original = meshManager.nodes;
-      expect(original.every((node) => node.hasCredential), isTrue);
-      final bytes = await controller.backupData();
-      final snapshot = inspectBackup(bytes);
-      final raw = jsonEncode(snapshot.config['meshNodes']);
-      final preview = await controller.previewRecoveryData(
-        bytes,
-        RecoveryOption.all,
-      );
-      expect(
-        preview.settingsDiff.entries.any((e) => e.path.contains('meshNodes')),
-        isTrue,
-      );
-      expect(raw, isNot(contains('synthetic-')));
-      expect(raw, isNot(contains('credentialRef')));
-      for (final node in original) {
-        expect(raw, isNot(contains(node.credentialRef)));
-      }
-      useHome(target);
-      await controller.recoveryData(bytes, RecoveryOption.all);
-      final originalIds = original.map((node) => node.id).toSet();
-      final restored = meshManager.nodes.where((n) => !originalIds.contains(n.id));
-      expect(restored.map((node) => node.type), MeshProtocol.values);
-      expect(restored.every((node) => !node.hasCredential && !node.enabled), isTrue);
-      expect(
-        restored.map((node) => node.protocolConfig),
-        original.map((node) => node.publicConfig),
-      );
-      expect(meshManager.nodes.take(3).map((node) => node.credentialRef),
-          original.map((node) => node.credentialRef));
-      await meshManager.update((_) => [], apply: false);
-    });
-  });
+  testWidgets(
+    'protected WebDAV bindings are device-local on export and restore',
+    (tester) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        const original = DAV(
+          user: 'fixture',
+          uri: 'https://example.invalid/dav',
+          password: '',
+          credentialRef: '11111111-1111-4111-8111-111111111111',
+        );
+        globalState.config = globalState.config.copyWith(dav: original);
+        final bytes = await encryptedRoundTrip();
+        final backup = inspectBackup(bytes);
+        expect(backup.config['dav'], isNull);
+        expect(
+          jsonEncode(backup.config),
+          isNot(contains(original.credentialRef!)),
+        );
+        useHome(target);
+        final local = original.copyWith(
+          credentialRef: '22222222-2222-4222-8222-222222222222',
+        );
+        globalState.config = globalState.config.copyWith(dav: local);
+        final preview = await controller.previewRecoveryData(
+          bytes,
+          RecoveryOption.all,
+        );
+        expect(preview.canRestore, isTrue);
+        expect(
+          preview.settingsDiff.entries.where((e) => e.path.contains('dav')),
+          isEmpty,
+        );
+        await controller.confirmRecovery(preview);
+        expect(globalState.config.dav, local);
+        // A modified backup must never select a key on the receiving device.
+        final crafted = Archive()
+          ..addFile(ArchiveFile.bytes('.fluxora_marker', utf8.encode('{}')))
+          ..addFile(
+            ArchiveFile.bytes(
+              'config.json',
+              utf8.encode(
+                jsonEncode({'profiles': [], 'dav': original.toJson()}),
+              ),
+            ),
+          );
+        sealBackupArchive(crafted, appVersion: 'fixture');
+        globalState.config = globalState.config.copyWith(dav: null);
+        await controller.recoveryData(
+          ZipEncoder().encodeBytes(crafted),
+          RecoveryOption.all,
+        );
+        expect(globalState.config.dav, isNull);
+      });
+    },
+  );
+
+  testWidgets(
+    'all three managed protocols restore with fresh, disabled identities',
+    (tester) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        await chainProxyManager.restoreBackupConfig(const ChainProxyConfig());
+        await profileChainManager.restoreBackupConfig({}, merge: false);
+        final local = [
+          MeshNode.create(
+            'Tailnet',
+          ).copyWith(protocolConfig: {'auth-key': 'synthetic-tailnet-fixture'}),
+          MeshNode.create('EasyTier', type: MeshProtocol.easytier).copyWith(
+            protocolConfig: {
+              'network-name': 'isolated',
+              'network-secret': 'synthetic-easytier-fixture',
+              'peers': ['tcp://127.0.0.1:1'],
+            },
+          ),
+          MeshNode.create('ZeroTier', type: MeshProtocol.zerotier).copyWith(
+            enabled: true,
+            protocolConfig: {'network': '1234567890abcdef'},
+          ),
+        ];
+        await meshManager.update((_) => local, apply: false);
+        final original = meshManager.nodes;
+        expect(original.every((node) => node.hasCredential), isTrue);
+        final bytes = await controller.backupData();
+        final snapshot = inspectBackup(bytes);
+        final raw = jsonEncode(snapshot.config['meshNodes']);
+        final preview = await controller.previewRecoveryData(
+          bytes,
+          RecoveryOption.all,
+        );
+        expect(
+          preview.settingsDiff.entries.any((e) => e.path.contains('meshNodes')),
+          isTrue,
+        );
+        expect(raw, isNot(contains('synthetic-')));
+        expect(raw, isNot(contains('credentialRef')));
+        for (final node in original) {
+          expect(raw, isNot(contains(node.credentialRef)));
+        }
+        useHome(target);
+        await controller.recoveryData(bytes, RecoveryOption.all);
+        final originalIds = original.map((node) => node.id).toSet();
+        final restored = meshManager.nodes.where(
+          (n) => !originalIds.contains(n.id),
+        );
+        expect(restored.map((node) => node.type), MeshProtocol.values);
+        expect(
+          restored.every((node) => !node.hasCredential && !node.enabled),
+          isTrue,
+        );
+        expect(
+          restored.map((node) => node.protocolConfig),
+          original.map((node) => node.publicConfig),
+        );
+        expect(
+          meshManager.nodes.take(3).map((node) => node.credentialRef),
+          original.map((node) => node.credentialRef),
+        );
+        await meshManager.update((_) => [], apply: false);
+      });
+    },
+  );
 
   testWidgets('raw secrets require explicit plaintext consent or encryption', (
     tester,
@@ -445,7 +516,10 @@ void main() {
         password,
       );
       final archive = inspectBackup(unsealed).archive;
-      expect(utf8.decode(archive.findFile('profiles/probe.yaml')!.content), yaml);
+      expect(
+        utf8.decode(archive.findFile('profiles/probe.yaml')!.content),
+        yaml,
+      );
       expect(utf8.decode(archive.findFile(cacheName)!.content), providerYaml);
       // Existing sensitive files must not block the in-memory comparison.
       await file.writeAsString(clean);
@@ -707,9 +781,8 @@ void main() {
           '  - IP-CIDR, 192.0.2.0/24, DIRECT, no-resolve',
           '  - MATCH,PASS-RULE',
         ].join('\n');
-        String content(Profile p) => p == profiles.first
-            ? yaml
-            : 'rules: ["MATCH,DIRECT"]\n# ${p.id}\n';
+        String content(Profile p) =>
+            p == profiles.first ? yaml : 'rules: ["MATCH,DIRECT"]\n# ${p.id}\n';
         for (final profile in profiles) {
           await (await profile.getFile()).writeAsString(content(profile));
         }
@@ -846,39 +919,65 @@ void main() {
     });
   });
 
-  testWidgets('mesh archive excludes secrets and restore preserves existing nodes', (tester) async {
-    await mount(tester);
-    await tester.runAsync(() async {
-      final node=MeshNode.create('Local Tailnet').copyWith(enabled:true,
-        protocolConfig:{'auth-key':'fixture-sensitive-key'},
-        bindings:[const MeshBinding(profileId:'subscription',groups:['Home'])]);
-      await meshManager.update((_)=>[node],apply:false);
-      final identity=File(p.join(source.path,'mesh','identities',node.id,'tailscaled.state'));
-      await identity.parent.create(recursive:true);
-      await identity.writeAsString('fixture-device-secret');
-      final bytes=await encryptedRoundTrip();
-      final archive=ZipDecoder().decodeBytes(bytes);
-      expect(archive.files.any((f)=>f.name.startsWith('mesh/')),false);
-      final raw=jsonDecode(utf8.decode(archive.findFile('config.json')!.content)) as Map<String,dynamic>;
-      expect(jsonEncode(raw['meshNodes']),isNot(contains('fixture-sensitive-key')));
-      final zip=await File(p.join(sandbox.path,'mesh.zip')).writeAsBytes(bytes);
-      useHome(target);
-      await controller.recoveryDataFromFile(zip.path,RecoveryOption.all);
-      expect(meshManager.nodes.where((n)=>n.id==node.id).length,1);
-      final imported=meshManager.nodes.where((n)=>n.id!=node.id).single;
-      expect(imported.enabled,false);
-      expect(imported.protocolConfig.containsKey('auth-key'),false);
-      // Older archives have no mesh field and must not erase either record.
-      raw.remove('meshNodes');
-      archive.addFile(ArchiveFile.bytes('config.json',utf8.encode(jsonEncode(raw))));
-      archive.removeFile(archive.findFile(backupManifestName)!);
-      final oldZip=await File(p.join(sandbox.path,'old-mesh.zip')).writeAsBytes(ZipEncoder().encode(archive));
-      final before=meshManager.nodes.map((n)=>n.id).toSet();
-      await controller.recoveryDataFromFile(oldZip.path,RecoveryOption.all);
-      expect(meshManager.nodes.map((n)=>n.id).toSet(),before);
-      await meshManager.update((_)=>[],apply:false);
-    });
-  });
+  testWidgets(
+    'mesh archive excludes secrets and restore preserves existing nodes',
+    (tester) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        final node = MeshNode.create('Local Tailnet').copyWith(
+          enabled: true,
+          protocolConfig: {'auth-key': 'fixture-sensitive-key'},
+          bindings: [
+            const MeshBinding(profileId: 'subscription', groups: ['Home']),
+          ],
+        );
+        await meshManager.update((_) => [node], apply: false);
+        final identity = File(
+          p.join(
+            source.path,
+            'mesh',
+            'identities',
+            node.id,
+            'tailscaled.state',
+          ),
+        );
+        await identity.parent.create(recursive: true);
+        await identity.writeAsString('fixture-device-secret');
+        final bytes = await encryptedRoundTrip();
+        final archive = ZipDecoder().decodeBytes(bytes);
+        expect(archive.files.any((f) => f.name.startsWith('mesh/')), false);
+        final raw =
+            jsonDecode(utf8.decode(archive.findFile('config.json')!.content))
+                as Map<String, dynamic>;
+        expect(
+          jsonEncode(raw['meshNodes']),
+          isNot(contains('fixture-sensitive-key')),
+        );
+        final zip = await File(
+          p.join(sandbox.path, 'mesh.zip'),
+        ).writeAsBytes(bytes);
+        useHome(target);
+        await controller.recoveryDataFromFile(zip.path, RecoveryOption.all);
+        expect(meshManager.nodes.where((n) => n.id == node.id).length, 1);
+        final imported = meshManager.nodes.where((n) => n.id != node.id).single;
+        expect(imported.enabled, false);
+        expect(imported.protocolConfig.containsKey('auth-key'), false);
+        // Older archives have no mesh field and must not erase either record.
+        raw.remove('meshNodes');
+        archive.addFile(
+          ArchiveFile.bytes('config.json', utf8.encode(jsonEncode(raw))),
+        );
+        archive.removeFile(archive.findFile(backupManifestName)!);
+        final oldZip = await File(
+          p.join(sandbox.path, 'old-mesh.zip'),
+        ).writeAsBytes(ZipEncoder().encode(archive));
+        final before = meshManager.nodes.map((n) => n.id).toSet();
+        await controller.recoveryDataFromFile(oldZip.path, RecoveryOption.all);
+        expect(meshManager.nodes.map((n) => n.id).toSet(), before);
+        await meshManager.update((_) => [], apply: false);
+      });
+    },
+  );
 
   testWidgets(
     'profiles-only restore retains an aggregate that was never enabled',
@@ -983,6 +1082,133 @@ rules: ["MATCH,DIRECT"]
         await tester.pump(const Duration(seconds: 3));
       },
     );
+  }
+
+  for (final option in RecoveryOption.values) {
+    testWidgets('manual source survives $option, remap and two renewals', (
+      tester,
+    ) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        const remote = Profile(
+          id: 'backup-source',
+          url: 'https://example.test/renew',
+          autoUpdateDuration: Duration.zero,
+        );
+        final local = remote.copyWith(id: 'target-source');
+        const node = {
+          'type': 'http',
+          'name': 'manual',
+          'server': 'manual.invalid',
+          'port': 443,
+          'password': 'synthetic-only',
+        };
+        final yaml = jsonEncode({
+          'proxies': [node],
+          'rules': ['MATCH,DIRECT'],
+        });
+        await (await remote.getFile()).writeAsString(yaml);
+        File store(Directory home, String id) =>
+            File(p.join(home.path, 'manual_proxies_$id.json'));
+        await store(source, remote.id).writeAsString(jsonEncode([node]));
+        globalState.config = globalState.config.copyWith(
+          appSetting: globalState.config.appSetting.copyWith(
+            recoveryStrategy: RecoveryStrategy.compatible,
+          ),
+          profiles: [remote],
+          currentProfileId: remote.id,
+        );
+        final bytes = await encryptedRoundTrip();
+        final inspection = inspectBackup(bytes);
+        expect(inspection.manualCount, 1);
+        expect(
+          jsonEncode(inspection.config),
+          isNot(contains('synthetic-only')),
+        );
+        expect(inspection.config['manualSourceSlots'], {
+          remote.id: [0],
+        });
+        // Previewing on the source device does not mutate the source.
+        expect(
+          (await controller.previewRecoveryData(bytes, option)).manualConflicts,
+          0,
+        );
+        useHome(target);
+        System.platformOverride = 'windows';
+        globalState.config = globalState.config.copyWith(
+          profiles: [local],
+          currentProfileId: local.id,
+        );
+        await (await local.getFile()).writeAsString(
+          'proxies: []\nrules: ["MATCH,DIRECT"]\n',
+        );
+        final destination = store(target, local.id);
+        final preview = await controller.previewRecoveryData(bytes, option);
+        expect(await destination.exists(), isFalse);
+        expect(preview.canRestore, isTrue);
+        await controller.confirmRecovery(preview);
+        expect(jsonDecode(await destination.readAsString()), [node]);
+        expect(await store(target, remote.id).exists(), isFalse);
+        for (final revision in [1, 2]) {
+          final upstream = {...node, 'server': 'remote-$revision.invalid'};
+          await (await local.getFile()).writeAsString(
+            jsonEncode({
+              'proxies': [upstream],
+              'rules': ['MATCH,DIRECT'],
+            }),
+          );
+          await ManualProxyHelper.restoreManualProxies(local);
+          final saved =
+              loadYaml(await (await local.getFile()).readAsString())['proxies']
+                  as List;
+          expect(saved.map((e) => e['server']), [
+            'remote-$revision.invalid',
+            'manual.invalid',
+          ]);
+          expect(saved.map((e) => e['name']).toSet().length, 2);
+          expect(jsonDecode(await destination.readAsString()), [saved.last]);
+        }
+        final groupName = jsonDecode(
+          await destination.readAsString(),
+        ).single['name'];
+        for (var i = 0; i < 2; i++) {
+          await (await local.getFile()).writeAsString(
+            jsonEncode({
+              'proxies': [],
+              'proxy-groups': [
+                {
+                  'name': groupName,
+                  'type': 'select',
+                  'proxies': ['DIRECT'],
+                },
+              ],
+              'rules': ['MATCH,DIRECT'],
+            }),
+          );
+          await ManualProxyHelper.restoreManualProxies(local);
+          final merged = loadYaml(await (await local.getFile()).readAsString());
+          final proxy = merged['proxies'].single;
+          expect(proxy['name'], isNot(groupName));
+          expect(
+            merged['proxy-groups'].first['proxies'],
+            contains(proxy['name']),
+          );
+          expect(
+            merged['proxy-groups'].first['proxies'],
+            isNot(contains(groupName)),
+          );
+          expect(jsonDecode(await destination.readAsString()), [proxy]);
+        }
+        expect(inspectBackup(await encryptedRoundTrip()).manualCount, 1);
+        final conflict = await controller.previewRecoveryData(bytes, option);
+        expect(conflict.manualConflicts, 1);
+        expect(conflict.canRestore, isFalse);
+        await expectLater(
+          controller.confirmRecovery(conflict),
+          throwsA(isA<BackupValidationException>()),
+        );
+      });
+    });
   }
 
   testWidgets('compatible recovery reuses a matching subscription identity', (
@@ -1448,7 +1674,21 @@ rules: ["MATCH,DIRECT"]
       await tester.runAsync(() async {
         final profile = Profile.normal().copyWith(id: 'p');
         final sourceFile = await profile.getFile();
-        await sourceFile.writeAsString('rules: ["MATCH,DIRECT"]\n');
+        const incomingNode = {
+          'name': 'local-source',
+          'type': 'http',
+          'server': 'fixture.invalid',
+          'port': 443,
+        };
+        await sourceFile.writeAsString(
+          jsonEncode({
+            'proxies': [incomingNode],
+            'rules': ['MATCH,DIRECT'],
+          }),
+        );
+        File manual(Directory dir) =>
+            File(p.join(dir.path, 'manual_proxies_p.json'));
+        await manual(source).writeAsString(jsonEncode([incomingNode]));
         File cache(Directory root) =>
             File(p.join(root.path, 'profiles', 'providers', 'p', 'cache'));
         await cache(source).parent.create(recursive: true);
@@ -1462,9 +1702,9 @@ rules: ["MATCH,DIRECT"]
         useHome(target);
         await meshManager.update(
           (_) => [
-            MeshNode.create('Existing').copyWith(
-              protocolConfig: {'auth-key': 'synthetic-rollback'},
-            ),
+            MeshNode.create(
+              'Existing',
+            ).copyWith(protocolConfig: {'auth-key': 'synthetic-rollback'}),
           ],
           apply: false,
         );
@@ -1495,6 +1735,7 @@ rules: ["MATCH,DIRECT"]
           );
           expect(await file.readAsString(), 'rules: ["MATCH,REJECT"]\n');
           expect(await cache(target).readAsString(), priorCache);
+          expect(await manual(target).exists(), isFalse);
           expect(await meshFile.readAsBytes(), snapshot);
           expect(meshManager.nodes.single.id, existing.id);
           expect(
@@ -1574,32 +1815,46 @@ rules: ["MATCH,DIRECT"]
     await tester.runAsync(() async {
       final zip = Archive()
         ..addFile(ArchiveFile.bytes('.fluxora_marker', utf8.encode('{}')))
-        ..addFile(ArchiveFile.bytes(
-          'config.json',
-          utf8.encode(jsonEncode({'profiles': profiles})),
-        ))
+        ..addFile(
+          ArchiveFile.bytes(
+            'config.json',
+            utf8.encode(jsonEncode({'profiles': profiles})),
+          ),
+        )
         ..addFile(ArchiveFile.bytes('profiles/good.yaml', utf8.encode(body)))
-        ..addFile(ArchiveFile.bytes('profiles/broken.yaml', utf8.encode('rules: [')));
+        ..addFile(
+          ArchiveFile.bytes('profiles/broken.yaml', utf8.encode('rules: [')),
+        );
       sealBackupArchive(zip, appVersion: 'Test');
       await file.writeAsBytes(ZipEncoder().encodeBytes(zip));
     });
     await openRecoveryPage(tester, file);
 
     Future<void> waitFor(Finder finder) async {
-      for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+      // Reading, validating and restoring the ZIP runs on real file/isolate
+      // time. Settling the busy indicator on a fake clock cannot advance it.
+      final deadline = Stopwatch()..start();
+      while (finder.evaluate().isEmpty &&
+          deadline.elapsed < const Duration(seconds: 15)) {
         await tester.pump(const Duration(milliseconds: 40));
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 25)),
         );
       }
+      expect(finder, findsOneWidget);
       await tester.pumpAndSettle();
       expect(finder, findsOneWidget);
     }
 
     final open = find.text(appLocalizations.localRecoveryDesc);
     final option = find.text(appLocalizations.recoveryProfiles);
-    final subset = find.textContaining(appLocalizations.backupPreviewValidProfiles);
-    final confirm = find.widgetWithText(FilledButton, appLocalizations.uiConfirmRestore);
+    final subset = find.textContaining(
+      appLocalizations.backupPreviewValidProfiles,
+    );
+    final confirm = find.widgetWithText(
+      FilledButton,
+      appLocalizations.uiConfirmRestore,
+    );
     for (final cancel in [true, false]) {
       await tester.ensureVisible(open);
       await tester.pumpAndSettle();
@@ -1614,22 +1869,40 @@ rules: ["MATCH,DIRECT"]
       expect(find.text(appLocalizations.backupPartialHint), findsOneWidget);
       expect(globalState.config.profiles, isEmpty);
       await tester.runAsync(() async {
-        expect(await File(await appPath.getProfilePath('good')).exists(), isFalse);
+        expect(
+          await File(await appPath.getProfilePath('good')).exists(),
+          isFalse,
+        );
       });
       if (cancel) {
-        await tester.tap(find.widgetWithText(TextButton, appLocalizations.cancel));
+        await tester.tap(
+          find.widgetWithText(TextButton, appLocalizations.cancel),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(BackupRestorePreviewDialog), findsNothing);
         expect(globalState.config.profiles, isEmpty);
       } else {
         await tester.tap(confirm);
-        await waitFor(find.textContaining(appLocalizations.recoverySuccess, findRichText: true));
-        await tester.tap(find.widgetWithText(TextButton, appLocalizations.confirm));
+        await waitFor(
+          find.textContaining(
+            appLocalizations.recoverySuccess,
+            findRichText: true,
+          ),
+        );
+        await tester.tap(
+          find.widgetWithText(TextButton, appLocalizations.confirm),
+        );
         await tester.pumpAndSettle();
         expect(globalState.config.profiles.single.id, 'good');
         await tester.runAsync(() async {
-          expect(await File(await appPath.getProfilePath('good')).readAsString(), body);
-          expect(await File(await appPath.getProfilePath('broken')).exists(), isFalse);
+          expect(
+            await File(await appPath.getProfilePath('good')).readAsString(),
+            body,
+          );
+          expect(
+            await File(await appPath.getProfilePath('broken')).exists(),
+            isFalse,
+          );
         });
       }
     }
@@ -1660,9 +1933,7 @@ rules: ["MATCH,DIRECT"]
       await waitFor(find.byType(BackupEncryptDialog));
       await tester.tap(find.byTooltip(appLocalizations.encryptBackupDesc));
       await waitFor(find.text(appLocalizations.encryptBackupDesc));
-      await tester.tap(
-        find.widgetWithText(TextButton, appLocalizations.close),
-      );
+      await tester.tap(find.widgetWithText(TextButton, appLocalizations.close));
       await waitFor(find.byType(BackupEncryptDialog));
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
@@ -1679,10 +1950,7 @@ rules: ["MATCH,DIRECT"]
         ),
       );
       await waitFor(
-        find.textContaining(
-          appLocalizations.backupSuccess,
-          findRichText: true,
-        ),
+        find.textContaining(appLocalizations.backupSuccess, findRichText: true),
       );
 
       final bytes = backupPicker.savedBytes;

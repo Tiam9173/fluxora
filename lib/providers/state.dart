@@ -415,7 +415,12 @@ final desktopLocalProxyOnlyProvider = Provider<bool>((ref) {
   final wantsTun = ref.watch(
     patchClashConfigProvider.select((state) => state.tun.enable),
   );
-  return !systemProxy && !wantsTun && !ref.watch(realTunEnableProvider);
+  // A restored Windows preference alone does not take over another desktop.
+  final managed =
+      systemProxy &&
+      (system.canSetSystemProxy ||
+          ref.watch(systemProxyAppliedProvider) == true);
+  return !managed && !wantsTun && !ref.watch(realTunEnableProvider);
 });
 
 final systemProxyAppliedProvider = StateProvider<bool?>((ref) => null);
@@ -450,7 +455,7 @@ TrayState trayState(Ref ref) {
     // 端口避让生效时，托盘里的局域网地址必须跟着变，否则用户按它连会失败。
     port: ref.watch(effectiveMixedPortProvider),
     autoLaunch: appSetting.autoLaunch,
-    systemProxy: networkProps.systemProxy,
+    systemProxy: system.canSetSystemProxy && networkProps.systemProxy,
     tunEnable: clashConfig.tun.enable,
     isStart: isStart,
     locale: appSetting.locale,

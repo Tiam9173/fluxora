@@ -751,6 +751,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sync data via WebDAV or locally",
     ),
     "backupCheckDetails": MessageLookupByLibrary.simpleMessage("Check details"),
+    "backupDeviceAccess": MessageLookupByLibrary.simpleMessage(
+      "Device keys stay local. Reauthorize Mesh and protected WebDAV accounts on a new device.",
+    ),
+    "backupManualConflict": MessageLookupByLibrary.simpleMessage(
+      "Local source conflicts · merging is blocked. Replacing overwrites these sources.",
+    ),
+    "backupManualRestorable": MessageLookupByLibrary.simpleMessage(
+      "Manual sources to restore",
+    ),
+    "backupManualSkipped": MessageLookupByLibrary.simpleMessage(
+      "Not portable · no unique matching node",
+    ),
     "backupPartialHint": MessageLookupByLibrary.simpleMessage(
       "Only profiles that pass the checks will be merged. Damaged or missing profiles, aggregates, scripts and other settings will be skipped.",
     ),
@@ -1044,6 +1056,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "Parallel requests per batch (up to 50). Use 8–16 on slower devices.",
     ),
+    "configAggregateStage": MessageLookupByLibrary.simpleMessage(
+      "Aggregate merge",
+    ),
+    "configAppliedAt": MessageLookupByLibrary.simpleMessage(
+      "Last accepted by Core",
+    ),
+    "configCandidate": MessageLookupByLibrary.simpleMessage("Pending preview"),
+    "configConstraints": MessageLookupByLibrary.simpleMessage(
+      "Client constraints",
+    ),
+    "configPrivateDns": MessageLookupByLibrary.simpleMessage(
+      "Private DNS protection",
+    ),
+    "configTrail": MessageLookupByLibrary.simpleMessage(
+      "Configuration sources",
+    ),
+    "configTrailHint": MessageLookupByLibrary.simpleMessage(
+      "Later changes take precedence. Provider contents and script output are not evaluated in preview.",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("Confirm"),
     "confirmClearInvalid": MessageLookupByLibrary.simpleMessage(
       "Remove every residential IP that failed the check?",
@@ -1190,6 +1221,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "content": MessageLookupByLibrary.simpleMessage("Content"),
     "contentScheme": MessageLookupByLibrary.simpleMessage("Content"),
     "continent": MessageLookupByLibrary.simpleMessage("Continent"),
+    "controlNextStart": MessageLookupByLibrary.simpleMessage(
+      "Service stopped · Applies on next start",
+    ),
     "controlSecret": MessageLookupByLibrary.simpleMessage("Control Secret"),
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API access password",
@@ -1272,6 +1306,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "Manually switch dark app icon",
     ),
     "dashboard": MessageLookupByLibrary.simpleMessage("Home"),
+    "davOldKeyNotRemoved": MessageLookupByLibrary.simpleMessage(
+      "Saved, but the old WebDAV password could not be removed from the keychain.",
+    ),
+    "davProtectPassword": MessageLookupByLibrary.simpleMessage(
+      "Store password in this device’s keychain",
+    ),
+    "davVaultAddress": MessageLookupByLibrary.simpleMessage(
+      "Use an address without embedded credentials, query or fragment.",
+    ),
+    "davVaultUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Cannot verify access to the keychain. Unlock it and retry.",
+    ),
     "days": m25,
     "dedicatedGroup": MessageLookupByLibrary.simpleMessage(
       "Create a dedicated chain proxy group",
@@ -2101,6 +2147,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "Append hosts to current config",
     ),
+    "hotkeyBindingFailed": MessageLookupByLibrary.simpleMessage(
+      "Shortcut unavailable. Check for a conflict or desktop restrictions.",
+    ),
     "hotkeyConflict": MessageLookupByLibrary.simpleMessage("Hotkey Conflict"),
     "hotkeyManagement": MessageLookupByLibrary.simpleMessage(
       "Hotkey Management",
@@ -2699,6 +2748,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeClearResults": MessageLookupByLibrary.simpleMessage(
       "Clear test results",
     ),
+    "nodeDelayAmbiguous": MessageLookupByLibrary.simpleMessage(
+      "Ambiguous source · not recorded",
+    ),
+    "nodeDelayEmpty": MessageLookupByLibrary.simpleMessage(
+      "No tests for this target",
+    ),
+    "nodeDelayHistory": MessageLookupByLibrary.simpleMessage(
+      "Test history · last 30 min",
+    ),
+    "nodeDelayInconclusive": MessageLookupByLibrary.simpleMessage(
+      "No confirmed result",
+    ),
+    "nodeDelayMedian": MessageLookupByLibrary.simpleMessage("Median"),
+    "nodeDelaySamples": MessageLookupByLibrary.simpleMessage("Samples"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage(
       "Delete duplicate servers",
     ),
@@ -2763,12 +2826,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeSortDelay": MessageLookupByLibrary.simpleMessage("By latency"),
     "nodeSortName": MessageLookupByLibrary.simpleMessage("By name"),
     "nodeSortProtocol": MessageLookupByLibrary.simpleMessage("By protocol"),
+    "nodeStandaloneUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Core X does not support standalone ShadowTLS or Juicity. Keep ShadowTLS nested in a supported node. Nothing was imported.",
+    ),
     "nodeTestAll": MessageLookupByLibrary.simpleMessage("Test all"),
     "nodeTestCancel": MessageLookupByLibrary.simpleMessage("Cancel test"),
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "Apply this profile before running URL tests",
     ),
     "nodeTestingProgress": m86,
+    "nodeUnsupportedLegacy": MessageLookupByLibrary.simpleMessage(
+      "Unsupported standalone protocol. Correct the profile or remove this node.",
+    ),
     "nodeUpdateSubscription": MessageLookupByLibrary.simpleMessage(
       "Update current subscription",
     ),
@@ -3362,13 +3431,42 @@ class MessageLookup extends MessageLookupByLibrary {
     "roleRelay": MessageLookupByLibrary.simpleMessage("Relay node"),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("Rotating Circle"),
     "rule": MessageLookupByLibrary.simpleMessage("Rule"),
+    "ruleConflict": MessageLookupByLibrary.simpleMessage(
+      "Duplicate, invalid or shadowed rule",
+    ),
+    "ruleContextChanged": MessageLookupByLibrary.simpleMessage(
+      "Cannot confirm the active configuration. Reopen the connection or check overrides.",
+    ),
+    "ruleExactHint": MessageLookupByLibrary.simpleMessage(
+      "Only this target. Earlier rules may take precedence. Check a new connection after applying.",
+    ),
+    "ruleFirst": MessageLookupByLibrary.simpleMessage("First in local rules"),
+    "ruleFromConnection": MessageLookupByLibrary.simpleMessage(
+      "Create an exact rule",
+    ),
+    "ruleHitsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "No unique rule or reliable counter",
+    ),
+    "ruleLast": MessageLookupByLibrary.simpleMessage("Last in local rules"),
     "ruleName": MessageLookupByLibrary.simpleMessage("Rule Name"),
+    "ruleNoReceipt": MessageLookupByLibrary.simpleMessage(
+      "No verified active configuration. Only the current profile can be reviewed.",
+    ),
+    "ruleObservedExact": MessageLookupByLibrary.simpleMessage(
+      "New connection matches the saved rule and group",
+    ),
     "ruleProviderWarningsTitle": MessageLookupByLibrary.simpleMessage(
       "Some rule-sets were not loaded",
     ),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("Rule Providers"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage(
       "Rule Providers",
+    ),
+    "ruleScriptOwner": MessageLookupByLibrary.simpleMessage(
+      "A script or aggregate controls these rules. Review its overrides first.",
+    ),
+    "ruleStatsRead": MessageLookupByLibrary.simpleMessage(
+      "Read rule hits for this configuration",
     ),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Rule Target"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("Rules"),
@@ -3379,6 +3477,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "runtimeRoutePending": MessageLookupByLibrary.simpleMessage(
       "Route not observed yet",
     ),
+    "safeReport": MessageLookupByLibrary.simpleMessage("Diagnostic summary"),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("Save and apply"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("Save changes?"),
@@ -3696,9 +3795,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "topologyTarget": MessageLookupByLibrary.simpleMessage("Target service"),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("Total Traffic"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy Port"),
+    "trafficIdentityHint": MessageLookupByLibrary.simpleMessage(
+      "Only recorded app traffic is counted. Missing process data cannot be attributed later. Settings affect new connections.",
+    ),
+    "trafficKnownBytes": MessageLookupByLibrary.simpleMessage("Identified"),
+    "trafficScopeLedger": MessageLookupByLibrary.simpleMessage(
+      "Recorded app connections, including direct traffic. The proxy-only switch uses a different counter.",
+    ),
     "trafficSinceStart": MessageLookupByLibrary.simpleMessage(
       "Since this session started",
     ),
+    "trafficUnknownBytes": MessageLookupByLibrary.simpleMessage("Unidentified"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("Traffic Usage"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage(
       "Tray Click Behavior",
@@ -3795,6 +3902,21 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tvNeedUrl": MessageLookupByLibrary.simpleMessage(
       "Enter the subscription link first",
+    ),
+    "tvPairConfirm": MessageLookupByLibrary.simpleMessage(
+      "Import this profile only if you sent it from your phone.",
+    ),
+    "tvPairInstructions": MessageLookupByLibrary.simpleMessage(
+      "On your phone, open Fluxora → Add profile → Scan. This code is valid once for 2 minutes.",
+    ),
+    "tvPairLimits": MessageLookupByLibrary.simpleMessage(
+      "Send an HTTPS link or a YAML profile up to 1 MiB. Only scan a code shown on your own TV.",
+    ),
+    "tvPairNotConfirmed": MessageLookupByLibrary.simpleMessage(
+      "TV import was not confirmed. Check the TV before trying again.",
+    ),
+    "tvPairSending": MessageLookupByLibrary.simpleMessage(
+      "Confirm the import on your TV.",
     ),
     "tvPickFile": MessageLookupByLibrary.simpleMessage(
       "Choose a .yaml / .yml config",

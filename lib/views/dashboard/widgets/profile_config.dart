@@ -2,7 +2,7 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
-import 'package:fluxora/services/profile_sync.dart';
+import 'package:fluxora/views/profiles/profile_sync.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -30,46 +30,11 @@ class _ProfileConfigCardState extends ConsumerState<ProfileConfigCard> {
 
   Future<void> _refresh(Profile profile) async {
     if (_refreshing) return;
-    final sources = _sources(profile)
-        .where((source) => source.type == ProfileType.url && !source.isUpdating)
-        .toList();
-    if (sources.isEmpty) return;
     setState(() => _refreshing = true);
-    final keepAlive = ProviderScope.containerOf(
-      context,
-    ).listen(profilesProvider, (_, _) {});
-    final notifier = ref.read(profilesProvider.notifier);
-    List<ProfileSyncFailure> errors = [];
     try {
-      errors = await syncRemoteProfiles(
-        profiles: sources,
-        update: globalState.appController.updateProfile,
-        setUpdating: (id, isUpdating) {
-          // Preserve edits made while the download was running.
-          notifier.updateProfile(
-            id,
-            (profile) => profile.copyWith(isUpdating: isUpdating),
-          );
-        },
-      );
+      await syncProfileSources(context, _sources(profile));
     } finally {
-      keepAlive.close();
       if (mounted) setState(() => _refreshing = false);
-    }
-    if (errors.isNotEmpty) {
-      globalState.showMessage(
-        title: appLocalizations.tip,
-        message: TextSpan(
-          text: errors
-              .map(
-                (failure) =>
-                    '${failure.profile.label ?? failure.profile.id}: '
-                    '${failure.error.formatError}',
-              )
-              .join('\n'),
-        ),
-        cancelable: false,
-      );
     }
   }
 

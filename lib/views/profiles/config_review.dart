@@ -1,10 +1,14 @@
 import 'dart:convert';
+import 'package:intl/intl.dart' show DateFormat;
 import 'dart:io';
 import 'dart:isolate';
 
 import 'package:collection/collection.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/config_diff.dart';
+import 'package:fluxora/common/config_provenance.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
+import 'package:fluxora/views/profiles/override_profile.dart';
 import 'package:fluxora/common/config_preflight.dart';
 import 'package:fluxora/common/config_issue_localizations.dart';
 import 'package:fluxora/common/node_overrides.dart';
@@ -23,8 +27,16 @@ class ConfigReviewData {
     required this.diff,
     required this.isDraft,
     this.sourceIsAggregate = false,
+    this.profile,
+    this.receipt,
+    this.scriptPending = false,
+    this.dnsPending = false,
   });
 
+  final Profile? profile;
+  final AppliedConfig? receipt;
+  final bool scriptPending;
+  final bool dnsPending;
   final ConfigPreflightResult current;
   final ConfigPreflightResult candidate;
   final ConfigDiffResult? diff;
@@ -57,6 +69,11 @@ Future<ConfigReviewData> loadProfileConfigReview(
   final settings = globalState.config;
   final aggregate = settings.aggregateForProfile(profile.id);
   final sourceId = aggregate?.baseProfileId ?? profile.id;
+  final receipt = globalState.lastAppliedConfig?.id == profile.id
+      ? globalState.lastAppliedConfig
+      : null;
+  final scriptPending =
+      settings.scriptProps.currentScript != null && profile.useScriptOverride;
   final file = File(await appPath.getProfilePath(sourceId));
   if (!await file.exists() || await file.length() > 16 * 1024 * 1024) {
     throw const FormatException(
@@ -81,11 +98,13 @@ Future<ConfigReviewData> loadProfileConfigReview(
               ),
         isDraft: true,
         sourceIsAggregate: aggregate != null,
+        profile: profile,
+        receipt: receipt,
+        dnsPending: settings.overrideDns,
+        scriptPending: scriptPending,
       );
     });
   }
-  final scriptPending =
-      settings.scriptProps.currentScript != null && profile.useScriptOverride;
   if (raw.config == null) {
     return ConfigReviewData(
       current: raw,
@@ -93,6 +112,10 @@ Future<ConfigReviewData> loadProfileConfigReview(
       diff: null,
       isDraft: false,
       sourceIsAggregate: aggregate != null,
+      profile: profile,
+      receipt: receipt,
+      dnsPending: settings.overrideDns,
+      scriptPending: scriptPending,
     );
   }
   final candidate = jsonDecode(jsonEncode(raw.config)) as Map<String, dynamic>;
@@ -145,6 +168,10 @@ Future<ConfigReviewData> loadProfileConfigReview(
       diff: diffConfigs(raw.config!, candidate, candidateOverrides: overrides),
       isDraft: false,
       sourceIsAggregate: aggregate != null,
+      profile: profile,
+      receipt: receipt,
+      dnsPending: settings.overrideDns,
+      scriptPending: scriptPending,
     );
   });
 }
@@ -286,6 +313,7 @@ class _ConfigReviewContentState extends State<ConfigReviewContent> {
                         ],
                       ),
                       const SizedBox(height: FluxoraSpacing.sm),
+                      if (data.profile != null) ConfigSourceTile(data: data),
                       if (_tab != 2 && (report.hasErrors || report.isParsed))
                         Padding(
                           padding: const EdgeInsets.only(
@@ -638,6 +666,122 @@ class _IssueLocationsState extends State<_IssueLocations> {
           TextButton(
             onPressed: () => setState(() => _all = true),
             child: Text(context.l10n.uiShowMore2(items.length - previewSize)),
+          ),
+      ],
+    );
+  }
+}
+
+class ConfigSourceTile extends StatelessWidget {
+  const ConfigSourceTile({super.key, required this.data});
+  final ConfigReviewData data;
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final profile = data.profile!;
+    final receipt = data.receipt;
+    final names = {
+      'dns': 'DNS',
+      'rules': l.aggregatePreviewRules,
+      'rule-providers': l.ruleProvidersCount,
+      'proxy-groups': l.aggregatePreviewGroups,
+      'proxy-providers': l.proxyProvidersCount,
+    };
+    String label(ConfigStage s) => switch (s) {
+      ConfigStage.subscription => l.profile,
+      ConfigStage.script => l.script,
+      ConfigStage.user => l.override,
+      ConfigStage.aggregate => l.configAggregateStage,
+      ConfigStage.client => l.configConstraints,
+      ConfigStage.privateDns => l.configPrivateDns,
+    };
+    final index = globalState.config.profiles.indexWhere(
+      (p) => p.id == profile.id,
+    );
+    final name = redactDiagnosticText(profile.label ?? '');
+    final planned = [
+      l.profile,
+      if (data.sourceIsAggregate) l.configAggregateStage,
+      if (data.scriptPending) l.script,
+      if ((profile.overrideData.enable &&
+              !data.scriptPending &&
+              !data.sourceIsAggregate) ||
+          data.dnsPending)
+        l.override,
+    ];
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text(l.configTrail),
+      subtitle: Text(
+        [
+          if (index >= 0) '#${index + 1}',
+          if (name.isNotEmpty) name,
+          data.isDraft ? l.preview : l.configCandidate,
+        ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(planned.join(' · '), style: context.textTheme.titleSmall),
+        if (data.scriptPending && profile.overrideData.enable)
+          Text(l.ruleScriptOwner, style: context.textTheme.bodySmall),
+        Text(l.configTrailHint, style: context.textTheme.bodySmall),
+        const Divider(),
+        Text(l.configAppliedAt, style: context.textTheme.titleSmall),
+        Text(
+          receipt == null
+              ? l.unknown
+              : '${DateFormat.yMd().add_Hm().format(receipt.at.toLocal())} · #${receipt.generation}',
+          style: context.textTheme.bodySmall,
+        ),
+        if (receipt != null) ...[
+          if (receipt.warnings) Text(l.ruleProviderWarningsTitle),
+          for (final entry in names.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.value,
+                    style: context.textTheme.labelLarge?.copyWith(
+                      color: context.colorScheme.primary,
+                    ),
+                  ),
+                  Text(
+                    receipt.changes[entry.key]
+                            ?.map((e) {
+                              final change = switch (e.kind) {
+                                SectionChange.added => l.add,
+                                SectionChange.removed => l.chainDelete,
+                                SectionChange.changed => l.nodeDetailModified,
+                              };
+                              return '${label(e.stage)} ($change · ${e.count})';
+                            })
+                            .join(' → ') ??
+                        l.unknown,
+                    style: context.textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+        ],
+        if (index >= 0 &&
+            !data.isDraft &&
+            !data.sourceIsAggregate &&
+            !data.scriptPending)
+          TextButton.icon(
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(l.override),
+            onPressed: () {
+              if (globalState.config.profiles.getProfile(profile.id) != null) {
+                BaseNavigator.push<void>(
+                  context,
+                  OverrideProfileView(profileId: profile.id),
+                );
+              }
+            },
           ),
       ],
     );

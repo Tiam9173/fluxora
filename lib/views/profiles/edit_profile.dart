@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/pages/editor.dart';
@@ -209,15 +210,21 @@ class EditProfileViewState extends State<EditProfileView> {
       } else {
         try {
           await Future.delayed(commonDuration);
-          await appController.updateProfile(profile);
+          await appController.applyProfileUrlEdit(
+            profile,
+            expected: widget.profile,
+          );
         } on Object catch (e) {
           await globalState.showMessage(
             title: appLocalizations.tip,
             message: TextSpan(
-              text: '${profile.label ?? profile.id}: ${e.formatError}',
+              text: redactDiagnosticText(
+                '${profile.label ?? profile.id}: ${e.formatError}',
+              ),
             ),
             cancelable: false,
           );
+          return;
         }
       }
     }

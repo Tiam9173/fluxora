@@ -14,6 +14,7 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/services/dav_credentials.dart';
 import 'package:fluxora/widgets/dialog.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_status.dart';
@@ -33,6 +34,9 @@ class BackupAndRecovery extends ConsumerStatefulWidget {
 }
 
 class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
+  DAV? _account;
+  Future<DAVClient>? _client;
+  Future<bool>? _ping;
   bool _busy = false;
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -64,9 +68,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
             String password,
             bool allowUnencryptedSensitiveContent,
           })
-        >(
-          child: const BackupEncryptDialog(),
-        );
+        >(child: const BackupEncryptDialog());
     if (choice == null || !mounted) return null;
     late final BackupInspection inspection;
     final bytes = await globalState.appController.safeRun<Uint8List>(
@@ -283,12 +285,38 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
   @override
   Widget build(BuildContext context) {
     final dav = ref.watch(appDAVSettingProvider);
-    final client = dav != null ? DAVClient(dav) : null;
+    if (_account != dav) {
+      _account = dav;
+      _client = dav == null
+          ? null
+          : const DavCredentials().resolve(dav).then(DAVClient.new);
+      _ping = _client?.then((value) => value.pingCompleter.future);
+    }
+    final client = _client;
+    void remote(Future<void> Function(DAVClient) action) {
+      _run(() async {
+        late final DAVClient resolved;
+        try {
+          resolved = await client!;
+        } on DavCredentialException {
+          // A locked keychain can be retried after unlocking.
+          if (context.mounted) {
+            _account = null;
+            globalState.showNotifier(context.l10n.davVaultUnavailable);
+          }
+          return;
+        }
+        if (mounted && dav == ref.read(appDAVSettingProvider)) {
+          await action(resolved);
+        }
+      });
+    }
+
     final compact =
         MediaQuery.sizeOf(context).width < 420 ||
         MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final accountAction = FilledButton.tonal(
-      onPressed: () => _showAddWebDAV(dav),
+      onPressed: _busy ? null : () => _showAddWebDAV(dav),
       child: Text(dav == null ? appLocalizations.bind : appLocalizations.edit),
     );
     return generateListView([
@@ -332,7 +360,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
                   spacing: FluxoraSpacing.sm,
                   children: [
                     FutureBuilder<bool>(
-                      future: client!.pingCompleter.future,
+                      future: _ping,
                       builder: (_, snapshot) {
                         final waiting =
                             snapshot.connectionState != ConnectionState.done;
@@ -363,6 +391,8 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
                                     ? context.l10n.uiCheckingConnection
                                     : connected
                                     ? context.l10n.connectionConnected
+                                    : snapshot.error is DavCredentialException
+                                    ? context.l10n.davVaultUnavailable
                                     : context.l10n.healthError,
                                 style: context.textTheme.bodySmall?.copyWith(
                                   color: color,
@@ -395,22 +425,23 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
             ListItem(
               leading: const SectionIcon(Icons.cloud_upload_rounded),
               onTap: () {
-                _run(() => _backupOnWebDAV(client));
+                remote(_backupOnWebDAV);
               },
               title: Text(appLocalizations.backup),
               subtitle: Text(appLocalizations.remoteBackupDesc),
             ),
             ListItem(
               leading: const SectionIcon(Icons.inventory_2_rounded),
-              onTap: () => _run(
-                () => _handleRecoveryOnWebDAV(context, client, viewOnly: true),
+              onTap: () => remote(
+                (client) =>
+                    _handleRecoveryOnWebDAV(context, client, viewOnly: true),
               ),
               title: Text(context.l10n.uiViewBackups),
             ),
             ListItem(
               leading: const SectionIcon(Icons.restore_rounded),
               onTap: () {
-                _run(() => _handleRecoveryOnWebDAV(context, client));
+                remote((client) => _handleRecoveryOnWebDAV(context, client));
               },
               title: Text(context.l10n.uiPreviewRestore),
               subtitle: Text(appLocalizations.remoteRecoveryDesc),
@@ -615,6 +646,11 @@ class _BackupSummaryState extends State<_BackupSummary> {
             ),
           ],
         ),
+        if (inspection.manualCount > 0)
+          Text('${l10n.backupManualRestorable} · ${inspection.manualCount}'),
+        if (inspection.config['omittedManualSources'] case final int count
+            when count > 0)
+          Text('${l10n.backupManualSkipped} · $count'),
         if (inspection.createdAt != null)
           Text(
             DateFormat.yMd().add_Hm().format(inspection.createdAt!.toLocal()),
@@ -686,6 +722,7 @@ class _BackupSummaryState extends State<_BackupSummary> {
               Text(
                 l10n.uiIncludesSettingsProfileBodiesDownloadedProxyProviderCaches,
               ),
+              Text(l10n.backupDeviceAccess),
               Text(
                 l10n.uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared,
               ),
@@ -819,7 +856,14 @@ class BackupRestorePreviewDialog extends StatelessWidget {
                   l10n.uiPreviewOnlyNothingApplied,
                   style: context.textTheme.bodySmall,
                 ),
-                if (!preview.canRestore && count == 0)
+                if (preview.manualConflicts > 0)
+                  Text(
+                    '${l10n.backupManualConflict} ×${preview.manualConflicts}',
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: context.colorScheme.error,
+                    ),
+                  )
+                else if (!preview.canRestore && count == 0)
                   Text(
                     l10n.uiMissingOrInvalidContentsBlockRestore,
                     style: context.textTheme.bodyMedium?.copyWith(
@@ -1080,6 +1124,9 @@ class WebDAVFormDialog extends ConsumerStatefulWidget {
 }
 
 class _WebDAVFormDialogState extends ConsumerState<WebDAVFormDialog> {
+  late bool _protect;
+  bool _saving = false;
+  String? _error;
   late TextEditingController uriController;
   late TextEditingController userController;
   late TextEditingController passwordController;
@@ -1089,28 +1136,78 @@ class _WebDAVFormDialogState extends ConsumerState<WebDAVFormDialog> {
   @override
   void initState() {
     super.initState();
+    _protect = widget.dav?.credentialRef != null;
     uriController = TextEditingController(text: widget.dav?.uri);
     userController = TextEditingController(text: widget.dav?.user);
     passwordController = TextEditingController(text: widget.dav?.password);
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    ref.read(appDAVSettingProvider.notifier).value = DAV(
-      uri: uriController.text,
-      user: userController.text,
-      password: passwordController.text,
-    );
-    Navigator.pop(context);
+  Future<bool> _persist(DAV? account) async {
+    if (!mounted || globalState.config.dav != widget.dav) return false;
+    final settings = ref.read(appDAVSettingProvider.notifier);
+    settings.value = account;
+    try {
+      if (await preferences.saveConfig(globalState.config) &&
+          globalState.config.dav == account) {
+        return true;
+      }
+    } catch (_) {
+      // The platform cache may have changed even when its write failed.
+    }
+    if (globalState.config.dav == account) {
+      if (mounted) {
+        settings.value = widget.dav;
+      } else {
+        globalState.config = globalState.config.copyWith(dav: widget.dav);
+      }
+    }
+    if (!await preferences.saveConfig(globalState.config)) {
+      throw StateError('WebDAV rollback failed');
+    }
+    return false;
   }
 
-  void _delete() {
-    ref.read(appDAVSettingProvider.notifier).value = null;
-    Navigator.pop(context);
+  Future<void> _submit({bool remove = false}) async {
+    if (_saving || (!remove && !_formKey.currentState!.validate())) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await const DavCredentials().replace(
+        previous: widget.dav,
+        input: remove
+            ? null
+            : DAV(
+                uri: uriController.text,
+                user: userController.text,
+                password: passwordController.text,
+                fileName: widget.dav?.fileName ?? defaultDavFileName,
+              ),
+        protect: _protect,
+        persist: _persist,
+      );
+      if (mounted) Navigator.pop(context);
+    } on DavCleanupException {
+      if (mounted) Navigator.pop(context);
+      globalState.showNotifier(appLocalizations.davOldKeyNotRemoved);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = e is DavCredentialException
+              ? context.l10n.davVaultUnavailable
+              : context.l10n.uiSettingsCouldNotBeSavedPleaseRetry;
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
+    uriController.dispose();
+    userController.dispose();
+    passwordController.dispose();
     _obscureController.dispose();
     super.dispose();
   }
@@ -1121,14 +1218,23 @@ class _WebDAVFormDialogState extends ConsumerState<WebDAVFormDialog> {
       title: appLocalizations.webDAVConfiguration,
       actions: [
         if (widget.dav != null)
-          TextButton(onPressed: _delete, child: Text(appLocalizations.delete)),
-        TextButton(onPressed: _submit, child: Text(appLocalizations.save)),
+          TextButton(
+            onPressed: _saving ? null : () => _submit(remove: true),
+            child: Text(appLocalizations.delete),
+          ),
+        TextButton(
+          onPressed: _saving ? null : _submit,
+          child: Text(appLocalizations.save),
+        ),
       ],
       child: Form(
         key: _formKey,
         child: Wrap(
           runSpacing: 16,
           children: [
+            if (_error != null)
+              Text(_error!, style: TextStyle(color: context.colorScheme.error)),
+            if (_saving) const LinearProgressIndicator(),
             TextFormField(
               controller: uriController,
               textDirection: TextDirection.ltr,
@@ -1143,6 +1249,9 @@ class _WebDAVFormDialogState extends ConsumerState<WebDAVFormDialog> {
               validator: (String? value) {
                 if (value == null || value.isEmpty || !value.isUrl) {
                   return appLocalizations.addressTip;
+                }
+                if (_protect && !DavCredentials.validAddress(value)) {
+                  return context.l10n.davVaultAddress;
                 }
                 return null;
               },
@@ -1161,6 +1270,15 @@ class _WebDAVFormDialogState extends ConsumerState<WebDAVFormDialog> {
                 return null;
               },
             ),
+            if (!appPath.isPortable)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.davProtectPassword),
+                value: _protect,
+                onChanged: _saving || widget.dav?.credentialRef != null
+                    ? null
+                    : (value) => setState(() => _protect = value!),
+              ),
             ValueListenableBuilder(
               valueListenable: _obscureController,
               builder: (_, obscure, _) {
@@ -1235,9 +1353,7 @@ class _BackupEncryptDialogState extends State<BackupEncryptDialog> {
       return;
     }
     if (_formKey.currentState?.validate() != true) return;
-    Navigator.of(
-      context,
-    ).pop((
+    Navigator.of(context).pop((
       encrypt: true,
       password: _passwordController.text,
       allowUnencryptedSensitiveContent: false,

@@ -37,6 +37,10 @@ class System {
 
   bool get isDesktop => isWindows || isMacOS || isLinux;
 
+  /// Only the Windows desktop backend can acquire and release proxy ownership.
+  /// Android's VPN proxy is a separate preference.
+  bool get canSetSystemProxy => isWindows;
+
   bool get isWindows =>
       platformOverride == 'windows' ||
       (platformOverride == null && Platform.isWindows);

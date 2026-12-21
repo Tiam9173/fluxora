@@ -191,6 +191,32 @@ void main() {
     expect(dashboardRefreshManager.isRunning, isFalse);
   });
 
+  testWidgets(
+    '30 dashboard entrances keep one refresh clock and no callbacks after exit',
+    (tester) async {
+      final refresh = DashboardRefreshManager();
+      addTearDown(refresh.stop);
+      var callbacks = 0;
+      void observe() => callbacks++;
+      for (var i = 0; i < 30; i++) {
+        refresh.tick1s.addListener(observe);
+        refresh.start();
+        refresh.start();
+        await tester.pump(const Duration(seconds: 1));
+        expect(refresh.tick1s.value, i + 1);
+        refresh.stop();
+        refresh.tick1s.removeListener(observe);
+        await tester.pump(const Duration(seconds: 2));
+        expect(refresh.tick1s.value, i + 1);
+      }
+      expect(callbacks, 30);
+      expect(refresh.tick5s.value, 6);
+      expect(refresh.isRunning, isFalse);
+      await tester.pump(const Duration(hours: 4));
+      expect(refresh.tick1s.value, 30);
+    },
+  );
+
   testWidgets('a failed window query can recover on the next refresh', (
     tester,
   ) async {

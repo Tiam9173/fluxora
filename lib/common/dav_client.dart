@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:dio/dio.dart';
@@ -69,14 +70,7 @@ class BackupEntry {
   if (match == null) return null;
 
   int at(int group) => int.parse(match.group(group)!);
-  final timestamp = DateTime.utc(
-    at(1),
-    at(2),
-    at(3),
-    at(4),
-    at(5),
-    at(6),
-  );
+  final timestamp = DateTime.utc(at(1), at(2), at(3), at(4), at(5), at(6));
   // `DateTime.utc` silently rolls impossible dates over (month 13 → next year),
   // so a name like `20261301T...` would parse into a plausible-looking wrong
   // instant. Reject anything that does not round-trip.
@@ -168,8 +162,7 @@ List<BackupEntry> selectPrunableBackups(
   return versioned.sublist(maxVersions);
 }
 
-/// Display labels are resolved at failure time; operation tokens, retry
-/// decisions and the original diagnostic logged by the client stay unchanged.
+/// Keep error categories translatable without exposing server bodies or URLs.
 String localizedWebDavFailure(
   String operationName,
   Object error,
@@ -182,7 +175,10 @@ String localizedWebDavFailure(
     'delete' => l10n.delete,
     _ => operationName,
   };
-  return l10n.uiErrorDavOperation(_localizedWebDavError(error, l10n), operation);
+  return l10n.uiErrorDavOperation(
+    _localizedWebDavError(error, l10n),
+    operation,
+  );
 }
 
 String _localizedWebDavError(Object error, AppLocalizations l10n) {
@@ -213,7 +209,7 @@ String _localizedWebDavError(Object error, AppLocalizations l10n) {
   if (storeFailure != null && storeFailure.end == errorStr.length) {
     return l10n.uiErrorDavStoreUnconfirmed(storeFailure.group(1)!);
   }
-  return errorStr;
+  return error is StateError ? redactDiagnosticText(errorStr) : l10n.unknown;
 }
 
 class DAVClient {
@@ -223,6 +219,7 @@ class DAVClient {
   late final Uri _serverUri;
 
   DAVClient(DAV dav) {
+    if (dav.credentialRef != null) throw StateError('WebDAV key unresolved');
     client = newClient(dav.uri, user: dav.user, password: dav.password);
     fileName = dav.fileName;
     _serverUri = Uri.parse(dav.uri);
@@ -258,8 +255,8 @@ class DAVClient {
       await client.ping();
       commonPrint.log('WebDAV ping successful');
       return true;
-    } catch (e) {
-      commonPrint.log('WebDAV ping failed: $e');
+    } catch (_) {
+      commonPrint.log('WebDAV ping failed');
       return false;
     }
   }
@@ -354,10 +351,10 @@ class DAVClient {
     )) {
       try {
         await client.remove('$root/${entry.name}');
-      } catch (e) {
+      } catch (_) {
         // A failed prune must not fail the backup that just succeeded, but it
         // must not be silent either.
-        commonPrint.log('Prune backup failed for ${entry.name}: $e');
+        commonPrint.log('WebDAV prune failed');
       }
     }
   }
@@ -368,15 +365,13 @@ class DAVClient {
   Future<bool> backup(Uint8List data, {String? password}) async {
     return await _retryOperation(() async {
       final seal = password != null && password.isNotEmpty;
-      final payload = seal
-          ? await BackupCrypto.encrypt(data, password)
-          : data;
+      final payload = seal ? await BackupCrypto.encrypt(data, password) : data;
       // AppController already seals user exports before handing them to DAV.
       final encrypted = BackupCrypto.hasEncryptedHeader(payload);
       try {
         await client.mkdir(root);
-      } catch (e) {
-        commonPrint.log('WebDAV mkdir warning (may already exist): $e');
+      } catch (_) {
+        commonPrint.log('WebDAV mkdir warning');
       }
 
       // Pick a free name, upload, then confirm the file we find under that name
@@ -392,9 +387,7 @@ class DAVClient {
       for (var attempt = 1; attempt <= maxAttempts; attempt++) {
         final targetName = await getNextBackupFileName(encrypted: encrypted);
         final targetPath = '$root/$targetName';
-        commonPrint.log(
-          'WebDAV backup: uploading ${payload.length} bytes to $targetPath',
-        );
+        commonPrint.log('WebDAV backup: uploading ${payload.length} bytes');
 
         await client.write(targetPath, payload);
 
@@ -402,22 +395,24 @@ class DAVClient {
           (e) => e.name.toLowerCase() == targetName.toLowerCase(),
         );
         if (landed.isEmpty) {
-          commonPrint.log('WebDAV backup: $targetName missing after upload');
+          commonPrint.log('WebDAV backup: missing after upload');
           continue;
         }
 
-        commonPrint.log('WebDAV backup successful: $targetName');
+        commonPrint.log('WebDAV backup successful');
 
         // Only now that the new backup is confirmed on the server.
         try {
           await _pruneOldBackups();
-        } catch (e) {
-          commonPrint.log('Prune after backup failed: $e');
+        } catch (_) {
+          commonPrint.log('Prune after backup failed');
         }
         return true;
       }
 
-      throw Exception('Could not store a new backup after $maxAttempts attempts');
+      throw Exception(
+        'Could not store a new backup after $maxAttempts attempts',
+      );
     }, operationName: 'backup');
   }
 
@@ -425,12 +420,12 @@ class DAVClient {
     return await _retryOperation(() async {
       final target = targetFileName ?? fileName;
       final targetPath = target.startsWith('/') ? target : '$root/$target';
-      commonPrint.log('WebDAV recovery: downloading from $targetPath');
+      commonPrint.log('WebDAV recovery: downloading');
 
       try {
         await client.mkdir(root);
-      } catch (e) {
-        commonPrint.log('WebDAV mkdir warning: $e');
+      } catch (_) {
+        commonPrint.log('WebDAV mkdir warning');
       }
 
       final data = await client.read(targetPath);
@@ -463,13 +458,13 @@ class DAVClient {
 
         if (isLastAttempt) {
           commonPrint.log(
-            'WebDAV $operationName failed after $maxAttempts attempts: $e',
+            'WebDAV $operationName failed after $maxAttempts attempts',
           );
           throw localizedWebDavFailure(operationName, e, appLocalizations);
         }
 
         commonPrint.log(
-          'WebDAV $operationName attempt $attempt failed: $e, retrying in ${delay.inSeconds}s...',
+          'WebDAV $operationName attempt $attempt failed, retrying in ${delay.inSeconds}s...',
         );
         await Future.delayed(delay);
 

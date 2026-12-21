@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'add_profile.dart';
 import 'aggregate_view.dart';
 import 'profile_nodes_view.dart';
+import 'profile_sync.dart';
 import 'profile_chain_dialog.dart';
 import 'profile_import_empty_state.dart';
 import 'config_review.dart';
@@ -51,32 +52,8 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
     showAddProfileSheet(context);
   }
 
-  Future<void> _updateProfiles() async {
-    final profiles = globalState.config.profiles;
-    final messages = <String>[];
-    final updateProfiles = profiles.map<Future>((profile) async {
-      if (profile.type == ProfileType.file) return;
-      globalState.appController.setProfile(profile.copyWith(isUpdating: true));
-      try {
-        await globalState.appController.updateProfile(profile);
-      } on Object catch (e) {
-        messages.add('${profile.label ?? profile.id}: ${e.formatError}\n');
-        globalState.appController.setProfile(
-          profile.copyWith(isUpdating: false),
-        );
-      }
-    });
-    await Future.wait(updateProfiles);
-    if (messages.isNotEmpty) {
-      globalState.showMessage(
-        title: appLocalizations.tip,
-        message: TextSpan(
-          children: [for (final message in messages) TextSpan(text: message)],
-        ),
-        cancelable: false,
-      );
-    }
-  }
+  Future<void> _updateProfiles() =>
+      syncProfileSources(context, ref.read(profilesProvider));
 
   List<Widget> _buildActions({required bool hasProfiles}) {
     if (_reordering) {
@@ -440,23 +417,8 @@ class ProfileItem extends StatelessWidget {
     );
   }
 
-  Future updateProfile() async {
-    final appController = globalState.appController;
-    if (profile.type == ProfileType.file) return;
-    try {
-      appController.setProfile(profile.copyWith(isUpdating: true));
-      await appController.updateProfile(profile);
-    } on Object catch (e) {
-      appController.setProfile(profile.copyWith(isUpdating: false));
-      globalState.showMessage(
-        title: appLocalizations.tip,
-        message: TextSpan(
-          text: '${profile.label ?? profile.id}: ${e.formatError}',
-        ),
-        cancelable: false,
-      );
-    }
-  }
+  Future<void> updateProfile(BuildContext context) =>
+      syncProfileSources(context, [profile]);
 
   void _handleShowEditExtendPage(
     BuildContext context, {
@@ -847,7 +809,7 @@ class ProfileItem extends StatelessWidget {
           icon: Icons.sync_alt_sharp,
           label: appLocalizations.sync,
           onPressed: () {
-            updateProfile();
+            updateProfile(context);
           },
         ),
       ],
@@ -1018,10 +980,7 @@ class ProfileItem extends StatelessWidget {
             child: IconButton(
               key: ValueKey('aggregate-source-toggle-${profile.id}'),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(
-                width: 48,
-                height: 48,
-              ),
+              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
               color: context.colorScheme.primary,
               tooltip: sourcesExpanded
                   ? appLocalizations.aggregateCollapseSources

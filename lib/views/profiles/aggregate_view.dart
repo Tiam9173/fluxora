@@ -6,7 +6,7 @@ import 'package:fluxora/common/node_details.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
-import 'package:fluxora/services/profile_sync.dart';
+import 'package:fluxora/views/profiles/profile_sync.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/card.dart';
 import 'package:fluxora/widgets/choice_picker.dart';
@@ -145,30 +145,9 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
         .read(profilesProvider)
         .where((profile) => sourceIds.contains(profile.id))
         .toList();
-    if (!sources.any(
-      (profile) => profile.type == ProfileType.url && !profile.isUpdating,
-    )) {
-      await _loadStats();
-      return;
-    }
-
     if (mounted) setState(() => _syncingSources = true);
-    final keepAlive = ProviderScope.containerOf(
-      context,
-    ).listen(profilesProvider, (_, _) {});
-    final notifier = ref.read(profilesProvider.notifier);
-    List<ProfileSyncFailure> failures = [];
     try {
-      failures = await syncRemoteProfiles(
-        profiles: sources,
-        update: globalState.appController.updateProfile,
-        setUpdating: (id, isUpdating) {
-          notifier.updateProfile(
-            id,
-            (profile) => profile.copyWith(isUpdating: isUpdating),
-          );
-        },
-      );
+      await syncProfileSources(context, sources);
       if (mounted) {
         profiles = ref
             .read(profilesProvider)
@@ -180,24 +159,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
       }
       await _loadStats();
     } finally {
-      keepAlive.close();
       if (mounted) setState(() => _syncingSources = false);
-    }
-
-    if (failures.isNotEmpty) {
-      globalState.showMessage(
-        title: appLocalizations.tip,
-        message: TextSpan(
-          text: failures
-              .map(
-                (failure) =>
-                    '${failure.profile.label ?? failure.profile.id}: '
-                    '${failure.error.formatError}',
-              )
-              .join('\n'),
-        ),
-        cancelable: false,
-      );
     }
   }
 

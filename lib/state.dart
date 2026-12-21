@@ -32,6 +32,7 @@ import 'package:synchronized/synchronized.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'common/common.dart';
+import 'common/config_provenance.dart';
 import 'common/connection_timezone.dart';
 import 'common/quick_control_window.dart';
 import 'common/startup_cancellation.dart';
@@ -92,6 +93,7 @@ class GlobalState {
   AggregateConfigSummary? lastAggregateConfigSummary;
   AggregateConfigDiff? lastAggregateConfigDiff;
   String? lastGeneratedConfigProfileId;
+  AppliedConfig? lastAppliedConfig;
   ChainPolicyAliases chainPolicyAliases = {};
   Map<String, String> injectionLabels = const {};
   final Map<String, Map<String, dynamic>> _aggregateMemberCache = {};
@@ -882,6 +884,9 @@ class GlobalState {
     Completer<void>? cancellation,
     bool? overrideDns,
     bool validateBeforeWrite = false,
+    ConfigTrace? trace,
+    void Function(Map<String, dynamic>)? verifyCandidate,
+    void Function(void Function())? deferControllerPreferences,
   }) async {
     final setupTimer = preferCachedProviderNodes
         ? (Stopwatch()..start())
@@ -894,6 +899,8 @@ class GlobalState {
     final labels = <String, String>{};
     final clashConfig = await patchRawConfig(
       patchConfig: pathConfig,
+      trace: trace,
+      deferControllerPreferences: deferControllerPreferences,
       profile: sourceProfile,
       onSelectionRemapped: (selection) => selectedMap = Map.of(selection),
       policyAliases: aliases,
@@ -904,6 +911,7 @@ class GlobalState {
       overrideDns: overrideDns,
     );
     checkStartupCancellation(cancellation);
+    verifyCandidate?.call(clashConfig);
     if (validateBeforeWrite) {
       final error = await clashCore.validateConfig(
         await encodeYamlTask(clashConfig),
@@ -911,7 +919,7 @@ class GlobalState {
       if (error.isNotEmpty) throw FormatException(error);
       checkStartupCancellation(cancellation);
     }
-    await _writeRunningConfig(clashConfig);
+    await _writeRunningConfig(clashConfig, trace: trace);
     final aggregate = config.aggregateForProfile(sourceProfileId);
     if (aggregate?.profileId case final id?) {
       await _writeRunningConfig(
@@ -937,16 +945,20 @@ class GlobalState {
   Future<void> _writeRunningConfig(
     Map<String, dynamic> clashConfig, {
     String? path,
+    ConfigTrace? trace,
   }) async {
     final content = await encodeCompactYamlTask(clashConfig);
+    trace?.written(content);
     final configPath = path ?? await appPath.configFilePath;
     await writeTextAtomically(File(configPath), content, ownerOnly: true);
   }
 
   Future<Map<String, dynamic>> patchRawConfig({
+    ConfigTrace? trace,
     required ClashConfig patchConfig,
     Profile? profile,
     void Function(Map<String, String>)? onSelectionRemapped,
+    void Function(void Function())? deferControllerPreferences,
     ChainPolicyAliases? policyAliases,
     Map<String, String>? aggregateLabels,
     bool rethrowScriptErrors = false,
@@ -970,7 +982,7 @@ class GlobalState {
     final labels = aggregateLabels ?? <String, String>{};
     if (!forInjectionPicker) lastAggregateMergeReport = null;
     final configMap = await awaitStartupRead(
-      getProfileConfig(profileId),
+      getProfileConfig(profileId, trace: trace),
       cancellation,
     );
     final scriptConfigured =
@@ -995,6 +1007,9 @@ class GlobalState {
             ),
             cancellation,
           );
+    if (scriptConfigured && !postMergeScript) {
+      trace?.observe(ConfigStage.script, rawConfig);
+    }
     var aggregateProxies = const <String, Map<String, dynamic>>{};
     if (postMergeScript) {
       // Merge first so the script sees every aggregate node and can generate
@@ -1013,6 +1028,7 @@ class GlobalState {
         ),
         cancellation,
       );
+      trace?.observe(ConfigStage.aggregate, rawConfig);
       final beforeProxies = rawConfig['proxies'];
       final beforeGroups = rawConfig['proxy-groups'];
       final beforeRules = rawConfig['rules'];
@@ -1031,6 +1047,7 @@ class GlobalState {
         ),
         cancellation,
       );
+      trace?.observe(ConfigStage.script, rawConfig);
       final afterProxies = rawConfig['proxies'];
       final afterGroups = rawConfig['proxy-groups'];
       final afterRules = rawConfig['rules'];
@@ -1093,8 +1110,16 @@ class GlobalState {
     // Keep the controller on its configured/session endpoint. `allow-lan`
     // controls proxy listeners and must not expose the management API.
     if (!forInjectionPicker) {
-      unawaited(_persistCoreEndpoint(controller.endpoint, controller.secret));
-      unawaited(_persistSwitchCardPreferences());
+      void persistController() {
+        unawaited(_persistCoreEndpoint(controller.endpoint, controller.secret));
+        unawaited(_persistSwitchCardPreferences());
+      }
+
+      if (deferControllerPreferences == null) {
+        persistController();
+      } else {
+        deferControllerPreferences(persistController);
+      }
       rawConfig['external-ui'] = await optionalResources.prepareDashboardPath();
     }
     rawConfig['external-ui-url'] =
@@ -1221,6 +1246,11 @@ class GlobalState {
       'fd3e:4f5a:5b81::1',
     ];
 
+    trace?.observe(
+      ConfigStage.client,
+      rawConfig,
+      keys: const ['rule-providers', 'proxy-providers', 'proxy-groups'],
+    );
     if (rawConfig['dns'] == null) {
       rawConfig['dns'] = <String, dynamic>{};
     }
@@ -1252,6 +1282,11 @@ class GlobalState {
       );
     }
 
+    trace?.observe(
+      overrideDns ? ConfigStage.user : ConfigStage.client,
+      rawConfig,
+      keys: const ['dns'],
+    );
     if (system.isAndroid && rawConfig['dns']['listen'] != null) {
       final listen = rawConfig['dns']['listen'] as String;
       if (listen.endsWith(':53')) {
@@ -1370,6 +1405,9 @@ class GlobalState {
       }
     }
 
+    if (overrideData.enable && !scriptActive) {
+      trace?.observe(ConfigStage.user, {'rules': rules}, keys: const ['rules']);
+    }
     // item 6 (Bettbox 1.19.3) — loopback protection. A packet inside the tunnel
     // aimed at one of our own listener ports would be routed back into the proxy
     // itself: no useful work, and a plausible way to spin. Reject it outright.
@@ -1476,6 +1514,7 @@ class GlobalState {
     rawConfig.remove('rule');
     rawConfig['rules'] = rules;
 
+    trace?.observe(ConfigStage.client, rawConfig);
     // 多订阅聚合：先注入 provider，后面的链路/组生成才能看到聚合节点。
     // Post-merge script mode already injected and scripted the aggregate above;
     // doing it again here would duplicate nodes/groups.
@@ -1494,6 +1533,10 @@ class GlobalState {
       );
     }
 
+    if (!postMergeScript &&
+        (aggregate != null || aggregateProxies.isNotEmpty)) {
+      trace?.observe(ConfigStage.aggregate, rawConfig);
+    }
     // Aggregate-level override runs after merge and after the optional
     // post-merge script, so it is the final say on rules.
     final aggregateOverride = aggregate == null && config.aggregates.isNotEmpty
@@ -1509,6 +1552,9 @@ class GlobalState {
           : [...aggregateOverride.runningRule, ...currentRules];
     }
 
+    if (aggregateOverride.enable) {
+      trace?.observe(ConfigStage.user, rawConfig, keys: const ['rules']);
+    }
     // Repair older node imports before chain/WARP transforms consume the groups.
     if (ensureDefaultProxyTarget(rawConfig)) {
       commonPrint.log('config: restored missing default PROXY selector');
@@ -1612,6 +1658,7 @@ class GlobalState {
       );
     }
 
+    trace?.observe(ConfigStage.client, rawConfig);
     if (system.isAndroid) {
       rawConfig['fluxora-android-private-dns'] = {
         'server-name': privateDnsHost ?? '',
@@ -1623,6 +1670,11 @@ class GlobalState {
       applyAndroidPrivateDnsServer(rawConfig, privateDnsHost ?? '');
       applyPrivateDnsBypass(rawConfig, privateDnsHost);
       applyAndroidPrivateDnsRules(rawConfig, privateDnsHost);
+      trace?.observe(
+        ConfigStage.privateDns,
+        rawConfig,
+        keys: const ['dns', 'rules'],
+      );
     } else {
       // Runtime Android metadata is app-owned, including when a generated
       // Android config was imported on a desktop.
@@ -1653,7 +1705,9 @@ class GlobalState {
         break;
       }
     }
-    if (selectionChanged) {
+    // A transactional editor owns the candidate, including its selection.
+    // Return the remap in SetupParams and publish only after acknowledgement.
+    if (selectionChanged && deferControllerPreferences == null) {
       final remappedProfile = targetProfile.copyWith(
         selectedMap: remappedSelection,
       );
@@ -2138,6 +2192,7 @@ class GlobalState {
   Future<Map<String, dynamic>> getProfileConfig(
     String profileId, {
     bool applyNodeOverrides = true,
+    ConfigTrace? trace,
   }) async {
     final aggregate = config.aggregateForProfile(profileId);
     if (aggregate != null) {
@@ -2152,9 +2207,15 @@ class GlobalState {
       final raw = await getProfileConfig(
         baseId,
         applyNodeOverrides: applyNodeOverrides,
+        trace: trace,
       );
       if (applyNodeOverrides) {
         NodeOverrideStore.instance.apply(profileId, raw);
+        trace?.observe(
+          ConfigStage.user,
+          raw,
+          keys: const ['proxy-groups', 'proxy-providers'],
+        );
       }
       return raw;
     }
@@ -2166,11 +2227,17 @@ class GlobalState {
     };
     configMap['rules'] = configMap['rule'];
     configMap.remove('rule');
+    trace?.observe(ConfigStage.subscription, configMap);
     // 本地覆盖在离开这个函数之前叠加：`patchRawConfig` 直接消费它的结果，
     // 所以内核、链路生成、详情面板看到的是同一份「用户改过」的配置。
     if (applyNodeOverrides) {
       await NodeOverrideStore.instance.ensureLoaded();
       NodeOverrideStore.instance.apply(profileId, configMap);
+      trace?.observe(
+        ConfigStage.user,
+        configMap,
+        keys: const ['proxy-groups', 'proxy-providers'],
+      );
     }
     return configMap;
   }

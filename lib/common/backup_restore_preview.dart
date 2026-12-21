@@ -23,6 +23,7 @@ class BackupRestorePreview {
     required this.settingsDiff,
     required this.profileDiffs,
     this.sourceConfig,
+    this.manualConflicts = 0,
   }) : bytes = List.unmodifiable(bytes);
 
   final List<int> bytes;
@@ -32,13 +33,16 @@ class BackupRestorePreview {
   final String currentFingerprint;
   final ConfigDiffResult settingsDiff;
   final List<BackupProfileDiff> profileDiffs;
+  final int manualConflicts;
 
   /// Already migrated identities. Reuse them on confirmation so legacy
   /// aggregate IDs cannot be regenerated differently after the preview.
   final Config? sourceConfig;
-  bool get canRestore => inspection.canRestore(
-    onlyProfiles: option == RecoveryOption.onlyProfiles,
-  );
+  bool get canRestore =>
+      (manualConflicts == 0 || strategy == RecoveryStrategy.override) &&
+      inspection.canRestore(
+        onlyProfiles: option == RecoveryOption.onlyProfiles,
+      );
 
   // Partial recovery is an explicit, separate preview. Never let an incomplete
   // replacement remove existing profiles or reuse generated aggregate output.
@@ -87,6 +91,11 @@ class BackupRestorePreview {
           'config.json',
           utf8.encode(
             jsonEncode({
+              if (inspection.config['manualSourceSlots'] case final Map slots)
+                'manualSourceSlots': {
+                  for (final id in ids)
+                    if (slots.containsKey(id)) id: slots[id],
+                },
               'profiles': [
                 for (final profile in sourceConfig!.profiles)
                   if (ids.contains(profile.id)) profile.toJson(),

@@ -40,9 +40,9 @@ class Preferences {
     try {
       final clashConfigMap = json.decode(clashConfigString);
       return _normalizeLegacyDefaults(ClashConfig.fromJson(clashConfigMap));
-    } catch (e, stackTrace) {
+    } catch (e) {
       commonPrint.log(
-        'Failed to parse clash config from preferences: $e\n$stackTrace',
+        'Failed to parse clash config from preferences: ${e.runtimeType}',
       );
       return null;
     }
@@ -171,9 +171,9 @@ class Preferences {
 
       if (configChanged) await _saveConfig(config);
       return config;
-    } catch (e, stackTrace) {
+    } catch (e) {
       commonPrint.log(
-        'Failed to parse config from preferences: $e\n$stackTrace',
+        'Failed to parse config from preferences: ${e.runtimeType}',
       );
       return null;
     }

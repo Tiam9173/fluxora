@@ -8,6 +8,7 @@ import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:fluxora/views/connection/diagnostic_summary.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluxora/models/latency_freshness.dart';
@@ -420,6 +421,11 @@ class _ChainProxyViewState extends ConsumerState<ChainProxyView> {
       _buildTopologyCard(context, config, landingProxies),
       const SizedBox(height: FluxoraSpacing.md),
 
+      if (manager.lastProbeReport != null)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: DiagnosticSummaryButton(chain: manager.lastProbeReport),
+        ),
       // 0b. 诊断信息：探针失败时能直接看到"它到底测了什么"。
       // 面向开发排障，普通用户不需要；开「开发者模式」才显示。
       if (ref.watch(appSettingProvider.select((s) => s.developerMode)) &&

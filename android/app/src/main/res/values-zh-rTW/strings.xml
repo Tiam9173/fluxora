@@ -40,7 +40,7 @@
     <string name="switch_card_delay">%1$d 毫秒</string>
     <string name="switch_card_selected">已選：%1$s</string>
     <string name="error_unknown">未知錯誤</string>
-    <string name="files_root_summary">應用程式資料</string>
+    <string name="files_root_summary">儲存至此處的檔案</string>
     <plurals name="switch_card_group_nodes">
         <item quantity="other">%1$s · %2$d 個節點</item>
     </plurals>

@@ -258,6 +258,19 @@ class DnsQueryService {
     ]);
   }
 
+  /// Shares the exact local-controller access policy with DNS diagnostics.
+  Future<Object?> readRules(CancelToken cancelToken) =>
+      _withController(cancelToken, (access, token) async {
+        final result = await request.readRules(
+          controller: access.uri,
+          secret: access.secret,
+          cancelToken: token,
+          timeout: timeout,
+        );
+        if (result.statusCode != HttpStatus.ok) return null;
+        return result.data;
+      });
+
   Future<T> _withController<T>(
     CancelToken? cancelToken,
     Future<T> Function(DnsControllerAccess, CancelToken) action,

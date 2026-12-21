@@ -40,7 +40,7 @@
     <string name="switch_card_delay">%1$d ms</string>
     <string name="switch_card_selected">Selected: %1$s</string>
     <string name="error_unknown">Unknown error</string>
-    <string name="files_root_summary">App data</string>
+    <string name="files_root_summary">Files saved here</string>
     <plurals name="switch_card_group_nodes">
         <item quantity="one">%1$s · %2$d node</item>
         <item quantity="other">%1$s · %2$d nodes</item>

@@ -7,6 +7,9 @@ import 'traffic_reminder_editor.dart';
 import 'traffic_app_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/state.dart';
+import 'package:fluxora/enum/enum.dart';
+import 'package:fluxora/views/config/general.dart';
 import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/services/traffic_insights.dart';
 import 'package:fluxora/services/traffic_app_icons.dart';
@@ -427,13 +430,15 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     final report = ledger?.report(_range, app: app);
     final canChange = _snapshot?.online == true && !_busy;
     final rows = _rows(ledger);
+    final search = _search.toLowerCase();
     final sorted = rows
         .where(
           (r) =>
               (!_knownOnly || r.app.key != 'unknown') &&
-              '${_appName(r.app)} ${r.app.key}'.toLowerCase().contains(
-                _search.toLowerCase(),
-              ),
+              (search.isEmpty ||
+                  '${_appName(r.app)} ${r.app.key}'.toLowerCase().contains(
+                    search,
+                  )),
         )
         .toList();
     int rank(TrafficBytes b) => switch (_sort) {
@@ -585,6 +590,14 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                         (ledger.appsEnabled ||
                                             ledger.apps.isNotEmpty))
                                       section(_appFilters(ledger)),
+                                    if (ledger != null && rows.isNotEmpty)
+                                      section(
+                                        _identityCoverage(
+                                          ledger,
+                                          rows,
+                                          observed,
+                                        ),
+                                      ),
                                     section(ranking),
                                     if (visible.isNotEmpty)
                                       section(
@@ -1231,6 +1244,61 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
       label: Text(title),
     ),
   );
+  Widget _identityCoverage(
+    TrafficLedger ledger,
+    List<({TrafficApp app, TrafficReport report})> rows,
+    int total,
+  ) {
+    final l = context.l10n;
+    final missing = rows
+        .where((r) => r.app.key == 'unknown')
+        .fold(0, (sum, r) => sum + r.report.bytes!.total);
+    final shared = rows.any((r) => r.app.status == 'shared');
+    final settings = globalState.config;
+    final enabled =
+        settings.patchClashConfig.findProcessMode == FindProcessMode.always;
+    final ratio = total == 0
+        ? '—'
+        : NumberFormat.percentPattern(
+            Localizations.localeOf(context).toString(),
+          ).format(missing / total);
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text('${l.trafficUnknownBytes} · $ratio'),
+      subtitle: Text(
+        '${l.trafficKnownBytes} ${formatTrafficBytes(total - missing)} · ${l.trafficUnknownBytes} ${formatTrafficBytes(missing)}',
+      ),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${_period(_range.period)} · ${_rangeLabel(ledger, null)}'),
+        Text(l.trafficScopeLedger),
+        if (ledger.appsPartial) Text(l.uiPartialRecordsObservedTrafficOnly),
+        if (shared) Text(l.uiSharedUIDRecordedAsAGroupIndividualApps),
+        if (system.isDesktop)
+          Text(
+            '${l.findProcessMode} · ${enabled ? l.connectionEnabled : l.connectionDisabled}',
+          ),
+        Text(l.trafficIdentityHint),
+        if (missing > 0) Text(l.uiUnidentifiedTrafficIsNotAssignedToOtherApps),
+        if (system.isDesktop && globalState.hasAppController)
+          TextButton.icon(
+            icon: const Icon(Icons.manage_search),
+            label: Text(l.findProcessMode),
+            onPressed: () async {
+              await showModalBottomSheet<void>(
+                context: context,
+                showDragHandle: true,
+                builder: (_) => const SafeArea(
+                  child: SingleChildScrollView(child: FindProcessItem()),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
+          ),
+      ],
+    );
+  }
+
   String _appName(TrafficApp app) => app.key == 'unknown'
       ? context.l10n.uiUnknownSource
       : app.status == 'shared'

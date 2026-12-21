@@ -24198,6 +24198,461 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `On your phone, open Fluxora → Add profile → Scan. This code is valid once for 2 minutes.`
+  String get tvPairInstructions {
+    return Intl.message(
+      'On your phone, open Fluxora → Add profile → Scan. This code is valid once for 2 minutes.',
+      name: 'tvPairInstructions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import this profile only if you sent it from your phone.`
+  String get tvPairConfirm {
+    return Intl.message(
+      'Import this profile only if you sent it from your phone.',
+      name: 'tvPairConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Confirm the import on your TV.`
+  String get tvPairSending {
+    return Intl.message(
+      'Confirm the import on your TV.',
+      name: 'tvPairSending',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TV import was not confirmed. Check the TV before trying again.`
+  String get tvPairNotConfirmed {
+    return Intl.message(
+      'TV import was not confirmed. Check the TV before trying again.',
+      name: 'tvPairNotConfirmed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send an HTTPS link or a YAML profile up to 1 MiB. Only scan a code shown on your own TV.`
+  String get tvPairLimits {
+    return Intl.message(
+      'Send an HTTPS link or a YAML profile up to 1 MiB. Only scan a code shown on your own TV.',
+      name: 'tvPairLimits',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Service stopped · Applies on next start`
+  String get controlNextStart {
+    return Intl.message(
+      'Service stopped · Applies on next start',
+      name: 'controlNextStart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shortcut unavailable. Check for a conflict or desktop restrictions.`
+  String get hotkeyBindingFailed {
+    return Intl.message(
+      'Shortcut unavailable. Check for a conflict or desktop restrictions.',
+      name: 'hotkeyBindingFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core X does not support standalone ShadowTLS or Juicity. Keep ShadowTLS nested in a supported node. Nothing was imported.`
+  String get nodeStandaloneUnsupported {
+    return Intl.message(
+      'Core X does not support standalone ShadowTLS or Juicity. Keep ShadowTLS nested in a supported node. Nothing was imported.',
+      name: 'nodeStandaloneUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unsupported standalone protocol. Correct the profile or remove this node.`
+  String get nodeUnsupportedLegacy {
+    return Intl.message(
+      'Unsupported standalone protocol. Correct the profile or remove this node.',
+      name: 'nodeUnsupportedLegacy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Test history · last 30 min`
+  String get nodeDelayHistory {
+    return Intl.message(
+      'Test history · last 30 min',
+      name: 'nodeDelayHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Median`
+  String get nodeDelayMedian {
+    return Intl.message('Median', name: 'nodeDelayMedian', desc: '', args: []);
+  }
+
+  /// `Samples`
+  String get nodeDelaySamples {
+    return Intl.message(
+      'Samples',
+      name: 'nodeDelaySamples',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No confirmed result`
+  String get nodeDelayInconclusive {
+    return Intl.message(
+      'No confirmed result',
+      name: 'nodeDelayInconclusive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ambiguous source · not recorded`
+  String get nodeDelayAmbiguous {
+    return Intl.message(
+      'Ambiguous source · not recorded',
+      name: 'nodeDelayAmbiguous',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No tests for this target`
+  String get nodeDelayEmpty {
+    return Intl.message(
+      'No tests for this target',
+      name: 'nodeDelayEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual sources to restore`
+  String get backupManualRestorable {
+    return Intl.message(
+      'Manual sources to restore',
+      name: 'backupManualRestorable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not portable · no unique matching node`
+  String get backupManualSkipped {
+    return Intl.message(
+      'Not portable · no unique matching node',
+      name: 'backupManualSkipped',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local source conflicts · merging is blocked. Replacing overwrites these sources.`
+  String get backupManualConflict {
+    return Intl.message(
+      'Local source conflicts · merging is blocked. Replacing overwrites these sources.',
+      name: 'backupManualConflict',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device keys stay local. Reauthorize Mesh and protected WebDAV accounts on a new device.`
+  String get backupDeviceAccess {
+    return Intl.message(
+      'Device keys stay local. Reauthorize Mesh and protected WebDAV accounts on a new device.',
+      name: 'backupDeviceAccess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Store password in this device’s keychain`
+  String get davProtectPassword {
+    return Intl.message(
+      'Store password in this device’s keychain',
+      name: 'davProtectPassword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cannot verify access to the keychain. Unlock it and retry.`
+  String get davVaultUnavailable {
+    return Intl.message(
+      'Cannot verify access to the keychain. Unlock it and retry.',
+      name: 'davVaultUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use an address without embedded credentials, query or fragment.`
+  String get davVaultAddress {
+    return Intl.message(
+      'Use an address without embedded credentials, query or fragment.',
+      name: 'davVaultAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Configuration sources`
+  String get configTrail {
+    return Intl.message(
+      'Configuration sources',
+      name: 'configTrail',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last accepted by Core`
+  String get configAppliedAt {
+    return Intl.message(
+      'Last accepted by Core',
+      name: 'configAppliedAt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Client constraints`
+  String get configConstraints {
+    return Intl.message(
+      'Client constraints',
+      name: 'configConstraints',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Private DNS protection`
+  String get configPrivateDns {
+    return Intl.message(
+      'Private DNS protection',
+      name: 'configPrivateDns',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Later changes take precedence. Provider contents and script output are not evaluated in preview.`
+  String get configTrailHint {
+    return Intl.message(
+      'Later changes take precedence. Provider contents and script output are not evaluated in preview.',
+      name: 'configTrailHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pending preview`
+  String get configCandidate {
+    return Intl.message(
+      'Pending preview',
+      name: 'configCandidate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Aggregate merge`
+  String get configAggregateStage {
+    return Intl.message(
+      'Aggregate merge',
+      name: 'configAggregateStage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create an exact rule`
+  String get ruleFromConnection {
+    return Intl.message(
+      'Create an exact rule',
+      name: 'ruleFromConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `First in local rules`
+  String get ruleFirst {
+    return Intl.message(
+      'First in local rules',
+      name: 'ruleFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last in local rules`
+  String get ruleLast {
+    return Intl.message(
+      'Last in local rules',
+      name: 'ruleLast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only this target. Earlier rules may take precedence. Check a new connection after applying.`
+  String get ruleExactHint {
+    return Intl.message(
+      'Only this target. Earlier rules may take precedence. Check a new connection after applying.',
+      name: 'ruleExactHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Duplicate, invalid or shadowed rule`
+  String get ruleConflict {
+    return Intl.message(
+      'Duplicate, invalid or shadowed rule',
+      name: 'ruleConflict',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cannot confirm the active configuration. Reopen the connection or check overrides.`
+  String get ruleContextChanged {
+    return Intl.message(
+      'Cannot confirm the active configuration. Reopen the connection or check overrides.',
+      name: 'ruleContextChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A script or aggregate controls these rules. Review its overrides first.`
+  String get ruleScriptOwner {
+    return Intl.message(
+      'A script or aggregate controls these rules. Review its overrides first.',
+      name: 'ruleScriptOwner',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Read rule hits for this configuration`
+  String get ruleStatsRead {
+    return Intl.message(
+      'Read rule hits for this configuration',
+      name: 'ruleStatsRead',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No unique rule or reliable counter`
+  String get ruleHitsUnavailable {
+    return Intl.message(
+      'No unique rule or reliable counter',
+      name: 'ruleHitsUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Diagnostic summary`
+  String get safeReport {
+    return Intl.message(
+      'Diagnostic summary',
+      name: 'safeReport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Identified`
+  String get trafficKnownBytes {
+    return Intl.message(
+      'Identified',
+      name: 'trafficKnownBytes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unidentified`
+  String get trafficUnknownBytes {
+    return Intl.message(
+      'Unidentified',
+      name: 'trafficUnknownBytes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only recorded app traffic is counted. Missing process data cannot be attributed later. Settings affect new connections.`
+  String get trafficIdentityHint {
+    return Intl.message(
+      'Only recorded app traffic is counted. Missing process data cannot be attributed later. Settings affect new connections.',
+      name: 'trafficIdentityHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recorded app connections, including direct traffic. The proxy-only switch uses a different counter.`
+  String get trafficScopeLedger {
+    return Intl.message(
+      'Recorded app connections, including direct traffic. The proxy-only switch uses a different counter.',
+      name: 'trafficScopeLedger',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New connection matches the saved rule and group`
+  String get ruleObservedExact {
+    return Intl.message(
+      'New connection matches the saved rule and group',
+      name: 'ruleObservedExact',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No verified active configuration. Only the current profile can be reviewed.`
+  String get ruleNoReceipt {
+    return Intl.message(
+      'No verified active configuration. Only the current profile can be reviewed.',
+      name: 'ruleNoReceipt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saved, but the old WebDAV password could not be removed from the keychain.`
+  String get davOldKeyNotRemoved {
+    return Intl.message(
+      'Saved, but the old WebDAV password could not be removed from the keychain.',
+      name: 'davOldKeyNotRemoved',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

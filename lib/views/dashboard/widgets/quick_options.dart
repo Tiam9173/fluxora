@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:fluxora/common/common.dart';
-import 'package:fluxora/providers/config.dart';
+import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/config/network.dart';
 import 'package:fluxora/widgets/widgets.dart';
@@ -26,7 +26,8 @@ class TUNButton extends StatelessWidget {
                   generateSection(
                     items: [
                       if (system.isDesktop) const TUNItem(),
-                      if (system.isMacOS) const AutoSetSystemDnsItem(),
+                      if (system.isMacOS || system.isLinux)
+                        const AutoSetSystemDnsItem(),
                       if (!system.isAndroid) const StrictRouteItem(),
                       const IcmpForwardingItem(),
                       const TunStackItem(),
@@ -102,7 +103,10 @@ class SystemProxyButton extends StatelessWidget {
                 type: type,
                 body: generateListView(
                   generateSection(
-                    items: [SystemProxyItem(), BypassDomainItem()],
+                    items: [
+                      const SystemProxyItem(),
+                      if (system.canSetSystemProxy) const BypassDomainItem(),
+                    ],
                   ),
                 ),
                 title: context.l10n.systemProxy,
@@ -142,17 +146,34 @@ class SystemProxyButton extends StatelessWidget {
                       // P2.5-B (CF-3): the SAME actual-state source as the
                       // Network settings page. Compact mode only surfaces
                       // mismatch / unknown so the fixed-height card never grows.
-                      const SystemProxyStatusLine(compact: true),
+                      if (!system.canSetSystemProxy)
+                        Tooltip(
+                          message: context.l10n.quickControlProxyUnavailable,
+                          child: const Icon(Icons.info_outline, size: 16),
+                        )
+                      else if (ref.watch(
+                        runTimeProvider.select((v) => v == null),
+                      ))
+                        Tooltip(
+                          message: context.l10n.controlNextStart,
+                          child: const Icon(Icons.schedule, size: 16),
+                        )
+                      else
+                        const SystemProxyStatusLine(compact: true),
                       Switch(
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        value: systemProxy,
-                        onChanged: (value) {
-                          // Route through the controller so the OS readback
-                          // always runs (never write the provider directly).
-                          unawaited(
-                            globalState.appController.setSystemProxy(value),
-                          );
-                        },
+                        value: system.canSetSystemProxy && systemProxy,
+                        onChanged: !system.canSetSystemProxy
+                            ? null
+                            : (value) {
+                                // Route through the controller so the OS readback
+                                // always runs (never write the provider directly).
+                                unawaited(
+                                  globalState.appController.setSystemProxy(
+                                    value,
+                                  ),
+                                );
+                              },
                       ),
                     ],
                   );

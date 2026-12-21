@@ -313,9 +313,11 @@ void main() {
       ),
     );
     final before = chainProxyManager.config.createDedicatedGroup;
+    var receivedCandidate = false;
     ChainProxyManager.coreRunningOverride = true;
     ChainProxyManager.coreConfigReloadOverride = () async {
       if (chainProxyManager.config.createDedicatedGroup != before) {
+        receivedCandidate = true;
         await release.future;
         throw StateError('runtime rejected');
       }
@@ -334,33 +336,28 @@ void main() {
       matching: find.byType(Switch),
     );
     await tester.runAsync(() => tester.tap(toggle));
-    for (
-      var i = 0;
-      i < 100 && chainProxyManager.config.createDedicatedGroup == before;
-      i++
-    ) {
-      await tester.pump();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+    // Both the initial save and rollback use real atomic file operations.
+    // Pump the widget zone and observe the actual reload, not a fixed delay.
+    Future<void> waitForPhase(bool Function() reached) async {
+      final elapsed = Stopwatch()..start();
+      while (!reached() && elapsed.elapsed < const Duration(seconds: 30)) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+      }
     }
+
+    await waitForPhase(() => receivedCandidate);
     await tester.pump();
+    expect(receivedCandidate, isTrue);
     expect(chainProxyManager.config.createDedicatedGroup, !before);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(tester.widget<Switch>(toggle).onChanged, isNull);
 
     expect(chainProxyManager.isApplying, isTrue);
     release.complete();
-    // Atomic rollback performs real host file I/O. Keep pumping the test zone
-    // while yielding to the host, with a generous ceiling for loaded suites.
-    final rollback = Stopwatch()..start();
-    while (chainProxyManager.isApplying &&
-        rollback.elapsed < const Duration(seconds: 30)) {
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-    }
+    await waitForPhase(() => !chainProxyManager.isApplying);
     expect(chainProxyManager.isApplying, isFalse);
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(toggle).value, before);

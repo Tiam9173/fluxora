@@ -107,9 +107,13 @@ final logsModulesProvider = Provider.autoDispose<List<String>>((ref) {
 final filteredLogsProvider = Provider<List<Log>>((ref) {
   final logs = ref.watch(logsProvider.select((s) => s.list));
   final query = ref.watch(logsSearchProvider).toLowerCase();
-  final keywords = ref.watch(logsKeywordsProvider);
+  final keywords = ref
+      .watch(logsKeywordsProvider)
+      .map((word) => word.toLowerCase())
+      .toList(growable: false);
   final category = ref.watch(logsCategoryFilterProvider);
 
+  if (query.isEmpty && keywords.isEmpty && category == null) return logs;
   return logs.where((item) {
     if (category == 'CORE') {
       if (item.category == 'APP') return false;
@@ -127,7 +131,7 @@ final filteredLogsProvider = Provider<List<Log>>((ref) {
       final itemStr = '${item.payload} ${item.logLevel.name} ${item.dateTime}'
           .toLowerCase();
       final matchesKeywords = keywords.every(
-        (keyword) => itemStr.contains(keyword.toLowerCase()),
+        (keyword) => itemStr.contains(keyword),
       );
       if (!matchesKeywords) return false;
     }

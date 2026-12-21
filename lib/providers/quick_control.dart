@@ -125,7 +125,7 @@ final quickControlStatusProvider = Provider<QuickControlStatus>((ref) {
   final wantsTun = ref.watch(
     patchClashConfigProvider.select((s) => s.tun.enable),
   );
-  if ((wantsProxy && system.isDesktop && applied == false) ||
+  if ((wantsProxy && system.canSetSystemProxy && applied == false) ||
       (wantsTun && !ref.watch(realTunEnableProvider))) {
     return QuickControlStatus.limited;
   }
@@ -204,7 +204,7 @@ class QuickActions {
   );
 
   Future<bool> systemProxy(bool enabled) => perform('systemProxy', () async {
-    if (!system.isWindows) {
+    if (!system.canSetSystemProxy) {
       throw UnsupportedError(appLocalizations.quickControlProxyUnavailable);
     }
     await globalState.appController.setSystemProxy(enabled);

@@ -18,7 +18,7 @@ class _ProxyManagerState extends ConsumerState<ProxyManager> {
     final isStart = proxyState.isStart;
     final systemProxy = proxyState.systemProxy;
     final port = proxyState.port;
-    if (!system.isWindows) return null;
+    if (!system.canSetSystemProxy) return null;
     if (isStart && systemProxy) {
       // B3 — records the previous system proxy first, and only claims ownership
       // after a read-back proves the write landed.

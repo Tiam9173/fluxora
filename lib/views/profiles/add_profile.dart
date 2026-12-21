@@ -109,6 +109,21 @@ class AddProfileView extends StatelessWidget {
       return;
     }
     final url = await BaseNavigator.push(context, const ScanPage());
+    if (!context.mounted) return;
+    if (url is String && url.startsWith(tvPairPrefix)) {
+      try {
+        final pairing = TvPairing.parse(url);
+        await showDialog<void>(
+          context: context,
+          builder: (_) => TvSendDialog(pairing: pairing),
+        );
+      } on FormatException {
+        if (context.mounted) {
+          context.showSnackBar(appLocalizations.tvInvalidRequest);
+        }
+      }
+      return;
+    }
     if (url != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _handleAddProfileFormURL(url);

@@ -90,14 +90,14 @@ ConnectionPresentation connectionPresentation(
       value: '',
     );
   }
-  if (wantsProxy && applied == false) {
+  if (system.canSetSystemProxy && wantsProxy && applied == false) {
     return (
       kind: FluxoraStatusKind.warning,
       label: appLocalizations.connectionLimited,
       value: appLocalizations.systemProxyMismatchOn,
     );
   }
-  if (system.isWindows && wantsProxy && applied == null) {
+  if (system.canSetSystemProxy && wantsProxy && applied == null) {
     return (
       kind: FluxoraStatusKind.connecting,
       label: appLocalizations.startVpn,

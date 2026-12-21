@@ -73,7 +73,10 @@ class TUNItem extends ConsumerWidget {
           const SizedBox(height: 4),
           // P2.6-F: the switch above is the *desired* state; this line reports
           // the OS's *actual* state. The two are never conflated.
-          const TunStatusLine(),
+          if (ref.watch(runTimeProvider.select((v) => v == null)))
+            Text(context.l10n.controlNextStart)
+          else
+            const TunStatusLine(),
         ],
       ),
       delegate: SwitchDelegate(
@@ -407,20 +410,29 @@ class SystemProxyItem extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(context.l10n.systemProxyDesc),
-          const SizedBox(height: 4),
-          const SystemProxyStatusLine(),
+          if (!system.canSetSystemProxy)
+            Text(context.l10n.quickControlProxyUnavailable)
+          else ...[
+            Text(context.l10n.systemProxyDesc),
+            const SizedBox(height: 4),
+            if (ref.watch(runTimeProvider.select((v) => v == null)))
+              Text(context.l10n.controlNextStart)
+            else
+              const SystemProxyStatusLine(),
+          ],
         ],
       ),
       delegate: SwitchDelegate(
-        value: systemProxy,
-        onChanged: (bool value) async {
-          // P2.5-B (CF-3): route through the controller so the OS readback
-          // always runs. Writing the desired provider directly here would skip
-          // the observation and leave the UI unable to tell "requested" from
-          // "actually applied".
-          await globalState.appController.setSystemProxy(value);
-        },
+        value: system.canSetSystemProxy && systemProxy,
+        onChanged: !system.canSetSystemProxy
+            ? null
+            : (bool value) async {
+                // P2.5-B (CF-3): route through the controller so the OS readback
+                // always runs. Writing the desired provider directly here would skip
+                // the observation and leave the UI unable to tell "requested" from
+                // "actually applied".
+                await globalState.appController.setSystemProxy(value);
+              },
       ),
     );
   }
@@ -966,7 +978,10 @@ List<Widget> _networkItems(BuildContext context) => [
   if (system.isDesktop)
     ...generateSection(
       title: context.l10n.system,
-      items: [SystemProxyItem(), BypassDomainItem()],
+      items: [
+        const SystemProxyItem(),
+        if (system.canSetSystemProxy) const BypassDomainItem(),
+      ],
     ),
   ...generateSection(
     title: context.l10n.options,

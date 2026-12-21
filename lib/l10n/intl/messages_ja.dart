@@ -639,6 +639,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "WebDAVまたはローカルでデータを同期",
     ),
     "backupCheckDetails": MessageLookupByLibrary.simpleMessage("チェックの詳細"),
+    "backupDeviceAccess": MessageLookupByLibrary.simpleMessage(
+      "端末の鍵は移行されません。新端末で Mesh と保護された WebDAV を再認証してください。",
+    ),
+    "backupManualConflict": MessageLookupByLibrary.simpleMessage(
+      "ローカルのソースが競合しています。結合はできません。置換すると上書きされます。",
+    ),
+    "backupManualRestorable": MessageLookupByLibrary.simpleMessage(
+      "復元できる手動ノードのソース",
+    ),
+    "backupManualSkipped": MessageLookupByLibrary.simpleMessage(
+      "移行不可 · ノードを特定できません",
+    ),
     "backupPartialHint": MessageLookupByLibrary.simpleMessage(
       "チェックに合格したプロファイルのみを統合します。破損または欠落したプロファイル、集約、スクリプト、その他の設定はスキップします。",
     ),
@@ -872,6 +884,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "レイテンシテストの最大並行数",
     ),
+    "configAggregateStage": MessageLookupByLibrary.simpleMessage("統合"),
+    "configAppliedAt": MessageLookupByLibrary.simpleMessage("コアの最終受理"),
+    "configCandidate": MessageLookupByLibrary.simpleMessage("適用前のプレビュー"),
+    "configConstraints": MessageLookupByLibrary.simpleMessage("クライアント制約"),
+    "configPrivateDns": MessageLookupByLibrary.simpleMessage("プライベート DNS 保護"),
+    "configTrail": MessageLookupByLibrary.simpleMessage("構成の出所"),
+    "configTrailHint": MessageLookupByLibrary.simpleMessage(
+      "後の変更が優先。プレビューではプロバイダー展開やスクリプト実行を行いません。",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("確定"),
     "confirmClearInvalid": MessageLookupByLibrary.simpleMessage(
       "チェックで利用不可と判定された住宅IPをすべてクリアしますか？",
@@ -968,6 +989,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "content": MessageLookupByLibrary.simpleMessage("内容"),
     "contentScheme": MessageLookupByLibrary.simpleMessage("コンテンツテーマ"),
     "continent": MessageLookupByLibrary.simpleMessage("大陸"),
+    "controlNextStart": MessageLookupByLibrary.simpleMessage(
+      "サービス停止中 · 次回の起動時に適用",
+    ),
     "controlSecret": MessageLookupByLibrary.simpleMessage("制御パスワード"),
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful APIアクセスパスワード",
@@ -1034,6 +1058,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "darkIcon": MessageLookupByLibrary.simpleMessage("ダークアイコン"),
     "darkIconDesc": MessageLookupByLibrary.simpleMessage("アプリアイコンをダーク系に切り替え"),
     "dashboard": MessageLookupByLibrary.simpleMessage("ホーム"),
+    "davOldKeyNotRemoved": MessageLookupByLibrary.simpleMessage(
+      "設定を保存しましたが、以前の WebDAV パスワードをキーチェーンから削除できませんでした。",
+    ),
+    "davProtectPassword": MessageLookupByLibrary.simpleMessage(
+      "この端末のキーチェーンにパスワードを保存",
+    ),
+    "davVaultAddress": MessageLookupByLibrary.simpleMessage(
+      "認証情報、クエリ、フラグメントを含まないアドレスを使用してください。",
+    ),
+    "davVaultUnavailable": MessageLookupByLibrary.simpleMessage(
+      "キーチェーンを確認できません。ロック解除後に再試行してください。",
+    ),
     "days": m25,
     "dedicatedGroup": MessageLookupByLibrary.simpleMessage("専用チェーンプロキシグループを作成"),
     "dedicatedGroupDesc": MessageLookupByLibrary.simpleMessage(
@@ -1745,6 +1781,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "hop": MessageLookupByLibrary.simpleMessage("入口ノード"),
     "host": MessageLookupByLibrary.simpleMessage("ホスト"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("プロファイルのHostsを追記"),
+    "hotkeyBindingFailed": MessageLookupByLibrary.simpleMessage(
+      "ショートカットを登録できません。キーの競合やデスクトップ環境の制限を確認してください。",
+    ),
     "hotkeyConflict": MessageLookupByLibrary.simpleMessage("ショートカットキーの競合"),
     "hotkeyManagement": MessageLookupByLibrary.simpleMessage("ショートカットキー管理"),
     "hotkeyManagementDesc": MessageLookupByLibrary.simpleMessage(
@@ -2221,6 +2260,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "この端末の設定のみ変更します。購読元のノードは次の更新で再び表示されることがあります。",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage("テスト結果を消去"),
+    "nodeDelayAmbiguous": MessageLookupByLibrary.simpleMessage("ソース不明のため記録なし"),
+    "nodeDelayEmpty": MessageLookupByLibrary.simpleMessage("この対象の測定履歴はありません"),
+    "nodeDelayHistory": MessageLookupByLibrary.simpleMessage("測定履歴 · 過去30分"),
+    "nodeDelayInconclusive": MessageLookupByLibrary.simpleMessage("結果未確認"),
+    "nodeDelayMedian": MessageLookupByLibrary.simpleMessage("中央値"),
+    "nodeDelaySamples": MessageLookupByLibrary.simpleMessage("サンプル数"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage("重複サーバーを削除"),
     "nodeDeleteNoChange": MessageLookupByLibrary.simpleMessage(
       "ノードは削除されませんでした（プロファイルは変更されていません）",
@@ -2275,12 +2320,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeSortDelay": MessageLookupByLibrary.simpleMessage("遅延順"),
     "nodeSortName": MessageLookupByLibrary.simpleMessage("名前順"),
     "nodeSortProtocol": MessageLookupByLibrary.simpleMessage("プロトコル順"),
+    "nodeStandaloneUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Core X は単独の ShadowTLS と Juicity に対応していません。ShadowTLS は対応ノード内で使用してください。インポートは行われませんでした。",
+    ),
     "nodeTestAll": MessageLookupByLibrary.simpleMessage("すべてテスト"),
     "nodeTestCancel": MessageLookupByLibrary.simpleMessage("テストをキャンセル"),
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "URL テストの前にこの購読を適用してください",
     ),
     "nodeTestingProgress": m86,
+    "nodeUnsupportedLegacy": MessageLookupByLibrary.simpleMessage(
+      "単独では非対応です。設定を修正するか、このノードを削除してください。",
+    ),
     "nodeUpdateSubscription": MessageLookupByLibrary.simpleMessage("現在の購読を更新"),
     "none": MessageLookupByLibrary.simpleMessage("なし"),
     "notRecommended": MessageLookupByLibrary.simpleMessage("非推奨"),
@@ -2756,12 +2807,35 @@ class MessageLookup extends MessageLookupByLibrary {
     "roleRelay": MessageLookupByLibrary.simpleMessage("中継ノード"),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("ローテーション"),
     "rule": MessageLookupByLibrary.simpleMessage("ルール"),
+    "ruleConflict": MessageLookupByLibrary.simpleMessage("重複、無効、または先行ルールに一致"),
+    "ruleContextChanged": MessageLookupByLibrary.simpleMessage(
+      "有効な設定を確認できません。接続を開き直すか上書きを確認してください。",
+    ),
+    "ruleExactHint": MessageLookupByLibrary.simpleMessage(
+      "この対象のみ。先行ルールが優先される場合があります。適用後は新規接続で確認してください。",
+    ),
+    "ruleFirst": MessageLookupByLibrary.simpleMessage("ローカルルールの先頭"),
+    "ruleFromConnection": MessageLookupByLibrary.simpleMessage("完全一致ルールを作成"),
+    "ruleHitsUnavailable": MessageLookupByLibrary.simpleMessage(
+      "ルールを特定できないか集計なし",
+    ),
+    "ruleLast": MessageLookupByLibrary.simpleMessage("ローカルルールの末尾"),
     "ruleName": MessageLookupByLibrary.simpleMessage("ルール名"),
+    "ruleNoReceipt": MessageLookupByLibrary.simpleMessage(
+      "適用構成は未確認です。現在のプロファイルのみ確認できます。",
+    ),
+    "ruleObservedExact": MessageLookupByLibrary.simpleMessage(
+      "新しい接続のルールとグループが一致",
+    ),
     "ruleProviderWarningsTitle": MessageLookupByLibrary.simpleMessage(
       "一部のルールセットが読み込まれませんでした",
     ),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("ルールプロバイダー"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("ルールセット"),
+    "ruleScriptOwner": MessageLookupByLibrary.simpleMessage(
+      "スクリプトまたは統合の上書きを先に確認してください。",
+    ),
+    "ruleStatsRead": MessageLookupByLibrary.simpleMessage("現在の構成のヒット数を取得"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("ルールターゲット"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("ルーティング規則"),
     "runTime": MessageLookupByLibrary.simpleMessage("稼働時間"),
@@ -2769,6 +2843,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "runtimeHopDelay": MessageLookupByLibrary.simpleMessage("ノード測定"),
     "runtimeIpDelay": MessageLookupByLibrary.simpleMessage("IP 照会時間"),
     "runtimeRoutePending": MessageLookupByLibrary.simpleMessage("経路は未確認です"),
+    "safeReport": MessageLookupByLibrary.simpleMessage("診断の概要"),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("保存して適用"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("変更を保存しますか？"),
@@ -3034,7 +3109,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "topologyTarget": MessageLookupByLibrary.simpleMessage("対象サービス"),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("総通信量"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxyポート"),
+    "trafficIdentityHint": MessageLookupByLibrary.simpleMessage(
+      "記録したアプリ通信のみ。プロセス情報のない履歴は再分類できません。設定は新規接続に適用されます。",
+    ),
+    "trafficKnownBytes": MessageLookupByLibrary.simpleMessage("識別済み"),
+    "trafficScopeLedger": MessageLookupByLibrary.simpleMessage(
+      "記録されたアプリ接続には直接通信も含みます。プロキシ限定の集計は別です。",
+    ),
     "trafficSinceStart": MessageLookupByLibrary.simpleMessage("今回の起動からの累計"),
+    "trafficUnknownBytes": MessageLookupByLibrary.simpleMessage("未識別"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("通信量統計"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage("トレイクリック動作"),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("トレイ拡張"),
@@ -3104,6 +3187,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "tvLocalFile": MessageLookupByLibrary.simpleMessage("ローカル設定ファイル"),
     "tvNameHint": MessageLookupByLibrary.simpleMessage("空欄なら自動で判定します"),
     "tvNeedUrl": MessageLookupByLibrary.simpleMessage("先に購読リンクを入力してください"),
+    "tvPairConfirm": MessageLookupByLibrary.simpleMessage(
+      "ご自身のスマートフォンから送信した場合のみインポートしてください。",
+    ),
+    "tvPairInstructions": MessageLookupByLibrary.simpleMessage(
+      "スマートフォンで Fluxora → プロファイル追加 → スキャンを開きます。このコードは 2 分間に 1 回だけ使えます。",
+    ),
+    "tvPairLimits": MessageLookupByLibrary.simpleMessage(
+      "HTTPS リンクまたは 1 MiB 以下の YAML を送信できます。ご自身のテレビのコードのみスキャンしてください。",
+    ),
+    "tvPairNotConfirmed": MessageLookupByLibrary.simpleMessage(
+      "テレビでのインポートを確認できませんでした。テレビを確認してから再試行してください。",
+    ),
+    "tvPairSending": MessageLookupByLibrary.simpleMessage(
+      "テレビでインポートを確認してください。",
+    ),
     "tvPickFile": MessageLookupByLibrary.simpleMessage(".yaml / .yml 設定を選択"),
     "tvPushConfig": MessageLookupByLibrary.simpleMessage("🚀 設定ファイルを送信"),
     "tvPushConnectFailed": MessageLookupByLibrary.simpleMessage(

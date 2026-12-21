@@ -577,6 +577,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "通过 WebDAV 或本地同步数据",
     ),
     "backupCheckDetails": MessageLookupByLibrary.simpleMessage("检查详情"),
+    "backupDeviceAccess": MessageLookupByLibrary.simpleMessage(
+      "设备密钥仅限本机。换机后需重新授权组网和受保护的 WebDAV 账户。",
+    ),
+    "backupManualConflict": MessageLookupByLibrary.simpleMessage(
+      "本机来源冲突，无法合并。替换会覆盖这些来源。",
+    ),
+    "backupManualRestorable": MessageLookupByLibrary.simpleMessage(
+      "可恢复的手动节点来源",
+    ),
+    "backupManualSkipped": MessageLookupByLibrary.simpleMessage(
+      "无法迁移 · 找不到唯一匹配的节点",
+    ),
     "backupPartialHint": MessageLookupByLibrary.simpleMessage(
       "仅合并通过检查的订阅。跳过异常订阅、聚合、脚本和其他设置。",
     ),
@@ -788,6 +800,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "每批同时测速的节点数量，最多 50 个。低性能设备建议 8–16。",
     ),
+    "configAggregateStage": MessageLookupByLibrary.simpleMessage("聚合生成"),
+    "configAppliedAt": MessageLookupByLibrary.simpleMessage("Core 上次接受"),
+    "configCandidate": MessageLookupByLibrary.simpleMessage("待应用预览"),
+    "configConstraints": MessageLookupByLibrary.simpleMessage("客户端约束"),
+    "configPrivateDns": MessageLookupByLibrary.simpleMessage("私人 DNS 保护"),
+    "configTrail": MessageLookupByLibrary.simpleMessage("配置来源"),
+    "configTrailHint": MessageLookupByLibrary.simpleMessage(
+      "后续修改优先。预览不展开 Provider，也不执行脚本。",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("确定"),
     "confirmClearInvalid": MessageLookupByLibrary.simpleMessage(
       "确定清理所有检测为不可用的住宅 IP 吗？",
@@ -876,6 +897,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "content": MessageLookupByLibrary.simpleMessage("内容"),
     "contentScheme": MessageLookupByLibrary.simpleMessage("内容主题"),
     "continent": MessageLookupByLibrary.simpleMessage("大洲"),
+    "controlNextStart": MessageLookupByLibrary.simpleMessage("服务未启动 · 下次启动时生效"),
     "controlSecret": MessageLookupByLibrary.simpleMessage("控制密码"),
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 的访问密码",
@@ -932,6 +954,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "darkIcon": MessageLookupByLibrary.simpleMessage("深色图标"),
     "darkIconDesc": MessageLookupByLibrary.simpleMessage("手动切换深色系桌面 APP 图标"),
     "dashboard": MessageLookupByLibrary.simpleMessage("首页"),
+    "davOldKeyNotRemoved": MessageLookupByLibrary.simpleMessage(
+      "设置已保存，但未能从密钥库移除旧的 WebDAV 密码。",
+    ),
+    "davProtectPassword": MessageLookupByLibrary.simpleMessage("将密码存入本机密钥库"),
+    "davVaultAddress": MessageLookupByLibrary.simpleMessage(
+      "请使用不含账号密码、查询参数或片段的地址。",
+    ),
+    "davVaultUnavailable": MessageLookupByLibrary.simpleMessage(
+      "无法验证密钥库访问权限。请解锁后重试。",
+    ),
     "days": m25,
     "dedicatedGroup": MessageLookupByLibrary.simpleMessage("创建专属链式代理组"),
     "dedicatedGroupDesc": MessageLookupByLibrary.simpleMessage(
@@ -1573,6 +1605,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "hop": MessageLookupByLibrary.simpleMessage("跳板"),
     "host": MessageLookupByLibrary.simpleMessage("主机"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("追加当前配置 Hosts"),
+    "hotkeyBindingFailed": MessageLookupByLibrary.simpleMessage(
+      "快捷键注册失败，请检查按键冲突或桌面环境限制。",
+    ),
     "hotkeyConflict": MessageLookupByLibrary.simpleMessage("快捷键冲突"),
     "hotkeyManagement": MessageLookupByLibrary.simpleMessage("快捷键管理"),
     "hotkeyManagementDesc": MessageLookupByLibrary.simpleMessage("使用键盘控制应用程序"),
@@ -1997,6 +2032,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "仅修改本地配置，来自订阅的节点下次更新时可能重新出现。",
     ),
     "nodeClearResults": MessageLookupByLibrary.simpleMessage("清理测速结果"),
+    "nodeDelayAmbiguous": MessageLookupByLibrary.simpleMessage("来源不明确，未记录"),
+    "nodeDelayEmpty": MessageLookupByLibrary.simpleMessage("此目标暂无测速记录"),
+    "nodeDelayHistory": MessageLookupByLibrary.simpleMessage("测速记录 · 最近 30 分钟"),
+    "nodeDelayInconclusive": MessageLookupByLibrary.simpleMessage("结果未确认"),
+    "nodeDelayMedian": MessageLookupByLibrary.simpleMessage("中位数"),
+    "nodeDelaySamples": MessageLookupByLibrary.simpleMessage("有效样本"),
     "nodeDeleteDuplicates": MessageLookupByLibrary.simpleMessage("删除重复服务器"),
     "nodeDeleteNoChange": MessageLookupByLibrary.simpleMessage(
       "没有节点被删除（配置文件未改变）",
@@ -2049,12 +2090,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeSortDelay": MessageLookupByLibrary.simpleMessage("按延迟"),
     "nodeSortName": MessageLookupByLibrary.simpleMessage("按名称"),
     "nodeSortProtocol": MessageLookupByLibrary.simpleMessage("按协议"),
+    "nodeStandaloneUnsupported": MessageLookupByLibrary.simpleMessage(
+      "Core X 不支持独立 ShadowTLS 或 Juicity。请在兼容节点中嵌套使用 ShadowTLS。本次未导入任何节点。",
+    ),
     "nodeTestAll": MessageLookupByLibrary.simpleMessage("全部测速"),
     "nodeTestCancel": MessageLookupByLibrary.simpleMessage("取消测速"),
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "请先应用该订阅再进行 URL 测速",
     ),
     "nodeTestingProgress": m86,
+    "nodeUnsupportedLegacy": MessageLookupByLibrary.simpleMessage(
+      "独立协议不受支持。请编辑配置修正或删除此节点。",
+    ),
     "nodeUpdateSubscription": MessageLookupByLibrary.simpleMessage("更新当前组订阅"),
     "none": MessageLookupByLibrary.simpleMessage("无"),
     "notRecommended": MessageLookupByLibrary.simpleMessage("不推荐"),
@@ -2474,12 +2521,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "roleRelay": MessageLookupByLibrary.simpleMessage("中转节点"),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("单圆自转"),
     "rule": MessageLookupByLibrary.simpleMessage("规则"),
+    "ruleConflict": MessageLookupByLibrary.simpleMessage("规则重复、无效或已被前置规则覆盖"),
+    "ruleContextChanged": MessageLookupByLibrary.simpleMessage(
+      "无法确认当前生效配置，请重新打开连接或检查覆写。",
+    ),
+    "ruleExactHint": MessageLookupByLibrary.simpleMessage(
+      "仅匹配此目标。前置规则可能优先，请应用后用新连接核验。",
+    ),
+    "ruleFirst": MessageLookupByLibrary.simpleMessage("本地规则首位"),
+    "ruleFromConnection": MessageLookupByLibrary.simpleMessage("创建精确规则"),
+    "ruleHitsUnavailable": MessageLookupByLibrary.simpleMessage("规则不唯一或计数不可用"),
+    "ruleLast": MessageLookupByLibrary.simpleMessage("本地规则末尾"),
     "ruleName": MessageLookupByLibrary.simpleMessage("规则名称"),
+    "ruleNoReceipt": MessageLookupByLibrary.simpleMessage("尚未确认生效配置，仅可检查当前订阅。"),
+    "ruleObservedExact": MessageLookupByLibrary.simpleMessage(
+      "新连接的规则和策略组与保存项一致",
+    ),
     "ruleProviderWarningsTitle": MessageLookupByLibrary.simpleMessage(
       "部分规则集未加载",
     ),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("规则提供者"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("规则集"),
+    "ruleScriptOwner": MessageLookupByLibrary.simpleMessage(
+      "脚本或聚合接管了规则，请先检查对应覆写。",
+    ),
+    "ruleStatsRead": MessageLookupByLibrary.simpleMessage("读取本次配置的规则命中数"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("规则目标"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("路由规则"),
     "runTime": MessageLookupByLibrary.simpleMessage("启动时间"),
@@ -2487,6 +2553,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "runtimeHopDelay": MessageLookupByLibrary.simpleMessage("节点探测"),
     "runtimeIpDelay": MessageLookupByLibrary.simpleMessage("IP 查询耗时"),
     "runtimeRoutePending": MessageLookupByLibrary.simpleMessage("尚未观测到路径"),
+    "safeReport": MessageLookupByLibrary.simpleMessage("脱敏诊断摘要"),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveAndApply": MessageLookupByLibrary.simpleMessage("保存并应用"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("是否保存更改？"),
@@ -2716,7 +2783,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "topologyTarget": MessageLookupByLibrary.simpleMessage("目标服务"),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("传输总量"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy端口"),
+    "trafficIdentityHint": MessageLookupByLibrary.simpleMessage(
+      "仅统计已记录的应用流量。缺失进程信息的历史流量无法补归属。设置影响新连接。",
+    ),
+    "trafficKnownBytes": MessageLookupByLibrary.simpleMessage("已识别"),
+    "trafficScopeLedger": MessageLookupByLibrary.simpleMessage(
+      "范围为已记录的应用连接，含直连。“仅统计代理”使用另一组计数。",
+    ),
     "trafficSinceStart": MessageLookupByLibrary.simpleMessage("本次运行累计"),
+    "trafficUnknownBytes": MessageLookupByLibrary.simpleMessage("未识别"),
     "trafficUsage": MessageLookupByLibrary.simpleMessage("流量统计"),
     "trayClickBehavior": MessageLookupByLibrary.simpleMessage("托盘点击行为"),
     "trayEnhancement": MessageLookupByLibrary.simpleMessage("托盘增强"),
@@ -2776,6 +2851,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "tvLocalFile": MessageLookupByLibrary.simpleMessage("本地配置文件"),
     "tvNameHint": MessageLookupByLibrary.simpleMessage("未填写则自动识别"),
     "tvNeedUrl": MessageLookupByLibrary.simpleMessage("请先输入订阅链接"),
+    "tvPairConfirm": MessageLookupByLibrary.simpleMessage(
+      "仅在确认由自己的手机发送后导入此配置。",
+    ),
+    "tvPairInstructions": MessageLookupByLibrary.simpleMessage(
+      "用手机打开 Fluxora → 添加配置 → 扫一扫。二维码仅可使用一次，2 分钟内有效。",
+    ),
+    "tvPairLimits": MessageLookupByLibrary.simpleMessage(
+      "可发送 HTTPS 链接或不超过 1 MiB 的 YAML 配置。请只扫描自己电视上的二维码。",
+    ),
+    "tvPairNotConfirmed": MessageLookupByLibrary.simpleMessage(
+      "未收到电视导入确认，请先检查电视端再重试。",
+    ),
+    "tvPairSending": MessageLookupByLibrary.simpleMessage("请在电视上确认导入。"),
     "tvPickFile": MessageLookupByLibrary.simpleMessage(
       "点击选择 .yaml / .yml 配置文件",
     ),

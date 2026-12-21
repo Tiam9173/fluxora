@@ -356,7 +356,9 @@ class _ConnectionHealth extends StatelessWidget {
             ? 'TUN · ${appLocalizations.connectionEnabled}'
             : wantsTun
             ? '${appLocalizations.tun} · ${appLocalizations.connectionAwaitingCheck}'
-            : system.isDesktop && wantsProxy
+            : system.isDesktop &&
+                  wantsProxy &&
+                  (system.canSetSystemProxy || proxy == true)
             ? '${appLocalizations.systemProxy} · ${proxy == null
                   ? appLocalizations.unknown
                   : proxy

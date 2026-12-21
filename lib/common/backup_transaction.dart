@@ -2,9 +2,87 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:path/path.dart' as p;
+import 'package:crypto/crypto.dart';
+import 'package:yaml/yaml.dart';
 
 import 'backup_archive.dart';
 import 'atomic_file.dart';
+import 'profile_recovery.dart';
+import '../models/node_cleanup.dart';
+
+String manualSourceFile(String id) {
+  if (id.isEmpty || id.contains(RegExp(r'[/\\]'))) {
+    throw const BackupValidationException('Invalid manual source identity.');
+  }
+  return 'manual_proxies_$id.json';
+}
+
+Future<List> _readManual(File file) async {
+  if (!await file.exists()) return const [];
+  if (await file.length() <= backupMaxEntryBytes) {
+    try {
+      final rows = jsonDecode(await file.readAsString());
+      if (rows is List) return rows;
+    } on FormatException {
+      // Never include parser excerpts in a backup error.
+    }
+  }
+  throw const BackupValidationException('Invalid local manual node data.');
+}
+
+/// Record only offsets into the archived YAML. Orphaned and ambiguous
+/// sources stay local and are reported in the preview.
+Future<({List<int> slots, int omitted})> backupManualSources(
+  String root,
+  String id,
+  List<int>? yaml,
+) async {
+  final file = File(await backupTargetPath(root, manualSourceFile(id)));
+  final stored = await _readManual(file);
+  if (stored.isEmpty) return (slots: const <int>[], omitted: 0);
+  final warnings = yamlWarningCallback;
+  try {
+    yamlWarningCallback = (_, [span]) {};
+    if (yaml == null) return (slots: const <int>[], omitted: stored.length);
+    if (loadYaml(utf8.decode(yaml)) case {'proxies': List proxies}) {
+      final slots = manualSourceSlots(stored, proxies);
+      return (slots: slots, omitted: stored.length - slots.length);
+    }
+  } on FormatException {
+    // An opaque profile cannot be used to vouch for manual records.
+  } finally {
+    yamlWarningCallback = warnings;
+  }
+  return (slots: const <int>[], omitted: stored.length);
+}
+
+/// Never overwrite a different local source during a compatible merge.
+Future<({Map<String, List<int>> writes, int conflicts, String fingerprint})>
+planManualRestore(
+  String root,
+  Map<String, List<Map<String, dynamic>>> sources,
+  ProfileRecoveryPlan plan,
+) async {
+  final writes = <String, List<int>>{};
+  // Omitted manual nodes are intentionally absent from the exported archive.
+  // Bind confirmation to their actual content without adding it to the ZIP.
+  final originals = <String, String>{};
+  var conflicts = 0;
+  for (final entry in sources.entries) {
+    final name = manualSourceFile(plan.targetId(entry.key)!);
+    final file = File(await backupTargetPath(root, name));
+    final local = await _readManual(file);
+    originals[name] = sha256.convert(utf8.encode(jsonEncode(local))).toString();
+    if (nodeConfigEquality.equals(local, entry.value)) continue;
+    if (local.isNotEmpty) conflicts++;
+    writes[name] = utf8.encode(jsonEncode(entry.value));
+  }
+  return (
+    writes: writes,
+    conflicts: conflicts,
+    fingerprint: jsonEncode(originals),
+  );
+}
 
 /// Checks existing ancestors as well as the lexical path. A safe ZIP name must
 /// never traverse a pre-existing junction or symlink in the destination.
@@ -55,7 +133,7 @@ Future<String> backupTargetPath(String root, String name) async {
 }
 
 Future<void> writeBackupBytes(File file, List<int> bytes) async {
-  await writeBytesAtomically(file, bytes);
+  await writeBytesAtomically(file, bytes, ownerOnly: true);
 }
 
 /// A scoped rollback snapshot. Only the supplied application-owned roots are
@@ -105,6 +183,7 @@ class BackupTransaction {
     // The flushed snapshot survives a failed rollback. Its scope excludes
     // runtime sockets, helper credentials and unrelated application files.
     final snapshot = await Directory(root).createTemp('.restore-rollback-');
+    restrictOwnerAccess(snapshot.path, directory: true);
     await File(
       p.join(snapshot.path, 'recovery-state.json'),
     ).writeAsString(jsonEncode(recoveryState), flush: true);

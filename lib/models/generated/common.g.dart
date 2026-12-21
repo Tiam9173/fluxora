@@ -133,6 +133,7 @@ _DAV _$DAVFromJson(Map<String, dynamic> json) => _DAV(
   user: json['user'] as String,
   password: json['password'] as String,
   fileName: json['fileName'] as String? ?? defaultDavFileName,
+  credentialRef: json['credentialRef'] as String?,
 );
 
 Map<String, dynamic> _$DAVToJson(_DAV instance) => <String, dynamic>{
@@ -140,6 +141,7 @@ Map<String, dynamic> _$DAVToJson(_DAV instance) => <String, dynamic>{
   'user': instance.user,
   'password': instance.password,
   'fileName': instance.fileName,
+  'credentialRef': ?instance.credentialRef,
 };
 
 _VersionInfo _$VersionInfoFromJson(Map<String, dynamic> json) => _VersionInfo(

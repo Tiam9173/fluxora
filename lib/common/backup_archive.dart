@@ -8,6 +8,7 @@ import 'config_preflight.dart';
 import 'node_overrides.dart';
 import 'bounded_output.dart';
 import '../models/models.dart';
+import '../models/node_cleanup.dart';
 
 const backupManifestName = 'backup-manifest.json';
 const backupSchemaVersion = 1;
@@ -40,6 +41,7 @@ class BackupInspection {
     required this.integrityVerified,
     required this.problems,
     required this.preflights,
+    this.manualSources = const {},
     this.createdAt,
     this.appVersion,
     this.schemaVersion,
@@ -56,12 +58,40 @@ class BackupInspection {
   final List<BackupProblem> problems;
   final Map<String, ConfigPreflightResult> preflights;
 
+  /// Resolved only from validated, visible profile bodies, never a second
+  /// unreviewed copy of credentials or executable proxy configuration.
+  final Map<String, List<Map<String, dynamic>>> manualSources;
+
+  int get manualCount =>
+      manualSources.values.fold(0, (sum, nodes) => sum + nodes.length);
+
   bool get complete => problems.isEmpty;
   bool canRestore({required bool onlyProfiles}) =>
       !problems.any((problem) => !onlyProfiles || problem.profilesOnly);
   int get profileCount => (config['profiles'] as List? ?? const []).length;
   int get scriptCount =>
       ((config['scriptProps'] as Map?)?['scripts'] as List? ?? const []).length;
+}
+
+/// Only mark a node as manual when the stored source and this exact snapshot
+/// agree. Names alone can refer to unrelated subscription nodes after renewal.
+List<int> manualSourceSlots(List stored, List proxies) {
+  final byName = <String, int>{};
+  for (var i = 0; i < proxies.length; i++) {
+    if (proxies[i] case {'name': String name}) {
+      byName[name] = byName.containsKey(name) ? -1 : i;
+    }
+  }
+  final slots = <int>{};
+  for (final node in stored) {
+    if (node case {'name': String name, 'type': String _}) {
+      final index = byName[name] ?? -1;
+      if (index >= 0 && nodeConfigEquality.equals(node, proxies[index])) {
+        slots.add(index);
+      }
+    }
+  }
+  return slots.toList();
 }
 
 /// Shared ZIP path validation, including Windows aliases on every platform.
@@ -143,11 +173,13 @@ void sealBackupArchive(
         'chain-settings',
         'icon-collections',
         'node-overrides',
+        'manual-node-sources',
         'page-background',
       ],
       'excluded': [
         'warp-account',
         'helper-credentials',
+        'webdav-keychain',
         'managed-mesh-credentials',
         'mesh-device-state',
         'runtime-history',
@@ -443,6 +475,47 @@ BackupInspection inspectBackup(List<int> bytes) {
         }
       }
     }
+    final manual = <String, List<Map<String, dynamic>>>{};
+    if (raw.containsKey('manualSourceSlots')) {
+      const invalid = BackupValidationException('Invalid manual node source.');
+      final sources = raw['manualSourceSlots'];
+      if (sources is! Map) throw invalid;
+      for (final entry in sources.entries) {
+        final id = entry.key;
+        final slots = entry.value;
+        if (id is! String ||
+            !profileIds.contains(id) ||
+            generatedIds.contains(id) ||
+            slots is! List ||
+            slots.isEmpty) {
+          throw invalid;
+        }
+        final check =
+            preflights['profiles/$id.yaml'] ?? preflights['profiles/$id.yml'];
+        if (check == null || check.hasErrors) continue; // Partial restore.
+        final proxies = check.config?['proxies'];
+        if (proxies is! List || slots.length > proxies.length) throw invalid;
+        final names = <String>{};
+        final rows = <Map<String, dynamic>>[];
+        for (final index in slots) {
+          if (index is! int || index < 0 || index >= proxies.length) {
+            throw invalid;
+          }
+          final node = proxies[index];
+          if (node is! Map ||
+              node['type'] is! String ||
+              node['name'] is! String ||
+              !names.add(node['name'])) {
+            throw invalid;
+          }
+          rows.add(Map<String, dynamic>.from(node));
+        }
+        if (manualSourceSlots(rows, proxies).length != rows.length) {
+          throw invalid;
+        }
+        manual[id] = rows;
+      }
+    }
     if (raw['currentProfileId'] case final String id
         when !profileIds.contains(id)) {
       problem(
@@ -526,6 +599,7 @@ BackupInspection inspectBackup(List<int> bytes) {
           : null,
       problems: List.unmodifiable(problems),
       preflights: Map.unmodifiable(preflights),
+      manualSources: Map.unmodifiable(manual),
     );
   } on BackupValidationException {
     rethrow;

@@ -40,7 +40,7 @@
     <string name="switch_card_delay">%1$d میلی‌ثانیه</string>
     <string name="switch_card_selected">انتخاب‌شده: %1$s</string>
     <string name="error_unknown">خطای ناشناخته</string>
-    <string name="files_root_summary">داده‌های برنامه</string>
+    <string name="files_root_summary">فایل‌های ذخیره‌شده در اینجا</string>
     <plurals name="switch_card_group_nodes">
         <item quantity="one">%1$s · %2$d گره</item>
         <item quantity="other">%1$s · %2$d گره</item>

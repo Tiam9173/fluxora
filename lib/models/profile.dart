@@ -259,7 +259,10 @@ extension ProfileExtension on Profile {
     return (await file.stat()).modified.microsecondsSinceEpoch;
   }
 
-  Future<Profile> update({bool validate = true}) async {
+  Future<Profile> update({
+    bool validate = true,
+    Future<void> Function()? beforeWrite,
+  }) async {
     final response = await request.getFileResponseForUrl(
       url,
       skipCertVerify: skipCertVerify,
@@ -277,14 +280,19 @@ extension ProfileExtension on Profile {
             previous: subscriptionInfo,
           ),
         )
-        .saveFile(response.data, validate: validate);
+        .saveFile(response.data, validate: validate, beforeWrite: beforeWrite);
   }
 
-  Future<Profile> saveFile(Uint8List bytes, {bool validate = true}) async {
+  Future<Profile> saveFile(
+    Uint8List bytes, {
+    bool validate = true,
+    Future<void> Function()? beforeWrite,
+  }) async {
     return _saveContent(
       utf8.decode(bytes),
       validate: validate,
       logLabel: 'Subscription',
+      beforeWrite: beforeWrite,
     );
   }
 

@@ -86,14 +86,18 @@ static FlMethodResponse* hkm_register(_HotkeyManagerLinuxPlugin* self,
     modifiers.push_back(keyModifier);
   }
 
-  const char* keystring =
+  g_autofree gchar* keystring =
       gtk_accelerator_name(key_code, (GdkModifierType)get_mods(modifiers));
 
-  hotkey_id_map.insert(
-      std::pair<std::string, std::string>(identifier, keystring));
-
   keybinder_init();
-  keybinder_bind(keystring, handle_key_down, NULL);
+  // Fluxora: the Dart plugin discards a boolean result. Report grab failures
+  // via the method channel and keep failed bindings out of the dispatch map.
+  if (!keystring || hotkey_id_map.count(identifier) ||
+      !keybinder_bind(keystring, handle_key_down, nullptr)) {
+    return FL_METHOD_RESPONSE(fl_method_error_response_new(
+        "binding_failed", "Global shortcut unavailable", nullptr));
+  }
+  hotkey_id_map.emplace(identifier, keystring);
 
   return FL_METHOD_RESPONSE(
       fl_method_success_response_new(fl_value_new_bool(true)));

@@ -1,6 +1,7 @@
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/manager/hotkey_manager.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/card.dart';
@@ -42,19 +43,46 @@ class HotKeyView extends StatelessWidget {
         Consumer(
           builder: (_, ref, _) {
             final hotKeyAction = ref.watch(getHotKeyActionProvider(hotAction));
+            final unsupported =
+                hotAction == HotAction.proxy && !system.canSetSystemProxy;
+            final failed = ref.watch(
+              failedHotKeysProvider.select(
+                (failures) => failures.contains(hotAction),
+              ),
+            );
             return ListItem(
               title: Text(IntlExt.actionMessage(hotAction.name)),
               subtitle: Text(
-                getSubtitle(hotKeyAction),
+                unsupported
+                    ? context.l10n.quickControlProxyUnavailable
+                    : failed
+                    ? '${getSubtitle(hotKeyAction)} · ${context.l10n.hotkeyBindingFailed}'
+                    : getSubtitle(hotKeyAction),
                 style: context.textTheme.bodyMedium?.copyWith(
-                  color: context.colorScheme.primary,
+                  color: unsupported
+                      ? context.colorScheme.onSurfaceVariant
+                      : failed
+                      ? context.colorScheme.error
+                      : context.colorScheme.primary,
                 ),
               ),
-              onTap: () {
-                globalState.showCommonDialog(
-                  child: HotKeyRecorder(hotKeyAction: hotKeyAction),
-                );
-              },
+              trailing: unsupported && hotKeyAction.key != null
+                  ? IconButton(
+                      tooltip: context.l10n.remove,
+                      icon: const Icon(Icons.link_off_rounded),
+                      onPressed: () =>
+                          globalState.appController.updateOrAddHotKeyAction(
+                            hotKeyAction.copyWith(modifiers: {}, key: null),
+                          ),
+                    )
+                  : null,
+              onTap: unsupported
+                  ? null
+                  : () {
+                      globalState.showCommonDialog(
+                        child: HotKeyRecorder(hotKeyAction: hotKeyAction),
+                      );
+                    },
             );
           },
         ),
@@ -133,6 +161,7 @@ class _HotKeyRecorderState extends State<HotKeyRecorder> {
     final hotKeyActions = config.hotKeyActions;
     final index = hotKeyActions.indexWhere(
       (item) =>
+          item.action != currentHotkeyAction.action &&
           item.key == currentHotkeyAction.key &&
           keyboardModifierListEquality.equals(
             item.modifiers,

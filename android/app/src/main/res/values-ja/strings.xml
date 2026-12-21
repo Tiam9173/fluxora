@@ -40,7 +40,7 @@
     <string name="switch_card_delay">%1$d ミリ秒</string>
     <string name="switch_card_selected">選択中：%1$s</string>
     <string name="error_unknown">不明なエラー</string>
-    <string name="files_root_summary">アプリデータ</string>
+    <string name="files_root_summary">ここに保存したファイル</string>
     <plurals name="switch_card_group_nodes">
         <item quantity="other">%1$s · %2$d 個のノード</item>
     </plurals>
