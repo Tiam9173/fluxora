@@ -80,7 +80,7 @@ func BenchmarkPrivateDNSUnrelatedTraffic(b *testing.B) {
 	provider := NewPrivateDNS("private.example")
 	metadata := &C.Metadata{Type: C.TUN, NetWork: C.TCP, DstPort: 443}
 	b.ReportAllocs()
-	for b.Loop() {
+	for i := 0; i < b.N; i++ {
 		if provider.Match(nil, metadata) {
 			b.Fatal("unrelated connection matched")
 		}

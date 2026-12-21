@@ -47,7 +47,7 @@ func withAndroidPrivateDNS(raw *config.RawConfig, value string) (*config.RawConf
 	source.ServerName = host
 	next.AndroidPrivateDNS = &source
 	next.DNS = source.DNS
-	next.Rule = append([]string(nil), source.Rules...)
+	next.Rule = append(source.Rules[:0:0], source.Rules...)
 	if host == "" {
 		return &next, nil
 	}
@@ -67,7 +67,7 @@ func withAndroidPrivateDNS(raw *config.RawConfig, value string) (*config.RawConf
 	next.DNS.DirectNameServer = primary
 	next.DNS.DirectNameServerFollowPolicy = true
 	if next.DNS.EnhancedMode == C.DNSFakeIP {
-		next.DNS.FakeIPFilterBypass = append([]string(nil), next.DNS.FakeIPFilterBypass...)
+		next.DNS.FakeIPFilterBypass = append(next.DNS.FakeIPFilterBypass[:0:0], next.DNS.FakeIPFilterBypass...)
 		hasHost := false
 		for _, entry := range next.DNS.FakeIPFilterBypass {
 			if entry == host {

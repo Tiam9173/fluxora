@@ -12,13 +12,13 @@ var skipAuthPrefixes []netip.Prefix
 func SetSkipAuthPrefixes(prefixes []netip.Prefix) {
 	prefixesMu.Lock()
 	defer prefixesMu.Unlock()
-	skipAuthPrefixes = append([]netip.Prefix(nil), prefixes...)
+	skipAuthPrefixes = append(prefixes[:0:0], prefixes...)
 }
 
 func SkipAuthPrefixes() []netip.Prefix {
 	prefixesMu.RLock()
 	defer prefixesMu.RUnlock()
-	return append([]netip.Prefix(nil), skipAuthPrefixes...)
+	return append(skipAuthPrefixes[:0:0], skipAuthPrefixes...)
 }
 
 func SkipAuthRemoteAddr(addr net.Addr) bool {

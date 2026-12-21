@@ -86,6 +86,95 @@ func TestAndroidPrivateDNSOverlayRestoresSourceWithoutMutatingIt(t *testing.T) {
 	}
 }
 
+func TestAndroidPrivateDNSOverlayPreservesRuleSliceSemanticsAndIsolation(t *testing.T) {
+	tests := []struct {
+		name  string
+		rules []string
+		nil   bool
+	}{
+		{name: "nil", nil: true},
+		{name: "empty", rules: make([]string, 0)},
+		{name: "non-empty", rules: []string{"MATCH,DIRECT"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			rules := test.rules
+			if rules != nil {
+				rules = append(make([]string, 0, len(rules)+1), rules...)
+			}
+			var originalRules []string
+			if rules != nil {
+				originalRules = make([]string, len(rules))
+				copy(originalRules, rules)
+			}
+
+			raw := privateDNSFixture(t)
+			raw.AndroidPrivateDNS.Rules = rules
+
+			next, err := withAndroidPrivateDNS(raw, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (next.Rule == nil) != test.nil || !reflect.DeepEqual(next.Rule, originalRules) {
+				t.Fatalf("rule slice shape/content changed: got %#v, want %#v", next.Rule, originalRules)
+			}
+			if len(next.Rule) > 0 {
+				next.Rule[0] = "MATCH,REJECT"
+				if !reflect.DeepEqual(raw.AndroidPrivateDNS.Rules, originalRules) {
+					t.Fatal("overlay rules share source storage")
+				}
+			}
+		})
+	}
+}
+
+func TestAndroidPrivateDNSFakeIPBypassCopyIsolatedForNilAndEmptySource(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		bypass  []string
+		wantNil bool
+	}{
+		{name: "nil", wantNil: true},
+		{name: "empty", bypass: make([]string, 0)},
+		{name: "non-empty", bypass: []string{"existing.example"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			bypass := test.bypass
+			if bypass != nil {
+				bypass = make([]string, len(test.bypass), len(test.bypass)+1)
+				copy(bypass, test.bypass)
+			}
+			var originalBypass []string
+			if bypass != nil {
+				originalBypass = make([]string, len(bypass))
+				copy(originalBypass, bypass)
+			}
+
+			raw := privateDNSFixture(t)
+			raw.AndroidPrivateDNS.DNS.FakeIPFilterBypass = bypass
+
+			next, err := withAndroidPrivateDNS(raw, "private.example")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if next.DNS.FakeIPFilterBypass == nil || len(next.DNS.FakeIPFilterBypass) == 0 ||
+				next.DNS.FakeIPFilterBypass[len(next.DNS.FakeIPFilterBypass)-1] != "private.example" {
+				t.Fatalf("private DNS host was not added: %#v", next.DNS.FakeIPFilterBypass)
+			}
+			if (raw.AndroidPrivateDNS.DNS.FakeIPFilterBypass == nil) != test.wantNil ||
+				!reflect.DeepEqual(raw.AndroidPrivateDNS.DNS.FakeIPFilterBypass, originalBypass) {
+				t.Fatal("overlay mutated the source bypass list")
+			}
+			if len(originalBypass) > 0 {
+				next.DNS.FakeIPFilterBypass[0] = "changed.example"
+				if !reflect.DeepEqual(raw.AndroidPrivateDNS.DNS.FakeIPFilterBypass, originalBypass) {
+					t.Fatal("overlay bypass list shares source storage")
+				}
+			}
+		})
+	}
+}
+
 func TestAndroidPrivateDNSRejectsInvalidHost(t *testing.T) {
 	for _, value := range []string{"..", "a..example", "-a.example", "a-.example", "host.example..", "192.0.2.1", "host.example#skip-cert-verify=true"} {
 		if _, err := withAndroidPrivateDNS(privateDNSFixture(t), value); err == nil {
@@ -184,7 +273,7 @@ func BenchmarkAndroidPrivateDNSUnchangedNotification(b *testing.B) {
 	currentRawConfig = &config.RawConfig{AndroidPrivateDNS: &config.RawAndroidPrivateDNS{ServerName: "private.example"}}
 	b.Cleanup(func() { currentConfig, currentRawConfig = previous, previousRaw })
 	b.ReportAllocs()
-	for b.Loop() {
+	for i := 0; i < b.N; i++ {
 		if err := updateAndroidPrivateDNS("private.example"); err != nil {
 			b.Fatal(err)
 		}

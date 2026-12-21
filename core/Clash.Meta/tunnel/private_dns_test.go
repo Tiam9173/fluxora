@@ -18,7 +18,7 @@ func BenchmarkAndroidPrivateDNSUnrelatedRouting(b *testing.B) {
 			UpdateAndroidPrivateDNS(host)
 			metadata := &C.Metadata{Type: C.TUN, NetWork: C.TCP, DstPort: 443}
 			b.ReportAllocs()
-			for b.Loop() {
+			for i := 0; i < b.N; i++ {
 				if routeAndroidPrivateDNS(nil, metadata) {
 					b.Fatal("unrelated connection was routed as Private DNS")
 				}

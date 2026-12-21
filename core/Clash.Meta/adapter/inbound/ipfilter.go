@@ -15,25 +15,25 @@ var prefixesMu sync.RWMutex
 func SetAllowedIPs(prefixes []netip.Prefix) {
 	prefixesMu.Lock()
 	defer prefixesMu.Unlock()
-	lanAllowedIPs = append([]netip.Prefix(nil), prefixes...)
+	lanAllowedIPs = append(prefixes[:0:0], prefixes...)
 }
 
 func SetDisAllowedIPs(prefixes []netip.Prefix) {
 	prefixesMu.Lock()
 	defer prefixesMu.Unlock()
-	lanDisAllowedIPs = append([]netip.Prefix(nil), prefixes...)
+	lanDisAllowedIPs = append(prefixes[:0:0], prefixes...)
 }
 
 func AllowedIPs() []netip.Prefix {
 	prefixesMu.RLock()
 	defer prefixesMu.RUnlock()
-	return append([]netip.Prefix(nil), lanAllowedIPs...)
+	return append(lanAllowedIPs[:0:0], lanAllowedIPs...)
 }
 
 func DisAllowedIPs() []netip.Prefix {
 	prefixesMu.RLock()
 	defer prefixesMu.RUnlock()
-	return append([]netip.Prefix(nil), lanDisAllowedIPs...)
+	return append(lanDisAllowedIPs[:0:0], lanDisAllowedIPs...)
 }
 
 func IsRemoteAddrDisAllowed(addr net.Addr) bool {
