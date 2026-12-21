@@ -3,7 +3,6 @@ package inbound
 import (
 	"net"
 	"net/netip"
-	"slices"
 
 	C "github.com/metacubex/mihomo/constant"
 )
@@ -13,13 +12,13 @@ var skipAuthPrefixes []netip.Prefix
 func SetSkipAuthPrefixes(prefixes []netip.Prefix) {
 	prefixesMu.Lock()
 	defer prefixesMu.Unlock()
-	skipAuthPrefixes = slices.Clone(prefixes)
+	skipAuthPrefixes = append([]netip.Prefix(nil), prefixes...)
 }
 
 func SkipAuthPrefixes() []netip.Prefix {
 	prefixesMu.RLock()
 	defer prefixesMu.RUnlock()
-	return slices.Clone(skipAuthPrefixes)
+	return append([]netip.Prefix(nil), skipAuthPrefixes...)
 }
 
 func SkipAuthRemoteAddr(addr net.Addr) bool {

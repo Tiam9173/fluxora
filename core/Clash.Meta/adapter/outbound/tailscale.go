@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/metacubex/mihomo/common/contextutils"
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/iface/anet"
 	"github.com/metacubex/mihomo/component/mesh"
@@ -269,7 +270,7 @@ func (t *Tailscale) start() error {
 
 func (t *Tailscale) operationContext(parent context.Context) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithCancel(parent)
-	stop := context.AfterFunc(t.ctx, cancel)
+	stop := contextutils.AfterFunc(t.ctx, cancel)
 	if t.ctx.Err() != nil {
 		cancel()
 	}

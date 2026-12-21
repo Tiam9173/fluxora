@@ -305,6 +305,13 @@ class AppPackageMakerAppImage extends AppPackageMaker {
       final output = File(
         makeConfig.outputFile.path.replaceAll('.appimage', '.AppImage'),
       );
+      final outputDirectory = output.absolute.parent;
+      final appDir = Directory(
+        path.join(
+          makeConfig.packagingDirectory.path,
+          '${makeConfig.appName}.AppDir',
+        ),
+      ).absolute.path;
       final updateInformation =
           Platform.environment['APPIMAGE_UPDATE_INFORMATION'];
       await $(
@@ -318,12 +325,14 @@ class AppPackageMakerAppImage extends AppPackageMaker {
             '--runtime-file',
             Platform.environment['APPIMAGETOOL_RUNTIME_FILE']!,
           ],
-          path.join(
-            makeConfig.packagingDirectory.path,
-            '${makeConfig.appName}.AppDir',
-          ),
-          output.path,
+          appDir,
+          output.absolute.path,
         ],
+        // appimagetool runs `zsyncmake -u <basename> <destination>` without -o,
+        // and zsyncmake writes `<basename>.zsync` into its working directory.
+        // Run it from the output directory so the metadata lands next to the
+        // AppImage instead of in the caller's working directory.
+        workingDirectory: outputDirectory.path,
         environment: {'ARCH': 'x86_64'},
       ).then((value) {
         if (value.exitCode != 0) {

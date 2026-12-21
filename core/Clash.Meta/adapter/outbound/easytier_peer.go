@@ -5,7 +5,7 @@ package outbound
 import (
 	"context"
 	"errors"
-	"math/rand/v2"
+	"math/rand"
 	"net"
 	"net/netip"
 	"sync"

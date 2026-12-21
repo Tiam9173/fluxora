@@ -5,6 +5,7 @@ package outbound
 import (
 	"context"
 	"errors"
+	"github.com/metacubex/mihomo/common/contextutils"
 	"github.com/metacubex/mihomo/component/mesh"
 	"github.com/metacubex/tailscale/ipn/ipnstate"
 	"net"
@@ -57,7 +58,7 @@ type tailnetLocalClient interface {
 func (t *Tailscale) MeshCommand(parent context.Context, op string) (mesh.Status, error) {
 	ctx, cancel := context.WithTimeout(parent, 25*time.Second)
 	defer cancel()
-	stop := context.AfterFunc(t.ctx, cancel)
+	stop := contextutils.AfterFunc(t.ctx, cancel)
 	defer stop()
 	if op == "status" {
 		return t.meshStatus(ctx)
@@ -93,7 +94,7 @@ func (t *Tailscale) MeshCommand(parent context.Context, op string) (mesh.Status,
 	}
 	t.meshLoggedOut.Store(false)
 	// Cancel the runtime's startup/dials if this explicit operation times out.
-	stopStartup := context.AfterFunc(ctx, t.cancel)
+	stopStartup := contextutils.AfterFunc(ctx, t.cancel)
 	if err := t.start(); err != nil {
 		stopStartup()
 		return mesh.Status{}, errors.Join(errTailnetStartup, err)

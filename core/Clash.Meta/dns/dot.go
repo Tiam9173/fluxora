@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/metacubex/mihomo/common/contextutils"
 	"github.com/metacubex/mihomo/common/deque"
 	"github.com/metacubex/mihomo/component/ca"
 	C "github.com/metacubex/mihomo/constant"
@@ -68,7 +69,7 @@ func (t *dnsOverTLS) ExchangeContext(ctx context.Context, m *D.Msg) (*D.Msg, err
 		// context is canceled early. Close only this borrowed socket and wait for
 		// the callback before it could be returned to the pool for another query.
 		cancelDone := make(chan struct{})
-		stopCancel := context.AfterFunc(ctx, func() {
+		stopCancel := contextutils.AfterFunc(ctx, func() {
 			_ = conn.Close()
 			close(cancelDone)
 		})

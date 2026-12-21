@@ -3,7 +3,6 @@ package inbound
 import (
 	"net"
 	"net/netip"
-	"slices"
 	"sync"
 
 	C "github.com/metacubex/mihomo/constant"
@@ -16,25 +15,25 @@ var prefixesMu sync.RWMutex
 func SetAllowedIPs(prefixes []netip.Prefix) {
 	prefixesMu.Lock()
 	defer prefixesMu.Unlock()
-	lanAllowedIPs = slices.Clone(prefixes)
+	lanAllowedIPs = append([]netip.Prefix(nil), prefixes...)
 }
 
 func SetDisAllowedIPs(prefixes []netip.Prefix) {
 	prefixesMu.Lock()
 	defer prefixesMu.Unlock()
-	lanDisAllowedIPs = slices.Clone(prefixes)
+	lanDisAllowedIPs = append([]netip.Prefix(nil), prefixes...)
 }
 
 func AllowedIPs() []netip.Prefix {
 	prefixesMu.RLock()
 	defer prefixesMu.RUnlock()
-	return slices.Clone(lanAllowedIPs)
+	return append([]netip.Prefix(nil), lanAllowedIPs...)
 }
 
 func DisAllowedIPs() []netip.Prefix {
 	prefixesMu.RLock()
 	defer prefixesMu.RUnlock()
-	return slices.Clone(lanDisAllowedIPs)
+	return append([]netip.Prefix(nil), lanDisAllowedIPs...)
 }
 
 func IsRemoteAddrDisAllowed(addr net.Addr) bool {
