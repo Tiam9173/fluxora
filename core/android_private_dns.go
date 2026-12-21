@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/netip"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/metacubex/mihomo/common/orderedmap"
@@ -48,7 +47,7 @@ func withAndroidPrivateDNS(raw *config.RawConfig, value string) (*config.RawConf
 	source.ServerName = host
 	next.AndroidPrivateDNS = &source
 	next.DNS = source.DNS
-	next.Rule = slices.Clone(source.Rules)
+	next.Rule = append([]string(nil), source.Rules...)
 	if host == "" {
 		return &next, nil
 	}
@@ -68,13 +67,27 @@ func withAndroidPrivateDNS(raw *config.RawConfig, value string) (*config.RawConf
 	next.DNS.DirectNameServer = primary
 	next.DNS.DirectNameServerFollowPolicy = true
 	if next.DNS.EnhancedMode == C.DNSFakeIP {
-		next.DNS.FakeIPFilterBypass = slices.Clone(next.DNS.FakeIPFilterBypass)
-		if !slices.Contains(next.DNS.FakeIPFilterBypass, host) {
+		next.DNS.FakeIPFilterBypass = append([]string(nil), next.DNS.FakeIPFilterBypass...)
+		hasHost := false
+		for _, entry := range next.DNS.FakeIPFilterBypass {
+			if entry == host {
+				hasHost = true
+				break
+			}
+		}
+		if !hasHost {
 			next.DNS.FakeIPFilterBypass = append(next.DNS.FakeIPFilterBypass, host)
 		}
 	}
 	rule := "AND,((DOMAIN," + host + "),(NETWORK,TCP),(DST-PORT,853)),DIRECT"
-	next.Rule = append([]string{rule}, slices.DeleteFunc(next.Rule, func(v string) bool { return v == rule })...)
+	rules := make([]string, 0, len(next.Rule)+1)
+	rules = append(rules, rule)
+	for _, v := range next.Rule {
+		if v != rule {
+			rules = append(rules, v)
+		}
+	}
+	next.Rule = rules
 	return &next, nil
 }
 
