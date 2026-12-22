@@ -2650,6 +2650,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "Network error, please try again later",
     ),
+    "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
+      "The chain probe reported a failure.",
+    ),
+    "networkEvidenceCode": MessageLookupByLibrary.simpleMessage(
+      "Evidence code",
+    ),
+    "networkEvidenceDirect": MessageLookupByLibrary.simpleMessage(
+      "The observed route uses DIRECT.",
+    ),
+    "networkEvidenceInsufficient": MessageLookupByLibrary.simpleMessage(
+      "Available evidence does not confirm this connection\'s route.",
+    ),
+    "networkEvidenceNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "No connection snapshot was captured.",
+    ),
+    "networkEvidenceObserved": MessageLookupByLibrary.simpleMessage(
+      "A connection path was observed; end-to-end reachability is unverified.",
+    ),
+    "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
+      "The observed policy rejected this connection.",
+    ),
+    "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage(
+      "Network evidence",
+    ),
+    "networkEvidenceTags": MessageLookupByLibrary.simpleMessage(
+      "Evidence tags",
+    ),
+    "networkEvidenceTimeout": MessageLookupByLibrary.simpleMessage(
+      "The chain probe timed out.",
+    ),
     "networkFix": MessageLookupByLibrary.simpleMessage("Network Fix"),
     "networkFixClearFlag": MessageLookupByLibrary.simpleMessage(
       "Clear local flag",
@@ -2817,6 +2847,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("Node protocol"),
     "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
       "Managed by the subscription provider. View and export here; edit or remove nodes at the source.",
+    ),
+    "nodeQualityHistory": MessageLookupByLibrary.simpleMessage(
+      "Node quality · 7 days",
     ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage(
       "Search name or server",

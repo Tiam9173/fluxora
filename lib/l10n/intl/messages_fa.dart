@@ -2621,6 +2621,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "خطای شبکه، لطفاً بعداً دوباره امتحان کنید",
     ),
+    "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
+      "آزمون زنجیره خطا گزارش کرد.",
+    ),
+    "networkEvidenceCode": MessageLookupByLibrary.simpleMessage("کد شواهد"),
+    "networkEvidenceDirect": MessageLookupByLibrary.simpleMessage(
+      "مسیر مشاهده‌شده از DIRECT استفاده می‌کند.",
+    ),
+    "networkEvidenceInsufficient": MessageLookupByLibrary.simpleMessage(
+      "شواهد کافی برای تأیید مسیر این اتصال وجود ندارد.",
+    ),
+    "networkEvidenceNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "هیچ تصویری از اتصال ثبت نشد.",
+    ),
+    "networkEvidenceObserved": MessageLookupByLibrary.simpleMessage(
+      "مسیر اتصال مشاهده شد؛ دسترسی انتها‌به‌انتها تأیید نشده است.",
+    ),
+    "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
+      "سیاست مشاهده‌شده این اتصال را رد کرد.",
+    ),
+    "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage(
+      "شواهد شبکه",
+    ),
+    "networkEvidenceTags": MessageLookupByLibrary.simpleMessage(
+      "برچسب‌های شواهد",
+    ),
+    "networkEvidenceTimeout": MessageLookupByLibrary.simpleMessage(
+      "آزمون زنجیره به پایان زمان رسید.",
+    ),
     "networkFix": MessageLookupByLibrary.simpleMessage("ترمیم شبکه"),
     "networkFixClearFlag": MessageLookupByLibrary.simpleMessage(
       "پاک کردن نشان محلی",
@@ -2794,6 +2822,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("پروتکل گره"),
     "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
       "این گره توسط منبع اشتراک مدیریت می‌شود. اینجا می‌توانید آن را مشاهده یا صادر کنید؛ ویرایش یا حذف را در منبع اشتراک انجام دهید.",
+    ),
+    "nodeQualityHistory": MessageLookupByLibrary.simpleMessage(
+      "کیفیت گره · ۷ روز",
     ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage(
       "جستجوی نام یا سرور",

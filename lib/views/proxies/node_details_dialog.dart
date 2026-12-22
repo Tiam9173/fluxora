@@ -6,12 +6,14 @@ import 'package:fluxora/common/common.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/common/node_overrides.dart';
 import 'dart:io';
+import 'dart:async';
 import 'dart:isolate';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/node_details.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/delay_history.dart';
+import 'package:fluxora/services/node_quality_history.dart';
 
 /// 节点详情。
 ///
@@ -27,6 +29,7 @@ Future<void> showNodeDetailsDialog(
   int? delay,
   Map<String, dynamic>? sourceConfig,
   DelayHistoryKey? historyKey,
+  NodeQualityHistory? qualityHistory,
   bool ambiguousSource = false,
 }) async {
   final config = sourceConfig == null
@@ -174,8 +177,13 @@ Future<void> showNodeDetailsDialog(
                 ],
                 if (ambiguousSource)
                   Text(context.l10n.nodeDelayAmbiguous)
-                else if (historyKey != null)
+                else if (historyKey != null) ...[
                   _HistoryTile(historyKey),
+                  _QualityHistoryTile(
+                    historyKey,
+                    qualityHistory ?? nodeQualityHistory,
+                  ),
+                ],
                 if (data != null &&
                     ManualProxyHelper.unsupportedStandalone(data))
                   Text(
@@ -634,6 +642,111 @@ class _HistoryTile extends StatelessWidget {
           ),
           TextButton.icon(
             onPressed: () => delayHistory.clear(target),
+            icon: const Icon(Icons.clear_all),
+            label: Text(l.clear),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _QualityHistoryTile extends StatefulWidget {
+  const _QualityHistoryTile(this.target, this.history);
+  final DelayHistoryKey target;
+  final NodeQualityHistory history;
+
+  @override
+  State<_QualityHistoryTile> createState() => _QualityHistoryTileState();
+}
+
+class _QualityHistoryTileState extends State<_QualityHistoryTile> {
+  late Future<DelaySummary> _summary;
+  StreamSubscription<void>? _changes;
+
+  @override
+  void initState() {
+    super.initState();
+    _summary = widget.history.read(widget.target);
+    _listen();
+  }
+
+  void _listen() {
+    _changes = widget.history.changes.listen((_) {
+      if (!mounted) return;
+      setState(() {
+        _summary = widget.history.read(widget.target);
+      });
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _QualityHistoryTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.history != widget.history ||
+        oldWidget.target != widget.target) {
+      _changes?.cancel();
+      _summary = widget.history.read(widget.target);
+      _listen();
+    }
+  }
+
+  @override
+  void dispose() {
+    _changes?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<DelaySummary>(
+    future: _summary,
+    builder: (context, snapshot) {
+      final l = context.l10n;
+      final summary = snapshot.data;
+      final samples = summary?.samples ?? const <DelaySample>[];
+      final latest = samples.lastOrNull;
+      final median = summary?.median;
+      if (latest == null) {
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.nodeQualityHistory),
+          subtitle: Text(l.nodeDelayEmpty),
+        );
+      }
+      return ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text(
+          l.nodeQualityHistory,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        subtitle: Text(
+          '${l.nodeDelaySamples} ${summary!.successes + summary.timeouts}',
+        ),
+        expandedAlignment: AlignmentDirectional.centerStart,
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: FluxoraSpacing.md,
+            children: [
+              Text('${l.success} ${summary.successes}'),
+              Text('${l.timeoutLabel} ${summary.timeouts}'),
+              if (summary.inconclusive > 0)
+                Text('${l.nodeDelayInconclusive} ${summary.inconclusive}'),
+              if (median != null)
+                Text('${l.nodeDelayMedian} ${l.uiMilliseconds(median)}'),
+            ],
+          ),
+          TextButton.icon(
+            onPressed: () async {
+              try {
+                await widget.history.clear(widget.target);
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(l.uiError)));
+              }
+            },
             icon: const Icon(Icons.clear_all),
             label: Text(l.clear),
           ),

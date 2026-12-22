@@ -1962,6 +1962,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "网络异常，请稍后再试",
     ),
+    "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
+      "链路探测报告失败。",
+    ),
+    "networkEvidenceCode": MessageLookupByLibrary.simpleMessage("证据代码"),
+    "networkEvidenceDirect": MessageLookupByLibrary.simpleMessage(
+      "观测到的路径使用 DIRECT。",
+    ),
+    "networkEvidenceInsufficient": MessageLookupByLibrary.simpleMessage(
+      "现有证据不足以确认此连接的路径。",
+    ),
+    "networkEvidenceNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "未捕获到连接快照。",
+    ),
+    "networkEvidenceObserved": MessageLookupByLibrary.simpleMessage(
+      "已观测到连接路径；尚未验证端到端可达性。",
+    ),
+    "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
+      "观测到的策略拒绝了此连接。",
+    ),
+    "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage("网络证据"),
+    "networkEvidenceTags": MessageLookupByLibrary.simpleMessage("证据标签"),
+    "networkEvidenceTimeout": MessageLookupByLibrary.simpleMessage("链路探测超时。"),
     "networkFix": MessageLookupByLibrary.simpleMessage("网络修复"),
     "networkFixClearFlag": MessageLookupByLibrary.simpleMessage("清除本地标记"),
     "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
@@ -2084,6 +2106,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
       "由订阅源管理，可查看和导出；编辑或删除请在订阅源中操作。",
     ),
+    "nodeQualityHistory": MessageLookupByLibrary.simpleMessage("节点质量 · 近 7 天"),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage("搜索节点名或服务器"),
     "nodeSelectAll": MessageLookupByLibrary.simpleMessage("全选"),
     "nodeSortDefault": MessageLookupByLibrary.simpleMessage("默认顺序"),

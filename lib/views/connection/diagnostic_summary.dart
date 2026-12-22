@@ -4,9 +4,12 @@ import 'dart:typed_data';
 
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/common/connection_path.dart';
+import 'package:fluxora/common/network_evidence_analysis.dart';
 import 'package:fluxora/services/chain_probe_service.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:fluxora/l10n/l10n.dart';
 
 /// Build from allow-listed types. Do not redact a rendered log or a topology.
 String diagnosticSummary(
@@ -18,10 +21,18 @@ String diagnosticSummary(
   final start = chain?.timestamp ?? connection?.start;
   final now = DateTime.now().toUtc();
   final version = AppIdentity.appVersion;
+  final evidence = NetworkEvidenceAnalysis.analyze(
+    connection: connection,
+    path: connection == null ? null : ConnectionPath(connection),
+    chain: chain,
+  );
   final lines = [
     'Fluxora ${RegExp(r'^[a-zA-Z0-9.+-]{1,32}$').hasMatch(version) ? version : ''} · ${Platform.operatingSystem}',
     if (start != null) start.toUtc().toIso8601String(),
     now.toIso8601String(),
+    '${l.networkEvidenceSummary} · ${_evidenceDescription(l, evidence.kind)}',
+    '${l.networkEvidenceCode} · ${evidence.code}',
+    '${l.networkEvidenceTags} · ${evidence.evidence.join(',')}',
     if (connection != null)
       '${l.uiMatchedRule} · ${connection.rule.isEmpty ? l.unknown : l.success}',
     if (chain != null) ...[
@@ -38,6 +49,17 @@ String diagnosticSummary(
   ];
   return lines.join('\n');
 }
+
+String _evidenceDescription(AppLocalizations l, NetworkEvidenceKind kind) =>
+    switch (kind) {
+      NetworkEvidenceKind.noConnectionEvidence => l.networkEvidenceNoSnapshot,
+      NetworkEvidenceKind.ruleRejected => l.networkEvidenceRejected,
+      NetworkEvidenceKind.directPath => l.networkEvidenceDirect,
+      NetworkEvidenceKind.chainProbeFailed => l.networkEvidenceChainFailed,
+      NetworkEvidenceKind.chainProbeTimeout => l.networkEvidenceTimeout,
+      NetworkEvidenceKind.evidenceInsufficient => l.networkEvidenceInsufficient,
+      NetworkEvidenceKind.pathObserved => l.networkEvidenceObserved,
+    };
 
 String _safeCode(String? code) =>
     const {

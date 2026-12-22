@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
@@ -6,6 +8,7 @@ import 'package:fluxora/models/delay_history.dart';
 import 'package:fluxora/providers/app.dart';
 import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/services/node_quality_history.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -197,16 +200,15 @@ Future<void> _testProxyDelay(
           !identical(providers, appController.ref.read(providersProvider))) {
         return;
       }
-      delayHistory.record(
-        DelaySources(providers).key(
-          profileId: target.profileId,
-          generation: appController.delayConfigGeneration,
-          name: target.name,
-          url: target.url,
-          group: target.groupName,
-        ),
-        result,
+      final historyKey = DelaySources(providers).key(
+        profileId: target.profileId,
+        generation: appController.delayConfigGeneration,
+        name: target.name,
+        url: target.url,
+        group: target.groupName,
       );
+      delayHistory.record(historyKey, result);
+      unawaited(nodeQualityHistory.record(historyKey, result));
     },
   );
   if (isCurrent()) {
@@ -384,21 +386,24 @@ Future<void> delayTest(
         // Progress frames lack the timeout flag. The final response includes
         // them again with their full result and is the only history source.
         if (identical(providers, appController.ref.read(providersProvider))) {
+          final qualityResults = <({DelayHistoryKey? key, Delay result})>[];
           for (final result in results) {
             if (policies.contains(result.name) ||
                 !appController.ownsDelayResult(batchId, result)) {
               continue;
             }
-            delayHistory.record(
-              sources.key(
-                profileId: profileId,
-                generation: configGeneration,
-                name: result.name,
-                url: result.url,
-                group: groupName,
-              ),
-              result,
+            final historyKey = sources.key(
+              profileId: profileId,
+              generation: configGeneration,
+              name: result.name,
+              url: result.url,
+              group: groupName,
             );
+            delayHistory.record(historyKey, result);
+            qualityResults.add((key: historyKey, result: result));
+          }
+          if (qualityResults.isNotEmpty) {
+            unawaited(nodeQualityHistory.recordBatch(qualityResults));
           }
         }
         publish([

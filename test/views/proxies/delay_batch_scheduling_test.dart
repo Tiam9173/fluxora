@@ -19,6 +19,7 @@ import 'package:fluxora/providers/app.dart';
 import 'package:fluxora/providers/state.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/proxies/common.dart';
+import '../../common/support/helper_path_fixture.dart';
 
 class _DelayCore extends Fake implements ClashHandlerInterface {
   final requests = <String>[];
@@ -83,6 +84,7 @@ class _DelayCore extends Fake implements ClashHandlerInterface {
 }
 
 void main() {
+  useHelperPathFixture();
   setUpAll(() => ClashService.skipTransportForTest = true);
   const nodes = [
     Proxy(name: 'slow', type: 'vless'),

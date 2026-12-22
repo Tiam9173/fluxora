@@ -2161,6 +2161,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "네트워크 오류가 발생했습니다. 나중에 다시 시도해 주세요",
     ),
+    "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
+      "체인 탐지에서 실패가 보고되었습니다.",
+    ),
+    "networkEvidenceCode": MessageLookupByLibrary.simpleMessage("증거 코드"),
+    "networkEvidenceDirect": MessageLookupByLibrary.simpleMessage(
+      "관측된 경로는 DIRECT를 사용합니다.",
+    ),
+    "networkEvidenceInsufficient": MessageLookupByLibrary.simpleMessage(
+      "이 연결의 경로를 확인하기에 증거가 부족합니다.",
+    ),
+    "networkEvidenceNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "연결 스냅샷이 수집되지 않았습니다.",
+    ),
+    "networkEvidenceObserved": MessageLookupByLibrary.simpleMessage(
+      "연결 경로가 관측되었습니다. 종단 간 연결 가능성은 확인되지 않았습니다.",
+    ),
+    "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
+      "관측된 정책이 이 연결을 거부했습니다.",
+    ),
+    "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage("네트워크 증거"),
+    "networkEvidenceTags": MessageLookupByLibrary.simpleMessage("증거 태그"),
+    "networkEvidenceTimeout": MessageLookupByLibrary.simpleMessage(
+      "체인 탐지가 시간 초과되었습니다.",
+    ),
     "networkFix": MessageLookupByLibrary.simpleMessage("네트워크 복구"),
     "networkFixClearFlag": MessageLookupByLibrary.simpleMessage("로컬 표시 지우기"),
     "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
@@ -2303,6 +2327,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
       "구독 제공자가 관리하는 노드입니다. 여기서는 보기와 내보내기가 가능하며, 편집과 삭제는 구독 원본에서 진행하세요.",
     ),
+    "nodeQualityHistory": MessageLookupByLibrary.simpleMessage("노드 품질 · 최근 7일"),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage("이름 또는 서버 검색"),
     "nodeSelectAll": MessageLookupByLibrary.simpleMessage("전체 선택"),
     "nodeSortDefault": MessageLookupByLibrary.simpleMessage("기본 순서"),

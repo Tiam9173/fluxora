@@ -12,11 +12,14 @@ import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/common/theme.dart';
+import 'package:fluxora/controller.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/manager/mesh_manager.dart';
+import 'package:fluxora/models/delay_history.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
+import 'package:fluxora/services/node_quality_history.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/profile_nodes_view.dart';
 import 'package:fluxora/widgets/widgets.dart';
@@ -82,6 +85,19 @@ class _VisualBinding extends AutomatedTestWidgetsFlutterBinding {
   bool get disableShadows => false;
 }
 
+class _MemoryNodeQualityHistory extends NodeQualityHistory {
+  final records = <({DelayHistoryKey? key, Delay result})>[];
+
+  @override
+  Future<void> record(
+    DelayHistoryKey? key,
+    Delay result, {
+    DateTime? now,
+  }) async {
+    records.add((key: key, result: result));
+  }
+}
+
 void main() {
   _VisualBinding();
   const output = String.fromEnvironment('NODE_AUDIT_OUTPUT');
@@ -116,7 +132,7 @@ void main() {
     await fixture.dispose();
   });
 
-  Future<void> open(
+  Future<AppController?> open(
     WidgetTester tester, {
     String platform = 'android',
     Size size = const Size(390, 844),
@@ -124,8 +140,11 @@ void main() {
     double scale = 1,
     int count = 3,
     bool realSource = false,
+    bool bindController = false,
+    NodeQualityHistory? qualityHistory,
     String url = '',
   }) async {
+    AppController? testController;
     System.platformOverride = platform;
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -157,6 +176,10 @@ void main() {
       ProviderScope(
         child: Consumer(
           builder: (context, ref, _) {
+            if (bindController) {
+              testController ??= AppController(context, ref);
+              globalState.appController = testController!;
+            }
             return MaterialApp(
               navigatorKey: globalState.navigatorKey,
               locale: const Locale('zh', 'CN'),
@@ -183,6 +206,7 @@ void main() {
               ),
               home: ProfileNodesView(
                 profile: fixture.profile.copyWith(url: url),
+                qualityHistory: qualityHistory,
               ),
             );
           },
@@ -200,6 +224,7 @@ void main() {
       });
     }
     await tester.pumpAndSettle();
+    return testController;
   }
 
   Future<void> seedProviders({bool mixed = true}) async {
@@ -1282,5 +1307,39 @@ void main() {
         '$output/nodes-final-row-clear-text200.png',
       );
     }
+  });
+
+  testWidgets('profile node tests update persistent quality history', (
+    tester,
+  ) async {
+    final history = _MemoryNodeQualityHistory();
+    final core = _ProviderCore();
+    clashCore.clashInterface = core;
+    final controller = await open(
+      tester,
+      realSource: true,
+      bindController: true,
+      qualityHistory: history,
+    );
+    addTearDown(controller!.dispose);
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: fixture.profile.id,
+    );
+
+    final badge = find.byType(FluxoraLatencyBadge);
+    await tester.tap(badge);
+    await tester.pump();
+    expect(core.delays, hasLength(1));
+    final testUrl = core.delayRequests.single.url;
+    core.delays.single.complete(
+      jsonEncode({'name': 'node-0', 'url': testUrl, 'value': 23}),
+    );
+    await tester.pumpAndSettle();
+
+    expect(history.records, hasLength(1));
+    expect(history.records.single.key?.profileId, fixture.profile.id);
+    expect(history.records.single.key?.name, 'node-0');
+    expect(history.records.single.result.value, 23);
+    expect(tester.takeException(), isNull);
   });
 }

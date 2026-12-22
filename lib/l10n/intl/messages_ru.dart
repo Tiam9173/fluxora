@@ -2750,6 +2750,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "Ошибка сети, попробуйте позже",
     ),
+    "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
+      "Проверка цепочки сообщила об ошибке.",
+    ),
+    "networkEvidenceCode": MessageLookupByLibrary.simpleMessage(
+      "Код диагностики",
+    ),
+    "networkEvidenceDirect": MessageLookupByLibrary.simpleMessage(
+      "Наблюдаемый маршрут использует DIRECT.",
+    ),
+    "networkEvidenceInsufficient": MessageLookupByLibrary.simpleMessage(
+      "Недостаточно данных, чтобы подтвердить маршрут этого соединения.",
+    ),
+    "networkEvidenceNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "Снимок соединения не получен.",
+    ),
+    "networkEvidenceObserved": MessageLookupByLibrary.simpleMessage(
+      "Путь соединения наблюдался; сквозная доступность не проверена.",
+    ),
+    "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
+      "По наблюдаемым данным политика отклонила это соединение.",
+    ),
+    "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage(
+      "Сетевые данные",
+    ),
+    "networkEvidenceTags": MessageLookupByLibrary.simpleMessage(
+      "Метки свидетельств",
+    ),
+    "networkEvidenceTimeout": MessageLookupByLibrary.simpleMessage(
+      "Время проверки цепочки истекло.",
+    ),
     "networkFix": MessageLookupByLibrary.simpleMessage("Исправление сети"),
     "networkFixClearFlag": MessageLookupByLibrary.simpleMessage(
       "Сбросить локальную отметку",
@@ -2927,6 +2957,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeProtocol": MessageLookupByLibrary.simpleMessage("Протокол узла"),
     "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
       "Узел управляется источником подписки. Здесь доступны просмотр и экспорт; изменяйте и удаляйте узлы в источнике.",
+    ),
+    "nodeQualityHistory": MessageLookupByLibrary.simpleMessage(
+      "Качество узла · 7 дней",
     ),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage(
       "Поиск по имени или серверу",

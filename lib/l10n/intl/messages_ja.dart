@@ -2174,6 +2174,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "ネットワークエラーが発生しました。後でもう一度お試しください",
     ),
+    "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
+      "チェーンプローブで失敗が報告されました。",
+    ),
+    "networkEvidenceCode": MessageLookupByLibrary.simpleMessage("証拠コード"),
+    "networkEvidenceDirect": MessageLookupByLibrary.simpleMessage(
+      "観測された経路は DIRECT を使用しています。",
+    ),
+    "networkEvidenceInsufficient": MessageLookupByLibrary.simpleMessage(
+      "この接続の経路を確認するには証拠が不足しています。",
+    ),
+    "networkEvidenceNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "接続スナップショットを取得できませんでした。",
+    ),
+    "networkEvidenceObserved": MessageLookupByLibrary.simpleMessage(
+      "接続経路を観測しました。エンドツーエンドの到達性は未確認です。",
+    ),
+    "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
+      "観測されたポリシーにより、この接続は拒否されました。",
+    ),
+    "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage("ネットワークの証拠"),
+    "networkEvidenceTags": MessageLookupByLibrary.simpleMessage("証拠タグ"),
+    "networkEvidenceTimeout": MessageLookupByLibrary.simpleMessage(
+      "チェーンプローブがタイムアウトしました。",
+    ),
     "networkFix": MessageLookupByLibrary.simpleMessage("ネットワーク修復"),
     "networkFixClearFlag": MessageLookupByLibrary.simpleMessage("ローカル記録を解除"),
     "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
@@ -2314,6 +2338,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
       "サブスクリプション元が管理するノードです。ここでは表示とエクスポートができます。編集や削除は配信元で行ってください。",
     ),
+    "nodeQualityHistory": MessageLookupByLibrary.simpleMessage("ノード品質 · 7日間"),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage("名前またはサーバーを検索"),
     "nodeSelectAll": MessageLookupByLibrary.simpleMessage("すべて選択"),
     "nodeSortDefault": MessageLookupByLibrary.simpleMessage("既定の順序"),

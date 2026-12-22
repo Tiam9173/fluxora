@@ -20,6 +20,7 @@ import 'package:fluxora/clash/interface.dart';
 
 import '../../support/recording_app_controller.dart';
 import '../../support/render_capture.dart';
+import '../../common/support/helper_path_fixture.dart';
 
 class _DelayCore implements ClashHandlerInterface {
   final names = <String>[];
@@ -53,6 +54,7 @@ class _DelayCore implements ClashHandlerInterface {
 }
 
 void main() {
+  useHelperPathFixture();
   setUpAll(() async {
     await AppLocalizations.load(const Locale('zh', 'CN'));
     await (FontLoader(

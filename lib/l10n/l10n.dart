@@ -24299,6 +24299,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Node quality · 7 days`
+  String get nodeQualityHistory {
+    return Intl.message(
+      'Node quality · 7 days',
+      name: 'nodeQualityHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Median`
   String get nodeDelayMedian {
     return Intl.message('Median', name: 'nodeDelayMedian', desc: '', args: []);
@@ -24579,6 +24589,106 @@ class AppLocalizations {
     return Intl.message(
       'Diagnostic summary',
       name: 'safeReport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network evidence`
+  String get networkEvidenceSummary {
+    return Intl.message(
+      'Network evidence',
+      name: 'networkEvidenceSummary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No connection snapshot was captured.`
+  String get networkEvidenceNoSnapshot {
+    return Intl.message(
+      'No connection snapshot was captured.',
+      name: 'networkEvidenceNoSnapshot',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The observed policy rejected this connection.`
+  String get networkEvidenceRejected {
+    return Intl.message(
+      'The observed policy rejected this connection.',
+      name: 'networkEvidenceRejected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The observed route uses DIRECT.`
+  String get networkEvidenceDirect {
+    return Intl.message(
+      'The observed route uses DIRECT.',
+      name: 'networkEvidenceDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The chain probe reported a failure.`
+  String get networkEvidenceChainFailed {
+    return Intl.message(
+      'The chain probe reported a failure.',
+      name: 'networkEvidenceChainFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The chain probe timed out.`
+  String get networkEvidenceTimeout {
+    return Intl.message(
+      'The chain probe timed out.',
+      name: 'networkEvidenceTimeout',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Available evidence does not confirm this connection's route.`
+  String get networkEvidenceInsufficient {
+    return Intl.message(
+      'Available evidence does not confirm this connection\'s route.',
+      name: 'networkEvidenceInsufficient',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A connection path was observed; end-to-end reachability is unverified.`
+  String get networkEvidenceObserved {
+    return Intl.message(
+      'A connection path was observed; end-to-end reachability is unverified.',
+      name: 'networkEvidenceObserved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Evidence code`
+  String get networkEvidenceCode {
+    return Intl.message(
+      'Evidence code',
+      name: 'networkEvidenceCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Evidence tags`
+  String get networkEvidenceTags {
+    return Intl.message(
+      'Evidence tags',
+      name: 'networkEvidenceTags',
       desc: '',
       args: [],
     );

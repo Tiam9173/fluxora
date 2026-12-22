@@ -19,6 +19,7 @@ import 'package:fluxora/views/proxies/card.dart';
 import 'package:fluxora/views/proxies/common.dart';
 import '../../support/render_capture.dart';
 import '../../support/test_localizations.dart';
+import '../../common/support/helper_path_fixture.dart';
 
 class _Core extends Fake implements ClashHandlerInterface {
   final names = <String>[];
@@ -75,6 +76,7 @@ class _Core extends Fake implements ClashHandlerInterface {
 }
 
 void main() {
+  useHelperPathFixture();
   setUpAll(() async {
     await AppLocalizations.load(const Locale('zh', 'CN'));
     await (FontLoader('HarmonyOS_Sans')..addFont(

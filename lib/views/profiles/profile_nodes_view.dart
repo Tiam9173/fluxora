@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/delay_history.dart';
+import 'package:fluxora/services/node_quality_history.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
@@ -25,8 +27,13 @@ import 'package:fluxora/views/mesh/mesh_page.dart';
 
 class ProfileNodesView extends StatefulWidget {
   final Profile profile;
+  final NodeQualityHistory? qualityHistory;
 
-  const ProfileNodesView({super.key, required this.profile});
+  const ProfileNodesView({
+    super.key,
+    required this.profile,
+    this.qualityHistory,
+  });
 
   /// Test-only override for the per-node latency map that [_sortedProxies]
   /// reads.
@@ -754,7 +761,11 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
           key != null &&
           key == _historyKey(node, testUrl)) {
         if (runtimeName != name) _measuredNames[name] = runtimeName;
-        delayHistory.record(key, result.copyWith(name: name));
+        final measured = result.copyWith(name: name);
+        delayHistory.record(key, measured);
+        unawaited(
+          (widget.qualityHistory ?? nodeQualityHistory).record(key, measured),
+        );
       }
       setState(() {
         if (value != null &&

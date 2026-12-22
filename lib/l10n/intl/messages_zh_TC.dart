@@ -1978,6 +1978,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "網路異常，請稍後再試",
     ),
+    "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
+      "鏈路探測回報失敗。",
+    ),
+    "networkEvidenceCode": MessageLookupByLibrary.simpleMessage("證據代碼"),
+    "networkEvidenceDirect": MessageLookupByLibrary.simpleMessage(
+      "觀測到的路徑使用 DIRECT。",
+    ),
+    "networkEvidenceInsufficient": MessageLookupByLibrary.simpleMessage(
+      "證據不足，無法確認此連線路徑。",
+    ),
+    "networkEvidenceNoSnapshot": MessageLookupByLibrary.simpleMessage(
+      "未擷取到連線快照。",
+    ),
+    "networkEvidenceObserved": MessageLookupByLibrary.simpleMessage(
+      "已觀測到連線路徑；端對端可達性尚未驗證。",
+    ),
+    "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
+      "觀測到的政策拒絕此連線。",
+    ),
+    "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage("網路證據"),
+    "networkEvidenceTags": MessageLookupByLibrary.simpleMessage("證據標籤"),
+    "networkEvidenceTimeout": MessageLookupByLibrary.simpleMessage("鏈路探測逾時。"),
     "networkFix": MessageLookupByLibrary.simpleMessage("網路修復"),
     "networkFixClearFlag": MessageLookupByLibrary.simpleMessage("清除本機標記"),
     "networkFixConfirm": MessageLookupByLibrary.simpleMessage(
@@ -2102,6 +2124,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeProviderReadOnly": MessageLookupByLibrary.simpleMessage(
       "由訂閱來源管理，可檢視及匯出；編輯或刪除請在訂閱來源中操作。",
     ),
+    "nodeQualityHistory": MessageLookupByLibrary.simpleMessage("節點品質 · 近 7 天"),
     "nodeSearchHint": MessageLookupByLibrary.simpleMessage("搜尋節點名稱或伺服器"),
     "nodeSelectAll": MessageLookupByLibrary.simpleMessage("全選"),
     "nodeSortDefault": MessageLookupByLibrary.simpleMessage("預設順序"),
