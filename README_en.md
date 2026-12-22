@@ -201,6 +201,8 @@ No. Fluxora has no cloud account service and no built-in telemetry. Subscription
 
 **Requirements**: Flutter (with Dart), Android SDK/NDK and a JDK, plus the platform toolchains (Visual Studio Build Tools on Windows, Xcode on macOS, GTK development libraries on Linux). The core and helper are Go / Rust components and need their toolchains.
 
+Daily development uses the `main` branch and pushes to `origin/main`. Releases require separate authorization and use version tags or the release workflow.
+
 ```bash
 git clone https://github.com/Tiam9173/fluxora.git
 cd fluxora

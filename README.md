@@ -210,6 +210,8 @@ iOS 需要独立的 Network Extension 实现与开发者签名分发，尚未列
 
 **前置要求**：Flutter（含 Dart）、Android SDK/NDK 与 JDK、对应平台的构建工具（Windows 需 Visual Studio Build Tools，macOS 需 Xcode，Linux 需 GTK 开发库）。代理核心与 Helper 为 Go / Rust 组件，需要相应工具链。
 
+日常开发统一在 `main` 分支进行，并推送到 `origin/main`。版本发布仍需单独授权，并通过版本标签或发布工作流完成。
+
 ```bash
 git clone https://github.com/Tiam9173/fluxora.git
 cd fluxora

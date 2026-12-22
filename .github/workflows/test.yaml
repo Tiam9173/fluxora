@@ -1,7 +1,7 @@
 # CI — automated test & static analysis.
 #
 # Purpose: run `flutter analyze` and `flutter test` on pull requests and on
-# pushes to the main integration branches. The release pipeline lives in
+# pushes to the main development branch. The release pipeline lives in
 # `build.yaml` and is triggered only by `v*` tags; this workflow deliberately
 # excludes tags so the two never run the same event.
 #
@@ -13,13 +13,9 @@ on:
   pull_request:
     branches:
       - main
-      - dev
-      - test
   push:
     branches:
       - main
-      - dev
-      - test
   workflow_dispatch:
 
 # Read-only: the checks only need the checked-out source. Nothing here writes
