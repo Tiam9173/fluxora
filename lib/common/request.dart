@@ -63,17 +63,40 @@ class Request {
   /// 最近一次 IP 检测失败的原因；成功时为 null。
   IpFailureReason? lastIpFailureReason;
   late final Dio _dio;
+  late final Dio _updateDio;
   late final Dio _clashDio;
   Dio? _controllerDio;
   String? userAgent;
 
-  Request({Dio? dio, Dio? controllerDio}) : _controllerDio = controllerDio {
+  Request({Dio? dio, Dio? controllerDio, Dio? updateDio})
+    : _controllerDio = controllerDio {
     _dio = dio ?? Dio(BaseOptions(headers: {'User-Agent': browserUa}));
     if (dio == null) {
       _dio.httpClientAdapter = IOHttpClientAdapter(
         createHttpClient: () {
           final client = HttpClient();
           client.autoUncompress = false;
+          return client;
+        },
+      );
+    }
+    _updateDio =
+        updateDio ??
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 15),
+            sendTimeout: const Duration(seconds: 30),
+            receiveTimeout: const Duration(seconds: 45),
+            headers: {'User-Agent': browserUa},
+          ),
+        );
+    if (updateDio == null) {
+      _updateDio.httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () {
+          final client = HttpClient()
+            ..autoUncompress = false
+            ..connectionTimeout = const Duration(seconds: 15)
+            ..findProxy = FluxoraHttpOverrides.handleFindProxy;
           return client;
         },
       );
@@ -439,11 +462,12 @@ class Request {
     String assetSuffix, {
     CancelToken? cancelToken,
   }) async {
-    final response = await _dio.get(
+    final response = await _updateDio.get(
       'https://api.github.com/repos/$repository/releases/tags/${Uri.encodeComponent(tag)}',
       cancelToken: cancelToken,
       options: Options(
         responseType: ResponseType.json,
+        receiveTimeout: const Duration(seconds: 30),
         headers: const {'Accept': 'application/vnd.github+json'},
       ),
     );
@@ -462,6 +486,7 @@ class Request {
     Map<String, dynamic> asset, {
     CancelToken? cancelToken,
     void Function(int received, int total)? onProgress,
+    @visibleForTesting Directory? tempDirectory,
   }) async {
     final verifiedAsset = validateGithubReleaseAsset(asset);
     final uri = Uri.parse(verifiedAsset['browser_download_url'] as String);
@@ -469,17 +494,37 @@ class Request {
     final expectedDigest = (verifiedAsset['digest'] as String).substring(7);
     final expectedSize = verifiedAsset['size'] as int;
 
-    final directory = Directory(
-      p.join((await appPath.tempDir.future).path, 'fluxora-updates'),
-    );
-    return downloadVerifiedFile(
-      uri: uri,
-      target: File(p.join(directory.path, name)),
-      expectedSize: expectedSize,
-      expectedDigest: expectedDigest,
-      cancelToken: cancelToken,
-      onProgress: onProgress,
-    );
+    final baseDirectory = tempDirectory ?? await appPath.tempDir.future;
+    final directory = Directory(p.join(baseDirectory.path, 'fluxora-updates'));
+    final target = File(p.join(directory.path, name));
+    Object? lastError;
+    StackTrace? lastStackTrace;
+    final candidateUris = githubReleaseAssetDownloadUris(uri);
+    for (var index = 0; index < candidateUris.length; index++) {
+      try {
+        return await downloadVerifiedFile(
+          uri: candidateUris[index],
+          target: target,
+          expectedSize: expectedSize,
+          expectedDigest: expectedDigest,
+          cancelToken: cancelToken,
+          onProgress: onProgress,
+          client: _updateDio,
+        );
+      } catch (error, stackTrace) {
+        if (cancelToken?.isCancelled == true ||
+            (error is DioException && error.type == DioExceptionType.cancel)) {
+          rethrow;
+        }
+        if (error is! DioException && error is! FormatException) rethrow;
+        lastError = error;
+        lastStackTrace = stackTrace;
+        if (index + 1 < candidateUris.length) {
+          onProgress?.call(0, expectedSize);
+        }
+      }
+    }
+    Error.throwWithStackTrace(lastError!, lastStackTrace!);
   }
 
   /// Download into a sibling staging file; a failed transfer never replaces a
@@ -512,7 +557,7 @@ class Request {
         cancelToken: cancelToken,
         options: Options(
           responseType: ResponseType.stream,
-          receiveTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 60),
           sendTimeout: const Duration(seconds: 30),
         ),
       );
@@ -1183,6 +1228,16 @@ class Request {
     }
   }
 }
+
+/// Keeps the official GitHub URL first. Public mirrors only transport the
+/// package; every candidate is checked against the digest and size returned by
+/// the official GitHub API before it can be handed to a platform installer.
+@visibleForTesting
+List<Uri> githubReleaseAssetDownloadUris(Uri officialUri) => [
+  officialUri,
+  for (final host in ['ghproxy.net', 'gh-proxy.com'])
+    Uri.parse('https://$host/$officialUri'),
+];
 
 /// Validates official GitHub release asset metadata before any download or
 /// platform installer sees it.

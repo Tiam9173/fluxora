@@ -7,6 +7,21 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/dialog.dart';
 import 'package:flutter/material.dart';
 
+@visibleForTesting
+String safeUpdateFailureSummary(String stage, Object error) {
+  var detail = 'error=${error.runtimeType}';
+  if (error is DioException) {
+    detail = 'dio=${error.type.name}';
+    final statusCode = error.response?.statusCode;
+    if (statusCode != null) detail += ', http=$statusCode';
+  } else if (error is FileSystemException && error.osError != null) {
+    detail += ', os=${error.osError!.errorCode}';
+  } else if (error is ProcessException) {
+    detail += ', process=${error.errorCode}';
+  }
+  return 'Update installer failed at $stage ($detail)';
+}
+
 class UpdateInstallDialog extends StatefulWidget {
   const UpdateInstallDialog({
     super.key,
@@ -42,15 +57,19 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
     });
     final token = CancelToken();
     _cancelToken = token;
+    const transferStage = 'package transfer and verification';
+    var stage = 'cached package check';
     try {
       var installer = _verifiedInstaller;
       if (installer == null || !await installer.exists()) {
+        stage = 'release metadata';
         final asset = await request.getReleaseAsset(
           widget.tag,
           widget.assetSuffix,
           cancelToken: token,
         );
         _total = asset['size'] as int;
+        stage = transferStage;
         installer = await request.downloadVerifiedReleaseAsset(
           asset,
           cancelToken: token,
@@ -67,6 +86,7 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
       }
       if (token.isCancelled || !mounted) return;
 
+      stage = 'platform installer handoff';
       if (system.isAndroid) {
         final result = await app.installApk(installer.path);
         if (result == 'permission-required') {
@@ -101,6 +121,12 @@ class _UpdateInstallDialogState extends State<UpdateInstallDialog> {
       globalState.navigatorKey.currentState?.pop();
       globalState.showNotifier(appLocalizations.preparingInstall);
     } catch (error) {
+      if (!token.isCancelled) {
+        final received = stage == transferStage
+            ? ', bytes=$_received/$_total'
+            : '';
+        commonPrint.log('${safeUpdateFailureSummary(stage, error)}$received');
+      }
       if (!token.isCancelled && mounted) {
         setState(() {
           _working = false;

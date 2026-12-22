@@ -21,6 +21,33 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _FallbackAdapter implements HttpClientAdapter {
+  _FallbackAdapter(this.body, {required this.failuresBeforeSuccess});
+
+  final List<int> body;
+  final int failuresBeforeSuccess;
+  final List<Uri> requests = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options.uri);
+    if (requests.length <= failuresBeforeSuccess) {
+      throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
+      );
+    }
+    return ResponseBody.fromBytes(body, 200);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
   late Directory home;
   setUp(() async {
@@ -81,4 +108,80 @@ void main() {
       },
     );
   }
+
+  test(
+    'release download falls back to mirrors and verifies the package',
+    () async {
+      final expected = List.generate(128, (i) => i);
+      final adapter = _FallbackAdapter(expected, failuresBeforeSuccess: 2);
+      final dio = Dio()..httpClientAdapter = adapter;
+
+      try {
+        final request = Request(updateDio: dio);
+        final name = 'Fluxora-1.2.3-android-arm64.apk';
+        final result = await request.downloadVerifiedReleaseAsset({
+          'browser_download_url':
+              'https://github.com/Tiam9173/fluxora/releases/download/'
+              'v1.2.3/$name',
+          'name': name,
+          'size': expected.length,
+          'digest': 'sha256:${sha256.convert(expected)}',
+        }, tempDirectory: home);
+
+        expect(await result.readAsBytes(), expected);
+        expect(adapter.requests, [
+          Uri.parse(
+            'https://github.com/Tiam9173/fluxora/releases/download/'
+            'v1.2.3/$name',
+          ),
+          Uri.parse(
+            'https://ghproxy.net/https://github.com/Tiam9173/fluxora/'
+            'releases/download/v1.2.3/$name',
+          ),
+          Uri.parse(
+            'https://gh-proxy.com/https://github.com/Tiam9173/fluxora/'
+            'releases/download/v1.2.3/$name',
+          ),
+        ]);
+      } finally {
+        dio.close(force: true);
+      }
+    },
+  );
+
+  test('release mirrors never bypass the official digest check', () async {
+    final expected = List.generate(128, (i) => i);
+    final adapter = _Adapter(List.filled(expected.length, 0));
+    final dio = Dio()..httpClientAdapter = adapter;
+    final name = 'Fluxora-1.2.3-android-arm64.apk';
+    final target = File(p.join(home.path, 'fluxora-updates', name));
+    await target.parent.create(recursive: true);
+    await target.writeAsString('previous verified package');
+
+    try {
+      final request = Request(updateDio: dio);
+      await expectLater(
+        request.downloadVerifiedReleaseAsset({
+          'browser_download_url':
+              'https://github.com/Tiam9173/fluxora/releases/download/'
+              'v1.2.3/$name',
+          'name': name,
+          'size': expected.length,
+          'digest': 'sha256:${sha256.convert(expected)}',
+        }, tempDirectory: home),
+        throwsFormatException,
+      );
+      expect(await target.readAsString(), 'previous verified package');
+      expect(
+        (await target.parent
+                .list()
+                .map((file) => p.basename(file.path))
+                .toList())
+            .toSet(),
+        {name},
+      );
+    } finally {
+      dio.close(force: true);
+    }
+  });
 }
