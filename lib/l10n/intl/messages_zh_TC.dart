@@ -808,6 +808,79 @@ class MessageLookup extends MessageLookupByLibrary {
     "configAppliedAt": MessageLookupByLibrary.simpleMessage("Core 上次接受"),
     "configCandidate": MessageLookupByLibrary.simpleMessage("待套用預覽"),
     "configConstraints": MessageLookupByLibrary.simpleMessage("用戶端限制"),
+    "configHistoryChooseSection": MessageLookupByLibrary.simpleMessage(
+      "請至少選取一個有變更的區段。",
+    ),
+    "configHistoryClear": MessageLookupByLibrary.simpleMessage("清除歷程"),
+    "configHistoryClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "刪除此訂閱的所有還原點？",
+    ),
+    "configHistoryCompareVersions": MessageLookupByLibrary.simpleMessage(
+      "比較版本",
+    ),
+    "configHistoryConflictWarning": MessageLookupByLibrary.simpleMessage(
+      "前置規則或不存在的策略組可能影響行為；此處不會模擬複雜規則比對。",
+    ),
+    "configHistoryCreate": MessageLookupByLibrary.simpleMessage("建立還原點"),
+    "configHistoryCreated": MessageLookupByLibrary.simpleMessage("已建立還原點。"),
+    "configHistoryCurrentVersion": MessageLookupByLibrary.simpleMessage("目前版本"),
+    "configHistoryDelete": MessageLookupByLibrary.simpleMessage("刪除還原點"),
+    "configHistoryDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "刪除此還原點？",
+    ),
+    "configHistoryDescription": MessageLookupByLibrary.simpleMessage(
+      "歷程依此訂閱隔離，只保存本機規則與 DNS 覆寫，不保存訂閱內容、Provider 或指令碼。",
+    ),
+    "configHistoryDnsRequiresActive": MessageLookupByLibrary.simpleMessage(
+      "只有目前啟用的訂閱可以還原 DNS。",
+    ),
+    "configHistoryEmpty": MessageLookupByLibrary.simpleMessage("尚無還原點"),
+    "configHistoryIdentityChanged": MessageLookupByLibrary.simpleMessage(
+      "訂閱已變更，請重新載入歷程後再還原。",
+    ),
+    "configHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "無法載入設定歷程。",
+    ),
+    "configHistoryNoDifference": MessageLookupByLibrary.simpleMessage(
+      "此設定區段沒有變更。",
+    ),
+    "configHistoryOperationBeforeChange": MessageLookupByLibrary.simpleMessage(
+      "設定變更前",
+    ),
+    "configHistoryOperationManual": MessageLookupByLibrary.simpleMessage(
+      "手動還原點",
+    ),
+    "configHistoryOperationRestore": MessageLookupByLibrary.simpleMessage(
+      "還原後",
+    ),
+    "configHistoryPreviewImpact": MessageLookupByLibrary.simpleMessage(
+      "只會變更所選的使用者管理區段，不會取代訂閱、Provider、指令碼或 Core 執行狀態。",
+    ),
+    "configHistoryPreviewTitle": MessageLookupByLibrary.simpleMessage("確認還原內容"),
+    "configHistoryRestoreSelected": MessageLookupByLibrary.simpleMessage(
+      "還原所選區段",
+    ),
+    "configHistoryRestoreSuccess": MessageLookupByLibrary.simpleMessage(
+      "已還原所選區段。",
+    ),
+    "configHistorySavedVersion": MessageLookupByLibrary.simpleMessage("歷史版本"),
+    "configHistoryScriptRulesBlocked": MessageLookupByLibrary.simpleMessage(
+      "目前的覆寫指令碼正在管理這些規則，無法用本機歷程取代。",
+    ),
+    "configHistorySectionDns": MessageLookupByLibrary.simpleMessage(
+      "本機 DNS 覆寫",
+    ),
+    "configHistorySectionRules": MessageLookupByLibrary.simpleMessage("本機規則"),
+    "configHistorySelectTwoVersions": MessageLookupByLibrary.simpleMessage(
+      "選擇兩個版本進行比較。",
+    ),
+    "configHistorySource": MessageLookupByLibrary.simpleMessage("來源"),
+    "configHistorySourceAutomatic": MessageLookupByLibrary.simpleMessage(
+      "變更前自動儲存",
+    ),
+    "configHistorySourceManual": MessageLookupByLibrary.simpleMessage("由你建立"),
+    "configHistorySourceRestore": MessageLookupByLibrary.simpleMessage("設定還原"),
+    "configHistoryTitle": MessageLookupByLibrary.simpleMessage("設定歷程"),
     "configPrivateDns": MessageLookupByLibrary.simpleMessage("私人 DNS 保護"),
     "configTrail": MessageLookupByLibrary.simpleMessage("設定來源"),
     "configTrailHint": MessageLookupByLibrary.simpleMessage(

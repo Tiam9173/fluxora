@@ -1067,6 +1067,103 @@ class MessageLookup extends MessageLookupByLibrary {
     "configConstraints": MessageLookupByLibrary.simpleMessage(
       "محدودیت‌های برنامه",
     ),
+    "configHistoryChooseSection": MessageLookupByLibrary.simpleMessage(
+      "حداقل یک بخش تغییرکرده را انتخاب کنید.",
+    ),
+    "configHistoryClear": MessageLookupByLibrary.simpleMessage(
+      "پاک‌کردن تاریخچه",
+    ),
+    "configHistoryClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "همه نقاط بازیابی این اشتراک حذف شوند؟",
+    ),
+    "configHistoryCompareVersions": MessageLookupByLibrary.simpleMessage(
+      "مقایسه نسخه‌ها",
+    ),
+    "configHistoryConflictWarning": MessageLookupByLibrary.simpleMessage(
+      "قوانین قبلی یا گروه‌های سیاست ناموجود ممکن است بر رفتار اثر بگذارند. تطبیق پیچیده قوانین شبیه‌سازی نمی‌شود.",
+    ),
+    "configHistoryCreate": MessageLookupByLibrary.simpleMessage(
+      "ایجاد نقطه بازیابی",
+    ),
+    "configHistoryCreated": MessageLookupByLibrary.simpleMessage(
+      "نقطه بازیابی ایجاد شد.",
+    ),
+    "configHistoryCurrentVersion": MessageLookupByLibrary.simpleMessage(
+      "نسخه فعلی",
+    ),
+    "configHistoryDelete": MessageLookupByLibrary.simpleMessage(
+      "حذف نقطه بازیابی",
+    ),
+    "configHistoryDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "این نقطه بازیابی حذف شود؟",
+    ),
+    "configHistoryDescription": MessageLookupByLibrary.simpleMessage(
+      "تاریخچه برای این اشتراک جدا نگه داشته می‌شود و فقط قوانین محلی و بازنویسی DNS را ذخیره می‌کند. محتوای اشتراک، Provider و اسکریپت‌ها ذخیره نمی‌شوند.",
+    ),
+    "configHistoryDnsRequiresActive": MessageLookupByLibrary.simpleMessage(
+      "DNS فقط هنگامی قابل بازیابی است که این اشتراک فعال باشد.",
+    ),
+    "configHistoryEmpty": MessageLookupByLibrary.simpleMessage(
+      "هنوز نقطه بازیابی وجود ندارد",
+    ),
+    "configHistoryIdentityChanged": MessageLookupByLibrary.simpleMessage(
+      "اشتراک تغییر کرده است. پیش از بازیابی، تاریخچه را دوباره بارگیری کنید.",
+    ),
+    "configHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "بارگیری تاریخچه پیکربندی ناموفق بود.",
+    ),
+    "configHistoryNoDifference": MessageLookupByLibrary.simpleMessage(
+      "تغییری در این بخش وجود ندارد.",
+    ),
+    "configHistoryOperationBeforeChange": MessageLookupByLibrary.simpleMessage(
+      "پیش از تغییر پیکربندی",
+    ),
+    "configHistoryOperationManual": MessageLookupByLibrary.simpleMessage(
+      "نقطه بازیابی دستی",
+    ),
+    "configHistoryOperationRestore": MessageLookupByLibrary.simpleMessage(
+      "پس از بازیابی",
+    ),
+    "configHistoryPreviewImpact": MessageLookupByLibrary.simpleMessage(
+      "فقط بخش‌های انتخاب‌شده و تحت مدیریت کاربر تغییر می‌کنند. داده اشتراک، Provider، اسکریپت‌ها و وضعیت اجرای Core جایگزین نمی‌شوند.",
+    ),
+    "configHistoryPreviewTitle": MessageLookupByLibrary.simpleMessage(
+      "بازبینی بازیابی",
+    ),
+    "configHistoryRestoreSelected": MessageLookupByLibrary.simpleMessage(
+      "بازیابی بخش‌های انتخاب‌شده",
+    ),
+    "configHistoryRestoreSuccess": MessageLookupByLibrary.simpleMessage(
+      "بخش‌های انتخاب‌شده بازیابی شدند.",
+    ),
+    "configHistorySavedVersion": MessageLookupByLibrary.simpleMessage(
+      "نسخه ذخیره‌شده",
+    ),
+    "configHistoryScriptRulesBlocked": MessageLookupByLibrary.simpleMessage(
+      "قوانین توسط اسکریپت بازنویسی فعال مدیریت می‌شوند و با تاریخچه محلی جایگزین نمی‌شوند.",
+    ),
+    "configHistorySectionDns": MessageLookupByLibrary.simpleMessage(
+      "بازنویسی DNS محلی",
+    ),
+    "configHistorySectionRules": MessageLookupByLibrary.simpleMessage(
+      "قوانین محلی",
+    ),
+    "configHistorySelectTwoVersions": MessageLookupByLibrary.simpleMessage(
+      "دو نسخه را برای مقایسه انتخاب کنید.",
+    ),
+    "configHistorySource": MessageLookupByLibrary.simpleMessage("منبع"),
+    "configHistorySourceAutomatic": MessageLookupByLibrary.simpleMessage(
+      "ذخیره خودکار پیش از تغییر",
+    ),
+    "configHistorySourceManual": MessageLookupByLibrary.simpleMessage(
+      "ایجادشده توسط شما",
+    ),
+    "configHistorySourceRestore": MessageLookupByLibrary.simpleMessage(
+      "بازیابی پیکربندی",
+    ),
+    "configHistoryTitle": MessageLookupByLibrary.simpleMessage(
+      "تاریخچه پیکربندی",
+    ),
     "configPrivateDns": MessageLookupByLibrary.simpleMessage("حفاظت DNS خصوصی"),
     "configTrail": MessageLookupByLibrary.simpleMessage("منابع پیکربندی"),
     "configTrailHint": MessageLookupByLibrary.simpleMessage(

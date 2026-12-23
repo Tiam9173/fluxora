@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/services/config_history.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:synchronized/synchronized.dart';
@@ -190,6 +191,26 @@ class Preferences {
         preferences.getString(configKey) == encoded &&
         preferences.getBool('autoLaunch') == config.appSetting.autoLaunch) {
       return true;
+    }
+    final previousConfig = preferences.getString(configKey);
+    if (previousConfig != null && previousConfig != encoded) {
+      try {
+        final decoded = previousConfig.length >= 128 * 1024
+            ? await compute(jsonDecode, previousConfig)
+            : jsonDecode(previousConfig);
+        if (decoded is Map) {
+          await ConfigHistoryStore.instance.recordBeforeChange(
+            Config.compatibleFromJson(Map<String, Object?>.from(decoded)),
+            config,
+          );
+        }
+      } catch (error) {
+        // History is a recovery aid; damaged or unavailable storage must not
+        // prevent ordinary settings from being saved.
+        commonPrint.log(
+          'Unable to create configuration recovery point: ${error.runtimeType}',
+        );
+      }
     }
     // The plugin updates its memory cache even when persistence fails.
     _lastSavedConfig = null;

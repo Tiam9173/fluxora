@@ -889,6 +889,89 @@ class MessageLookup extends MessageLookupByLibrary {
     "configAppliedAt": MessageLookupByLibrary.simpleMessage("코어가 마지막으로 수락한 시각"),
     "configCandidate": MessageLookupByLibrary.simpleMessage("적용 전 미리보기"),
     "configConstraints": MessageLookupByLibrary.simpleMessage("클라이언트 제약"),
+    "configHistoryChooseSection": MessageLookupByLibrary.simpleMessage(
+      "변경된 섹션을 하나 이상 선택하세요.",
+    ),
+    "configHistoryClear": MessageLookupByLibrary.simpleMessage("기록 삭제"),
+    "configHistoryClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "이 구독의 모든 복원 지점을 삭제할까요?",
+    ),
+    "configHistoryCompareVersions": MessageLookupByLibrary.simpleMessage(
+      "버전 비교",
+    ),
+    "configHistoryConflictWarning": MessageLookupByLibrary.simpleMessage(
+      "앞선 규칙이나 없는 정책 그룹이 동작에 영향을 줄 수 있습니다. 복잡한 규칙 일치는 시뮬레이션하지 않습니다.",
+    ),
+    "configHistoryCreate": MessageLookupByLibrary.simpleMessage("복원 지점 만들기"),
+    "configHistoryCreated": MessageLookupByLibrary.simpleMessage(
+      "복원 지점을 만들었습니다.",
+    ),
+    "configHistoryCurrentVersion": MessageLookupByLibrary.simpleMessage(
+      "현재 버전",
+    ),
+    "configHistoryDelete": MessageLookupByLibrary.simpleMessage("복원 지점 삭제"),
+    "configHistoryDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "이 복원 지점을 삭제할까요?",
+    ),
+    "configHistoryDescription": MessageLookupByLibrary.simpleMessage(
+      "기록은 이 구독별로 분리되며 로컬 규칙과 DNS 재정의만 저장합니다. 구독 내용, Provider, 스크립트는 저장하지 않습니다.",
+    ),
+    "configHistoryDnsRequiresActive": MessageLookupByLibrary.simpleMessage(
+      "DNS는 이 구독이 활성 상태일 때만 복원할 수 있습니다.",
+    ),
+    "configHistoryEmpty": MessageLookupByLibrary.simpleMessage(
+      "저장된 복원 지점이 없습니다",
+    ),
+    "configHistoryIdentityChanged": MessageLookupByLibrary.simpleMessage(
+      "구독이 변경되었습니다. 기록을 새로고침한 후 복원하세요.",
+    ),
+    "configHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "구성 기록을 불러오지 못했습니다.",
+    ),
+    "configHistoryNoDifference": MessageLookupByLibrary.simpleMessage(
+      "이 섹션에는 변경 사항이 없습니다.",
+    ),
+    "configHistoryOperationBeforeChange": MessageLookupByLibrary.simpleMessage(
+      "구성 변경 전",
+    ),
+    "configHistoryOperationManual": MessageLookupByLibrary.simpleMessage(
+      "수동 복원 지점",
+    ),
+    "configHistoryOperationRestore": MessageLookupByLibrary.simpleMessage(
+      "복원 후",
+    ),
+    "configHistoryPreviewImpact": MessageLookupByLibrary.simpleMessage(
+      "선택한 사용자 관리 섹션만 변경됩니다. 구독 데이터, Provider, 스크립트 및 Core 실행 상태는 교체되지 않습니다.",
+    ),
+    "configHistoryPreviewTitle": MessageLookupByLibrary.simpleMessage(
+      "복원 내용 확인",
+    ),
+    "configHistoryRestoreSelected": MessageLookupByLibrary.simpleMessage(
+      "선택한 섹션 복원",
+    ),
+    "configHistoryRestoreSuccess": MessageLookupByLibrary.simpleMessage(
+      "선택한 섹션을 복원했습니다.",
+    ),
+    "configHistorySavedVersion": MessageLookupByLibrary.simpleMessage("저장된 버전"),
+    "configHistoryScriptRulesBlocked": MessageLookupByLibrary.simpleMessage(
+      "현재 재정의 스크립트가 규칙을 관리합니다. 로컬 기록으로 대체할 수 없습니다.",
+    ),
+    "configHistorySectionDns": MessageLookupByLibrary.simpleMessage(
+      "로컬 DNS 재정의",
+    ),
+    "configHistorySectionRules": MessageLookupByLibrary.simpleMessage("로컬 규칙"),
+    "configHistorySelectTwoVersions": MessageLookupByLibrary.simpleMessage(
+      "비교할 버전 두 개를 선택하세요.",
+    ),
+    "configHistorySource": MessageLookupByLibrary.simpleMessage("출처"),
+    "configHistorySourceAutomatic": MessageLookupByLibrary.simpleMessage(
+      "변경 전에 자동 저장",
+    ),
+    "configHistorySourceManual": MessageLookupByLibrary.simpleMessage(
+      "사용자가 생성",
+    ),
+    "configHistorySourceRestore": MessageLookupByLibrary.simpleMessage("구성 복원"),
+    "configHistoryTitle": MessageLookupByLibrary.simpleMessage("구성 기록"),
     "configPrivateDns": MessageLookupByLibrary.simpleMessage("비공개 DNS 보호"),
     "configTrail": MessageLookupByLibrary.simpleMessage("설정 출처"),
     "configTrailHint": MessageLookupByLibrary.simpleMessage(

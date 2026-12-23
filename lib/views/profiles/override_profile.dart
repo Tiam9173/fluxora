@@ -3,9 +3,12 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/views/profiles/config_history_view.dart';
+import 'package:fluxora/views/profiles/rule_sources.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 
 class OverrideProfileView extends StatefulWidget {
   final String profileId;
@@ -250,6 +253,78 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
                 title: context.l10n.override,
                 body: _buildContent(),
                 actions: [
+                  if (editCount == 0)
+                    IconButton(
+                      tooltip: context.l10n.configTrail,
+                      onPressed: () {
+                        final profile = ref
+                            .read(profilesProvider)
+                            .getProfile(widget.profileId);
+                        final snippet = ref.read(
+                          profileOverrideStateProvider.select(
+                            (state) => state.snippet,
+                          ),
+                        );
+                        if (profile == null || snippet == null) return;
+                        BaseNavigator.push<void>(
+                          context,
+                          _RuleSourcesPage(profile: profile, snippet: snippet),
+                        );
+                      },
+                      icon: const Icon(Icons.account_tree_outlined),
+                    ),
+                  if (editCount == 0)
+                    IconButton(
+                      tooltip: context.l10n.configHistoryTitle,
+                      onPressed: () async {
+                        final restored = await BaseNavigator.push<bool>(
+                          context,
+                          ConfigHistoryView(profileId: widget.profileId),
+                        );
+                        if (restored == true && context.mounted) {
+                          final current = ref.read(
+                            getProfileOverrideDataProvider(widget.profileId),
+                          );
+                          ref
+                              .read(profileOverrideStateProvider.notifier)
+                              .updateState(
+                                (state) => state.copyWith(
+                                  overrideData: current,
+                                  selectedRules: {},
+                                ),
+                              );
+                        }
+                      },
+                      icon: const Icon(Icons.history_rounded),
+                    ),
+                  if (editCount > 0)
+                    IconButton(
+                      tooltip: context.l10n.copy,
+                      onPressed: () async {
+                        final selected = ref.read(
+                          profileOverrideStateProvider.select(
+                            (state) => state.selectedRules,
+                          ),
+                        );
+                        final rules = ref.read(
+                          profileOverrideStateProvider.select(
+                            (state) => state.overrideData?.rule.rules ?? [],
+                          ),
+                        );
+                        await Clipboard.setData(
+                          ClipboardData(
+                            text: rules
+                                .where((rule) => selected.contains(rule.id))
+                                .map((rule) => rule.value)
+                                .join('\n'),
+                          ),
+                        );
+                        if (context.mounted) {
+                          context.showNotifier(appLocalizations.copySuccess);
+                        }
+                      },
+                      icon: const Icon(Icons.copy_rounded),
+                    ),
                   if (hasUnsavedChanges)
                     IconButton(
                       onPressed: () async {
@@ -311,6 +386,19 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
   }
 }
 
+class _RuleSourcesPage extends StatelessWidget {
+  const _RuleSourcesPage({required this.profile, required this.snippet});
+
+  final Profile profile;
+  final ClashConfigSnippet snippet;
+
+  @override
+  Widget build(BuildContext context) => CommonScaffold(
+    title: context.l10n.configTrail,
+    body: RuleSources(profile: profile, snippet: snippet),
+  );
+}
+
 class OverrideSwitch extends ConsumerWidget {
   const OverrideSwitch({super.key});
 
@@ -361,21 +449,16 @@ class RuleTitle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, ref) {
-    final vm3 = ref.watch(
-      profileOverrideStateProvider.select((state) {
-        final overrideRule = state.overrideData?.rule;
-        return VM3(
-          a: state.selectedRules.isNotEmpty,
-          b: state.selectedRules.containsAll(
-            overrideRule?.rules.map((item) => item.id).toSet() ?? {},
-          ),
-          c: overrideRule?.type == OverrideRuleType.override,
-        );
-      }),
+    final isEdit = ref.watch(
+      profileOverrideStateProvider.select(
+        (state) => state.selectedRules.isNotEmpty,
+      ),
     );
-    final isEdit = vm3.a;
-    final isSelectAll = vm3.b;
-    final isOverrideRule = vm3.c;
+    final isOverrideRule = ref.watch(
+      profileOverrideStateProvider.select(
+        (state) => state.overrideData?.rule.type == OverrideRuleType.override,
+      ),
+    );
     return FilledButtonTheme(
       data: FilledButtonThemeData(
         style: ButtonStyle(
@@ -407,44 +490,17 @@ class RuleTitle extends ConsumerWidget {
                   _handleChangeType(ref, isOverrideRule);
                 },
               ),
-            !isEdit
-                ? FilledButton.tonal(
-                    onPressed: () {
-                      globalState.appController.handleAddOrUpdate(
-                        ref,
-                        null,
-                        profileId,
-                      );
-                    },
-                    child: Text(context.l10n.add),
-                  )
-                : isSelectAll
-                ? FilledButton(
-                    onPressed: () {
-                      ref
-                          .read(profileOverrideStateProvider.notifier)
-                          .updateState(
-                            (state) => state.copyWith(selectedRules: {}),
-                          );
-                    },
-                    child: Text(context.l10n.selectAll),
-                  )
-                : FilledButton.tonal(
-                    onPressed: () {
-                      ref
-                          .read(profileOverrideStateProvider.notifier)
-                          .updateState(
-                            (state) => state.copyWith(
-                              selectedRules:
-                                  state.overrideData?.rule.rules
-                                      .map((item) => item.id)
-                                      .toSet() ??
-                                  {},
-                            ),
-                          );
-                    },
-                    child: Text(context.l10n.selectAll),
-                  ),
+            if (!isEdit)
+              FilledButton.tonal(
+                onPressed: () {
+                  globalState.appController.handleAddOrUpdate(
+                    ref,
+                    null,
+                    profileId,
+                  );
+                },
+                child: Text(context.l10n.add),
+              ),
           ],
         ),
       ),
@@ -452,16 +508,32 @@ class RuleTitle extends ConsumerWidget {
   }
 }
 
-class RuleContent extends ConsumerWidget {
+class RuleContent extends ConsumerStatefulWidget {
   final double maxWidth;
 
   const RuleContent({super.key, required this.maxWidth});
+
+  @override
+  ConsumerState<RuleContent> createState() => _RuleContentState();
+}
+
+class _RuleContentState extends ConsumerState<RuleContent> {
+  final _searchController = TextEditingController();
+  String _query = '';
+  bool _onlyIssues = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Widget _buildItem({
     required Rule rule,
     required bool isSelected,
     required VoidCallback onTab,
     required BuildContext context,
+    required bool hasIssue,
   }) {
     return Material(
       color: Colors.transparent,
@@ -489,16 +561,28 @@ class RuleContent extends ConsumerWidget {
               horizontal: 16,
               vertical: 16,
             ),
-            trailing: SizedBox(
-              width: 24,
-              height: 24,
-              child: CommonCheckBox(
-                value: isSelected,
-                isCircle: true,
-                onChanged: (_) {
-                  onTab();
-                },
-              ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (hasIssue) ...[
+                  Tooltip(
+                    message: context.l10n.ruleConflict,
+                    child: Icon(
+                      Icons.warning_amber_rounded,
+                      size: 19,
+                      color: context.colorScheme.error,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                CommonCheckBox(
+                  value: isSelected,
+                  isCircle: true,
+                  onChanged: (_) {
+                    onTab();
+                  },
+                ),
+              ],
             ),
             title: EmojiText(rule.value),
           ),
@@ -519,21 +603,94 @@ class RuleContent extends ConsumerWidget {
     });
   }
 
+  List<bool> _ruleIssues(
+    List<Rule> rules,
+    List<Rule> sourceRules,
+    Set<String> groupNames,
+  ) {
+    final seen = <String>{};
+    final sourceValues = sourceRules.map((rule) => rule.value.trim()).toSet();
+    final priorActionPayloads = <String>{};
+    final priorDomainSuffixes = <String>{};
+    final issues = <bool>[];
+    var hasPriorMatch = false;
+    for (final rule in rules) {
+      final value = rule.value.trim();
+      final parts = value.split(',').map((part) => part.trim()).toList();
+      final duplicate = !seen.add(value) || sourceValues.contains(value);
+      final action = RuleAction.values
+          .where((candidate) => candidate.value == parts.firstOrNull)
+          .firstOrNull;
+      final target = action == RuleAction.MATCH
+          ? (parts.length == 2 ? parts[1] : null)
+          : action == null ||
+                action == RuleAction.SUB_RULE ||
+                action == RuleAction.AND ||
+                action == RuleAction.OR ||
+                action == RuleAction.NOT
+          ? null
+          : (parts.length >= 3 ? parts[2] : null);
+      const builtInTargets = {
+        'DIRECT',
+        'REJECT',
+        'REJECT-DROP',
+        'REJECT-TIN',
+        'PASS',
+        'GLOBAL',
+        'COMPATIBLE',
+      };
+      final invalidTarget =
+          target != null &&
+          groupNames.isNotEmpty &&
+          !builtInTargets.contains(target) &&
+          !groupNames.contains(target);
+      final actionPayload = parts.length >= 3 && !parts.skip(3).contains('src')
+          ? '${parts[0].toUpperCase()}\u0000${parts[1].toLowerCase()}'
+          : null;
+      final overlapsPrior =
+          hasPriorMatch ||
+          (actionPayload != null &&
+              priorActionPayloads.contains(actionPayload)) ||
+          (action == RuleAction.DOMAIN &&
+              parts.length >= 2 &&
+              _hasPriorDomainSuffix(parts[1], priorDomainSuffixes));
+      issues.add(duplicate || invalidTarget || overlapsPrior);
+      if (parts.length == 2 && parts.first.toUpperCase() == 'MATCH') {
+        hasPriorMatch = true;
+      }
+      if (actionPayload != null) priorActionPayloads.add(actionPayload);
+      if (action == RuleAction.DOMAIN_SUFFIX && parts.length >= 2) {
+        priorDomainSuffixes.add(parts[1].toLowerCase());
+      }
+    }
+    return issues;
+  }
+
+  bool _hasPriorDomainSuffix(String domain, Set<String> suffixes) {
+    final labels = domain.toLowerCase().split('.');
+    for (var start = 0; start < labels.length; start++) {
+      if (suffixes.contains(labels.skip(start).join('.'))) return true;
+    }
+    return false;
+  }
+
   @override
-  Widget build(BuildContext context, ref) {
-    final vm3 = ref.watch(
+  Widget build(BuildContext context) {
+    final state = ref.watch(
       profileOverrideStateProvider.select((state) {
         final overrideRule = state.overrideData?.rule;
-        return VM3(
-          a: overrideRule?.rules ?? [],
-          b: overrideRule?.type ?? OverrideRuleType.added,
-          c: state.selectedRules,
+        return (
+          rules: overrideRule?.rules ?? <Rule>[],
+          type: overrideRule?.type ?? OverrideRuleType.added,
+          selected: state.selectedRules,
+          sourceRules: state.snippet?.rule ?? <Rule>[],
+          groups: state.snippet?.proxyGroups ?? <ProxyGroup>[],
         );
       }),
     );
-    final rules = vm3.a;
-    final type = vm3.b;
-    final selectedRules = vm3.c;
+    final rules = state.rules;
+    final type = state.type;
+    final selectedRules = state.selected;
     if (rules.isEmpty) {
       return SliverToBoxAdapter(
         child: SizedBox(
@@ -562,56 +719,195 @@ class RuleContent extends ConsumerWidget {
         ),
       );
     }
-    return CacheItemExtentSliverReorderableList(
-      tag: CacheTag.rules,
-      itemBuilder: (context, index) {
-        final rule = rules[index];
-        return ReorderableDelayedDragStartListener(
-          key: ObjectKey(rule),
-          index: index,
-          child: _buildItem(
-            rule: rule,
-            isSelected: selectedRules.contains(rule.id),
-            onTab: () {
-              _handleSelect(ref, rule.id);
-            },
-            context: context,
-          ),
-        );
-      },
-      proxyDecorator: proxyDecorator,
-      itemCount: rules.length,
-      onReorder: (oldIndex, newIndex) {
-        if (oldIndex < newIndex) {
-          newIndex -= 1;
-        }
-        final newRules = List<Rule>.from(rules);
-        final item = newRules.removeAt(oldIndex);
-        newRules.insert(newIndex, item);
-        ref
-            .read(profileOverrideStateProvider.notifier)
-            .updateState(
-              (state) => state.copyWith.overrideData!(
-                rule: state.overrideData!.rule.updateRules((_) => newRules),
+    final issues = _ruleIssues(
+      rules,
+      type == OverrideRuleType.added ? state.sourceRules : const [],
+      state.groups.map((group) => group.name).toSet(),
+    );
+    final query = _query.trim().toLowerCase();
+    final visibleIndexes = [
+      for (var index = 0; index < rules.length; index++)
+        if ((!_onlyIssues || issues[index]) &&
+            (query.isEmpty || rules[index].value.toLowerCase().contains(query)))
+          index,
+    ];
+    final isFiltered = query.isNotEmpty || _onlyIssues;
+    final toolbar = SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const ValueKey('rule-workbench-search'),
+              controller: _searchController,
+              onChanged: (value) {
+                ref
+                    .read(profileOverrideStateProvider.notifier)
+                    .updateState((state) => state.copyWith(selectedRules: {}));
+                setState(() => _query = value);
+              },
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded),
+                hintText: context.l10n.search,
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: context.l10n.uiClearSearch,
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
               ),
-            );
-      },
-      keyBuilder: (int index) {
-        return rules[index].value;
-      },
-      itemExtentBuilder: (index) {
-        final rule = rules[index];
-        return 40 +
-            globalState.measure
-                .computeTextSize(
-                  Text(
-                    rule.value,
-                    style: context.textTheme.bodyMedium?.toJetBrainsMono,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                FilterChip(
+                  label: Text(context.l10n.filterAll),
+                  selected: !_onlyIssues,
+                  onSelected: (_) {
+                    ref
+                        .read(profileOverrideStateProvider.notifier)
+                        .updateState(
+                          (state) => state.copyWith(selectedRules: {}),
+                        );
+                    setState(() => _onlyIssues = false);
+                  },
+                ),
+                FilterChip(
+                  label: Text(
+                    context.l10n.ruleConflict,
+                    maxLines: 2,
+                    softWrap: true,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxWidth: maxWidth,
-                )
-                .height;
-      },
+                  selected: _onlyIssues,
+                  onSelected: (_) {
+                    ref
+                        .read(profileOverrideStateProvider.notifier)
+                        .updateState(
+                          (state) => state.copyWith(selectedRules: {}),
+                        );
+                    setState(() => _onlyIssues = true);
+                  },
+                ),
+                TextButton.icon(
+                  onPressed: () {
+                    final visibleIds = visibleIndexes
+                        .map((index) => rules[index].id)
+                        .toSet();
+                    ref.read(profileOverrideStateProvider.notifier).updateState(
+                      (state) {
+                        final selected = Set<String>.from(state.selectedRules);
+                        if (visibleIds.every(selected.contains)) {
+                          selected.removeAll(visibleIds);
+                        } else {
+                          selected.addAll(visibleIds);
+                        }
+                        return state.copyWith(selectedRules: selected);
+                      },
+                    );
+                  },
+                  icon: const Icon(Icons.select_all_rounded),
+                  label: Text(context.l10n.selectAll),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (visibleIndexes.isEmpty) {
+      return SliverMainAxisGroup(
+        slivers: [
+          toolbar,
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 160,
+              child: Center(child: Text(context.l10n.noData)),
+            ),
+          ),
+        ],
+      );
+    }
+    Widget buildVisibleItem(int visibleIndex) {
+      final index = visibleIndexes[visibleIndex];
+      final rule = rules[index];
+      return _buildItem(
+        rule: rule,
+        isSelected: selectedRules.contains(rule.id),
+        hasIssue: issues[index],
+        onTab: () {
+          _handleSelect(ref, rule.id);
+        },
+        context: context,
+      );
+    }
+
+    if (isFiltered) {
+      return SliverMainAxisGroup(
+        slivers: [
+          toolbar,
+          SliverList.builder(
+            itemCount: visibleIndexes.length,
+            itemBuilder: (context, index) => KeyedSubtree(
+              key: ObjectKey(rules[visibleIndexes[index]]),
+              child: buildVisibleItem(index),
+            ),
+          ),
+        ],
+      );
+    }
+    return SliverMainAxisGroup(
+      slivers: [
+        toolbar,
+        CacheItemExtentSliverReorderableList(
+          tag: CacheTag.rules,
+          itemBuilder: (context, index) {
+            return ReorderableDelayedDragStartListener(
+              key: ObjectKey(rules[index]),
+              index: index,
+              child: buildVisibleItem(index),
+            );
+          },
+          proxyDecorator: proxyDecorator,
+          itemCount: visibleIndexes.length,
+          onReorder: (oldIndex, newIndex) {
+            if (oldIndex < newIndex) {
+              newIndex -= 1;
+            }
+            final newRules = List<Rule>.from(rules);
+            final item = newRules.removeAt(oldIndex);
+            newRules.insert(newIndex, item);
+            ref
+                .read(profileOverrideStateProvider.notifier)
+                .updateState(
+                  (state) => state.copyWith.overrideData!(
+                    rule: state.overrideData!.rule.updateRules((_) => newRules),
+                  ),
+                );
+          },
+          keyBuilder: (int index) {
+            return rules[index].value;
+          },
+          itemExtentBuilder: (index) {
+            return 40 +
+                globalState.measure
+                    .computeTextSize(
+                      Text(
+                        rules[index].value,
+                        style: context.textTheme.bodyMedium?.toJetBrainsMono,
+                      ),
+                      maxWidth: widget.maxWidth,
+                    )
+                    .height;
+          },
+        ),
+      ],
     );
   }
 }

@@ -52,6 +52,7 @@ import 'manager/chain_proxy_manager.dart';
 import 'manager/profile_chain_manager.dart';
 import 'manager/mesh_manager.dart';
 import 'services/core_health_service.dart';
+import 'services/config_history.dart';
 import 'services/network_fingerprint_provider.dart';
 import 'services/system_proxy_readback.dart';
 import 'services/tun_readback.dart';
@@ -754,6 +755,12 @@ class AppController {
       return _checkConnection(generation);
     }
 
+    // Android can deliver the successful IP lookup before the dedicated
+    // connectivity probe is observed. That request is still an app-owned
+    // socket and carries the same Core chain, so use it as a bounded fallback
+    // for the home card instead of leaving a usable route blank.
+    _recoverObservedRouteFromHistory();
+
     if (routeOnly) {
       // Local-proxy-only mode must not claim the whole device is connected.
       // Its own request still reveals the route for the configured probe URL,
@@ -795,13 +802,19 @@ class AppController {
     });
   }
 
-  // Only the app's own loopback probe socket identifies its rule path.
-  // Do not infer it from other applications' most recent connections.
+  // Only the app's own loopback probe socket identifies its rule path. The
+  // Android IP lookup is accepted as a bounded fallback because it uses the
+  // same app-owned proxy and Core chain. Do not infer it from other
+  // applications' most recent connections.
   void observeConnectionProbe(TrackerInfo info) {
     final endpoint = _probeEndpoint;
-    if (endpoint == null || _disposed || !context.mounted) return;
+    if (endpoint == null || _disposed || !context.mounted) {
+      _observeAppOwnedRouteFallback(info);
+      return;
+    }
     if (DateTime.now().difference(endpoint.at) > const Duration(seconds: 10)) {
       _probeEndpoint = null;
+      _observeAppOwnedRouteFallback(info);
       return;
     }
     final metadata = info.metadata;
@@ -815,6 +828,7 @@ class AppController {
         metadata.network != 'tcp' ||
         metadata.destinationPort != endpoint.port.toString() ||
         !hostMatches) {
+      _observeAppOwnedRouteFallback(info);
       return;
     }
     _probeEndpoint = null;
@@ -827,8 +841,77 @@ class AppController {
         info.chains.isEmpty) {
       return;
     }
+    _publishObservedRoute(info.chains);
+  }
+
+  bool _isAppOwnedRouteEvidence(TrackerInfo info) {
+    if (!system.isAndroid ||
+        _disposed ||
+        !context.mounted ||
+        _ref.read(runTimeProvider) == null ||
+        _ref.read(connectionTargetProvider) == false ||
+        _ref.read(patchClashConfigProvider).mode != Mode.rule ||
+        info.chains.isEmpty) {
+      return false;
+    }
+    final metadata = info.metadata;
+    if (metadata.sourceIP != '127.0.0.1' ||
+        metadata.network.toLowerCase() != 'tcp' ||
+        metadata.destinationPort != '443') {
+      return false;
+    }
+    final process = metadata.process.trim().toLowerCase();
+    if (process.isNotEmpty &&
+        process != '$packageName.debug' &&
+        !process.startsWith('$packageName:') &&
+        process != packageName) {
+      return false;
+    }
+    final host = metadata.host.toLowerCase();
+    if (host.isEmpty) return false;
+    final configuredHost = Uri.tryParse(
+      globalState.config.appSetting.networkDetectionUrl,
+    )?.host.toLowerCase();
+    const fallbackHost = 'get.geojs.io';
+    return host == configuredHost || host == fallbackHost;
+  }
+
+  void _publishObservedRoute(List<String> chains) {
+    if (chains.isEmpty ||
+        _disposed ||
+        !context.mounted ||
+        _ref.read(runTimeProvider) == null ||
+        _ref.read(connectionTargetProvider) == false) {
+      return;
+    }
     _awaitingRoute = false;
-    _ref.read(connectionProbeChainProvider.notifier).state = info.chains;
+    _ref.read(connectionProbeChainProvider.notifier).state = List<String>.from(
+      chains,
+    );
+  }
+
+  void _observeAppOwnedRouteFallback(TrackerInfo info) {
+    if (_isAppOwnedRouteEvidence(info)) {
+      _publishObservedRoute(info.chains);
+    }
+  }
+
+  void _recoverObservedRouteFromHistory() {
+    if (_ref.read(connectionProbeChainProvider).isNotEmpty) return;
+    final attempt = _lastRouteAttempt;
+    if (attempt == null) return;
+    final oldest = attempt.subtract(const Duration(seconds: 15));
+    final newest = DateTime.now().add(const Duration(seconds: 1));
+    final requests = _ref.read(requestsProvider).list;
+    for (final info in requests.reversed) {
+      if (info.hasKnownStart &&
+          !info.start.isBefore(oldest) &&
+          !info.start.isAfter(newest) &&
+          _isAppOwnedRouteEvidence(info)) {
+        _publishObservedRoute(info.chains);
+        return;
+      }
+    }
   }
 
   Future<bool> _probeConnection(String target, int port) async {
@@ -2111,12 +2194,102 @@ class AppController {
     return _saveOverride(dns, expected: dns, change: change);
   }
 
+  /// Restores only user-managed values from a checked configuration snapshot.
+  /// DNS is global, so it can only be restored while its owning profile is
+  /// selected; inactive profiles may restore their local rule override alone.
+  Future<bool> restoreConfigHistory(ConfigHistoryRestorePlan plan) async {
+    if (!plan.restoreRules && !plan.restoreDns) {
+      throw ArgumentError('A configuration section must be selected.');
+    }
+    if (plan.restoreRules && plan.nextOverrideData == null) {
+      throw ArgumentError('The saved rule override is unavailable.');
+    }
+    final profile = _ref.read(profilesProvider).getProfile(plan.profile.id);
+    if (profile == null ||
+        profile.url != plan.profile.url ||
+        plan.snapshotScope != ConfigHistoryStore.instance.scopeFor(profile) ||
+        (plan.restoreRules &&
+            profile.overrideData != plan.profile.overrideData)) {
+      throw StateError(appLocalizations.ruleContextChanged);
+    }
+    final selectedProfileId = _ref.read(currentProfileIdProvider);
+    if (plan.restoreDns && selectedProfileId != profile.id) {
+      throw StateError(appLocalizations.ruleContextChanged);
+    }
+    if (plan.restoreDns &&
+        (_ref.read(patchClashConfigProvider).dns != plan.expectedDns ||
+            _ref.read(overrideDnsProvider) != plan.expectedOverrideDns)) {
+      throw StateError(appLocalizations.dnsConfigChanged);
+    }
+    if (selectedProfileId != profile.id) {
+      return _coreLifecycleLock.synchronized(() async {
+        final current = _ref.read(profilesProvider).getProfile(profile.id);
+        if (current == null ||
+            current.url != plan.profile.url ||
+            current.overrideData != plan.profile.overrideData ||
+            _ref.read(currentProfileIdProvider) == profile.id) {
+          throw StateError(appLocalizations.ruleContextChanged);
+        }
+        _ref
+            .read(profilesProvider.notifier)
+            .setProfile(current.copyWith(overrideData: plan.nextOverrideData!));
+        if (!await preferences.saveConfig(globalState.config)) {
+          final latest = _ref.read(profilesProvider).getProfile(profile.id);
+          if (latest?.url == current.url &&
+              latest?.overrideData == plan.nextOverrideData) {
+            _ref.read(profilesProvider.notifier).setProfile(current);
+          }
+          if (!await preferences.saveConfig(globalState.config)) {
+            commonPrint.log(
+              'Configuration history rollback persistence failed',
+            );
+            throw StateError(
+              appLocalizations.uiSettingsCouldNotBeSavedPleaseRetry,
+            );
+          }
+          throw StateError(
+            appLocalizations.uiSettingsCouldNotBeSavedPleaseRetry,
+          );
+        }
+        await _recordConfigHistoryRestore(plan);
+        return false;
+      });
+    }
+    final currentDns = _ref.read(patchClashConfigProvider).dns;
+    final applied = await _saveOverride(
+      plan.restoreDns ? plan.nextDns : currentDns,
+      expected: currentDns,
+      historyRestore: plan,
+    );
+    await _recordConfigHistoryRestore(plan);
+    return applied;
+  }
+
+  Future<void> _recordConfigHistoryRestore(
+    ConfigHistoryRestorePlan plan,
+  ) async {
+    try {
+      await ConfigHistoryStore.instance.createCheckpoint(
+        globalState.config,
+        plan.profile.id,
+        operation: ConfigHistoryOperation.restore,
+        includeRules: plan.restoreRules,
+        includeDns: plan.restoreDns,
+      );
+    } catch (error) {
+      commonPrint.log(
+        'Unable to record configuration restore: ${error.runtimeType}',
+      );
+    }
+  }
+
   // Both editors need the same lifecycle lock, validated file swap, Core
   // acknowledgement and compensation. A preview never enters this method.
   Future<bool> _saveOverride(
     Dns dns, {
     required Dns expected,
     ConnectionRuleEdit? change,
+    ConfigHistoryRestorePlan? historyRestore,
   }) {
     _cancelDeferredStartupProfilePreparation();
     return _coreLifecycleLock.synchronized(
@@ -2132,14 +2305,20 @@ class AppController {
         final intent = _connectionIntent;
         void checkCurrent() {
           checkStartupCancellation(cancel);
-          if (change != null &&
-              (!globalState.isStart ||
+          if ((change != null || historyRestore != null) &&
+              ((change != null && !globalState.isStart) ||
                   profile == null ||
-                  !change.current(
-                    profile,
-                    globalState.lastAppliedConfig,
-                    originalGeneration,
-                  ) ||
+                  (change != null &&
+                      !change.current(
+                        profile,
+                        globalState.lastAppliedConfig,
+                        originalGeneration,
+                      )) ||
+                  (historyRestore != null &&
+                      (profile.id != historyRestore.profile.id ||
+                          profile.url != historyRestore.profile.url ||
+                          profile.overrideData !=
+                              historyRestore.profile.overrideData)) ||
                   _coreGeneration !=
                       originalGeneration + (committing ? 1 : 0) ||
                   globalState.config.aggregates != settings.aggregates ||
@@ -2147,9 +2326,10 @@ class AppController {
                       settings.effectiveAggregateOverride ||
                   (scripts.currentScript != null &&
                       profile.useScriptOverride) ||
-                  !_ref
-                      .read(groupsProvider)
-                      .any((group) => group.name == change.target))) {
+                  (change != null &&
+                      !_ref
+                          .read(groupsProvider)
+                          .any((group) => group.name == change.target)))) {
             throw StateError(appLocalizations.ruleContextChanged);
           }
           if (_disposed ||
@@ -2158,6 +2338,8 @@ class AppController {
               _ref.read(patchClashConfigProvider) != patch ||
               globalState.config.scriptProps != scripts ||
               _ref.read(overrideDnsProvider) != enabled ||
+              (historyRestore?.restoreDns == true &&
+                  enabled != historyRestore!.expectedOverrideDns) ||
               _ref.read(currentProfileProvider) != profile ||
               intent != _connectionIntent) {
             throw StateError(appLocalizations.dnsConfigChanged);
@@ -2170,8 +2352,14 @@ class AppController {
         }
         checkCurrent();
         final candidate = patch.copyWith(dns: dns);
+        final nextOverrideDns = historyRestore?.restoreDns == true
+            ? historyRestore!.nextOverrideDns
+            : enabled;
         final running =
-            (enabled || change != null) &&
+            (enabled ||
+                change != null ||
+                historyRestore?.restoreDns == true ||
+                historyRestore?.restoreRules == true) &&
             profile != null &&
             globalState.isStart;
         final files = <File, String?>{};
@@ -2221,7 +2409,8 @@ class AppController {
             final params = await globalState.getSetupParams(
               trace: trace,
               verifyCandidate: change?.verify,
-              deferControllerPreferences: change == null
+              deferControllerPreferences:
+                  change == null && historyRestore == null
                   ? null
                   : (commit) => publishController = commit,
               pathConfig: candidate.copyWith(
@@ -2230,12 +2419,20 @@ class AppController {
                   enable: _ref.read(realTunEnableProvider) ?? false,
                 ),
               ),
-              profile: change == null
-                  ? profile
-                  : profile.copyWith(overrideData: change.next),
+              profile: change != null
+                  ? profile.copyWith(overrideData: change.next)
+                  : historyRestore?.restoreRules == true
+                  ? profile.copyWith(
+                      overrideData: historyRestore!.nextOverrideData!,
+                    )
+                  : profile,
               preferCachedProviderNodes: true,
               cancellation: cancel,
-              overrideDns: change == null ? true : enabled,
+              overrideDns: change != null
+                  ? enabled
+                  : historyRestore != null
+                  ? nextOverrideDns
+                  : true,
               validateBeforeWrite: true,
             );
             remapped = params.selectedMap;
@@ -2247,12 +2444,19 @@ class AppController {
             if (error.isNotEmpty) throw StateError(error);
             checkCurrent();
           } else {
+            final profileForValidation = historyRestore?.restoreRules == true
+                ? profile!.copyWith(
+                    overrideData: historyRestore!.nextOverrideData!,
+                  )
+                : profile;
             final raw = profile == null
                 ? <String, dynamic>{'dns': dns.toCoreJson()}
                 : await globalState.patchRawConfig(
                     patchConfig: candidate,
-                    profile: profile,
-                    overrideDns: true,
+                    profile: profileForValidation,
+                    overrideDns: historyRestore == null
+                        ? true
+                        : nextOverrideDns,
                     rethrowScriptErrors: true,
                     preferCachedProviderNodes: true,
                     cancellation: cancel,
@@ -2273,10 +2477,27 @@ class AppController {
                 selectedMap: remapped!,
               ),
             );
+          } else if (historyRestore != null) {
+            if (historyRestore.restoreRules) {
+              setProfile(
+                profile!.copyWith(
+                  overrideData: historyRestore.nextOverrideData!,
+                  selectedMap: remapped ?? profile.selectedMap,
+                ),
+              );
+            }
+            if (historyRestore.restoreDns) {
+              publish(dns);
+              _ref.read(overrideDnsProvider.notifier).value =
+                  historyRestore.nextOverrideDns;
+            }
           } else {
             publish(dns);
           }
-          published = true;
+          published =
+              change != null ||
+              historyRestore != null ||
+              _ref.read(patchClashConfigProvider).dns != patch.dns;
           if (!await preferences.saveConfig(globalState.config)) {
             throw StateError(
               appLocalizations.uiSettingsCouldNotBeSavedPleaseRetry,
@@ -2287,6 +2508,13 @@ class AppController {
                 (_ref.read(currentProfileIdProvider) != profile.id ||
                     _ref.read(currentProfileProvider)?.overrideData !=
                         change.next ||
+                    _coreGeneration != originalGeneration + 1)) {
+              throw StateError(appLocalizations.ruleContextChanged);
+            }
+            if (historyRestore?.restoreRules == true &&
+                (_ref.read(currentProfileIdProvider) != profile.id ||
+                    _ref.read(currentProfileProvider)?.overrideData !=
+                        historyRestore!.nextOverrideData ||
                     _coreGeneration != originalGeneration + 1)) {
               throw StateError(appLocalizations.ruleContextChanged);
             }
@@ -2319,6 +2547,26 @@ class AppController {
                       : active.selectedMap,
                 ),
               );
+            }
+          } else if (published && historyRestore != null) {
+            final active = _ref
+                .read(profilesProvider)
+                .getProfile(historyRestore.profile.id);
+            if (historyRestore.restoreRules &&
+                active?.overrideData == historyRestore.nextOverrideData) {
+              setProfile(
+                active!.copyWith(
+                  overrideData: historyRestore.profile.overrideData,
+                  selectedMap: mapEquals(active.selectedMap, remapped)
+                      ? historyRestore.profile.selectedMap
+                      : active.selectedMap,
+                ),
+              );
+            }
+            if (historyRestore.restoreDns &&
+                _ref.read(patchClashConfigProvider).dns == dns) {
+              publish(expected);
+              _ref.read(overrideDnsProvider.notifier).value = enabled;
             }
           } else if (published &&
               _ref.read(patchClashConfigProvider).dns == dns) {

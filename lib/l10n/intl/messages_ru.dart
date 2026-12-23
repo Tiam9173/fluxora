@@ -1100,6 +1100,103 @@ class MessageLookup extends MessageLookupByLibrary {
     "configConstraints": MessageLookupByLibrary.simpleMessage(
       "Ограничения клиента",
     ),
+    "configHistoryChooseSection": MessageLookupByLibrary.simpleMessage(
+      "Выберите хотя бы один изменённый раздел.",
+    ),
+    "configHistoryClear": MessageLookupByLibrary.simpleMessage(
+      "Очистить историю",
+    ),
+    "configHistoryClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "Удалить все точки восстановления этой подписки?",
+    ),
+    "configHistoryCompareVersions": MessageLookupByLibrary.simpleMessage(
+      "Сравнить версии",
+    ),
+    "configHistoryConflictWarning": MessageLookupByLibrary.simpleMessage(
+      "Предыдущие правила или отсутствующие группы политики могут повлиять на работу. Сложное сопоставление правил не моделируется.",
+    ),
+    "configHistoryCreate": MessageLookupByLibrary.simpleMessage(
+      "Создать точку восстановления",
+    ),
+    "configHistoryCreated": MessageLookupByLibrary.simpleMessage(
+      "Точка восстановления создана.",
+    ),
+    "configHistoryCurrentVersion": MessageLookupByLibrary.simpleMessage(
+      "Текущая версия",
+    ),
+    "configHistoryDelete": MessageLookupByLibrary.simpleMessage(
+      "Удалить точку восстановления",
+    ),
+    "configHistoryDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "Удалить эту точку восстановления?",
+    ),
+    "configHistoryDescription": MessageLookupByLibrary.simpleMessage(
+      "История хранится отдельно для этой подписки и содержит только локальные правила и переопределение DNS. Данные подписки, Provider и скрипты не сохраняются.",
+    ),
+    "configHistoryDnsRequiresActive": MessageLookupByLibrary.simpleMessage(
+      "DNS можно восстановить только при активной этой подписке.",
+    ),
+    "configHistoryEmpty": MessageLookupByLibrary.simpleMessage(
+      "Точек восстановления пока нет",
+    ),
+    "configHistoryIdentityChanged": MessageLookupByLibrary.simpleMessage(
+      "Подписка изменилась. Перезагрузите историю перед восстановлением.",
+    ),
+    "configHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось загрузить историю конфигурации.",
+    ),
+    "configHistoryNoDifference": MessageLookupByLibrary.simpleMessage(
+      "В этом разделе нет изменений.",
+    ),
+    "configHistoryOperationBeforeChange": MessageLookupByLibrary.simpleMessage(
+      "Перед изменением конфигурации",
+    ),
+    "configHistoryOperationManual": MessageLookupByLibrary.simpleMessage(
+      "Ручная точка восстановления",
+    ),
+    "configHistoryOperationRestore": MessageLookupByLibrary.simpleMessage(
+      "После восстановления",
+    ),
+    "configHistoryPreviewImpact": MessageLookupByLibrary.simpleMessage(
+      "Изменятся только выбранные пользовательские разделы. Данные подписки, Provider, скрипты и состояние Core не заменяются.",
+    ),
+    "configHistoryPreviewTitle": MessageLookupByLibrary.simpleMessage(
+      "Проверка восстановления",
+    ),
+    "configHistoryRestoreSelected": MessageLookupByLibrary.simpleMessage(
+      "Восстановить выбранные разделы",
+    ),
+    "configHistoryRestoreSuccess": MessageLookupByLibrary.simpleMessage(
+      "Выбранные разделы восстановлены.",
+    ),
+    "configHistorySavedVersion": MessageLookupByLibrary.simpleMessage(
+      "Сохранённая версия",
+    ),
+    "configHistoryScriptRulesBlocked": MessageLookupByLibrary.simpleMessage(
+      "Эти правила управляются активным скриптом переопределения и не могут быть заменены локальной историей.",
+    ),
+    "configHistorySectionDns": MessageLookupByLibrary.simpleMessage(
+      "Локальное переопределение DNS",
+    ),
+    "configHistorySectionRules": MessageLookupByLibrary.simpleMessage(
+      "Локальные правила",
+    ),
+    "configHistorySelectTwoVersions": MessageLookupByLibrary.simpleMessage(
+      "Выберите две версии для сравнения.",
+    ),
+    "configHistorySource": MessageLookupByLibrary.simpleMessage("Источник"),
+    "configHistorySourceAutomatic": MessageLookupByLibrary.simpleMessage(
+      "Автоматически сохранено перед изменением",
+    ),
+    "configHistorySourceManual": MessageLookupByLibrary.simpleMessage(
+      "Создано вами",
+    ),
+    "configHistorySourceRestore": MessageLookupByLibrary.simpleMessage(
+      "Восстановление конфигурации",
+    ),
+    "configHistoryTitle": MessageLookupByLibrary.simpleMessage(
+      "История конфигурации",
+    ),
     "configPrivateDns": MessageLookupByLibrary.simpleMessage(
       "Защита частного DNS",
     ),

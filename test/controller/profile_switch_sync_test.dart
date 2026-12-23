@@ -22,6 +22,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/services/core_health_service.dart';
+import 'package:fluxora/services/config_history.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/manager/clash_manager.dart';
 import 'package:fluxora/views/config/dns.dart';
@@ -48,6 +49,20 @@ class _FailOnceStore extends InMemorySharedPreferencesStore {
   Future<bool> setValue(String type, String key, Object value) async {
     if (fail && key == 'flutter.$configKey') {
       fail = false;
+      return false;
+    }
+    return super.setValue(type, key, value);
+  }
+}
+
+class _FailConfigWriteCountStore extends InMemorySharedPreferencesStore {
+  _FailConfigWriteCountStore(this.failCount) : super.empty();
+  int failCount;
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (failCount > 0 && key == 'flutter.$configKey') {
+      failCount--;
       return false;
     }
     return super.setValue(type, key, value);
@@ -2030,6 +2045,97 @@ rules: ['MATCH,Select']
     ref.read(runTimeProvider.notifier).value = 1;
     expect(ref.read(runtimeOutboundProvider), isNull);
   });
+
+  testWidgets('Android app-owned IP lookup can recover a missing home route', (
+    tester,
+  ) async {
+    await pumpStartup(tester);
+    System.platformOverride = 'android';
+    ref.read(initProvider.notifier).state = true;
+    ref.read(runTimeProvider.notifier).value = 1000;
+    ref.read(groupsProvider.notifier).value = const [
+      Group(
+        name: 'Main',
+        type: GroupType.Selector,
+        now: 'Node',
+        all: [Proxy(name: 'Node', type: 'VLESS')],
+      ),
+    ];
+
+    controller.observeConnectionProbe(
+      TrackerInfo.fromJson({
+        'id': 'unrelated',
+        'metadata': {
+          'network': 'tcp',
+          'sourceIP': '127.0.0.1',
+          'sourcePort': '45678',
+          'destinationPort': 443,
+          'host': 'example.com',
+          'process': packageName,
+        },
+        'chains': ['Node', 'Main'],
+      }),
+    );
+    expect(ref.read(connectionProbeChainProvider), isEmpty);
+
+    controller.observeConnectionProbe(
+      TrackerInfo.fromJson({
+        'id': 'ip-lookup',
+        'metadata': {
+          'network': 'tcp',
+          'sourceIP': '127.0.0.1',
+          'sourcePort': '45679',
+          'destinationPort': 443,
+          'host': 'my.ippure.com',
+          'process': packageName,
+        },
+        'chains': ['Node', 'Main'],
+      }),
+    );
+
+    expect(ref.read(connectionProbeChainProvider), ['Node', 'Main']);
+    expect(ref.read(runtimeOutboundProvider)?.proxy.name, 'Node');
+    expect(ref.read(runtimeOutboundProvider)?.group, 'Main');
+  });
+
+  testWidgets(
+    'Android IP lookup fallback ignores non-app or non-HTTPS sockets',
+    (tester) async {
+      await pumpStartup(tester);
+      System.platformOverride = 'android';
+      ref.read(initProvider.notifier).state = true;
+      ref.read(runTimeProvider.notifier).value = 1000;
+      ref.read(groupsProvider.notifier).value = const [
+        Group(
+          name: 'Main',
+          type: GroupType.Selector,
+          now: 'Node',
+          all: [Proxy(name: 'Node', type: 'VLESS')],
+        ),
+      ];
+
+      void observe({required String process, required String port}) {
+        controller.observeConnectionProbe(
+          TrackerInfo.fromJson({
+            'id': 'ip-lookup',
+            'metadata': {
+              'network': 'tcp',
+              'sourceIP': '127.0.0.1',
+              'sourcePort': '45679',
+              'destinationPort': port,
+              'host': 'my.ippure.com',
+              'process': process,
+            },
+            'chains': ['Node', 'Main'],
+          }),
+        );
+      }
+
+      observe(process: 'com.example.other', port: '443');
+      observe(process: packageName, port: '80');
+      expect(ref.read(connectionProbeChainProvider), isEmpty);
+    },
+  );
 
   testWidgets('custom probe target remains authoritative on every retry', (
     tester,
@@ -4331,6 +4437,278 @@ dns:
       expect(find.text('127.0.0.1:1053'), findsOneWidget);
       expect(controller.lastChange, isNull);
       expect(core.listenerStarts, 0);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'history rule-only restore preserves the enabled DNS override at runtime',
+    (tester) async {
+      final container = await pumpDnsEditorTransaction(tester, enabled: true);
+      final profile = container.read(currentProfileProvider)!;
+      final dns = container.read(patchClashConfigProvider).dns;
+      await tester.runAsync(() => ConfigHistoryStore.instance.clear(profile));
+      final nextRules = OverrideData(
+        enable: true,
+        rule: OverrideRule(
+          type: OverrideRuleType.added,
+          addedRules: [Rule.value('DOMAIN,history.example,Select')],
+        ),
+      );
+      await tester.runAsync(() async {
+        expect(
+          await controller.restoreConfigHistory(
+            ConfigHistoryRestorePlan(
+              profile: profile,
+              snapshotScope: ConfigHistoryStore.instance.scopeFor(profile),
+              restoreRules: true,
+              nextOverrideData: nextRules,
+              restoreDns: false,
+              expectedDns: dns,
+              nextDns: dns,
+              expectedOverrideDns: true,
+              nextOverrideDns: true,
+            ),
+          ),
+          isTrue,
+        );
+      });
+      expect(container.read(overrideDnsProvider), isTrue);
+      expect(container.read(currentProfileProvider)!.overrideData, nextRules);
+      expect(
+        core.dnsConfigurations.last['nameserver'],
+        dns.toCoreJson()['nameserver'],
+      );
+      final history = await tester.runAsync(
+        () => ConfigHistoryStore.instance.list(profile),
+      );
+      expect(
+        history!.map((entry) => entry.operation),
+        contains(ConfigHistoryOperation.restore),
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'history rule-only restore saves while the active service is stopped',
+    (tester) async {
+      final container = await pumpDnsEditorTransaction(
+        tester,
+        running: false,
+        enabled: false,
+      );
+      final profile = container.read(currentProfileProvider)!;
+      final dns = container.read(patchClashConfigProvider).dns;
+      final nextRules = OverrideData(
+        enable: true,
+        rule: OverrideRule(
+          type: OverrideRuleType.added,
+          addedRules: [Rule.value('DOMAIN,offline-history.example,Select')],
+        ),
+      );
+      await tester.runAsync(() async {
+        expect(
+          await controller.restoreConfigHistory(
+            ConfigHistoryRestorePlan(
+              profile: profile,
+              snapshotScope: ConfigHistoryStore.instance.scopeFor(profile),
+              restoreRules: true,
+              nextOverrideData: nextRules,
+              restoreDns: false,
+              expectedDns: dns,
+              nextDns: dns,
+              expectedOverrideDns: false,
+              nextOverrideDns: false,
+            ),
+          ),
+          isFalse,
+        );
+        expect(
+          (await preferences.getConfig())!.profiles
+              .getProfile(profile.id)!
+              .overrideData,
+          nextRules,
+        );
+        expect(container.read(overrideDnsProvider), isFalse);
+        expect(core.setups, isEmpty);
+        expect(
+          (await ConfigHistoryStore.instance.list(
+            profile,
+          )).map((entry) => entry.operation),
+          contains(ConfigHistoryOperation.restore),
+        );
+      });
+      expect(container.read(currentProfileProvider)!.overrideData, nextRules);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'inactive history restore reports a failed persistence rollback',
+    (tester) async {
+      final container = await pumpDnsEditorTransaction(
+        tester,
+        running: false,
+        enabled: false,
+      );
+      final profile = container
+          .read(profilesProvider)
+          .getProfile(profiles.last.id)!;
+      final nextRules = OverrideData(
+        enable: true,
+        rule: OverrideRule(
+          type: OverrideRuleType.added,
+          addedRules: [Rule.value('DOMAIN,rollback-history.example,Select')],
+        ),
+      );
+      final previousStore = SharedPreferencesStorePlatform.instance;
+      addTearDown(
+        () => SharedPreferencesStorePlatform.instance = previousStore,
+      );
+      SharedPreferencesStorePlatform.instance = _FailConfigWriteCountStore(2);
+      await tester.runAsync(() async {
+        await expectLater(
+          controller.restoreConfigHistory(
+            ConfigHistoryRestorePlan(
+              profile: profile,
+              snapshotScope: ConfigHistoryStore.instance.scopeFor(profile),
+              restoreRules: true,
+              nextOverrideData: nextRules,
+              restoreDns: false,
+              expectedDns: container.read(patchClashConfigProvider).dns,
+              nextDns: container.read(patchClashConfigProvider).dns,
+              expectedOverrideDns: false,
+              nextOverrideDns: false,
+            ),
+          ),
+          throwsStateError,
+        );
+      });
+      expect(
+        container.read(profilesProvider).getProfile(profile.id)!.overrideData,
+        profile.overrideData,
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'history restore with DNS override disabled does not inject saved DNS into Core',
+    (tester) async {
+      final container = await pumpDnsEditorTransaction(tester, enabled: true);
+      final profile = container.read(currentProfileProvider)!;
+      final currentDns = container.read(patchClashConfigProvider).dns;
+      final savedDns = currentDns.copyWith(
+        configurationVersion: 1,
+        listen: '127.0.0.1:1066',
+      );
+      await tester.runAsync(() async {
+        expect(
+          await controller.restoreConfigHistory(
+            ConfigHistoryRestorePlan(
+              profile: profile,
+              snapshotScope: ConfigHistoryStore.instance.scopeFor(profile),
+              restoreRules: false,
+              nextOverrideData: null,
+              restoreDns: true,
+              expectedDns: currentDns,
+              nextDns: savedDns,
+              expectedOverrideDns: true,
+              nextOverrideDns: false,
+            ),
+          ),
+          isTrue,
+        );
+      });
+      expect(container.read(overrideDnsProvider), isFalse);
+      expect(container.read(patchClashConfigProvider).dns, savedDns);
+      expect(core.dnsConfigurations.last['listen'], isNot('127.0.0.1:1066'));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'history DNS restore does not overwrite an override toggle made while queued',
+    (tester) async {
+      final container = await pumpDnsEditorTransaction(tester, enabled: true);
+      final profile = container.read(currentProfileProvider)!;
+      final currentDns = container.read(patchClashConfigProvider).dns;
+      final savedDns = currentDns.copyWith(
+        configurationVersion: 1,
+        listen: '127.0.0.1:1068',
+      );
+      await tester.runAsync(() async {
+        final setupStarted = core.dnsSetupStarted = Completer<void>();
+        final releaseSetup = core.pendingDnsSetup = Completer<void>();
+        final blocker = controller.saveDnsOverride(
+          currentDns,
+          expected: currentDns,
+        );
+        await setupStarted.future;
+        final restore = controller.restoreConfigHistory(
+          ConfigHistoryRestorePlan(
+            profile: profile,
+            snapshotScope: ConfigHistoryStore.instance.scopeFor(profile),
+            restoreRules: false,
+            nextOverrideData: null,
+            restoreDns: true,
+            expectedDns: currentDns,
+            nextDns: savedDns,
+            expectedOverrideDns: true,
+            nextOverrideDns: true,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        container.read(overrideDnsProvider.notifier).value = false;
+        releaseSetup.complete();
+        await expectLater(blocker, throwsStateError);
+        await expectLater(restore, throwsStateError);
+        expect(container.read(overrideDnsProvider), isFalse);
+        expect(container.read(patchClashConfigProvider).dns, currentDns);
+      });
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'failed history restore rolls back DNS and the Core config file',
+    (tester) async {
+      final container = await pumpDnsEditorTransaction(tester, enabled: true);
+      final profile = container.read(currentProfileProvider)!;
+      final currentDns = container.read(patchClashConfigProvider).dns;
+      final restoredDns = currentDns.copyWith(
+        configurationVersion: 1,
+        listen: '127.0.0.1:1067',
+      );
+      await tester.runAsync(() async {
+        final file = File(await appPath.configFilePath);
+        final before = await file.readAsString();
+        core.rejectDnsListen = '127.0.0.1:1067';
+        await expectLater(
+          controller.restoreConfigHistory(
+            ConfigHistoryRestorePlan(
+              profile: profile,
+              snapshotScope: ConfigHistoryStore.instance.scopeFor(profile),
+              restoreRules: false,
+              nextOverrideData: null,
+              restoreDns: true,
+              expectedDns: currentDns,
+              nextDns: restoredDns,
+              expectedOverrideDns: true,
+              nextOverrideDns: true,
+            ),
+          ),
+          throwsStateError,
+        );
+        expect(container.read(patchClashConfigProvider).dns, currentDns);
+        expect(container.read(overrideDnsProvider), isTrue);
+        expect(
+          container.read(currentProfileProvider)!.overrideData,
+          profile.overrideData,
+        );
+        expect(await file.readAsString(), before);
+      });
       await tester.pumpWidget(const SizedBox());
     },
   );

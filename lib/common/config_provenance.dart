@@ -23,6 +23,32 @@ class ConfigTrace {
   final _changes = <String, List<SectionEdit>>{};
   final stages = <ConfigStage>{};
   Digest? _digest;
+  Set<String> _scriptAdditions = {};
+  Set<int> _scriptRuleIndexes = const {};
+
+  // Attribute only unique lines first introduced at the script boundary.
+  // Never carry removed, duplicated or subsequently user-replaced lines.
+  void _observeScriptRules(ConfigStage stage, Object? before, Object? after) {
+    if (after is! List || after.length > 10000 || stage == ConfigStage.user) {
+      _scriptAdditions.clear();
+      return;
+    }
+    if (stage == ConfigStage.script) {
+      if (!stages.contains(ConfigStage.subscription) ||
+          (before != null && (before is! List || before.length > 10000))) {
+        _scriptAdditions.clear();
+        return;
+      }
+      _scriptAdditions = after.cast<String>().toSet();
+      if (before is List) _scriptAdditions.removeAll(before);
+    }
+    if (_scriptAdditions.isEmpty) return;
+    final seen = <String>{};
+    for (final line in after.cast<String>()) {
+      if (!seen.add(line)) _scriptAdditions.remove(line);
+    }
+    _scriptAdditions.retainAll(seen);
+  }
 
   void observe(
     ConfigStage stage,
@@ -46,6 +72,7 @@ class ConfigTrace {
         encoded = jsonEncode(value, toEncodable: (v) => v.toString());
       }
       if (encoded == previous) continue;
+      if (key == 'rules') _observeScriptRules(stage, previous, encoded);
       if (encoded == null) {
         _previous.remove(key);
       } else {
@@ -68,23 +95,37 @@ class ConfigTrace {
   }
 
   void written(String content) {
+    final rules = _previous['rules'];
+    if (_scriptAdditions.isNotEmpty && rules is List) {
+      _scriptRuleIndexes = Set.unmodifiable({
+        for (final (index, line) in rules.indexed)
+          if (_scriptAdditions.contains(line)) index,
+      });
+    }
+    _scriptAdditions = {};
     _previous.clear();
     _digest = sha256.convert(utf8.encode(content));
   }
 
-  AppliedConfig accepted(String id, int generation, {bool warnings = false}) =>
-      AppliedConfig._(
-        id,
-        generation,
-        DateTime.now(),
-        Set.unmodifiable(stages),
-        {
-          for (final e in _changes.entries)
-            e.key: List<SectionEdit>.unmodifiable(e.value),
-        },
-        _digest!,
-        warnings,
-      );
+  AppliedConfig accepted(
+    String id,
+    int generation, {
+    bool warnings = false,
+    String? profileScope,
+  }) => AppliedConfig._(
+    id,
+    generation,
+    DateTime.now(),
+    Set.unmodifiable(stages),
+    {
+      for (final e in _changes.entries)
+        e.key: List<SectionEdit>.unmodifiable(e.value),
+    },
+    _digest!,
+    warnings,
+    profileScope,
+    _scriptRuleIndexes,
+  );
 }
 
 class AppliedConfig {
@@ -96,6 +137,8 @@ class AppliedConfig {
     this.changes,
     this._digest,
     this.warnings,
+    this.profileScope,
+    this.scriptRuleIndexes,
   );
   final String id;
   final int generation;
@@ -104,6 +147,8 @@ class AppliedConfig {
   final Map<String, List<SectionEdit>> changes;
   final Digest _digest;
   final bool warnings;
+  final String? profileScope;
+  final Set<int> scriptRuleIndexes;
 
   bool matches(List<int> bytes) => sha256.convert(bytes) == _digest;
 }

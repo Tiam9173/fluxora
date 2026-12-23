@@ -117,8 +117,44 @@ class ConnectionRuleEdit {
   }
 }
 
-/// Only unambiguous, top-level rules with an exact type, payload and target
-/// qualify. Never use the index alone or treat a counter as a connection.
+/// Match all counters in one pass so a workbench never scans the entire
+/// controller response once per visible row. A repeated type + payload is
+/// ambiguous even if the policies differ. Never infer a connection from hits.
+Map<int, int> confirmedRuleCounts(Object? json, List<String> rules) {
+  if (json is! Map || rules.isEmpty || rules.length > 10000) return const {};
+  final entries = json['rules'];
+  if (entries is! List || entries.length != rules.length) return const {};
+  final seen = <(String, String), int>{};
+  final results = <int, int>{};
+  for (final (i, e) in entries.indexed) {
+    if (e is! Map || e['index'] is! int || e['index'] != i) return const {};
+    final type = e['type'];
+    final payload = e['payload'];
+    if (type is! String || payload is! String) return const {};
+    if (payload.isEmpty || type.isEmpty) continue;
+    final identity = (type.toLowerCase(), payload);
+    final first = seen.putIfAbsent(identity, () => i);
+    if (first != i) {
+      results.remove(first);
+      continue;
+    }
+    final line = rules[i].split(',').map((s) => s.trim()).toList();
+    if (line.length < 3 ||
+        line[0].replaceAll('-', '').toLowerCase() != identity.$1 ||
+        line[1] != payload ||
+        line[2].isEmpty ||
+        line[2] != e['proxy']) {
+      continue;
+    }
+    final extra = e['extra'];
+    if (extra is Map && extra['disabled'] == false) {
+      final hits = extra['hitCount'];
+      if (hits is int && hits >= 0) results[i] = hits;
+    }
+  }
+  return results;
+}
+
 int? confirmedRuleHits(
   Object? json,
   List<String> rules,
@@ -126,37 +162,17 @@ int? confirmedRuleHits(
   String payload,
   String observedPolicy,
 ) {
-  if (json is! Map ||
-      rules.isEmpty ||
-      rules.length > 10000 ||
-      payload.isEmpty) {
-    return null;
-  }
-  final entries = json['rules'];
-  if (entries is! List || entries.length != rules.length) return null;
-  int? result;
-  for (final (i, e) in entries.indexed) {
-    if (e is! Map || e['index'] != i) return null;
-    if (e['type'] != type || e['payload'] != payload) continue;
-    if (result != null) return null;
-    final line = rules[i].split(',').map((s) => s.trim()).toList();
-    if (line.length < 3 ||
-        line[0].replaceAll('-', '').toLowerCase() != type.toLowerCase() ||
-        line[1] != payload ||
-        line[2] != observedPolicy ||
-        line[2] != e['proxy']) {
-      return null;
+  if (json is! Map || payload.isEmpty) return null;
+  final counts = confirmedRuleCounts(json, rules);
+  for (final entry in counts.entries) {
+    final row = json['rules'][entry.key];
+    if (row['type'] == type &&
+        row['payload'] == payload &&
+        row['proxy'] == observedPolicy) {
+      return entry.value;
     }
-    final extra = e['extra'];
-    if (extra is! Map ||
-        extra['disabled'] != false ||
-        extra['hitCount'] is! int) {
-      return null;
-    }
-    result = extra['hitCount'] as int;
-    if (result < 0) return null;
   }
-  return result;
+  return null;
 }
 
 Future<List<String>> readAcceptedRules(String path, AppliedConfig receipt) =>

@@ -135,6 +135,336 @@ class AppLocalizations {
     );
   }
 
+  /// `Configuration history`
+  String get configHistoryTitle {
+    return Intl.message(
+      'Configuration history',
+      name: 'configHistoryTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compare versions`
+  String get configHistoryCompareVersions {
+    return Intl.message(
+      'Compare versions',
+      name: 'configHistoryCompareVersions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select two versions to compare.`
+  String get configHistorySelectTwoVersions {
+    return Intl.message(
+      'Select two versions to compare.',
+      name: 'configHistorySelectTwoVersions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `History is scoped to this subscription and keeps only local rules and DNS overrides. Subscription content, providers, and scripts are not stored.`
+  String get configHistoryDescription {
+    return Intl.message(
+      'History is scoped to this subscription and keeps only local rules and DNS overrides. Subscription content, providers, and scripts are not stored.',
+      name: 'configHistoryDescription',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create restore point`
+  String get configHistoryCreate {
+    return Intl.message(
+      'Create restore point',
+      name: 'configHistoryCreate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore point created.`
+  String get configHistoryCreated {
+    return Intl.message(
+      'Restore point created.',
+      name: 'configHistoryCreated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No restore points yet`
+  String get configHistoryEmpty {
+    return Intl.message(
+      'No restore points yet',
+      name: 'configHistoryEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not load configuration history.`
+  String get configHistoryLoadFailed {
+    return Intl.message(
+      'Could not load configuration history.',
+      name: 'configHistoryLoadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual restore point`
+  String get configHistoryOperationManual {
+    return Intl.message(
+      'Manual restore point',
+      name: 'configHistoryOperationManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Before configuration change`
+  String get configHistoryOperationBeforeChange {
+    return Intl.message(
+      'Before configuration change',
+      name: 'configHistoryOperationBeforeChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `After restore`
+  String get configHistoryOperationRestore {
+    return Intl.message(
+      'After restore',
+      name: 'configHistoryOperationRestore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source`
+  String get configHistorySource {
+    return Intl.message(
+      'Source',
+      name: 'configHistorySource',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Created by you`
+  String get configHistorySourceManual {
+    return Intl.message(
+      'Created by you',
+      name: 'configHistorySourceManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saved automatically before a change`
+  String get configHistorySourceAutomatic {
+    return Intl.message(
+      'Saved automatically before a change',
+      name: 'configHistorySourceAutomatic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Configuration restore`
+  String get configHistorySourceRestore {
+    return Intl.message(
+      'Configuration restore',
+      name: 'configHistorySourceRestore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local rules`
+  String get configHistorySectionRules {
+    return Intl.message(
+      'Local rules',
+      name: 'configHistorySectionRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local DNS override`
+  String get configHistorySectionDns {
+    return Intl.message(
+      'Local DNS override',
+      name: 'configHistorySectionDns',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saved version`
+  String get configHistorySavedVersion {
+    return Intl.message(
+      'Saved version',
+      name: 'configHistorySavedVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current version`
+  String get configHistoryCurrentVersion {
+    return Intl.message(
+      'Current version',
+      name: 'configHistoryCurrentVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No changes in this section.`
+  String get configHistoryNoDifference {
+    return Intl.message(
+      'No changes in this section.',
+      name: 'configHistoryNoDifference',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore selected sections`
+  String get configHistoryRestoreSelected {
+    return Intl.message(
+      'Restore selected sections',
+      name: 'configHistoryRestoreSelected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Review restore`
+  String get configHistoryPreviewTitle {
+    return Intl.message(
+      'Review restore',
+      name: 'configHistoryPreviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the selected user-managed sections will change. Subscription data, providers, scripts, and Core runtime state are not replaced.`
+  String get configHistoryPreviewImpact {
+    return Intl.message(
+      'Only the selected user-managed sections will change. Subscription data, providers, scripts, and Core runtime state are not replaced.',
+      name: 'configHistoryPreviewImpact',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Selected sections restored.`
+  String get configHistoryRestoreSuccess {
+    return Intl.message(
+      'Selected sections restored.',
+      name: 'configHistoryRestoreSuccess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The subscription changed. Reload history before restoring.`
+  String get configHistoryIdentityChanged {
+    return Intl.message(
+      'The subscription changed. Reload history before restoring.',
+      name: 'configHistoryIdentityChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS can only be restored while this subscription is active.`
+  String get configHistoryDnsRequiresActive {
+    return Intl.message(
+      'DNS can only be restored while this subscription is active.',
+      name: 'configHistoryDnsRequiresActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An active override script controls these rules. Local history cannot replace them.`
+  String get configHistoryScriptRulesBlocked {
+    return Intl.message(
+      'An active override script controls these rules. Local history cannot replace them.',
+      name: 'configHistoryScriptRulesBlocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Earlier rules or missing policy groups may affect behavior. Complex rule matching is not simulated.`
+  String get configHistoryConflictWarning {
+    return Intl.message(
+      'Earlier rules or missing policy groups may affect behavior. Complex rule matching is not simulated.',
+      name: 'configHistoryConflictWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete restore point`
+  String get configHistoryDelete {
+    return Intl.message(
+      'Delete restore point',
+      name: 'configHistoryDelete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete this restore point?`
+  String get configHistoryDeleteConfirm {
+    return Intl.message(
+      'Delete this restore point?',
+      name: 'configHistoryDeleteConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear history`
+  String get configHistoryClear {
+    return Intl.message(
+      'Clear history',
+      name: 'configHistoryClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete all restore points for this subscription?`
+  String get configHistoryClearConfirm {
+    return Intl.message(
+      'Delete all restore points for this subscription?',
+      name: 'configHistoryClearConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select at least one changed section.`
+  String get configHistoryChooseSection {
+    return Intl.message(
+      'Select at least one changed section.',
+      name: 'configHistoryChooseSection',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Could not generate the AGE key pair.`
   String get uiErrorAgeKeyGeneration {
     return Intl.message(

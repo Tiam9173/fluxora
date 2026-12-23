@@ -804,6 +804,79 @@ class MessageLookup extends MessageLookupByLibrary {
     "configAppliedAt": MessageLookupByLibrary.simpleMessage("Core 上次接受"),
     "configCandidate": MessageLookupByLibrary.simpleMessage("待应用预览"),
     "configConstraints": MessageLookupByLibrary.simpleMessage("客户端约束"),
+    "configHistoryChooseSection": MessageLookupByLibrary.simpleMessage(
+      "请至少选择一个有变化的配置段。",
+    ),
+    "configHistoryClear": MessageLookupByLibrary.simpleMessage("清除历史"),
+    "configHistoryClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "删除此订阅的全部恢复点？",
+    ),
+    "configHistoryCompareVersions": MessageLookupByLibrary.simpleMessage(
+      "对比版本",
+    ),
+    "configHistoryConflictWarning": MessageLookupByLibrary.simpleMessage(
+      "前置规则或缺失的策略组可能影响行为；此处不会模拟复杂规则匹配。",
+    ),
+    "configHistoryCreate": MessageLookupByLibrary.simpleMessage("创建恢复点"),
+    "configHistoryCreated": MessageLookupByLibrary.simpleMessage("已创建恢复点。"),
+    "configHistoryCurrentVersion": MessageLookupByLibrary.simpleMessage("当前版本"),
+    "configHistoryDelete": MessageLookupByLibrary.simpleMessage("删除恢复点"),
+    "configHistoryDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "删除此恢复点？",
+    ),
+    "configHistoryDescription": MessageLookupByLibrary.simpleMessage(
+      "历史记录按此订阅隔离，仅保存本地规则和 DNS 覆写，不保存订阅内容、Provider 或脚本。",
+    ),
+    "configHistoryDnsRequiresActive": MessageLookupByLibrary.simpleMessage(
+      "只有当前启用的订阅可以恢复 DNS。",
+    ),
+    "configHistoryEmpty": MessageLookupByLibrary.simpleMessage("暂无恢复点"),
+    "configHistoryIdentityChanged": MessageLookupByLibrary.simpleMessage(
+      "订阅已变化，请重新加载历史记录后再恢复。",
+    ),
+    "configHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "无法读取配置历史。",
+    ),
+    "configHistoryNoDifference": MessageLookupByLibrary.simpleMessage(
+      "此配置段没有变化。",
+    ),
+    "configHistoryOperationBeforeChange": MessageLookupByLibrary.simpleMessage(
+      "配置变更前",
+    ),
+    "configHistoryOperationManual": MessageLookupByLibrary.simpleMessage(
+      "手动恢复点",
+    ),
+    "configHistoryOperationRestore": MessageLookupByLibrary.simpleMessage(
+      "恢复后",
+    ),
+    "configHistoryPreviewImpact": MessageLookupByLibrary.simpleMessage(
+      "只会更改所选的用户管理配置段，不会替换订阅、Provider、脚本或 Core 运行状态。",
+    ),
+    "configHistoryPreviewTitle": MessageLookupByLibrary.simpleMessage("确认恢复内容"),
+    "configHistoryRestoreSelected": MessageLookupByLibrary.simpleMessage(
+      "恢复所选配置段",
+    ),
+    "configHistoryRestoreSuccess": MessageLookupByLibrary.simpleMessage(
+      "已恢复所选配置段。",
+    ),
+    "configHistorySavedVersion": MessageLookupByLibrary.simpleMessage("历史版本"),
+    "configHistoryScriptRulesBlocked": MessageLookupByLibrary.simpleMessage(
+      "当前覆写脚本正在管理这些规则，不能用本地历史替换。",
+    ),
+    "configHistorySectionDns": MessageLookupByLibrary.simpleMessage(
+      "本地 DNS 覆写",
+    ),
+    "configHistorySectionRules": MessageLookupByLibrary.simpleMessage("本地规则"),
+    "configHistorySelectTwoVersions": MessageLookupByLibrary.simpleMessage(
+      "选择两个版本进行对比。",
+    ),
+    "configHistorySource": MessageLookupByLibrary.simpleMessage("来源"),
+    "configHistorySourceAutomatic": MessageLookupByLibrary.simpleMessage(
+      "变更前自动保存",
+    ),
+    "configHistorySourceManual": MessageLookupByLibrary.simpleMessage("由你创建"),
+    "configHistorySourceRestore": MessageLookupByLibrary.simpleMessage("配置恢复"),
+    "configHistoryTitle": MessageLookupByLibrary.simpleMessage("配置历史"),
     "configPrivateDns": MessageLookupByLibrary.simpleMessage("私人 DNS 保护"),
     "configTrail": MessageLookupByLibrary.simpleMessage("配置来源"),
     "configTrailHint": MessageLookupByLibrary.simpleMessage(

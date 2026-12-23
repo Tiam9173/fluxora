@@ -888,6 +888,91 @@ class MessageLookup extends MessageLookupByLibrary {
     "configAppliedAt": MessageLookupByLibrary.simpleMessage("コアの最終受理"),
     "configCandidate": MessageLookupByLibrary.simpleMessage("適用前のプレビュー"),
     "configConstraints": MessageLookupByLibrary.simpleMessage("クライアント制約"),
+    "configHistoryChooseSection": MessageLookupByLibrary.simpleMessage(
+      "変更されたセクションを 1 つ以上選択してください。",
+    ),
+    "configHistoryClear": MessageLookupByLibrary.simpleMessage("履歴を消去"),
+    "configHistoryClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "このサブスクリプションのすべての復元ポイントを削除しますか？",
+    ),
+    "configHistoryCompareVersions": MessageLookupByLibrary.simpleMessage(
+      "バージョンを比較",
+    ),
+    "configHistoryConflictWarning": MessageLookupByLibrary.simpleMessage(
+      "先行ルールや存在しないポリシーグループが動作に影響する場合があります。複雑なルール照合はシミュレートしません。",
+    ),
+    "configHistoryCreate": MessageLookupByLibrary.simpleMessage("復元ポイントを作成"),
+    "configHistoryCreated": MessageLookupByLibrary.simpleMessage(
+      "復元ポイントを作成しました。",
+    ),
+    "configHistoryCurrentVersion": MessageLookupByLibrary.simpleMessage(
+      "現在のバージョン",
+    ),
+    "configHistoryDelete": MessageLookupByLibrary.simpleMessage("復元ポイントを削除"),
+    "configHistoryDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "この復元ポイントを削除しますか？",
+    ),
+    "configHistoryDescription": MessageLookupByLibrary.simpleMessage(
+      "履歴はこのサブスクリプションごとに分離され、ローカルルールと DNS の上書きだけを保存します。サブスクリプション内容、Provider、スクリプトは保存しません。",
+    ),
+    "configHistoryDnsRequiresActive": MessageLookupByLibrary.simpleMessage(
+      "DNS はこのサブスクリプションが有効な場合のみ復元できます。",
+    ),
+    "configHistoryEmpty": MessageLookupByLibrary.simpleMessage("復元ポイントはありません"),
+    "configHistoryIdentityChanged": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプションが変更されました。履歴を再読み込みしてから復元してください。",
+    ),
+    "configHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "設定履歴を読み込めませんでした。",
+    ),
+    "configHistoryNoDifference": MessageLookupByLibrary.simpleMessage(
+      "このセクションに変更はありません。",
+    ),
+    "configHistoryOperationBeforeChange": MessageLookupByLibrary.simpleMessage(
+      "設定変更前",
+    ),
+    "configHistoryOperationManual": MessageLookupByLibrary.simpleMessage(
+      "手動の復元ポイント",
+    ),
+    "configHistoryOperationRestore": MessageLookupByLibrary.simpleMessage(
+      "復元後",
+    ),
+    "configHistoryPreviewImpact": MessageLookupByLibrary.simpleMessage(
+      "選択したユーザー管理セクションのみ変更します。サブスクリプション、Provider、スクリプト、Core の実行状態は置き換えません。",
+    ),
+    "configHistoryPreviewTitle": MessageLookupByLibrary.simpleMessage(
+      "復元内容を確認",
+    ),
+    "configHistoryRestoreSelected": MessageLookupByLibrary.simpleMessage(
+      "選択したセクションを復元",
+    ),
+    "configHistoryRestoreSuccess": MessageLookupByLibrary.simpleMessage(
+      "選択したセクションを復元しました。",
+    ),
+    "configHistorySavedVersion": MessageLookupByLibrary.simpleMessage(
+      "保存済みバージョン",
+    ),
+    "configHistoryScriptRulesBlocked": MessageLookupByLibrary.simpleMessage(
+      "現在の上書きスクリプトがルールを管理しています。ローカル履歴から置き換えられません。",
+    ),
+    "configHistorySectionDns": MessageLookupByLibrary.simpleMessage(
+      "ローカル DNS 上書き",
+    ),
+    "configHistorySectionRules": MessageLookupByLibrary.simpleMessage(
+      "ローカルルール",
+    ),
+    "configHistorySelectTwoVersions": MessageLookupByLibrary.simpleMessage(
+      "比較する2つのバージョンを選択してください。",
+    ),
+    "configHistorySource": MessageLookupByLibrary.simpleMessage("ソース"),
+    "configHistorySourceAutomatic": MessageLookupByLibrary.simpleMessage(
+      "変更前に自動保存",
+    ),
+    "configHistorySourceManual": MessageLookupByLibrary.simpleMessage(
+      "ユーザーが作成",
+    ),
+    "configHistorySourceRestore": MessageLookupByLibrary.simpleMessage("設定の復元"),
+    "configHistoryTitle": MessageLookupByLibrary.simpleMessage("設定履歴"),
     "configPrivateDns": MessageLookupByLibrary.simpleMessage("プライベート DNS 保護"),
     "configTrail": MessageLookupByLibrary.simpleMessage("構成の出所"),
     "configTrailHint": MessageLookupByLibrary.simpleMessage(

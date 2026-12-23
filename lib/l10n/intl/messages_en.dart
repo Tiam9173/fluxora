@@ -1066,6 +1066,101 @@ class MessageLookup extends MessageLookupByLibrary {
     "configConstraints": MessageLookupByLibrary.simpleMessage(
       "Client constraints",
     ),
+    "configHistoryChooseSection": MessageLookupByLibrary.simpleMessage(
+      "Select at least one changed section.",
+    ),
+    "configHistoryClear": MessageLookupByLibrary.simpleMessage("Clear history"),
+    "configHistoryClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "Delete all restore points for this subscription?",
+    ),
+    "configHistoryCompareVersions": MessageLookupByLibrary.simpleMessage(
+      "Compare versions",
+    ),
+    "configHistoryConflictWarning": MessageLookupByLibrary.simpleMessage(
+      "Earlier rules or missing policy groups may affect behavior. Complex rule matching is not simulated.",
+    ),
+    "configHistoryCreate": MessageLookupByLibrary.simpleMessage(
+      "Create restore point",
+    ),
+    "configHistoryCreated": MessageLookupByLibrary.simpleMessage(
+      "Restore point created.",
+    ),
+    "configHistoryCurrentVersion": MessageLookupByLibrary.simpleMessage(
+      "Current version",
+    ),
+    "configHistoryDelete": MessageLookupByLibrary.simpleMessage(
+      "Delete restore point",
+    ),
+    "configHistoryDeleteConfirm": MessageLookupByLibrary.simpleMessage(
+      "Delete this restore point?",
+    ),
+    "configHistoryDescription": MessageLookupByLibrary.simpleMessage(
+      "History is scoped to this subscription and keeps only local rules and DNS overrides. Subscription content, providers, and scripts are not stored.",
+    ),
+    "configHistoryDnsRequiresActive": MessageLookupByLibrary.simpleMessage(
+      "DNS can only be restored while this subscription is active.",
+    ),
+    "configHistoryEmpty": MessageLookupByLibrary.simpleMessage(
+      "No restore points yet",
+    ),
+    "configHistoryIdentityChanged": MessageLookupByLibrary.simpleMessage(
+      "The subscription changed. Reload history before restoring.",
+    ),
+    "configHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not load configuration history.",
+    ),
+    "configHistoryNoDifference": MessageLookupByLibrary.simpleMessage(
+      "No changes in this section.",
+    ),
+    "configHistoryOperationBeforeChange": MessageLookupByLibrary.simpleMessage(
+      "Before configuration change",
+    ),
+    "configHistoryOperationManual": MessageLookupByLibrary.simpleMessage(
+      "Manual restore point",
+    ),
+    "configHistoryOperationRestore": MessageLookupByLibrary.simpleMessage(
+      "After restore",
+    ),
+    "configHistoryPreviewImpact": MessageLookupByLibrary.simpleMessage(
+      "Only the selected user-managed sections will change. Subscription data, providers, scripts, and Core runtime state are not replaced.",
+    ),
+    "configHistoryPreviewTitle": MessageLookupByLibrary.simpleMessage(
+      "Review restore",
+    ),
+    "configHistoryRestoreSelected": MessageLookupByLibrary.simpleMessage(
+      "Restore selected sections",
+    ),
+    "configHistoryRestoreSuccess": MessageLookupByLibrary.simpleMessage(
+      "Selected sections restored.",
+    ),
+    "configHistorySavedVersion": MessageLookupByLibrary.simpleMessage(
+      "Saved version",
+    ),
+    "configHistoryScriptRulesBlocked": MessageLookupByLibrary.simpleMessage(
+      "An active override script controls these rules. Local history cannot replace them.",
+    ),
+    "configHistorySectionDns": MessageLookupByLibrary.simpleMessage(
+      "Local DNS override",
+    ),
+    "configHistorySectionRules": MessageLookupByLibrary.simpleMessage(
+      "Local rules",
+    ),
+    "configHistorySelectTwoVersions": MessageLookupByLibrary.simpleMessage(
+      "Select two versions to compare.",
+    ),
+    "configHistorySource": MessageLookupByLibrary.simpleMessage("Source"),
+    "configHistorySourceAutomatic": MessageLookupByLibrary.simpleMessage(
+      "Saved automatically before a change",
+    ),
+    "configHistorySourceManual": MessageLookupByLibrary.simpleMessage(
+      "Created by you",
+    ),
+    "configHistorySourceRestore": MessageLookupByLibrary.simpleMessage(
+      "Configuration restore",
+    ),
+    "configHistoryTitle": MessageLookupByLibrary.simpleMessage(
+      "Configuration history",
+    ),
     "configPrivateDns": MessageLookupByLibrary.simpleMessage(
       "Private DNS protection",
     ),
