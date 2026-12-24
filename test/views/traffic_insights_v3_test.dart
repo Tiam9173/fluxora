@@ -20,6 +20,7 @@ import 'package:fluxora/views/traffic_insights/traffic_app_icon.dart';
 import 'package:fluxora/views/traffic_insights/traffic_reminder_editor.dart';
 import 'package:fluxora/views/dashboard/widgets/traffic_usage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../support/l10n_page_harness.dart';
 import '../support/phase_acceptance.dart';
 import '../support/render_capture.dart';
 import '../support/traffic_fixture.dart';
@@ -227,6 +228,57 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets(
+    'ranking follows live locale changes, refresh and a return from search',
+    (tester) async {
+      final repo = FixtureTrafficRepository();
+      (repo.data['apps'] as Map)['demo-browser']['name'] = 'TitleOnly';
+      final locale = ValueNotifier(const Locale('zh', 'CN'));
+      addTearDown(locale.dispose);
+      await pumpL10nPage(
+        tester,
+        TrafficInsightsView(repository: repo),
+        width: 1180,
+        scale: 1,
+        localeUpdates: locale,
+      );
+      final view = find.byType(TrafficInsightsView);
+      final original = tester.state(view);
+      final labels = AppLocalizations.of(tester.element(view));
+      final field = find.byKey(const ValueKey('traffic-search'));
+      final unknown = find.byKey(const ValueKey('traffic-app-unknown'));
+      final browser = find.byKey(const ValueKey('traffic-app-demo-browser'));
+      await tap(tester, find.text(labels.allApps));
+      await tester.enterText(field, labels.uiUnknownSource);
+      await tester.pumpAndSettle();
+      expect(unknown, findsOneWidget);
+      expect(browser, findsNothing);
+
+      locale.value = const Locale('en');
+      await tester.pumpAndSettle();
+      expect(tester.state(view), same(original));
+      expect(unknown, findsNothing);
+      locale.value = const Locale('zh', 'CN');
+      await tester.pumpAndSettle();
+      expect(unknown, findsOneWidget);
+
+      await tester.enterText(field, 'titleonly');
+      await tester.pumpAndSettle();
+      expect(browser, findsOneWidget);
+      (repo.data['apps'] as Map)['demo-browser']['name'] = 'Renamed';
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+      expect(browser, findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(field, findsNothing);
+      expect(find.text('Renamed'), findsOneWidget);
+      expect(unknown, findsOneWidget);
+      expect(repo.actions, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets(
     'U10 lazy 256-app ranking search, sorting, filtering and paging',

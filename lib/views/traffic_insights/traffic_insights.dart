@@ -34,6 +34,78 @@ import 'traffic_chart.dart';
 import 'traffic_live_panel.dart';
 import 'traffic_composition.dart';
 
+typedef _AppRow = ({TrafficApp app, TrafficReport report});
+
+// A page holds only its current snapshot and period. Detail and settings views
+// need no ranking until a user opens a section that uses the app reports.
+class _AppRanking {
+  _AppRanking(this.ledger, this.range);
+
+  final TrafficLedger? ledger;
+  final TrafficRange range;
+
+  bool matches(TrafficLedger? source, TrafficRange period) =>
+      identical(source, ledger) &&
+      period.period == range.period &&
+      period.start == range.start;
+
+  late final List<_AppRow> rows =
+      ledger
+          ?.appReports(range)
+          .where((r) => r.report.bytes != null)
+          .toList(growable: false) ??
+      const [];
+  late final int observed = rows.fold(
+    0,
+    (sum, r) => sum + r.report.bytes!.total,
+  );
+
+  // The overview ignores the list filters and keeps its original tie ordering.
+  late final List<_AppRow> overview =
+      (rows.toList()..sort(
+            (a, b) => b.report.bytes!.total.compareTo(a.report.bytes!.total),
+          ))
+          .take(5)
+          .toList(growable: false);
+
+  (String, bool, int, Locale)? _sortKey;
+  List<_AppRow> _sorted = const [];
+
+  List<_AppRow> sorted(
+    String query,
+    bool knownOnly,
+    int sort,
+    Locale locale,
+    String Function(TrafficApp) nameOf,
+  ) {
+    final search = query.toLowerCase();
+    // The unknown and shared labels participate in search.
+    final key = (search, knownOnly, sort, locale);
+    if (_sortKey == key) return _sorted;
+    final sorted = rows
+        .where(
+          (r) =>
+              (!knownOnly || r.app.key != 'unknown') &&
+              (search.isEmpty ||
+                  '${nameOf(r.app)} ${r.app.key}'.toLowerCase().contains(
+                    search,
+                  )),
+        )
+        .toList();
+    int rank(TrafficBytes b) => switch (sort) {
+      1 => b.up,
+      2 => b.down,
+      _ => b.total,
+    };
+    sorted.sort((a, b) {
+      final value = rank(b.report.bytes!).compareTo(rank(a.report.bytes!));
+      return value == 0 ? a.app.key.compareTo(b.app.key) : value;
+    });
+    _sortKey = key;
+    return _sorted = sorted;
+  }
+}
+
 class TrafficInsightsView extends ConsumerStatefulWidget {
   final TrafficRepository? repository;
   final TrafficReminderStore? reminderStore;
@@ -75,10 +147,7 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   String? _reminderError;
   TrafficReminderUsage? _reminderUsage;
   int? _reminderThreshold;
-  TrafficLedger? _rankedLedger;
-  DateTime? _rankedStart;
-  TrafficPeriod? _rankedPeriod;
-  List<({TrafficApp app, TrafficReport report})> _ranked = [];
+  _AppRanking? _ranking;
   final Map<String, String> _iconPaths = {};
   final Set<String> _iconAttempts = {};
   final Set<String> _closingConnections = {};
@@ -136,22 +205,6 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   Future<void> _refresh() {
     _iconAttempts.removeWhere((key) => !_iconPaths.containsKey(key));
     return _read();
-  }
-
-  List<({TrafficApp app, TrafficReport report})> _rows(TrafficLedger? ledger) {
-    if (ledger == null) return [];
-    if (!identical(ledger, _rankedLedger) ||
-        _rankedStart != _range.start ||
-        _rankedPeriod != _range.period) {
-      _rankedLedger = ledger;
-      _rankedStart = _range.start;
-      _rankedPeriod = _range.period;
-      _ranked = ledger
-          .appReports(_range)
-          .where((r) => r.report.bytes != null)
-          .toList(growable: false);
-    }
-    return _ranked;
   }
 
   TrafficApplicationSnapshot? _applicationSnapshot(
@@ -642,44 +695,32 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   @override
   Widget build(BuildContext context) {
     final ledger = _snapshot?.ledger;
-    final app = ledger?.apps.where((a) => a.key == _appKey).firstOrNull;
-    final applicationSnapshot = app == null
+    final app = _appKey == null
+        ? null
+        : ledger?.apps.where((a) => a.key == _appKey).firstOrNull;
+    final applicationSnapshot = app == null || _settings
         ? null
         : _applicationSnapshot(app, ref.watch(connectionsProvider));
     final report = ledger?.report(_range, app: app);
     final canChange = _snapshot?.online == true && !_busy;
-    final rows = _rows(ledger);
-    final search = _search.toLowerCase();
-    final sorted = rows
-        .where(
-          (r) =>
-              (!_knownOnly || r.app.key != 'unknown') &&
-              (search.isEmpty ||
-                  '${_appName(r.app)} ${r.app.key}'.toLowerCase().contains(
-                    search,
-                  )),
-        )
-        .toList();
-    int rank(TrafficBytes b) => switch (_sort) {
-      1 => b.up,
-      2 => b.down,
-      _ => b.total,
-    };
-    sorted.sort((a, b) {
-      final value = rank(b.report.bytes!).compareTo(rank(a.report.bytes!));
-      return value == 0 ? a.app.key.compareTo(b.app.key) : value;
-    });
-    final pageCount = math.max(1, (sorted.length / 20).ceil());
-    final page = _page.clamp(0, pageCount - 1);
-    final observed = rows.fold(0, (sum, r) => sum + r.report.bytes!.total);
-    final visible = _apps
+    final previous = _ranking;
+    final data = previous != null && previous.matches(ledger, _range)
+        ? previous
+        : (_ranking = _AppRanking(ledger, _range));
+    late final rows = data.rows;
+    late final observed = data.observed;
+    late final sorted = data.sorted(
+      _search,
+      _knownOnly,
+      _sort,
+      Localizations.localeOf(context),
+      _appName,
+    );
+    late final pageCount = math.max(1, (sorted.length / 20).ceil());
+    late final page = _page.clamp(0, pageCount - 1);
+    late final visible = _apps
         ? sorted.skip(page * 20).take(20).toList()
-        : (rows.toList()..sort(
-                (a, b) =>
-                    b.report.bytes!.total.compareTo(a.report.bytes!.total),
-              ))
-              .take(5)
-              .toList();
+        : data.overview;
     final title = _settings
         ? context.l10n.uiTrafficSettings
         : app != null
@@ -690,7 +731,7 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
     Widget section(Widget child) => SliverToBoxAdapter(
       child: Padding(padding: const EdgeInsets.only(bottom: 12), child: child),
     );
-    final ranking = _rankingCard(ledger, visible, observed, canChange);
+    late final ranking = _rankingCard(ledger, visible, observed, canChange);
     return PopScope(
       canPop: !_nested,
       onPopInvokedWithResult: (didPop, _) {
@@ -722,7 +763,7 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
                               slivers: [
                                 if (_settings) ...[
                                   section(_settingsContent(ledger, canChange)),
-                                  section(_coverage(ledger, report)),
+                                  section(_coverage(ledger, report, data)),
                                   if (report?.points.isNotEmpty == true)
                                     section(_byteDetails(report!)),
                                 ] else ...[
@@ -2546,6 +2587,7 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   Widget _coverage(
     TrafficLedger? ledger,
     TrafficReport? report,
+    _AppRanking data,
   ) => ExpansionTile(
     tilePadding: EdgeInsets.zero,
     leading: const Icon(Icons.shield_outlined),
@@ -2572,11 +2614,8 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
       if (ledger != null && ledger.apps.isNotEmpty)
         Builder(
           builder: (context) {
-            final rows = _rows(ledger);
-            final observed = rows.fold(
-              0,
-              (sum, r) => sum + r.report.bytes!.total,
-            );
+            final rows = data.rows;
+            final observed = data.observed;
             final known = rows
                 .where((r) => r.app.key != 'unknown')
                 .fold(0, (sum, r) => sum + r.report.bytes!.total);
