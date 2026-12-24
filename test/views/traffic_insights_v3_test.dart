@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/common/system.dart';
 import 'package:fluxora/common/app_localizations.dart';
+import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/common/process_icon.dart';
 import 'package:fluxora/services/traffic_app_icons.dart';
 import 'package:fluxora/models/traffic_reminder.dart';
@@ -73,6 +74,67 @@ void main() {
       Expanded(child: TrafficInsightsView(repository: repo)),
     ],
   );
+
+  testWidgets('R24 app detail and R27 report stay usable across layouts', (
+    tester,
+  ) async {
+    addTearDown(() => System.platformOverride = null);
+    for (final (width, scale, brightness, platform) in [
+      (320.0, 1.3, Brightness.light, TargetPlatform.android),
+      (390.0, 1.0, Brightness.light, TargetPlatform.android),
+      (1180.0, 1.0, Brightness.dark, TargetPlatform.windows),
+      (1480.0, 1.3, Brightness.dark, TargetPlatform.windows),
+    ]) {
+      System.platformOverride = platform == TargetPlatform.android
+          ? 'android'
+          : 'windows';
+      final repo = FixtureTrafficRepository();
+      await pumpPhasePage(
+        tester,
+        page(repo),
+        size: Size(width, 900),
+        brightness: brightness,
+        scale: scale,
+        platform: platform,
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('所有应用'));
+      await tap(tester, find.byKey(const ValueKey('traffic-app-demo-browser')));
+      expect(
+        find.byKey(const ValueKey('traffic-app-network-demo-browser')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('traffic-usage-report')),
+        findsOneWidget,
+      );
+      if (platform == TargetPlatform.android) {
+        expect(
+          find.byKey(const ValueKey('traffic-app-access-control-label')),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await capturePhasePage(
+        tester,
+        'r24_r27_app_${width.toInt()}_${brightness.name}',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('traffic-usage-report')));
+      await tester.pumpAndSettle();
+      final report = tester.widget<SelectableText>(
+        find.byType(SelectableText).last,
+      );
+      expect(report.data, contains('应用流量'));
+      expect(report.data, isNot(contains('应用流量排行:')));
+      expect(tester.takeException(), isNull);
+      await capturePhasePage(
+        tester,
+        'r27_report_${width.toInt()}_${brightness.name}',
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 
   testWidgets(
     'U01 compact dashboard entry renders total, upload and download',
@@ -423,6 +485,149 @@ void main() {
         expect(repo.actions, isEmpty);
         await tester.pumpWidget(const SizedBox());
       }
+    },
+  );
+
+  testWidgets('R27 report shows budget estimate only with complete history', (
+    tester,
+  ) async {
+    final now = DateTime(2026, 12, 4, 12);
+    final repo = FixtureTrafficRepository();
+    final start = DateTime(2026, 12, 1);
+    final days = <String, dynamic>{
+      for (var offset = 0; offset <= 3; offset++)
+        trafficDayKey(DateTime(2026, 12, 1 + offset)): {
+          'up': 0,
+          'down': 100,
+          'partial': false,
+          'first': DateTime(2026, 12, 1 + offset).toIso8601String(),
+          'last': DateTime(
+            2026,
+            12,
+            1 + offset,
+            offset == 3 ? 12 : 23,
+            offset == 3 ? 0 : 59,
+          ).toIso8601String(),
+        },
+    };
+    repo.data['since'] = start.toIso8601String();
+    repo.data['updated'] = now.toIso8601String();
+    repo.data['global'] = {
+      'total': {'up': 0, 'down': 400},
+      'unassigned': {'up': 0, 'down': 0},
+      'days': days,
+      'hours': const <String, dynamic>{},
+      'months': const <String, dynamic>{},
+      'partial': false,
+    };
+    repo.data['appsPartial'] = false;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(TrafficReminderStore.storageKey);
+    final store = TrafficReminderStore(loadPreferences: () async => prefs);
+    await store.save(
+      const TrafficReminderSettings(enabled: true, limitBytes: 1000),
+    );
+    addTearDown(() => prefs.remove(TrafficReminderStore.storageKey));
+
+    await pumpPhasePage(
+      tester,
+      TrafficInsightsView(
+        repository: repo,
+        reminderStore: store,
+        now: () => now,
+      ),
+      size: const Size(390, 844),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('traffic-usage-report')));
+    await tester.pumpAndSettle();
+    final report = tester.widget<SelectableText>(
+      find.byType(SelectableText).last,
+    );
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(SelectableText).last),
+    );
+    expect(report.data, contains(l10n.uiBudgetRemaining));
+    expect(report.data, contains(l10n.uiEstimatedDailyAverage));
+    expect(report.data, contains(l10n.uiEstimatedBudgetReached));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'partial app observations are not shown as confirmed period changes',
+    (tester) async {
+      final repo = FixtureTrafficRepository();
+      final now = DateTime(2026, 12, 23, 12);
+      final apps = Map<String, dynamic>.from(repo.data['apps'] as Map);
+      final browser = Map<String, dynamic>.from(apps['demo-browser'] as Map);
+      final history = Map<String, dynamic>.from(browser['history'] as Map);
+      final previousStart = DateTime(now.year, now.month - 1);
+      final currentStart = DateTime(now.year, now.month);
+      final pairedDays = <String, dynamic>{};
+      for (var offset = 0; offset < now.day - 1; offset++) {
+        for (final start in [previousStart, currentStart]) {
+          final day = DateTime(start.year, start.month, start.day + offset);
+          pairedDays[trafficDayKey(day)] = {
+            'up': 0,
+            'down': 100,
+            'first': day.toIso8601String(),
+            'last': day.add(const Duration(hours: 23)).toIso8601String(),
+            'partial': start == currentStart && offset == 0,
+          };
+        }
+      }
+      history['days'] = pairedDays;
+      history['partial'] = false;
+      browser['history'] = history;
+      browser['since'] = DateTime(now.year, now.month - 2).toIso8601String();
+      apps['demo-browser'] = browser;
+      repo.data['apps'] = apps;
+      repo.data['appsPartial'] = false;
+
+      await pumpPhasePage(
+        tester,
+        TrafficInsightsView(repository: repo, now: () => now),
+        size: const Size(390, 844),
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const ValueKey('period-month')));
+      await tap(tester, find.byKey(const ValueKey('traffic-usage-analysis')));
+
+      final card = find.byKey(const ValueKey('traffic-usage-analysis'));
+      final l10n = AppLocalizations.of(tester.element(card));
+      expect(
+        find.descendant(of: card, matching: find.text(l10n.uiAppRanking)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.textContaining(
+            l10n.uiPartialRecordsObservedTrafficOnly,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.textContaining(l10n.uiCurrentPeriod),
+        ),
+        findsWidgets,
+      );
+      await capturePhasePage(tester, 'r27_partial_app_comparison');
+
+      await tap(tester, find.byKey(const ValueKey('traffic-usage-report')));
+      final report = tester.widget<SelectableText>(
+        find.byType(SelectableText).last,
+      );
+      expect(report.data, contains(l10n.uiPartialRecordsObservedTrafficOnly));
+      expect(report.data, contains(l10n.uiCurrentPeriod));
+      await capturePhasePage(tester, 'r27_partial_app_report');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
     },
   );
 

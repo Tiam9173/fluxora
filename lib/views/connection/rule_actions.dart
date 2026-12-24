@@ -13,6 +13,97 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/config_review.dart';
 import 'package:fluxora/widgets/widgets.dart';
 
+bool canCreateRuleDraft(
+  WidgetRef ref,
+  Profile? profile,
+  AppliedConfig? receipt, {
+  DateTime? sourceStartedAt,
+}) {
+  if (profile == null ||
+      receipt == null ||
+      !globalState.hasAppController ||
+      !globalState.isStart ||
+      profile.isUpdating ||
+      globalState.lastAppliedConfig != receipt ||
+      receipt.id != profile.id ||
+      receipt.id != ref.read(currentProfileIdProvider) ||
+      receipt.generation != globalState.appController.delayConfigGeneration ||
+      receipt.warnings ||
+      (sourceStartedAt != null && sourceStartedAt.isBefore(receipt.at))) {
+    return false;
+  }
+  final config = globalState.config;
+  return !((profile.useScriptOverride &&
+          config.scriptProps.currentScript != null) ||
+      config.effectiveAggregateOverride.enable ||
+      (!profile.overrideData.enable &&
+          (profile.overrideData.rule.addedRules.isNotEmpty ||
+              profile.overrideData.rule.overrideRules.isNotEmpty)));
+}
+
+Future<bool> showRuleDraftFromCurrentProfile(
+  BuildContext context,
+  WidgetRef ref, {
+  required AppliedConfig receipt,
+  required List<String> targets,
+  String? processPath,
+  String? title,
+  DateTime? sourceStartedAt,
+}) async {
+  if (!context.mounted) return false;
+  final profile = ref.read(currentProfileProvider);
+  if (!canCreateRuleDraft(
+    ref,
+    profile,
+    receipt,
+    sourceStartedAt: sourceStartedAt,
+  )) {
+    return false;
+  }
+  final existing = await readAcceptedRules(
+    await appPath.configFilePath,
+    receipt,
+  );
+  if (!context.mounted ||
+      ref.read(currentProfileProvider) != profile ||
+      !canCreateRuleDraft(
+        ref,
+        profile,
+        receipt,
+        sourceStartedAt: sourceStartedAt,
+      )) {
+    return false;
+  }
+  final groups = ref
+      .read(groupsProvider)
+      .where(
+        (group) =>
+            group.hidden != true &&
+            group.name != 'GLOBAL' &&
+            group.name != 'DIRECT' &&
+            group.name != 'REJECT' &&
+            validRuleGroup(group.name),
+      )
+      .map((group) => group.name)
+      .toSet()
+      .toList();
+  return await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => RuleDraftDialog(
+          profile: profile!,
+          receipt: receipt,
+          targets: targets,
+          groups: [...groups, 'DIRECT', 'REJECT'],
+          existing: existing,
+          save: globalState.appController.saveConnectionRule,
+          processPath: processPath,
+          title: title,
+        ),
+      ) ==
+      true;
+}
+
 class ConnectionRuleActions extends ConsumerStatefulWidget {
   const ConnectionRuleActions({super.key, required this.info});
   final TrackerInfo info;
@@ -84,32 +175,19 @@ class _ActionsState extends ConsumerState<ConnectionRuleActions> {
   }
 
   Future<void> _draft(
-    Profile p,
     AppliedConfig receipt,
-    List<String> targets,
-    List<String> groups,
-  ) async {
+    List<String> matchTargets, {
+    String? processPath,
+  }) async {
     final l = context.l10n;
     try {
-      final rules = await readAcceptedRules(
-        await appPath.configFilePath,
-        receipt,
-      );
-      if (!mounted) return;
-      if (!current(receipt) || ref.read(currentProfileProvider) != p) {
-        throw const FormatException();
-      }
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => RuleDraftDialog(
-          profile: p,
-          receipt: receipt,
-          targets: targets,
-          groups: groups,
-          existing: rules,
-          save: globalState.appController.saveConnectionRule,
-        ),
+      await showRuleDraftFromCurrentProfile(
+        context,
+        ref,
+        receipt: receipt,
+        targets: matchTargets,
+        processPath: processPath,
+        sourceStartedAt: widget.info.start,
       );
       if (mounted) setState(() {});
     } catch (_) {
@@ -129,18 +207,26 @@ class _ActionsState extends ConsumerState<ConnectionRuleActions> {
         .watch(groupsProvider)
         .where(
           (g) =>
-              g.hidden != true && g.name != 'GLOBAL' && validRuleGroup(g.name),
+              g.hidden != true &&
+              g.name != 'GLOBAL' &&
+              g.name != 'DIRECT' &&
+              g.name != 'REJECT' &&
+              validRuleGroup(g.name),
         )
         .map((g) => g.name)
         .toSet()
         .toList();
+    final ruleTargets = [...groups, 'DIRECT', 'REJECT'];
     final meta = widget.info.metadata;
-    final targets = {
+    final matchTargets = {
       if (exactRule(meta.host, 'group') != null) meta.host,
       if (InternetAddress.tryParse(meta.destinationIP) != null &&
           !meta.destinationIP.contains('%'))
         meta.destinationIP,
     }.toList();
+    final processPath = exactProcessPathRule(meta.processPath, 'group') == null
+        ? null
+        : meta.processPath;
     final valid = receipt != null && current(receipt) && !receipt.warnings;
     final sameGeneration = valid && !widget.info.start.isBefore(receipt.at);
     final config = globalState.config;
@@ -166,13 +252,14 @@ class _ActionsState extends ConsumerState<ConnectionRuleActions> {
                   onPressed: () => showProfileConfigReview(context, p),
                 ),
               if (sameGeneration &&
-                  groups.isNotEmpty &&
-                  targets.isNotEmpty &&
+                  ruleTargets.isNotEmpty &&
+                  (matchTargets.isNotEmpty || processPath != null) &&
                   !owned)
                 TextButton.icon(
                   icon: const Icon(Icons.playlist_add),
                   label: Text(l.ruleFromConnection),
-                  onPressed: () => _draft(p, receipt, targets, groups),
+                  onPressed: () =>
+                      _draft(receipt, matchTargets, processPath: processPath),
                 ),
               if (valid &&
                   undo != null &&
@@ -211,7 +298,7 @@ class _ActionsState extends ConsumerState<ConnectionRuleActions> {
               undo.receipt == receipt &&
               undo.observed(widget.info))
             Text(l.ruleObservedExact, style: context.textTheme.bodyMedium),
-          if (owned && targets.isNotEmpty)
+          if (owned && (matchTargets.isNotEmpty || processPath != null))
             Text(l.ruleScriptOwner, style: context.textTheme.bodySmall),
           if (valid && _notice != null && _for == receipt) Text(_notice!),
         ],
@@ -229,20 +316,34 @@ class RuleDraftDialog extends StatefulWidget {
     required this.groups,
     required this.existing,
     required this.save,
+    this.processPath,
+    this.title,
   });
   final Profile profile;
   final AppliedConfig receipt;
   final List<String> targets, groups, existing;
   final Future<bool> Function(ConnectionRuleEdit) save;
+  final String? processPath;
+  final String? title;
   @override
   State<RuleDraftDialog> createState() => _DraftState();
 }
 
 class _DraftState extends State<RuleDraftDialog> {
-  late final input = TextEditingController(text: widget.targets.first);
+  late final input = TextEditingController(
+    text: widget.targets.isNotEmpty
+        ? widget.targets.first
+        : (widget.processPath ?? ''),
+  );
   String? group;
-  bool first = true, busy = false;
+  bool first = true, busy = false, _processPathSelected = false;
   String? error;
+  @override
+  void initState() {
+    super.initState();
+    _processPathSelected = widget.targets.isEmpty && widget.processPath != null;
+  }
+
   @override
   void dispose() {
     input.dispose();
@@ -268,8 +369,10 @@ class _DraftState extends State<RuleDraftDialog> {
       );
       if (!ok) throw const FormatException();
       if (mounted) {
-        Navigator.pop(context);
-        globalState.showNotifier(l.ruleExactHint);
+        Navigator.pop(context, true);
+        globalState.showNotifier(
+          _processPathSelected ? l.uiProcessRuleScope : l.ruleExactHint,
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -284,7 +387,13 @@ class _DraftState extends State<RuleDraftDialog> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final value = exactRule(input.text.trim(), group ?? widget.groups.first);
+    final selectedTarget =
+        group ?? (widget.groups.isEmpty ? '' : widget.groups.first);
+    final value = widget.groups.isEmpty
+        ? null
+        : _processPathSelected
+        ? exactProcessPathRule(input.text, selectedTarget)
+        : exactRule(input.text.trim(), selectedTarget);
     final invalid =
         value == null ||
         (group != null &&
@@ -296,7 +405,7 @@ class _DraftState extends State<RuleDraftDialog> {
     return PopScope(
       canPop: !busy,
       child: GlassAlertDialog(
-        title: Text(l.ruleFromConnection),
+        title: Text(widget.title ?? l.ruleFromConnection),
         content: SizedBox(
           width: 440,
           child: SingleChildScrollView(
@@ -304,7 +413,7 @@ class _DraftState extends State<RuleDraftDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (widget.targets.length > 1)
+                if (widget.targets.length > 1 || widget.processPath != null)
                   Wrap(
                     spacing: 6,
                     children: [
@@ -318,13 +427,28 @@ class _DraftState extends State<RuleDraftDialog> {
                           selected: input.text == t,
                           onSelected: busy
                               ? null
-                              : (_) => setState(() => input.text = t),
+                              : (_) => setState(() {
+                                  input.text = t;
+                                  _processPathSelected = false;
+                                }),
+                        ),
+                      if (widget.processPath != null)
+                        ChoiceChip(
+                          label: Text(l.uiProcessPath),
+                          selected: _processPathSelected,
+                          onSelected: busy
+                              ? null
+                              : (_) => setState(() {
+                                  input.text = widget.processPath!;
+                                  _processPathSelected = true;
+                                }),
                         ),
                     ],
                   ),
                 TextField(
                   controller: input,
                   enabled: !busy,
+                  maxLines: 2,
                   textDirection: TextDirection.ltr,
                   decoration: InputDecoration(labelText: l.rule),
                   onChanged: (_) => setState(() {}),
@@ -338,7 +462,11 @@ class _DraftState extends State<RuleDraftDialog> {
                       DropdownMenuItem(
                         value: g,
                         child: Text(
-                          g,
+                          switch (g) {
+                            'DIRECT' => l.direct,
+                            'REJECT' => l.uiRejectTarget,
+                            _ => g,
+                          },
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -364,7 +492,12 @@ class _DraftState extends State<RuleDraftDialog> {
                 if (group != null && value != null)
                   SelectableText(value, textDirection: TextDirection.ltr),
                 Text(
-                  error ?? (invalid ? l.ruleConflict : l.ruleExactHint),
+                  error ??
+                      (invalid
+                          ? l.ruleConflict
+                          : _processPathSelected
+                          ? l.uiProcessRuleScope
+                          : l.ruleExactHint),
                   style: TextStyle(
                     color: invalid || error != null
                         ? context.colorScheme.error

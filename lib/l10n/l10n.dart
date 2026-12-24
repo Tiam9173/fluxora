@@ -15230,6 +15230,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Connection closed`
+  String get uiConnectionClosed {
+    return Intl.message(
+      'Connection closed',
+      name: 'uiConnectionClosed',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
   /// `Any protocol`
   String get uiAnyProtocol {
     return Intl.message(
@@ -17970,6 +17980,36 @@ class AppLocalizations {
     );
   }
 
+  /// `Application network activity`
+  String get uiApplicationNetworkActivity {
+    return Intl.message(
+      'Application network activity',
+      name: 'uiApplicationNetworkActivity',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `No matching observed connections`
+  String get uiNoMatchingObservedConnections {
+    return Intl.message(
+      'No matching observed connections',
+      name: 'uiNoMatchingObservedConnections',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Application identity unavailable`
+  String get uiApplicationIdentityUnavailable {
+    return Intl.message(
+      'Application identity unavailable',
+      name: 'uiApplicationIdentityUnavailable',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
   /// `Back to ranking`
   String get uiBackToRanking {
     return Intl.message(
@@ -18080,6 +18120,36 @@ class AppLocalizations {
     );
   }
 
+  /// `Current period`
+  String get uiCurrentPeriod {
+    return Intl.message(
+      'Current period',
+      name: 'uiCurrentPeriod',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Period change`
+  String get uiPeriodChange {
+    return Intl.message(
+      'Period change',
+      name: 'uiPeriodChange',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Comparison unavailable`
+  String get uiComparisonUnavailable {
+    return Intl.message(
+      'Comparison unavailable',
+      name: 'uiComparisonUnavailable',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
   /// `Offline history`
   String get uiOfflineHistory {
     return Intl.message(
@@ -18095,6 +18165,16 @@ class AppLocalizations {
     return Intl.message(
       'Partial records: observed traffic only',
       name: 'uiPartialRecordsObservedTrafficOnly',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Complete records: observed traffic only`
+  String get uiCompleteRecordsObservedTrafficOnly {
+    return Intl.message(
+      'Complete records: observed traffic only',
+      name: 'uiCompleteRecordsObservedTrafficOnly',
       desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
       args: [],
     );
@@ -18157,6 +18237,26 @@ class AppLocalizations {
       name: 'uiTrafficTrend',
       desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
       args: [],
+    );
+  }
+
+  /// `Usage analysis`
+  String get uiUsageAnalysis {
+    return Intl.message(
+      'Usage analysis',
+      name: 'uiUsageAnalysis',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [],
+    );
+  }
+
+  /// `Application {number}`
+  String uiApplicationNumber(int number) {
+    return Intl.message(
+      'Application $number',
+      name: 'uiApplicationNumber',
+      desc: 'Fluxora UI: lib/views/traffic_insights/traffic_insights.dart',
+      args: [number],
     );
   }
 
@@ -24824,6 +24924,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Create an application rule`
+  String get uiCreateApplicationRule {
+    return Intl.message(
+      'Create an application rule',
+      name: 'uiCreateApplicationRule',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Create an exact rule`
   String get ruleFromConnection {
     return Intl.message(
@@ -25089,6 +25199,81 @@ class AppLocalizations {
     return Intl.message(
       'Saved, but the old WebDAV password could not be removed from the keychain.',
       name: 'davOldKeyNotRemoved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reject`
+  String get uiRejectTarget {
+    return Intl.message('Reject', name: 'uiRejectTarget', desc: '', args: []);
+  }
+
+  /// `per second`
+  String get uiPerSecond {
+    return Intl.message('per second', name: 'uiPerSecond', desc: '', args: []);
+  }
+
+  /// `CSV`
+  String get uiCsv {
+    return Intl.message('CSV', name: 'uiCsv', desc: '', args: []);
+  }
+
+  /// `Budget remaining`
+  String get uiBudgetRemaining {
+    return Intl.message(
+      'Budget remaining',
+      name: 'uiBudgetRemaining',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Estimated average per day`
+  String get uiEstimatedDailyAverage {
+    return Intl.message(
+      'Estimated average per day',
+      name: 'uiEstimatedDailyAverage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Estimated budget reached`
+  String get uiEstimatedBudgetReached {
+    return Intl.message(
+      'Estimated budget reached',
+      name: 'uiEstimatedBudgetReached',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `At this rate, the budget may not be reached this cycle.`
+  String get uiBudgetMayNotReachThisCycle {
+    return Intl.message(
+      'At this rate, the budget may not be reached this cycle.',
+      name: 'uiBudgetMayNotReachThisCycle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This traffic record does not expose an Android package identity, so VPN inclusion cannot be confirmed.`
+  String get uiAndroidVpnScopeUnknown {
+    return Intl.message(
+      'This traffic record does not expose an Android package identity, so VPN inclusion cannot be confirmed.',
+      name: 'uiAndroidVpnScopeUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core matches this path without regard to case or UID; other matching processes may also be affected.`
+  String get uiProcessRuleScope {
+    return Intl.message(
+      'Core matches this path without regard to case or UID; other matching processes may also be affected.',
+      name: 'uiProcessRuleScope',
       desc: '',
       args: [],
     );

@@ -2457,6 +2457,10 @@
   "@uiCloseConnection": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
   },
+  "uiConnectionClosed": "Connection closed",
+  "@uiConnectionClosed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiAnyProtocol": "Any protocol",
   "@uiAnyProtocol": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
@@ -3603,6 +3607,18 @@
   "@uiAppUsage": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiApplicationNetworkActivity": "Application network activity",
+  "@uiApplicationNetworkActivity": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoMatchingObservedConnections": "No matching observed connections",
+  "@uiNoMatchingObservedConnections": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationIdentityUnavailable": "Application identity unavailable",
+  "@uiApplicationIdentityUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiBackToRanking": "Back to ranking",
   "@uiBackToRanking": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
@@ -3647,12 +3663,28 @@
   "@uiPreviousPeriod": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiCurrentPeriod": "Current period",
+  "@uiCurrentPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeriodChange": "Period change",
+  "@uiPeriodChange": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiComparisonUnavailable": "Comparison unavailable",
+  "@uiComparisonUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiOfflineHistory": "Offline history",
   "@uiOfflineHistory": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiPartialRecordsObservedTrafficOnly": "Partial records: observed traffic only",
   "@uiPartialRecordsObservedTrafficOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCompleteRecordsObservedTrafficOnly": "Complete records: observed traffic only",
+  "@uiCompleteRecordsObservedTrafficOnly": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiNextPeriod": "Next period",
@@ -3678,6 +3710,19 @@
   "uiTrafficTrend": "Traffic trend",
   "@uiTrafficTrend": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUsageAnalysis": "Usage analysis",
+  "@uiUsageAnalysis": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationNumber": "Application {number}",
+  "@uiApplicationNumber": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   },
   "uiHourlyUsage": "Hourly usage",
   "@uiHourlyUsage": {
@@ -6913,6 +6958,7 @@
   "configTrailHint": "Later changes take precedence. Provider contents and script output are not evaluated in preview.",
   "configCandidate": "Pending preview",
   "configAggregateStage": "Aggregate merge",
+  "uiCreateApplicationRule": "Create an application rule",
   "ruleFromConnection": "Create an exact rule",
   "ruleFirst": "First in local rules",
   "ruleLast": "Last in local rules",
@@ -6939,5 +6985,14 @@
   "trafficScopeLedger": "Recorded app connections, including direct traffic. The proxy-only switch uses a different counter.",
   "ruleObservedExact": "New connection matches the saved rule and group",
   "ruleNoReceipt": "No verified active configuration. Only the current profile can be reviewed.",
-  "davOldKeyNotRemoved": "Saved, but the old WebDAV password could not be removed from the keychain."
+  "davOldKeyNotRemoved": "Saved, but the old WebDAV password could not be removed from the keychain.",
+  "uiRejectTarget": "Reject",
+  "uiPerSecond": "per second",
+  "uiCsv": "CSV",
+  "uiBudgetRemaining": "Budget remaining",
+  "uiEstimatedDailyAverage": "Estimated average per day",
+  "uiEstimatedBudgetReached": "Estimated budget reached",
+  "uiBudgetMayNotReachThisCycle": "At this rate, the budget may not be reached this cycle.",
+  "uiAndroidVpnScopeUnknown": "This traffic record does not expose an Android package identity, so VPN inclusion cannot be confirmed.",
+  "uiProcessRuleScope": "Core matches this path without regard to case or UID; other matching processes may also be affected."
 }

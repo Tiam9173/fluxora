@@ -2003,6 +2003,10 @@
   "@uiCloseConnection": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
   },
+  "uiConnectionClosed": "اتصال بسته شد",
+  "@uiConnectionClosed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiAnyProtocol": "همهٔ پروتکل‌ها",
   "@uiAnyProtocol": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
@@ -3149,6 +3153,18 @@
   "@uiAppUsage": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiApplicationNetworkActivity": "فعالیت شبکهٔ برنامه",
+  "@uiApplicationNetworkActivity": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoMatchingObservedConnections": "اتصال منطبقی مشاهده نشده است",
+  "@uiNoMatchingObservedConnections": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationIdentityUnavailable": "هویت برنامه در دسترس نیست",
+  "@uiApplicationIdentityUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiBackToRanking": "بازگشت به رتبه‌بندی",
   "@uiBackToRanking": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
@@ -3193,12 +3209,28 @@
   "@uiPreviousPeriod": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiCurrentPeriod": "دورهٔ فعلی",
+  "@uiCurrentPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeriodChange": "تغییر دوره",
+  "@uiPeriodChange": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiComparisonUnavailable": "مقایسه در دسترس نیست",
+  "@uiComparisonUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiOfflineHistory": "تاریخچهٔ آفلاین",
   "@uiOfflineHistory": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiPartialRecordsObservedTrafficOnly": "سوابق ناقص: فقط ترافیک مشاهده‌شده",
   "@uiPartialRecordsObservedTrafficOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCompleteRecordsObservedTrafficOnly": "داده‌های کامل: فقط ترافیک مشاهده‌شده",
+  "@uiCompleteRecordsObservedTrafficOnly": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiNextPeriod": "دورهٔ بعد",
@@ -3224,6 +3256,19 @@
   "uiTrafficTrend": "روند ترافیک",
   "@uiTrafficTrend": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUsageAnalysis": "تحلیل مصرف",
+  "@uiUsageAnalysis": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationNumber": "برنامهٔ {number}",
+  "@uiApplicationNumber": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   },
   "uiHourlyUsage": "مصرف ساعتی",
   "@uiHourlyUsage": {
@@ -6155,6 +6200,7 @@
   "configTrailHint": "تغییرات بعدی اولویت دارند. پیش‌نمایش ارائه‌دهنده را باز و اسکریپت را اجرا نمی‌کند.",
   "configCandidate": "پیش‌نمایش تغییرات",
   "configAggregateStage": "ادغام اشتراک",
+  "uiCreateApplicationRule": "ایجاد قانون برای این برنامه",
   "ruleFromConnection": "ایجاد قانون دقیق",
   "ruleFirst": "ابتدای قوانین محلی",
   "ruleLast": "انتهای قوانین محلی",
@@ -6181,5 +6227,14 @@
   "trafficScopeLedger": "اتصالات ثبت‌شدهٔ برنامه‌ها شامل ارتباط مستقیم است. شمارندهٔ فقط پروکسی جداست.",
   "ruleObservedExact": "قانون و گروه اتصال جدید مطابقت دارند",
   "ruleNoReceipt": "تنظیمات فعال تأیید نشده است. فقط نمایهٔ فعلی قابل بررسی است.",
-  "davOldKeyNotRemoved": "تنظیمات ذخیره شد، اما گذرواژهٔ قبلی WebDAV از مخزن کلید حذف نشد."
+  "davOldKeyNotRemoved": "تنظیمات ذخیره شد، اما گذرواژهٔ قبلی WebDAV از مخزن کلید حذف نشد.",
+  "uiRejectTarget": "رد اتصال",
+  "uiPerSecond": "در ثانیه",
+  "uiCsv": "فایل CSV",
+  "uiBudgetRemaining": "ماندهٔ بودجه",
+  "uiEstimatedDailyAverage": "میانگین تخمینی روزانه",
+  "uiEstimatedBudgetReached": "زمان تخمینی رسیدن به بودجه",
+  "uiBudgetMayNotReachThisCycle": "با این نرخ، ممکن است در این دوره به بودجه نرسید.",
+  "uiAndroidVpnScopeUnknown": "این سابقهٔ ترافیک شناسهٔ بستهٔ اندروید را ارائه نمی‌کند؛ بنابراین ورود برنامه به VPN قابل تأیید نیست.",
+  "uiProcessRuleScope": "Core این مسیر را بدون توجه به بزرگی حروف یا UID تطبیق می‌دهد؛ ممکن است فرایندهای دیگری هم تحت تأثیر قرار گیرند."
 }

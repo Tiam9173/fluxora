@@ -269,6 +269,63 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+  testWidgets('application rule explains its wider scope and cancel is inert', (
+    tester,
+  ) async {
+    const processPath = r'C:\Program Files\Fluxora\fluxora.exe';
+    var writes = 0;
+    await pumpPhasePage(
+      tester,
+      Builder(
+        builder: (context) => Center(
+          child: TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => RuleDraftDialog(
+                profile: profile,
+                receipt: receipt(),
+                targets: const [],
+                groups: const ['Select', 'DIRECT', 'REJECT'],
+                existing: const ['MATCH,Select'],
+                processPath: processPath,
+                title: appLocalizations.uiCreateApplicationRule,
+                save: (edit) async {
+                  writes++;
+                  return false;
+                },
+              ),
+            ),
+            child: Text(appLocalizations.uiCreateApplicationRule),
+          ),
+        ),
+      ),
+      size: const Size(390, 820),
+      brightness: Brightness.dark,
+      platform: TargetPlatform.windows,
+    );
+    await tester.tap(find.text(appLocalizations.uiCreateApplicationRule));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select').last);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      processPath,
+    );
+    expect(
+      find.text(r'PROCESS-PATH,C:\Program Files\Fluxora\fluxora.exe,Select'),
+      findsOneWidget,
+    );
+    expect(find.text(appLocalizations.uiProcessRuleScope), findsOneWidget);
+    expect(find.text(appLocalizations.ruleExactHint), findsNothing);
+    expect(writes, 0);
+    await capturePhasePage(tester, 'r24_application_process_rule_preview');
+    await tester.tap(find.text(appLocalizations.cancel));
+    await tester.pumpAndSettle();
+    expect(writes, 0);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'diagnostic preview only emits allowed fields; failed save can retry and cancel',
     (t) async {

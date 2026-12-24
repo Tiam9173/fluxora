@@ -2003,6 +2003,10 @@
   "@uiCloseConnection": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
   },
+  "uiConnectionClosed": "Соединение закрыто",
+  "@uiConnectionClosed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiAnyProtocol": "Любой протокол",
   "@uiAnyProtocol": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
@@ -3149,6 +3153,18 @@
   "@uiAppUsage": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiApplicationNetworkActivity": "Сетевая активность приложения",
+  "@uiApplicationNetworkActivity": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoMatchingObservedConnections": "Подходящие соединения не обнаружены",
+  "@uiNoMatchingObservedConnections": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationIdentityUnavailable": "Идентификатор приложения недоступен",
+  "@uiApplicationIdentityUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiBackToRanking": "Вернуться к рейтингу",
   "@uiBackToRanking": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
@@ -3193,12 +3209,28 @@
   "@uiPreviousPeriod": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiCurrentPeriod": "Текущий период",
+  "@uiCurrentPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeriodChange": "Изменение за период",
+  "@uiPeriodChange": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiComparisonUnavailable": "Сравнение недоступно",
+  "@uiComparisonUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiOfflineHistory": "История офлайн",
   "@uiOfflineHistory": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiPartialRecordsObservedTrafficOnly": "Неполные записи: только наблюдаемый трафик",
   "@uiPartialRecordsObservedTrafficOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCompleteRecordsObservedTrafficOnly": "Полные записи: только наблюдаемый трафик",
+  "@uiCompleteRecordsObservedTrafficOnly": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiNextPeriod": "Следующий период",
@@ -3224,6 +3256,19 @@
   "uiTrafficTrend": "Динамика трафика",
   "@uiTrafficTrend": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUsageAnalysis": "Анализ использования",
+  "@uiUsageAnalysis": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationNumber": "Приложение {number}",
+  "@uiApplicationNumber": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   },
   "uiHourlyUsage": "Почасовой расход",
   "@uiHourlyUsage": {
@@ -6155,6 +6200,7 @@
   "configTrailHint": "Поздние изменения приоритетнее. Предпросмотр не раскрывает провайдеры и не запускает скрипты.",
   "configCandidate": "Предпросмотр изменений",
   "configAggregateStage": "Объединение",
+  "uiCreateApplicationRule": "Создать правило для приложения",
   "ruleFromConnection": "Создать точное правило",
   "ruleFirst": "В начале локальных правил",
   "ruleLast": "В конце локальных правил",
@@ -6181,5 +6227,14 @@
   "trafficScopeLedger": "Здесь учтены и прямые соединения приложений. Для прокси используется отдельный счётчик.",
   "ruleObservedExact": "Правило и группа нового соединения совпадают",
   "ruleNoReceipt": "Активная конфигурация не подтверждена. Доступен только просмотр профиля.",
-  "davOldKeyNotRemoved": "Настройки сохранены, но старый пароль WebDAV не удалось удалить из хранилища ключей."
+  "davOldKeyNotRemoved": "Настройки сохранены, но старый пароль WebDAV не удалось удалить из хранилища ключей.",
+  "uiRejectTarget": "Отклонить",
+  "uiPerSecond": "в секунду",
+  "uiCsv": "CSV",
+  "uiBudgetRemaining": "Остаток лимита",
+  "uiEstimatedDailyAverage": "Среднее за день по оценке",
+  "uiEstimatedBudgetReached": "Расчётная дата достижения лимита",
+  "uiBudgetMayNotReachThisCycle": "При таком темпе лимит может не быть достигнут в этом цикле.",
+  "uiAndroidVpnScopeUnknown": "В этой записи трафика нет идентификатора пакета Android, поэтому участие в VPN нельзя подтвердить.",
+  "uiProcessRuleScope": "Core сопоставляет этот путь без учета регистра и UID; правило может затронуть и другие совпадающие процессы."
 }

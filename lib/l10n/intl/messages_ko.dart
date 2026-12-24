@@ -243,140 +243,142 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m102(value0) =>
       "${value0}\n앱의 쿼리는 대체 DNS 없이 이 제공자를 사용합니다. 제공자 주소를 확인할 때만 네트워크 DNS를 사용합니다. 프로필, 스크립트 및 WARP의 다른 DNS 설정은 일시 중단되며 기존 설정은 보존됩니다. LAN 이름을 해석하지 못할 수 있습니다. 여기서는 시스템의 DoT 검증 여부를 확인하지 않습니다.";
 
-  static String m103(value0) => "캐시 ${value0}";
+  static String m103(number) => "앱 ${number}";
 
-  static String m104(name, source) => "${name} (소스: ${source})";
+  static String m104(value0) => "캐시 ${value0}";
 
-  static String m105(average, best) =>
+  static String m105(name, source) => "${name} (소스: ${source})";
+
+  static String m106(average, best) =>
       "응답 지연: 최저 ${best} ms · 평균 ${average} ms";
 
-  static String m106(count, names) => "감지한 노드: ${count} · ${names}";
+  static String m107(count, names) => "감지한 노드: ${count} · ${names}";
 
-  static String m107(name, role) =>
+  static String m108(name, role) =>
       "${role} (${name}) 검사에 실패했습니다. 이 구간을 사용할 수 없습니다.";
 
-  static String m108(action) => "아래의 “${action}”을 눌러 상태 검사를 시작하세요.";
+  static String m109(action) => "아래의 “${action}”을 눌러 상태 검사를 시작하세요.";
 
-  static String m109(value0) => "변경 사항 ${value0}개";
+  static String m110(value0) => "변경 사항 ${value0}개";
 
-  static String m110(path) => "이 노드 또는 그룹 이름은 ${path}에 이미 정의되어 있습니다.";
+  static String m111(path) => "이 노드 또는 그룹 이름은 ${path}에 이미 정의되어 있습니다.";
 
-  static String m111(column, line) => "${line}행, ${column}열";
+  static String m112(column, line) => "${line}행, ${column}열";
 
-  static String m112(count, outcome) => "${outcome} · 발견 항목: ${count}";
+  static String m113(count, outcome) => "${outcome} · 발견 항목: ${count}";
 
-  static String m113(value0) => "일부만 표시됩니다. 전체 변경 사항은 ${value0}개입니다.";
+  static String m114(value0) => "일부만 표시됩니다. 전체 변경 사항은 ${value0}개입니다.";
 
-  static String m114(feature) => "${feature} 식별자가 잘못되었거나 중복되었습니다.";
+  static String m115(feature) => "${feature} 식별자가 잘못되었거나 중복되었습니다.";
 
-  static String m115(item, limit) => "${item}이(가) ${limit} 제한을 초과합니다.";
+  static String m116(item, limit) => "${item}이(가) ${limit} 제한을 초과합니다.";
 
-  static String m116(limit) => "백업이 ${limit} 제한을 초과합니다.";
+  static String m117(limit) => "백업이 ${limit} 제한을 초과합니다.";
 
-  static String m117(feature) => "${feature} 메타데이터가 올바르지 않습니다.";
+  static String m118(feature) => "${feature} 메타데이터가 올바르지 않습니다.";
 
-  static String m118(milliseconds) => "코어가 ${milliseconds}ms 안에 준비되지 않았습니다.";
+  static String m119(milliseconds) => "코어가 ${milliseconds}ms 안에 준비되지 않았습니다.";
 
-  static String m119(details, operation) =>
+  static String m120(details, operation) =>
       "WebDAV ${operation} 실패: ${details}";
 
-  static String m120(attempts) => "${attempts}번 시도한 후에도 서버에서 새 백업을 확인할 수 없습니다.";
+  static String m121(attempts) => "${attempts}번 시도한 후에도 서버에서 새 백업을 확인할 수 없습니다.";
 
-  static String m121(coreName, appName) =>
+  static String m122(coreName, appName) =>
       "${coreName}을(를) 승인할 수 없습니다. macOS가 앱을 차단한 경우 다음 명령을 실행하세요: xattr -dr com.apple.quarantine /Applications/${appName}.app";
 
-  static String m122(resources, settings) =>
+  static String m123(resources, settings) =>
       "MRS 규칙이 캐시되지 않았습니다. 인터넷에 연결하여 ${settings} > ${resources}에서 MRS를 다운로드한 후 다시 시도하세요.";
 
-  static String m123(value0) => "노드 제외 시 그룹 ${value0}이 비게 됩니다. 일치 범위를 줄이세요.";
-
-  static String m124(value0) =>
-      "이 기기의 Fluxora 프록시 사용량이 알림 한도의 ${value0}%에 도달했습니다.";
+  static String m124(value0) => "노드 제외 시 그룹 ${value0}이 비게 됩니다. 일치 범위를 줄이세요.";
 
   static String m125(value0) =>
+      "이 기기의 Fluxora 프록시 사용량이 알림 한도의 ${value0}%에 도달했습니다.";
+
+  static String m126(value0) =>
       "아이콘 모음을 읽지 못했습니다. 저장된 데이터는 변경되지 않았습니다: ${value0}";
 
-  static String m126(value) => "${value} ms";
+  static String m127(value) => "${value} ms";
 
-  static String m127(value0) => "차이점 더 보기 (${value0})";
+  static String m128(value0) => "차이점 더 보기 (${value0})";
 
-  static String m128(value0) => "문제가 ${value0}개 더 있습니다.";
+  static String m129(value0) => "문제가 ${value0}개 더 있습니다.";
 
-  static String m129(value0) => "프로필 더 보기 (${value0})";
+  static String m130(value0) => "프로필 더 보기 (${value0})";
 
-  static String m130(value0) => "네트워크 복구 실패: ${value0}";
+  static String m131(value0) => "네트워크 복구 실패: ${value0}";
 
-  static String m131(value0) => "노드 · 0${value0}";
+  static String m132(value0) => "노드 · 0${value0}";
 
-  static String m132(value0) => "관측된 최종 노드: ${value0}";
+  static String m133(value0) => "관측된 최종 노드: ${value0}";
 
-  static String m133(value0) => "패딩 ${value0}바이트";
+  static String m134(value0) => "패딩 ${value0}바이트";
 
-  static String m134(value0) => "사전 검사 알림 ${value0}개";
+  static String m135(value0) => "사전 검사 알림 ${value0}개";
 
-  static String m135(value0) => "프로세스 우선순위를 변경할 수 없습니다: ${value0}";
+  static String m136(value0) => "프로세스 우선순위를 변경할 수 없습니다: ${value0}";
 
-  static String m136(value0, value1) => "프로필 ${value0}개 · 스크립트 ${value1}개";
+  static String m137(value0, value1) => "프로필 ${value0}개 · 스크립트 ${value1}개";
 
-  static String m137(value0) =>
+  static String m138(value0) =>
       "여러 제공자에 [${value0}]이 있습니다. 별도 그룹이나 노드 접두사를 사용하세요.";
 
-  static String m138(value0) => "선택한 노드에 순환 종속성이 있습니다: ${value0}";
+  static String m139(value0) => "선택한 노드에 순환 종속성이 있습니다: ${value0}";
 
-  static String m139(value0) => "노드 [${value0}]이 구독에 없습니다. 다시 선택하세요.";
+  static String m140(value0) => "노드 [${value0}]이 구독에 없습니다. 다시 선택하세요.";
 
-  static String m140(reason) => "시작할 수 없습니다: ${reason}";
+  static String m141(reason) => "시작할 수 없습니다: ${reason}";
 
-  static String m141(value0) => "레코드 ${value0}개 찾음";
+  static String m142(value0) => "레코드 ${value0}개 찾음";
 
-  static String m142(name) => "스크립트 \"${name}\"에 저장된 내용이 없습니다.";
+  static String m143(name) => "스크립트 \"${name}\"에 저장된 내용이 없습니다.";
 
-  static String m143(value0) => "스크립트 앞부분: ${value0}";
+  static String m144(value0) => "스크립트 앞부분: ${value0}";
 
-  static String m144(value0) => "더 보기(${value0})";
+  static String m145(value0) => "더 보기(${value0})";
 
-  static String m145(value0) => "그룹 ${value0} 사용";
+  static String m146(value0) => "그룹 ${value0} 사용";
 
-  static String m146(id) => "기기 준비 완료 (ID: ${id}). 눌러서 다시 생성하세요.";
+  static String m147(id) => "기기 준비 완료 (ID: ${id}). 눌러서 다시 생성하세요.";
 
-  static String m147(endpoint, mtu, reserved) =>
+  static String m148(endpoint, mtu, reserved) =>
       "엔드포인트: ${endpoint} · MTU: ${mtu} · Reserved: ${reserved}";
 
-  static String m148(license) => "👑 WARP+ (활성화됨): ${license}";
+  static String m149(license) => "👑 WARP+ (활성화됨): ${license}";
 
-  static String m149(rule) => "한 줄에 완전한 Clash 규칙 하나를 입력하세요. 예:\n${rule}";
+  static String m150(rule) => "한 줄에 완전한 Clash 규칙 하나를 입력하세요. 예:\n${rule}";
 
-  static String m150(count) => "설정된 규칙: ${count}";
+  static String m151(count) => "설정된 규칙: ${count}";
 
-  static String m151(count) => "사용자 지정 규칙 저장됨: ${count}";
+  static String m152(count) => "사용자 지정 규칙 저장됨: ${count}";
 
-  static String m152(done, total) => "Cloudflare 엔드포인트 검사 중… ${done}/${total}";
+  static String m153(done, total) => "Cloudflare 엔드포인트 검사 중… ${done}/${total}";
 
-  static String m153(node) => "✈️ 선택한 진입 노드: ${node}";
+  static String m154(node) => "✈️ 선택한 진입 노드: ${node}";
 
-  static String m154(label) => "${label} 항목은 올바른 URL이어야 합니다";
+  static String m155(label) => "${label} 항목은 올바른 URL이어야 합니다";
 
-  static String m155(label) => "${label}을(를) 복사했습니다";
+  static String m156(label) => "${label}을(를) 복사했습니다";
 
-  static String m156(colo, ip) =>
+  static String m157(colo, ip) =>
       "🎉 진단 성공! WARP가 적용되었습니다 (거점: ${colo}, 출구: ${ip})";
 
-  static String m157(name) => "다이얼러를 ${name}(으)로 설정했습니다";
+  static String m158(name) => "다이얼러를 ${name}(으)로 설정했습니다";
 
-  static String m158(code) => "엣지 노드 ${code}";
+  static String m159(code) => "엣지 노드 ${code}";
 
-  static String m159(ip) => "가장 빠른 노드 ${ip}을(를) 사용합니다";
+  static String m160(ip) => "가장 빠른 노드 ${ip}을(를) 사용합니다";
 
-  static String m160(ip) => "${ip}을(를) 사용합니다";
+  static String m161(ip) => "${ip}을(를) 사용합니다";
 
-  static String m161(ip) =>
+  static String m162(ip) =>
       "참고: 출구 ${ip}에 연결되었지만 WARP 서명이 없습니다. 다이얼러 설정을 확인하세요";
 
-  static String m162(loc) => "지역: ${loc}";
+  static String m163(loc) => "지역: ${loc}";
 
-  static String m163(label) => "${label}(으)로 전환했습니다";
+  static String m164(label) => "${label}(으)로 전환했습니다";
 
-  static String m164(count) => "${Intl.plural(count, other: '년')}";
+  static String m165(count) => "${Intl.plural(count, other: '년')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -3372,6 +3374,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAndroidServiceUnavailable": MessageLookupByLibrary.simpleMessage(
       "Android VPN 서비스를 사용할 수 없습니다. 다시 연결한 후 재시도하세요.",
     ),
+    "uiAndroidVpnScopeUnknown": MessageLookupByLibrary.simpleMessage(
+      "이 트래픽 기록에는 Android 패키지 ID가 없어 VPN 포함 여부를 확인할 수 없습니다.",
+    ),
     "uiAnswers": m101,
     "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("모든 프로토콜"),
     "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
@@ -3389,6 +3394,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAppearanceControls": MessageLookupByLibrary.simpleMessage("모양 및 조작"),
     "uiAppearancePreview": MessageLookupByLibrary.simpleMessage("모양 미리 보기"),
     "uiApplicationData": MessageLookupByLibrary.simpleMessage("앱 및 데이터"),
+    "uiApplicationIdentityUnavailable": MessageLookupByLibrary.simpleMessage(
+      "앱 식별 정보를 사용할 수 없음",
+    ),
+    "uiApplicationNetworkActivity": MessageLookupByLibrary.simpleMessage(
+      "앱 네트워크 활동",
+    ),
+    "uiApplicationNumber": m103,
     "uiApplicationSource": MessageLookupByLibrary.simpleMessage("앱 / 출처"),
     "uiApplyChangesTheLauncherIconYourLauncherMay":
         MessageLookupByLibrary.simpleMessage(
@@ -3420,10 +3432,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "흐림, 색조 및 하이라이트 조정",
     ),
     "uiBrandIdentity": MessageLookupByLibrary.simpleMessage("브랜드 아이덴티티"),
+    "uiBudgetMayNotReachThisCycle": MessageLookupByLibrary.simpleMessage(
+      "현재 속도라면 이번 주기에 예산에 도달하지 않을 수 있습니다.",
+    ),
+    "uiBudgetRemaining": MessageLookupByLibrary.simpleMessage("남은 예산"),
     "uiBuiltInIconSets": MessageLookupByLibrary.simpleMessage("기본 제공 아이콘 모음"),
     "uiBuiltInServices": MessageLookupByLibrary.simpleMessage("기본 제공 서비스"),
     "uiCache": MessageLookupByLibrary.simpleMessage("캐시"),
-    "uiCache2": m103,
+    "uiCache2": m104,
     "uiCacheLifetimeUnavailable": MessageLookupByLibrary.simpleMessage(
       "캐시 유효 시간 정보 없음",
     ),
@@ -3441,23 +3457,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiCardPreview": MessageLookupByLibrary.simpleMessage("카드 미리 보기"),
     "uiCategory": MessageLookupByLibrary.simpleMessage("분류"),
     "uiChainDefault204": MessageLookupByLibrary.simpleMessage("기본 204 엔드포인트"),
-    "uiChainExitSource": m104,
+    "uiChainExitSource": m105,
     "uiChainFailedHop": MessageLookupByLibrary.simpleMessage("실패한 홉"),
     "uiChainIpUnavailable": MessageLookupByLibrary.simpleMessage("가져오지 못함"),
     "uiChainLandingHelp": MessageLookupByLibrary.simpleMessage(
       "• 출구 노드: 중계 홉을 거친 뒤 연결을 시작하는 노드입니다. 대상에는 이 출구 노드의 네트워크 특성이 표시됩니다.",
     ),
     "uiChainLandingList": MessageLookupByLibrary.simpleMessage("출구 노드 목록"),
-    "uiChainLatencySummary": m105,
-    "uiChainParsedNodes": m106,
+    "uiChainLatencySummary": m106,
+    "uiChainParsedNodes": m107,
     "uiChainProbeTarget": MessageLookupByLibrary.simpleMessage("검사 대상"),
-    "uiChainSegmentFailed": m107,
-    "uiChainStartHealthCheck": m108,
+    "uiChainSegmentFailed": m108,
+    "uiChainStartHealthCheck": m109,
     "uiChainThreeHopMode": MessageLookupByLibrary.simpleMessage("3홉 모드"),
     "uiChainTwoHopMode": MessageLookupByLibrary.simpleMessage("2홉 모드"),
     "uiChangeGroupIcon": MessageLookupByLibrary.simpleMessage("그룹 아이콘 변경"),
     "uiChangeImage": MessageLookupByLibrary.simpleMessage("이미지 변경"),
-    "uiChanges": m109,
+    "uiChanges": m110,
     "uiChanges2": MessageLookupByLibrary.simpleMessage("차이점"),
     "uiCheckThatTheFileExistsIsReadableAnd":
         MessageLookupByLibrary.simpleMessage(
@@ -3493,9 +3509,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiClosed": MessageLookupByLibrary.simpleMessage("종료됨"),
     "uiCollapseNavigation": MessageLookupByLibrary.simpleMessage("탐색 메뉴 접기"),
     "uiColourStudio": MessageLookupByLibrary.simpleMessage("색상 편집"),
+    "uiComparisonUnavailable": MessageLookupByLibrary.simpleMessage("비교할 수 없음"),
     "uiCompatibleLensOnThisDevice": MessageLookupByLibrary.simpleMessage(
       "이 기기에서는 호환 렌즈 효과 사용",
     ),
+    "uiCompleteRecordsObservedTrafficOnly":
+        MessageLookupByLibrary.simpleMessage("완전한 기록: 관측된 트래픽만"),
     "uiCompleteWithinTheIncludedScope": MessageLookupByLibrary.simpleMessage(
       "포함된 범위 내에서 완전히 복원 가능",
     ),
@@ -3526,7 +3545,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiConfigDuplicateNameAdvice": MessageLookupByLibrary.simpleMessage(
       "각 노드와 그룹에 고유한 이름을 사용하고 참조도 갱신하세요.",
     ),
-    "uiConfigDuplicateNameAt": m110,
+    "uiConfigDuplicateNameAt": m111,
     "uiConfigDuplicateNameMessage": MessageLookupByLibrary.simpleMessage(
       "이 노드 또는 그룹 이름은 이미 정의되어 있습니다.",
     ),
@@ -3580,7 +3599,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiConfigInputLimitMessage": MessageLookupByLibrary.simpleMessage(
       "설정이 검사 한도인 16 MiB를 초과합니다.",
     ),
-    "uiConfigIssuePosition": m111,
+    "uiConfigIssuePosition": m112,
     "uiConfigLanWithoutAuthAdvice": MessageLookupByLibrary.simpleMessage(
       "바인딩 주소와 인증 설정을 확인하세요.",
     ),
@@ -3680,7 +3699,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "필수 텍스트 필드가 없거나 비어 있습니다.",
     ),
     "uiConfigReview": MessageLookupByLibrary.simpleMessage("설정 검토 및 비교"),
-    "uiConfigReviewSummary": m112,
+    "uiConfigReviewSummary": m113,
     "uiConfigRootMappingAdvice": MessageLookupByLibrary.simpleMessage(
       "문서 루트에 YAML 매핑 또는 JSON 객체를 사용하세요.",
     ),
@@ -3768,6 +3787,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("프록시를 거치지 않고 현재 네트워크로 연결합니다"),
     "uiConnectionActiveStatus": MessageLookupByLibrary.simpleMessage("활성"),
     "uiConnectionBasics": MessageLookupByLibrary.simpleMessage("기본 연결 설정"),
+    "uiConnectionClosed": MessageLookupByLibrary.simpleMessage("연결이 닫혔습니다"),
     "uiConnectionPath": MessageLookupByLibrary.simpleMessage("연결 경로"),
     "uiConnectionRouting": MessageLookupByLibrary.simpleMessage("연결 및 라우팅"),
     "uiConnectionsUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -3823,7 +3843,12 @@ class MessageLookup extends MessageLookupByLibrary {
           "직접 연결을 포함하여 Fluxora를 통과하는 트래픽만 집계합니다. 기기 전체 사용량, 통신사 청구액 또는 구독 잔여량을 나타내지 않습니다.\n\n앱별 비율은 관측된 앱 트래픽을 기준으로 계산합니다. 식별되지 않은 트래픽은 \'알 수 없음\'으로 남고, 공유 식별 정보는 하나로 기록됩니다. 기록 일시 중지, 예기치 않은 종료 및 날짜 변경으로 일부 기록이 누락될 수 있습니다.\n\n기록은 기기에만 저장되며 접속 주소를 포함하지 않고 설정 백업에서도 제외됩니다. 현지 날짜를 기준으로 보관하며 일별 기록은 13개월, 시간별 기록은 45일 동안 유지합니다. 전체 누적 합계는 계속 보존됩니다.",
         ),
     "uiCoverageAccuracy": MessageLookupByLibrary.simpleMessage("통계 범위 및 정확도"),
+    "uiCreateApplicationRule": MessageLookupByLibrary.simpleMessage(
+      "이 앱 규칙 만들기",
+    ),
     "uiCropIcon": MessageLookupByLibrary.simpleMessage("아이콘 자르기"),
+    "uiCsv": MessageLookupByLibrary.simpleMessage("CSV"),
+    "uiCurrentPeriod": MessageLookupByLibrary.simpleMessage("현재 기간"),
     "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("현재 프로필"),
     "uiCustomIcon": MessageLookupByLibrary.simpleMessage("사용자 지정 아이콘"),
     "uiDNSIsDisabledInTheCurrentCoreConfiguration":
@@ -3848,7 +3873,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiDevelopmentPreview": MessageLookupByLibrary.simpleMessage("개발 미리 보기"),
     "uiDirectWARP": MessageLookupByLibrary.simpleMessage("WARP 직접 연결"),
     "uiDisplayFilters": MessageLookupByLibrary.simpleMessage("표시 및 필터"),
-    "uiDisplayIsLimitedTotalChanges": m113,
+    "uiDisplayIsLimitedTotalChanges": m114,
     "uiDisplayMaterial": MessageLookupByLibrary.simpleMessage("표시 및 재질"),
     "uiDownloadShare": MessageLookupByLibrary.simpleMessage("다운로드 비율"),
     "uiDragToPreview": MessageLookupByLibrary.simpleMessage("드래그하여 미리 보기"),
@@ -3910,7 +3935,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorBackupExpandedLimit": MessageLookupByLibrary.simpleMessage(
       "압축을 푼 백업이 지원되는 크기 제한을 초과합니다.",
     ),
-    "uiErrorBackupIdentity": m114,
+    "uiErrorBackupIdentity": m115,
     "uiErrorBackupIncomplete": MessageLookupByLibrary.simpleMessage(
       "백업이 불완전하거나 잘못된 참조가 있습니다. 아무것도 복원되지 않았습니다.",
     ),
@@ -3923,12 +3948,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorBackupInvalidZipEntry": MessageLookupByLibrary.simpleMessage(
       "백업에 잘못된 ZIP 항목이 있습니다.",
     ),
-    "uiErrorBackupItemLimit": m115,
-    "uiErrorBackupLimit": m116,
+    "uiErrorBackupItemLimit": m116,
+    "uiErrorBackupLimit": m117,
     "uiErrorBackupManifest": MessageLookupByLibrary.simpleMessage(
       "백업 매니페스트가 파일과 일치하지 않습니다.",
     ),
-    "uiErrorBackupMetadata": m117,
+    "uiErrorBackupMetadata": m118,
     "uiErrorBackupMissingConfig": MessageLookupByLibrary.simpleMessage(
       "백업에 config.json이 없습니다.",
     ),
@@ -3980,7 +4005,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorCoreNodeSelection": MessageLookupByLibrary.simpleMessage(
       "코어가 노드 선택을 확인하지 않았습니다.",
     ),
-    "uiErrorCoreReadyTimeout": m118,
+    "uiErrorCoreReadyTimeout": m119,
     "uiErrorCoreStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "코어가 종료를 확인하지 않았습니다.",
     ),
@@ -4005,14 +4030,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorDavNetwork": MessageLookupByLibrary.simpleMessage(
       "네트워크 연결에 실패했습니다. 인터넷 연결과 WebDAV 서버 주소를 확인하세요.",
     ),
-    "uiErrorDavOperation": m119,
+    "uiErrorDavOperation": m120,
     "uiErrorDavPermission": MessageLookupByLibrary.simpleMessage(
       "접근이 거부되었습니다. 계정 권한을 확인하세요.",
     ),
     "uiErrorDavStorage": MessageLookupByLibrary.simpleMessage(
       "서버 저장 공간이 가득 찼습니다. WebDAV 서버의 공간을 확보하세요.",
     ),
-    "uiErrorDavStoreUnconfirmed": m120,
+    "uiErrorDavStoreUnconfirmed": m121,
     "uiErrorDavTimeout": MessageLookupByLibrary.simpleMessage(
       "작업 시간이 초과되었습니다. 네트워크 연결을 확인하거나 나중에 다시 시도하세요.",
     ),
@@ -4052,8 +4077,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorLegacyBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
       "레거시 백업에 필요한 프로필이 없습니다.",
     ),
-    "uiErrorMacCoreAuthorization": m121,
-    "uiErrorMrsNotCached": m122,
+    "uiErrorMacCoreAuthorization": m122,
+    "uiErrorMrsNotCached": m123,
     "uiErrorNodeOverrides": MessageLookupByLibrary.simpleMessage(
       "로컬 노드 덮어쓰기 데이터가 올바르지 않습니다.",
     ),
@@ -4139,13 +4164,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "WARP 프로브를 사용할 수 없습니다.",
     ),
     "uiErrorsFound": MessageLookupByLibrary.simpleMessage("오류 발견"),
+    "uiEstimatedBudgetReached": MessageLookupByLibrary.simpleMessage(
+      "예산 도달 예상 시점",
+    ),
+    "uiEstimatedDailyAverage": MessageLookupByLibrary.simpleMessage("하루 예상 평균"),
     "uiEveryday": MessageLookupByLibrary.simpleMessage("일상 네트워크"),
     "uiExactByteDetails": MessageLookupByLibrary.simpleMessage("정확한 바이트 세부 정보"),
     "uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared":
         MessageLookupByLibrary.simpleMessage(
           "WARP 계정, 헬퍼 인증 정보, 실행 기록, 공유 규칙 캐시, 지리 데이터 및 시스템 네트워크 상태는 제외됩니다. 외부 제공자는 여전히 네트워크 연결이 필요할 수 있습니다.",
         ),
-    "uiExclusionEmptyGroup": m123,
+    "uiExclusionEmptyGroup": m124,
     "uiExpandNavigation": MessageLookupByLibrary.simpleMessage("탐색 메뉴 펼치기"),
     "uiExportBackup": MessageLookupByLibrary.simpleMessage("백업 내보내기"),
     "uiExportIncompleteBackup": MessageLookupByLibrary.simpleMessage(
@@ -4157,7 +4186,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiFilterDomains": MessageLookupByLibrary.simpleMessage("도메인 필터"),
     "uiFluid": MessageLookupByLibrary.simpleMessage("부드러움"),
-    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m124,
+    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m125,
     "uiFontSize": MessageLookupByLibrary.simpleMessage("글꼴 크기"),
     "uiFormattingOnly": MessageLookupByLibrary.simpleMessage("서식만 변경"),
     "uiFreezeView": MessageLookupByLibrary.simpleMessage("보기 고정"),
@@ -4197,7 +4226,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiIconSetsCouldNotBeRead": MessageLookupByLibrary.simpleMessage(
       "아이콘 모음을 읽지 못했습니다",
     ),
-    "uiIconSetsCouldNotBeReadSavedData": m125,
+    "uiIconSetsCouldNotBeReadSavedData": m126,
     "uiIconSettingFailed": MessageLookupByLibrary.simpleMessage("아이콘 설정 실패"),
     "uiIdentifiedOnly": MessageLookupByLibrary.simpleMessage("식별된 항목만"),
     "uiImportFile": MessageLookupByLibrary.simpleMessage("파일 가져오기"),
@@ -4271,7 +4300,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiMatchIconByName": MessageLookupByLibrary.simpleMessage("이름으로 아이콘 매칭"),
     "uiMatchedRule": MessageLookupByLibrary.simpleMessage("일치한 규칙"),
-    "uiMilliseconds": m126,
+    "uiMilliseconds": m127,
     "uiMiss": MessageLookupByLibrary.simpleMessage("미적중"),
     "uiMissingOrInvalidContentsBlockRestore":
         MessageLookupByLibrary.simpleMessage("내용이 누락되었거나 유효하지 않아 복원할 수 없습니다."),
@@ -4281,9 +4310,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiMonth": MessageLookupByLibrary.simpleMessage("월"),
     "uiMonthlyHistory": MessageLookupByLibrary.simpleMessage("월별 기록"),
     "uiMonthlyStartDay": MessageLookupByLibrary.simpleMessage("매월 시작일(1–31)"),
-    "uiMoreDifferences": m127,
-    "uiMoreIssues": m128,
-    "uiMoreProfiles": m129,
+    "uiMoreDifferences": m128,
+    "uiMoreIssues": m129,
+    "uiMoreProfiles": m130,
     "uiMotion": MessageLookupByLibrary.simpleMessage("동작 효과"),
     "uiMotionIntensity": MessageLookupByLibrary.simpleMessage("동작 효과 강도"),
     "uiMtuRange": MessageLookupByLibrary.simpleMessage(
@@ -4296,7 +4325,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiNameNotFound": MessageLookupByLibrary.simpleMessage("도메인이 존재하지 않음"),
     "uiNetworkCellular": MessageLookupByLibrary.simpleMessage("모바일 네트워크"),
     "uiNetworkEthernet": MessageLookupByLibrary.simpleMessage("유선 네트워크"),
-    "uiNetworkFixFailed": m130,
+    "uiNetworkFixFailed": m131,
     "uiNextPage": MessageLookupByLibrary.simpleMessage("다음 페이지"),
     "uiNextPeriod": MessageLookupByLibrary.simpleMessage("다음 기간"),
     "uiNoAppRecords": MessageLookupByLibrary.simpleMessage("앱 기록 없음"),
@@ -4305,6 +4334,9 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("접속 주소는 저장하지 않습니다. 꺼도 기록은 유지됩니다."),
     "uiNoIconsFound": MessageLookupByLibrary.simpleMessage("아이콘을 찾을 수 없습니다"),
     "uiNoLiveTraffic": MessageLookupByLibrary.simpleMessage("실시간 트래픽 없음"),
+    "uiNoMatchingObservedConnections": MessageLookupByLibrary.simpleMessage(
+      "일치하는 관측 연결이 없습니다",
+    ),
     "uiNoMatchingRecords": MessageLookupByLibrary.simpleMessage(
       "일치하는 기록이 없습니다.",
     ),
@@ -4323,7 +4355,7 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "uiNoSettings": MessageLookupByLibrary.simpleMessage("사용 가능한 설정이 없습니다"),
     "uiNoTrendRecorded": MessageLookupByLibrary.simpleMessage("추이 기록 없음"),
-    "uiNode": m131,
+    "uiNode": m132,
     "uiNodePath": MessageLookupByLibrary.simpleMessage("경로"),
     "uiNodesAndProviders": MessageLookupByLibrary.simpleMessage("노드 및 제공자"),
     "uiNotAvailableFromOS": MessageLookupByLibrary.simpleMessage(
@@ -4338,7 +4370,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiNotifiedThisCycle": MessageLookupByLibrary.simpleMessage("이번 주기에 알림 완료"),
     "uiNow": MessageLookupByLibrary.simpleMessage("지금"),
     "uiObservedPath": MessageLookupByLibrary.simpleMessage("관측된 경로"),
-    "uiObservedTerminal": m132,
+    "uiObservedTerminal": m133,
     "uiOffLiveSpeedIsUnaffected": MessageLookupByLibrary.simpleMessage(
       "꺼짐 · 실시간 속도에는 영향 없음",
     ),
@@ -4372,7 +4404,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "덮어쓰기 후보(일부)",
     ),
     "uiPREPreview": MessageLookupByLibrary.simpleMessage("PRE · 미리 보기"),
-    "uiPaddingBytes": m133,
+    "uiPaddingBytes": m134,
     "uiPageBackground": MessageLookupByLibrary.simpleMessage("페이지 배경"),
     "uiPagePreview": MessageLookupByLibrary.simpleMessage("페이지 미리보기"),
     "uiPartial": MessageLookupByLibrary.simpleMessage(" · 일부 기록"),
@@ -4387,7 +4419,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiPerRecordedDay": MessageLookupByLibrary.simpleMessage("기록된 일의 평균"),
     "uiPerRecordedHour": MessageLookupByLibrary.simpleMessage("기록된 시간대의 평균"),
     "uiPerRecordedMonth": MessageLookupByLibrary.simpleMessage("기록된 월의 평균"),
-    "uiPreflightFindings": m134,
+    "uiPerSecond": MessageLookupByLibrary.simpleMessage("초당"),
+    "uiPeriodChange": MessageLookupByLibrary.simpleMessage("기간 변화"),
+    "uiPreflightFindings": m135,
     "uiPreviewLaunch": MessageLookupByLibrary.simpleMessage("시작 화면 미리 보기"),
     "uiPreviewOnlyNotApplied": MessageLookupByLibrary.simpleMessage(
       "미리 보기 전용 · 적용되지 않음",
@@ -4402,24 +4436,27 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "uiPreviousPage": MessageLookupByLibrary.simpleMessage("이전 페이지"),
     "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage("이전 기간"),
-    "uiPriorityFailed": m135,
+    "uiPriorityFailed": m136,
     "uiPrivateDnsRefreshFailed": MessageLookupByLibrary.simpleMessage(
       "비공개 DNS를 업데이트하지 못했습니다. 비공개 DNS를 켜 둔 상태에서 다시 연결한 후 재시도하세요.",
     ),
     "uiPrivateNetwork": MessageLookupByLibrary.simpleMessage("LAN / 사설 네트워크"),
     "uiProbeResponded": MessageLookupByLibrary.simpleMessage("지연 시간 테스트 응답 수신"),
     "uiProcessPath": MessageLookupByLibrary.simpleMessage("프로세스 경로"),
+    "uiProcessRuleScope": MessageLookupByLibrary.simpleMessage(
+      "Core는 대소문자나 UID를 구분하지 않고 이 경로와 일치합니다. 다른 일치 프로세스에도 영향을 줄 수 있습니다.",
+    ),
     "uiProcessingBackupOperation": MessageLookupByLibrary.simpleMessage(
       "백업 작업 처리 중",
     ),
-    "uiProfilesScripts": m136,
+    "uiProfilesScripts": m137,
     "uiProtocolDetails": MessageLookupByLibrary.simpleMessage("프로토콜 세부정보"),
     "uiProviderInvalid": MessageLookupByLibrary.simpleMessage(
       "프록시 제공자 설정이 잘못되었습니다",
     ),
-    "uiProviderNodeAmbiguous": m137,
-    "uiProviderNodeCycle": m138,
-    "uiProviderNodeMissing": m139,
+    "uiProviderNodeAmbiguous": m138,
+    "uiProviderNodeCycle": m139,
+    "uiProviderNodeMissing": m140,
     "uiProxyService": MessageLookupByLibrary.simpleMessage("프록시 서비스"),
     "uiProxyUsageReminder": MessageLookupByLibrary.simpleMessage("프록시 사용량 알림"),
     "uiQuery": MessageLookupByLibrary.simpleMessage("쿼리"),
@@ -4429,7 +4466,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiQueryThisDomain": MessageLookupByLibrary.simpleMessage("이 도메인 DNS 조회"),
     "uiQuickSettings": MessageLookupByLibrary.simpleMessage("빠른 설정"),
-    "uiQuickStartFailed": m140,
+    "uiQuickStartFailed": m141,
     "uiREFUSEDTheDNSServerRefusedTheQuery":
         MessageLookupByLibrary.simpleMessage("REFUSED · DNS 서버가 쿼리를 거부했습니다."),
     "uiReading": MessageLookupByLibrary.simpleMessage("읽기 환경"),
@@ -4445,7 +4482,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiRecording": MessageLookupByLibrary.simpleMessage("기록 중"),
     "uiRecordingPaused": MessageLookupByLibrary.simpleMessage("기록 일시 중지됨"),
     "uiRecordingSince": MessageLookupByLibrary.simpleMessage("기록 시작 시점"),
-    "uiRecordsFound": m141,
+    "uiRecordsFound": m142,
     "uiRecordsUntilPausedOrTheCoreStopsKeeps":
         MessageLookupByLibrary.simpleMessage(
           "일시 중지하거나 코어가 중지할 때까지 기록합니다. 최근 10분 동안의 코어 DNS 요청을 최대 300개까지 메모리에 보관합니다. 수동 조회와 앱 자체 암호화 DNS는 제외됩니다.",
@@ -4455,6 +4492,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("새로고침에 실패했습니다. 마지막 상태를 표시합니다."),
     "uiRefused": MessageLookupByLibrary.simpleMessage("조회 거부됨"),
     "uiRegularExpression": MessageLookupByLibrary.simpleMessage("정규 표현식"),
+    "uiRejectTarget": MessageLookupByLibrary.simpleMessage("거부"),
     "uiReminderQuotaGiB": MessageLookupByLibrary.simpleMessage("알림 한도(GiB)"),
     "uiReminderSettingsCouldNotBeReadOrSaved":
         MessageLookupByLibrary.simpleMessage(
@@ -4522,8 +4560,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "이 기기에서는 스캔을 지원하지 않습니다.",
     ),
     "uiSchema": MessageLookupByLibrary.simpleMessage("형식 버전"),
-    "uiScriptContentMissing": m142,
-    "uiScriptExcerpt": m143,
+    "uiScriptContentMissing": m143,
+    "uiScriptExcerpt": m144,
     "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage(
       "앱 이름 또는 ID 검색",
     ),
@@ -4563,7 +4601,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "공유 UID는 하나로 기록되어 개별 앱으로 구분할 수 없습니다. 현재 설치 상태는 확인되지 않았습니다.",
         ),
     "uiShowMore": MessageLookupByLibrary.simpleMessage("더 보기"),
-    "uiShowMore2": m144,
+    "uiShowMore2": m145,
     "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
       "알림에 선택한 노드 표시",
     ),
@@ -4715,8 +4753,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "업스트림 DNS: 제공되지 않음",
     ),
     "uiUrlTestGroup": MessageLookupByLibrary.simpleMessage("지연 시간에 따른 자동 선택"),
+    "uiUsageAnalysis": MessageLookupByLibrary.simpleMessage("사용량 분석"),
     "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage("자동 매칭 사용"),
-    "uiUseGroup": m145,
+    "uiUseGroup": m146,
     "uiUsePreset": MessageLookupByLibrary.simpleMessage("프리셋 사용"),
     "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage(
       "시스템 주소 조회 사용",
@@ -4747,8 +4786,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarning": MessageLookupByLibrary.simpleMessage("경고"),
     "uiWarpActive": MessageLookupByLibrary.simpleMessage("WARP 활성화됨 (warp=on)"),
     "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Anycast 노드"),
-    "uiWarpDeviceReady": m146,
-    "uiWarpEndpointDetails": m147,
+    "uiWarpDeviceReady": m147,
+    "uiWarpEndpointDetails": m148,
     "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
       "• 연결 검사: 현재 WARP 아웃바운드로 Cloudflare Trace와 Google 테스트 주소를 요청해 WARP 상태, 출구 IP 및 접근 결과를 표시합니다. 모든 앱이 WARP를 사용한다는 뜻은 아닙니다.",
     ),
@@ -4773,12 +4812,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
       "WARP+ 라이선스 키를 입력하세요.",
     ),
-    "uiWarpPlusActive": m148,
-    "uiWarpRuleExample": m149,
-    "uiWarpRulesConfigured": m150,
-    "uiWarpRulesSaved": m151,
-    "uiWarpScanningEndpoints": m152,
-    "uiWarpSelectedEntry": m153,
+    "uiWarpPlusActive": m149,
+    "uiWarpRuleExample": m150,
+    "uiWarpRulesConfigured": m151,
+    "uiWarpRulesSaved": m152,
+    "uiWarpScanningEndpoints": m153,
+    "uiWarpSelectedEntry": m154,
     "uiWeek": MessageLookupByLibrary.simpleMessage("주"),
     "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "창 너비를 넓히면 탐색 메뉴를 펼칠 수 있습니다",
@@ -4809,7 +4848,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("업로드"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL 주소로 프로필 가져오기"),
-    "urlTip": m154,
+    "urlTip": m155,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "글로벌 스크립트 오버라이드 사용",
     ),
@@ -4842,18 +4881,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "화면 자동 꺼짐을 방지하는 스크린 웨이크록을 활성화합니다. 백그라운드 작업을 유지할 때 유용합니다.",
     ),
-    "warpCopied": m155,
+    "warpCopied": m156,
     "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage(
       "WARP 전용 그룹 만들기",
     ),
     "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
       "끄면 이 그룹을 지정한 WARP 규칙은 WARP 노드를 사용합니다.",
     ),
-    "warpDiagOk": m156,
-    "warpDialerSet": m157,
-    "warpEdgeNode": m158,
-    "warpFastestChosen": m159,
-    "warpIpChosen": m160,
+    "warpDiagOk": m157,
+    "warpDialerSet": m158,
+    "warpEdgeNode": m159,
+    "warpFastestChosen": m160,
+    "warpIpChosen": m161,
     "warpModeAll": MessageLookupByLibrary.simpleMessage("모든 트래픽을 WARP 경유"),
     "warpModeAllDesc": MessageLookupByLibrary.simpleMessage(
       "모든 프록시 트래픽을 WARP로 다시 캡슐화하여 프로바이더의 실제 출구 IP를 숨깁니다",
@@ -4869,8 +4908,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpModeTitle": MessageLookupByLibrary.simpleMessage(
       "분기 모드 (Routing Mode)",
     ),
-    "warpNoSignature": m161,
-    "warpRegion": m162,
+    "warpNoSignature": m162,
+    "warpRegion": m163,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "WARP를 통한 프록시",
     ),
@@ -5049,7 +5088,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr97": MessageLookupByLibrary.simpleMessage("연결 미완료 또는 확인 시간 초과"),
     "warpStr98": MessageLookupByLibrary.simpleMessage("WARP 다이얼러 선택"),
     "warpStr99": MessageLookupByLibrary.simpleMessage("WireGuard MTU 선택"),
-    "warpSwitchedTo": m163,
+    "warpSwitchedTo": m164,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage("알 수 없는 엣지 노드"),
     "wave": MessageLookupByLibrary.simpleMessage("웨이브"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV 설정"),
@@ -5060,6 +5099,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage(
       "비밀번호가 틀리거나 백업이 변조되었습니다",
     ),
-    "years": m164,
+    "years": m165,
   };
 }

@@ -242,140 +242,142 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m102(value0) =>
       "${value0}\nアプリのクエリはこのプロバイダーを使用し、代替 DNS には切り替わりません。プロバイダーのアドレスの解決にのみネットワークの DNS を使います。プロファイル、スクリプト、WARP の他の DNS 設定は一時停止され、設定内容は保持されます。LAN 内の名前を解決できない場合があります。システムの DoT 検証の成功を示すものではありません。";
 
-  static String m103(value0) => "キャッシュ ${value0}";
+  static String m103(number) => "アプリ ${number}";
 
-  static String m104(name, source) => "${name}（取得元：${source}）";
+  static String m104(value0) => "キャッシュ ${value0}";
 
-  static String m105(average, best) => "応答遅延：最短 ${best} ms · 平均 ${average} ms";
+  static String m105(name, source) => "${name}（取得元：${source}）";
 
-  static String m106(count, names) => "検出したノード：${count} · ${names}";
+  static String m106(average, best) => "応答遅延：最短 ${best} ms · 平均 ${average} ms";
 
-  static String m107(name, role) =>
+  static String m107(count, names) => "検出したノード：${count} · ${names}";
+
+  static String m108(name, role) =>
       "${role}（${name}）のチェックに失敗しました。この区間は使用できません。";
 
-  static String m108(action) => "下の「${action}」を押してヘルスチェックを開始します。";
+  static String m109(action) => "下の「${action}」を押してヘルスチェックを開始します。";
 
-  static String m109(value0) => "変更 ${value0} 件";
+  static String m110(value0) => "変更 ${value0} 件";
 
-  static String m110(path) => "このノード名またはグループ名は ${path} ですでに定義されています。";
+  static String m111(path) => "このノード名またはグループ名は ${path} ですでに定義されています。";
 
-  static String m111(column, line) => "${line} 行、${column} 列";
+  static String m112(column, line) => "${line} 行、${column} 列";
 
-  static String m112(count, outcome) => "${outcome} · 検出件数：${count}";
+  static String m113(count, outcome) => "${outcome} · 検出件数：${count}";
 
-  static String m113(value0) => "表示件数を制限しています。変更は合計 ${value0} 件です。";
+  static String m114(value0) => "表示件数を制限しています。変更は合計 ${value0} 件です。";
 
-  static String m114(feature) => "${feature} の識別子が無効または重複しています。";
+  static String m115(feature) => "${feature} の識別子が無効または重複しています。";
 
-  static String m115(item, limit) => "${item} が ${limit} の上限を超えています。";
+  static String m116(item, limit) => "${item} が ${limit} の上限を超えています。";
 
-  static String m116(limit) => "バックアップが ${limit} の上限を超えています。";
+  static String m117(limit) => "バックアップが ${limit} の上限を超えています。";
 
-  static String m117(feature) => "${feature} のメタデータが無効です。";
+  static String m118(feature) => "${feature} のメタデータが無効です。";
 
-  static String m118(milliseconds) => "コアは ${milliseconds} ミリ秒以内に準備完了しませんでした。";
+  static String m119(milliseconds) => "コアは ${milliseconds} ミリ秒以内に準備完了しませんでした。";
 
-  static String m119(details, operation) =>
+  static String m120(details, operation) =>
       "WebDAV の${operation}に失敗しました：${details}";
 
-  static String m120(attempts) =>
+  static String m121(attempts) =>
       "${attempts} 回試行しましたが、サーバーに新しいバックアップを確認できませんでした。";
 
-  static String m121(coreName, appName) =>
+  static String m122(coreName, appName) =>
       "${coreName}を承認できませんでした。macOSがアプリをブロックしている場合は、次を実行してください: xattr -dr com.apple.quarantine /Applications/${appName}.app";
 
-  static String m122(resources, settings) =>
+  static String m123(resources, settings) =>
       "MRS ルールがキャッシュされていません。インターネットに接続して「${settings} > ${resources}」から MRS をダウンロードし、再試行してください。";
 
-  static String m123(value0) => "ノードの除外でグループ ${value0} が空になります。条件を絞ってください。";
-
-  static String m124(value0) =>
-      "このデバイスの Fluxora プロキシ通信量が、通知用に設定した容量の ${value0}% に達しました。";
+  static String m124(value0) => "ノードの除外でグループ ${value0} が空になります。条件を絞ってください。";
 
   static String m125(value0) =>
+      "このデバイスの Fluxora プロキシ通信量が、通知用に設定した容量の ${value0}% に達しました。";
+
+  static String m126(value0) =>
       "アイコンセットを読み取れませんでした。保存済みデータは変更されていません：${value0}";
 
-  static String m126(value) => "${value} ms";
+  static String m127(value) => "${value} ms";
 
-  static String m127(value0) => "その他の差分（${value0}）";
+  static String m128(value0) => "その他の差分（${value0}）";
 
-  static String m128(value0) => "ほかに ${value0} 件の問題があります。";
+  static String m129(value0) => "ほかに ${value0} 件の問題があります。";
 
-  static String m129(value0) => "その他のプロファイル（${value0}）";
+  static String m130(value0) => "その他のプロファイル（${value0}）";
 
-  static String m130(value0) => "ネットワークの修復に失敗しました：${value0}";
+  static String m131(value0) => "ネットワークの修復に失敗しました：${value0}";
 
-  static String m131(value0) => "ノード · 0${value0}";
+  static String m132(value0) => "ノード · 0${value0}";
 
-  static String m132(value0) => "観測された終端：${value0}";
+  static String m133(value0) => "観測された終端：${value0}";
 
-  static String m133(value0) => "パディング ${value0} バイト";
+  static String m134(value0) => "パディング ${value0} バイト";
 
-  static String m134(value0) => "事前チェックの指摘 ${value0} 件";
+  static String m135(value0) => "事前チェックの指摘 ${value0} 件";
 
-  static String m135(value0) => "プロセスの優先度を変更できません：${value0}";
+  static String m136(value0) => "プロセスの優先度を変更できません：${value0}";
 
-  static String m136(value0, value1) =>
+  static String m137(value0, value1) =>
       "プロファイル ${value0} 件 · スクリプト ${value1} 件";
 
-  static String m137(value0) =>
+  static String m138(value0) =>
       "複数のプロバイダーに [${value0}] があります。専用グループまたはノードの接頭辞を使用してください。";
 
-  static String m138(value0) => "選択したノードに循環依存があります：${value0}";
+  static String m139(value0) => "選択したノードに循環依存があります：${value0}";
 
-  static String m139(value0) => "ノード [${value0}] はサブスクリプションにありません。選択し直してください。";
+  static String m140(value0) => "ノード [${value0}] はサブスクリプションにありません。選択し直してください。";
 
-  static String m140(reason) => "起動できませんでした：${reason}";
+  static String m141(reason) => "起動できませんでした：${reason}";
 
-  static String m141(value0) => "レコードが ${value0} 件見つかりました";
+  static String m142(value0) => "レコードが ${value0} 件見つかりました";
 
-  static String m142(name) => "スクリプト「${name}」の内容が保存されていません。";
+  static String m143(name) => "スクリプト「${name}」の内容が保存されていません。";
 
-  static String m143(value0) => "スクリプトの冒頭：${value0}";
+  static String m144(value0) => "スクリプトの冒頭：${value0}";
 
-  static String m144(value0) => "さらに表示（${value0}）";
+  static String m145(value0) => "さらに表示（${value0}）";
 
-  static String m145(value0) => "グループ ${value0} を使用";
+  static String m146(value0) => "グループ ${value0} を使用";
 
-  static String m146(id) => "デバイスの準備完了（ID：${id}）。押すと再生成します。";
+  static String m147(id) => "デバイスの準備完了（ID：${id}）。押すと再生成します。";
 
-  static String m147(endpoint, mtu, reserved) =>
+  static String m148(endpoint, mtu, reserved) =>
       "エンドポイント：${endpoint} · MTU：${mtu} · Reserved：${reserved}";
 
-  static String m148(license) => "👑 WARP+（有効）：${license}";
+  static String m149(license) => "👑 WARP+（有効）：${license}";
 
-  static String m149(rule) => "1 行に 1 つの完全な Clash ルールを入力してください。例：\n${rule}";
+  static String m150(rule) => "1 行に 1 つの完全な Clash ルールを入力してください。例：\n${rule}";
 
-  static String m150(count) => "設定済みのルール：${count}";
+  static String m151(count) => "設定済みのルール：${count}";
 
-  static String m151(count) => "カスタムルールを保存しました：${count}";
+  static String m152(count) => "カスタムルールを保存しました：${count}";
 
-  static String m152(done, total) => "Cloudflare エンドポイントを確認中… ${done}/${total}";
+  static String m153(done, total) => "Cloudflare エンドポイントを確認中… ${done}/${total}";
 
-  static String m153(node) => "✈️ 選択した入口ノード：${node}";
+  static String m154(node) => "✈️ 選択した入口ノード：${node}";
 
-  static String m154(label) => "${label} は有効なURLである必要があります";
+  static String m155(label) => "${label} は有効なURLである必要があります";
 
-  static String m155(label) => "${label} をコピーしました";
+  static String m156(label) => "${label} をコピーしました";
 
-  static String m156(colo, ip) => "🎉 診断成功！WARP は有効です (拠点: ${colo}, 出口: ${ip})";
+  static String m157(colo, ip) => "🎉 診断成功！WARP は有効です (拠点: ${colo}, 出口: ${ip})";
 
-  static String m157(name) => "ダイヤラーを ${name} に設定しました";
+  static String m158(name) => "ダイヤラーを ${name} に設定しました";
 
-  static String m158(code) => "エッジ拠点 ${code}";
+  static String m159(code) => "エッジ拠点 ${code}";
 
-  static String m159(ip) => "最速ノード ${ip} を使用します";
+  static String m160(ip) => "最速ノード ${ip} を使用します";
 
-  static String m160(ip) => "${ip} を使用します";
+  static String m161(ip) => "${ip} を使用します";
 
-  static String m161(ip) =>
+  static String m162(ip) =>
       "注意：出口 ${ip} に接続しましたが WARP 署名がありません。ダイヤラー設定を確認してください";
 
-  static String m162(loc) => "地域: ${loc}";
+  static String m163(loc) => "地域: ${loc}";
 
-  static String m163(label) => "${label} に切り替えました";
+  static String m164(label) => "${label} に切り替えました";
 
-  static String m164(count) => "${Intl.plural(count, other: '年')}";
+  static String m165(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -3387,6 +3389,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAndroidServiceUnavailable": MessageLookupByLibrary.simpleMessage(
       "Android VPN サービスを利用できません。再接続して、もう一度お試しください。",
     ),
+    "uiAndroidVpnScopeUnknown": MessageLookupByLibrary.simpleMessage(
+      "このトラフィック記録には Android のパッケージ ID がないため、VPN の対象か確認できません。",
+    ),
     "uiAnswers": m101,
     "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("すべてのプロトコル"),
     "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
@@ -3404,6 +3409,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAppearanceControls": MessageLookupByLibrary.simpleMessage("外観と操作"),
     "uiAppearancePreview": MessageLookupByLibrary.simpleMessage("外観のプレビュー"),
     "uiApplicationData": MessageLookupByLibrary.simpleMessage("アプリとデータ"),
+    "uiApplicationIdentityUnavailable": MessageLookupByLibrary.simpleMessage(
+      "アプリの識別情報を利用できません",
+    ),
+    "uiApplicationNetworkActivity": MessageLookupByLibrary.simpleMessage(
+      "アプリのネットワーク活動",
+    ),
+    "uiApplicationNumber": m103,
     "uiApplicationSource": MessageLookupByLibrary.simpleMessage("アプリ / 送信元"),
     "uiApplyChangesTheLauncherIconYourLauncherMay":
         MessageLookupByLibrary.simpleMessage(
@@ -3435,10 +3447,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "ぼかし、色合い、ハイライトを調整",
     ),
     "uiBrandIdentity": MessageLookupByLibrary.simpleMessage("ブランドの識別要素"),
+    "uiBudgetMayNotReachThisCycle": MessageLookupByLibrary.simpleMessage(
+      "現在のペースでは、この期間中に予算に達しない可能性があります。",
+    ),
+    "uiBudgetRemaining": MessageLookupByLibrary.simpleMessage("予算の残り"),
     "uiBuiltInIconSets": MessageLookupByLibrary.simpleMessage("内蔵アイコンセット"),
     "uiBuiltInServices": MessageLookupByLibrary.simpleMessage("組み込みサービス"),
     "uiCache": MessageLookupByLibrary.simpleMessage("キャッシュ"),
-    "uiCache2": m103,
+    "uiCache2": m104,
     "uiCacheLifetimeUnavailable": MessageLookupByLibrary.simpleMessage(
       "キャッシュの有効期間は不明です",
     ),
@@ -3458,23 +3474,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiChainDefault204": MessageLookupByLibrary.simpleMessage(
       "既定の 204 エンドポイント",
     ),
-    "uiChainExitSource": m104,
+    "uiChainExitSource": m105,
     "uiChainFailedHop": MessageLookupByLibrary.simpleMessage("失敗したホップ"),
     "uiChainIpUnavailable": MessageLookupByLibrary.simpleMessage("未取得"),
     "uiChainLandingHelp": MessageLookupByLibrary.simpleMessage(
       "• 出口ノード：中継ホップを経た後に接続を開始するノードです。接続先にはこの出口ノードのネットワーク特性が見えます。",
     ),
     "uiChainLandingList": MessageLookupByLibrary.simpleMessage("出口ノード一覧"),
-    "uiChainLatencySummary": m105,
-    "uiChainParsedNodes": m106,
+    "uiChainLatencySummary": m106,
+    "uiChainParsedNodes": m107,
     "uiChainProbeTarget": MessageLookupByLibrary.simpleMessage("チェック先"),
-    "uiChainSegmentFailed": m107,
-    "uiChainStartHealthCheck": m108,
+    "uiChainSegmentFailed": m108,
+    "uiChainStartHealthCheck": m109,
     "uiChainThreeHopMode": MessageLookupByLibrary.simpleMessage("3 ホップモード"),
     "uiChainTwoHopMode": MessageLookupByLibrary.simpleMessage("2 ホップモード"),
     "uiChangeGroupIcon": MessageLookupByLibrary.simpleMessage("グループアイコンを変更"),
     "uiChangeImage": MessageLookupByLibrary.simpleMessage("画像を変更"),
-    "uiChanges": m109,
+    "uiChanges": m110,
     "uiChanges2": MessageLookupByLibrary.simpleMessage("差分"),
     "uiCheckThatTheFileExistsIsReadableAnd":
         MessageLookupByLibrary.simpleMessage(
@@ -3508,9 +3524,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "ナビゲーションを折りたたむ",
     ),
     "uiColourStudio": MessageLookupByLibrary.simpleMessage("カラー設定"),
+    "uiComparisonUnavailable": MessageLookupByLibrary.simpleMessage("比較できません"),
     "uiCompatibleLensOnThisDevice": MessageLookupByLibrary.simpleMessage(
       "このデバイスでは互換レンズ効果を使用",
     ),
+    "uiCompleteRecordsObservedTrafficOnly":
+        MessageLookupByLibrary.simpleMessage("完全な記録：観測された通信量のみ"),
     "uiCompleteWithinTheIncludedScope": MessageLookupByLibrary.simpleMessage(
       "含まれる範囲では完全に復元可能",
     ),
@@ -3541,7 +3560,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiConfigDuplicateNameAdvice": MessageLookupByLibrary.simpleMessage(
       "各ノードとグループに一意の名前を付け、参照も更新してください。",
     ),
-    "uiConfigDuplicateNameAt": m110,
+    "uiConfigDuplicateNameAt": m111,
     "uiConfigDuplicateNameMessage": MessageLookupByLibrary.simpleMessage(
       "このノード名またはグループ名はすでに定義されています。",
     ),
@@ -3595,7 +3614,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiConfigInputLimitMessage": MessageLookupByLibrary.simpleMessage(
       "設定がチェックの上限である 16 MiB を超えています。",
     ),
-    "uiConfigIssuePosition": m111,
+    "uiConfigIssuePosition": m112,
     "uiConfigLanWithoutAuthAdvice": MessageLookupByLibrary.simpleMessage(
       "待受アドレスと認証設定を確認してください。",
     ),
@@ -3695,7 +3714,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "必須のテキストフィールドがないか、空です。",
     ),
     "uiConfigReview": MessageLookupByLibrary.simpleMessage("設定の確認と差分"),
-    "uiConfigReviewSummary": m112,
+    "uiConfigReviewSummary": m113,
     "uiConfigRootMappingAdvice": MessageLookupByLibrary.simpleMessage(
       "文書のルートに YAML マッピングまたは JSON オブジェクトを使用してください。",
     ),
@@ -3783,6 +3802,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("プロキシを経由せず、現在のネットワークで接続します"),
     "uiConnectionActiveStatus": MessageLookupByLibrary.simpleMessage("接続中"),
     "uiConnectionBasics": MessageLookupByLibrary.simpleMessage("接続の基本設定"),
+    "uiConnectionClosed": MessageLookupByLibrary.simpleMessage("接続を閉じました"),
     "uiConnectionPath": MessageLookupByLibrary.simpleMessage("接続経路"),
     "uiConnectionRouting": MessageLookupByLibrary.simpleMessage("接続とルーティング"),
     "uiConnectionsUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -3838,7 +3858,12 @@ class MessageLookup extends MessageLookupByLibrary {
           "直接接続を含め、Fluxora を経由する通信量のみを集計します。デバイス全体の使用量、通信事業者の請求額、サブスクリプションの残量を示すものではありません。\n\nアプリごとの割合は、観測されたアプリ通信量を基準に計算します。識別できない通信量は「不明」のままとし、共有の識別情報はまとめて記録します。記録の一時停止、予期しない終了、日付の変更により、記録が一部欠ける場合があります。\n\n記録はローカルにのみ保存され、接続先は含まず、設定のバックアップ対象にもなりません。現地の日付で集計し、日別の記録は 13 か月、時間別の記録は 45 日間保持します。累計値は引き続き保持されます。",
         ),
     "uiCoverageAccuracy": MessageLookupByLibrary.simpleMessage("集計範囲と精度"),
+    "uiCreateApplicationRule": MessageLookupByLibrary.simpleMessage(
+      "このアプリのルールを作成",
+    ),
     "uiCropIcon": MessageLookupByLibrary.simpleMessage("アイコンを切り抜く"),
+    "uiCsv": MessageLookupByLibrary.simpleMessage("CSV"),
+    "uiCurrentPeriod": MessageLookupByLibrary.simpleMessage("現在の期間"),
     "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("現在のプロファイル"),
     "uiCustomIcon": MessageLookupByLibrary.simpleMessage("カスタムアイコン"),
     "uiDNSIsDisabledInTheCurrentCoreConfiguration":
@@ -3863,7 +3888,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiDevelopmentPreview": MessageLookupByLibrary.simpleMessage("開発プレビュー版"),
     "uiDirectWARP": MessageLookupByLibrary.simpleMessage("WARP に直接接続"),
     "uiDisplayFilters": MessageLookupByLibrary.simpleMessage("表示とフィルター"),
-    "uiDisplayIsLimitedTotalChanges": m113,
+    "uiDisplayIsLimitedTotalChanges": m114,
     "uiDisplayMaterial": MessageLookupByLibrary.simpleMessage("表示と質感"),
     "uiDownloadShare": MessageLookupByLibrary.simpleMessage("ダウンロードの割合"),
     "uiDragToPreview": MessageLookupByLibrary.simpleMessage("ドラッグしてプレビュー"),
@@ -3927,7 +3952,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorBackupExpandedLimit": MessageLookupByLibrary.simpleMessage(
       "展開後のバックアップが対応するサイズ制限を超えています。",
     ),
-    "uiErrorBackupIdentity": m114,
+    "uiErrorBackupIdentity": m115,
     "uiErrorBackupIncomplete": MessageLookupByLibrary.simpleMessage(
       "バックアップが不完全か、無効な参照を含んでいます。何も復元されませんでした。",
     ),
@@ -3940,12 +3965,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorBackupInvalidZipEntry": MessageLookupByLibrary.simpleMessage(
       "バックアップに無効な ZIP エントリが含まれています。",
     ),
-    "uiErrorBackupItemLimit": m115,
-    "uiErrorBackupLimit": m116,
+    "uiErrorBackupItemLimit": m116,
+    "uiErrorBackupLimit": m117,
     "uiErrorBackupManifest": MessageLookupByLibrary.simpleMessage(
       "バックアップマニフェストがファイルと一致しません。",
     ),
-    "uiErrorBackupMetadata": m117,
+    "uiErrorBackupMetadata": m118,
     "uiErrorBackupMissingConfig": MessageLookupByLibrary.simpleMessage(
       "バックアップに config.json がありません。",
     ),
@@ -3997,7 +4022,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorCoreNodeSelection": MessageLookupByLibrary.simpleMessage(
       "コアがノード選択を確認しませんでした。",
     ),
-    "uiErrorCoreReadyTimeout": m118,
+    "uiErrorCoreReadyTimeout": m119,
     "uiErrorCoreStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "コアが終了を確認しませんでした。",
     ),
@@ -4022,14 +4047,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorDavNetwork": MessageLookupByLibrary.simpleMessage(
       "ネットワーク接続に失敗しました。インターネット接続と WebDAV サーバーのアドレスを確認してください。",
     ),
-    "uiErrorDavOperation": m119,
+    "uiErrorDavOperation": m120,
     "uiErrorDavPermission": MessageLookupByLibrary.simpleMessage(
       "アクセスが拒否されました。アカウントの権限を確認してください。",
     ),
     "uiErrorDavStorage": MessageLookupByLibrary.simpleMessage(
       "サーバーのストレージがいっぱいです。WebDAV サーバーの空き容量を増やしてください。",
     ),
-    "uiErrorDavStoreUnconfirmed": m120,
+    "uiErrorDavStoreUnconfirmed": m121,
     "uiErrorDavTimeout": MessageLookupByLibrary.simpleMessage(
       "操作がタイムアウトしました。ネットワーク接続を確認するか、後でもう一度お試しください。",
     ),
@@ -4069,8 +4094,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorLegacyBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
       "従来のバックアップに必要なプロファイルがありません。",
     ),
-    "uiErrorMacCoreAuthorization": m121,
-    "uiErrorMrsNotCached": m122,
+    "uiErrorMacCoreAuthorization": m122,
+    "uiErrorMrsNotCached": m123,
     "uiErrorNodeOverrides": MessageLookupByLibrary.simpleMessage(
       "ローカルのノード上書き設定が無効です。",
     ),
@@ -4156,13 +4181,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "WARP プローブを利用できません。",
     ),
     "uiErrorsFound": MessageLookupByLibrary.simpleMessage("エラーが見つかりました"),
+    "uiEstimatedBudgetReached": MessageLookupByLibrary.simpleMessage(
+      "予算到達の予測日",
+    ),
+    "uiEstimatedDailyAverage": MessageLookupByLibrary.simpleMessage(
+      "1 日あたりの推定平均",
+    ),
     "uiEveryday": MessageLookupByLibrary.simpleMessage("日常のネットワーク"),
     "uiExactByteDetails": MessageLookupByLibrary.simpleMessage("正確なバイト数の詳細"),
     "uiExcludesWARPAccountsHelperCredentialsRuntimeHistoryShared":
         MessageLookupByLibrary.simpleMessage(
           "WARP アカウント、ヘルパーの認証情報、実行履歴、共有ルールのキャッシュ、地理データ、システムのネットワーク状態は含まれません。外部プロバイダーには引き続きネットワーク接続が必要な場合があります。",
         ),
-    "uiExclusionEmptyGroup": m123,
+    "uiExclusionEmptyGroup": m124,
     "uiExpandNavigation": MessageLookupByLibrary.simpleMessage("ナビゲーションを展開"),
     "uiExportBackup": MessageLookupByLibrary.simpleMessage("バックアップをエクスポート"),
     "uiExportIncompleteBackup": MessageLookupByLibrary.simpleMessage(
@@ -4174,7 +4205,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiFilterDomains": MessageLookupByLibrary.simpleMessage("ドメインを絞り込む"),
     "uiFluid": MessageLookupByLibrary.simpleMessage("滑らか"),
-    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m124,
+    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m125,
     "uiFontSize": MessageLookupByLibrary.simpleMessage("文字サイズ"),
     "uiFormattingOnly": MessageLookupByLibrary.simpleMessage("書式のみの変更"),
     "uiFreezeView": MessageLookupByLibrary.simpleMessage("表示を固定"),
@@ -4214,7 +4245,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiIconSetsCouldNotBeRead": MessageLookupByLibrary.simpleMessage(
       "アイコンセットを読み取れませんでした",
     ),
-    "uiIconSetsCouldNotBeReadSavedData": m125,
+    "uiIconSetsCouldNotBeReadSavedData": m126,
     "uiIconSettingFailed": MessageLookupByLibrary.simpleMessage(
       "アイコンの設定に失敗しました",
     ),
@@ -4288,7 +4319,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiMatchIconByName": MessageLookupByLibrary.simpleMessage("名前でアイコンを照合"),
     "uiMatchedRule": MessageLookupByLibrary.simpleMessage("一致したルール"),
-    "uiMilliseconds": m126,
+    "uiMilliseconds": m127,
     "uiMiss": MessageLookupByLibrary.simpleMessage("ミス"),
     "uiMissingOrInvalidContentsBlockRestore":
         MessageLookupByLibrary.simpleMessage("内容が不足しているか無効なため、復元できません。"),
@@ -4298,9 +4329,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiMonth": MessageLookupByLibrary.simpleMessage("月"),
     "uiMonthlyHistory": MessageLookupByLibrary.simpleMessage("月別の履歴"),
     "uiMonthlyStartDay": MessageLookupByLibrary.simpleMessage("毎月の開始日（1～31）"),
-    "uiMoreDifferences": m127,
-    "uiMoreIssues": m128,
-    "uiMoreProfiles": m129,
+    "uiMoreDifferences": m128,
+    "uiMoreIssues": m129,
+    "uiMoreProfiles": m130,
     "uiMotion": MessageLookupByLibrary.simpleMessage("アニメーション"),
     "uiMotionIntensity": MessageLookupByLibrary.simpleMessage("アニメーションの強さ"),
     "uiMtuRange": MessageLookupByLibrary.simpleMessage(
@@ -4313,7 +4344,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiNameNotFound": MessageLookupByLibrary.simpleMessage("ドメインが存在しません"),
     "uiNetworkCellular": MessageLookupByLibrary.simpleMessage("モバイルネットワーク"),
     "uiNetworkEthernet": MessageLookupByLibrary.simpleMessage("有線ネットワーク"),
-    "uiNetworkFixFailed": m130,
+    "uiNetworkFixFailed": m131,
     "uiNextPage": MessageLookupByLibrary.simpleMessage("次のページ"),
     "uiNextPeriod": MessageLookupByLibrary.simpleMessage("次の期間"),
     "uiNoAppRecords": MessageLookupByLibrary.simpleMessage("アプリの記録はありません"),
@@ -4324,6 +4355,9 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("接続先は保存しません。オフにしても履歴は保持されます。"),
     "uiNoIconsFound": MessageLookupByLibrary.simpleMessage("アイコンが見つかりません"),
     "uiNoLiveTraffic": MessageLookupByLibrary.simpleMessage("現在の通信はありません"),
+    "uiNoMatchingObservedConnections": MessageLookupByLibrary.simpleMessage(
+      "該当する接続は観測されていません",
+    ),
     "uiNoMatchingRecords": MessageLookupByLibrary.simpleMessage(
       "一致する記録はありません。",
     ),
@@ -4342,7 +4376,7 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "uiNoSettings": MessageLookupByLibrary.simpleMessage("設定項目はありません"),
     "uiNoTrendRecorded": MessageLookupByLibrary.simpleMessage("推移の記録はありません"),
-    "uiNode": m131,
+    "uiNode": m132,
     "uiNodePath": MessageLookupByLibrary.simpleMessage("パス"),
     "uiNodesAndProviders": MessageLookupByLibrary.simpleMessage("ノードとプロバイダー"),
     "uiNotAvailableFromOS": MessageLookupByLibrary.simpleMessage(
@@ -4357,7 +4391,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiNotifiedThisCycle": MessageLookupByLibrary.simpleMessage("今期は通知済み"),
     "uiNow": MessageLookupByLibrary.simpleMessage("現在"),
     "uiObservedPath": MessageLookupByLibrary.simpleMessage("観測された経路"),
-    "uiObservedTerminal": m132,
+    "uiObservedTerminal": m133,
     "uiOffLiveSpeedIsUnaffected": MessageLookupByLibrary.simpleMessage(
       "オフ · リアルタイム速度には影響しません",
     ),
@@ -4393,7 +4427,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "上書き候補（一部）",
     ),
     "uiPREPreview": MessageLookupByLibrary.simpleMessage("PRE · プレビュー"),
-    "uiPaddingBytes": m133,
+    "uiPaddingBytes": m134,
     "uiPageBackground": MessageLookupByLibrary.simpleMessage("ページの背景"),
     "uiPagePreview": MessageLookupByLibrary.simpleMessage("ページのプレビュー"),
     "uiPartial": MessageLookupByLibrary.simpleMessage(" · 一部の記録のみ"),
@@ -4408,7 +4442,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiPerRecordedDay": MessageLookupByLibrary.simpleMessage("記録済み日の平均"),
     "uiPerRecordedHour": MessageLookupByLibrary.simpleMessage("記録済み時間帯の平均"),
     "uiPerRecordedMonth": MessageLookupByLibrary.simpleMessage("記録済み月の平均"),
-    "uiPreflightFindings": m134,
+    "uiPerSecond": MessageLookupByLibrary.simpleMessage("毎秒"),
+    "uiPeriodChange": MessageLookupByLibrary.simpleMessage("期間の変化"),
+    "uiPreflightFindings": m135,
     "uiPreviewLaunch": MessageLookupByLibrary.simpleMessage("起動画面をプレビュー"),
     "uiPreviewOnlyNotApplied": MessageLookupByLibrary.simpleMessage(
       "プレビューのみ · 未適用",
@@ -4423,7 +4459,7 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "uiPreviousPage": MessageLookupByLibrary.simpleMessage("前のページ"),
     "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage("前の期間"),
-    "uiPriorityFailed": m135,
+    "uiPriorityFailed": m136,
     "uiPrivateDnsRefreshFailed": MessageLookupByLibrary.simpleMessage(
       "プライベート DNS を更新できませんでした。有効にしたまま再接続して、もう一度お試しください。",
     ),
@@ -4432,17 +4468,20 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiProbeResponded": MessageLookupByLibrary.simpleMessage("遅延テストの応答あり"),
     "uiProcessPath": MessageLookupByLibrary.simpleMessage("プロセスのパス"),
+    "uiProcessRuleScope": MessageLookupByLibrary.simpleMessage(
+      "Core は大文字小文字や UID を区別せずこのパスに一致します。他の一致するプロセスにも影響する場合があります。",
+    ),
     "uiProcessingBackupOperation": MessageLookupByLibrary.simpleMessage(
       "バックアップ操作を処理中",
     ),
-    "uiProfilesScripts": m136,
+    "uiProfilesScripts": m137,
     "uiProtocolDetails": MessageLookupByLibrary.simpleMessage("プロトコルの詳細"),
     "uiProviderInvalid": MessageLookupByLibrary.simpleMessage(
       "プロキシプロバイダーの設定が無効です",
     ),
-    "uiProviderNodeAmbiguous": m137,
-    "uiProviderNodeCycle": m138,
-    "uiProviderNodeMissing": m139,
+    "uiProviderNodeAmbiguous": m138,
+    "uiProviderNodeCycle": m139,
+    "uiProviderNodeMissing": m140,
     "uiProxyService": MessageLookupByLibrary.simpleMessage("プロキシサービス"),
     "uiProxyUsageReminder": MessageLookupByLibrary.simpleMessage("プロキシ通信量の通知"),
     "uiQuery": MessageLookupByLibrary.simpleMessage("クエリ"),
@@ -4454,7 +4493,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "このドメインの DNS を照会",
     ),
     "uiQuickSettings": MessageLookupByLibrary.simpleMessage("クイック設定"),
-    "uiQuickStartFailed": m140,
+    "uiQuickStartFailed": m141,
     "uiREFUSEDTheDNSServerRefusedTheQuery":
         MessageLookupByLibrary.simpleMessage("REFUSED · DNS サーバーがクエリを拒否しました。"),
     "uiReading": MessageLookupByLibrary.simpleMessage("読みやすさ"),
@@ -4470,7 +4509,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiRecording": MessageLookupByLibrary.simpleMessage("記録中"),
     "uiRecordingPaused": MessageLookupByLibrary.simpleMessage("記録を一時停止中"),
     "uiRecordingSince": MessageLookupByLibrary.simpleMessage("記録開始"),
-    "uiRecordsFound": m141,
+    "uiRecordsFound": m142,
     "uiRecordsUntilPausedOrTheCoreStopsKeeps":
         MessageLookupByLibrary.simpleMessage(
           "一時停止するかコアが停止するまで記録します。コアへの DNS リクエストは最大 300 件、直近 10 分間をメモリに保持します。手動照会とアプリ独自の暗号化 DNS は対象外です。",
@@ -4480,6 +4519,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage("更新に失敗しました。前回の状態を表示しています。"),
     "uiRefused": MessageLookupByLibrary.simpleMessage("クエリ拒否"),
     "uiRegularExpression": MessageLookupByLibrary.simpleMessage("正規表現"),
+    "uiRejectTarget": MessageLookupByLibrary.simpleMessage("拒否"),
     "uiReminderQuotaGiB": MessageLookupByLibrary.simpleMessage("通知用の容量（GiB）"),
     "uiReminderSettingsCouldNotBeReadOrSaved":
         MessageLookupByLibrary.simpleMessage(
@@ -4551,8 +4591,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "このデバイスはスキャンに対応していません。",
     ),
     "uiSchema": MessageLookupByLibrary.simpleMessage("形式バージョン"),
-    "uiScriptContentMissing": m142,
-    "uiScriptExcerpt": m143,
+    "uiScriptContentMissing": m143,
+    "uiScriptExcerpt": m144,
     "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage(
       "アプリ名または ID を検索",
     ),
@@ -4592,7 +4632,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "共有 UID はまとめて記録されるため、個々のアプリに分けられません。現在のインストール状況は未確認です。",
         ),
     "uiShowMore": MessageLookupByLibrary.simpleMessage("さらに表示"),
-    "uiShowMore2": m144,
+    "uiShowMore2": m145,
     "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
       "通知に選択したノードを表示",
     ),
@@ -4738,8 +4778,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "上流 DNS：情報なし",
     ),
     "uiUrlTestGroup": MessageLookupByLibrary.simpleMessage("遅延による自動選択"),
+    "uiUsageAnalysis": MessageLookupByLibrary.simpleMessage("使用状況の分析"),
     "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage("自動照合に戻す"),
-    "uiUseGroup": m145,
+    "uiUseGroup": m146,
     "uiUsePreset": MessageLookupByLibrary.simpleMessage("プリセットを使う"),
     "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage(
       "システムでアドレスを検索",
@@ -4770,8 +4811,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarning": MessageLookupByLibrary.simpleMessage("警告"),
     "uiWarpActive": MessageLookupByLibrary.simpleMessage("WARP が有効です（warp=on）"),
     "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Anycast ノード"),
-    "uiWarpDeviceReady": m146,
-    "uiWarpEndpointDetails": m147,
+    "uiWarpDeviceReady": m147,
+    "uiWarpEndpointDetails": m148,
     "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
       "• 接続チェック：現在の WARP アウトバウンドから Cloudflare Trace と Google のテスト先にアクセスし、WARP の状態、出口 IP、アクセス結果を表示します。すべてのアプリが WARP を使っていることを示すものではありません。",
     ),
@@ -4796,12 +4837,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
       "WARP+ のライセンスキーを入力してください。",
     ),
-    "uiWarpPlusActive": m148,
-    "uiWarpRuleExample": m149,
-    "uiWarpRulesConfigured": m150,
-    "uiWarpRulesSaved": m151,
-    "uiWarpScanningEndpoints": m152,
-    "uiWarpSelectedEntry": m153,
+    "uiWarpPlusActive": m149,
+    "uiWarpRuleExample": m150,
+    "uiWarpRulesConfigured": m151,
+    "uiWarpRulesSaved": m152,
+    "uiWarpScanningEndpoints": m153,
+    "uiWarpSelectedEntry": m154,
     "uiWeek": MessageLookupByLibrary.simpleMessage("週"),
     "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "ウィンドウの幅を広げるとナビゲーションを展開できます",
@@ -4832,7 +4873,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("送信"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URLから設定を取得"),
-    "urlTip": m154,
+    "urlTip": m155,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "グローバルスクリプトオーバーライドを使用",
     ),
@@ -4865,18 +4906,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "画面の自動消灯を防ぐ画面ウェイクロックを有効にします（CPUウェイクは使用しません）。バックグラウンド処理を維持したい場合に便利です。",
     ),
-    "warpCopied": m155,
+    "warpCopied": m156,
     "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage(
       "WARP 専用グループを作成",
     ),
     "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
       "オフにすると、このグループを指定した WARP ルールは WARP ノードを使用します。",
     ),
-    "warpDiagOk": m156,
-    "warpDialerSet": m157,
-    "warpEdgeNode": m158,
-    "warpFastestChosen": m159,
-    "warpIpChosen": m160,
+    "warpDiagOk": m157,
+    "warpDialerSet": m158,
+    "warpEdgeNode": m159,
+    "warpFastestChosen": m160,
+    "warpIpChosen": m161,
     "warpModeAll": MessageLookupByLibrary.simpleMessage("全トラフィックを WARP 経由"),
     "warpModeAllDesc": MessageLookupByLibrary.simpleMessage(
       "すべてのプロキシ通信を WARP で再カプセル化し、プロバイダの実出口 IP を隠します",
@@ -4892,8 +4933,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpModeTitle": MessageLookupByLibrary.simpleMessage(
       "分流モード (Routing Mode)",
     ),
-    "warpNoSignature": m161,
-    "warpRegion": m162,
+    "warpNoSignature": m162,
+    "warpRegion": m163,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "WARP 経由でプロキシ",
     ),
@@ -5066,7 +5107,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr97": MessageLookupByLibrary.simpleMessage("接続未完了または確認がタイムアウト"),
     "warpStr98": MessageLookupByLibrary.simpleMessage("WARP ダイヤラーを選択"),
     "warpStr99": MessageLookupByLibrary.simpleMessage("WireGuard MTU を選択"),
-    "warpSwitchedTo": m163,
+    "warpSwitchedTo": m164,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage("不明なエッジ拠点"),
     "wave": MessageLookupByLibrary.simpleMessage("ウェーブ"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage("WebDAV設定"),
@@ -5077,6 +5118,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage(
       "パスワードが違うか、バックアップが改ざんされています",
     ),
-    "years": m164,
+    "years": m165,
   };
 }

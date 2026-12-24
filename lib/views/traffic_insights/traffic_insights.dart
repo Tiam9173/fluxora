@@ -1,26 +1,40 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:fluxora/models/traffic_reminder.dart';
 import 'package:fluxora/services/traffic_reminder.dart';
 import 'traffic_reminder_editor.dart';
 import 'traffic_app_icon.dart';
+import 'package:fluxora/clash/clash.dart';
 import 'package:flutter/material.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/connection_rule.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/views/config/general.dart';
+import 'package:fluxora/views/connection/item.dart';
+import 'package:fluxora/views/access.dart';
+import 'package:fluxora/views/connection/rule_actions.dart';
 import 'package:fluxora/models/traffic_insights.dart';
+import 'package:fluxora/models/traffic_analysis.dart';
+import 'package:fluxora/models/models.dart';
 import 'package:fluxora/services/traffic_insights.dart';
 import 'package:fluxora/services/traffic_app_icons.dart';
+import 'package:fluxora/services/traffic_application.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
+import 'package:fluxora/widgets/dialog.dart';
+import 'package:fluxora/widgets/list.dart';
 import 'package:fluxora/widgets/tab.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'traffic_chart.dart';
 import 'traffic_live_panel.dart';
 import 'traffic_composition.dart';
 
-class TrafficInsightsView extends StatefulWidget {
+class TrafficInsightsView extends ConsumerStatefulWidget {
   final TrafficRepository? repository;
   final TrafficReminderStore? reminderStore;
   final DateTime Function()? now;
@@ -31,10 +45,11 @@ class TrafficInsightsView extends StatefulWidget {
     this.now,
   });
   @override
-  State<TrafficInsightsView> createState() => _TrafficInsightsViewState();
+  ConsumerState<TrafficInsightsView> createState() =>
+      _TrafficInsightsViewState();
 }
 
-class _TrafficInsightsViewState extends State<TrafficInsightsView>
+class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
     with WidgetsBindingObserver {
   late final TrafficRepository _repository =
       widget.repository ?? CoreTrafficRepository();
@@ -66,7 +81,16 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   List<({TrafficApp app, TrafficReport report})> _ranked = [];
   final Map<String, String> _iconPaths = {};
   final Set<String> _iconAttempts = {};
+  final Set<String> _closingConnections = {};
+  List<TrackerInfo>? _connectionSource;
+  TrafficApplicationIndex? _applicationIndex;
+  bool? _applicationIndexAvailable;
+  int? _applicationIndexGeneration;
   bool _loadingIcons = false;
+  bool _applicationConnectionsRefreshing = false;
+  bool _applicationConnectionsRefreshFailed = false;
+  DateTime? _applicationConnectionsObservedAt;
+  int? _applicationConnectionsGeneration;
 
   Future<void> _loadIconPaths() async {
     final source = _repository is TrafficAppIconSource
@@ -130,8 +154,197 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
     return _ranked;
   }
 
+  TrafficApplicationSnapshot? _applicationSnapshot(
+    TrafficApp app,
+    List<TrackerInfo> connections,
+  ) {
+    final available =
+        _applicationConnectionsObservedAt != null &&
+        _applicationConnectionsGeneration ==
+            globalState.appController.delayConfigGeneration &&
+        system.isDesktop &&
+        _hasApplicationConnectionTransport;
+    if (!available) {
+      return TrafficApplicationSnapshot.unavailable(app.key);
+    }
+    if (!identical(_connectionSource, connections) ||
+        _applicationIndexAvailable != available ||
+        _applicationIndexGeneration !=
+            globalState.appController.delayConfigGeneration) {
+      _connectionSource = connections;
+      _applicationIndexAvailable = available;
+      _applicationIndexGeneration =
+          globalState.appController.delayConfigGeneration;
+      _applicationIndex = TrafficApplicationIndex(
+        connections,
+        os: Platform.operatingSystem,
+        available: available,
+      );
+    }
+    return _applicationIndex?.forKey(app.key);
+  }
+
+  Future<void> _refreshApplicationConnections() async {
+    if (!mounted ||
+        !_foreground ||
+        !system.isDesktop ||
+        _applicationConnectionsRefreshing) {
+      return;
+    }
+    setState(() {
+      _applicationConnectionsRefreshing = true;
+      _applicationConnectionsRefreshFailed = false;
+    });
+    final generation = globalState.appController.delayConfigGeneration;
+    try {
+      if (!_hasApplicationConnectionTransport) {
+        throw StateError('connections_unavailable');
+      }
+      final connections = await clashCore
+          .getConnections(throwOnError: true)
+          .timeout(const Duration(seconds: 3));
+      if (!_connectionRequestIsCurrent(generation)) return;
+      ref.read(connectionsProvider.notifier).state = connections;
+      setState(() {
+        _applicationConnectionsObservedAt = DateTime.now();
+        _applicationConnectionsGeneration = generation;
+        _applicationConnectionsRefreshFailed = false;
+      });
+    } catch (_) {
+      if (_connectionRequestIsCurrent(generation)) {
+        setState(() => _applicationConnectionsRefreshFailed = true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _applicationConnectionsRefreshing = false);
+      }
+    }
+  }
+
+  bool _connectionRequestIsCurrent(int generation) =>
+      mounted &&
+      _foreground &&
+      system.isDesktop &&
+      globalState.appController.delayConfigGeneration == generation &&
+      _hasApplicationConnectionTransport;
+
+  bool get _hasApplicationConnectionTransport {
+    if (!system.isDesktop || !clashCore.hasLiveProcess) return false;
+    final bridge = clashCore.clashInterface;
+    return bridge is! ClashService || bridge.hasReadyTransport;
+  }
+
+  Future<void> _closeApplicationConnection(
+    TrafficApp app,
+    TrackerInfo candidate,
+  ) async {
+    if (_closingConnections.contains(candidate.id)) return;
+    final generation = globalState.appController.delayConfigGeneration;
+    final l = context.l10n;
+    final os = Platform.operatingSystem;
+    TrafficApplicationIndex index(List<TrackerInfo> connections) =>
+        TrafficApplicationIndex(
+          connections,
+          os: os,
+          available: system.isDesktop,
+        );
+    bool matches(List<TrackerInfo> connections) =>
+        index(
+          connections,
+        ).revalidateCloseTargets(app.key, [candidate]).length ==
+        1;
+
+    try {
+      if (!_hasApplicationConnectionTransport) {
+        throw StateError('connections_unavailable');
+      }
+      final beforeConfirm = await clashCore
+          .getConnections(throwOnError: true)
+          .timeout(const Duration(seconds: 3));
+      if (!_connectionRequestIsCurrent(generation) || !matches(beforeConfirm)) {
+        if (mounted) globalState.showNotifier(l.connectionStale);
+        return;
+      }
+    } catch (_) {
+      if (mounted) globalState.showNotifier(l.uiConnectionsUnavailable);
+      return;
+    }
+
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(context.l10n.uiCloseConnection),
+        content: Text(
+          '${candidate.metadata.host.isNotEmpty ? candidate.metadata.host : candidate.metadata.destinationIP}\n${context.l10n.uiMatchedRule}: ${candidate.rule.isEmpty ? context.l10n.uiNotProvided : candidate.rule}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(context.l10n.nodeDetailCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(context.l10n.uiCloseConnection),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    if (!_connectionRequestIsCurrent(generation)) {
+      globalState.showNotifier(l.connectionStale);
+      return;
+    }
+
+    setState(() => _closingConnections.add(candidate.id));
+    try {
+      final beforeClose = await clashCore
+          .getConnections(throwOnError: true)
+          .timeout(const Duration(seconds: 3));
+      if (!_connectionRequestIsCurrent(generation)) return;
+      if (!matches(beforeClose)) {
+        globalState.showNotifier(l.connectionStale);
+        return;
+      }
+      final closed = await clashCore.clashInterface.closeConnection(
+        candidate.id,
+      );
+      if (closed != true) throw StateError('connection_close_failed');
+      if (mounted) globalState.showNotifier(l.uiConnectionClosed);
+      try {
+        final latest = await clashCore
+            .getConnections(throwOnError: true)
+            .timeout(const Duration(seconds: 3));
+        if (_connectionRequestIsCurrent(generation)) {
+          ref.read(connectionsProvider.notifier).state = latest;
+          setState(() {
+            _applicationConnectionsObservedAt = DateTime.now();
+            _applicationConnectionsGeneration = generation;
+            _applicationConnectionsRefreshFailed = false;
+          });
+        }
+      } catch (_) {
+        if (_connectionRequestIsCurrent(generation)) {
+          setState(() => _applicationConnectionsRefreshFailed = true);
+          globalState.showNotifier(l.uiRefreshFailedShowingTheLastSnapshot);
+        }
+      }
+    } catch (_) {
+      if (mounted) globalState.showNotifier(l.uiError);
+    } finally {
+      if (mounted) setState(() => _closingConnections.remove(candidate.id));
+    }
+  }
+
   void _navigate(VoidCallback update) {
+    final previousApp = _appKey;
     setState(update);
+    if (previousApp != _appKey && _appKey != null) {
+      _applicationConnectionsObservedAt = null;
+      _applicationConnectionsGeneration = null;
+      _applicationConnectionsRefreshFailed = false;
+      unawaited(_refreshApplicationConnections());
+    }
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -275,7 +488,10 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
-    if (_foreground) unawaited(_read());
+    if (_foreground) {
+      unawaited(_read());
+      if (_appKey != null) unawaited(_refreshApplicationConnections());
+    }
   }
 
   @override
@@ -427,6 +643,9 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
   Widget build(BuildContext context) {
     final ledger = _snapshot?.ledger;
     final app = ledger?.apps.where((a) => a.key == _appKey).firstOrNull;
+    final applicationSnapshot = app == null
+        ? null
+        : _applicationSnapshot(app, ref.watch(connectionsProvider));
     final report = ledger?.report(_range, app: app);
     final canChange = _snapshot?.online == true && !_busy;
     final rows = _rows(ledger);
@@ -544,6 +763,13 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                     )
                                   else if (app != null) ...[
                                     section(_summary(report)),
+                                    if (ledger != null && !_settings)
+                                      section(
+                                        _applicationNetworkActivity(
+                                          app,
+                                          applicationSnapshot,
+                                        ),
+                                      ),
                                     section(_trend(report)),
                                     section(
                                       ExpansionTile(
@@ -650,6 +876,11 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
                                               )
                                             : _summary(report),
                                       ),
+                                    if (ledger != null &&
+                                        _range.period !=
+                                            TrafficPeriod.session &&
+                                        _range.period != TrafficPeriod.all)
+                                      section(_usageComparison(ledger)),
                                     section(
                                       LayoutBuilder(
                                         builder: (context, box) {
@@ -761,6 +992,15 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
             onPressed: _busy ? null : _refresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
+          if ((!_nested || app != null) && !_settings)
+            IconButton(
+              key: const ValueKey('traffic-usage-report'),
+              tooltip: context.l10n.uiUsageAnalysis,
+              onPressed: _snapshot?.ledger == null
+                  ? null
+                  : () => _showUsageReport(_snapshot!.ledger!),
+              icon: const Icon(Icons.description_outlined),
+            ),
           if (!_settings)
             IconButton(
               tooltip: context.l10n.uiStatisticsOptions,
@@ -1220,6 +1460,669 @@ class _TrafficInsightsViewState extends State<TrafficInsightsView>
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _usageComparison(TrafficLedger ledger) {
+    final comparison = TrafficUsageAnalysis.compare(
+      ledger,
+      _range,
+      now: _now(),
+    );
+    String signed(int? value) => value == null
+        ? context.l10n.uiComparisonUnavailable
+        : '${value >= 0 ? '+' : '−'}${formatTrafficBytes(value.abs())}';
+    final appComparisons = ledger.appsEnabled
+        ? TrafficUsageAnalysis.compareApps(
+            ledger,
+            _range,
+            now: _now(),
+          ).where((delta) => delta.key != 'unknown')
+        : const <TrafficAppDelta>[];
+    final deltas = appComparisons
+        .where(
+          (delta) =>
+              delta.status == TrafficComparisonStatus.exact &&
+              delta.totalDelta != null &&
+              delta.totalDelta != 0,
+        )
+        .toList();
+    final partialApps = appComparisons
+        .where(
+          (delta) =>
+              delta.status == TrafficComparisonStatus.partial &&
+              delta.current != null &&
+              delta.current!.total > 0,
+        )
+        .toList();
+    final appsByKey = {for (final app in ledger.apps) app.key: app};
+    final increases = deltas
+        .where((delta) => delta.totalDelta! > 0)
+        .take(3)
+        .toList();
+    final decreases = deltas
+        .where((delta) => delta.totalDelta! < 0)
+        .toList()
+        .reversed
+        .take(3);
+    return FluxoraCard(
+      key: const ValueKey('traffic-usage-analysis'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.compare_arrows_rounded, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  context.l10n.uiUsageAnalysis,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (comparison.current != null && comparison.previous != null) ...[
+            Text(
+              '${context.l10n.uiCurrentPeriod}: ${formatTrafficBytes(comparison.current!.total)}',
+            ),
+            Text(
+              '${context.l10n.uiPreviousPeriod}: ${formatTrafficBytes(comparison.previous!.total)}',
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${context.l10n.uiPeriodChange}: ${comparison.totalDelta! >= 0 ? '+' : '−'}${formatTrafficBytes(comparison.totalDelta!.abs())}'
+              '${comparison.totalPercentChange == null ? '' : ' · ${NumberFormat.percentPattern(Localizations.localeOf(context).toString()).format(comparison.totalPercentChange)}'}',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text(
+              '${context.l10n.connectionUpload}: ${signed(comparison.uploadDelta)} · '
+              '${context.l10n.connectionDownload}: ${signed(comparison.downloadDelta)}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (comparison.status == TrafficComparisonStatus.partial)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${context.l10n.uiPartialRecordsObservedTrafficOnly} · ${comparison.pairedBuckets}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ] else
+            Text(
+              context.l10n.uiComparisonUnavailable,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          if (increases.isNotEmpty || decreases.isNotEmpty) ...[
+            const Divider(height: 24),
+            Text(
+              context.l10n.uiAppRanking,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            for (final delta in [...increases, ...decreases])
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      delta.totalDelta! > 0
+                          ? Icons.arrow_upward_rounded
+                          : Icons.arrow_downward_rounded,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _appName(appsByKey[delta.key]!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${delta.totalDelta! > 0 ? '+' : '−'}${formatTrafficBytes(delta.totalDelta!.abs())}',
+                      textDirection: TextDirection.ltr,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (partialApps.isNotEmpty) ...[
+            if (increases.isNotEmpty || decreases.isNotEmpty)
+              const Divider(height: 24),
+            if (comparison.status != TrafficComparisonStatus.partial)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  context.l10n.uiPartialRecordsObservedTrafficOnly,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ),
+            for (final delta in partialApps.take(5))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _appName(appsByKey[delta.key]!),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            '${context.l10n.uiCurrentPeriod}: ${formatTrafficBytes(delta.current!.total)}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              context
+                  .l10n
+                  .uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis,
+              style: Theme.of(context).textTheme.bodySmall,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _applicationNetworkActivity(
+    TrafficApp app,
+    TrafficApplicationSnapshot? snapshot,
+  ) {
+    final l = context.l10n;
+    final available =
+        snapshot?.observation == TrafficApplicationObservation.observed;
+    final singlePath =
+        available &&
+            snapshot!.connections
+                    .map((connection) => connection.metadata.processPath)
+                    .where((path) => path.isNotEmpty)
+                    .toSet()
+                    .length ==
+                1
+        ? snapshot.connections
+              .map((connection) => connection.metadata.processPath)
+              .firstWhere((path) => path.isNotEmpty)
+        : null;
+    final connections = available
+        ? snapshot!.connections
+        : const <TrackerInfo>[];
+    final profile = ref.watch(currentProfileProvider);
+    final receipt = globalState.lastAppliedConfig;
+    final canCreateRule =
+        singlePath != null &&
+        exactProcessPathRule(singlePath, 'DIRECT') != null &&
+        canCreateRuleDraft(ref, profile, receipt);
+    final undo = globalState.hasAppController
+        ? globalState.appController.pendingRuleUndo
+        : null;
+    final undoFields = undo?.rule.value.split(',') ?? const <String>[];
+    final canUndoRule =
+        profile != null &&
+        receipt != null &&
+        globalState.hasAppController &&
+        globalState.isStart &&
+        undo != null &&
+        undo.receipt == receipt &&
+        undo.after == profile.overrideData &&
+        undoFields.length >= 3 &&
+        undoFields[0] == 'PROCESS-PATH' &&
+        undoFields[1] == singlePath &&
+        receipt.id == profile.id &&
+        receipt.generation == globalState.appController.delayConfigGeneration &&
+        !receipt.warnings;
+    return FluxoraCard(
+      key: ValueKey('traffic-app-network-${app.key}'),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.hub_outlined, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l.uiApplicationNetworkActivity,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              if (available) Text('${connections.length}'),
+              if (system.isDesktop)
+                IconButton(
+                  tooltip: l.refresh,
+                  onPressed: _applicationConnectionsRefreshing
+                      ? null
+                      : _refreshApplicationConnections,
+                  icon: _applicationConnectionsRefreshing
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh_rounded),
+                ),
+            ],
+          ),
+          if (_applicationConnectionsObservedAt != null)
+            Text(
+              l.aggregateLastUpdated(
+                DateFormat.Hm(
+                  Localizations.localeOf(context).toString(),
+                ).format(_applicationConnectionsObservedAt!),
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          if (_applicationConnectionsRefreshFailed)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                l.uiRefreshFailedShowingTheLastSnapshot,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          const SizedBox(height: 8),
+          if (_applicationConnectionsRefreshing &&
+              _applicationConnectionsObservedAt == null)
+            Row(
+              children: [
+                const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8),
+                Text(l.uiLoadingConnections),
+              ],
+            )
+          else if (_applicationConnectionsRefreshFailed &&
+              _applicationConnectionsObservedAt == null)
+            Text(
+              l.uiConnectionsUnavailable,
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else if (snapshot?.observation ==
+              TrafficApplicationObservation.unavailable)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l.uiApplicationIdentityUnavailable,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (system.isAndroid)
+                  ListItem.next(
+                    leading: const Icon(Icons.shield_outlined),
+                    title: Text(
+                      l.appAccessControl,
+                      key: const ValueKey('traffic-app-access-control-label'),
+                    ),
+                    subtitle: Text(l.uiAndroidVpnScopeUnknown),
+                    delegate: NextDelegate(
+                      title: l.appAccessControl,
+                      builder: (_) => const AccessView(),
+                    ),
+                  ),
+              ],
+            )
+          else if (snapshot?.observation ==
+              TrafficApplicationObservation.noConnections)
+            Text(
+              l.uiNoMatchingObservedConnections,
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else ...[
+            if (singlePath != null)
+              SelectableText(
+                singlePath,
+                textDirection: TextDirection.ltr,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            if (canCreateRule)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: ValueKey('traffic-app-create-rule-${app.key}'),
+                  icon: const Icon(Icons.playlist_add),
+                  label: Text(l.uiCreateApplicationRule),
+                  onPressed: () async {
+                    try {
+                      await showRuleDraftFromCurrentProfile(
+                        context,
+                        ref,
+                        receipt: receipt!,
+                        targets: const [],
+                        processPath: singlePath,
+                        title: l.uiCreateApplicationRule,
+                      );
+                      if (mounted) setState(() {});
+                    } catch (_) {
+                      if (mounted) context.showNotifier(l.ruleContextChanged);
+                    }
+                  },
+                ),
+              ),
+            if (canUndoRule)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: ValueKey('traffic-app-undo-rule-${app.key}'),
+                  icon: const Icon(Icons.undo),
+                  label: Text(l.undo),
+                  onPressed: () async {
+                    try {
+                      await globalState.appController.saveConnectionRule(
+                        undo.edit(profile),
+                      );
+                      if (mounted) setState(() {});
+                    } catch (_) {
+                      if (mounted) context.showNotifier(l.ruleContextChanged);
+                    }
+                  },
+                ),
+              ),
+            if (undo != null &&
+                singlePath != null &&
+                connections.any(undo.observed))
+              Text(
+                l.ruleObservedExact,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                Text(
+                  '${l.connectionUpload}: ${snapshot!.hasCompleteRates ? '${formatTrafficBytes(snapshot.uploadBytesPerSecond!)} ${l.uiPerSecond}' : l.uiNotProvided}',
+                ),
+                Text(
+                  '${l.connectionDownload}: ${snapshot.hasCompleteRates ? '${formatTrafficBytes(snapshot.downloadBytesPerSecond!)} ${l.uiPerSecond}' : l.uiNotProvided}',
+                ),
+              ],
+            ),
+            for (final (label, values) in [
+              (l.uiObservedPath, snapshot.chains),
+              (l.uiMatchedRule, snapshot.rules),
+              (l.uiAnyProtocol, snapshot.protocols),
+            ])
+              if (values.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                      for (final entry in values.entries)
+                        Chip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(
+                            '${entry.key} · ${entry.value}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            if (connections.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: math
+                    .min(
+                      360.0,
+                      math.max(TrackerInfoItem.height, 1.0) *
+                          connections.length,
+                    )
+                    .toDouble(),
+                child: ListView.builder(
+                  itemCount: connections.length,
+                  itemBuilder: (context, index) {
+                    final connection = connections[index];
+                    return TrackerInfoItem(
+                      key: ValueKey(
+                        'traffic-app-connection-${app.key}-${connection.id}',
+                      ),
+                      index: index,
+                      count: connections.length,
+                      trackerInfo: connection,
+                      active: true,
+                      detailTitle: l.details,
+                      trailing: IconButton(
+                        tooltip: l.uiCloseConnection,
+                        onPressed: _closingConnections.contains(connection.id)
+                            ? null
+                            : () =>
+                                  _closeApplicationConnection(app, connection),
+                        icon: _closingConnections.contains(connection.id)
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.block_rounded),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _usageReport(TrafficLedger ledger, {TrafficApp? app}) {
+    final now = _now();
+    final report = ledger.report(_range, app: app);
+    final comparison = TrafficUsageAnalysis.compare(
+      ledger,
+      _range,
+      app: app,
+      now: now,
+    );
+    final appComparisons = app == null && ledger.appsEnabled
+        ? TrafficUsageAnalysis.compareApps(
+            ledger,
+            _range,
+            now: now,
+          ).where((delta) => delta.key != 'unknown')
+        : const <TrafficAppDelta>[];
+    final deltas = appComparisons
+        .where(
+          (delta) =>
+              delta.status == TrafficComparisonStatus.exact &&
+              delta.totalDelta != null,
+        )
+        .toList();
+    final partialApps = appComparisons
+        .where(
+          (delta) =>
+              delta.status == TrafficComparisonStatus.partial &&
+              delta.current != null &&
+              delta.current!.total > 0,
+        )
+        .toList();
+    final forecast = app == null
+        ? TrafficBudgetForecast.evaluate(ledger, _reminder, now)
+        : null;
+    final peakPoints = report.points.where((point) => point.bytes != null);
+    final peak = peakPoints.isEmpty
+        ? null
+        : peakPoints.reduce(
+            (first, next) =>
+                first.bytes!.total >= next.bytes!.total ? first : next,
+          );
+    final lines = <String>[
+      context.l10n.trafficUsage,
+      '${_period(_range.period)} · ${_rangeLabel(ledger, null)}',
+      '${context.l10n.trafficUsage}: ${report.bytes == null ? context.l10n.noUsageData : formatTrafficBytes(report.bytes!.total)}',
+      '${context.l10n.connectionUpload}: ${report.bytes == null ? context.l10n.uiNotProvided : formatTrafficBytes(report.bytes!.up)}',
+      '${context.l10n.connectionDownload}: ${report.bytes == null ? context.l10n.uiNotProvided : formatTrafficBytes(report.bytes!.down)}',
+      if (app == null)
+        '${context.l10n.trafficUnknownBytes}: ${formatTrafficBytes(report.unassigned.total)}',
+      '${context.l10n.uiCurrentPeriod}: ${comparison.current == null ? context.l10n.uiComparisonUnavailable : formatTrafficBytes(comparison.current!.total)}',
+      '${context.l10n.uiPreviousPeriod}: ${comparison.previous == null ? context.l10n.uiComparisonUnavailable : formatTrafficBytes(comparison.previous!.total)}',
+      '${context.l10n.uiPeriodChange}: ${comparison.totalDelta == null ? context.l10n.uiComparisonUnavailable : '${comparison.totalDelta! >= 0 ? '+' : '−'}${formatTrafficBytes(comparison.totalDelta!.abs())}'} · ${context.l10n.connectionUpload} ${comparison.uploadDelta == null ? context.l10n.uiComparisonUnavailable : '${comparison.uploadDelta! >= 0 ? '+' : '−'}${formatTrafficBytes(comparison.uploadDelta!.abs())}'} · ${context.l10n.connectionDownload} ${comparison.downloadDelta == null ? context.l10n.uiComparisonUnavailable : '${comparison.downloadDelta! >= 0 ? '+' : '−'}${formatTrafficBytes(comparison.downloadDelta!.abs())}'}',
+      report.partial || partialApps.isNotEmpty
+          ? context.l10n.uiPartialRecordsObservedTrafficOnly
+          : context.l10n.uiCompleteRecordsObservedTrafficOnly,
+      if (app != null) context.l10n.uiAppUsage,
+      if (app == null) '${context.l10n.uiAppRanking}: ${deltas.length}',
+      if (deltas.isNotEmpty)
+        for (var i = 0; i < deltas.length && i < 5; i++)
+          '${context.l10n.uiApplicationNumber(i + 1)}: ${deltas[i].totalDelta! >= 0 ? '+' : '−'}${formatTrafficBytes(deltas[i].totalDelta!.abs())}',
+      if (partialApps.isNotEmpty)
+        for (var i = 0; i < partialApps.length && i < 5; i++)
+          '${context.l10n.uiApplicationNumber(i + 1)} · ${context.l10n.uiCurrentPeriod}: ${formatTrafficBytes(partialApps[i].current!.total)}',
+      if (app == null && peak != null && _range.period != TrafficPeriod.session)
+        '${switch (_range.period) {
+          TrafficPeriod.today => context.l10n.uiPeakHour,
+          TrafficPeriod.week || TrafficPeriod.month => context.l10n.uiPeakDay,
+          TrafficPeriod.all => context.l10n.uiPeakMonth,
+          TrafficPeriod.session => context.l10n.uiPeakHour,
+        }}: ${peak.label} · ${formatTrafficBytes(peak.bytes!.total)}',
+      if (app == null && _reminder.enabled && _reminderUsage?.bytes != null)
+        '${context.l10n.uiProxyUsageReminder}: ${formatTrafficBytes(_reminderUsage!.bytes!.total)} / ${_reminder.limitBytes == null ? context.l10n.uiNotProvided : formatTrafficBytes(_reminder.limitBytes!)}',
+      if (forecast != null) ...[
+        '${context.l10n.uiBudgetRemaining}: ${formatTrafficBytes(forecast.remainingBytes)}',
+        '${context.l10n.uiEstimatedDailyAverage}: ${formatTrafficBytes(forecast.averageBytesPerDay.round())}',
+        if (forecast.estimatedAt.isAfter(
+          TrafficReminderCycle.at(now, _reminder.startDay).end,
+        ))
+          context.l10n.uiBudgetMayNotReachThisCycle
+        else
+          '${context.l10n.uiEstimatedBudgetReached}: ${_date(forecast.estimatedAt)}',
+      ],
+      context.l10n.uiCountsTrafficThroughFluxoraIncludingDirectConnectionsThis,
+    ];
+    return lines.join('\n');
+  }
+
+  Future<void> _showUsageReport(TrafficLedger ledger) async {
+    final app = ledger.apps.where((item) => item.key == _appKey).firstOrNull;
+    final report = _usageReport(ledger, app: app);
+    final csv = TrafficUsageExport.csv(
+      ledger,
+      _range,
+      _now(),
+      selectedApp: app,
+    );
+    var busy = false;
+    var failed = false;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (dialog, update) => GlassAlertDialog(
+          title: Text(context.l10n.trafficUsage),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SelectableText(report),
+                  if (failed)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        context.l10n.uiError,
+                        style: TextStyle(color: dialog.colorScheme.error),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(dialog),
+              child: Text(context.l10n.close),
+            ),
+            TextButton.icon(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      update(() {
+                        busy = true;
+                        failed = false;
+                      });
+                      try {
+                        final path = await picker.saveFile(
+                          'Fluxora-traffic-report.csv',
+                          Uint8List.fromList(utf8.encode(csv)),
+                          allowedExtensions: const ['csv'],
+                        );
+                        if (dialog.mounted && path != null) {
+                          Navigator.pop(dialog);
+                        }
+                      } catch (_) {
+                        failed = true;
+                      } finally {
+                        if (dialog.mounted) update(() => busy = false);
+                      }
+                    },
+              icon: const Icon(Icons.table_chart_outlined),
+              label: Text(context.l10n.uiCsv),
+            ),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      update(() {
+                        busy = true;
+                        failed = false;
+                      });
+                      try {
+                        final path = await picker.saveFile(
+                          'Fluxora-traffic-report.txt',
+                          Uint8List.fromList(utf8.encode(report)),
+                          allowedExtensions: const ['txt'],
+                        );
+                        if (dialog.mounted && path != null) {
+                          Navigator.pop(dialog);
+                        }
+                      } catch (_) {
+                        failed = true;
+                      } finally {
+                        if (dialog.mounted) update(() => busy = false);
+                      }
+                    },
+              child: Text(failed ? context.l10n.retry : context.l10n.export),
+            ),
+          ],
+        ),
       ),
     );
   }

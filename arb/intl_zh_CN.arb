@@ -2003,6 +2003,10 @@
   "@uiCloseConnection": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
   },
+  "uiConnectionClosed": "连接已关闭",
+  "@uiConnectionClosed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiAnyProtocol": "不限协议",
   "@uiAnyProtocol": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
@@ -3149,6 +3153,18 @@
   "@uiAppUsage": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiApplicationNetworkActivity": "应用网络活动",
+  "@uiApplicationNetworkActivity": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoMatchingObservedConnections": "未观察到匹配的连接",
+  "@uiNoMatchingObservedConnections": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationIdentityUnavailable": "无法确认应用身份",
+  "@uiApplicationIdentityUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiBackToRanking": "返回排行榜",
   "@uiBackToRanking": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
@@ -3193,12 +3209,28 @@
   "@uiPreviousPeriod": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiCurrentPeriod": "当前周期",
+  "@uiCurrentPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeriodChange": "周期变化",
+  "@uiPeriodChange": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiComparisonUnavailable": "暂无法比较",
+  "@uiComparisonUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiOfflineHistory": "离线历史",
   "@uiOfflineHistory": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiPartialRecordsObservedTrafficOnly": "部分记录，仅统计已观察到的流量",
   "@uiPartialRecordsObservedTrafficOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCompleteRecordsObservedTrafficOnly": "完整记录：仅包含已观察到的流量",
+  "@uiCompleteRecordsObservedTrafficOnly": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiNextPeriod": "下一期",
@@ -3224,6 +3256,19 @@
   "uiTrafficTrend": "流量趋势",
   "@uiTrafficTrend": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUsageAnalysis": "流量使用分析",
+  "@uiUsageAnalysis": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationNumber": "应用 {number}",
+  "@uiApplicationNumber": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   },
   "uiHourlyUsage": "时段分布",
   "@uiHourlyUsage": {
@@ -6155,6 +6200,7 @@
   "configTrailHint": "后续修改优先。预览不展开 Provider，也不执行脚本。",
   "configCandidate": "待应用预览",
   "configAggregateStage": "聚合生成",
+  "uiCreateApplicationRule": "为此应用创建规则",
   "ruleFromConnection": "创建精确规则",
   "ruleFirst": "本地规则首位",
   "ruleLast": "本地规则末尾",
@@ -6181,5 +6227,14 @@
   "trafficScopeLedger": "范围为已记录的应用连接，含直连。“仅统计代理”使用另一组计数。",
   "ruleObservedExact": "新连接的规则和策略组与保存项一致",
   "ruleNoReceipt": "尚未确认生效配置，仅可检查当前订阅。",
-  "davOldKeyNotRemoved": "设置已保存，但未能从密钥库移除旧的 WebDAV 密码。"
+  "davOldKeyNotRemoved": "设置已保存，但未能从密钥库移除旧的 WebDAV 密码。",
+  "uiRejectTarget": "拒绝连接",
+  "uiPerSecond": "每秒",
+  "uiCsv": "CSV 文件",
+  "uiBudgetRemaining": "预算剩余",
+  "uiEstimatedDailyAverage": "预计日均用量",
+  "uiEstimatedBudgetReached": "预计达到预算的时间",
+  "uiBudgetMayNotReachThisCycle": "按当前速度估算，本周期可能不会达到预算。",
+  "uiAndroidVpnScopeUnknown": "此流量记录未提供 Android 包身份，因此无法确认该应用是否进入 VPN 接管范围。",
+  "uiProcessRuleScope": "Core 匹配此路径时不区分大小写或 UID；其他匹配的进程也可能受影响。"
 }

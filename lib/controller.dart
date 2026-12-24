@@ -2327,9 +2327,9 @@ class AppController {
                   (scripts.currentScript != null &&
                       profile.useScriptOverride) ||
                   (change != null &&
-                      !_ref
-                          .read(groupsProvider)
-                          .any((group) => group.name == change.target)))) {
+                      !change.targetIsAvailable(
+                        _ref.read(groupsProvider).map((group) => group.name),
+                      )))) {
             throw StateError(appLocalizations.ruleContextChanged);
           }
           if (_disposed ||

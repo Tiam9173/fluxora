@@ -8,10 +8,29 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/dns_query.dart';
 
 final _invalidGroup = RegExp(r'[,\x00-\x1F]');
+final _invalidProcessPath = RegExp(r'[,\x00-\x1F\x7F*?]');
 bool validRuleGroup(String target) =>
     target.isNotEmpty &&
     target.trim() == target &&
     !_invalidGroup.hasMatch(target);
+
+/// Builds an exact process-path rule only for an absolute, unambiguous path.
+/// Core X compares paths case-insensitively and does not restrict the UID.
+/// Keep the observed spelling; the preview must explain this wider scope.
+String? exactProcessPathRule(String path, String target) {
+  final absolute =
+      path.startsWith('/') ||
+      RegExp(r'^[A-Za-z]:[\\/]').hasMatch(path) ||
+      RegExp(r'^\\\\[^\\]+\\[^\\]+(?:\\.*)?$').hasMatch(path);
+  if (!validRuleGroup(target) ||
+      path.isEmpty ||
+      path.trim() != path ||
+      !absolute ||
+      _invalidProcessPath.hasMatch(path)) {
+    return null;
+  }
+  return 'PROCESS-PATH,$path,$target';
+}
 
 /// Only single addresses and literal DNS names are accepted. An input must
 /// never supply another rule parameter, an action or an expanded network.
@@ -42,7 +61,13 @@ bool ruleConflict(String proposed, List<String> existing, int position) {
     if (p.length == 2 && p.first == 'MATCH') return true;
     if (p.length < 3) continue;
     if (p[0] == match[0] &&
-        p[1].toLowerCase() == match[1] &&
+        (match[0] == 'PROCESS-PATH'
+            ? RegExp(
+                '^${RegExp.escape(p[1])}\$',
+                caseSensitive: false,
+                unicode: true,
+              ).hasMatch(match[1])
+            : p[1].toLowerCase() == match[1]) &&
         !p.skip(3).contains('src')) {
       return true;
     }
@@ -89,6 +114,11 @@ class ConnectionRuleEdit {
   final String target;
   final bool undo;
 
+  bool get isBuiltinTarget => target == 'DIRECT' || target == 'REJECT';
+
+  bool targetIsAvailable(Iterable<String> groupNames) =>
+      isBuiltinTarget || groupNames.contains(target);
+
   bool current(Profile? active, AppliedConfig? applied, int generation) =>
       applied == receipt &&
       receipt.id == profile.id &&
@@ -100,9 +130,14 @@ class ConnectionRuleEdit {
   void verify(Map<String, dynamic> candidate) {
     final rules = candidate['rules'];
     final groups = candidate['proxy-groups'];
+    final fields = rule.value.split(',');
     if (rules is! List ||
         groups is! List ||
-        groups.whereType<Map>().where((g) => g['name'] == target).length != 1 ||
+        fields.length < 3 ||
+        fields[2] != target ||
+        (!isBuiltinTarget &&
+            groups.whereType<Map>().where((g) => g['name'] == target).length !=
+                1) ||
         rules.where((e) => e == rule.value).length != (undo ? 0 : 1)) {
       throw StateError('Rule changed');
     }
@@ -216,6 +251,7 @@ class RuleUndo {
     return switch (fields.first) {
       'DOMAIN' => info.rule == 'Domain',
       'IP-CIDR' || 'IP-CIDR6' => info.rule == 'IPCIDR',
+      'PROCESS-PATH' => info.rule == 'ProcessPath',
       _ => false,
     };
   }

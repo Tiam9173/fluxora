@@ -2003,6 +2003,10 @@
   "@uiCloseConnection": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
   },
+  "uiConnectionClosed": "接続を閉じました",
+  "@uiConnectionClosed": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiAnyProtocol": "すべてのプロトコル",
   "@uiAnyProtocol": {
     "description": "Fluxora UI: lib/views/connection/connections.dart"
@@ -3149,6 +3153,18 @@
   "@uiAppUsage": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiApplicationNetworkActivity": "アプリのネットワーク活動",
+  "@uiApplicationNetworkActivity": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiNoMatchingObservedConnections": "該当する接続は観測されていません",
+  "@uiNoMatchingObservedConnections": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationIdentityUnavailable": "アプリの識別情報を利用できません",
+  "@uiApplicationIdentityUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiBackToRanking": "ランキングに戻る",
   "@uiBackToRanking": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
@@ -3193,12 +3209,28 @@
   "@uiPreviousPeriod": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiCurrentPeriod": "現在の期間",
+  "@uiCurrentPeriod": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiPeriodChange": "期間の変化",
+  "@uiPeriodChange": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiComparisonUnavailable": "比較できません",
+  "@uiComparisonUnavailable": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
   "uiOfflineHistory": "オフラインの履歴",
   "@uiOfflineHistory": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiPartialRecordsObservedTrafficOnly": "一部の記録のみ：観測済みの通信量が対象です",
   "@uiPartialRecordsObservedTrafficOnly": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiCompleteRecordsObservedTrafficOnly": "完全な記録：観測された通信量のみ",
+  "@uiCompleteRecordsObservedTrafficOnly": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
   "uiNextPeriod": "次の期間",
@@ -3224,6 +3256,19 @@
   "uiTrafficTrend": "通信量の推移",
   "@uiTrafficTrend": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiUsageAnalysis": "使用状況の分析",
+  "@uiUsageAnalysis": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
+  },
+  "uiApplicationNumber": "アプリ {number}",
+  "@uiApplicationNumber": {
+    "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   },
   "uiHourlyUsage": "時間帯別の通信量",
   "@uiHourlyUsage": {
@@ -6155,6 +6200,7 @@
   "configTrailHint": "後の変更が優先。プレビューではプロバイダー展開やスクリプト実行を行いません。",
   "configCandidate": "適用前のプレビュー",
   "configAggregateStage": "統合",
+  "uiCreateApplicationRule": "このアプリのルールを作成",
   "ruleFromConnection": "完全一致ルールを作成",
   "ruleFirst": "ローカルルールの先頭",
   "ruleLast": "ローカルルールの末尾",
@@ -6181,5 +6227,14 @@
   "trafficScopeLedger": "記録されたアプリ接続には直接通信も含みます。プロキシ限定の集計は別です。",
   "ruleObservedExact": "新しい接続のルールとグループが一致",
   "ruleNoReceipt": "適用構成は未確認です。現在のプロファイルのみ確認できます。",
-  "davOldKeyNotRemoved": "設定を保存しましたが、以前の WebDAV パスワードをキーチェーンから削除できませんでした。"
+  "davOldKeyNotRemoved": "設定を保存しましたが、以前の WebDAV パスワードをキーチェーンから削除できませんでした。",
+  "uiRejectTarget": "拒否",
+  "uiPerSecond": "毎秒",
+  "uiCsv": "CSV",
+  "uiBudgetRemaining": "予算の残り",
+  "uiEstimatedDailyAverage": "1 日あたりの推定平均",
+  "uiEstimatedBudgetReached": "予算到達の予測日",
+  "uiBudgetMayNotReachThisCycle": "現在のペースでは、この期間中に予算に達しない可能性があります。",
+  "uiAndroidVpnScopeUnknown": "このトラフィック記録には Android のパッケージ ID がないため、VPN の対象か確認できません。",
+  "uiProcessRuleScope": "Core は大文字小文字や UID を区別せずこのパスに一致します。他の一致するプロセスにも影響する場合があります。"
 }
