@@ -25278,6 +25278,596 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Network environment`
+  String get r28Title {
+    return Intl.message(
+      'Network environment',
+      name: 'r28Title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current environment`
+  String get r28Overview {
+    return Intl.message(
+      'Current environment',
+      name: 'r28Overview',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reported network types`
+  String get r28AccessType {
+    return Intl.message(
+      'Reported network types',
+      name: 'r28AccessType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A network type does not confirm Internet access or VPN traffic capture.`
+  String get r28Caution {
+    return Intl.message(
+      'A network type does not confirm Internet access or VPN traffic capture.',
+      name: 'r28Caution',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recent changes`
+  String get r28Timeline {
+    return Intl.message(
+      'Recent changes',
+      name: 'r28Timeline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No network changes recorded in this session.`
+  String get r28Empty {
+    return Intl.message(
+      'No network changes recorded in this session.',
+      name: 'r28Empty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Initial observation`
+  String get r28Initial {
+    return Intl.message(
+      'Initial observation',
+      name: 'r28Initial',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network access changed`
+  String get r28NetworkChange {
+    return Intl.message(
+      'Network access changed',
+      name: 'r28NetworkChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS state changed`
+  String get r28DnsChange {
+    return Intl.message(
+      'DNS state changed',
+      name: 'r28DnsChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN or tunnel state changed`
+  String get r28TunnelChange {
+    return Intl.message(
+      'VPN or tunnel state changed',
+      name: 'r28TunnelChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Service state changed`
+  String get r28ServiceChange {
+    return Intl.message(
+      'Service state changed',
+      name: 'r28ServiceChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection check changed`
+  String get r28ConnectionChange {
+    return Intl.message(
+      'Connection check changed',
+      name: 'r28ConnectionChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App lifecycle changed`
+  String get r28LifecycleChange {
+    return Intl.message(
+      'App lifecycle changed',
+      name: 'r28LifecycleChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Configuration generation changed`
+  String get r28ConfigChange {
+    return Intl.message(
+      'Configuration generation changed',
+      name: 'r28ConfigChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node check recorded`
+  String get r28NodeTest {
+    return Intl.message(
+      'Node check recorded',
+      name: 'r28NodeTest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Before`
+  String get r28Before {
+    return Intl.message('Before', name: 'r28Before', desc: '', args: []);
+  }
+
+  /// `After`
+  String get r28After {
+    return Intl.message('After', name: 'r28After', desc: '', args: []);
+  }
+
+  /// `Not observed`
+  String get r28NotMeasured {
+    return Intl.message(
+      'Not observed',
+      name: 'r28NotMeasured',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not comparable: evidence is missing, stale, or belongs to another network revision.`
+  String get r28NotComparable {
+    return Intl.message(
+      'Not comparable: evidence is missing, stale, or belongs to another network revision.',
+      name: 'r28NotComparable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Evidence correlation`
+  String get r28Correlation {
+    return Intl.message(
+      'Evidence correlation',
+      name: 'r28Correlation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Observed facts`
+  String get r28Facts {
+    return Intl.message('Observed facts', name: 'r28Facts', desc: '', args: []);
+  }
+
+  /// `Changes in the same time window`
+  String get r28Concurrent {
+    return Intl.message(
+      'Changes in the same time window',
+      name: 'r28Concurrent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Possible relation`
+  String get r28Possible {
+    return Intl.message(
+      'Possible relation',
+      name: 'r28Possible',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Missing evidence`
+  String get r28Missing {
+    return Intl.message(
+      'Missing evidence',
+      name: 'r28Missing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Existing checks to review`
+  String get r28Checks {
+    return Intl.message(
+      'Existing checks to review',
+      name: 'r28Checks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timing alone does not prove cause.`
+  String get r28NoCause {
+    return Intl.message(
+      'Timing alone does not prove cause.',
+      name: 'r28NoCause',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No additional network checks are started.`
+  String get r28NoProbe {
+    return Intl.message(
+      'No additional network checks are started.',
+      name: 'r28NoProbe',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Record session events`
+  String get r28Record {
+    return Intl.message(
+      'Record session events',
+      name: 'r28Record',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Event recording is off.`
+  String get r28RecordOff {
+    return Intl.message(
+      'Event recording is off.',
+      name: 'r28RecordOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear the network event history for this app session?`
+  String get r28ClearConfirm {
+    return Intl.message(
+      'Clear the network event history for this app session?',
+      name: 'r28ClearConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Session-only history · up to 200 events`
+  String get r28HistoryLimit {
+    return Intl.message(
+      'Session-only history · up to 200 events',
+      name: 'r28HistoryLimit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The report includes event categories and safe status codes only. It omits network identifiers, addresses, hostnames, and raw errors.`
+  String get r28SafeReport {
+    return Intl.message(
+      'The report includes event categories and safe status codes only. It omits network identifiers, addresses, hostnames, and raw errors.',
+      name: 'r28SafeReport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Private DNS refresh failed`
+  String get r28DnsFailure {
+    return Intl.message(
+      'Private DNS refresh failed',
+      name: 'r28DnsFailure',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wi-Fi`
+  String get r28Wifi {
+    return Intl.message('Wi-Fi', name: 'r28Wifi', desc: '', args: []);
+  }
+
+  /// `Mobile network`
+  String get r28Mobile {
+    return Intl.message(
+      'Mobile network',
+      name: 'r28Mobile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ethernet`
+  String get r28Ethernet {
+    return Intl.message('Ethernet', name: 'r28Ethernet', desc: '', args: []);
+  }
+
+  /// `VPN`
+  String get r28Vpn {
+    return Intl.message('VPN', name: 'r28Vpn', desc: '', args: []);
+  }
+
+  /// `Bluetooth`
+  String get r28Bluetooth {
+    return Intl.message('Bluetooth', name: 'r28Bluetooth', desc: '', args: []);
+  }
+
+  /// `No network`
+  String get r28NoNetwork {
+    return Intl.message('No network', name: 'r28NoNetwork', desc: '', args: []);
+  }
+
+  /// `Other network`
+  String get r28OtherNetwork {
+    return Intl.message(
+      'Other network',
+      name: 'r28OtherNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unknown network`
+  String get r28UnknownNetwork {
+    return Intl.message(
+      'Unknown network',
+      name: 'r28UnknownNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Foreground`
+  String get r28Foreground {
+    return Intl.message(
+      'Foreground',
+      name: 'r28Foreground',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Background`
+  String get r28Background {
+    return Intl.message(
+      'Background',
+      name: 'r28Background',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inactive`
+  String get r28Inactive {
+    return Intl.message('Inactive', name: 'r28Inactive', desc: '', args: []);
+  }
+
+  /// `Hidden`
+  String get r28Hidden {
+    return Intl.message('Hidden', name: 'r28Hidden', desc: '', args: []);
+  }
+
+  /// `Detached`
+  String get r28Detached {
+    return Intl.message('Detached', name: 'r28Detached', desc: '', args: []);
+  }
+
+  /// `Timed out`
+  String get r28TimedOut {
+    return Intl.message('Timed out', name: 'r28TimedOut', desc: '', args: []);
+  }
+
+  /// `Inconclusive`
+  String get r28Inconclusive {
+    return Intl.message(
+      'Inconclusive',
+      name: 'r28Inconclusive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get r28FilterAll {
+    return Intl.message('All', name: 'r28FilterAll', desc: '', args: []);
+  }
+
+  /// `Network`
+  String get r28FilterNetwork {
+    return Intl.message(
+      'Network',
+      name: 'r28FilterNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS`
+  String get r28FilterDns {
+    return Intl.message('DNS', name: 'r28FilterDns', desc: '', args: []);
+  }
+
+  /// `VPN / tunnel`
+  String get r28FilterTunnel {
+    return Intl.message(
+      'VPN / tunnel',
+      name: 'r28FilterTunnel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failures`
+  String get r28FilterFailures {
+    return Intl.message(
+      'Failures',
+      name: 'r28FilterFailures',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recovery`
+  String get r28FilterRecovery {
+    return Intl.message(
+      'Recovery',
+      name: 'r28FilterRecovery',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network types`
+  String get r28NetworkTypes {
+    return Intl.message(
+      'Network types',
+      name: 'r28NetworkTypes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Uncertain`
+  String get r28Uncertain {
+    return Intl.message('Uncertain', name: 'r28Uncertain', desc: '', args: []);
+  }
+
+  /// `Unknown`
+  String get r28Unknown {
+    return Intl.message('Unknown', name: 'r28Unknown', desc: '', args: []);
+  }
+
+  /// `Runtime session changed`
+  String get r28SessionChange {
+    return Intl.message(
+      'Runtime session changed',
+      name: 'r28SessionChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Evidence source`
+  String get r28EvidenceSource {
+    return Intl.message(
+      'Evidence source',
+      name: 'r28EvidenceSource',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Evidence level`
+  String get r28EvidenceLevel {
+    return Intl.message(
+      'Evidence level',
+      name: 'r28EvidenceLevel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reported by system`
+  String get r28SystemReported {
+    return Intl.message(
+      'Reported by system',
+      name: 'r28SystemReported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Directly observed`
+  String get r28DirectlyObserved {
+    return Intl.message(
+      'Directly observed',
+      name: 'r28DirectlyObserved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System connectivity`
+  String get r28SourceConnectivity {
+    return Intl.message(
+      'System connectivity',
+      name: 'r28SourceConnectivity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android VPN callback`
+  String get r28SourceAndroid {
+    return Intl.message(
+      'Android VPN callback',
+      name: 'r28SourceAndroid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fluxora client`
+  String get r28SourceClient {
+    return Intl.message(
+      'Fluxora client',
+      name: 'r28SourceClient',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core status`
+  String get r28SourceCore {
+    return Intl.message(
+      'Core status',
+      name: 'r28SourceCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Existing network detection`
+  String get r28SourceDetection {
+    return Intl.message(
+      'Existing network detection',
+      name: 'r28SourceDetection',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

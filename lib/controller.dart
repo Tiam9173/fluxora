@@ -53,9 +53,11 @@ import 'manager/profile_chain_manager.dart';
 import 'manager/mesh_manager.dart';
 import 'services/core_health_service.dart';
 import 'services/config_history.dart';
+import 'services/network_environment.dart';
 import 'services/network_fingerprint_provider.dart';
 import 'services/system_proxy_readback.dart';
 import 'services/tun_readback.dart';
+import 'models/network_environment.dart';
 import 'models/models.dart';
 import 'views/profiles/override_profile.dart';
 
@@ -67,7 +69,25 @@ bool shouldStartAfterAppRecovery({
   required bool needsRecovery,
 }) => hasProfile && (isRunning || autoRun || needsRecovery);
 
+@visibleForTesting
+EnvironmentValue vpnEnvironmentValueFromRunState(String? state) =>
+    switch (state) {
+      'START' => EnvironmentValue.running,
+      'PENDING' => EnvironmentValue.pending,
+      'STOP' => EnvironmentValue.stopped,
+      _ => EnvironmentValue.unknown,
+    };
+
+@visibleForTesting
+EnvironmentValue environmentValueFromProxyMode(Mode mode) => switch (mode) {
+  Mode.rule => EnvironmentValue.rule,
+  Mode.global => EnvironmentValue.global,
+  Mode.direct => EnvironmentValue.direct,
+};
+
 class AppController {
+  static int _nextEnvironmentSession = 0;
+
   int? lastProfileModified;
 
   /// P2.6-D: the context this controller navigates / shows dialogs with.
@@ -131,6 +151,7 @@ class AppController {
 
   final Future<AuthorizeCode> Function({required bool currentCoreUsesHelper})
   _authorizeCore;
+  final int _environmentSession = ++_nextEnvironmentSession;
 
   AppController(
     this.context,
@@ -138,7 +159,25 @@ class AppController {
     Future<AuthorizeCode> Function({required bool currentCoreUsesHelper})?
     authorizeCore,
   }) : _ref = ref,
-       _authorizeCore = authorizeCore ?? system.authorizeCore;
+       _authorizeCore = authorizeCore ?? system.authorizeCore {
+    _syncNetworkEnvironmentRuntime();
+  }
+
+  void _syncNetworkEnvironmentRuntime() {
+    networkEnvironment.bindRuntime(
+      session: _environmentSession,
+      generation: _coreGeneration,
+    );
+  }
+
+  void _observeServiceState(bool running) {
+    _syncNetworkEnvironmentRuntime();
+    networkEnvironment.observe(
+      EnvironmentField.service,
+      running ? EnvironmentValue.running : EnvironmentValue.stopped,
+      source: EnvironmentSource.client,
+    );
+  }
 
   bool _disposed = false;
   bool _deferredStartupProfilePreparation = false;
@@ -176,6 +215,7 @@ class AppController {
     _cancelConnectionCheck();
     _updateGroupsRetryTimer?.cancel();
     _coreGeneration++;
+    _syncNetworkEnvironmentRuntime();
     _backgroundLoadVersion++;
     _groupDelayGeneration++;
     _localIpRequest++;
@@ -270,6 +310,7 @@ class AppController {
     _invalidateGroupDelays();
     _backgroundTimeoutCounts.clear();
     _coreGeneration++;
+    _syncNetworkEnvironmentRuntime();
     _backgroundLoadVersion++;
     _groupsRefreshGeneration = null;
     _discardObservedRoute();
@@ -504,6 +545,7 @@ class AppController {
   Future<void> _updateStatus(bool isStart) async {
     if (isStart) {
       if (globalState.isStart) {
+        _observeServiceState(true);
         if (!_ref.read(runTimeProvider.notifier).isStart) {
           _ref.read(runTimeProvider.notifier).value = 0;
         }
@@ -525,6 +567,7 @@ class AppController {
       if (globalState.isStart && !_ref.read(runTimeProvider.notifier).isStart) {
         _ref.read(runTimeProvider.notifier).value = 0;
       }
+      if (globalState.isStart) _observeServiceState(true);
     } else {
       // A refused stop remains retryable, but it is never permission to restart.
       stopCoreWatchdog();
@@ -532,6 +575,7 @@ class AppController {
       _ref.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.untested;
       await globalState.handleStop();
+      _observeServiceState(false);
       _ref.read(runTimeProvider.notifier).value = null;
       clashCore.resetTraffic();
       _ref.read(trafficsProvider.notifier).clear();
@@ -734,6 +778,8 @@ class AppController {
       return;
     }
     connectionCheckAttemptsForTest++;
+    _syncNetworkEnvironmentRuntime();
+    final environment = networkEnvironment.ticket;
     final routeOnly = desktopLocalProxyOnly;
     if (retries == 0 && !routeOnly) {
       _ref.read(connectionCheckProvider.notifier).state =
@@ -754,6 +800,12 @@ class AppController {
     if (configured != getRealTestUrl(null) || port != effectiveMixedPort) {
       return _checkConnection(generation);
     }
+    networkEnvironment.observe(
+      EnvironmentField.connection,
+      reachable ? EnvironmentValue.success : EnvironmentValue.failure,
+      source: EnvironmentSource.detection,
+      origin: environment,
+    );
 
     // Android can deliver the successful IP lookup before the dedicated
     // connectivity probe is observed. That request is still an app-owned
@@ -3976,14 +4028,26 @@ class AppController {
   Future<void> _handleNativeEvent(String method, dynamic arguments) async {
     if (_disposed || !context.mounted) return;
     if (method == 'networkChanged') {
+      _syncNetworkEnvironmentRuntime();
+      networkEnvironment.invalidateNetwork();
       detectionState.startCheck(clearPrevious: true);
       await refreshAndroidPrivateDnsOnNetworkChanged();
-    } else if (method == 'vpnStartFailed' &&
-        !_isStarting &&
-        !_ref.read(isRestartingCoreProvider)) {
-      globalState.showNotifier(appLocalizations.networkErrorRetryLater);
+    } else if (method == 'vpnStartFailed') {
+      networkEnvironment.observe(
+        EnvironmentField.vpn,
+        EnvironmentValue.failure,
+        source: EnvironmentSource.androidCallback,
+      );
+      if (!_isStarting && !_ref.read(isRestartingCoreProvider)) {
+        globalState.showNotifier(appLocalizations.networkErrorRetryLater);
+      }
     } else if (method == 'runStateChanged') {
       final state = arguments as String?;
+      networkEnvironment.observe(
+        EnvironmentField.vpn,
+        vpnEnvironmentValueFromRunState(state),
+        source: EnvironmentSource.androidCallback,
+      );
       if (state == 'STOP' && !_stoppingForRestart) {
         // Native revoke/notification stop can arrive while scripts are still
         // preparing, before waitForVpnStart installs its event listener.
@@ -4573,8 +4637,18 @@ class AppController {
 
   Future<void> refreshAndroidPrivateDnsOnNetworkChanged() async {
     if (!system.isAndroid) return;
+    _syncNetworkEnvironmentRuntime();
+    final environment = networkEnvironment.ticket;
     await _coreLifecycleLock.synchronized(() async {
       final serverName = await utils.getAndroidPrivateDnsServerName();
+      networkEnvironment.observe(
+        EnvironmentField.privateDns,
+        serverName == null || serverName.isEmpty
+            ? EnvironmentValue.unknown
+            : EnvironmentValue.strict,
+        source: EnvironmentSource.androidCallback,
+        origin: environment,
+      );
       if (serverName == null ||
           serverName == globalState.androidPrivateDnsServerName) {
         return;
@@ -4592,8 +4666,20 @@ class AppController {
           timeout: const Duration(seconds: 5),
         );
         if (error.isNotEmpty) throw StateError(error);
+        networkEnvironment.observe(
+          EnvironmentField.dnsRefresh,
+          EnvironmentValue.success,
+          source: EnvironmentSource.androidCallback,
+          origin: environment,
+        );
       } catch (error) {
         globalState.androidPrivateDnsServerName = previous;
+        networkEnvironment.observe(
+          EnvironmentField.dnsRefresh,
+          EnvironmentValue.failure,
+          source: EnvironmentSource.androidCallback,
+          origin: environment,
+        );
         commonPrint.log(
           'Apply Android Private DNS after network change failed: $error',
         );
@@ -5036,6 +5122,8 @@ class AppController {
   /// observes and logs. Never throws.
   Future<void> _observeTun() async {
     if (!system.isDesktop) return;
+    _syncNetworkEnvironmentRuntime();
+    final environment = networkEnvironment.ticket;
     final generation = _coreGeneration;
     final desired = _ref.read(patchClashConfigProvider).tun.enable;
     bool current() =>
@@ -5048,6 +5136,17 @@ class AppController {
       if (!current()) return;
       try {
         final readback = await TunReadbackService.instance.read();
+        if (!current() || !networkEnvironment.accepts(environment)) return;
+        networkEnvironment.observe(
+          EnvironmentField.tun,
+          switch (readback.actualState) {
+            TunActualState.enabled => EnvironmentValue.enabled,
+            TunActualState.disabled => EnvironmentValue.disabled,
+            TunActualState.unknown => EnvironmentValue.unknown,
+          },
+          source: EnvironmentSource.client,
+          origin: environment,
+        );
         final transient =
             desired && readback.actualState == TunActualState.disabled;
         if (!transient) {
@@ -5061,6 +5160,12 @@ class AppController {
       } catch (e) {
         // `read()` never throws; this is belt-and-braces so a TUN change can
         // never surface an unhandled async error.
+        networkEnvironment.observe(
+          EnvironmentField.tun,
+          EnvironmentValue.unknown,
+          source: EnvironmentSource.client,
+          origin: environment,
+        );
         commonPrint.log('TUN readback failed: $e');
         return;
       }
@@ -5240,8 +5345,27 @@ class AppController {
 
     try {
       await _updateClashConfig(requireConfirmation: reportFailure);
-      if (reportFailure && await clashCore.getMode() != mode) {
-        throw StateError(appLocalizations.quickControlUnconfirmed);
+      if (reportFailure) {
+        _syncNetworkEnvironmentRuntime();
+        final modeEvidence = networkEnvironment.ticket;
+        final activeMode = await clashCore.getMode();
+        networkEnvironment.observe(
+          EnvironmentField.proxyMode,
+          environmentValueFromProxyMode(activeMode),
+          source: EnvironmentSource.core,
+          origin: modeEvidence,
+        );
+        if (activeMode != mode) {
+          throw StateError(appLocalizations.quickControlUnconfirmed);
+        }
+      } else {
+        // The configuration write is not a Core readback, so do not leave a
+        // previously verified mode displayed as if it were still current.
+        networkEnvironment.observe(
+          EnvironmentField.proxyMode,
+          EnvironmentValue.unknown,
+          source: EnvironmentSource.client,
+        );
       }
     } catch (e) {
       commonPrint.log('Failed to update clash config in changeMode: $e');
@@ -5277,6 +5401,11 @@ class AppController {
           );
         }
       }
+      networkEnvironment.observe(
+        EnvironmentField.proxyMode,
+        EnvironmentValue.unknown,
+        source: EnvironmentSource.client,
+      );
       if (reportFailure) rethrow;
       globalState.showNotifier(redactDiagnosticText(e.toString()));
       return;

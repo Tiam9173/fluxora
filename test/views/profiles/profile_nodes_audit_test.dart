@@ -17,6 +17,7 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/manager/mesh_manager.dart';
 import 'package:fluxora/models/delay_history.dart';
+import 'package:fluxora/models/network_environment.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/services/node_quality_history.dart';
@@ -93,6 +94,8 @@ class _MemoryNodeQualityHistory extends NodeQualityHistory {
     DelayHistoryKey? key,
     Delay result, {
     DateTime? now,
+    NetworkContext network = NetworkContext.unknown,
+    EnvironmentTicket? environment,
   }) async {
     records.add((key: key, result: result));
   }

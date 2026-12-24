@@ -1,9 +1,13 @@
 import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:fluxora/common/quick_control_window.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/common/native_localizations.dart';
 
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:fluxora/models/network_environment.dart';
+import 'package:fluxora/services/network_environment.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
@@ -25,6 +29,33 @@ import 'package:fluxora/plugins/vpn.dart';
 import 'package:fluxora/views/quick_control.dart';
 import 'package:fluxora/widgets/fluxora/fluxora_launch_reveal.dart';
 import 'package:flutter/services.dart';
+
+List<NetworkAccess> networkAccessFromConnectivityResults(
+  List<ConnectivityResult> results,
+) => [
+  for (final result in results)
+    switch (result) {
+      ConnectivityResult.wifi => NetworkAccess.wifi,
+      ConnectivityResult.mobile => NetworkAccess.mobile,
+      ConnectivityResult.ethernet => NetworkAccess.ethernet,
+      ConnectivityResult.vpn => NetworkAccess.vpn,
+      ConnectivityResult.bluetooth => NetworkAccess.bluetooth,
+      ConnectivityResult.satellite => NetworkAccess.other,
+      ConnectivityResult.none => NetworkAccess.none,
+      ConnectivityResult.other => NetworkAccess.other,
+    },
+];
+
+@visibleForTesting
+EnvironmentValue environmentValueFromAppLifecycle(AppLifecycleState? state) =>
+    switch (state) {
+      AppLifecycleState.resumed => EnvironmentValue.foreground,
+      AppLifecycleState.inactive => EnvironmentValue.inactive,
+      AppLifecycleState.paused => EnvironmentValue.background,
+      AppLifecycleState.hidden => EnvironmentValue.hidden,
+      AppLifecycleState.detached => EnvironmentValue.detached,
+      null => EnvironmentValue.unknown,
+    };
 
 /// P2.6-D: error boundary for fire-and-forget background tasks.
 ///
@@ -128,6 +159,7 @@ class ApplicationState extends ConsumerState<Application>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _observeLifecycle(WidgetsBinding.instance.lifecycleState);
     globalState.backgroundMode.addListener(_syncAutoUpdateTasks);
     _syncAutoUpdateTasks();
     globalState.appController = AppController(context, ref);
@@ -229,8 +261,10 @@ class ApplicationState extends ConsumerState<Application>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _observeLifecycle(state);
     _syncAutoUpdateTasks();
     if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshConnectivitySnapshot());
       globalState.appController.refreshSystemProxyStatus();
       // A notification button can bring the app back from the background; the
       // request is stored natively and only Dart can act on it.
@@ -249,6 +283,27 @@ class ApplicationState extends ConsumerState<Application>
       // background; this is the only moment we can notice it.
       unawaited(_refreshDynamicPalette());
     }
+  }
+
+  Future<void> _refreshConnectivitySnapshot() async {
+    final ticket = networkEnvironment.ticket;
+    try {
+      final results = await Connectivity().checkConnectivity();
+      if (!mounted || !networkEnvironment.accepts(ticket)) return;
+      networkEnvironment.observeAccess(
+        networkAccessFromConnectivityResults(results),
+      );
+    } catch (_) {
+      // A platform readback is optional and must not affect resume behavior.
+    }
+  }
+
+  void _observeLifecycle(AppLifecycleState? state) {
+    networkEnvironment.observe(
+      EnvironmentField.lifecycle,
+      environmentValueFromAppLifecycle(state),
+      source: EnvironmentSource.client,
+    );
   }
 
   void _syncAutoUpdateTasks() {
@@ -322,7 +377,7 @@ class ApplicationState extends ConsumerState<Application>
     return AppStateManager(
       child: ClashManager(
         child: ConnectivityManager(
-          onConnectivityChanged: (_) async {
+          onConnectivityChanged: (results) async {
             if (system.isMacOS || system.isLinux) {
               // Wait for DHCP and the default route to settle before moving the
               // managed DNS from the previous network to the new one.

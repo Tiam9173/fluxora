@@ -3468,6 +3468,129 @@ class MessageLookup extends MessageLookupByLibrary {
       "Disconnect on network change (WiFi/Mobile)",
     ),
     "quickSwitch": MessageLookupByLibrary.simpleMessage("Quick switch"),
+    "r28AccessType": MessageLookupByLibrary.simpleMessage(
+      "Reported network types",
+    ),
+    "r28After": MessageLookupByLibrary.simpleMessage("After"),
+    "r28Background": MessageLookupByLibrary.simpleMessage("Background"),
+    "r28Before": MessageLookupByLibrary.simpleMessage("Before"),
+    "r28Bluetooth": MessageLookupByLibrary.simpleMessage("Bluetooth"),
+    "r28Caution": MessageLookupByLibrary.simpleMessage(
+      "A network type does not confirm Internet access or VPN traffic capture.",
+    ),
+    "r28Checks": MessageLookupByLibrary.simpleMessage(
+      "Existing checks to review",
+    ),
+    "r28ClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "Clear the network event history for this app session?",
+    ),
+    "r28Concurrent": MessageLookupByLibrary.simpleMessage(
+      "Changes in the same time window",
+    ),
+    "r28ConfigChange": MessageLookupByLibrary.simpleMessage(
+      "Configuration generation changed",
+    ),
+    "r28ConnectionChange": MessageLookupByLibrary.simpleMessage(
+      "Connection check changed",
+    ),
+    "r28Correlation": MessageLookupByLibrary.simpleMessage(
+      "Evidence correlation",
+    ),
+    "r28Detached": MessageLookupByLibrary.simpleMessage("Detached"),
+    "r28DirectlyObserved": MessageLookupByLibrary.simpleMessage(
+      "Directly observed",
+    ),
+    "r28DnsChange": MessageLookupByLibrary.simpleMessage("DNS state changed"),
+    "r28DnsFailure": MessageLookupByLibrary.simpleMessage(
+      "Private DNS refresh failed",
+    ),
+    "r28Empty": MessageLookupByLibrary.simpleMessage(
+      "No network changes recorded in this session.",
+    ),
+    "r28Ethernet": MessageLookupByLibrary.simpleMessage("Ethernet"),
+    "r28EvidenceLevel": MessageLookupByLibrary.simpleMessage("Evidence level"),
+    "r28EvidenceSource": MessageLookupByLibrary.simpleMessage(
+      "Evidence source",
+    ),
+    "r28Facts": MessageLookupByLibrary.simpleMessage("Observed facts"),
+    "r28FilterAll": MessageLookupByLibrary.simpleMessage("All"),
+    "r28FilterDns": MessageLookupByLibrary.simpleMessage("DNS"),
+    "r28FilterFailures": MessageLookupByLibrary.simpleMessage("Failures"),
+    "r28FilterNetwork": MessageLookupByLibrary.simpleMessage("Network"),
+    "r28FilterRecovery": MessageLookupByLibrary.simpleMessage("Recovery"),
+    "r28FilterTunnel": MessageLookupByLibrary.simpleMessage("VPN / tunnel"),
+    "r28Foreground": MessageLookupByLibrary.simpleMessage("Foreground"),
+    "r28Hidden": MessageLookupByLibrary.simpleMessage("Hidden"),
+    "r28HistoryLimit": MessageLookupByLibrary.simpleMessage(
+      "Session-only history · up to 200 events",
+    ),
+    "r28Inactive": MessageLookupByLibrary.simpleMessage("Inactive"),
+    "r28Inconclusive": MessageLookupByLibrary.simpleMessage("Inconclusive"),
+    "r28Initial": MessageLookupByLibrary.simpleMessage("Initial observation"),
+    "r28LifecycleChange": MessageLookupByLibrary.simpleMessage(
+      "App lifecycle changed",
+    ),
+    "r28Missing": MessageLookupByLibrary.simpleMessage("Missing evidence"),
+    "r28Mobile": MessageLookupByLibrary.simpleMessage("Mobile network"),
+    "r28NetworkChange": MessageLookupByLibrary.simpleMessage(
+      "Network access changed",
+    ),
+    "r28NetworkTypes": MessageLookupByLibrary.simpleMessage("Network types"),
+    "r28NoCause": MessageLookupByLibrary.simpleMessage(
+      "Timing alone does not prove cause.",
+    ),
+    "r28NoNetwork": MessageLookupByLibrary.simpleMessage("No network"),
+    "r28NoProbe": MessageLookupByLibrary.simpleMessage(
+      "No additional network checks are started.",
+    ),
+    "r28NodeTest": MessageLookupByLibrary.simpleMessage("Node check recorded"),
+    "r28NotComparable": MessageLookupByLibrary.simpleMessage(
+      "Not comparable: evidence is missing, stale, or belongs to another network revision.",
+    ),
+    "r28NotMeasured": MessageLookupByLibrary.simpleMessage("Not observed"),
+    "r28OtherNetwork": MessageLookupByLibrary.simpleMessage("Other network"),
+    "r28Overview": MessageLookupByLibrary.simpleMessage("Current environment"),
+    "r28Possible": MessageLookupByLibrary.simpleMessage("Possible relation"),
+    "r28Record": MessageLookupByLibrary.simpleMessage("Record session events"),
+    "r28RecordOff": MessageLookupByLibrary.simpleMessage(
+      "Event recording is off.",
+    ),
+    "r28SafeReport": MessageLookupByLibrary.simpleMessage(
+      "The report includes event categories and safe status codes only. It omits network identifiers, addresses, hostnames, and raw errors.",
+    ),
+    "r28ServiceChange": MessageLookupByLibrary.simpleMessage(
+      "Service state changed",
+    ),
+    "r28SessionChange": MessageLookupByLibrary.simpleMessage(
+      "Runtime session changed",
+    ),
+    "r28SourceAndroid": MessageLookupByLibrary.simpleMessage(
+      "Android VPN callback",
+    ),
+    "r28SourceClient": MessageLookupByLibrary.simpleMessage("Fluxora client"),
+    "r28SourceConnectivity": MessageLookupByLibrary.simpleMessage(
+      "System connectivity",
+    ),
+    "r28SourceCore": MessageLookupByLibrary.simpleMessage("Core status"),
+    "r28SourceDetection": MessageLookupByLibrary.simpleMessage(
+      "Existing network detection",
+    ),
+    "r28SystemReported": MessageLookupByLibrary.simpleMessage(
+      "Reported by system",
+    ),
+    "r28TimedOut": MessageLookupByLibrary.simpleMessage("Timed out"),
+    "r28Timeline": MessageLookupByLibrary.simpleMessage("Recent changes"),
+    "r28Title": MessageLookupByLibrary.simpleMessage("Network environment"),
+    "r28TunnelChange": MessageLookupByLibrary.simpleMessage(
+      "VPN or tunnel state changed",
+    ),
+    "r28Uncertain": MessageLookupByLibrary.simpleMessage("Uncertain"),
+    "r28Unknown": MessageLookupByLibrary.simpleMessage("Unknown"),
+    "r28UnknownNetwork": MessageLookupByLibrary.simpleMessage(
+      "Unknown network",
+    ),
+    "r28Vpn": MessageLookupByLibrary.simpleMessage("VPN"),
+    "r28Wifi": MessageLookupByLibrary.simpleMessage("Wi-Fi"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("Rainbow"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("Real-time Speed"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage(

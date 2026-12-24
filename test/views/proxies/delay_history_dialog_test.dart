@@ -9,6 +9,7 @@ import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/core.dart';
 import 'package:fluxora/models/delay_history.dart';
+import 'package:fluxora/models/network_environment.dart';
 import 'package:fluxora/services/node_quality_history.dart';
 import 'package:fluxora/views/proxies/node_details_dialog.dart';
 
@@ -131,6 +132,7 @@ void main() {
           of: qualityHistoryTile,
           matching: find.widgetWithText(TextButton, appLocalizations.clear),
         );
+        await tester.ensureVisible(qualityClear);
         await tester.tap(qualityClear);
         await tester.pumpAndSettle();
         expect((await qualityHistory.read(target)).samples, isEmpty);
@@ -141,6 +143,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(qualityHistoryTile);
         await tester.pumpAndSettle();
+        await tester.ensureVisible(qualityClear);
         await tester.tap(qualityClear);
         await tester.pumpAndSettle();
         expect(find.text(appLocalizations.uiError), findsOneWidget);
@@ -185,7 +188,12 @@ class _MemoryNodeQualityHistory extends NodeQualityHistory {
   Future<void> seed(Delay result) async {
     _current = DelaySummary([
       ..._current.samples,
-      (at: DateTime.now(), ms: result.value, timedOut: result.timedOut == true),
+      (
+        at: DateTime.now(),
+        ms: result.value,
+        timedOut: result.timedOut == true,
+        network: NetworkContext.unknown,
+      ),
     ]);
     _updates.add(null);
   }

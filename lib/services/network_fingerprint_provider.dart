@@ -43,6 +43,13 @@ class NetworkFingerprintProvider implements INetworkFingerprintProvider {
   /// list re-ranks against the new network context.
   void Function(String fingerprint)? onChanged;
 
+  /// Optional passive observer for the complete platform connectivity result.
+  ///
+  /// Unlike [onChanged], this is invoked for every actual result so consumers
+  /// can retain multiple reported transports without changing fingerprint
+  /// update semantics.
+  void Function(List<ConnectivityResult> results)? onConnectivityResults;
+
   /// Test-only: pins the fingerprint so tests stay deterministic. Once called,
   /// real connectivity updates are ignored.
   void setMockFingerprint(String fingerprint) {
@@ -98,6 +105,11 @@ class NetworkFingerprintProvider implements INetworkFingerprintProvider {
   }
 
   void _apply(List<ConnectivityResult> results) {
+    try {
+      onConnectivityResults?.call(List.unmodifiable(results));
+    } catch (_) {
+      // The optional observer must not change the ranking fingerprint path.
+    }
     if (_mockLocked) return;
     _setCurrent(fingerprintFor(results));
   }

@@ -13,6 +13,7 @@ import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/node_details.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/models/delay_history.dart';
+import 'package:fluxora/models/network_environment.dart';
 import 'package:fluxora/services/node_quality_history.dart';
 
 /// 节点详情。
@@ -736,6 +737,32 @@ class _QualityHistoryTileState extends State<_QualityHistoryTile> {
                 Text('${l.nodeDelayMedian} ${l.uiMilliseconds(median)}'),
             ],
           ),
+          const SizedBox(height: FluxoraSpacing.sm),
+          Text(l.r28NetworkTypes),
+          for (final network in NetworkContext.values)
+            if (summary.forNetwork(network).samples.isNotEmpty)
+              Builder(
+                builder: (_) {
+                  final group = summary.forNetwork(network);
+                  final label = switch (network) {
+                    NetworkContext.wifi => l.r28Wifi,
+                    NetworkContext.mobile => l.r28Mobile,
+                    NetworkContext.ethernet => l.r28Ethernet,
+                    NetworkContext.uncertain => l.r28Uncertain,
+                    NetworkContext.unknown => l.r28Unknown,
+                  };
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      '$label · ${l.nodeDelaySamples} ${group.samples.length}'
+                      ' · ${l.success} ${group.successes}'
+                      ' · ${l.timeoutLabel} ${group.timeouts}'
+                      ' · ${l.nodeDelayInconclusive} ${group.inconclusive}'
+                      '${group.median == null ? '' : ' · ${l.nodeDelayMedian} ${l.uiMilliseconds(group.median!)}'}',
+                    ),
+                  );
+                },
+              ),
           TextButton.icon(
             onPressed: () async {
               try {

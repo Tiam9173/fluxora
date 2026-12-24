@@ -3453,6 +3453,121 @@ class MessageLookup extends MessageLookupByLibrary {
       "قطع فوری اتصال‌ها هنگام تغییر شبکه",
     ),
     "quickSwitch": MessageLookupByLibrary.simpleMessage("تعویض سریع"),
+    "r28AccessType": MessageLookupByLibrary.simpleMessage(
+      "نوع شبکهٔ گزارش‌شده",
+    ),
+    "r28After": MessageLookupByLibrary.simpleMessage("بعد"),
+    "r28Background": MessageLookupByLibrary.simpleMessage("پس‌زمینه"),
+    "r28Before": MessageLookupByLibrary.simpleMessage("قبل"),
+    "r28Bluetooth": MessageLookupByLibrary.simpleMessage("بلوتوث"),
+    "r28Caution": MessageLookupByLibrary.simpleMessage(
+      "نوع شبکه، دسترسی اینترنت یا عبور ترافیک از VPN را تأیید نمی‌کند.",
+    ),
+    "r28Checks": MessageLookupByLibrary.simpleMessage("مواردی برای بررسی"),
+    "r28ClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "تاریخچهٔ رویدادهای شبکه در این نشست پاک شود؟",
+    ),
+    "r28Concurrent": MessageLookupByLibrary.simpleMessage("تغییرات هم‌زمان"),
+    "r28ConfigChange": MessageLookupByLibrary.simpleMessage(
+      "نسخهٔ پیکربندی تغییر کرد",
+    ),
+    "r28ConnectionChange": MessageLookupByLibrary.simpleMessage(
+      "بررسی اتصال تغییر کرد",
+    ),
+    "r28Correlation": MessageLookupByLibrary.simpleMessage("ارتباط شواهد"),
+    "r28Detached": MessageLookupByLibrary.simpleMessage("جداشده"),
+    "r28DirectlyObserved": MessageLookupByLibrary.simpleMessage(
+      "مشاهده‌شدهٔ مستقیم",
+    ),
+    "r28DnsChange": MessageLookupByLibrary.simpleMessage("وضعیت DNS تغییر کرد"),
+    "r28DnsFailure": MessageLookupByLibrary.simpleMessage(
+      "به‌روزرسانی DNS خصوصی ناموفق بود",
+    ),
+    "r28Empty": MessageLookupByLibrary.simpleMessage(
+      "در این نشست تغییری ثبت نشده است.",
+    ),
+    "r28Ethernet": MessageLookupByLibrary.simpleMessage("اترنت"),
+    "r28EvidenceLevel": MessageLookupByLibrary.simpleMessage(
+      "سطح اطمینان شواهد",
+    ),
+    "r28EvidenceSource": MessageLookupByLibrary.simpleMessage("منبع شواهد"),
+    "r28Facts": MessageLookupByLibrary.simpleMessage("واقعیت‌های مشاهده‌شده"),
+    "r28FilterAll": MessageLookupByLibrary.simpleMessage("همه"),
+    "r28FilterDns": MessageLookupByLibrary.simpleMessage("DNS"),
+    "r28FilterFailures": MessageLookupByLibrary.simpleMessage("خطاها"),
+    "r28FilterNetwork": MessageLookupByLibrary.simpleMessage("شبکه"),
+    "r28FilterRecovery": MessageLookupByLibrary.simpleMessage("بازیابی"),
+    "r28FilterTunnel": MessageLookupByLibrary.simpleMessage("VPN / تونل"),
+    "r28Foreground": MessageLookupByLibrary.simpleMessage("پیش‌زمینه"),
+    "r28Hidden": MessageLookupByLibrary.simpleMessage("پنهان"),
+    "r28HistoryLimit": MessageLookupByLibrary.simpleMessage(
+      "فقط در این نشست · حداکثر ۲۰۰ رویداد",
+    ),
+    "r28Inactive": MessageLookupByLibrary.simpleMessage("غیرفعال"),
+    "r28Inconclusive": MessageLookupByLibrary.simpleMessage("نامشخص"),
+    "r28Initial": MessageLookupByLibrary.simpleMessage("مشاهدهٔ اولیه"),
+    "r28LifecycleChange": MessageLookupByLibrary.simpleMessage(
+      "وضعیت برنامه تغییر کرد",
+    ),
+    "r28Missing": MessageLookupByLibrary.simpleMessage("شواهد ناقص"),
+    "r28Mobile": MessageLookupByLibrary.simpleMessage("شبکهٔ همراه"),
+    "r28NetworkChange": MessageLookupByLibrary.simpleMessage(
+      "دسترسی شبکه تغییر کرد",
+    ),
+    "r28NetworkTypes": MessageLookupByLibrary.simpleMessage("نوع شبکه"),
+    "r28NoCause": MessageLookupByLibrary.simpleMessage(
+      "هم‌زمانی به‌تنهایی علت را ثابت نمی‌کند.",
+    ),
+    "r28NoNetwork": MessageLookupByLibrary.simpleMessage("بدون شبکه"),
+    "r28NoProbe": MessageLookupByLibrary.simpleMessage(
+      "بررسی شبکهٔ اضافی آغاز نمی‌شود.",
+    ),
+    "r28NodeTest": MessageLookupByLibrary.simpleMessage("بررسی گره ثبت شد"),
+    "r28NotComparable": MessageLookupByLibrary.simpleMessage(
+      "قابل مقایسه نیست: شواهد وجود ندارد، قدیمی است یا به نسخهٔ دیگری از شبکه تعلق دارد.",
+    ),
+    "r28NotMeasured": MessageLookupByLibrary.simpleMessage("مشاهده نشده"),
+    "r28OtherNetwork": MessageLookupByLibrary.simpleMessage("شبکهٔ دیگر"),
+    "r28Overview": MessageLookupByLibrary.simpleMessage("وضعیت فعلی"),
+    "r28Possible": MessageLookupByLibrary.simpleMessage("ارتباط احتمالی"),
+    "r28Record": MessageLookupByLibrary.simpleMessage("ثبت رویدادهای نشست"),
+    "r28RecordOff": MessageLookupByLibrary.simpleMessage(
+      "ثبت رویداد خاموش است.",
+    ),
+    "r28SafeReport": MessageLookupByLibrary.simpleMessage(
+      "گزارش فقط دسته‌های رویداد و کدهای وضعیت امن را دارد؛ شناسه‌های شبکه، نشانی‌ها، نام میزبان‌ها و خطاهای خام حذف می‌شوند.",
+    ),
+    "r28ServiceChange": MessageLookupByLibrary.simpleMessage(
+      "وضعیت سرویس تغییر کرد",
+    ),
+    "r28SessionChange": MessageLookupByLibrary.simpleMessage(
+      "نشست اجرا تغییر کرد",
+    ),
+    "r28SourceAndroid": MessageLookupByLibrary.simpleMessage(
+      "بازخوانی VPN در Android",
+    ),
+    "r28SourceClient": MessageLookupByLibrary.simpleMessage("برنامهٔ Fluxora"),
+    "r28SourceConnectivity": MessageLookupByLibrary.simpleMessage(
+      "وضعیت اتصال سیستم",
+    ),
+    "r28SourceCore": MessageLookupByLibrary.simpleMessage("وضعیت Core"),
+    "r28SourceDetection": MessageLookupByLibrary.simpleMessage(
+      "آزمون شبکهٔ موجود",
+    ),
+    "r28SystemReported": MessageLookupByLibrary.simpleMessage(
+      "گزارش‌شده توسط سیستم",
+    ),
+    "r28TimedOut": MessageLookupByLibrary.simpleMessage("مهلت تمام شد"),
+    "r28Timeline": MessageLookupByLibrary.simpleMessage("تغییرات اخیر"),
+    "r28Title": MessageLookupByLibrary.simpleMessage("وضعیت شبکه"),
+    "r28TunnelChange": MessageLookupByLibrary.simpleMessage(
+      "وضعیت VPN یا تونل تغییر کرد",
+    ),
+    "r28Uncertain": MessageLookupByLibrary.simpleMessage("نامطمئن"),
+    "r28Unknown": MessageLookupByLibrary.simpleMessage("نامشخص"),
+    "r28UnknownNetwork": MessageLookupByLibrary.simpleMessage("شبکهٔ نامشخص"),
+    "r28Vpn": MessageLookupByLibrary.simpleMessage("VPN"),
+    "r28Wifi": MessageLookupByLibrary.simpleMessage("وای‌فای"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("رنگین‌کمان"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("سرعت لحظه‌ای"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage(

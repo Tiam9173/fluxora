@@ -5,6 +5,7 @@ import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/services/services.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/views/network_environment/network_environment_page.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,6 +101,22 @@ class _NetworkDetectionActionsState
                   detectionState.switchToDomesticIp();
                 },
               ),
+            ListTile(
+              leading: const Icon(Icons.timeline_outlined),
+              title: Text(context.l10n.r28Title),
+              onTap: () {
+                final navigator = Navigator.of(context, rootNavigator: true);
+                navigator.pop();
+                navigator.push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: Text(context.l10n.r28Title)),
+                      body: const SafeArea(child: NetworkEnvironmentPage()),
+                    ),
+                  ),
+                );
+              },
+            ),
             ListTile(
               leading: Icon(Icons.security),
               title: Text(appLocalizations.ipPrivacyProtection),

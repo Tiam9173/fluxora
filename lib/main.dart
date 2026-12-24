@@ -30,6 +30,7 @@ import 'common/external_control.dart';
 import 'common/network_matcher.dart';
 import 'models/models.dart';
 import 'services/network_fingerprint_provider.dart';
+import 'services/network_environment.dart';
 
 ReceivePort? _serviceReceiverPort;
 ReceivePort? _messageReceiverPort;
@@ -77,6 +78,11 @@ Future<void> main(List<String> args) async {
   // `statsByContext` bucket. Best-effort — a connectivity failure falls back to
   // `unknown_default` and must never block app startup.
   try {
+    networkFingerprintProvider.onConnectivityResults = (results) {
+      networkEnvironment.observeAccess(
+        networkAccessFromConnectivityResults(results),
+      );
+    };
     networkFingerprintProvider.start();
   } catch (e) {
     commonPrint.log('Failed to start network fingerprint provider: $e');

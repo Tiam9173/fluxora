@@ -3608,6 +3608,139 @@ class MessageLookup extends MessageLookupByLibrary {
       "Активно отключать соединения при изменении сети",
     ),
     "quickSwitch": MessageLookupByLibrary.simpleMessage("Быстрое переключение"),
+    "r28AccessType": MessageLookupByLibrary.simpleMessage(
+      "Определённые типы сети",
+    ),
+    "r28After": MessageLookupByLibrary.simpleMessage("После"),
+    "r28Background": MessageLookupByLibrary.simpleMessage("В фоне"),
+    "r28Before": MessageLookupByLibrary.simpleMessage("До"),
+    "r28Bluetooth": MessageLookupByLibrary.simpleMessage("Bluetooth"),
+    "r28Caution": MessageLookupByLibrary.simpleMessage(
+      "Тип сети не подтверждает доступ в Интернет или передачу трафика через VPN.",
+    ),
+    "r28Checks": MessageLookupByLibrary.simpleMessage("Что можно проверить"),
+    "r28ClearConfirm": MessageLookupByLibrary.simpleMessage(
+      "Очистить историю сетевых событий этого сеанса приложения?",
+    ),
+    "r28Concurrent": MessageLookupByLibrary.simpleMessage(
+      "Изменения в тот же период",
+    ),
+    "r28ConfigChange": MessageLookupByLibrary.simpleMessage(
+      "Изменилась версия конфигурации",
+    ),
+    "r28ConnectionChange": MessageLookupByLibrary.simpleMessage(
+      "Изменился результат проверки соединения",
+    ),
+    "r28Correlation": MessageLookupByLibrary.simpleMessage(
+      "Связь свидетельств",
+    ),
+    "r28Detached": MessageLookupByLibrary.simpleMessage("Отключено"),
+    "r28DirectlyObserved": MessageLookupByLibrary.simpleMessage(
+      "Непосредственно наблюдалось",
+    ),
+    "r28DnsChange": MessageLookupByLibrary.simpleMessage(
+      "Изменилось состояние DNS",
+    ),
+    "r28DnsFailure": MessageLookupByLibrary.simpleMessage(
+      "Не удалось обновить частный DNS",
+    ),
+    "r28Empty": MessageLookupByLibrary.simpleMessage(
+      "В этом сеансе нет записанных изменений сети.",
+    ),
+    "r28Ethernet": MessageLookupByLibrary.simpleMessage("Ethernet"),
+    "r28EvidenceLevel": MessageLookupByLibrary.simpleMessage(
+      "Уровень достоверности",
+    ),
+    "r28EvidenceSource": MessageLookupByLibrary.simpleMessage(
+      "Источник свидетельства",
+    ),
+    "r28Facts": MessageLookupByLibrary.simpleMessage("Наблюдаемые факты"),
+    "r28FilterAll": MessageLookupByLibrary.simpleMessage("Все"),
+    "r28FilterDns": MessageLookupByLibrary.simpleMessage("DNS"),
+    "r28FilterFailures": MessageLookupByLibrary.simpleMessage("Сбои"),
+    "r28FilterNetwork": MessageLookupByLibrary.simpleMessage("Сеть"),
+    "r28FilterRecovery": MessageLookupByLibrary.simpleMessage("Восстановление"),
+    "r28FilterTunnel": MessageLookupByLibrary.simpleMessage("VPN / туннель"),
+    "r28Foreground": MessageLookupByLibrary.simpleMessage("На переднем плане"),
+    "r28Hidden": MessageLookupByLibrary.simpleMessage("Скрыто"),
+    "r28HistoryLimit": MessageLookupByLibrary.simpleMessage(
+      "Только текущий сеанс · до 200 событий",
+    ),
+    "r28Inactive": MessageLookupByLibrary.simpleMessage("Неактивно"),
+    "r28Inconclusive": MessageLookupByLibrary.simpleMessage(
+      "Нет однозначного результата",
+    ),
+    "r28Initial": MessageLookupByLibrary.simpleMessage("Первое наблюдение"),
+    "r28LifecycleChange": MessageLookupByLibrary.simpleMessage(
+      "Изменилось состояние приложения",
+    ),
+    "r28Missing": MessageLookupByLibrary.simpleMessage("Недостающие данные"),
+    "r28Mobile": MessageLookupByLibrary.simpleMessage("Мобильная сеть"),
+    "r28NetworkChange": MessageLookupByLibrary.simpleMessage(
+      "Изменился сетевой доступ",
+    ),
+    "r28NetworkTypes": MessageLookupByLibrary.simpleMessage("Типы сети"),
+    "r28NoCause": MessageLookupByLibrary.simpleMessage(
+      "Совпадение по времени не доказывает причину.",
+    ),
+    "r28NoNetwork": MessageLookupByLibrary.simpleMessage("Нет сети"),
+    "r28NoProbe": MessageLookupByLibrary.simpleMessage(
+      "Дополнительные сетевые проверки не запускаются.",
+    ),
+    "r28NodeTest": MessageLookupByLibrary.simpleMessage(
+      "Записана проверка узла",
+    ),
+    "r28NotComparable": MessageLookupByLibrary.simpleMessage(
+      "Сравнение недоступно: данные отсутствуют, устарели или относятся к другой версии сети.",
+    ),
+    "r28NotMeasured": MessageLookupByLibrary.simpleMessage("Нет наблюдений"),
+    "r28OtherNetwork": MessageLookupByLibrary.simpleMessage("Другая сеть"),
+    "r28Overview": MessageLookupByLibrary.simpleMessage("Текущее окружение"),
+    "r28Possible": MessageLookupByLibrary.simpleMessage("Возможная связь"),
+    "r28Record": MessageLookupByLibrary.simpleMessage(
+      "Записывать события сеанса",
+    ),
+    "r28RecordOff": MessageLookupByLibrary.simpleMessage(
+      "Запись событий выключена.",
+    ),
+    "r28SafeReport": MessageLookupByLibrary.simpleMessage(
+      "Отчёт содержит только категории событий и безопасные коды состояния. Сетевые идентификаторы, адреса, имена узлов и исходные ошибки исключены.",
+    ),
+    "r28ServiceChange": MessageLookupByLibrary.simpleMessage(
+      "Изменилось состояние службы",
+    ),
+    "r28SessionChange": MessageLookupByLibrary.simpleMessage(
+      "Сессия работы изменена",
+    ),
+    "r28SourceAndroid": MessageLookupByLibrary.simpleMessage(
+      "Обратный вызов Android VPN",
+    ),
+    "r28SourceClient": MessageLookupByLibrary.simpleMessage("Клиент Fluxora"),
+    "r28SourceConnectivity": MessageLookupByLibrary.simpleMessage(
+      "Состояние системного подключения",
+    ),
+    "r28SourceCore": MessageLookupByLibrary.simpleMessage("Состояние Core"),
+    "r28SourceDetection": MessageLookupByLibrary.simpleMessage(
+      "Существующая проверка сети",
+    ),
+    "r28SystemReported": MessageLookupByLibrary.simpleMessage(
+      "Сообщено системой",
+    ),
+    "r28TimedOut": MessageLookupByLibrary.simpleMessage(
+      "Истекло время ожидания",
+    ),
+    "r28Timeline": MessageLookupByLibrary.simpleMessage("Последние изменения"),
+    "r28Title": MessageLookupByLibrary.simpleMessage("Сетевое окружение"),
+    "r28TunnelChange": MessageLookupByLibrary.simpleMessage(
+      "Изменилось состояние VPN или туннеля",
+    ),
+    "r28Uncertain": MessageLookupByLibrary.simpleMessage("Неопределённо"),
+    "r28Unknown": MessageLookupByLibrary.simpleMessage("Неизвестно"),
+    "r28UnknownNetwork": MessageLookupByLibrary.simpleMessage(
+      "Неизвестная сеть",
+    ),
+    "r28Vpn": MessageLookupByLibrary.simpleMessage("VPN"),
+    "r28Wifi": MessageLookupByLibrary.simpleMessage("Wi‑Fi"),
     "rainbowScheme": MessageLookupByLibrary.simpleMessage("Радуга"),
     "realTimeSpeed": MessageLookupByLibrary.simpleMessage("Текущая скорость"),
     "realityPublicKey": MessageLookupByLibrary.simpleMessage(

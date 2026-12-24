@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/models/network_environment.dart';
+import 'package:fluxora/services/network_environment.dart';
 import 'package:fluxora/state.dart';
 
 import '../support/phase_acceptance.dart' show resetPhaseAcceptance;
@@ -409,4 +411,68 @@ void main() {
       );
     },
   );
+
+  test('a failed same-network check clears stale R28 IP evidence', () async {
+    resetPhaseAcceptance();
+    final previousConfig = globalState.config;
+    globalState.appState = globalState.appState.copyWith(
+      isInit: true,
+      runTime: 1000,
+    );
+    globalState.config = previousConfig.copyWith(
+      appSetting: previousConfig.appSetting.copyWith(
+        networkDetectionUrl: defaultNetworkDetectionUrl,
+      ),
+    );
+    networkEnvironment.clear();
+    networkEnvironment.bindRuntime(session: 28001, generation: 1);
+    final ticket = networkEnvironment.ticket;
+    for (final field in [EnvironmentField.ipv4, EnvironmentField.ipv6]) {
+      networkEnvironment.observe(
+        field,
+        EnvironmentValue.success,
+        source: EnvironmentSource.detection,
+        origin: ticket,
+      );
+    }
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((req) async {
+      req.response.statusCode = HttpStatus.serviceUnavailable;
+      await req.response.close();
+    });
+    addTearDown(() async {
+      detectionState.cancel();
+      globalState.config = previousConfig;
+      networkEnvironment.clear();
+      await server.close(force: true);
+    });
+
+    await HttpOverrides.runZoned(
+      () async {
+        detectionState.startCheck(immediate: true);
+        await _waitForDetection(
+          () =>
+              !detectionState.state.value.isLoading &&
+              detectionState.state.value.errorMessage != null,
+        );
+        expect(
+          networkEnvironment.current.valueOf(EnvironmentField.ipv4),
+          EnvironmentValue.unknown,
+        );
+        expect(
+          networkEnvironment.current.valueOf(EnvironmentField.ipv6),
+          EnvironmentValue.unknown,
+        );
+        expect(
+          networkEnvironment.current.valueOf(EnvironmentField.connection),
+          EnvironmentValue.failure,
+        );
+      },
+      createHttpClient: (_) => _LoopbackClient(
+        FluxoraHttpOverrides().createHttpClient(null)
+          ..findProxy = (_) => 'DIRECT',
+        server.port,
+      ),
+    );
+  });
 }

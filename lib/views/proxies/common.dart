@@ -9,6 +9,7 @@ import 'package:fluxora/providers/app.dart';
 import 'package:fluxora/providers/config.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/services/node_quality_history.dart';
+import 'package:fluxora/services/network_environment.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -192,6 +193,7 @@ Future<void> _testProxyDelay(
     appController.setDelay(Delay(url: target.url, name: target.name, value: 0));
   }
   final providers = appController.ref.read(providersProvider);
+  final environment = networkEnvironment.ticket;
   final delay = await measureProxyDelay(
     target,
     onResult: (result) {
@@ -207,8 +209,18 @@ Future<void> _testProxyDelay(
         url: target.url,
         group: target.groupName,
       );
-      delayHistory.record(historyKey, result);
-      unawaited(nodeQualityHistory.record(historyKey, result));
+      final observedAt = DateTime.now();
+      final network = networkEnvironment.contextFor(environment);
+      delayHistory.record(historyKey, result, now: observedAt, network: network);
+      unawaited(
+        nodeQualityHistory.record(
+          historyKey,
+          result,
+          now: observedAt,
+          network: network,
+          environment: environment,
+        ),
+      );
     },
   );
   if (isCurrent()) {
@@ -367,6 +379,7 @@ Future<void> delayTest(
         });
         clashMessage.addListener(listener);
         List<Delay> results;
+        final environment = networkEnvironment.ticket;
         try {
           results = await clashCore.getDelays(
             [
@@ -383,6 +396,8 @@ Future<void> delayTest(
           clashMessage.removeListener(listener);
         }
         if (!isCurrent()) return;
+        final observedAt = DateTime.now();
+        final network = networkEnvironment.contextFor(environment);
         // Progress frames lack the timeout flag. The final response includes
         // them again with their full result and is the only history source.
         if (identical(providers, appController.ref.read(providersProvider))) {
@@ -399,11 +414,23 @@ Future<void> delayTest(
               url: result.url,
               group: groupName,
             );
-            delayHistory.record(historyKey, result);
+            delayHistory.record(
+              historyKey,
+              result,
+              now: observedAt,
+              network: network,
+            );
             qualityResults.add((key: historyKey, result: result));
           }
           if (qualityResults.isNotEmpty) {
-            unawaited(nodeQualityHistory.recordBatch(qualityResults));
+            unawaited(
+              nodeQualityHistory.recordBatch(
+                qualityResults,
+                now: observedAt,
+                network: network,
+                environment: environment,
+              ),
+            );
           }
         }
         publish([

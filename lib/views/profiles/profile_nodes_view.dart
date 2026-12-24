@@ -6,6 +6,7 @@ import 'package:fluxora/clash/clash.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/models/delay_history.dart';
 import 'package:fluxora/services/node_quality_history.dart';
+import 'package:fluxora/services/network_environment.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/common/node_overrides.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
@@ -753,6 +754,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       _invalidateSortedProxiesCache();
     });
     try {
+      final environment = networkEnvironment.ticket;
       final result = await clashCore.getDelay(testUrl, runtimeName);
       final value = result.value;
       if (!mounted || generation != _loadGeneration) return;
@@ -762,9 +764,17 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
           key == _historyKey(node, testUrl)) {
         if (runtimeName != name) _measuredNames[name] = runtimeName;
         final measured = result.copyWith(name: name);
-        delayHistory.record(key, measured);
+        final observedAt = DateTime.now();
+        final network = networkEnvironment.contextFor(environment);
+        delayHistory.record(key, measured, now: observedAt, network: network);
         unawaited(
-          (widget.qualityHistory ?? nodeQualityHistory).record(key, measured),
+          (widget.qualityHistory ?? nodeQualityHistory).record(
+            key,
+            measured,
+            now: observedAt,
+            network: network,
+            environment: environment,
+          ),
         );
       }
       setState(() {

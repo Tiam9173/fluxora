@@ -6,6 +6,8 @@ import 'package:fluxora/services/atomic_config_storage.dart';
 import 'package:fluxora/common/path.dart';
 import 'package:fluxora/models/core.dart';
 import 'package:fluxora/models/delay_history.dart';
+import 'package:fluxora/models/network_environment.dart';
+import 'package:fluxora/services/network_environment.dart';
 import 'package:path/path.dart' as p;
 
 /// A small, privacy-preserving history for explicit node delay measurements.
@@ -15,7 +17,10 @@ import 'package:path/path.dart' as p;
 /// week and 24 observations per identity; this is an evidence aid, not a
 /// scheduler or an automatic node selector.
 class NodeQualityHistory {
-  NodeQualityHistory({this.filePathOverride});
+  NodeQualityHistory({
+    this.filePathOverride,
+    NetworkEnvironmentHistory? environmentHistory,
+  }) : _environmentHistory = environmentHistory ?? networkEnvironment;
 
   static const schemaVersion = 1;
   static const maxKeys = 512;
@@ -23,6 +28,7 @@ class NodeQualityHistory {
   static const window = Duration(days: 7);
 
   final String? filePathOverride;
+  final NetworkEnvironmentHistory _environmentHistory;
   final _samples = <String, List<DelaySample>>{};
   final _changes = StreamController<void>.broadcast();
   Future<void>? _loadFuture;
@@ -73,7 +79,12 @@ class NodeQualityHistory {
           final timedOutValue = item['timedOut'];
           if (timedOutValue is! bool) continue;
           final timedOut = timedOutValue;
-          parsed.add((at: at, ms: ms, timedOut: timedOut));
+          final network =
+              NetworkContext.values
+                  .where((value) => value.name == item['network'])
+                  .firstOrNull ??
+              NetworkContext.unknown;
+          parsed.add((at: at, ms: ms, timedOut: timedOut, network: network));
         }
         if (parsed.isNotEmpty) {
           parsed.sort((a, b) => a.at.compareTo(b.at));
@@ -104,17 +115,31 @@ class NodeQualityHistory {
     }
   }
 
-  DelaySample? _sampleFor(Delay result, DateTime at) {
+  DelaySample? _sampleFor(
+    Delay result,
+    DateTime at,
+    NetworkContext network,
+  ) {
     if (result.value == null || result.value == 0) return null;
     final timedOut = result.timedOut == true;
     final ms = !timedOut && result.value! > 0 && result.value != 65535
         ? result.value
         : null;
-    return (at: at, ms: ms, timedOut: timedOut);
+    return (at: at, ms: ms, timedOut: timedOut, network: network);
   }
 
-  Future<void> record(DelayHistoryKey? key, Delay result, {DateTime? now}) =>
-      recordBatch([(key: key, result: result)], now: now);
+  Future<void> record(
+    DelayHistoryKey? key,
+    Delay result, {
+    DateTime? now,
+    NetworkContext network = NetworkContext.unknown,
+    EnvironmentTicket? environment,
+  }) => recordBatch(
+    [(key: key, result: result)],
+    now: now,
+    network: network,
+    environment: environment,
+  );
 
   /// Records one explicit test batch with one atomic snapshot write.
   ///
@@ -123,11 +148,48 @@ class NodeQualityHistory {
   Future<void> recordBatch(
     Iterable<({DelayHistoryKey? key, Delay result})> results, {
     DateTime? now,
+    NetworkContext network = NetworkContext.unknown,
+    EnvironmentTicket? environment,
   }) async {
-    await _ensureLoaded();
+    // Attribute at receipt, before a local history load can yield to another
+    // network. The original measurement ticket is retired on any change.
     final at = now ?? DateTime.now();
+    final actualNetwork = environment == null
+        ? network
+        : _environmentHistory.contextFor(environment);
+    final accepted = [
+      for (final entry in results)
+        if (entry.key != null &&
+            entry.key!.name == entry.result.name &&
+            entry.key!.url == entry.result.url &&
+            entry.result.value != 0 &&
+            entry.result.value != null)
+          entry,
+    ];
+    if (accepted.isEmpty) return;
+    if (environment != null && _environmentHistory.accepts(environment)) {
+      final samples = [
+        for (final entry in accepted)
+          _sampleFor(entry.result, at, actualNetwork)!,
+      ];
+      // One event per Core response, never one timeline event per batch node.
+      final only = accepted.length == 1 ? accepted.single : null;
+      _environmentHistory.observe(
+        EnvironmentField.nodeTest,
+        samples.any((sample) => sample.timedOut)
+            ? EnvironmentValue.timedOut
+            : samples.every((sample) => sample.ms != null)
+            ? EnvironmentValue.success
+            : EnvironmentValue.inconclusive,
+        source: EnvironmentSource.core,
+        origin: environment,
+        latency: only == null ? null : samples.single.ms,
+        measurementIdentity: only == null ? null : _keyOf(only.key!),
+      );
+    }
+    await _ensureLoaded();
     var changed = false;
-    for (final entry in results) {
+    for (final entry in accepted) {
       final key = entry.key;
       final result = entry.result;
       if (key == null ||
@@ -136,7 +198,7 @@ class NodeQualityHistory {
           result.value == 0) {
         continue;
       }
-      final sample = _sampleFor(result, at);
+      final sample = _sampleFor(result, at, actualNetwork);
       if (sample == null) continue;
       final digest = _keyOf(key);
       final list = _samples[digest] ?? <DelaySample>[];
@@ -171,6 +233,7 @@ class NodeQualityHistory {
                   'at': sample.at.toUtc().toIso8601String(),
                   if (sample.ms != null) 'ms': sample.ms,
                   'timedOut': sample.timedOut,
+                  'network': sample.network.name,
                 },
             ],
         },

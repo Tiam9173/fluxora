@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fluxora/models/core.dart';
+import 'package:fluxora/models/network_environment.dart';
 
 /// Session only. The URL is part of the lookup, never a display or export field.
 typedef DelayHistoryKey = ({
@@ -14,7 +15,12 @@ typedef DelayHistoryKey = ({
   String url,
 });
 
-typedef DelaySample = ({DateTime at, int? ms, bool timedOut});
+typedef DelaySample = ({
+  DateTime at,
+  int? ms,
+  bool timedOut,
+  NetworkContext network,
+});
 
 class DelaySummary {
   DelaySummary(this.samples);
@@ -23,6 +29,9 @@ class DelaySummary {
   int get successes => samples.where((s) => s.ms != null).length;
   int get timeouts => samples.where((s) => s.timedOut).length;
   int get inconclusive => samples.length - successes - timeouts;
+
+  DelaySummary forNetwork(NetworkContext network) =>
+      DelaySummary(samples.where((sample) => sample.network == network).toList());
 
   num? get median {
     final values = samples.map((s) => s.ms).nonNulls.toList()..sort();
@@ -43,7 +52,12 @@ class DelayHistory {
   Stream<DelayHistoryKey?> changes(DelayHistoryKey key) =>
       _changes.stream.where((value) => value == null || value == key);
 
-  void record(DelayHistoryKey? key, Delay result, {DateTime? now}) {
+  void record(
+    DelayHistoryKey? key,
+    Delay result, {
+    DateTime? now,
+    NetworkContext network = NetworkContext.unknown,
+  }) {
     if (key == null ||
         key.name != result.name ||
         key.url != result.url ||
@@ -63,6 +77,7 @@ class DelayHistory {
           ? result.value
           : null,
       timedOut: timedOut,
+      network: network,
     ));
     if (list.length > maxSamples) list.removeAt(0);
     if (_samples.length >= capacity) _samples.remove(_samples.keys.first);

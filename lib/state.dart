@@ -12,6 +12,7 @@ import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/common/provider_script.dart';
 import 'package:fluxora/common/provider_route_nodes.dart';
 import 'package:fluxora/models/warp_config.dart';
+import 'package:fluxora/models/network_environment.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/plugins/app.dart';
@@ -42,6 +43,7 @@ import 'manager/warp_manager.dart';
 import 'manager/profile_chain_manager.dart';
 import 'manager/mesh_manager.dart';
 import 'services/mesh_config.dart';
+import 'services/network_environment.dart';
 import 'models/models.dart';
 import 'package:fluxora/common/node_overrides.dart';
 
@@ -2442,8 +2444,10 @@ class DetectionState {
   IpInfo? _rawIpInfo;
   IpInfo? _ipv4;
   IpInfo? _ipv6;
+  final _observedIpTypes = <InternetAddressType>{};
   DateTime? _lastManualRefresh;
   Future<void> _ipPrivacySave = Future<void>.value();
+  EnvironmentTicket? _environmentTicket;
 
   final state = ValueNotifier<NetworkDetectionState>(
     const NetworkDetectionState(isLoading: false, ipInfo: null),
@@ -2556,6 +2560,7 @@ class DetectionState {
     if (requestId != _requestId) return;
     final type = InternetAddress.tryParse(info.ip)?.type;
     if (type == null) return;
+    _observedIpTypes.add(type);
     if (info.timezone?.contains('/') == true ||
         info.timezone == 'UTC' ||
         info.timezone == 'Etc/UTC') {
@@ -2573,8 +2578,20 @@ class DetectionState {
     }
     if (type == InternetAddressType.IPv6) {
       _ipv6 = info;
+      networkEnvironment.observe(
+        EnvironmentField.ipv6,
+        EnvironmentValue.success,
+        source: EnvironmentSource.detection,
+        origin: _environmentTicket,
+      );
     } else {
       _ipv4 = info;
+      networkEnvironment.observe(
+        EnvironmentField.ipv4,
+        EnvironmentValue.success,
+        source: EnvironmentSource.detection,
+        origin: _environmentTicket,
+      );
     }
     _rawIpInfo = info;
     state.value = state.value.copyWith(
@@ -2599,10 +2616,12 @@ class DetectionState {
 
   int _begin({required bool domestic}) {
     invalidate();
+    _environmentTicket = networkEnvironment.ticket;
     _cancelToken = CancelToken();
     _rawIpInfo = null;
     _ipv4 = null;
     _ipv6 = null;
+    _observedIpTypes.clear();
     state.value = state.value.copyWith(
       isLoading: true,
       isStale: state.value.ipInfo != null,
@@ -2648,6 +2667,23 @@ class DetectionState {
     if (res.data != null && _rawIpInfo == null) {
       _onIpProgress(requestId, res.data!);
     }
+    for (final type in [InternetAddressType.IPv4, InternetAddressType.IPv6]) {
+      if (_observedIpTypes.contains(type)) continue;
+      networkEnvironment.observe(
+        type == InternetAddressType.IPv6
+            ? EnvironmentField.ipv6
+            : EnvironmentField.ipv4,
+        EnvironmentValue.unknown,
+        source: EnvironmentSource.detection,
+        origin: _environmentTicket,
+      );
+    }
+    networkEnvironment.observe(
+      EnvironmentField.connection,
+      res.data == null ? EnvironmentValue.failure : EnvironmentValue.success,
+      source: EnvironmentSource.detection,
+      origin: _environmentTicket,
+    );
     state.value = state.value.copyWith(
       isLoading: false,
       isStale: _rawIpInfo == null,
