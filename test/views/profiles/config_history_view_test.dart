@@ -39,23 +39,50 @@ void main() {
     autoUpdateDuration: const Duration(days: 1),
   );
 
-  Future<void> waitForHistory(WidgetTester tester) async {
-    for (var attempt = 0; attempt < 20; attempt++) {
+  Future<void> waitForHistory(
+    WidgetTester tester, {
+    required bool expectEntry,
+  }) async {
+    String state() {
+      if (find
+          .text(appLocalizations.configHistoryLoadFailed)
+          .evaluate()
+          .isNotEmpty) {
+        return 'error';
+      }
+      if (find
+          .text(appLocalizations.configHistoryOperationManual)
+          .evaluate()
+          .isNotEmpty) {
+        return 'entry';
+      }
+      if (find.text(appLocalizations.configHistoryEmpty).evaluate().isNotEmpty) {
+        return 'empty';
+      }
+      if (find.byType(CircularProgressIndicator).evaluate().isNotEmpty) {
+        return 'loading';
+      }
+      return 'unknown';
+    }
+
+    for (var attempt = 0; attempt < 40; attempt++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
       );
       await tester.pump();
-      if (find
-              .text(appLocalizations.configHistoryOperationManual)
-              .evaluate()
-              .isNotEmpty ||
-          find
-              .text(appLocalizations.configHistoryLoadFailed)
-              .evaluate()
-              .isNotEmpty) {
+      final current = state();
+      if (current == 'error' || (expectEntry && current == 'entry')) {
         return;
       }
+      // An empty list is a completed, valid initial load. It must not satisfy
+      // the post-create wait because the old FutureBuilder frame can remain
+      // visible while the checkpoint write and reload are still in flight.
+      if (!expectEntry && (current == 'empty' || current == 'entry')) return;
     }
+    fail(
+      'Timed out waiting for configuration history '
+      '(expectEntry=$expectEntry, state=${state()}).',
+    );
   }
 
   Future<void> pumpHistory(
@@ -77,7 +104,7 @@ void main() {
       ConfigHistoryView(profileId: target.id, store: historyStore),
       size: size,
     );
-    await waitForHistory(tester);
+    await waitForHistory(tester, expectEntry: false);
   }
 
   testWidgets('creates a user checkpoint without persisting subscription URL', (
@@ -90,7 +117,7 @@ void main() {
     final createButton = find.byType(FilledButton).first;
     expect(createButton, findsOneWidget);
     await tester.tap(createButton);
-    await waitForHistory(tester);
+    await waitForHistory(tester, expectEntry: true);
 
     expect(
       find.text(appLocalizations.configHistoryOperationManual),
