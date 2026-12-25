@@ -511,10 +511,11 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
   ProxiesSortType? _lastSortType;
   List<Proxy>? _lastProxies;
   String? _lastTestUrl;
+  String? _lastEffectiveTestUrl;
   num? _lastSortNum;
   bool? _lastDelayDescending;
 
-  List<Proxy> _getSortedProxies() {
+  List<Proxy> _getSortedProxies(String? effectiveTestUrl) {
     final group = widget.group;
     final sortType = widget.sortType;
     final proxies = group.all;
@@ -525,6 +526,7 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
     if (_cachedSortedProxies != null &&
         _lastSortType == sortType &&
         _lastTestUrl == testUrl &&
+        _lastEffectiveTestUrl == effectiveTestUrl &&
         _lastProxies == proxies &&
         _lastSortNum == sortNum &&
         // RC.7: the direction is part of the cache identity — without it a
@@ -535,6 +537,7 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
     _lastSortType = sortType;
     _lastDelayDescending = delayDescending;
     _lastTestUrl = testUrl;
+    _lastEffectiveTestUrl = effectiveTestUrl;
     _lastProxies = proxies;
     _lastSortNum = sortNum;
     _cachedSortedProxies = globalState.appController.getSortProxies(
@@ -599,7 +602,10 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
   Widget build(BuildContext context) {
     ref.watch(themeSettingProvider.select((state) => state.textScale));
     final isMobileView = ref.watch(isMobileViewProvider);
-    final sortedProxies = _getSortedProxies();
+    final effectiveTestUrl = widget.sortType == ProxiesSortType.delay
+        ? ref.watch(getRealTestUrlProvider(widget.group.testUrl))
+        : null;
+    final sortedProxies = _getSortedProxies(effectiveTestUrl);
     proxies = sortedProxies;
     // The delay-test FAB floats over the grid's bottom-right corner: `Scaffold`
     // puts it 16 px above the bottom edge and it is 56 px tall, so it covers the

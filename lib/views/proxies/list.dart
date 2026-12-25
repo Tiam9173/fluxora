@@ -29,12 +29,14 @@ Object groupSliverCacheKey({
   required int columns,
   required double itemHeight,
   required Object? delayMap,
+  required String? effectiveTestUrl,
 }) => (
   isExpand,
   sortType,
   columns,
   itemHeight,
   isExpand && sortType == ProxiesSortType.delay ? delayMap : null,
+  isExpand && sortType == ProxiesSortType.delay ? effectiveTestUrl : null,
 );
 
 class ProxiesListView extends ConsumerWidget {
@@ -127,15 +129,23 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList> {
   /// `getDelayProvider` while the `Group` instance stays the same across a delay
   /// update — without it the sort order would go stale the moment a probe
   /// returned. See [groupSliverCacheKey].
-  (Object,) _cacheKeyFor(Group group, double itemHeight) => (
-    groupSliverCacheKey(
-      isExpand: widget.currentUnfoldSet.contains(group.name),
-      sortType: widget.sortType,
-      columns: widget.columns,
-      itemHeight: itemHeight,
-      delayMap: globalState.appState.delayMap,
-    ),
-  );
+  (Object,) _cacheKeyFor(Group group, double itemHeight) {
+    final isExpand = widget.currentUnfoldSet.contains(group.name);
+    final effectiveTestUrl =
+        isExpand && widget.sortType == ProxiesSortType.delay
+        ? ref.watch(getRealTestUrlProvider(group.testUrl))
+        : null;
+    return (
+      groupSliverCacheKey(
+        isExpand: isExpand,
+        sortType: widget.sortType,
+        columns: widget.columns,
+        itemHeight: itemHeight,
+        delayMap: globalState.appState.delayMap,
+        effectiveTestUrl: effectiveTestUrl,
+      ),
+    );
+  }
 
   void _invalidateCache() => _sliverCache.clear();
 

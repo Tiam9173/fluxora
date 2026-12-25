@@ -25,6 +25,7 @@ void main() {
     columns: columns,
     itemHeight: itemHeight,
     delayMap: delayMap,
+    effectiveTestUrl: 'https://example.test/one',
   );
 
   group('groupSliverCacheKey — identical inputs reuse the cache', () {
@@ -101,6 +102,53 @@ void main() {
       expect(
         key(delayMap: null),
         isNot(key(delayMap: Map<String, Object?>.from(const {}))),
+      );
+    });
+
+    test(
+      'a default or override URL change invalidates expanded delay rows',
+      () {
+        expect(
+          groupSliverCacheKey(
+            isExpand: true,
+            sortType: ProxiesSortType.delay,
+            columns: 2,
+            itemHeight: 84,
+            delayMap: const {},
+            effectiveTestUrl: 'https://example.test/one',
+          ),
+          isNot(
+            groupSliverCacheKey(
+              isExpand: true,
+              sortType: ProxiesSortType.delay,
+              columns: 2,
+              itemHeight: 84,
+              delayMap: const {},
+              effectiveTestUrl: 'https://example.test/two',
+            ),
+          ),
+        );
+      },
+    );
+
+    test('the URL only participates for expanded delay-sorted rows', () {
+      Object forUrl(String? url, {bool expand = true, ProxiesSortType? sort}) =>
+          groupSliverCacheKey(
+            isExpand: expand,
+            sortType: sort ?? ProxiesSortType.delay,
+            columns: 2,
+            itemHeight: 84,
+            delayMap: const {},
+            effectiveTestUrl: url,
+          );
+      expect(
+        forUrl(null, expand: false),
+        forUrl('https://example.test/one', expand: false),
+      );
+      expect(forUrl(null), isNot(forUrl('https://example.test/one')));
+      expect(
+        forUrl('https://example.test/one', sort: ProxiesSortType.name),
+        forUrl('https://example.test/two', sort: ProxiesSortType.name),
       );
     });
   });

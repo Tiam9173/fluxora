@@ -186,4 +186,29 @@ void main() {
     expect(rendered, isNotEmpty);
     expect(rendered, [for (final i in expected.take(rendered.length)) 'n$i']);
   });
+
+  testWidgets('changing the effective URL invalidates a cached delay order', (
+    tester,
+  ) async {
+    final sortNum = await pumpGroup(tester, const ['n0', 'n1']);
+    const firstUrl = 'https://example.test/first';
+    const secondUrl = 'https://example.test/second';
+
+    controller.setDelay(Delay(url: firstUrl, name: 'n0', value: 10));
+    controller.setDelay(Delay(url: firstUrl, name: 'n1', value: 20));
+    controller.addSortNum();
+    sortNum.value = 1;
+    await tester.pump();
+    expect(renderedNames(tester), ['n0', 'n1']);
+
+    // The new URL has the opposite ordering, while the group, its proxy list,
+    // and sortNum remain unchanged. Only the effective URL invalidates cache.
+    controller.setDelay(Delay(url: secondUrl, name: 'n0', value: 200));
+    controller.setDelay(Delay(url: secondUrl, name: 'n1', value: 5));
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState((state) => state.copyWith(testUrl: secondUrl));
+    await tester.pump();
+    expect(renderedNames(tester), ['n1', 'n0']);
+  });
 }
