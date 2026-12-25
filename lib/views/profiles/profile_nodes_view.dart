@@ -62,6 +62,10 @@ class ProfileNodesView extends StatefulWidget {
   @visibleForTesting
   static Map<String, dynamic>? runtimeConfigOverrideForTest;
 
+  @visibleForTesting
+  static Future<List<Map<String, dynamic>>> Function(String)?
+  parseImportOverrideForTest;
+
   @override
   State<ProfileNodesView> createState() => _ProfileNodesViewState();
 }
@@ -84,6 +88,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   final _failures = <String, ({String target, String url, int count})>{};
   String? _loadError;
   int _loadGeneration = 0;
+  int _importGeneration = 0;
   final _measuredNames = <String, String>{};
 
   /// 同名节点按订阅来源分开，导出和测速不会串用另一个 Provider。
@@ -122,6 +127,15 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     super.initState();
     _profile = widget.profile;
     _loadProxies();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileNodesView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.profile.id != oldWidget.profile.id) {
+      _profile = widget.profile;
+      _loadProxies();
+    }
   }
 
   Future<void> _loadProxies() async {
@@ -197,6 +211,18 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
 
   Future<void> _showBatchImportDialog() async {
     final controller = TextEditingController();
+    final savingImport = ValueNotifier(false);
+    var inputRevision = 0;
+    var observedInput = controller.text;
+    var dialogClosed = false;
+    int? pendingLoadGeneration;
+    int? pendingImportGeneration;
+    controller.addListener(() {
+      if (controller.text != observedInput) {
+        inputRevision++;
+        observedInput = controller.text;
+      }
+    });
     ModalRoute<dynamic>? dialogRoute;
     try {
       await showDialog(
@@ -272,37 +298,82 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
               ),
             ),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(appLocalizations.cancel),
+              ValueListenableBuilder<bool>(
+                valueListenable: savingImport,
+                builder: (context, saving, _) => TextButton(
+                  onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+                  child: Text(appLocalizations.cancel),
+                ),
               ),
               FilledButton(
                 onPressed: () async {
                   if (_isLoading) return;
                   final text = controller.text.trim();
                   if (text.isEmpty) return;
-                  final parsedList = ManualProxyHelper.parseMultipleLinks(text);
-                  if (ManualProxyHelper.containsUnsupportedLinks(text) ||
-                      parsedList.any(ManualProxyHelper.unsupportedStandalone)) {
-                    ctx.showSnackBar(
-                      appLocalizations.nodeStandaloneUnsupported,
-                    );
-                    return;
-                  }
-                  if (parsedList.isEmpty) {
-                    if (ctx.mounted) {
-                      ctx.showSnackBar(appLocalizations.batchImportParseFailed);
-                    }
-                    return;
-                  }
+                  final generation = _loadGeneration;
+                  final importGeneration = ++_importGeneration;
+                  pendingLoadGeneration = generation;
+                  pendingImportGeneration = importGeneration;
+                  final profile = _profile;
+                  final revision = inputRevision;
+                  final activeProfileId = globalState.config.currentProfileId;
+                  final activeAggregateId =
+                      globalState.config.currentAggregate?.id;
+                  bool stillCurrent() =>
+                      mounted &&
+                      !dialogClosed &&
+                      ctx.mounted &&
+                      dialogRoute?.isCurrent == true &&
+                      generation == _loadGeneration &&
+                      importGeneration == _importGeneration &&
+                      _profile.id == profile.id &&
+                      inputRevision == revision &&
+                      globalState.config.currentProfileId == activeProfileId &&
+                      globalState.config.currentAggregate?.id ==
+                          activeAggregateId;
                   setState(() => _isLoading = true);
                   try {
+                    final override =
+                        ProfileNodesView.parseImportOverrideForTest;
+                    final prepared = override == null
+                        ? await ManualProxyHelper.prepareImport(text)
+                        : (
+                            proxies: await override(text),
+                            unsupported:
+                                ManualProxyHelper.containsUnsupportedLinks(
+                                  text,
+                                ),
+                          );
+                    if (!stillCurrent()) return;
+                    final parsedList = prepared.proxies;
+                    if (prepared.unsupported ||
+                        (override != null &&
+                            parsedList.any(
+                              ManualProxyHelper.unsupportedStandalone,
+                            ))) {
+                      if (ctx.mounted) {
+                        ctx.showSnackBar(
+                          appLocalizations.nodeStandaloneUnsupported,
+                        );
+                      }
+                      return;
+                    }
+                    if (parsedList.isEmpty) {
+                      if (ctx.mounted) {
+                        ctx.showSnackBar(
+                          appLocalizations.batchImportParseFailed,
+                        );
+                      }
+                      return;
+                    }
+                    savingImport.value = true;
                     final updated =
                         await ManualProxyHelper.addOrUpdateProxiesToProfile(
-                          _profile,
+                          profile,
                           parsedList,
+                          stillCurrent: () async => stillCurrent(),
                         );
-                    if (!mounted) return;
+                    if (!stillCurrent()) return;
                     if (ctx.mounted) Navigator.of(ctx).pop();
                     setState(() => _profile = updated);
                     await _loadProxies();
@@ -317,11 +388,18 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                       );
                     }
                   } catch (error) {
-                    if (ctx.mounted) {
+                    if (stillCurrent() && ctx.mounted) {
                       ctx.showSnackBar(redactDiagnosticText(error.formatError));
                     }
                   } finally {
-                    if (mounted) setState(() => _isLoading = false);
+                    if (!dialogClosed && ctx.mounted) {
+                      savingImport.value = false;
+                    }
+                    if (mounted &&
+                        generation == _loadGeneration &&
+                        importGeneration == _importGeneration) {
+                      setState(() => _isLoading = false);
+                    }
                   }
                 },
                 child: Text(appLocalizations.confirmImport),
@@ -331,8 +409,16 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         },
       );
     } finally {
+      dialogClosed = true;
+      if (mounted &&
+          pendingImportGeneration == _importGeneration &&
+          pendingLoadGeneration == _loadGeneration) {
+        _importGeneration++;
+        setState(() => _isLoading = false);
+      }
       await dialogRoute?.completed;
       controller.dispose();
+      savingImport.dispose();
     }
   }
 

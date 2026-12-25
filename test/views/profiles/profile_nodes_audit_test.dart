@@ -131,6 +131,7 @@ void main() {
   tearDown(() async {
     ProfileNodesView.proxiesOverrideForTest = null;
     ProfileNodesView.runtimeConfigOverrideForTest = null;
+    ProfileNodesView.parseImportOverrideForTest = null;
     System.platformOverride = null;
     await fixture.dispose();
   });
@@ -1151,6 +1152,101 @@ void main() {
       isNull,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  for (final cancel in [false, true]) {
+    testWidgets(
+      'pending batch import ignores ${cancel ? 'cancelled' : 'edited'} input',
+      (tester) async {
+        await open(tester);
+        final before = fixture.configFile.readAsStringSync();
+        final pending = Completer<List<Map<String, dynamic>>>();
+        var requests = 0;
+        ProfileNodesView.parseImportOverrideForTest = (_) {
+          requests++;
+          return pending.future;
+        };
+        await tester.tap(find.byTooltip(appLocalizations.batchImportLinks));
+        await tester.pumpAndSettle();
+        final input = find.descendant(
+          of: find.byType(Dialog),
+          matching: find.byType(TextField),
+        );
+        await tester.enterText(input, 'socks5://node.example.invalid:1080#New');
+        await tester.tap(find.text(appLocalizations.confirmImport));
+        await tester.pump();
+        await tester.tap(find.text(appLocalizations.confirmImport));
+        expect(requests, 1);
+        if (cancel) {
+          await tester.tap(find.text(appLocalizations.cancel));
+          await tester.pump(const Duration(seconds: 1));
+        } else {
+          await tester.enterText(
+            input,
+            'socks5://different.example.invalid:1080',
+          );
+        }
+        pending.complete([
+          {
+            'name': 'New',
+            'type': 'socks5',
+            'server': 'node.example.invalid',
+            'port': 1080,
+          },
+        ]);
+        await tester.pump();
+        await tester.pump();
+        expect(fixture.configFile.readAsStringSync(), before);
+        expect(fixture.core.validations, 0);
+        expect(tester.takeException(), isNull);
+        if (!cancel) {
+          await tester.tap(find.text(appLocalizations.cancel));
+        }
+        await tester.pump(const Duration(seconds: 5));
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('pending batch import rejects text edited and restored', (
+    tester,
+  ) async {
+    await open(tester);
+    final before = fixture.configFile.readAsStringSync();
+    const original = 'socks5://node.example.invalid:1080#New';
+    final pending = Completer<List<Map<String, dynamic>>>();
+    var requests = 0;
+    ProfileNodesView.parseImportOverrideForTest = (_) {
+      requests++;
+      return pending.future;
+    };
+    await tester.tap(find.byTooltip(appLocalizations.batchImportLinks));
+    await tester.pumpAndSettle();
+    final input = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(input, original);
+    await tester.tap(find.text(appLocalizations.confirmImport));
+    await tester.pump();
+    await tester.enterText(input, 'socks5://edited.example.invalid:1080');
+    await tester.enterText(input, original);
+    pending.complete([
+      {
+        'name': 'New',
+        'type': 'socks5',
+        'server': 'node.example.invalid',
+        'port': 1080,
+      },
+    ]);
+    await tester.pump();
+    await tester.pump();
+    expect(requests, 1);
+    expect(fixture.configFile.readAsStringSync(), before);
+    expect(fixture.core.validations, 0);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text(appLocalizations.cancel));
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('rejected batch import leaves the node page usable', (

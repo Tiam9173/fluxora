@@ -249,6 +249,36 @@ class ManualProxyHelper {
   }
 
   /// Parse multiple links or YAML/JSON snippets (newline or whitespace delimited)
+  static Future<List<Map<String, dynamic>>> parseMultipleLinksAsync(
+    String text,
+  ) async {
+    // This threshold is UTF-16 code units, not UTF-8 bytes.
+    if (!usesImportIsolate(text)) return parseMultipleLinks(text);
+    return compute(parseMultipleLinks, text, debugLabel: 'node-import.parse');
+  }
+
+  static const importIsolateCodeUnits = 64 * 1024;
+
+  static bool usesImportIsolate(String text) =>
+      text.length >= importIsolateCodeUnits;
+
+  /// Keep the full input scan and unsupported-node check with the parser.
+  static Future<({List<Map<String, dynamic>> proxies, bool unsupported})>
+  prepareImport(String text) async {
+    if (!usesImportIsolate(text)) return _prepareImport(text);
+    return compute(_prepareImport, text, debugLabel: 'node-import.prepare');
+  }
+
+  static ({List<Map<String, dynamic>> proxies, bool unsupported})
+  _prepareImport(String text) {
+    final proxies = parseMultipleLinks(text);
+    return (
+      proxies: proxies,
+      unsupported:
+          containsUnsupportedLinks(text) || proxies.any(unsupportedStandalone),
+    );
+  }
+
   static List<Map<String, dynamic>> parseMultipleLinks(String text) {
     final results = <Map<String, dynamic>>[];
     final trimmed = text.trim();
@@ -1159,131 +1189,42 @@ class ManualProxyHelper {
   /// Appends or updates proxies in a Profile's YAML file.
   static Future<Profile> addOrUpdateProxiesToProfile(
     Profile profile,
-    List<Map<String, dynamic>> newProxies,
-  ) => _editLock.synchronized(
-    () => _mergeProxies(profile, newProxies, remember: true),
+    List<Map<String, dynamic>> newProxies, {
+    Future<bool> Function()? stillCurrent,
+  }) => _editLock.synchronized(
+    () => _mergeProxies(
+      profile,
+      newProxies,
+      remember: true,
+      stillCurrent: stillCurrent,
+    ),
   );
 
   static Future<Profile> _mergeProxies(
     Profile profile,
     List<Map<String, dynamic>> newProxies, {
     required bool remember,
+    Future<bool> Function()? stillCurrent,
   }) async {
+    Future<void> checkCurrent() async {
+      if (stillCurrent != null && !await stillCurrent()) {
+        throw StateError('Node import is no longer current');
+      }
+    }
+
+    await checkCurrent();
     if (remember && newProxies.any(unsupportedStandalone)) {
       throw const FormatException('Unsupported standalone proxy type');
     }
     final file = await profile.getFile();
-    String content = await file.exists() ? await file.readAsString() : '';
-
-    Map<String, dynamic> configMap = {};
-    if (content.trim().isNotEmpty) {
-      try {
-        final loaded = loadYaml(content);
-        if (loaded is Map) {
-          configMap = deepConvertYamlMap(loaded);
-        } else {
-          throw const FormatException(
-            'Existing profile must be a configuration map',
-          );
-        }
-      } catch (_) {
-        throw const FormatException(
-          'Existing profile is not valid YAML; no nodes were saved',
-        );
-      }
-    }
-
-    // Ensure proxies list
-    final List<dynamic> currentProxies = configMap['proxies'] is List
-        ? List<dynamic>.from(configMap['proxies'] as List)
-        : <dynamic>[];
-
-    // A renewal is not an explicit edit. Keep both identities when a
-    // subscription starts publishing an unrelated proxy under a local name.
-    final byName = {
-      for (final node in currentProxies.whereType<Map>()) node['name']: node,
-    };
-    final groupNames = {
-      if (configMap['proxy-groups'] case final List groups
-          when groups.isNotEmpty)
-        for (final group in groups.whereType<Map>()) group['name']
-      else
-        'PROXY',
-    };
-    final reserved = {
-      ...byName.keys,
-      ...groupNames,
-      for (final node in newProxies) node['name'],
-    };
-    final aliases = <String, String>{};
-    final newNames = <String>[];
-    for (final newP in newProxies) {
-      var name = newP['name']?.toString() ?? '';
-      if (name.isEmpty) continue;
-      if (!remember &&
-          (groupNames.contains(name) ||
-              (byName.containsKey(name) &&
-                  !nodeConfigEquality.equals(byName[name], newP)))) {
-        final original = name;
-        var suffix = 2;
-        do {
-          name = '$original (${suffix++})';
-        } while (!reserved.add(name));
-        aliases[original] = name;
-      } else {
-        currentProxies.removeWhere(
-          (item) => item is Map && item['name'] == name,
-        );
-      }
-      newNames.add(name);
-      currentProxies.add(name == newP['name'] ? newP : {...newP, 'name': name});
-    }
-    configMap['proxies'] = currentProxies;
-
-    // Ensure proxy-groups list has standard groups containing these proxies
-    if (configMap['proxy-groups'] is! List ||
-        (configMap['proxy-groups'] as List).isEmpty) {
-      configMap['proxy-groups'] = [
-        {
-          'name': 'PROXY',
-          'type': 'select',
-          'proxies': [...newNames, 'DIRECT'],
-        },
-      ];
-    } else {
-      final groups = configMap['proxy-groups'] as List;
-      for (final g in groups) {
-        if (g is Map &&
-            (g['type'] == 'select' ||
-                g['type'] == 'url-test' ||
-                g['type'] == 'fallback')) {
-          final pList = g['proxies'] is List
-              ? List<dynamic>.from(g['proxies'] as List)
-              : <dynamic>[];
-          for (final n in newNames) {
-            if (!pList.contains(n)) {
-              pList.insert(0, n);
-            }
-          }
-          g['proxies'] = pList;
-        }
-      }
-    }
-
-    // Ensure basic rules
-    if (configMap['rules'] is! List && configMap['rule'] is! List) {
-      configMap['rules'] = ['MATCH,PROXY'];
-    }
-    ensureDefaultProxyTarget(configMap);
-    if (configMap['proxy-providers'] case final Map providers) {
-      separateProviderGroupNames(
-        configMap['proxy-groups'] as List,
-        providers,
-        currentProxies.whereType<Map>().map((node) => node['name'].toString()),
-      );
-    }
-
+    final content = await file.exists() ? await file.readAsString() : '';
+    final (configMap, aliases) = await compute(_prepareProfileNodeMerge, (
+      content,
+      newProxies,
+      remember,
+    ), debugLabel: 'node-import.merge');
     final newYaml = await encodeYamlTask(configMap);
+    await checkCurrent();
     final updatedProfile = await profile.saveFileWithString(
       newYaml,
       beforeWrite: () async {
@@ -1292,10 +1233,14 @@ class ManualProxyHelper {
             appLocalizations.domainConfigSaveFailed(appLocalizations.proxies),
           );
         }
+        await checkCurrent();
       },
     );
     // Rejected edits must not be replayed by a later subscription refresh.
-    if (remember) await _rememberManual(profile, newProxies);
+    if (remember) {
+      await _rememberManual(profile, newProxies, stillCurrent: stillCurrent);
+    }
+    await checkCurrent();
     if (aliases.isNotEmpty) {
       final stored = await _readManualStore(profile);
       for (final node in stored) {
@@ -1329,12 +1274,7 @@ class ManualProxyHelper {
       final path = await _manualStorePath(profile);
       final file = File(path);
       if (!await file.exists()) return <Map<String, dynamic>>[];
-      final raw = jsonDecode(await file.readAsString());
-      if (raw is! List) return <Map<String, dynamic>>[];
-      return raw
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
+      return await compute(_decodeManualStore, await file.readAsString());
     } catch (_) {
       return <Map<String, dynamic>>[];
     }
@@ -1348,7 +1288,7 @@ class ManualProxyHelper {
       final path = await _manualStorePath(profile);
       await writeTextAtomically(
         File(path),
-        jsonEncode(proxies),
+        await compute(jsonEncode, proxies),
         ownerOnly: true,
       );
     } catch (_) {
@@ -1358,16 +1298,18 @@ class ManualProxyHelper {
 
   static Future<void> _rememberManual(
     Profile profile,
-    List<Map<String, dynamic>> proxies,
-  ) async {
-    final store = await _readManualStore(profile);
-    for (final proxy in proxies) {
-      final name = proxy['name']?.toString() ?? '';
-      if (name.isEmpty) continue;
-      store.removeWhere((e) => e['name']?.toString() == name && !_isRetired(e));
-      store.add(proxy);
+    List<Map<String, dynamic>> proxies, {
+    Future<bool> Function()? stillCurrent,
+  }) async {
+    if (stillCurrent != null && !await stillCurrent()) {
+      throw StateError('Node import is no longer current');
     }
-    await _writeManualStore(profile, store);
+    final store = await _readManualStore(profile);
+    final merged = await compute(_mergeManualNodes, (store, proxies));
+    if (stillCurrent != null && !await stillCurrent()) {
+      throw StateError('Node import is no longer current');
+    }
+    await _writeManualStore(profile, merged);
   }
 
   /// 订阅更新后把手动节点补回去。没有手动节点时是空操作。
@@ -1684,4 +1626,155 @@ class ManualProxyHelper {
     // YAML parser exceptions include source lines, which may contain credentials.
   }
   throw const FormatException('Existing profile must be a configuration map');
+}
+
+(Map<String, dynamic>, Map<String, String>) _prepareProfileNodeMerge(
+  (String, List<Map<String, dynamic>>, bool) input,
+) {
+  final (content, newProxies, remember) = input;
+  Map<String, dynamic> configMap = {};
+  if (content.trim().isNotEmpty) {
+    try {
+      final loaded = loadYaml(content);
+      if (loaded is Map) {
+        configMap = ManualProxyHelper.deepConvertYamlMap(loaded);
+      } else {
+        throw const FormatException(
+          'Existing profile must be a configuration map',
+        );
+      }
+    } catch (_) {
+      throw const FormatException(
+        'Existing profile is not valid YAML; no nodes were saved',
+      );
+    }
+  }
+
+  // Ensure proxies list
+  final List<dynamic> currentProxies = configMap['proxies'] is List
+      ? List<dynamic>.from(configMap['proxies'] as List)
+      : <dynamic>[];
+
+  // A renewal is not an explicit edit. Keep both identities when a
+  // subscription starts publishing an unrelated proxy under a local name.
+  final byName = {
+    for (final node in currentProxies.whereType<Map>()) node['name']: node,
+  };
+  final groupNames = {
+    if (configMap['proxy-groups'] case final List groups when groups.isNotEmpty)
+      for (final group in groups.whereType<Map>()) group['name']
+    else
+      'PROXY',
+  };
+  final reserved = {
+    ...byName.keys,
+    ...groupNames,
+    for (final node in newProxies) node['name'],
+  };
+  final aliases = <String, String>{};
+  final newNames = <String>[];
+  final replacements = <String, Map<String, dynamic>>{};
+  for (final newP in newProxies) {
+    var name = newP['name']?.toString() ?? '';
+    if (name.isEmpty) continue;
+    if (!remember &&
+        (groupNames.contains(name) ||
+            (byName.containsKey(name) &&
+                !nodeConfigEquality.equals(byName[name], newP)))) {
+      final original = name;
+      var suffix = 2;
+      do {
+        name = '$original (${suffix++})';
+      } while (!reserved.add(name));
+      aliases[original] = name;
+    }
+    newNames.add(name);
+    // Remove/reinsert retains the last occurrence order of repeated names.
+    replacements.remove(name);
+    replacements[name] = name == newP['name'] ? newP : {...newP, 'name': name};
+  }
+  currentProxies.removeWhere(
+    (item) => item is Map && replacements.containsKey(item['name']),
+  );
+  currentProxies.addAll(replacements.values);
+  configMap['proxies'] = currentProxies;
+
+  // Ensure proxy-groups list has standard groups containing these proxies
+  if (configMap['proxy-groups'] is! List ||
+      (configMap['proxy-groups'] as List).isEmpty) {
+    configMap['proxy-groups'] = [
+      {
+        'name': 'PROXY',
+        'type': 'select',
+        'proxies': [...newNames, 'DIRECT'],
+      },
+    ];
+  } else {
+    final groups = configMap['proxy-groups'] as List;
+    for (final g in groups) {
+      if (g is Map &&
+          (g['type'] == 'select' ||
+              g['type'] == 'url-test' ||
+              g['type'] == 'fallback')) {
+        final pList = g['proxies'] is List
+            ? List<dynamic>.from(g['proxies'] as List)
+            : <dynamic>[];
+        final members = pList.toSet();
+        final prepend = [
+          for (final name in newNames)
+            if (members.add(name)) name,
+        ];
+        g['proxies'] = [...prepend.reversed, ...pList];
+      }
+    }
+  }
+
+  // Ensure basic rules
+  if (configMap['rules'] is! List && configMap['rule'] is! List) {
+    configMap['rules'] = ['MATCH,PROXY'];
+  }
+  ensureDefaultProxyTarget(configMap);
+  if (configMap['proxy-providers'] case final Map providers) {
+    separateProviderGroupNames(
+      configMap['proxy-groups'] as List,
+      providers,
+      currentProxies.whereType<Map>().map((node) => node['name'].toString()),
+    );
+  }
+
+  return (configMap, aliases);
+}
+
+List<Map<String, dynamic>> _decodeManualStore(String content) {
+  try {
+    final raw = jsonDecode(content);
+    if (raw is! List) return [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  } catch (_) {
+    return [];
+  }
+}
+
+List<Map<String, dynamic>> _mergeManualNodes(
+  (List<Map<String, dynamic>>, List<Map<String, dynamic>>) input,
+) {
+  final (stored, proxies) = input;
+  final names = <String>{};
+  final additions = <Map<String, dynamic>>[];
+  for (final proxy in proxies.reversed) {
+    final name = proxy['name']?.toString() ?? '';
+    if (name.isEmpty) continue;
+    final last = names.add(name);
+    if (last || ManualProxyHelper._isRetired(proxy)) additions.add(proxy);
+  }
+  return [
+    for (final proxy in stored)
+      if (ManualProxyHelper._isRetired(proxy) ||
+          !names.contains(proxy['name']?.toString()))
+        proxy,
+    ...additions.reversed,
+  ];
 }
