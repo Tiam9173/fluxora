@@ -9,9 +9,11 @@ class FluxoraLaunchReveal extends StatefulWidget {
     super.key,
     required this.child,
     this.enabled = true,
+    this.onRevealed,
   });
   final Widget child;
   final bool enabled;
+  final VoidCallback? onRevealed;
 
   @override
   State<FluxoraLaunchReveal> createState() => _FluxoraLaunchRevealState();
@@ -21,6 +23,8 @@ class _FluxoraLaunchRevealState extends State<FluxoraLaunchReveal>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(vsync: this);
   bool _started = false;
+  bool _revealReported = false;
+  bool _revealReportScheduled = false;
 
   @override
   void didChangeDependencies() {
@@ -50,30 +54,48 @@ class _FluxoraLaunchRevealState extends State<FluxoraLaunchReveal>
     super.dispose();
   }
 
+  void _reportRevealed() {
+    if (_revealReported ||
+        _revealReportScheduled ||
+        widget.onRevealed == null) {
+      return;
+    }
+    _revealReportScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _revealReportScheduled = false;
+      if (!mounted || !_controller.isCompleted || _revealReported) return;
+      _revealReported = true;
+      widget.onRevealed?.call();
+    });
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _controller,
     child: widget.child,
-    builder: (context, child) => Stack(
-      fit: StackFit.expand,
-      children: [
-        ExcludeFocus(
-          excluding: !_controller.isCompleted,
-          child: ExcludeSemantics(
+    builder: (context, child) {
+      if (_controller.isCompleted) _reportRevealed();
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(
             excluding: !_controller.isCompleted,
-            child: child!,
-          ),
-        ),
-        if (!_controller.isCompleted)
-          Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: (_) => _controller.value = 1,
             child: ExcludeSemantics(
-              child: FluxoraLaunchScene(progress: _controller.value),
+              excluding: !_controller.isCompleted,
+              child: child!,
             ),
           ),
-      ],
-    ),
+          if (!_controller.isCompleted)
+            Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (_) => _controller.value = 1,
+              child: ExcludeSemantics(
+                child: FluxoraLaunchScene(progress: _controller.value),
+              ),
+            ),
+        ],
+      );
+    },
   );
 }
 

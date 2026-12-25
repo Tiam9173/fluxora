@@ -27,4 +27,43 @@ void main() {
       expect(StartupTiming.session, isNot(session));
     },
   );
+
+  for (final homeFirst in [false, true]) {
+    test(
+      'home interaction waits for both initialization and reveal, homeFirst=$homeFirst',
+      () {
+        final messages = <String>[];
+        StartupTiming.begin();
+        StartupTiming.flush(messages.add);
+        if (homeFirst) {
+          StartupTiming.homeFrameReady();
+        } else {
+          StartupTiming.launchOverlayRemoved();
+        }
+        expect(
+          messages.where(
+            (message) => message.contains('stage=home_interactive'),
+          ),
+          isEmpty,
+        );
+        if (homeFirst) {
+          StartupTiming.launchOverlayRemoved();
+        } else {
+          StartupTiming.homeFrameReady();
+        }
+        expect(messages.last, contains('stage=home_interactive'));
+        final count = messages.length;
+        StartupTiming.homeFrameReady();
+        StartupTiming.launchOverlayRemoved();
+        expect(messages, hasLength(count));
+
+        StartupTiming.begin();
+        StartupTiming.flush(messages.add);
+        StartupTiming.homeFrameReady();
+        expect(messages.last, contains('stage=home_frame_ready'));
+        StartupTiming.launchOverlayRemoved();
+        expect(messages.last, contains('stage=home_interactive'));
+      },
+    );
+  }
 }

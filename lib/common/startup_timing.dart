@@ -9,6 +9,9 @@ abstract final class StartupTiming {
   static final List<String> _pending = [];
   static void Function(String)? _logger;
   static String _session = '';
+  static bool _homeFrameReady = false;
+  static bool _launchOverlayRemoved = false;
+  static bool _homeInteractive = false;
 
   static String get session {
     if (!_clock.isRunning) begin();
@@ -18,11 +21,40 @@ abstract final class StartupTiming {
   static void begin() {
     _pending.clear();
     _logger = null;
+    _homeFrameReady = false;
+    _launchOverlayRemoved = false;
+    _homeInteractive = false;
     _session = utils.id;
     _clock
       ..reset()
       ..start();
     mark('app_launch');
+  }
+
+  /// The initialized home has completed a framework frame, which can still be
+  /// covered by the launch reveal.
+  static void homeFrameReady({void Function(String)? log}) {
+    if (!_clock.isRunning) begin();
+    if (_homeFrameReady) return;
+    _homeFrameReady = true;
+    mark('home_frame_ready', log: log);
+    _markHomeInteractive(log);
+  }
+
+  /// Called after the framework frame that removed the input-blocking overlay.
+  /// This is not a measurement of the display's physical presentation time.
+  static void launchOverlayRemoved({void Function(String)? log}) {
+    if (!_clock.isRunning) begin();
+    if (_launchOverlayRemoved) return;
+    _launchOverlayRemoved = true;
+    mark('launch_overlay_removed', log: log);
+    _markHomeInteractive(log);
+  }
+
+  static void _markHomeInteractive(void Function(String)? log) {
+    if (_homeInteractive || !_homeFrameReady || !_launchOverlayRemoved) return;
+    _homeInteractive = true;
+    mark('home_interactive', log: log);
   }
 
   static void mark(

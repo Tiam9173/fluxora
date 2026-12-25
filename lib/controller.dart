@@ -4259,7 +4259,7 @@ class AppController {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_disposed && context.mounted && _ref.read(initProvider)) {
-        StartupTiming.mark('home_interactive', log: commonPrint.log);
+        StartupTiming.homeFrameReady(log: commonPrint.log);
       }
     });
     _drainPendingStartupDelayRetry();

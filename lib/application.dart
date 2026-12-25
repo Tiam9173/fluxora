@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:fluxora/common/quick_control_window.dart';
 import 'package:fluxora/common/diagnostic_redaction.dart';
 import 'package:fluxora/common/native_localizations.dart';
+import 'package:fluxora/common/startup_timing.dart';
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:fluxora/models/network_environment.dart';
@@ -908,6 +909,8 @@ class ApplicationState extends ConsumerState<Application>
               ),
               home: FluxoraLaunchReveal(
                 enabled: themeProps.launchAnimation,
+                onRevealed: () =>
+                    StartupTiming.launchOverlayRemoved(log: commonPrint.log),
                 child: child!,
               ),
             );
