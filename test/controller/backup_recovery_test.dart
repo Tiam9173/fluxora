@@ -340,12 +340,13 @@ void main() {
       );
       await database.insert('profiles', {
         'id': 'legacy-database-only',
-        'label': 'Synthetic database profile',
-        'url': 'https://invalid.example/synthetic-backup',
+        'label': 'Database-only label',
+        'url': 'https://invalid.example/synthetic-backup?token=synthetic-token',
         'last_update_date': 1700000000,
         'auto_update': 1,
         'auto_update_duration_millis': 3600000,
-        'subscription_info': '{}',
+        'subscription_info':
+            '{"upload":123,"download":456,"total":789,"expire":1700003600}',
         'selected_map': '{}',
         'unfold_set': '[]',
         'overwrite_type': 'script',
@@ -384,9 +385,17 @@ void main() {
       final restoredConfig = preview.sourceConfig!;
       expect(restoredConfig.profiles, hasLength(1));
       expect(restoredConfig.profiles.single.id, 'legacy-database-only');
+      expect(restoredConfig.profiles.single.label, 'Database-only label');
       expect(
         restoredConfig.profiles.single.url,
-        'https://invalid.example/synthetic-backup',
+        'https://invalid.example/synthetic-backup?token=synthetic-token',
+      );
+      expect(restoredConfig.profiles.single.subscriptionInfo?.upload, 123);
+      expect(restoredConfig.profiles.single.subscriptionInfo?.download, 456);
+      expect(restoredConfig.profiles.single.subscriptionInfo?.total, 789);
+      expect(
+        restoredConfig.profiles.single.subscriptionInfo?.expire,
+        1700003600,
       );
       expect(preview.option, RecoveryOption.onlyProfiles);
       expect(await File(profilePath).exists(), isFalse);
@@ -406,16 +415,35 @@ void main() {
       expect(await controller.confirmRecovery(preview), isEmpty);
       expect(globalState.config.profiles, hasLength(1));
       expect(globalState.config.profiles.single.id, 'legacy-database-only');
+      expect(globalState.config.profiles.single.label, 'Database-only label');
       expect(
         globalState.config.profiles.single.url,
-        'https://invalid.example/synthetic-backup',
+        'https://invalid.example/synthetic-backup?token=synthetic-token',
+      );
+      expect(globalState.config.profiles.single.subscriptionInfo?.upload, 123);
+      expect(
+        globalState.config.profiles.single.subscriptionInfo?.download,
+        456,
+      );
+      expect(globalState.config.profiles.single.subscriptionInfo?.total, 789);
+      expect(
+        globalState.config.profiles.single.subscriptionInfo?.expire,
+        1700003600,
       );
       final persistedConfig = (await preferences.getConfig())!;
       expect(persistedConfig.profiles, hasLength(1));
       expect(persistedConfig.profiles.single.id, 'legacy-database-only');
+      expect(persistedConfig.profiles.single.label, 'Database-only label');
       expect(
         persistedConfig.profiles.single.url,
-        'https://invalid.example/synthetic-backup',
+        'https://invalid.example/synthetic-backup?token=synthetic-token',
+      );
+      expect(persistedConfig.profiles.single.subscriptionInfo?.upload, 123);
+      expect(persistedConfig.profiles.single.subscriptionInfo?.download, 456);
+      expect(persistedConfig.profiles.single.subscriptionInfo?.total, 789);
+      expect(
+        persistedConfig.profiles.single.subscriptionInfo?.expire,
+        1700003600,
       );
       expect(jsonEncode(persistedConfig.appSetting), settingsBefore);
       expect(
@@ -427,8 +455,144 @@ void main() {
         databaseBytes,
         reason: 'Recovery must not modify the source database.',
       );
+      await expectLater(
+        controller.confirmRecovery(preview),
+        throwsA(isA<BackupValidationException>()),
+      );
+      expect(
+        (await preferences.getConfig())!.profiles.single.id,
+        'legacy-database-only',
+      );
     });
   });
+
+  testWidgets(
+    'legacy backup without SQLite falls back to YAML and preview cancellation writes nothing',
+    (tester) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        final archive = Archive()
+          ..addFile(
+            ArchiveFile.bytes(
+              'config.json',
+              utf8.encode(jsonEncode({'profiles': <Object>[]})),
+            ),
+          )
+          ..addFile(
+            ArchiveFile.bytes(
+              'profiles/yaml-only-profile.yaml',
+              utf8.encode('proxies: []\nrules: ["MATCH,DIRECT"]\n'),
+            ),
+          );
+        final bytes = ZipEncoder().encodeBytes(archive);
+        final profilePath = await appPath.getProfilePath('yaml-only-profile');
+        final settingsBefore = jsonEncode(globalState.config.appSetting);
+        final configBefore = (await preferences.getConfig())!.toJson();
+
+        final preview = await controller.previewRecoveryData(
+          bytes,
+          RecoveryOption.all,
+        );
+
+        expect(preview.option, RecoveryOption.onlyProfiles);
+        expect(preview.sourceConfig?.profiles, hasLength(1));
+        expect(preview.sourceConfig?.profiles.single.id, 'yaml-only-profile');
+        expect(await File(profilePath).exists(), isFalse);
+        expect(jsonEncode(globalState.config.appSetting), settingsBefore);
+        expect((await preferences.getConfig())!.toJson(), configBefore);
+      });
+    },
+  );
+
+  testWidgets(
+    'legacy SQLite failures are redacted and leave config and temporary files intact',
+    (tester) async {
+      await mount(tester);
+      await tester.runAsync(() async {
+        System.platformOverride = 'windows';
+        sqfliteFfiInit();
+        final schemaPath = p.join(sandbox.path, 'schema-less.sqlite');
+        final schemaDb = await databaseFactoryFfi.openDatabase(
+          schemaPath,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (db, _) async {
+              await db.execute('CREATE TABLE unrelated (id TEXT)');
+            },
+          ),
+        );
+        await schemaDb.close();
+        final schemaLessDatabase = await File(schemaPath).readAsBytes();
+        const secretUrl =
+            'https://invalid.example/legacy-private?token=fixture-token';
+        final settingsBefore = jsonEncode(globalState.config.appSetting);
+        final configBefore = (await preferences.getConfig())!.toJson();
+
+        final invalidDatabases = <String, List<int>>{
+          'empty': [],
+          'truncated': [1, 2, 3, 4, 5, 6, 7, 8],
+          'missing-profiles-table': schemaLessDatabase,
+        };
+        for (final entry in invalidDatabases.entries) {
+          final archive = Archive()
+            ..addFile(
+              ArchiveFile.bytes(
+                'config.json',
+                utf8.encode(jsonEncode({'profiles': <Object>[]})),
+              ),
+            )
+            ..addFile(ArchiveFile.bytes('database.sqlite', entry.value))
+            ..addFile(
+              ArchiveFile.bytes(
+                'profiles/legacy-private.yaml',
+                utf8.encode('proxies: []\nrules: ["MATCH,DIRECT"]\n'),
+              ),
+            );
+          final bytes = ZipEncoder().encodeBytes(archive);
+          final tempBefore = {
+            for (final entity in Directory.systemTemp.listSync())
+              if (entity is Directory &&
+                  p
+                      .basename(entity.path)
+                      .startsWith('fluxora_legacy_metadata_'))
+                entity.path,
+          };
+
+          await expectLater(
+            controller.previewRecoveryData(bytes, RecoveryOption.all),
+            throwsA(
+              isA<BackupValidationException>().having(
+                (error) => error.message,
+                'message',
+                'Legacy database metadata could not be read.',
+              ),
+            ),
+            reason: entry.key,
+          );
+
+          expect(jsonEncode(globalState.config.appSetting), settingsBefore);
+          expect((await preferences.getConfig())!.toJson(), configBefore);
+          expect(
+            {
+              for (final entity in Directory.systemTemp.listSync())
+                if (entity is Directory &&
+                    p
+                        .basename(entity.path)
+                        .startsWith('fluxora_legacy_metadata_'))
+                  entity.path,
+            },
+            tempBefore,
+            reason: '${entry.key} temporary database directory was not removed',
+          );
+          expect(jsonEncode(globalState.config), isNot(contains(secretUrl)));
+          expect(
+            jsonEncode(globalState.config),
+            isNot(contains('fixture-token')),
+          );
+        }
+      });
+    },
+  );
 
   testWidgets(
     'protected WebDAV bindings are device-local on export and restore',

@@ -6221,7 +6221,12 @@ class AppController {
     final backupConfig = Config.compatibleFromJson(raw);
     var profiles = backupConfig.profiles;
     final database = archive.findFile('database.sqlite');
-    if (database != null && database.content.isNotEmpty) {
+    if (database != null) {
+      if (database.content.isEmpty) {
+        throw const BackupValidationException(
+          'Legacy database metadata could not be read.',
+        );
+      }
       final temp = await Directory.systemTemp.createTemp(
         'fluxora_legacy_metadata_',
       );

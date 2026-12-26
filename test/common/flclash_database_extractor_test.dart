@@ -128,6 +128,26 @@ void main() {
   );
 
   test(
+    'invalid subscription metadata is ignored without logging its contents',
+    () async {
+      const secretToken = 'synthetic-subscription-token';
+      final path = await createDatabase(
+        'invalid-subscription-metadata',
+        label: 'Synthetic profile',
+        url: 'https://invalid.example/synthetic',
+        subscriptionInfo: '{"token":"$secretToken"',
+      );
+
+      final profiles = await FlClashDatabaseExtractor.extractProfiles(path);
+
+      expect(profiles, hasLength(1));
+      expect(profiles.single.subscriptionInfo, isNull);
+      expect(logs.join('\n'), isNot(contains(secretToken)));
+      expect(await File(path).rename('$path.closed'), isA<File>());
+    },
+  );
+
+  test(
     'missing, empty and corrupt databases fail without creating profiles',
     () async {
       final missingPath = '${sandbox.path}/missing.sqlite';
