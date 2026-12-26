@@ -44,6 +44,8 @@ class _LogsViewState extends ConsumerState<LogsView> {
     // core process to satisfy a request, which in a fresh desktop session means
     // spawning `FluxoraDevCore.exe` just to read a log — and in tests it throws
     // a `ProcessException` after the test has finished.
+    final logs = ref.read(logsProvider.notifier);
+    final clearGeneration = logs.clearGeneration;
     final loader = widget.historyLoader;
     final List<Log> history;
     try {
@@ -61,7 +63,7 @@ class _LogsViewState extends ConsumerState<LogsView> {
     if (!mounted || history.isEmpty) return;
     // The core snapshot is authoritative for core logs. The provider also keeps
     // app messages, which are not part of that snapshot.
-    ref.read(logsProvider.notifier).setLogs(history);
+    logs.setLogs(history, clearGeneration: clearGeneration);
   }
 
   @override

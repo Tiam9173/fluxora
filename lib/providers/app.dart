@@ -37,6 +37,11 @@ Uint8List encodeLogExport(List<Log> logs) =>
 class Logs extends _$Logs with AutoDisposeNotifierMixin {
   final _pending = FixedList<Log>(maxLength);
   bool _flushScheduled = false;
+  int _clearGeneration = 0;
+
+  /// Identifies the log history generation before an asynchronous snapshot
+  /// load. A clear invalidates snapshots that were already in flight.
+  int get clearGeneration => _clearGeneration;
 
   @override
   FixedList<Log> build() {
@@ -71,14 +76,19 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
   }
 
   void clearLogs() {
+    _clearGeneration++;
     _pending.clear();
     state = FixedList(maxLength);
   }
 
   /// Seeds the core history while retaining messages produced by the app.
-  void setLogs(List<Log> logs) {
+  ///
+  /// [clearGeneration] lets an asynchronous history reader reject a snapshot
+  /// if the user cleared the log view while the read was in flight.
+  void setLogs(List<Log> logs, {int? clearGeneration}) {
+    final generation = clearGeneration ?? _clearGeneration;
     Future.microtask(() {
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _clearGeneration) return;
       final merged = {
         ...logs.map(_safeLog),
         ...state.list.where((log) => log.category == 'APP'),

@@ -168,6 +168,28 @@ void main() {
       ]);
     },
   );
+  test(
+    'clearing logs invalidates queued and in-flight history snapshots',
+    () async {
+      final logs = container.read(logsProvider.notifier);
+      logs.setLogs([Log.app('queued history')]);
+      logs.clearLogs();
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(logsProvider).list, isEmpty);
+
+      final requestGeneration = logs.clearGeneration;
+      logs.clearLogs();
+      logs.addLog(Log.app('after clear'));
+      logs.setLogs([
+        Log.app('late history'),
+      ], clearGeneration: requestGeneration);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(container.read(logsProvider).list.map((log) => log.message), [
+        'after clear',
+      ]);
+    },
+  );
   test('loading history retains live app logs in the same turn', () async {
     final logs = container.read(logsProvider.notifier);
     logs.addLog(Log.app('first'));
