@@ -1634,6 +1634,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "メニューバーにアップロード/ダウンロード速度を表示",
     ),
     "enableUdpForwarding": MessageLookupByLibrary.simpleMessage("UDP 転送を有効にする"),
+    "enableUdpOverTcp": MessageLookupByLibrary.simpleMessage(
+      "UDP over TCP（UoT）",
+    ),
     "encryptBackup": MessageLookupByLibrary.simpleMessage("バックアップを暗号化"),
     "encryptBackupDesc": MessageLookupByLibrary.simpleMessage(
       "AES-256-GCMでバックアップ内容を暗号化します。パスワードは保存されないため、紛失すると復元できません",
@@ -2067,6 +2070,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "表示されているメモリ値はカーネル動的ヒープの占有量であり、アプリ全体のメモリ統計ではありません（参考値）。",
     ),
     "meshAddress": MessageLookupByLibrary.simpleMessage("ローカル IPv4/CIDR（任意）"),
+    "meshAdvertiseTags": MessageLookupByLibrary.simpleMessage("通知するタグ（任意）"),
+    "meshAdvertiseTagsHint": MessageLookupByLibrary.simpleMessage(
+      "tag:名前 を使い、1行に1つまたはカンマで区切ります。",
+    ),
     "meshApproval": MessageLookupByLibrary.simpleMessage("管理者の承認待ち"),
     "meshAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key（任意）"),
     "meshBackupBlocked": MessageLookupByLibrary.simpleMessage(

@@ -161,6 +161,21 @@ class NodeShareLink {
     final method = proxy['cipher']?.toString() ?? '';
     final password = proxy['password']?.toString() ?? '';
     if (method.isEmpty) return '';
+    // SIP002 links do not preserve plugin settings or disabled UDP forwarding.
+    // Keep such nodes lossless in Fluxora's accepted JSON import format.
+    const uriFields = {
+      'name',
+      'type',
+      'server',
+      'port',
+      'cipher',
+      'password',
+      'udp',
+    };
+    if (proxy.keys.any((key) => !uriFields.contains(key)) ||
+        proxy['udp'] == false) {
+      return jsonEncode(proxy);
+    }
     // SIP002：用户信息整体 base64，避免密码里的特殊字符破坏 URI。
     final userInfo = base64Encode(utf8.encode('$method:$password'));
     return 'ss://$userInfo@$server:$port#${Uri.encodeComponent(name)}';

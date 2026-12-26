@@ -1627,6 +1627,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "메뉴 막대에 업로드 및 다운로드 속도 표시",
     ),
     "enableUdpForwarding": MessageLookupByLibrary.simpleMessage("UDP 포워딩 사용"),
+    "enableUdpOverTcp": MessageLookupByLibrary.simpleMessage(
+      "UDP over TCP (UoT)",
+    ),
     "encryptBackup": MessageLookupByLibrary.simpleMessage("백업 암호화"),
     "encryptBackupDesc": MessageLookupByLibrary.simpleMessage(
       "AES-256-GCM으로 백업 내용을 암호화합니다. 비밀번호는 저장되지 않으며, 분실 시 복원할 수 없습니다",
@@ -2058,6 +2061,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "표시되는 메모리 값은 코어 동적 힙 점유량이며, 전체 앱 메모리 통계가 아닙니다 (참고용).",
     ),
     "meshAddress": MessageLookupByLibrary.simpleMessage("로컬 IPv4/CIDR(선택)"),
+    "meshAdvertiseTags": MessageLookupByLibrary.simpleMessage("광고 태그(선택 사항)"),
+    "meshAdvertiseTagsHint": MessageLookupByLibrary.simpleMessage(
+      "tag:이름 형식을 사용하고 한 줄에 하나씩 또는 쉼표로 구분하세요.",
+    ),
     "meshApproval": MessageLookupByLibrary.simpleMessage("관리자 승인 대기 중"),
     "meshAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key(선택 사항)"),
     "meshBackupBlocked": MessageLookupByLibrary.simpleMessage(

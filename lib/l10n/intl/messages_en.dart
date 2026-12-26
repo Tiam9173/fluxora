@@ -1974,6 +1974,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "enableUdpForwarding": MessageLookupByLibrary.simpleMessage(
       "Enable UDP forwarding",
     ),
+    "enableUdpOverTcp": MessageLookupByLibrary.simpleMessage(
+      "UDP over TCP (UoT)",
+    ),
     "encryptBackup": MessageLookupByLibrary.simpleMessage("Encrypt backup"),
     "encryptBackupDesc": MessageLookupByLibrary.simpleMessage(
       "Encrypt the backup content with AES-256-GCM. The password is not stored; if lost, the backup cannot be restored",
@@ -2496,6 +2499,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "meshAddress": MessageLookupByLibrary.simpleMessage(
       "Local IPv4/CIDR (optional)",
+    ),
+    "meshAdvertiseTags": MessageLookupByLibrary.simpleMessage(
+      "Advertise tags (optional)",
+    ),
+    "meshAdvertiseTagsHint": MessageLookupByLibrary.simpleMessage(
+      "Use tag:name, one per line or separated by commas.",
     ),
     "meshApproval": MessageLookupByLibrary.simpleMessage(
       "Awaiting administrator approval",

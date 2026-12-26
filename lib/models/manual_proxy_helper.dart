@@ -60,8 +60,7 @@ extension ManualProtocolExt on ManualProtocol {
     ManualProtocol.trojanGo ||
     ManualProtocol.amneziaWg ||
     ManualProtocol.juicity ||
-    ManualProtocol.shadowTls ||
-    ManualProtocol.naive => false,
+    ManualProtocol.shadowTls => false,
     _ => true,
   };
 
@@ -107,7 +106,7 @@ extension ManualProtocolExt on ManualProtocol {
     ManualProtocol.ssh => 'ssh',
     ManualProtocol.shadowTls => 'shadow-tls',
     ManualProtocol.juicity => 'juicity',
-    ManualProtocol.naive => 'http',
+    ManualProtocol.naive => 'naive',
     ManualProtocol.socks5 => 'socks5',
     ManualProtocol.http => 'http',
     ManualProtocol.direct => 'direct',
@@ -186,8 +185,8 @@ class ManualProxyHelper {
     final raw = link.trim();
     if (raw.isEmpty) return null;
 
-    // 内核（mihomo）没有这些协议，导入进来只会生成一个加载失败的配置。
-    // 与其让它静默失败，不如在这里就拒掉。
+    // These schemes do not have a supported, lossless importer. In
+    // particular, do not reinterpret Naive URLs as ordinary HTTP proxies.
     const unsupported = [
       'trojan-go://',
       'awg://',
@@ -529,8 +528,12 @@ class ManualProxyHelper {
       name = Uri.decodeComponent(uriStr.substring(fragmentIndex + 1));
       uriStr = uriStr.substring(0, fragmentIndex);
     }
+    // SIP002 query options include plugin configuration. This parser does not
+    // implement those options, so refusing them is safer than importing a
+    // different proxy while silently dropping its transport plugin.
+    if (uriStr.contains('?')) return null;
 
-    final authority = uriStr.split('?').first;
+    final authority = uriStr;
     final atIndex = authority.lastIndexOf('@');
     String credentials;
     String hostPart;
@@ -661,7 +664,8 @@ class ManualProxyHelper {
       map['network'] = 'ws';
       final wsOpts = <String, dynamic>{};
       if (path != null && path.isNotEmpty) {
-        wsOpts['path'] = Uri.decodeComponent(path);
+        // queryParameters has already decoded URI escapes.
+        wsOpts['path'] = path;
       }
       if (host != null && host.isNotEmpty) {
         wsOpts['headers'] = {'Host': host};

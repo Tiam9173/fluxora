@@ -2018,6 +2018,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "enableUdpForwarding": MessageLookupByLibrary.simpleMessage(
       "Включить пересылку UDP",
     ),
+    "enableUdpOverTcp": MessageLookupByLibrary.simpleMessage(
+      "UDP через TCP (UoT)",
+    ),
     "encryptBackup": MessageLookupByLibrary.simpleMessage(
       "Шифровать резервную копию",
     ),
@@ -2576,6 +2579,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "meshAddress": MessageLookupByLibrary.simpleMessage(
       "Локальный IPv4/CIDR (необязательно)",
+    ),
+    "meshAdvertiseTags": MessageLookupByLibrary.simpleMessage(
+      "Рекламируемые теги (необязательно)",
+    ),
+    "meshAdvertiseTagsHint": MessageLookupByLibrary.simpleMessage(
+      "Используйте tag:имя, по одному в строке или через запятую.",
     ),
     "meshApproval": MessageLookupByLibrary.simpleMessage(
       "Ожидается одобрение администратора",

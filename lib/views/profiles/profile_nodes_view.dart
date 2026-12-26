@@ -257,8 +257,8 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
                   children: [
                     Text(
                       '${appLocalizations.batchImportSupportHint}\n'
-                      // 只列内核真正支持的协议：trojan-go / awg / juicity / naive
-                      // 是 sing-box 的东西，导入进来也加载不了。
+                      // Share-link schemes are listed only when the parser
+                      // can reconstruct their proxy fields without loss.
                       'vmess://, vless://, ss://, ssr://, trojan://, hy2://, hysteria://, tuic://, '
                       'wireguard://, snell://, mierus://, anytls://, ssh://, socks5://, http://, direct://',
                       style: TextStyle(
@@ -1955,6 +1955,8 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
   String _network = 'tcp'; // tcp, ws, grpc, httpupgrade
   String _security = 'reality'; // none, tls, reality
   bool _udp = true;
+  bool _naiveUdp = false;
+  bool _naiveUdpOverTcp = false;
   bool _skipCertVerify = false;
   bool _saving = false;
   int _snellVersion = 4;
@@ -2336,12 +2338,11 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
         break;
 
       case ManualProtocol.naive:
-        map['type'] = 'http';
         map['username'] = _hostCtrl.text.trim();
         map['password'] = secret;
-        map['tls'] = true;
+        map['udp-over-tcp'] = _naiveUdpOverTcp;
+        map['udp'] = _naiveUdp;
         if (sni.isNotEmpty) map['sni'] = sni;
-        map['skip-cert-verify'] = _skipCertVerify;
         break;
 
       case ManualProtocol.socks5:
@@ -3026,7 +3027,22 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                 ],
 
                 // Options
-                if (_protocol != ManualProtocol.snell || _snellVersion >= 3)
+                if (_protocol == ManualProtocol.naive) ...[
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(context.l10n.enableUdpOverTcp),
+                    value: _naiveUdpOverTcp,
+                    onChanged: (value) =>
+                        setState(() => _naiveUdpOverTcp = value),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(context.l10n.enableUdpForwarding),
+                    value: _naiveUdp,
+                    onChanged: (value) => setState(() => _naiveUdp = value),
+                  ),
+                ] else if (_protocol != ManualProtocol.snell ||
+                    _snellVersion >= 3)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(context.l10n.enableUdpForwarding),
@@ -3034,6 +3050,7 @@ class _ManualNodeFormDialogState extends State<_ManualNodeFormDialog> {
                     onChanged: (v) => setState(() => _udp = v),
                   ),
                 if (_protocol != ManualProtocol.snell &&
+                    _protocol != ManualProtocol.naive &&
                     _protocol != ManualProtocol.mieru)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

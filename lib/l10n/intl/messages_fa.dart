@@ -1929,6 +1929,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "enableUdpForwarding": MessageLookupByLibrary.simpleMessage(
       "فعال‌سازی بازپخش UDP",
     ),
+    "enableUdpOverTcp": MessageLookupByLibrary.simpleMessage(
+      "UDP روی TCP (UoT)",
+    ),
     "encryptBackup": MessageLookupByLibrary.simpleMessage("رمزگذاری پشتیبان"),
     "encryptBackupDesc": MessageLookupByLibrary.simpleMessage(
       "رمزگذاری محتوای پشتیبان با AES-256-GCM. گذرواژه ذخیره نمی‌شود؛ در صورت گم شدن، بازیابی ممکن نیست",
@@ -2461,6 +2464,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "meshAddress": MessageLookupByLibrary.simpleMessage(
       "نشانی محلی IPv4/CIDR (اختیاری)",
+    ),
+    "meshAdvertiseTags": MessageLookupByLibrary.simpleMessage(
+      "برچسب‌های اعلامی (اختیاری)",
+    ),
+    "meshAdvertiseTagsHint": MessageLookupByLibrary.simpleMessage(
+      "از قالب tag:name استفاده کنید؛ هر مورد در یک خط یا با ویرگول جدا شود.",
     ),
     "meshApproval": MessageLookupByLibrary.simpleMessage(
       "در انتظار تأیید مدیر",

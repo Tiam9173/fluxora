@@ -9085,6 +9085,16 @@ class AppLocalizations {
     );
   }
 
+  /// `UDP over TCP (UoT)`
+  String get enableUdpOverTcp {
+    return Intl.message(
+      'UDP over TCP (UoT)',
+      name: 'enableUdpOverTcp',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Skip certificate verification`
   String get skipCertVerify {
     return Intl.message(
@@ -23833,6 +23843,26 @@ class AppLocalizations {
     return Intl.message(
       'Control server (HTTPS)',
       name: 'meshControlUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Advertise tags (optional)`
+  String get meshAdvertiseTags {
+    return Intl.message(
+      'Advertise tags (optional)',
+      name: 'meshAdvertiseTags',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use tag:name, one per line or separated by commas.`
+  String get meshAdvertiseTagsHint {
+    return Intl.message(
+      'Use tag:name, one per line or separated by commas.',
+      name: 'meshAdvertiseTagsHint',
       desc: '',
       args: [],
     );

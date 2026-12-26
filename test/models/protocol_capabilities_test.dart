@@ -11,6 +11,8 @@ void main() {
     expect(ManualProtocol.shadowTls.kernelSupported, isFalse);
     expect(ManualProtocol.juicity.kernelSupported, isFalse);
     expect(ManualProtocol.wireguard.kernelSupported, isTrue);
+    expect(ManualProtocol.naive.kernelSupported, isTrue);
+    expect(ManualProtocol.naive.typeKey, 'naive');
     for (final type in ['shadow-tls', 'shadowtls', 'juicity']) {
       final link = '$type://example@example.invalid:443';
       expect(
@@ -81,5 +83,21 @@ void main() {
     ]) {
       expect(ManualProxyHelper.unsupportedStandalone(config), isFalse);
     }
+  });
+
+  test('Naive YAML keeps UDP forwarding separate from UDP-over-TCP', () {
+    final proxy = ManualProxyHelper.parseMultipleLinks('''
+name: Naive test
+type: naive
+server: edge.example.invalid
+port: 443
+username: user
+password: pass
+udp: true
+udp-over-tcp: true
+''').single;
+    expect(proxy['type'], 'naive');
+    expect(proxy['udp'], isTrue);
+    expect(proxy['udp-over-tcp'], isTrue);
   });
 }

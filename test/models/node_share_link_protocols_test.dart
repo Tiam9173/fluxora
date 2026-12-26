@@ -188,19 +188,36 @@ void main() {
         'server': 'tj.example.net',
         'port': 443,
         'password': 'tj-pass',
+        'sni': 'front.example.net',
         'network': 'ws',
         'ws-opts': {
-          'path': '/ws',
+          'path': '/edge 100%',
           'headers': {'Host': 'cdn.example.net'},
         },
       });
       expect(back['type'], 'trojan');
+      expect(back['sni'], 'front.example.net');
       expect(back['network'], 'ws');
       expect(back['ws-opts'], {
-        'path': '/ws',
+        'path': '/edge 100%',
         'headers': {'Host': 'cdn.example.net'},
       });
     });
 
+    test('SS plugin options use a lossless JSON export', () {
+      final source = <String, dynamic>{
+        'name': 'SS plugin',
+        'type': 'ss',
+        'server': 'ss.example.net',
+        'port': 8388,
+        'cipher': 'aes-128-gcm',
+        'password': 'ss-pass',
+        'plugin': 'obfs-local',
+        'plugin-opts': {'mode': 'http', 'host': 'cdn.example.net'},
+      };
+      final link = NodeShareLink.fromProxy(source);
+      expect(link, startsWith('{'));
+      expect(ManualProxyHelper.parseMultipleLinks(link!), [source]);
+    });
   });
 }

@@ -142,6 +142,7 @@ void main() {
     Size size = const Size(390, 844),
     Brightness brightness = Brightness.light,
     double scale = 1,
+    TextDirection? textDirection,
     int count = 3,
     bool realSource = false,
     bool bindController = false,
@@ -203,10 +204,18 @@ void main() {
                 data: MediaQuery.of(
                   context,
                 ).copyWith(textScaler: TextScaler.linear(scale)),
-                child: RepaintBoundary(
-                  key: const ValueKey('node-audit'),
-                  child: child!,
-                ),
+                child: textDirection == null
+                    ? RepaintBoundary(
+                        key: const ValueKey('node-audit'),
+                        child: child!,
+                      )
+                    : Directionality(
+                        textDirection: textDirection,
+                        child: RepaintBoundary(
+                          key: const ValueKey('node-audit'),
+                          child: child!,
+                        ),
+                      ),
               ),
               home: ProfileNodesView(
                 profile: fixture.profile.copyWith(url: url),
@@ -446,6 +455,74 @@ void main() {
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     await tester.tap(find.text(appLocalizations.cancel));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('manual Naive nodes expose and save the SNI field', (
+    tester,
+  ) async {
+    await open(tester, textDirection: TextDirection.rtl);
+    await tester.tap(find.text(appLocalizations.manualAddNode));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<ManualProtocol>));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(ManualProtocol.naive.displayName),
+      180,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text(ManualProtocol.naive.displayName).last);
+    await tester.pumpAndSettle();
+
+    Finder field(String label) => find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.decoration?.labelText == label,
+    );
+    await tester.enterText(
+      field(appLocalizations.nodeNameLabel),
+      'Naive probe',
+    );
+    await tester.enterText(
+      field(appLocalizations.serverAddressLabel),
+      'naive.example.invalid',
+    );
+    await tester.enterText(field(appLocalizations.portLabel), '443');
+    await tester.enterText(
+      field(appLocalizations.usernameOptional),
+      'synthetic-user',
+    );
+    await tester.enterText(
+      field(appLocalizations.passwordAuth),
+      'synthetic-password',
+    );
+
+    final sniField = field(appLocalizations.sniLabel);
+    expect(sniField, findsOneWidget);
+    await tester.scrollUntilVisible(
+      sniField,
+      180,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.enterText(sniField, 'front.example.invalid');
+    await tester.runAsync(() async {
+      await tester.tap(find.text(appLocalizations.saveNode));
+      for (var i = 0; i < 200; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump(const Duration(milliseconds: 20));
+        if (find.byType(Dialog).evaluate().isEmpty) return;
+      }
+      fail('Naive node save did not finish');
+    });
+    await tester.pumpAndSettle();
+
+    final nodes = await tester.runAsync(
+      () => ManualProxyHelper.getProfileNodes(fixture.profile),
+    );
+    final saved = nodes!
+        .singleWhere((node) => node.name == 'Naive probe')
+        .config;
+    expect(saved['type'], 'naive');
+    expect(saved['username'], 'synthetic-user');
+    expect(saved['password'], 'synthetic-password');
+    expect(saved['sni'], 'front.example.invalid');
   });
 
   testWidgets('invalid custom node YAML is rejected without adding DIRECT', (

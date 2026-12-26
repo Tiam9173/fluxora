@@ -767,6 +767,9 @@ void main() {
     tester,
   ) async {
     final original = MeshNode.create('Home').copyWith(
+      protocolConfig: const {
+        'advertise-tags': ['tag:existing'],
+      },
       bindings: [
         const MeshBinding(
           profileId: 'p',
@@ -802,11 +805,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Entry · Subscription A'), findsOneWidget);
     await captureL10nPage(tester, 'mesh-editor-mobile');
+    final tagsField = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          widget.decoration?.labelText == appLocalizations.meshAdvertiseTags,
+    );
+    await tester.enterText(tagsField, 'tag:infra, tag:admin');
     await tester.tap(find.text(appLocalizations.save).first);
     await tester.pumpAndSettle();
     expect(saved?.id, original.id);
     expect(saved?.bindings.single.provider, 'Subscription A');
     expect(saved?.protocolConfig['accept-routes'], false);
+    expect(saved?.protocolConfig['advertise-tags'], ['tag:infra', 'tag:admin']);
     expect(tester.takeException(), isNull);
   });
   for (final wide in [false, true]) {

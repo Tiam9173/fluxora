@@ -59,6 +59,29 @@ void main() {
     }
   });
 
+  test('legacy SS credentials decode with and without Base64 padding', () {
+    const legacyCredentials = 'aes-128-gcm:pass@edge.example:8388';
+    final padded = base64Encode(utf8.encode(legacyCredentials));
+    expect(padded.endsWith('='), isTrue);
+    for (final credentials in [padded, padded.replaceAll(RegExp(r'=+$'), '')]) {
+      final parsed = ManualProxyHelper.parseShareLink('ss://$credentials');
+      expect(parsed?['cipher'], 'aes-128-gcm');
+      expect(parsed?['password'], 'pass');
+      expect(parsed?['server'], 'edge.example');
+      expect(parsed?['port'], 8388);
+    }
+  });
+
+  test('SS links with unsupported plugin query options are rejected', () {
+    expect(
+      ManualProxyHelper.parseShareLink(
+        'ss://aes-128-gcm:secret@edge.example:8388'
+        '?plugin=obfs-local%3Bobfs%3Dhttp#plugin-node',
+      ),
+      isNull,
+    );
+  });
+
   test('WireGuard private keys survive URI encoding', () {
     final key = base64Encode(List.filled(32, 255));
     final source = {
@@ -128,7 +151,7 @@ void main() {
     );
   }
 
-  test('unsupported legacy import protocols remain rejected', () {
+  test('unsupported or ambiguous legacy import schemes remain rejected', () {
     for (final scheme in [
       'trojan-go',
       'awg',
@@ -146,7 +169,10 @@ void main() {
   });
 
   test('removed Tor and Psiphon links are no longer imported', () {
-    expect(ManualProxyHelper.parseShareLink('tor://?bridges=first#Tor'), isNull);
+    expect(
+      ManualProxyHelper.parseShareLink('tor://?bridges=first#Tor'),
+      isNull,
+    );
     expect(
       ManualProxyHelper.parseShareLink('psiphon://?mode=auto#Psiphon'),
       isNull,

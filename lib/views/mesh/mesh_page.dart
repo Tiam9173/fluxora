@@ -1285,6 +1285,11 @@ class _MeshEditorState extends State<MeshEditor> {
       '\n',
     ),
   );
+  late final tags = TextEditingController(
+    text: (widget.node.protocolConfig['advertise-tags'] as List? ?? []).join(
+      '\n',
+    ),
+  );
   late final bindings = {for (final b in widget.node.bindings) b.profileId: b};
   String? profile;
   MeshChoices choices = (groups: [], fronts: []);
@@ -1312,6 +1317,7 @@ class _MeshEditorState extends State<MeshEditor> {
       control,
       exit,
       routes,
+      tags,
       network,
       peer,
       ipv4,
@@ -1390,6 +1396,11 @@ class _MeshEditorState extends State<MeshEditor> {
           .where((s) => s.isNotEmpty)
           .toSet()
           .toList();
+      final advertiseTags = tags.text
+          .split(RegExp(r'[\s,]+'))
+          .where((tag) => tag.isNotEmpty)
+          .toSet()
+          .toList();
       if (widget.node.type == MeshProtocol.easytier &&
           keyText.text.trim().isEmpty &&
           !widget.node.hasCredential) {
@@ -1408,6 +1419,7 @@ class _MeshEditorState extends State<MeshEditor> {
             if (control.text.trim().isNotEmpty)
               'control-url': control.text.trim(),
             if (exit.text.trim().isNotEmpty) 'exit-node': exit.text.trim(),
+            if (advertiseTags.isNotEmpty) 'advertise-tags': advertiseTags,
             'accept-routes': subnets.isNotEmpty,
             'mesh-subnets': subnets,
           },
@@ -1476,6 +1488,7 @@ class _MeshEditorState extends State<MeshEditor> {
                 c == control ||
                 c == exit ||
                 c == routes ||
+                c == tags ||
                 (c == network && widget.node.type == MeshProtocol.zerotier)
             ? TextDirection.ltr
             : null,
@@ -1523,6 +1536,12 @@ class _MeshEditorState extends State<MeshEditor> {
               ),
             field(control, l.meshControlUrl, hint: 'https://…'),
             field(exit, l.meshExit, hint: l.meshNoExit),
+            field(
+              tags,
+              l.meshAdvertiseTags,
+              lines: 2,
+              hint: l.meshAdvertiseTagsHint,
+            ),
           ],
           if (type == MeshProtocol.easytier) ...[
             field(peer, l.meshPeer, hint: 'tcp://192.0.2.1:11010'),

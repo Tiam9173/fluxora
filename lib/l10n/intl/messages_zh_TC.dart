@@ -1470,6 +1470,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "在選單欄顯示上傳和下載速率",
     ),
     "enableUdpForwarding": MessageLookupByLibrary.simpleMessage("啟用 UDP 轉發"),
+    "enableUdpOverTcp": MessageLookupByLibrary.simpleMessage(
+      "UDP over TCP（UoT）",
+    ),
     "encryptBackup": MessageLookupByLibrary.simpleMessage("加密備份"),
     "encryptBackupDesc": MessageLookupByLibrary.simpleMessage(
       "使用 AES-256-GCM 加密備份內容。密碼不會保存，遺失後備份將無法還原",
@@ -1877,6 +1880,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "目前記憶體資訊數值顯示為核心運作時的動態堆疊記憶體佔用，非完整 App 記憶體統計，僅供參考。",
     ),
     "meshAddress": MessageLookupByLibrary.simpleMessage("本機 IPv4/CIDR（選填）"),
+    "meshAdvertiseTags": MessageLookupByLibrary.simpleMessage("公告標籤（選填）"),
+    "meshAdvertiseTagsHint": MessageLookupByLibrary.simpleMessage(
+      "使用 tag:名稱；每行一個或以逗號分隔。",
+    ),
     "meshApproval": MessageLookupByLibrary.simpleMessage("等待管理員核准"),
     "meshAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key（選填）"),
     "meshBackupBlocked": MessageLookupByLibrary.simpleMessage(

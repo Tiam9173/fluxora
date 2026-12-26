@@ -79,6 +79,7 @@ class MeshNode {
         'auth-key',
         'control-url',
         'exit-node',
+        'advertise-tags',
         'accept-routes',
         'mesh-subnets',
       },
@@ -88,7 +89,10 @@ class MeshNode {
     }
     for (final key in allowed.where(
       (key) =>
-          key != 'accept-routes' && key != 'mesh-subnets' && key != 'peers',
+          key != 'accept-routes' &&
+          key != 'mesh-subnets' &&
+          key != 'advertise-tags' &&
+          key != 'peers',
     )) {
       if (protocolConfig[key] != null && protocolConfig[key] is! String) {
         throw const FormatException('Invalid mesh option');
@@ -133,6 +137,18 @@ class MeshNode {
         (routes == null || (routes as List).isEmpty)) {
       throw const FormatException('Select explicit mesh subnets');
     }
+    final advertiseTags = protocolConfig['advertise-tags'];
+    if (advertiseTags != null &&
+        (advertiseTags is! List ||
+            advertiseTags.length > 128 ||
+            advertiseTags.any(
+              (tag) =>
+                  tag is! String ||
+                  tag.length > 128 ||
+                  !_validAdvertiseTag(tag),
+            ))) {
+      throw const FormatException('Invalid Tailscale advertise tag');
+    }
     final url = protocolConfig['control-url'] as String? ?? '';
     if (url.isNotEmpty) {
       final uri = Uri.tryParse(url);
@@ -168,6 +184,11 @@ class MeshNode {
   static final validId = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
   );
+  static bool _validAdvertiseTag(String value) {
+    final match = RegExp(r'^tag:[A-Za-z][A-Za-z0-9-]*$').matchAsPrefix(value);
+    return match != null && match.end == value.length;
+  }
+
   static bool _validAddress(String value) {
     final parts = value.split('/');
     final ip = InternetAddress.tryParse(parts.first);

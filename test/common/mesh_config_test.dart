@@ -56,6 +56,24 @@ void main() {
       expect((value['proxies'] as List).last['dialer-proxy'], 'front');
     },
   );
+  test('managed Tailscale forwards advertise tags without auth material', () async {
+    final value = config();
+    final mesh = node(['A']).copyWith(
+      credentialRef: '00000000-0000-4000-8000-000000000001',
+      protocolConfig: const {
+        'auth-key': 'synthetic-secret',
+        'advertise-tags': ['tag:infra', 'tag:remote-access'],
+      },
+    );
+
+    await applyMeshConfig(value, [mesh], 'profile', read);
+
+    final injected = (value['proxies'] as List).last as Map;
+    expect(injected['type'], 'tailscale');
+    expect(injected['advertise-tags'], ['tag:infra', 'tag:remote-access']);
+    expect(injected.containsKey('auth-key'), isFalse);
+    expect(injected['mesh-credential-ref'], mesh.credentialRef);
+  });
   test('missing targets/front and direct or indirect cycles reject', () async {
     for (final n in [
       node(['missing']),
