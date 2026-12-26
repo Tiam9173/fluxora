@@ -1,4 +1,183 @@
 import 'dart:math' as math;
+import 'dart:collection';
+
+/// A fixed-capacity sample buffer. The newest samples remain available while
+/// [dropped] makes any incomplete observation explicit.
+class BoundedSamples<T> {
+  BoundedSamples(this.capacity) {
+    if (capacity < 1) throw ArgumentError.value(capacity, 'capacity');
+  }
+
+  final int capacity;
+  final Queue<T> _items = Queue<T>();
+  int totalAdded = 0;
+  int dropped = 0;
+
+  int get length => _items.length;
+
+  void add(T value) {
+    totalAdded++;
+    if (_items.length == capacity) {
+      _items.removeFirst();
+      dropped++;
+    }
+    _items.addLast(value);
+  }
+
+  List<T> snapshot() => List<T>.unmodifiable(_items);
+
+  List<T> takeAll() {
+    final values = snapshot();
+    _items.clear();
+    return values;
+  }
+
+  ({List<T> values, int totalAdded, int dropped}) drain() {
+    final batch = (
+      values: snapshot(),
+      totalAdded: totalAdded,
+      dropped: dropped,
+    );
+    _items.clear();
+    totalAdded = 0;
+    dropped = 0;
+    return batch;
+  }
+
+  void clear() {
+    _items.clear();
+    totalAdded = 0;
+    dropped = 0;
+  }
+}
+
+/// Exact lifetime counts/maxima with bounded storage. Percentiles use 250 us
+/// histogram buckets up to 1 s; the final bucket extends to the observed max.
+class OnlineFrameSummary {
+  static const bucketUs = 250;
+  static const bucketLimitUs = 1000000;
+  static const thresholdsUs = [16670, 33330, 50000, 100000];
+  static const fields = ['ui_us', 'raster_us', 'total_us'];
+  final _histograms = {
+    for (final field in fields)
+      field: List<int>.filled(bucketLimitUs ~/ bucketUs + 1, 0),
+  };
+  final _maxima = {for (final field in fields) field: 0};
+  final _thresholdCounts = {
+    for (final field in fields)
+      field: {for (final threshold in thresholdsUs) threshold: 0},
+  };
+  final _overBudget = {'ui_us': 0, 'raster_us': 0, 'either': 0};
+  final _slowest = <Map<String, Object?>>[];
+  int count = 0;
+
+  void add(Map<String, num> frame, {String? page}) {
+    count++;
+    for (final field in fields) {
+      final duration = frame[field]!.toInt();
+      _maxima[field] = math.max(_maxima[field]!, duration);
+      final bucket = (duration ~/ bucketUs).clamp(0, bucketLimitUs ~/ bucketUs);
+      _histograms[field]![bucket]++;
+      for (final threshold in thresholdsUs) {
+        if (duration > threshold) {
+          _thresholdCounts[field]![threshold] =
+              _thresholdCounts[field]![threshold]! + 1;
+        }
+      }
+    }
+    final budget = 1000000 / frame['refresh_hz']!;
+    if (frame['ui_us']! > budget) {
+      _overBudget['ui_us'] = _overBudget['ui_us']! + 1;
+    }
+    if (frame['raster_us']! > budget) {
+      _overBudget['raster_us'] = _overBudget['raster_us']! + 1;
+    }
+    if (math.max(frame['ui_us']!, frame['raster_us']!) > budget) {
+      _overBudget['either'] = _overBudget['either']! + 1;
+    }
+    num cost(Map value) => math.max(value['ui_us']!, value['raster_us']!);
+    if (_slowest.length < 20 || cost(frame) > cost(_slowest.last)) {
+      _slowest.add({...frame, 'page_at_callback': ?page});
+      _slowest.sort((a, b) => cost(b).compareTo(cost(a)));
+      if (_slowest.length > 20) _slowest.removeLast();
+    }
+  }
+
+  Map<String, Object?> snapshot() {
+    Map<String, int>? percentile(String field, double p) {
+      if (count == 0) return null;
+      final rank = (count * p).ceil();
+      var cumulative = 0;
+      final histogram = _histograms[field]!;
+      for (var index = 0; index < histogram.length; index++) {
+        cumulative += histogram[index];
+        if (cumulative >= rank) {
+          return {
+            'lower_us': index * bucketUs,
+            'upper_us': math.min(
+              _maxima[field]!,
+              index == histogram.length - 1
+                  ? _maxima[field]!
+                  : (index + 1) * bucketUs - 1,
+            ),
+          };
+        }
+      }
+      throw StateError('Inconsistent frame histogram');
+    }
+
+    return {
+      'frames': count,
+      'counts_and_maxima': 'exact across all observed timing callbacks',
+      'percentile_method': 'nearest-rank histogram bounds; not exact quantiles',
+      'histogram_bucket_us': bucketUs,
+      'histogram_overflow_from_us': bucketLimitUs,
+      for (final field in fields)
+        field: {
+          'max': count == 0 ? null : _maxima[field],
+          'p50_bounds': percentile(field, .50),
+          'p95_bounds': percentile(field, .95),
+          'p99_bounds': percentile(field, .99),
+          'above_us': {
+            for (final threshold in thresholdsUs)
+              '$threshold': _thresholdCounts[field]![threshold],
+          },
+        },
+      'over_budget_count': _overBudget['either'],
+      'ui_over_budget_count': _overBudget['ui_us'],
+      'raster_over_budget_count': _overBudget['raster_us'],
+      'over_budget_ratio': count == 0 ? null : _overBudget['either']! / count,
+      'slowest_by_max_ui_raster': [
+        for (final frame in _slowest) Map<String, Object?>.of(frame),
+      ],
+    };
+  }
+}
+
+/// Attribute only retained top frames, using build time rather than callback
+/// arrival. A frame outside all half-open windows remains explicitly unknown.
+Map<String, Object?> attributeSlowFrames(
+  Map<String, Object?> summary,
+  List<Map<String, Object?>> operations,
+) => {
+  ...summary,
+  'slowest_by_max_ui_raster': [
+    for (final frame
+        in (summary['slowest_by_max_ui_raster'] as List).cast<Map>())
+      {
+        ...frame,
+        'operation': operations.cast<Map<String, Object?>?>().firstWhere(
+          (operation) =>
+              frame['build_start_us'] != null &&
+              (frame['build_start_us'] as num) >=
+                  (operation!['start_timeline_us'] as int) &&
+              (frame['build_start_us'] as num) <
+                  (operation['end_timeline_us'] as int),
+          orElse: () => null,
+        ),
+      },
+  ],
+};
 
 /// Nearest-rank percentiles. Empty samples remain unavailable rather than zero.
 Map<String, Object?> distribution(Iterable<num> values) {
@@ -47,24 +226,83 @@ Map<String, Object?> frameSummary(List<Map<String, num>> frames) {
 List<Map<String, Object?>> operationFrameSummaries(
   List<Map<String, num>> frames,
   List<Map<String, Object?>> operations,
-) => [
-  for (final operation in operations)
-    {
+) {
+  if (frames.isEmpty || operations.isEmpty) {
+    return [
+      for (final operation in operations)
+        {...operation, 'frame_summary': frameSummary(const [])},
+    ];
+  }
+  final orderedOperations =
+      [
+        for (var index = 0; index < operations.length; index++)
+          (index: index, operation: operations[index]),
+      ]..sort(
+        (a, b) => (a.operation['start_timeline_us'] as int).compareTo(
+          b.operation['start_timeline_us'] as int,
+        ),
+      );
+  final disjoint = [
+    for (var index = 1; index < orderedOperations.length; index++)
+      (orderedOperations[index - 1].operation['end_timeline_us'] as int) <=
+          (orderedOperations[index].operation['start_timeline_us'] as int),
+  ].every((value) => value);
+  if (!disjoint) {
+    // Keep the general overlapping-window behavior; current driver operations
+    // are sequential and use the linear sweep below.
+    return [
+      for (final operation in operations)
+        {
+          ...operation,
+          'frame_summary': frameSummary(
+            frames
+                .where(
+                  (frame) =>
+                      frame['build_start_us'] != null &&
+                      frame['build_start_us']! >=
+                          (operation['start_timeline_us'] as int) &&
+                      frame['build_start_us']! <
+                          (operation['end_timeline_us'] as int),
+                )
+                .toList(growable: false),
+          ),
+        },
+    ];
+  }
+
+  final orderedFrames =
+      frames
+          .where((frame) => frame['build_start_us'] != null)
+          .toList(growable: false)
+        ..sort((a, b) => a['build_start_us']!.compareTo(b['build_start_us']!));
+  final result = List<Map<String, Object?>>.filled(
+    operations.length,
+    const {},
+    growable: false,
+  );
+  var frameIndex = 0;
+  for (final entry in orderedOperations) {
+    final operation = entry.operation;
+    final start = operation['start_timeline_us'] as int;
+    final end = operation['end_timeline_us'] as int;
+    while (frameIndex < orderedFrames.length &&
+        orderedFrames[frameIndex]['build_start_us']! < start) {
+      frameIndex++;
+    }
+    final firstFrame = frameIndex;
+    while (frameIndex < orderedFrames.length &&
+        orderedFrames[frameIndex]['build_start_us']! < end) {
+      frameIndex++;
+    }
+    result[entry.index] = {
       ...operation,
       'frame_summary': frameSummary(
-        frames
-            .where(
-              (frame) =>
-                  frame['build_start_us'] != null &&
-                  frame['build_start_us']! >=
-                      (operation['start_timeline_us'] as int) &&
-                  frame['build_start_us']! <
-                      (operation['end_timeline_us'] as int),
-            )
-            .toList(growable: false),
+        orderedFrames.sublist(firstFrame, frameIndex),
       ),
-    },
-];
+    };
+  }
+  return result;
+}
 
 /// Counts widget build and render-object layout spans in a Flutter VM trace.
 ///

@@ -77,6 +77,7 @@ late WidgetRef _ref;
 _ProfileController? _controller;
 bool _prepared = false;
 final profileFixtureSetupMetrics = <String, int>{};
+var _profileEventSequence = 0;
 
 /// Diagnostic ablation only. Eager data setup excludes synthetic JSON generation
 /// from the production widget's first-open measurement.
@@ -262,6 +263,34 @@ Delay updateOneProfileNodeDelay(int value) {
   final delay = Delay(url: url, name: node.name, value: value);
   profileRef.read(delayDataSourceProvider.notifier).setDelay(delay);
   return delay;
+}
+
+/// Emits bounded in-memory fixture updates. It never calls Core or a network
+/// collaborator and retains only the production FixedList capacities.
+void pushProfileEvent() {
+  final sequence = ++_profileEventSequence;
+  final state = globalState.appState;
+  final logs = state.logs.copyWith()
+    ..add(Log.app('Synthetic profile event $sequence'));
+  final requests = state.requests.copyWith()
+    ..add(
+      TrackerInfo(
+        id: 'synthetic-$sequence',
+        start: DateTime.fromMillisecondsSinceEpoch(
+          1700000000000 + sequence,
+          isUtc: true,
+        ),
+        metadata: const Metadata(),
+        chains: const ['Group-0', 'Synthetic node'],
+        rule: 'MATCH',
+        rulePayload: 'Synthetic fixture',
+      ),
+    );
+  globalState.appState = state.copyWith(
+    logs: logs,
+    requests: requests,
+    version: state.version + 1,
+  );
 }
 
 const _profileId = 'isolated-performance';

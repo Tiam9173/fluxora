@@ -5,6 +5,14 @@ param(
   [int]$Launches = 5,
   [string]$Scenarios = 'nodes,import,warm,navigation,scroll,idle,hidden',
   [int]$HoldSeconds = 0,
+  [int]$SampleMs = 1000,
+  [int]$StageSeconds = 60,
+  [int]$RunTimeoutSeconds = 0,
+  [int]$WindowCycles = 1,
+  [int]$RestoreSeconds = 0,
+  [switch]$NoForcedGc,
+  [string]$AtlIncludeDirectory,
+  [string]$AtlLibraryDirectory,
   [switch]$MeasureEachLaunch,
   [switch]$EagerTraffic,
   [switch]$Visual,
@@ -69,6 +77,24 @@ New-Item -ItemType Directory -Force -Path (Join-Path $shellRoot 'assets/data') |
 Copy-Item -LiteralPath (Join-Path $repo 'assets/data/qure_icon_set.json') -Destination (Join-Path $shellRoot 'assets/data/qure_icon_set.json') -Force
 $priorTemp = $env:TEMP
 $priorTmp = $env:TMP
+$priorInclude = $env:INCLUDE
+$priorLib = $env:LIB
+$priorCl = $env:CL
+$priorLink = $env:LINK
+if (($AtlIncludeDirectory -and !$AtlLibraryDirectory) -or
+    (!$AtlIncludeDirectory -and $AtlLibraryDirectory)) {
+  throw 'Provide both ATL include and library directories, or neither.'
+}
+if ($AtlIncludeDirectory) {
+  $atlInclude = (Resolve-Path -LiteralPath $AtlIncludeDirectory).Path
+  $atlLib = (Resolve-Path -LiteralPath $AtlLibraryDirectory).Path
+  $env:INCLUDE = if ($priorInclude) { "$atlInclude;$priorInclude" } else { $atlInclude }
+  $env:LIB = if ($priorLib) { "$atlLib;$priorLib" } else { $atlLib }
+  $atlCompilerArgument = "/I`"$atlInclude`""
+  $env:CL = if ($priorCl) { "$priorCl $atlCompilerArgument" } else { $atlCompilerArgument }
+  $atlLinkArgument = "/LIBPATH:`"$atlLib`""
+  $env:LINK = if ($priorLink) { "$priorLink $atlLinkArgument" } else { $atlLinkArgument }
+}
 try {
   $env:TEMP = $output
   $env:TMP = $output
@@ -97,6 +123,14 @@ try {
       if ($HoldSeconds -gt 0) {
         $driverArgs += "--hold-seconds=$HoldSeconds"
       }
+      $driverArgs += "--sample-ms=$SampleMs"
+      $driverArgs += "--stage-seconds=$StageSeconds"
+      if ($RunTimeoutSeconds -gt 0) {
+        $driverArgs += "--run-timeout-seconds=$RunTimeoutSeconds"
+      }
+      $driverArgs += "--window-cycles=$WindowCycles"
+      $driverArgs += "--restore-seconds=$RestoreSeconds"
+      $driverArgs += "--force-gc=$(!$NoForcedGc.IsPresent)".ToLowerInvariant()
       & dart run @driverArgs
       if ($LASTEXITCODE) { throw 'Profile measurements failed' }
     } finally { Pop-Location }
@@ -104,4 +138,8 @@ try {
 } finally {
   $env:TEMP = $priorTemp
   $env:TMP = $priorTmp
+  $env:INCLUDE = $priorInclude
+  $env:LIB = $priorLib
+  $env:CL = $priorCl
+  $env:LINK = $priorLink
 }
