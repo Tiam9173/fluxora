@@ -20,8 +20,8 @@ type EarlyCodecConfig struct {
 	PSK                string
 	AEAD               string
 	EnablePureDownlink bool
-	PaddingMin         int
-	PaddingMax         int
+	PaddingMin         int // percent; lower bound for the obfs layer's per-write padding rate
+	PaddingMax         int // percent; upper bound for the obfs layer's per-write padding rate
 }
 
 type EarlyClientState struct {

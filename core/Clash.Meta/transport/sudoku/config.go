@@ -28,9 +28,16 @@ type ProtocolConfig struct {
 	// When Tables is set, Table may be nil.
 	Tables []*sudoku.Table
 
-	// Padding insertion ratio (0-100). Must satisfy PaddingMax >= PaddingMin.
-	PaddingMin int
-	PaddingMax int
+	// PaddingRate is the upper bound of the per-slot padding
+	// probability: each write pads with a rate drawn at random from
+	// [0, PaddingRate].
+	PaddingRate float64
+
+	// LegacyPaddingMinMax preserves explicitly configured v1 padding ranges
+	// from older configurations while the public v1.19.36 option is padding-rate.
+	LegacyPaddingMinMax bool
+	LegacyPaddingMin    int
+	LegacyPaddingMax    int
 
 	// EnablePureDownlink enables the pure Sudoku downlink mode.
 	// When false, the connection uses the bandwidth-optimized packed downlink.
@@ -95,14 +102,21 @@ func (c *ProtocolConfig) Validate() error {
 		return fmt.Errorf("invalid aead-method: %s, must be one of: aes-128-gcm, chacha20-poly1305, none", c.AEADMethod)
 	}
 
-	if c.PaddingMin < 0 || c.PaddingMin > 100 {
-		return fmt.Errorf("padding-min must be between 0 and 100, got %d", c.PaddingMin)
-	}
-	if c.PaddingMax < 0 || c.PaddingMax > 100 {
-		return fmt.Errorf("padding-max must be between 0 and 100, got %d", c.PaddingMax)
-	}
-	if c.PaddingMax < c.PaddingMin {
-		return fmt.Errorf("padding-max (%d) must be >= padding-min (%d)", c.PaddingMax, c.PaddingMin)
+	if c.LegacyPaddingMinMax {
+		if c.PaddingRate != 0 {
+			return fmt.Errorf("padding-rate cannot be combined with legacy padding-min/padding-max")
+		}
+		if c.LegacyPaddingMin < 0 || c.LegacyPaddingMin > 100 {
+			return fmt.Errorf("padding-min must be between 0 and 100, got %d", c.LegacyPaddingMin)
+		}
+		if c.LegacyPaddingMax < 0 || c.LegacyPaddingMax > 100 {
+			return fmt.Errorf("padding-max must be between 0 and 100, got %d", c.LegacyPaddingMax)
+		}
+		if c.LegacyPaddingMax < c.LegacyPaddingMin {
+			return fmt.Errorf("padding-max (%d) must be >= padding-min (%d)", c.LegacyPaddingMax, c.LegacyPaddingMin)
+		}
+	} else if c.PaddingRate < 0 || c.PaddingRate > 1 {
+		return fmt.Errorf("padding-rate must be between 0 and 1, got %v", c.PaddingRate)
 	}
 
 	if c.HandshakeTimeoutSeconds < 0 {
@@ -159,13 +173,67 @@ func (c *ProtocolConfig) ValidateClient() error {
 func DefaultConfig() *ProtocolConfig {
 	return &ProtocolConfig{
 		AEADMethod:              "chacha20-poly1305",
-		PaddingMin:              10,
-		PaddingMax:              30,
 		EnablePureDownlink:      true,
 		HandshakeTimeoutSeconds: 5,
 		HTTPMaskMode:            "legacy",
 		Multiplex:               "off",
 	}
+}
+
+// paddingMax is the upper bound of the per-slot padding probability in
+// percent; the obfs layer draws its own rate from [0, paddingMax].
+func (c *ProtocolConfig) paddingMax() int {
+	if c.LegacyPaddingMinMax {
+		return c.LegacyPaddingMax
+	}
+	rate := c.PaddingRate
+	if rate < 0 {
+		rate = 0
+	}
+	if rate > 1 {
+		rate = 1
+	}
+	return int(rate*100 + 0.5)
+}
+
+func (c *ProtocolConfig) paddingMin() int {
+	if c.LegacyPaddingMinMax {
+		return c.LegacyPaddingMin
+	}
+	return 0
+}
+
+// ResolveLegacyPaddingRange retains explicit padding-min/max values accepted
+// by earlier v1 configurations. Unspecified values keep the previous defaults.
+func ResolveLegacyPaddingRange(min, max *int) (int, int, bool, error) {
+	if min == nil && max == nil {
+		return 0, 0, false, nil
+	}
+
+	paddingMin, paddingMax := 10, 30
+	if min != nil {
+		paddingMin = *min
+	}
+	if max != nil {
+		paddingMax = *max
+	}
+	switch {
+	case min == nil && max != nil && paddingMax < paddingMin:
+		paddingMin = paddingMax
+	case max == nil && min != nil && paddingMax < paddingMin:
+		paddingMax = paddingMin
+	}
+
+	if paddingMin < 0 || paddingMin > 100 {
+		return 0, 0, false, fmt.Errorf("padding-min must be between 0 and 100, got %d", paddingMin)
+	}
+	if paddingMax < 0 || paddingMax > 100 {
+		return 0, 0, false, fmt.Errorf("padding-max must be between 0 and 100, got %d", paddingMax)
+	}
+	if paddingMax < paddingMin {
+		return 0, 0, false, fmt.Errorf("padding-max (%d) must be >= padding-min (%d)", paddingMax, paddingMin)
+	}
+	return paddingMin, paddingMax, true, nil
 }
 
 func NormalizeMultiplexMode(mode string) (string, error) {
@@ -214,19 +282,6 @@ func DerefBool(v *bool, def bool) bool {
 		return def
 	}
 	return *v
-}
-
-// ResolvePadding applies defaults and keeps min/max consistent when only one side is provided.
-func ResolvePadding(min, max *int, defMin, defMax int) (int, int) {
-	paddingMin := DerefInt(min, defMin)
-	paddingMax := DerefInt(max, defMax)
-	switch {
-	case min == nil && max != nil && paddingMax < paddingMin:
-		paddingMin = paddingMax
-	case max == nil && min != nil && paddingMax < paddingMin:
-		paddingMax = paddingMin
-	}
-	return paddingMin, paddingMax
 }
 
 func NormalizeTableType(tableType string) (string, error) {

@@ -99,8 +99,28 @@ func TestInboundSudoku_Entropy(t *testing.T) {
 
 func TestInboundSudoku_Padding(t *testing.T) {
 	key := "test_key_padding"
-	paddingMin := 10
-	paddingMax := 100
+	inboundOptions := inbound.SudokuOption{
+		Key:         key,
+		PaddingRate: 0.5,
+	}
+	outboundOptions := outbound.SudokuOption{
+		Key:         key,
+		PaddingRate: 0.5,
+	}
+	testInboundSudoku(t, inboundOptions, outboundOptions)
+
+	t.Run("ed25519key", func(t *testing.T) {
+		inboundOptions := inboundOptions
+		outboundOptions := outboundOptions
+		inboundOptions.Key = sudokuPublicKey
+		outboundOptions.Key = sudokuPrivateKey
+		testInboundSudoku(t, inboundOptions, outboundOptions)
+	})
+}
+
+func TestInboundSudoku_LegacyPaddingRange(t *testing.T) {
+	paddingMin, paddingMax := 2, 7
+	key := "test_key_legacy_padding"
 	inboundOptions := inbound.SudokuOption{
 		Key:        key,
 		PaddingMin: &paddingMin,
@@ -112,14 +132,6 @@ func TestInboundSudoku_Padding(t *testing.T) {
 		PaddingMax: &paddingMax,
 	}
 	testInboundSudoku(t, inboundOptions, outboundOptions)
-
-	t.Run("ed25519key", func(t *testing.T) {
-		inboundOptions := inboundOptions
-		outboundOptions := outboundOptions
-		inboundOptions.Key = sudokuPublicKey
-		outboundOptions.Key = sudokuPrivateKey
-		testInboundSudoku(t, inboundOptions, outboundOptions)
-	})
 }
 
 func TestInboundSudoku_PackedDownlink(t *testing.T) {

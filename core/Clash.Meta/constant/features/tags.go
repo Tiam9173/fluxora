@@ -7,6 +7,9 @@ func Tags() (tags []string) {
 	if NoFakeTCP {
 		tags = append(tags, "no_fake_tcp")
 	}
+	if NoNaive {
+		tags = append(tags, "no_naive")
+	}
 	if NoTailscale {
 		tags = append(tags, "no_tailscale")
 	}

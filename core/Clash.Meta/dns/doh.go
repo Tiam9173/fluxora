@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/metacubex/mihomo/common/httputils"
 	"github.com/metacubex/mihomo/component/ca"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
@@ -193,16 +194,7 @@ func (doh *dnsOverHTTPS) ResetConnection() {
 
 // closeClient cleans up resources used by client if necessary.
 func (doh *dnsOverHTTPS) closeClient(client *http.Client) (err error) {
-	client.CloseIdleConnections()
-
-	if tr, ok := client.Transport.(*http.Transport); ok { // HTTP/2 may leak due to keep-alive connections.
-		tr.CloseHttp2Connections()
-	}
-
-	if isHTTP3(client) { // HTTP/3 may leak due to keep-alive connections.
-		return client.Transport.(io.Closer).Close()
-	}
-
+	httputils.CloseTransport(client.Transport)
 	return nil
 }
 
