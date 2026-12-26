@@ -28,6 +28,7 @@ import 'package:fluxora/state.dart';
 import 'package:fluxora/views/backup_and_recovery.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:yaml/yaml.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -301,6 +302,131 @@ void main() {
       expect(BackupCrypto.hasEncryptedHeader(plain), isFalse);
       final config = inspectBackup(plain).config;
       expect(jsonEncode(config['chainProxy']), contains('fixture-password'));
+    });
+  });
+
+  testWidgets('legacy SQLite backup preview reads profiles from its database', (
+    tester,
+  ) async {
+    final originalPlatformOverride = System.platformOverride;
+    addTearDown(() => System.platformOverride = originalPlatformOverride);
+    await mount(tester);
+    await tester.runAsync(() async {
+      System.platformOverride = 'windows';
+      sqfliteFfiInit();
+      final databasePath = p.join(sandbox.path, 'legacy.sqlite');
+      final database = await databaseFactoryFfi.openDatabase(
+        databasePath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, _) async {
+            await db.execute('''
+              CREATE TABLE profiles (
+                id TEXT,
+                label TEXT,
+                url TEXT,
+                current_group_name TEXT,
+                last_update_date INTEGER,
+                auto_update INTEGER,
+                auto_update_duration_millis INTEGER,
+                subscription_info TEXT,
+                selected_map TEXT,
+                unfold_set TEXT,
+                overwrite_type TEXT
+              )
+            ''');
+          },
+        ),
+      );
+      await database.insert('profiles', {
+        'id': 'legacy-database-only',
+        'label': 'Synthetic database profile',
+        'url': 'https://invalid.example/synthetic-backup',
+        'last_update_date': 1700000000,
+        'auto_update': 1,
+        'auto_update_duration_millis': 3600000,
+        'subscription_info': '{}',
+        'selected_map': '{}',
+        'unfold_set': '[]',
+        'overwrite_type': 'script',
+      });
+      await database.close();
+      final databaseBytes = await File(databasePath).readAsBytes();
+      final archive = Archive()
+        ..addFile(
+          ArchiveFile.bytes(
+            'config.json',
+            utf8.encode(jsonEncode({'profiles': <Object>[]})),
+          ),
+        )
+        ..addFile(ArchiveFile.bytes('database.sqlite', databaseBytes))
+        ..addFile(
+          ArchiveFile.bytes(
+            'profiles/legacy-database-only.yaml',
+            utf8.encode('proxies: []\nrules: ["MATCH,DIRECT"]\n'),
+          ),
+        );
+      final bytes = ZipEncoder().encodeBytes(archive);
+      final settingsBefore = jsonEncode(globalState.config.appSetting);
+      final profilePath = await appPath.getProfilePath('legacy-database-only');
+      final tempBefore = {
+        for (final entity in Directory.systemTemp.listSync())
+          if (entity is Directory &&
+              p.basename(entity.path).startsWith('fluxora_legacy_metadata_'))
+            entity.path,
+      };
+
+      final preview = await controller.previewRecoveryData(
+        bytes,
+        RecoveryOption.all,
+      );
+
+      final restoredConfig = preview.sourceConfig!;
+      expect(restoredConfig.profiles, hasLength(1));
+      expect(restoredConfig.profiles.single.id, 'legacy-database-only');
+      expect(
+        restoredConfig.profiles.single.url,
+        'https://invalid.example/synthetic-backup',
+      );
+      expect(preview.option, RecoveryOption.onlyProfiles);
+      expect(await File(profilePath).exists(), isFalse);
+      expect(jsonEncode(globalState.config.appSetting), settingsBefore);
+      expect({
+        for (final entity in Directory.systemTemp.listSync())
+          if (entity is Directory &&
+              p.basename(entity.path).startsWith('fluxora_legacy_metadata_'))
+            entity.path,
+      }, tempBefore);
+      expect(
+        await File(databasePath).readAsBytes(),
+        databaseBytes,
+        reason: 'Preview must not modify the source database.',
+      );
+
+      expect(await controller.confirmRecovery(preview), isEmpty);
+      expect(globalState.config.profiles, hasLength(1));
+      expect(globalState.config.profiles.single.id, 'legacy-database-only');
+      expect(
+        globalState.config.profiles.single.url,
+        'https://invalid.example/synthetic-backup',
+      );
+      final persistedConfig = (await preferences.getConfig())!;
+      expect(persistedConfig.profiles, hasLength(1));
+      expect(persistedConfig.profiles.single.id, 'legacy-database-only');
+      expect(
+        persistedConfig.profiles.single.url,
+        'https://invalid.example/synthetic-backup',
+      );
+      expect(jsonEncode(persistedConfig.appSetting), settingsBefore);
+      expect(
+        await File(profilePath).readAsString(),
+        'proxies: []\nrules: ["MATCH,DIRECT"]\n',
+      );
+      expect(
+        await File(databasePath).readAsBytes(),
+        databaseBytes,
+        reason: 'Recovery must not modify the source database.',
+      );
     });
   });
 

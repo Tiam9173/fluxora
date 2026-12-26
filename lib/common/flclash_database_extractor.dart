@@ -23,13 +23,17 @@ class FlClashDatabaseExtractor {
       for (final row in results) {
         try {
           profiles.add(_convertRowToProfile(row));
-        } catch (e) {
-          commonPrint.log('Failed to convert profile row: $e, row=$row');
+        } on Object catch (error) {
+          commonPrint.log(
+            'Failed to convert profile row (${error.runtimeType})',
+          );
         }
       }
       return profiles;
-    } catch (e) {
-      commonPrint.log('Failed to extract profiles from database: $e');
+    } on Object catch (error) {
+      commonPrint.log(
+        'Failed to extract profiles from database (${error.runtimeType})',
+      );
       rethrow;
     } finally {
       await db?.close();
@@ -39,7 +43,8 @@ class FlClashDatabaseExtractor {
   /// 将数据库行转换为 Profile 对象
   static Profile _convertRowToProfile(Map<String, dynamic> row) {
     final id = row['id'].toString();
-    final label = (row['label'] as String?) ?? '${appLocalizations.profile} $id';
+    final label =
+        (row['label'] as String?) ?? '${appLocalizations.profile} $id';
     final url = (row['url'] as String?) ?? '';
     final currentGroupName = row['current_group_name'] as String?;
 
@@ -68,7 +73,7 @@ class FlClashDatabaseExtractor {
     final overwriteTypeStr = row['overwrite_type'] as String?;
     final overwriteType = _parseOverwriteType(overwriteTypeStr);
 
-    commonPrint.log('Converted profile: id=$id, label=$label');
+    commonPrint.log('Converted legacy profile metadata');
 
     return Profile(
       id: id,
@@ -94,8 +99,10 @@ class FlClashDatabaseExtractor {
       return SubscriptionInfo.fromJson(
         json.decode(jsonStr) as Map<String, dynamic>,
       );
-    } catch (e) {
-      commonPrint.log('Failed to parse subscription_info: $e');
+    } on Object catch (error) {
+      commonPrint.log(
+        'Failed to parse subscription_info (${error.runtimeType})',
+      );
       return null;
     }
   }
@@ -104,8 +111,8 @@ class FlClashDatabaseExtractor {
     if (jsonStr == null || jsonStr is! String || jsonStr.isEmpty) return {};
     try {
       return Map<String, String>.from(json.decode(jsonStr) as Map);
-    } catch (e) {
-      commonPrint.log('Failed to parse selected_map: $e');
+    } on Object catch (error) {
+      commonPrint.log('Failed to parse selected_map (${error.runtimeType})');
       return {};
     }
   }
@@ -114,8 +121,8 @@ class FlClashDatabaseExtractor {
     if (jsonStr == null || jsonStr is! String || jsonStr.isEmpty) return {};
     try {
       return Set<String>.from(json.decode(jsonStr) as List);
-    } catch (e) {
-      commonPrint.log('Failed to parse unfold_set: $e');
+    } on Object catch (error) {
+      commonPrint.log('Failed to parse unfold_set (${error.runtimeType})');
       return {};
     }
   }
