@@ -105,6 +105,18 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
+      - name: Record checkout provenance (Windows)
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          python tool/record_build_provenance.py \
+            --output build/provenance/build-provenance.json \
+            --stage checkout \
+            --expected-sha '${{ github.sha }}' \
+            --platform windows \
+            --arch '${{ matrix.arch }}' \
+            --variant '${{ matrix.compatible == true && 'compatible' || 'default' }}'
+
       - name: Setup Rust (Windows)
         if: matrix.platform == 'windows'
         uses: dtolnay/rust-toolchain@stable
@@ -237,6 +249,24 @@ jobs:
           cache-key: flutter-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('**/pubspec.lock') }}
           flutter-version: ${{ contains(matrix.os, 'arm') && '' || '3.47.4' }}
 
+      - name: Record Windows toolchain provenance
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          FLUTTER_VERSION="$(flutter --version --machine | python -c 'import json,sys; print(json.load(sys.stdin)["frameworkVersion"])')"
+          GO_VERSION="$(go version | awk '{print $3}')"
+          RUST_VERSION="$(rustc --version | awk '{print $2}')"
+          python tool/record_build_provenance.py \
+            --output build/provenance/build-provenance.json \
+            --stage toolchain-ready \
+            --expected-sha '${{ github.sha }}' \
+            --platform windows \
+            --arch '${{ matrix.arch }}' \
+            --variant '${{ matrix.compatible == true && 'compatible' || 'default' }}' \
+            --toolchain "flutter=$FLUTTER_VERSION" \
+            --toolchain "go=$GO_VERSION" \
+            --toolchain "rust=$RUST_VERSION"
+
       - name: Clear Pub Cache Credentials
         shell: bash
         run: rm -f ~/.pub-cache/credentials.json 2>/dev/null || true
@@ -325,8 +355,36 @@ jobs:
         shell: bash
         run: |
           flutter pub get
+          python tool/record_build_provenance.py \
+            --output build/provenance/build-provenance.json \
+            --stage dependencies \
+            --expected-sha '${{ github.sha }}' \
+            --platform windows \
+            --arch '${{ matrix.arch }}' \
+            --variant '${{ matrix.compatible == true && 'compatible' || 'default' }}'
           dart run build_runner build -d
+          python tool/record_build_provenance.py \
+            --output build/provenance/build-provenance.json \
+            --stage dart-generated \
+            --expected-sha '${{ github.sha }}' \
+            --platform windows \
+            --arch '${{ matrix.arch }}' \
+            --variant '${{ matrix.compatible == true && 'compatible' || 'default' }}'
+          python tool/record_build_provenance.py \
+            --output build/provenance/build-provenance.json \
+            --stage core-pre \
+            --expected-sha '${{ github.sha }}' \
+            --platform windows \
+            --arch '${{ matrix.arch }}' \
+            --variant '${{ matrix.compatible == true && 'compatible' || 'default' }}'
           dart setup.dart windows --arch ${{ matrix.arch }} --out core-only ${{ matrix.compatible == true && '--compatible' || '' }}
+          python tool/record_build_provenance.py \
+            --output build/provenance/build-provenance.json \
+            --stage core-post \
+            --expected-sha '${{ github.sha }}' \
+            --platform windows \
+            --arch '${{ matrix.arch }}' \
+            --variant '${{ matrix.compatible == true && 'compatible' || 'default' }}'
 
       - name: Sign Core (Windows)
         if: matrix.platform == 'windows' && env.SHOULD_SIGN == 'true'
@@ -442,6 +500,34 @@ jobs:
           
           flutter @flutterArgs
 
+      - name: Record Flutter Release provenance (Windows)
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          python tool/record_build_provenance.py \
+            --output build/provenance/build-provenance.json \
+            --stage flutter-release \
+            --expected-sha '${{ github.sha }}' \
+            --platform windows \
+            --arch '${{ matrix.arch }}' \
+            --variant '${{ matrix.compatible == true && 'compatible' || 'default' }}'
+
+      - name: Verify Windows native assets in Release bundle
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          if [[ '${{ matrix.arch }}' == 'arm64' ]]; then
+            flutter_arch=arm64
+            bundle_arch=arm64
+          else
+            flutter_arch=x64
+            bundle_arch=x64
+          fi
+          release_dir="build/windows/${flutter_arch}/runner/Release"
+          python tool/check_windows_native_assets.py "$release_dir" \
+            --arch "$bundle_arch" \
+            --output "build/native-assets/release-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}.json"
+
       # SEC-P0-01 — the anchor is only useful if the bundle actually contains
       # those bytes. This runs on the packaged output, so a stale helper in
       # `libclash/windows/`, a vclibs arch mismatch, or any later asset rewrite
@@ -493,6 +579,38 @@ jobs:
           export APP_BUILD_NAME="$version"
           export APP_VERSION="$version"
           dart windows/packaging/exe/package_windows.dart --arch ${{ matrix.arch }} ${{ matrix.compatible == true && '--compatible' || '' }} --env "$APP_ENV"
+
+      - name: Record Windows packaging provenance
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          python tool/record_build_provenance.py \
+            --output build/provenance/build-provenance.json \
+            --stage packaged \
+            --expected-sha '${{ github.sha }}' \
+            --platform windows \
+            --arch '${{ matrix.arch }}' \
+            --variant '${{ matrix.compatible == true && 'compatible' || 'default' }}'
+
+      - name: Verify Windows portable native assets (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $desc = if ('${{ matrix.compatible }}' -eq 'true') { '${{ matrix.arch }}-compatible' } else { '${{ matrix.arch }}' }
+          $portableCandidates = @(Get-ChildItem -LiteralPath dist -File -Filter "*-windows-$desc-portable.zip")
+          if ($portableCandidates.Count -ne 1) {
+            Write-Error "Expected one portable ZIP for $desc, found $($portableCandidates.Count)."
+            exit 1
+          }
+          $bundleArch = if ('${{ matrix.arch }}' -eq 'arm64') { 'arm64' } else { 'x64' }
+          $releaseDir = "build/windows/$bundleArch/runner/Release"
+          $portableZip = Join-Path 'dist' $portableCandidates[0].Name
+          $resultPath = "build/native-assets/portable-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}.json"
+          python tool/check_windows_native_assets.py $portableZip --arch $bundleArch --compare-to $releaseDir --output $resultPath
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Windows portable native-asset validation failed for $desc."
+            exit $LASTEXITCODE
+          }
 
       - name: Find Installer Path
         if: matrix.platform == 'windows' && env.SHOULD_SIGN == 'true'
@@ -646,12 +764,34 @@ jobs:
             --bundle 'build/macos/Build/Products/Release/*.app' \
             --output build/release-size/inventory.json
 
+      - name: Record final Windows inventory provenance
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          python tool/record_build_provenance.py \
+            --output build/provenance/build-provenance.json \
+            --stage inventory \
+            --expected-sha '${{ github.sha }}' \
+            --platform windows \
+            --arch '${{ matrix.arch }}' \
+            --variant '${{ matrix.compatible == true && 'compatible' || 'default' }}'
+
       - name: Upload release size inventory
         uses: actions/upload-artifact@v7
         with:
           name: release-size-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}
           path: build/release-size/inventory.json
           if-no-files-found: error
+
+      - name: Upload Windows build validation records
+        if: always() && matrix.platform == 'windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-validation-windows-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}
+          path: |
+            build/provenance/build-provenance.json
+            build/native-assets/*.json
+          if-no-files-found: warn
 
       - name: Upload Artifacts (Non-Linux)
         if: matrix.platform != 'linux'
