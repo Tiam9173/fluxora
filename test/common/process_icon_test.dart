@@ -50,6 +50,25 @@ void main() {
       expect(results.first, isNull); // failure surfaces, the second still ran
       expect(results.last, isNotNull);
     });
+
+    test('concurrent requests for the same path share one extraction', () async {
+      var calls = 0;
+      final icon = ProcessIcon(
+        extractor: (path) async {
+          calls++;
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          return fakeBytes();
+        },
+      );
+
+      final results = await Future.wait([
+        for (var i = 0; i < 100; i++) icon.get('same-process'),
+      ]);
+
+      expect(calls, 1);
+      expect(results, everyElement(isNotNull));
+      expect(icon.cacheLength, 1);
+    });
   });
 
   group('LRU cache', () {

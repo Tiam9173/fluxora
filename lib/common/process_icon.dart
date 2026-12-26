@@ -58,6 +58,7 @@ class ProcessIcon {
   Future<void> _tail = Future.value();
 
   final Map<String, Uint8List?> _cache = {};
+  final Map<String, Future<Uint8List?>> _inFlight = {};
   final List<String> _lru = <String>[];
 
   /// Test/diagnostic seam: how many entries the LRU currently holds.
@@ -72,6 +73,8 @@ class ProcessIcon {
       _touch(path);
       return _cache[path];
     }
+    final pending = _inFlight[path];
+    if (pending != null) return pending;
     // Upstream swallows inside its loader; the equivalent here is that a
     // throwing extractor yields null to its caller — one bad icon must not
     // take the row's future down with it.
@@ -79,12 +82,17 @@ class ProcessIcon {
         .then((_) => _extractor(path))
         .catchError((Object _) => null);
     _tail = task.then((_) {}, onError: (_) {});
-    final result = await task;
-    // Negative results are cached too: a process whose icon cannot be
-    // resolved (or whose exe is locked) would otherwise be re-extracted on
-    // every scroll pass — the exact storm this class exists to prevent.
-    _put(path, result);
-    return result;
+    _inFlight[path] = task;
+    try {
+      final result = await task;
+      // Negative results are cached too: a process whose icon cannot be
+      // resolved (or whose exe is locked) would otherwise be re-extracted on
+      // every scroll pass — the exact storm this class exists to prevent.
+      _put(path, result);
+      return result;
+    } finally {
+      if (identical(_inFlight[path], task)) _inFlight.remove(path);
+    }
   }
 
   void _touch(String key) {
@@ -137,9 +145,12 @@ class ProcessIcon {
       allowUpscaling: false,
     );
     final image = await completer.future;
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    return data?.buffer.asUint8List();
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data?.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
   }
 
   /// Raw BGRA pixels of the file's icon, or null. Every GDI handle opened

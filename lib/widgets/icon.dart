@@ -75,6 +75,16 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
     while (_moduleSvgValidCache.length > _maxCacheEntries) {
       _moduleSvgValidCache.remove(_moduleSvgValidCache.keys.first);
     }
+    while (_moduleFailureCache.length > _maxCacheEntries) {
+      _moduleFailureCache.remove(_moduleFailureCache.keys.first);
+    }
+  }
+
+  static void _rememberFailure(String key) {
+    _moduleFailureCache
+      ..remove(key)
+      ..[key] = DateTime.now();
+    _ensureCacheLimit();
   }
 
   bool _shouldRetry(String mKey) {
@@ -174,58 +184,75 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
 
       // Probe original image dimensions
       final probeCodec = await ui.instantiateImageCodec(bytes);
-      final probeFrame = await probeCodec.getNextFrame();
-      final origImage = probeFrame.image;
-      final origWidth = origImage.width;
-      final origHeight = origImage.height;
+      ui.Image? probeImage;
+      try {
+        probeImage = (await probeCodec.getNextFrame()).image;
+        final origWidth = probeImage.width;
+        final origHeight = probeImage.height;
 
-      // If already small enough, no need to resize and re-encode
-      if (origWidth <= targetSize && origHeight <= targetSize) {
-        return originalFile;
-      }
+        // If already small enough, no need to resize and re-encode.
+        if (origWidth <= targetSize && origHeight <= targetSize) {
+          return originalFile;
+        }
 
-      // Calculate aspect-ratio-preserving dimensions bounded by targetSize
-      final int targetWidth;
-      final int targetHeight;
-      if (origWidth >= origHeight) {
-        targetWidth = targetSize;
-        targetHeight = (origHeight * targetSize / origWidth).round().clamp(
-          1,
-          targetSize,
+        // Calculate aspect-ratio-preserving dimensions bounded by targetSize.
+        final int targetWidth;
+        final int targetHeight;
+        if (origWidth >= origHeight) {
+          targetWidth = targetSize;
+          targetHeight = (origHeight * targetSize / origWidth).round().clamp(
+            1,
+            targetSize,
+          );
+        } else {
+          targetHeight = targetSize;
+          targetWidth = (origWidth * targetSize / origHeight).round().clamp(
+            1,
+            targetSize,
+          );
+        }
+
+        final codec = await ui.instantiateImageCodec(
+          bytes,
+          targetWidth: targetWidth,
+          targetHeight: targetHeight,
         );
-      } else {
-        targetHeight = targetSize;
-        targetWidth = (origWidth * targetSize / origHeight).round().clamp(
-          1,
-          targetSize,
-        );
+        try {
+          final image = (await codec.getNextFrame()).image;
+          try {
+            // Convert to PNG bytes.
+            final byteData = await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            if (byteData == null) {
+              return originalFile;
+            }
+
+            // Save to disk.
+            await cacheFile.parent.create(recursive: true);
+            await cacheFile.writeAsBytes(byteData.buffer.asUint8List());
+            return cacheFile;
+          } finally {
+            image.dispose();
+          }
+        } finally {
+          codec.dispose();
+        }
+      } finally {
+        probeImage?.dispose();
+        probeCodec.dispose();
       }
-
-      final codec = await ui.instantiateImageCodec(
-        bytes,
-        targetWidth: targetWidth,
-        targetHeight: targetHeight,
-      );
-      final frame = await codec.getNextFrame();
-      final image = frame.image;
-
-      // Convert to PNG bytes
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) {
-        return originalFile;
-      }
-
-      // Save to disk
-      await cacheFile.parent.create(recursive: true);
-      await cacheFile.writeAsBytes(byteData.buffer.asUint8List());
-
-      return cacheFile;
     } catch (e) {
       // Resize failed, verify original file is decodable before falling back
       try {
         final bytes = await originalFile.readAsBytes();
         final codec = await ui.instantiateImageCodec(bytes);
-        await codec.getNextFrame();
+        try {
+          final frame = await codec.getNextFrame();
+          frame.image.dispose();
+        } finally {
+          codec.dispose();
+        }
         return originalFile;
       } catch (_) {
         return null;
@@ -328,7 +355,7 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
       }
     } catch (e) {
       // Transient network failure: record cooldown, do not mark permanent.
-      _moduleFailureCache[mKey] = DateTime.now();
+      _rememberFailure(mKey);
     }
   }
 
@@ -339,6 +366,7 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
         await DefaultCacheManager().removeFile(widget.src);
         _moduleFileCache[mKey] = null;
         _moduleFailureCache.remove(mKey);
+        _ensureCacheLimit();
         if (mounted) {
           setState(() {
             _file = null;
