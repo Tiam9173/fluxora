@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:fluxora/widgets/tab.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/clash/core.dart';
+import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/models/traffic_insights.dart';
 import 'package:fluxora/common/system.dart';
 import 'package:fluxora/common/app_localizations.dart';
@@ -28,8 +31,12 @@ import '../support/test_localizations.dart';
 
 class _HeldRepository extends FixtureTrafficRepository {
   Completer<TrafficSnapshot>? held;
+  int readRequests = 0;
   @override
-  Future<TrafficSnapshot> read() => held?.future ?? super.read();
+  Future<TrafficSnapshot> read() {
+    readRequests++;
+    return held?.future ?? super.read();
+  }
 }
 
 class _IconRepository extends FixtureTrafficRepository
@@ -43,6 +50,34 @@ class _IconRepository extends FixtureTrafficRepository
       paths.entries.where((entry) => keys.contains(entry.key)),
     );
   }
+}
+
+class _HeldIconRepository extends FixtureTrafficRepository
+    implements TrafficAppIconSource {
+  final requests = <(Set<String>, Completer<Map<String, String>>)>[];
+  @override
+  Future<Map<String, String>> iconPaths(Set<String> keys) {
+    final completer = Completer<Map<String, String>>();
+    requests.add((Set.of(keys), completer));
+    return completer.future;
+  }
+}
+
+class _HeldConnectionsBridge extends ClashHandlerInterface {
+  final requests = <Completer<String>>[];
+
+  @override
+  bool get hasLiveProcess => true;
+
+  @override
+  Future<String> getConnections() {
+    final request = Completer<String>();
+    requests.add(request);
+    return request.future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -280,6 +315,26 @@ void main() {
     },
   );
 
+  testWidgets('U33 narrow English traffic header keeps words together', (
+    tester,
+  ) async {
+    await pumpL10nPage(
+      tester,
+      TrafficInsightsView(repository: FixtureTrafficRepository()),
+      width: 320,
+      scale: 1,
+    );
+    final view = find.byType(TrafficInsightsView);
+    final title = AppLocalizations.of(tester.element(view)).trafficUsage;
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(title));
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: title.length),
+    );
+    expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
     'U10 lazy 256-app ranking search, sorting, filtering and paging',
     (tester) async {
@@ -485,6 +540,115 @@ void main() {
   );
 
   testWidgets(
+    'pending icon request is retried after retained page becomes visible',
+    (tester) async {
+      final repo = _HeldIconRepository();
+      final visible = ValueNotifier(true);
+      final retainedKey = GlobalKey();
+      final retainedPage = Column(
+        key: retainedKey,
+        children: [
+          const Material(child: Text('DEMO_DATA · Flutter render')),
+          Expanded(child: TrafficInsightsView(repository: repo)),
+        ],
+      );
+      await pumpPhasePage(
+        tester,
+        ValueListenableBuilder<bool>(
+          valueListenable: visible,
+          child: retainedPage,
+          builder: (context, enabled, child) => Offstage(
+            offstage: !enabled,
+            child: TickerMode(enabled: enabled, child: child!),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(repo.requests, hasLength(1));
+
+      visible.value = false;
+      await tester.pump();
+      expect(retainedKey.currentContext, isNotNull);
+      repo.requests.single.$2.complete({});
+      await tester.pump();
+
+      visible.value = true;
+      await tester.pumpAndSettle();
+      expect(repo.requests, hasLength(2));
+      expect(repo.requests.last.$1, contains('demo-browser'));
+      repo.requests.last.$2.complete({});
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'late app connection refresh does not rebuild a retained hidden page',
+    (tester) async {
+      final previousBridge = clashCore.clashInterface;
+      final bridge = _HeldConnectionsBridge();
+      clashCore.clashInterface = bridge;
+      System.platformOverride = 'windows';
+      addTearDown(() {
+        clashCore.clashInterface = previousBridge;
+        System.platformOverride = null;
+      });
+
+      final repo = FixtureTrafficRepository();
+      final visible = ValueNotifier(true);
+      addTearDown(visible.dispose);
+      final retainedPage = Column(
+        children: [
+          const Material(child: Text('DEMO_DATA · Flutter render')),
+          Expanded(child: TrafficInsightsView(repository: repo)),
+        ],
+      );
+      await pumpPhasePage(
+        tester,
+        ValueListenableBuilder<bool>(
+          valueListenable: visible,
+          child: retainedPage,
+          builder: (context, enabled, child) => Offstage(
+            offstage: !enabled,
+            child: TickerMode(enabled: enabled, child: child!),
+          ),
+        ),
+        size: const Size(1180, 900),
+        platform: TargetPlatform.windows,
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.text(appLocalizations.allApps));
+      await tester.tap(find.byKey(const ValueKey('traffic-app-demo-browser')));
+      await tester.pump();
+      expect(bridge.requests, hasLength(1));
+      expect(
+        find.text(appLocalizations.uiLoadingConnections, skipOffstage: false),
+        findsOneWidget,
+      );
+
+      visible.value = false;
+      await tester.pump();
+      bridge.requests.single.complete('{"connections":[]}');
+      await tester.pump();
+      // The old loading subtree remains mounted and untouched while offstage.
+      expect(
+        find.text(appLocalizations.uiLoadingConnections, skipOffstage: false),
+        findsOneWidget,
+      );
+
+      visible.value = true;
+      await tester.pump();
+      expect(bridge.requests, hasLength(2));
+      bridge.requests.last.complete('{"connections":[]}');
+      await tester.pump();
+      expect(find.text(appLocalizations.uiLoadingConnections), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
     'D12 A09 foreground polling pauses, late reply after dispose is ignored',
     (tester) async {
       final repo = _HeldRepository();
@@ -509,6 +673,102 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(repo.actions, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'retained offstage traffic page pauses polling and refreshes once on return',
+    (tester) async {
+      final repo = FixtureTrafficRepository();
+      final visible = ValueNotifier(true);
+      final retainedKey = GlobalKey();
+      final retainedPage = Column(
+        key: retainedKey,
+        children: [
+          const Material(child: Text('DEMO_DATA · Flutter render')),
+          Expanded(child: TrafficInsightsView(repository: repo)),
+        ],
+      );
+      await pumpPhasePage(
+        tester,
+        ValueListenableBuilder<bool>(
+          valueListenable: visible,
+          child: retainedPage,
+          builder: (context, enabled, child) => Offstage(
+            offstage: !enabled,
+            child: TickerMode(enabled: enabled, child: child!),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final reads = repo.reads;
+
+      visible.value = false;
+      await tester.pump();
+      expect(retainedKey.currentContext, isNotNull);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 40));
+      expect(repo.reads, reads);
+
+      visible.value = true;
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(repo.reads, reads + 1);
+      expect(retainedKey.currentContext, isNotNull);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'a traffic read completing while retained offstage is discarded and refreshed on return',
+    (tester) async {
+      final repo = _HeldRepository();
+      final held = Completer<TrafficSnapshot>();
+      repo.held = held;
+      final visible = ValueNotifier(true);
+      final retainedKey = GlobalKey();
+      final retainedPage = Column(
+        key: retainedKey,
+        children: [
+          const Material(child: Text('DEMO_DATA · Flutter render')),
+          Expanded(child: TrafficInsightsView(repository: repo)),
+        ],
+      );
+      await pumpPhasePage(
+        tester,
+        ValueListenableBuilder<bool>(
+          valueListenable: visible,
+          child: retainedPage,
+          builder: (context, enabled, child) => Offstage(
+            offstage: !enabled,
+            child: TickerMode(enabled: enabled, child: child!),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(repo.readRequests, 1);
+
+      visible.value = false;
+      await tester.pump();
+      expect(retainedKey.currentContext, isNotNull);
+      held.complete(
+        TrafficSnapshot(
+          ledger: TrafficLedger.fromJson(repo.data),
+          online: true,
+        ),
+      );
+      await tester.pump();
+      expect(repo.readRequests, 1);
+
+      repo.held = null;
+      visible.value = true;
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(repo.readRequests, 2);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
     },
   );
 

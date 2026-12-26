@@ -129,6 +129,7 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   bool _busy = false,
       _reading = false,
       _foreground = true,
+      _visible = false,
       _followCurrent = true,
       _apps = false,
       _upload = true,
@@ -141,6 +142,10 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   String _search = '';
   int _sort = 0, _page = 0;
   bool _knownOnly = false, _settings = false;
+  bool _visibilityInitialized = false;
+  bool _refreshAfterRead = false;
+  bool _refreshConnectionsWhenActive = false;
+  int _activityGeneration = 0;
   final _scroll = ScrollController();
   late final _reminderStore = widget.reminderStore ?? TrafficReminderStore();
   TrafficReminderSettings _reminder = const TrafficReminderSettings();
@@ -161,6 +166,71 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   DateTime? _applicationConnectionsObservedAt;
   int? _applicationConnectionsGeneration;
 
+  bool get _active => mounted && _foreground && _visible;
+
+  void _startTimerIfActive() {
+    if (!_active || _timer != null) return;
+    _timer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (_active &&
+          !_busy &&
+          (_snapshot?.ledger?.enabled != false ||
+              _snapshot?.online != true ||
+              _failure != null)) {
+        unawaited(_read());
+      }
+    });
+  }
+
+  void _becameActive() {
+    _startTimerIfActive();
+    if (_reading) {
+      _refreshAfterRead = true;
+    } else {
+      unawaited(_read());
+    }
+    if (_appKey != null) {
+      if (_applicationConnectionsRefreshing) {
+        _refreshConnectionsWhenActive = true;
+      } else {
+        unawaited(_refreshApplicationConnections());
+      }
+    }
+  }
+
+  void _updateActivity({bool? visible, bool? foreground}) {
+    final wasActive = _foreground && _visible;
+    if (visible != null) _visible = visible;
+    if (foreground != null) _foreground = foreground;
+    final isActive = _foreground && _visible;
+    if (wasActive == isActive) {
+      if (isActive) _startTimerIfActive();
+      return;
+    }
+
+    // Ignore replies from a previously visible/foreground period.
+    _activityGeneration++;
+    if (isActive) {
+      _becameActive();
+    } else {
+      _timer?.cancel();
+      _timer = null;
+      _refreshAfterRead = false;
+      _refreshConnectionsWhenActive = false;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (!_visibilityInitialized) {
+      _visibilityInitialized = true;
+      _updateActivity(visible: visible);
+    } else if (_visible != visible) {
+      _updateActivity(visible: visible);
+    }
+  }
+
   Future<void> _loadIconPaths() async {
     final source = _repository is TrafficAppIconSource
         ? _repository as TrafficAppIconSource
@@ -168,11 +238,12 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
     final ledger = _snapshot?.ledger;
     if (source == null ||
         _loadingIcons ||
-        !_foreground ||
+        !_active ||
         _snapshot?.online != true ||
         ledger == null) {
       return;
     }
+    final activityGeneration = _activityGeneration;
     final keys = ledger.apps
         .where(
           (app) => app.status == 'process' && !_iconAttempts.contains(app.key),
@@ -182,9 +253,11 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
     if (keys.isEmpty) return;
     _loadingIcons = true;
     _iconAttempts.addAll(keys);
+    var staleGeneration = false;
     try {
       final paths = await source.iconPaths(keys);
-      if (mounted && paths.isNotEmpty) {
+      staleGeneration = !_active || activityGeneration != _activityGeneration;
+      if (!staleGeneration && paths.isNotEmpty) {
         final current =
             _snapshot?.ledger?.apps.map((app) => app.key).toSet() ?? <String>{};
         setState(
@@ -196,9 +269,16 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
         );
       }
     } catch (_) {
+      staleGeneration = !_active || activityGeneration != _activityGeneration;
       // Missing live identities affect decoration only. Manual refresh retries.
     } finally {
       _loadingIcons = false;
+      if (staleGeneration) {
+        _iconAttempts.removeWhere(
+          (key) => keys.contains(key) && !_iconPaths.containsKey(key),
+        );
+        if (_active) scheduleMicrotask(() => unawaited(_loadIconPaths()));
+      }
     }
   }
 
@@ -240,6 +320,7 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   Future<void> _refreshApplicationConnections() async {
     if (!mounted ||
         !_foreground ||
+        !_visible ||
         !system.isDesktop ||
         _applicationConnectionsRefreshing) {
       return;
@@ -249,6 +330,7 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
       _applicationConnectionsRefreshFailed = false;
     });
     final generation = globalState.appController.delayConfigGeneration;
+    final activityGeneration = _activityGeneration;
     try {
       if (!_hasApplicationConnectionTransport) {
         throw StateError('connections_unavailable');
@@ -256,7 +338,10 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
       final connections = await clashCore
           .getConnections(throwOnError: true)
           .timeout(const Duration(seconds: 3));
-      if (!_connectionRequestIsCurrent(generation)) return;
+      if (!_connectionRequestIsCurrent(generation) ||
+          activityGeneration != _activityGeneration) {
+        return;
+      }
       ref.read(connectionsProvider.notifier).state = connections;
       setState(() {
         _applicationConnectionsObservedAt = DateTime.now();
@@ -264,12 +349,18 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
         _applicationConnectionsRefreshFailed = false;
       });
     } catch (_) {
-      if (_connectionRequestIsCurrent(generation)) {
+      if (_connectionRequestIsCurrent(generation) &&
+          activityGeneration == _activityGeneration) {
         setState(() => _applicationConnectionsRefreshFailed = true);
       }
     } finally {
       if (mounted) {
-        setState(() => _applicationConnectionsRefreshing = false);
+        _applicationConnectionsRefreshing = false;
+        if (_active) setState(() {});
+        if (_refreshConnectionsWhenActive && _active && _appKey != null) {
+          _refreshConnectionsWhenActive = false;
+          unawaited(_refreshApplicationConnections());
+        }
       }
     }
   }
@@ -277,6 +368,7 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   bool _connectionRequestIsCurrent(int generation) =>
       mounted &&
       _foreground &&
+      _visible &&
       system.isDesktop &&
       globalState.appController.delayConfigGeneration == generation &&
       _hasApplicationConnectionTransport;
@@ -431,7 +523,10 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   Future<void> _evaluateReminder() async {
     final snapshot = _snapshot;
     final ledger = snapshot?.ledger;
-    if (!mounted || !_foreground || _busy || ledger == null) return;
+    if (!mounted || !_foreground || !_visible || _busy || ledger == null) {
+      return;
+    }
+    final activityGeneration = _activityGeneration;
     final settings = _reminder;
     final usage = TrafficReminderUsage.evaluate(
       ledger,
@@ -449,6 +544,8 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
       final reached = await _reminderStore.claim(usage, settings);
       if (!mounted ||
           !_foreground ||
+          !_visible ||
+          activityGeneration != _activityGeneration ||
           _busy ||
           !identical(_snapshot, snapshot) ||
           !identical(_reminder, settings) ||
@@ -467,7 +564,9 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
         ),
       );
     } catch (_) {
-      if (mounted) setState(() => _reminderError = 'save');
+      if (_active && activityGeneration == _activityGeneration) {
+        setState(() => _reminderError = 'save');
+      }
     }
   }
 
@@ -523,32 +622,21 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   @override
   void initState() {
     super.initState();
+    final lifecycleState = WidgetsBinding.instance.lifecycleState;
+    _foreground =
+        lifecycleState == null || lifecycleState == AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_read());
     unawaited(_loadReminder());
-    _timer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (_foreground &&
-          !_busy &&
-          (_snapshot?.ledger?.enabled != false ||
-              _snapshot?.online != true ||
-              _failure != null) &&
-          TickerMode.valuesOf(context).enabled) {
-        unawaited(_read());
-      }
-    });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _foreground = state == AppLifecycleState.resumed;
-    if (_foreground) {
-      unawaited(_read());
-      if (_appKey != null) unawaited(_refreshApplicationConnections());
-    }
+    _updateActivity(foreground: state == AppLifecycleState.resumed);
   }
 
   @override
   void dispose() {
+    _activityGeneration++;
     _timer?.cancel();
     _scroll.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -556,12 +644,13 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
   }
 
   Future<void> _read() async {
-    if (!mounted || !_foreground || _reading || _busy) return;
+    if (!mounted || !_foreground || !_visible || _reading || _busy) return;
     _reading = true;
+    final activityGeneration = _activityGeneration;
     _readDone = Completer<void>();
     try {
       final result = await _repository.read();
-      if (mounted) {
+      if (_active && activityGeneration == _activityGeneration) {
         setState(() {
           _snapshot = result;
           _failure = result.error;
@@ -575,13 +664,20 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _failure = 'read_failed');
+      if (_active && activityGeneration == _activityGeneration) {
+        setState(() => _failure = 'read_failed');
+      }
     } finally {
       _reading = false;
-      _readDone?.complete();
-      _readDone = null;
+      final readDone = _readDone;
+      if (readDone != null && !readDone.isCompleted) readDone.complete();
+      if (identical(_readDone, readDone)) _readDone = null;
+      if (_refreshAfterRead && _active) {
+        _refreshAfterRead = false;
+        scheduleMicrotask(() => unawaited(_read()));
+      }
     }
-    if (mounted) {
+    if (_active && activityGeneration == _activityGeneration) {
       unawaited(_loadIconPaths());
       await _evaluateReminder();
     }
@@ -1057,7 +1153,8 @@ class _TrafficInsightsViewState extends ConsumerState<TrafficInsightsView>
         ],
       );
       if (constraints.maxWidth < 420 &&
-          MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+          (constraints.maxWidth < 360 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.2)) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
