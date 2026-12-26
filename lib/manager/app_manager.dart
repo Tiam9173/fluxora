@@ -70,6 +70,8 @@ class AppStateManager extends ConsumerStatefulWidget {
 class _AppStateManagerState extends ConsumerState<AppStateManager>
     with WidgetsBindingObserver {
   bool _isRefreshActive = false;
+  int _dashboardRefreshRevision = 0;
+  int _lifecycleRevision = 0;
   Timer? _dashboardRefreshDebounceTimer;
   Timer? _missedUpdateCheckTimer;
   DateTime? _lastMissedUpdateCheck;
@@ -205,14 +207,19 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 
   @override
   void dispose() {
+    _dashboardRefreshRevision++;
+    _lifecycleRevision++;
     _dashboardRefreshDebounceTimer?.cancel();
     _missedUpdateCheckTimer?.cancel();
+    dashboardRefreshManager.stop();
+    _isRefreshActive = false;
     dashboardRefreshManager.tick1s.removeListener(_dashboardTickListener);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   Future<void> _updateDashboardRefreshState() async {
+    final revision = ++_dashboardRefreshRevision;
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
     final isForeground =
         lifecycleState == null || lifecycleState == AppLifecycleState.resumed;
@@ -220,11 +227,14 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     var isMinimized = false;
     if (system.isDesktop) {
       final visible = await window?.isVisible;
+      if (!mounted || revision != _dashboardRefreshRevision) return;
       if (visible == false) {
         isVisible = false;
       }
       isMinimized = await window?.isMinimized ?? false;
+      if (!mounted || revision != _dashboardRefreshRevision) return;
     }
+    if (!mounted || revision != _dashboardRefreshRevision) return;
     final isPinned =
         system.isDesktop &&
         ref.read(windowSettingProvider.select((s) => s.isPinned));
@@ -250,7 +260,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     _dashboardRefreshDebounceTimer = Timer(
       const Duration(milliseconds: 1000),
       () {
-        if (!mounted) return;
+        if (!mounted || revision != _dashboardRefreshRevision) return;
         if (_isRefreshActive) return;
         dashboardRefreshManager.start();
         _isRefreshActive = true;
@@ -275,6 +285,10 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 
   @override
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
+    final revision = ++_lifecycleRevision;
+    // A window query started for the previous lifecycle state must not
+    // re-enable dashboard refresh after a newer pause/resume event.
+    _dashboardRefreshRevision++;
     final isBackgroundState =
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
@@ -286,13 +300,17 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       _missedUpdateCheckTimer?.cancel();
       globalState.appController.savePreferences();
       await globalState.handleBackground();
+      if (!mounted || revision != _lifecycleRevision) return;
     } else if (state == AppLifecycleState.resumed) {
       globalState.handleForeground();
       render?.resume();
       await globalState.resumeForegroundUpdates();
+      if (!mounted || revision != _lifecycleRevision) return;
       await globalState.appController.syncWakelockIfNeeded();
+      if (!mounted || revision != _lifecycleRevision) return;
       _scheduleMissedUpdateCheck();
       final isInit = await clashCore.isInit;
+      if (!mounted || revision != _lifecycleRevision) return;
       if (isInit) {
         globalState.appController.updateGroupsDebounce();
       }
@@ -317,6 +335,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     }
     if (state == AppLifecycleState.inactive && system.isDesktop) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || revision != _lifecycleRevision) return;
         detectionState.tryStartCheck();
       });
     }
