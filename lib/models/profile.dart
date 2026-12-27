@@ -1,4 +1,5 @@
 // ignore_for_file: invalid_annotation_target
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -209,6 +210,20 @@ extension ProfileExtension on Profile {
   // Network downloads and Core validation do not hold the publication lock.
   static final _publishLocks = <String, Lock>{};
 
+  static Future<T> withPublicationLock<T>(
+    String id,
+    Future<T> Function() action,
+  ) async {
+    final lock = _publishLocks.putIfAbsent(id, Lock.new);
+    try {
+      return await lock.synchronized(action);
+    } finally {
+      if (!lock.locked && identical(_publishLocks[id], lock)) {
+        _publishLocks.remove(id);
+      }
+    }
+  }
+
   ProfileType get type =>
       url.isEmpty == true ? ProfileType.file : ProfileType.url;
 
@@ -227,15 +242,6 @@ extension ProfileExtension on Profile {
       portalUrl: normalized,
       portalSource: ProfilePortalSource.subscription,
     );
-  }
-
-  Future<void> checkAndUpdate() async {
-    final isExists = await check();
-    if (!isExists) {
-      if (url.isNotEmpty) {
-        await update();
-      }
-    }
   }
 
   Future<bool> check() async {
@@ -262,6 +268,7 @@ extension ProfileExtension on Profile {
   Future<Profile> update({
     bool validate = true,
     Future<void> Function()? beforeWrite,
+    FutureOr<void> Function()? beforeReplace,
   }) async {
     final response = await request.getFileResponseForUrl(
       url,
@@ -280,19 +287,26 @@ extension ProfileExtension on Profile {
             previous: subscriptionInfo,
           ),
         )
-        .saveFile(response.data, validate: validate, beforeWrite: beforeWrite);
+        .saveFile(
+          response.data,
+          validate: validate,
+          beforeWrite: beforeWrite,
+          beforeReplace: beforeReplace,
+        );
   }
 
   Future<Profile> saveFile(
     Uint8List bytes, {
     bool validate = true,
     Future<void> Function()? beforeWrite,
+    FutureOr<void> Function()? beforeReplace,
   }) async {
     return _saveContent(
       utf8.decode(bytes),
       validate: validate,
       logLabel: 'Subscription',
       beforeWrite: beforeWrite,
+      beforeReplace: beforeReplace,
     );
   }
 
@@ -300,11 +314,13 @@ extension ProfileExtension on Profile {
     String value, {
     bool validate = true,
     Future<void> Function()? beforeWrite,
+    FutureOr<void> Function()? beforeReplace,
   }) => _saveContent(
     value,
     validate: validate,
     logLabel: 'Profile',
     beforeWrite: beforeWrite,
+    beforeReplace: beforeReplace,
   );
 
   Future<Profile> _saveContent(
@@ -312,6 +328,7 @@ extension ProfileExtension on Profile {
     required bool validate,
     required String logLabel,
     Future<void> Function()? beforeWrite,
+    FutureOr<void> Function()? beforeReplace,
   }) async {
     var content = rawContent;
     final key = ageSecretKey;
@@ -360,15 +377,10 @@ extension ProfileExtension on Profile {
       }
     }
     final file = File(await appPath.getProfilePath(id));
-    final lock = _publishLocks.putIfAbsent(id, Lock.new);
-    try {
-      return await lock.synchronized(() async {
-        if (beforeWrite != null) await beforeWrite();
-        await writeTextAtomically(file, content);
-        return copyWith(lastUpdateDate: DateTime.now());
-      });
-    } finally {
-      if (!lock.locked) _publishLocks.remove(id);
-    }
+    return withPublicationLock(id, () async {
+      if (beforeWrite != null) await beforeWrite();
+      await writeTextAtomically(file, content, beforeReplace: beforeReplace);
+      return copyWith(lastUpdateDate: DateTime.now());
+    });
   }
 }

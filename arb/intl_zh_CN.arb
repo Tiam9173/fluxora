@@ -6306,5 +6306,71 @@
   "r28SourceAndroid": "Android VPN 回调",
   "r28SourceClient": "Fluxora 客户端",
   "r28SourceCore": "Core 状态",
-  "r28SourceDetection": "现有网络检测"
+  "r28SourceDetection": "现有网络检测",
+  "syncProgressTitle": "正在同步订阅",
+  "syncProgress": "已完成 {completed} / {total}",
+  "@syncProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSummary": "请求 {total} · 已更新 {success} · 失败 {failed} · 跳过 {skipped}",
+  "@syncSummary": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "success": {
+        "type": "Object"
+      },
+      "failed": {
+        "type": "Object"
+      },
+      "skipped": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncResultTitle": "订阅同步",
+  "syncUpdated": "订阅文件已更新",
+  "syncNotApplied": "更新订阅文件不代表当前运行配置已生效。",
+  "syncNothingToUpdate": "没有需要更新的订阅",
+  "syncRetryFailed": "仅重试失败项",
+  "syncSkippedLocal": "本地配置，无需远程更新",
+  "syncSkippedBusy": "其他更新正在进行，暂无可用结果",
+  "syncSourceRemoved": "订阅已删除",
+  "syncSourceChanged": "订阅来源已变化，请重新发起同步",
+  "syncShared": "复用同步任务",
+  "syncIssueNetwork": "连接失败",
+  "syncIssueTimeout": "请求超时",
+  "syncIssueAuth": "服务器拒绝认证或权限不足",
+  "syncIssueRateLimited": "服务器请求频率限制",
+  "syncIssueServer": "服务器错误",
+  "syncIssueTls": "TLS 或证书错误",
+  "syncIssueFormat": "订阅响应或配置无效",
+  "syncIssueIo": "无法读取或写入文件",
+  "syncIssueUnknown": "无法同步此订阅",
+  "syncItemLabel": "订阅 {index}",
+  "@syncItemLabel": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSensitiveLabel": "私密订阅",
+  "syncAllSucceeded": "已更新 {count} 个订阅",
+  "@syncAllSucceeded": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncCompletedWithSkips": "同步已完成，部分订阅被跳过"
 }

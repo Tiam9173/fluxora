@@ -263,158 +263,167 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m100(name) => "Still using: ${name}";
 
-  static String m101(value0) => "${value0} answers";
+  static String m101(count) => "Updated ${count} subscriptions";
 
-  static String m102(value0) =>
+  static String m102(index) => "Subscription ${index}";
+
+  static String m103(completed, total) => "Completed ${completed} / ${total}";
+
+  static String m104(total, success, failed, skipped) =>
+      "Requested ${total} · Updated ${success} · Failed ${failed} · Skipped ${skipped}";
+
+  static String m105(value0) => "${value0} answers";
+
+  static String m106(value0) =>
       "${value0}\nApp queries use this provider without fallback. Only its address uses network DNS. Other profile, script and WARP DNS settings are temporarily suspended and preserved. LAN names may be unavailable. System DoT validation is not confirmed here.";
 
-  static String m103(number) => "Application ${number}";
+  static String m107(number) => "Application ${number}";
 
-  static String m104(value0) => "Cache ${value0}";
+  static String m108(value0) => "Cache ${value0}";
 
-  static String m105(name, source) => "${name} (source: ${source})";
+  static String m109(name, source) => "${name} (source: ${source})";
 
-  static String m106(average, best) =>
+  static String m110(average, best) =>
       "Response latency: best ${best} ms · average ${average} ms";
 
-  static String m107(count, names) => "Nodes detected: ${count} · ${names}";
+  static String m111(count, names) => "Nodes detected: ${count} · ${names}";
 
-  static String m108(name, role) =>
+  static String m112(name, role) =>
       "Probe failed for ${role} (${name}); this segment is unavailable.";
 
-  static String m109(action) =>
+  static String m113(action) =>
       "Tap “${action}” below to start the health check.";
 
-  static String m110(value0) => "${value0} changes";
+  static String m114(value0) => "${value0} changes";
 
-  static String m111(path) =>
+  static String m115(path) =>
       "This node or group name is already defined at ${path}.";
 
-  static String m112(column, line) => "Line ${line}, column ${column}";
+  static String m116(column, line) => "Line ${line}, column ${column}";
 
-  static String m113(count, outcome) => "${outcome} · Findings: ${count}";
+  static String m117(count, outcome) => "${outcome} · Findings: ${count}";
 
-  static String m114(value0) => "Display is limited; ${value0} total changes.";
+  static String m118(value0) => "Display is limited; ${value0} total changes.";
 
-  static String m115(feature) =>
+  static String m119(feature) =>
       "${feature} identity is invalid or duplicated.";
 
-  static String m116(item, limit) => "${item} exceeds the ${limit} limit.";
+  static String m120(item, limit) => "${item} exceeds the ${limit} limit.";
 
-  static String m117(limit) => "The backup exceeds the ${limit} limit.";
+  static String m121(limit) => "The backup exceeds the ${limit} limit.";
 
-  static String m118(feature) => "${feature} metadata is invalid.";
+  static String m122(feature) => "${feature} metadata is invalid.";
 
-  static String m119(milliseconds) =>
+  static String m123(milliseconds) =>
       "The core did not become ready within ${milliseconds} ms.";
 
-  static String m120(details, operation) =>
+  static String m124(details, operation) =>
       "WebDAV ${operation} failed: ${details}";
 
-  static String m121(attempts) =>
+  static String m125(attempts) =>
       "A new backup could not be confirmed on the server after ${attempts} attempts.";
 
-  static String m122(coreName, appName) =>
+  static String m126(coreName, appName) =>
       "Unable to authorize ${coreName}. If macOS blocks the app, run: xattr -dr com.apple.quarantine /Applications/${appName}.app";
 
-  static String m123(resources, settings) =>
+  static String m127(resources, settings) =>
       "MRS rules are not cached. Connect to the Internet and download MRS in ${settings} > ${resources}, then retry.";
 
-  static String m124(value0) =>
+  static String m128(value0) =>
       "Node exclusions would empty group ${value0}. Narrow the match.";
 
-  static String m125(value0) =>
+  static String m129(value0) =>
       "Fluxora proxy usage on this device reached ${value0}% of your reminder quota.";
 
-  static String m126(value0) =>
+  static String m130(value0) =>
       "Icon sets could not be read; saved data was left untouched: ${value0}";
 
-  static String m127(value) => "${value} ms";
+  static String m131(value) => "${value} ms";
 
-  static String m128(value0) => "More differences (${value0})";
+  static String m132(value0) => "More differences (${value0})";
 
-  static String m129(value0) => "${value0} more issues.";
+  static String m133(value0) => "${value0} more issues.";
 
-  static String m130(value0) => "More profiles (${value0})";
+  static String m134(value0) => "More profiles (${value0})";
 
-  static String m131(value0) => "Network repair failed: ${value0}";
+  static String m135(value0) => "Network repair failed: ${value0}";
 
-  static String m132(value0) => "Node · 0${value0}";
+  static String m136(value0) => "Node · 0${value0}";
 
-  static String m133(value0) => "Observed terminal: ${value0}";
+  static String m137(value0) => "Observed terminal: ${value0}";
 
-  static String m134(value0) => "${value0} padding bytes";
+  static String m138(value0) => "${value0} padding bytes";
 
-  static String m135(value0) => "${value0} preflight findings";
+  static String m139(value0) => "${value0} preflight findings";
 
-  static String m136(value0) => "Could not change process priority: ${value0}";
+  static String m140(value0) => "Could not change process priority: ${value0}";
 
-  static String m137(value0, value1) =>
+  static String m141(value0, value1) =>
       "${value0} profiles · ${value1} scripts";
 
-  static String m138(value0) =>
+  static String m142(value0) =>
       "Multiple providers contain [${value0}]. Use a separate group or add a node prefix.";
 
-  static String m139(value0) =>
+  static String m143(value0) =>
       "The selected node has a dependency cycle: ${value0}";
 
-  static String m140(value0) =>
+  static String m144(value0) =>
       "Node [${value0}] is no longer in the subscription. Select it again.";
 
-  static String m141(reason) => "Could not start: ${reason}";
+  static String m145(reason) => "Could not start: ${reason}";
 
-  static String m142(value0) => "${value0} records found";
+  static String m146(value0) => "${value0} records found";
 
-  static String m143(name) => "Script \"${name}\" has no saved content.";
+  static String m147(name) => "Script \"${name}\" has no saved content.";
 
-  static String m144(value0) => "Script excerpt: ${value0}";
+  static String m148(value0) => "Script excerpt: ${value0}";
 
-  static String m145(value0) => "Show more (${value0})";
+  static String m149(value0) => "Show more (${value0})";
 
-  static String m146(value0) => "Use group ${value0}";
+  static String m150(value0) => "Use group ${value0}";
 
-  static String m147(id) => "Device ready (ID: ${id}); tap to regenerate.";
+  static String m151(id) => "Device ready (ID: ${id}); tap to regenerate.";
 
-  static String m148(endpoint, mtu, reserved) =>
+  static String m152(endpoint, mtu, reserved) =>
       "Endpoint: ${endpoint} · MTU: ${mtu} · Reserved: ${reserved}";
 
-  static String m149(license) => "👑 WARP+ (active): ${license}";
+  static String m153(license) => "👑 WARP+ (active): ${license}";
 
-  static String m150(rule) =>
+  static String m154(rule) =>
       "Enter one complete Clash rule per line, for example:\n${rule}";
 
-  static String m151(count) => "Configured rules: ${count}";
+  static String m155(count) => "Configured rules: ${count}";
 
-  static String m152(count) => "Custom rules saved: ${count}";
+  static String m156(count) => "Custom rules saved: ${count}";
 
-  static String m153(done, total) =>
+  static String m157(done, total) =>
       "Probing Cloudflare endpoints… ${done}/${total}";
 
-  static String m154(node) => "✈️ Selected entry node: ${node}";
+  static String m158(node) => "✈️ Selected entry node: ${node}";
 
-  static String m155(label) => "${label} must be a URL";
+  static String m159(label) => "${label} must be a URL";
 
-  static String m156(label) => "Copied ${label}";
+  static String m160(label) => "Copied ${label}";
 
-  static String m157(colo, ip) =>
+  static String m161(colo, ip) =>
       "🎉 Diagnostics passed. WARP is active (colo: ${colo}, exit: ${ip})";
 
-  static String m158(name) => "Dialer set to ${name}";
+  static String m162(name) => "Dialer set to ${name}";
 
-  static String m159(code) => "Edge node ${code}";
+  static String m163(code) => "Edge node ${code}";
 
-  static String m160(ip) => "Using the fastest node: ${ip}";
+  static String m164(ip) => "Using the fastest node: ${ip}";
 
-  static String m161(ip) => "Using ${ip}";
+  static String m165(ip) => "Using ${ip}";
 
-  static String m162(ip) =>
+  static String m166(ip) =>
       "Note: connected to exit ${ip} but no WARP signature was found - check the dialer";
 
-  static String m163(loc) => "Region: ${loc}";
+  static String m167(loc) => "Region: ${loc}";
 
-  static String m164(label) => "Switched to ${label}";
+  static String m168(label) => "Switched to ${label}";
 
-  static String m165(count) =>
+  static String m169(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3971,10 +3980,76 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sync": MessageLookupByLibrary.simpleMessage("Sync"),
     "syncAll": MessageLookupByLibrary.simpleMessage("Sync All"),
+    "syncAllSucceeded": m101,
+    "syncCompletedWithSkips": MessageLookupByLibrary.simpleMessage(
+      "Sync completed with skipped subscriptions",
+    ),
     "syncDelayAnimation": MessageLookupByLibrary.simpleMessage(
       "Sync animation to other pages",
     ),
     "syncFailed": MessageLookupByLibrary.simpleMessage("Sync Failed"),
+    "syncIssueAuth": MessageLookupByLibrary.simpleMessage(
+      "Server rejected authentication or permission",
+    ),
+    "syncIssueFormat": MessageLookupByLibrary.simpleMessage(
+      "Invalid subscription response or configuration",
+    ),
+    "syncIssueIo": MessageLookupByLibrary.simpleMessage(
+      "File could not be read or written",
+    ),
+    "syncIssueNetwork": MessageLookupByLibrary.simpleMessage(
+      "Connection failed",
+    ),
+    "syncIssueRateLimited": MessageLookupByLibrary.simpleMessage(
+      "Server rate limit reached",
+    ),
+    "syncIssueServer": MessageLookupByLibrary.simpleMessage("Server error"),
+    "syncIssueTimeout": MessageLookupByLibrary.simpleMessage(
+      "Request timed out",
+    ),
+    "syncIssueTls": MessageLookupByLibrary.simpleMessage(
+      "TLS or certificate error",
+    ),
+    "syncIssueUnknown": MessageLookupByLibrary.simpleMessage(
+      "Could not sync this subscription",
+    ),
+    "syncItemLabel": m102,
+    "syncNotApplied": MessageLookupByLibrary.simpleMessage(
+      "Updating a subscription file does not confirm that the running configuration has been applied.",
+    ),
+    "syncNothingToUpdate": MessageLookupByLibrary.simpleMessage(
+      "No subscriptions need updating",
+    ),
+    "syncProgress": m103,
+    "syncProgressTitle": MessageLookupByLibrary.simpleMessage(
+      "Syncing subscriptions",
+    ),
+    "syncResultTitle": MessageLookupByLibrary.simpleMessage(
+      "Subscription sync",
+    ),
+    "syncRetryFailed": MessageLookupByLibrary.simpleMessage(
+      "Retry failed only",
+    ),
+    "syncSensitiveLabel": MessageLookupByLibrary.simpleMessage(
+      "Private subscription",
+    ),
+    "syncShared": MessageLookupByLibrary.simpleMessage("Shared update"),
+    "syncSkippedBusy": MessageLookupByLibrary.simpleMessage(
+      "Another update is in progress; result not available",
+    ),
+    "syncSkippedLocal": MessageLookupByLibrary.simpleMessage(
+      "Local configuration — no remote update",
+    ),
+    "syncSourceChanged": MessageLookupByLibrary.simpleMessage(
+      "Subscription source changed; start a new sync",
+    ),
+    "syncSourceRemoved": MessageLookupByLibrary.simpleMessage(
+      "Subscription removed",
+    ),
+    "syncSummary": m104,
+    "syncUpdated": MessageLookupByLibrary.simpleMessage(
+      "Subscription file updated",
+    ),
     "system": MessageLookupByLibrary.simpleMessage("System"),
     "systemApp": MessageLookupByLibrary.simpleMessage("System App"),
     "systemDns": MessageLookupByLibrary.simpleMessage("System DNS"),
@@ -4272,7 +4347,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAndroidVpnScopeUnknown": MessageLookupByLibrary.simpleMessage(
       "This traffic record does not expose an Android package identity, so VPN inclusion cannot be confirmed.",
     ),
-    "uiAnswers": m101,
+    "uiAnswers": m105,
     "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("Any protocol"),
     "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
       "App attribution this period",
@@ -4283,7 +4358,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "App identity supplied by Core; current installation is not verified.",
         ),
     "uiAppInformation": MessageLookupByLibrary.simpleMessage("App information"),
-    "uiAppQueriesUseThisProviderWithoutFallbackOnly": m102,
+    "uiAppQueriesUseThisProviderWithoutFallbackOnly": m106,
     "uiAppRanking": MessageLookupByLibrary.simpleMessage("App ranking"),
     "uiAppUsage": MessageLookupByLibrary.simpleMessage("App usage"),
     "uiAppearanceControls": MessageLookupByLibrary.simpleMessage(
@@ -4301,7 +4376,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiApplicationNetworkActivity": MessageLookupByLibrary.simpleMessage(
       "Application network activity",
     ),
-    "uiApplicationNumber": m103,
+    "uiApplicationNumber": m107,
     "uiApplicationSource": MessageLookupByLibrary.simpleMessage(
       "Application / source",
     ),
@@ -4356,7 +4431,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Built-in services",
     ),
     "uiCache": MessageLookupByLibrary.simpleMessage("Cache"),
-    "uiCache2": m104,
+    "uiCache2": m108,
     "uiCacheLifetimeUnavailable": MessageLookupByLibrary.simpleMessage(
       "Cache lifetime unavailable",
     ),
@@ -4376,7 +4451,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiChainDefault204": MessageLookupByLibrary.simpleMessage(
       "Default 204 endpoint",
     ),
-    "uiChainExitSource": m105,
+    "uiChainExitSource": m109,
     "uiChainFailedHop": MessageLookupByLibrary.simpleMessage("Failed hop"),
     "uiChainIpUnavailable": MessageLookupByLibrary.simpleMessage(
       "Not obtained",
@@ -4387,11 +4462,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiChainLandingList": MessageLookupByLibrary.simpleMessage(
       "Landing node list",
     ),
-    "uiChainLatencySummary": m106,
-    "uiChainParsedNodes": m107,
+    "uiChainLatencySummary": m110,
+    "uiChainParsedNodes": m111,
     "uiChainProbeTarget": MessageLookupByLibrary.simpleMessage("Probe target"),
-    "uiChainSegmentFailed": m108,
-    "uiChainStartHealthCheck": m109,
+    "uiChainSegmentFailed": m112,
+    "uiChainStartHealthCheck": m113,
     "uiChainThreeHopMode": MessageLookupByLibrary.simpleMessage(
       "Three-hop mode",
     ),
@@ -4400,7 +4475,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Change group icon",
     ),
     "uiChangeImage": MessageLookupByLibrary.simpleMessage("Change image"),
-    "uiChanges": m110,
+    "uiChanges": m114,
     "uiChanges2": MessageLookupByLibrary.simpleMessage("Changes"),
     "uiCheckThatTheFileExistsIsReadableAnd":
         MessageLookupByLibrary.simpleMessage(
@@ -4486,7 +4561,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiConfigDuplicateNameAdvice": MessageLookupByLibrary.simpleMessage(
       "Use a unique name for each node and group, and update its references.",
     ),
-    "uiConfigDuplicateNameAt": m111,
+    "uiConfigDuplicateNameAt": m115,
     "uiConfigDuplicateNameMessage": MessageLookupByLibrary.simpleMessage(
       "This node or group name is already defined.",
     ),
@@ -4540,7 +4615,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiConfigInputLimitMessage": MessageLookupByLibrary.simpleMessage(
       "The configuration exceeds the 16 MiB review limit.",
     ),
-    "uiConfigIssuePosition": m112,
+    "uiConfigIssuePosition": m116,
     "uiConfigLanWithoutAuthAdvice": MessageLookupByLibrary.simpleMessage(
       "Review the bind address and authentication settings.",
     ),
@@ -4640,7 +4715,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "A required text field is missing or empty.",
     ),
     "uiConfigReview": MessageLookupByLibrary.simpleMessage("Config review"),
-    "uiConfigReviewSummary": m113,
+    "uiConfigReviewSummary": m117,
     "uiConfigRootMappingAdvice": MessageLookupByLibrary.simpleMessage(
       "Use a YAML mapping or a JSON object at the document root.",
     ),
@@ -4846,7 +4921,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiDisplayFilters": MessageLookupByLibrary.simpleMessage(
       "Display & filters",
     ),
-    "uiDisplayIsLimitedTotalChanges": m114,
+    "uiDisplayIsLimitedTotalChanges": m118,
     "uiDisplayMaterial": MessageLookupByLibrary.simpleMessage(
       "Display & material",
     ),
@@ -4912,7 +4987,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorBackupExpandedLimit": MessageLookupByLibrary.simpleMessage(
       "The expanded backup exceeds the supported size limits.",
     ),
-    "uiErrorBackupIdentity": m115,
+    "uiErrorBackupIdentity": m119,
     "uiErrorBackupIncomplete": MessageLookupByLibrary.simpleMessage(
       "The backup is incomplete or contains invalid references. Nothing was restored.",
     ),
@@ -4925,12 +5000,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorBackupInvalidZipEntry": MessageLookupByLibrary.simpleMessage(
       "The backup contains an invalid ZIP entry.",
     ),
-    "uiErrorBackupItemLimit": m116,
-    "uiErrorBackupLimit": m117,
+    "uiErrorBackupItemLimit": m120,
+    "uiErrorBackupLimit": m121,
     "uiErrorBackupManifest": MessageLookupByLibrary.simpleMessage(
       "The backup manifest does not match its files.",
     ),
-    "uiErrorBackupMetadata": m118,
+    "uiErrorBackupMetadata": m122,
     "uiErrorBackupMissingConfig": MessageLookupByLibrary.simpleMessage(
       "The backup is missing config.json.",
     ),
@@ -4982,7 +5057,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorCoreNodeSelection": MessageLookupByLibrary.simpleMessage(
       "The core did not confirm node selection.",
     ),
-    "uiErrorCoreReadyTimeout": m119,
+    "uiErrorCoreReadyTimeout": m123,
     "uiErrorCoreStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "The core did not confirm shutdown.",
     ),
@@ -5007,14 +5082,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorDavNetwork": MessageLookupByLibrary.simpleMessage(
       "Network connection failed. Check your Internet connection and WebDAV server address.",
     ),
-    "uiErrorDavOperation": m120,
+    "uiErrorDavOperation": m124,
     "uiErrorDavPermission": MessageLookupByLibrary.simpleMessage(
       "Access denied. Check your account permissions.",
     ),
     "uiErrorDavStorage": MessageLookupByLibrary.simpleMessage(
       "Server storage is full. Free up space on your WebDAV server.",
     ),
-    "uiErrorDavStoreUnconfirmed": m121,
+    "uiErrorDavStoreUnconfirmed": m125,
     "uiErrorDavTimeout": MessageLookupByLibrary.simpleMessage(
       "The operation timed out. Check your network connection or try again later.",
     ),
@@ -5054,8 +5129,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorLegacyBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
       "The legacy backup is missing a required profile.",
     ),
-    "uiErrorMacCoreAuthorization": m122,
-    "uiErrorMrsNotCached": m123,
+    "uiErrorMacCoreAuthorization": m126,
+    "uiErrorMrsNotCached": m127,
     "uiErrorNodeOverrides": MessageLookupByLibrary.simpleMessage(
       "The local node overrides are invalid.",
     ),
@@ -5155,7 +5230,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "Excludes WARP accounts, helper credentials, runtime history, shared rule caches, geodata and system network state. External providers may still need network access.",
         ),
-    "uiExclusionEmptyGroup": m124,
+    "uiExclusionEmptyGroup": m128,
     "uiExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "Expand navigation",
     ),
@@ -5169,7 +5244,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiFilterDomains": MessageLookupByLibrary.simpleMessage("Filter domains"),
     "uiFluid": MessageLookupByLibrary.simpleMessage("Fluid"),
-    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m125,
+    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m129,
     "uiFontSize": MessageLookupByLibrary.simpleMessage("Font size"),
     "uiFormattingOnly": MessageLookupByLibrary.simpleMessage("Formatting only"),
     "uiFreezeView": MessageLookupByLibrary.simpleMessage("Freeze view"),
@@ -5211,7 +5286,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiIconSetsCouldNotBeRead": MessageLookupByLibrary.simpleMessage(
       "Icon sets could not be read",
     ),
-    "uiIconSetsCouldNotBeReadSavedData": m126,
+    "uiIconSetsCouldNotBeReadSavedData": m130,
     "uiIconSettingFailed": MessageLookupByLibrary.simpleMessage(
       "Icon setting failed",
     ),
@@ -5315,7 +5390,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Match icon by name",
     ),
     "uiMatchedRule": MessageLookupByLibrary.simpleMessage("Matched rule"),
-    "uiMilliseconds": m127,
+    "uiMilliseconds": m131,
     "uiMiss": MessageLookupByLibrary.simpleMessage("Miss"),
     "uiMissingOrInvalidContentsBlockRestore":
         MessageLookupByLibrary.simpleMessage(
@@ -5329,9 +5404,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiMonthlyStartDay": MessageLookupByLibrary.simpleMessage(
       "Monthly start day (1–31)",
     ),
-    "uiMoreDifferences": m128,
-    "uiMoreIssues": m129,
-    "uiMoreProfiles": m130,
+    "uiMoreDifferences": m132,
+    "uiMoreIssues": m133,
+    "uiMoreProfiles": m134,
     "uiMotion": MessageLookupByLibrary.simpleMessage("Motion"),
     "uiMotionIntensity": MessageLookupByLibrary.simpleMessage(
       "Motion intensity",
@@ -5346,7 +5421,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiNameNotFound": MessageLookupByLibrary.simpleMessage("Name not found"),
     "uiNetworkCellular": MessageLookupByLibrary.simpleMessage("Cellular"),
     "uiNetworkEthernet": MessageLookupByLibrary.simpleMessage("Ethernet"),
-    "uiNetworkFixFailed": m131,
+    "uiNetworkFixFailed": m135,
     "uiNextPage": MessageLookupByLibrary.simpleMessage("Next page"),
     "uiNextPeriod": MessageLookupByLibrary.simpleMessage("Next period"),
     "uiNoAppRecords": MessageLookupByLibrary.simpleMessage("No app records"),
@@ -5384,7 +5459,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiNoTrendRecorded": MessageLookupByLibrary.simpleMessage(
       "No trend recorded",
     ),
-    "uiNode": m132,
+    "uiNode": m136,
     "uiNodePath": MessageLookupByLibrary.simpleMessage("Path"),
     "uiNodesAndProviders": MessageLookupByLibrary.simpleMessage(
       "Nodes and providers",
@@ -5403,7 +5478,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiNow": MessageLookupByLibrary.simpleMessage("Now"),
     "uiObservedPath": MessageLookupByLibrary.simpleMessage("Observed path"),
-    "uiObservedTerminal": m133,
+    "uiObservedTerminal": m137,
     "uiOffLiveSpeedIsUnaffected": MessageLookupByLibrary.simpleMessage(
       "Off · live speed is unaffected",
     ),
@@ -5439,7 +5514,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Override candidate (partial)",
     ),
     "uiPREPreview": MessageLookupByLibrary.simpleMessage("PRE · Preview"),
-    "uiPaddingBytes": m134,
+    "uiPaddingBytes": m138,
     "uiPageBackground": MessageLookupByLibrary.simpleMessage("Page background"),
     "uiPagePreview": MessageLookupByLibrary.simpleMessage("Page preview"),
     "uiPartial": MessageLookupByLibrary.simpleMessage(" · Partial"),
@@ -5464,7 +5539,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiPerSecond": MessageLookupByLibrary.simpleMessage("per second"),
     "uiPeriodChange": MessageLookupByLibrary.simpleMessage("Period change"),
-    "uiPreflightFindings": m135,
+    "uiPreflightFindings": m139,
     "uiPreviewLaunch": MessageLookupByLibrary.simpleMessage("Preview launch"),
     "uiPreviewOnlyNotApplied": MessageLookupByLibrary.simpleMessage(
       "Preview only · not applied",
@@ -5479,7 +5554,7 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "uiPreviousPage": MessageLookupByLibrary.simpleMessage("Previous page"),
     "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage("Previous period"),
-    "uiPriorityFailed": m136,
+    "uiPriorityFailed": m140,
     "uiPrivateDnsRefreshFailed": MessageLookupByLibrary.simpleMessage(
       "Private DNS could not be updated. Reconnect and try again; keep Private DNS enabled.",
     ),
@@ -5494,16 +5569,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiProcessingBackupOperation": MessageLookupByLibrary.simpleMessage(
       "Processing backup operation",
     ),
-    "uiProfilesScripts": m137,
+    "uiProfilesScripts": m141,
     "uiProtocolDetails": MessageLookupByLibrary.simpleMessage(
       "Protocol details",
     ),
     "uiProviderInvalid": MessageLookupByLibrary.simpleMessage(
       "Invalid proxy provider configuration",
     ),
-    "uiProviderNodeAmbiguous": m138,
-    "uiProviderNodeCycle": m139,
-    "uiProviderNodeMissing": m140,
+    "uiProviderNodeAmbiguous": m142,
+    "uiProviderNodeCycle": m143,
+    "uiProviderNodeMissing": m144,
     "uiProxyService": MessageLookupByLibrary.simpleMessage("Proxy service"),
     "uiProxyUsageReminder": MessageLookupByLibrary.simpleMessage(
       "Proxy usage reminder",
@@ -5517,7 +5592,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Query this domain",
     ),
     "uiQuickSettings": MessageLookupByLibrary.simpleMessage("Quick Settings"),
-    "uiQuickStartFailed": m141,
+    "uiQuickStartFailed": m145,
     "uiREFUSEDTheDNSServerRefusedTheQuery":
         MessageLookupByLibrary.simpleMessage(
           "REFUSED · The DNS server refused the query.",
@@ -5539,7 +5614,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Recording paused",
     ),
     "uiRecordingSince": MessageLookupByLibrary.simpleMessage("Recording since"),
-    "uiRecordsFound": m142,
+    "uiRecordsFound": m146,
     "uiRecordsUntilPausedOrTheCoreStopsKeeps":
         MessageLookupByLibrary.simpleMessage(
           "Records until paused or the core stops. Keeps up to 300 core DNS requests for 10 minutes in memory. Active lookups and apps’ own encrypted DNS are excluded.",
@@ -5647,8 +5722,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Scanning is not supported on this device.",
     ),
     "uiSchema": MessageLookupByLibrary.simpleMessage("Schema"),
-    "uiScriptContentMissing": m143,
-    "uiScriptExcerpt": m144,
+    "uiScriptContentMissing": m147,
+    "uiScriptExcerpt": m148,
     "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage(
       "Search app name or ID",
     ),
@@ -5700,7 +5775,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "Shared UID recorded as a group; individual apps and current installation are not verified.",
         ),
     "uiShowMore": MessageLookupByLibrary.simpleMessage("Show more"),
-    "uiShowMore2": m145,
+    "uiShowMore2": m149,
     "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
       "Show selected node in notification",
     ),
@@ -5885,7 +5960,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage(
       "Use automatic match",
     ),
-    "uiUseGroup": m146,
+    "uiUseGroup": m150,
     "uiUsePreset": MessageLookupByLibrary.simpleMessage("Use preset"),
     "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage(
       "Use system address lookup",
@@ -5922,8 +5997,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "WARP is active (warp=on)",
     ),
     "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("Anycast node"),
-    "uiWarpDeviceReady": m147,
-    "uiWarpEndpointDetails": m148,
+    "uiWarpDeviceReady": m151,
+    "uiWarpEndpointDetails": m152,
     "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
       "• Connection check: requests Cloudflare Trace and the Google test address through the current WARP outbound, showing its WARP status, exit IP and access result. This does not prove that all apps use WARP.",
     ),
@@ -5948,12 +6023,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
       "Enter your WARP+ license key.",
     ),
-    "uiWarpPlusActive": m149,
-    "uiWarpRuleExample": m150,
-    "uiWarpRulesConfigured": m151,
-    "uiWarpRulesSaved": m152,
-    "uiWarpScanningEndpoints": m153,
-    "uiWarpSelectedEntry": m154,
+    "uiWarpPlusActive": m153,
+    "uiWarpRuleExample": m154,
+    "uiWarpRulesConfigured": m155,
+    "uiWarpRulesSaved": m156,
+    "uiWarpScanningEndpoints": m157,
+    "uiWarpSelectedEntry": m158,
     "uiWeek": MessageLookupByLibrary.simpleMessage("Week"),
     "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "Widen the window to expand navigation",
@@ -5986,7 +6061,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
-    "urlTip": m155,
+    "urlTip": m159,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "Use Global Script Override",
     ),
@@ -6025,18 +6100,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "Keeps the screen on and app active in the background without requiring special CPU wakelock permissions.",
     ),
-    "warpCopied": m156,
+    "warpCopied": m160,
     "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage(
       "Create a dedicated WARP group",
     ),
     "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
       "When off, WARP rules that target this group use the WARP node.",
     ),
-    "warpDiagOk": m157,
-    "warpDialerSet": m158,
-    "warpEdgeNode": m159,
-    "warpFastestChosen": m160,
-    "warpIpChosen": m161,
+    "warpDiagOk": m161,
+    "warpDialerSet": m162,
+    "warpEdgeNode": m163,
+    "warpFastestChosen": m164,
+    "warpIpChosen": m165,
     "warpModeAll": MessageLookupByLibrary.simpleMessage(
       "Route everything through WARP",
     ),
@@ -6056,8 +6131,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Routes Google, OpenAI, Claude and Gemini through WARP; everything else keeps the provider\'s native speed",
     ),
     "warpModeTitle": MessageLookupByLibrary.simpleMessage("Routing mode"),
-    "warpNoSignature": m162,
-    "warpRegion": m163,
+    "warpNoSignature": m166,
+    "warpRegion": m167,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "Route the proxy through WARP",
     ),
@@ -6288,7 +6363,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "warpStr99": MessageLookupByLibrary.simpleMessage(
       "Choose the WireGuard MTU",
     ),
-    "warpSwitchedTo": m164,
+    "warpSwitchedTo": m168,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage(
       "Unknown edge node",
     ),
@@ -6305,6 +6380,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage(
       "Wrong password or the backup was tampered with",
     ),
-    "years": m165,
+    "years": m169,
   };
 }

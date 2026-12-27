@@ -25,6 +25,7 @@ import 'package:flutter/services.dart';
 import 'package:yaml/yaml.dart';
 import 'package:fluxora/views/proxies/node_details_dialog.dart';
 import 'package:fluxora/views/mesh/mesh_page.dart';
+import 'package:fluxora/views/profiles/profile_sync.dart';
 
 class ProfileNodesView extends StatefulWidget {
   final Profile profile;
@@ -1341,7 +1342,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
 
   Future<void> _updateSubscription() async {
     if (_profile.url.isEmpty) return;
-    await globalState.appController.updateProfile(_profile);
+    await syncProfileSources(context, [_profile]);
     if (!mounted) return;
     final refreshed = globalState.config.profiles
         .where((profile) => profile.id == _profile.id)

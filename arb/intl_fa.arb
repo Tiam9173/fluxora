@@ -6306,5 +6306,71 @@
   "r28SourceAndroid": "بازخوانی VPN در Android",
   "r28SourceClient": "برنامهٔ Fluxora",
   "r28SourceCore": "وضعیت Core",
-  "r28SourceDetection": "آزمون شبکهٔ موجود"
+  "r28SourceDetection": "آزمون شبکهٔ موجود",
+  "syncProgressTitle": "در حال همگام‌سازی اشتراک‌ها",
+  "syncProgress": "تکمیل‌شده {completed} / {total}",
+  "@syncProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSummary": "درخواست {total} · به‌روزشده {success} · ناموفق {failed} · ردشده {skipped}",
+  "@syncSummary": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "success": {
+        "type": "Object"
+      },
+      "failed": {
+        "type": "Object"
+      },
+      "skipped": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncResultTitle": "همگام‌سازی اشتراک‌ها",
+  "syncUpdated": "فایل اشتراک به‌روز شد",
+  "syncNotApplied": "به‌روزرسانی فایل اشتراک به این معنی نیست که تغییرات روی پیکربندی در حال اجرا اعمال شده‌اند.",
+  "syncNothingToUpdate": "هیچ اشتراکی نیاز به به‌روزرسانی ندارد",
+  "syncRetryFailed": "تلاش مجدد فقط برای موارد ناموفق",
+  "syncSkippedLocal": "پیکربندی محلی؛ نیازی به به‌روزرسانی از راه دور نیست",
+  "syncSkippedBusy": "به‌روزرسانی دیگری در حال انجام است؛ نتیجه در دسترس نیست",
+  "syncSourceRemoved": "اشتراک حذف شده است",
+  "syncSourceChanged": "منبع اشتراک تغییر کرده است؛ همگام‌سازی تازه‌ای آغاز کنید",
+  "syncShared": "استفاده از وظیفهٔ همگام‌سازی موجود",
+  "syncIssueNetwork": "اتصال برقرار نشد",
+  "syncIssueTimeout": "مهلت درخواست به پایان رسید",
+  "syncIssueAuth": "سرور احراز هویت یا دسترسی را نپذیرفت",
+  "syncIssueRateLimited": "محدودیت تعداد درخواست‌های سرور اعمال شده است",
+  "syncIssueServer": "خطای سرور",
+  "syncIssueTls": "خطای TLS یا گواهی",
+  "syncIssueFormat": "پاسخ اشتراک یا پیکربندی نامعتبر است",
+  "syncIssueIo": "خواندن یا نوشتن فایل ممکن نشد",
+  "syncIssueUnknown": "همگام‌سازی این اشتراک ممکن نشد",
+  "syncItemLabel": "اشتراک {index}",
+  "@syncItemLabel": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSensitiveLabel": "اشتراک خصوصی",
+  "syncAllSucceeded": "{count} اشتراک به‌روز شد",
+  "@syncAllSucceeded": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncCompletedWithSkips": "همگام‌سازی با رد شدن برخی اشتراک‌ها پایان یافت"
 }

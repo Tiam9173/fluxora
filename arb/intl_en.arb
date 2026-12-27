@@ -7064,5 +7064,71 @@
   "r28SourceAndroid": "Android VPN callback",
   "r28SourceClient": "Fluxora client",
   "r28SourceCore": "Core status",
-  "r28SourceDetection": "Existing network detection"
+  "r28SourceDetection": "Existing network detection",
+  "syncProgressTitle": "Syncing subscriptions",
+  "syncProgress": "Completed {completed} / {total}",
+  "@syncProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSummary": "Requested {total} · Updated {success} · Failed {failed} · Skipped {skipped}",
+  "@syncSummary": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "success": {
+        "type": "Object"
+      },
+      "failed": {
+        "type": "Object"
+      },
+      "skipped": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncResultTitle": "Subscription sync",
+  "syncUpdated": "Subscription file updated",
+  "syncNotApplied": "Updating a subscription file does not confirm that the running configuration has been applied.",
+  "syncNothingToUpdate": "No subscriptions need updating",
+  "syncRetryFailed": "Retry failed only",
+  "syncSkippedLocal": "Local configuration — no remote update",
+  "syncSkippedBusy": "Another update is in progress; result not available",
+  "syncSourceRemoved": "Subscription removed",
+  "syncSourceChanged": "Subscription source changed; start a new sync",
+  "syncShared": "Shared update",
+  "syncIssueNetwork": "Connection failed",
+  "syncIssueTimeout": "Request timed out",
+  "syncIssueAuth": "Server rejected authentication or permission",
+  "syncIssueRateLimited": "Server rate limit reached",
+  "syncIssueServer": "Server error",
+  "syncIssueTls": "TLS or certificate error",
+  "syncIssueFormat": "Invalid subscription response or configuration",
+  "syncIssueIo": "File could not be read or written",
+  "syncIssueUnknown": "Could not sync this subscription",
+  "syncItemLabel": "Subscription {index}",
+  "@syncItemLabel": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSensitiveLabel": "Private subscription",
+  "syncAllSucceeded": "Updated {count} subscriptions",
+  "@syncAllSucceeded": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncCompletedWithSkips": "Sync completed with skipped subscriptions"
 }

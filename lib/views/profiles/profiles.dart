@@ -52,8 +52,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
     showAddProfileSheet(context);
   }
 
-  Future<void> _updateProfiles() =>
-      syncProfileSources(context, ref.read(profilesProvider));
+  Future<void> _updateProfiles() => syncAllProfileSources(context);
 
   List<Widget> _buildActions({required bool hasProfiles}) {
     if (_reordering) {

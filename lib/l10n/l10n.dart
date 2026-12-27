@@ -25898,6 +25898,271 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Syncing subscriptions`
+  String get syncProgressTitle {
+    return Intl.message(
+      'Syncing subscriptions',
+      name: 'syncProgressTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Completed {completed} / {total}`
+  String syncProgress(Object completed, Object total) {
+    return Intl.message(
+      'Completed $completed / $total',
+      name: 'syncProgress',
+      desc: '',
+      args: [completed, total],
+    );
+  }
+
+  /// `Requested {total} · Updated {success} · Failed {failed} · Skipped {skipped}`
+  String syncSummary(
+    Object total,
+    Object success,
+    Object failed,
+    Object skipped,
+  ) {
+    return Intl.message(
+      'Requested $total · Updated $success · Failed $failed · Skipped $skipped',
+      name: 'syncSummary',
+      desc: '',
+      args: [total, success, failed, skipped],
+    );
+  }
+
+  /// `Subscription sync`
+  String get syncResultTitle {
+    return Intl.message(
+      'Subscription sync',
+      name: 'syncResultTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription file updated`
+  String get syncUpdated {
+    return Intl.message(
+      'Subscription file updated',
+      name: 'syncUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updating a subscription file does not confirm that the running configuration has been applied.`
+  String get syncNotApplied {
+    return Intl.message(
+      'Updating a subscription file does not confirm that the running configuration has been applied.',
+      name: 'syncNotApplied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No subscriptions need updating`
+  String get syncNothingToUpdate {
+    return Intl.message(
+      'No subscriptions need updating',
+      name: 'syncNothingToUpdate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Retry failed only`
+  String get syncRetryFailed {
+    return Intl.message(
+      'Retry failed only',
+      name: 'syncRetryFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local configuration — no remote update`
+  String get syncSkippedLocal {
+    return Intl.message(
+      'Local configuration — no remote update',
+      name: 'syncSkippedLocal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Another update is in progress; result not available`
+  String get syncSkippedBusy {
+    return Intl.message(
+      'Another update is in progress; result not available',
+      name: 'syncSkippedBusy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription removed`
+  String get syncSourceRemoved {
+    return Intl.message(
+      'Subscription removed',
+      name: 'syncSourceRemoved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription source changed; start a new sync`
+  String get syncSourceChanged {
+    return Intl.message(
+      'Subscription source changed; start a new sync',
+      name: 'syncSourceChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shared update`
+  String get syncShared {
+    return Intl.message(
+      'Shared update',
+      name: 'syncShared',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed`
+  String get syncIssueNetwork {
+    return Intl.message(
+      'Connection failed',
+      name: 'syncIssueNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Request timed out`
+  String get syncIssueTimeout {
+    return Intl.message(
+      'Request timed out',
+      name: 'syncIssueTimeout',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server rejected authentication or permission`
+  String get syncIssueAuth {
+    return Intl.message(
+      'Server rejected authentication or permission',
+      name: 'syncIssueAuth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server rate limit reached`
+  String get syncIssueRateLimited {
+    return Intl.message(
+      'Server rate limit reached',
+      name: 'syncIssueRateLimited',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server error`
+  String get syncIssueServer {
+    return Intl.message(
+      'Server error',
+      name: 'syncIssueServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TLS or certificate error`
+  String get syncIssueTls {
+    return Intl.message(
+      'TLS or certificate error',
+      name: 'syncIssueTls',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Invalid subscription response or configuration`
+  String get syncIssueFormat {
+    return Intl.message(
+      'Invalid subscription response or configuration',
+      name: 'syncIssueFormat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `File could not be read or written`
+  String get syncIssueIo {
+    return Intl.message(
+      'File could not be read or written',
+      name: 'syncIssueIo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not sync this subscription`
+  String get syncIssueUnknown {
+    return Intl.message(
+      'Could not sync this subscription',
+      name: 'syncIssueUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription {index}`
+  String syncItemLabel(Object index) {
+    return Intl.message(
+      'Subscription $index',
+      name: 'syncItemLabel',
+      desc: '',
+      args: [index],
+    );
+  }
+
+  /// `Private subscription`
+  String get syncSensitiveLabel {
+    return Intl.message(
+      'Private subscription',
+      name: 'syncSensitiveLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updated {count} subscriptions`
+  String syncAllSucceeded(Object count) {
+    return Intl.message(
+      'Updated $count subscriptions',
+      name: 'syncAllSucceeded',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Sync completed with skipped subscriptions`
+  String get syncCompletedWithSkips {
+    return Intl.message(
+      'Sync completed with skipped subscriptions',
+      name: 'syncCompletedWithSkips',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

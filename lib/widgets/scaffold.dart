@@ -313,7 +313,8 @@ class CommonScaffoldState extends State<CommonScaffold> {
 
   PreferredSizeWidget _buildAppBar() {
     return PreferredSize(
-      preferredSize: const Size.fromHeight(kToolbarHeight),
+      preferredSize:
+          widget.appBar?.preferredSize ?? const Size.fromHeight(kToolbarHeight),
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
@@ -150,16 +152,31 @@ class AdaptiveSheetScaffold extends StatelessWidget {
   final String title;
   final List<Widget> actions;
 
+  /// Wraps an action-free title at the full user-selected text scale.
+  final bool wrapTitle;
+
   const AdaptiveSheetScaffold({
     super.key,
     required this.type,
     required this.body,
     required this.title,
     this.actions = const [],
+    this.wrapTitle = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    assert(!wrapTitle || actions.isEmpty);
+    if (wrapTitle) {
+      return LayoutBuilder(
+        builder: (context, constraints) =>
+            _build(context, constraints.maxWidth),
+      );
+    }
+    return _build(context);
+  }
+
+  Widget _build(BuildContext context, [double? availableWidth]) {
     final material = FluxoraMaterial.of(context);
     final glassOverlay = material.liquid && type != SheetType.page;
     final backgroundColor = glassOverlay
@@ -169,7 +186,36 @@ class AdaptiveSheetScaffold extends StatelessWidget {
         : context.colorScheme.surface;
     final bottomSheet = type == SheetType.bottomSheet;
     final sideSheet = type == SheetType.sideSheet;
+    final theme = Theme.of(context);
+    final titleStyle =
+        theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge!;
+    final textScaler = MediaQuery.textScalerOf(context);
+    double? toolbarHeight;
+    if (availableWidth != null) {
+      final titlePainter =
+          TextPainter(
+            text: TextSpan(text: title, style: titleStyle),
+            textDirection: Directionality.of(context),
+            textScaler: textScaler,
+            locale: Localizations.localeOf(context),
+          )..layout(
+            // Keep room for the close action, title spacing and a page back button.
+            maxWidth: math.max(
+              1,
+              availableWidth -
+                  kToolbarHeight -
+                  (type == SheetType.page ? kToolbarHeight : 0) -
+                  NavigationToolbar.kMiddleSpacing * 2,
+            ),
+          );
+      toolbarHeight = math.max(
+        theme.appBarTheme.toolbarHeight ?? kToolbarHeight,
+        titlePainter.height.ceilToDouble() + 16,
+      );
+      titlePainter.dispose();
+    }
     final appBar = AppBar(
+      toolbarHeight: toolbarHeight,
       forceMaterialTransparency: bottomSheet || glassOverlay,
       automaticallyImplyLeading: bottomSheet
           ? false
@@ -178,7 +224,19 @@ class AdaptiveSheetScaffold extends StatelessWidget {
           : true,
       centerTitle: bottomSheet,
       backgroundColor: backgroundColor,
-      title: EmojiText(title),
+      title: wrapTitle
+          ? DefaultTextStyle(
+              style: titleStyle,
+              maxLines: null,
+              overflow: TextOverflow.visible,
+              child: Text(
+                title,
+                style: titleStyle,
+                softWrap: true,
+                textScaler: textScaler,
+              ),
+            )
+          : EmojiText(title),
       actions: genActions([
         if (actions.isEmpty && (sideSheet || bottomSheet)) const CloseButton(),
         ...actions,

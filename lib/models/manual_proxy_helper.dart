@@ -1220,7 +1220,7 @@ class ManualProxyHelper {
     if (remember && newProxies.any(unsupportedStandalone)) {
       throw const FormatException('Unsupported standalone proxy type');
     }
-    final file = await profile.getFile();
+    final file = File(await appPath.getProfilePath(profile.id));
     final content = await file.exists() ? await file.readAsString() : '';
     final (configMap, aliases) = await compute(_prepareProfileNodeMerge, (
       content,
@@ -1232,13 +1232,14 @@ class ManualProxyHelper {
     final updatedProfile = await profile.saveFileWithString(
       newYaml,
       beforeWrite: () async {
-        if (await file.readAsString() != content) {
+        if ((await file.exists() ? await file.readAsString() : '') != content) {
           throw StateError(
             appLocalizations.domainConfigSaveFailed(appLocalizations.proxies),
           );
         }
         await checkCurrent();
       },
+      beforeReplace: checkCurrent,
     );
     // Rejected edits must not be replayed by a later subscription refresh.
     if (remember) {
@@ -1246,16 +1247,20 @@ class ManualProxyHelper {
     }
     await checkCurrent();
     if (aliases.isNotEmpty) {
-      final stored = await _readManualStore(profile);
-      for (final node in stored) {
-        if (_isRetired(node)) continue;
-        if (aliases[node['name']] case final name?) node['name'] = name;
-      }
-      await writeTextAtomically(
-        File(await _manualStorePath(profile)),
-        jsonEncode(stored),
-        ownerOnly: true,
-      );
+      await ProfileExtension.withPublicationLock(profile.id, () async {
+        await checkCurrent();
+        final stored = await _readManualStore(profile);
+        for (final node in stored) {
+          if (_isRetired(node)) continue;
+          if (aliases[node['name']] case final name?) node['name'] = name;
+        }
+        await writeTextAtomically(
+          File(await _manualStorePath(profile)),
+          jsonEncode(stored),
+          ownerOnly: true,
+          beforeReplace: checkCurrent,
+        );
+      });
     }
     return updatedProfile;
   }
@@ -1317,13 +1322,20 @@ class ManualProxyHelper {
   }
 
   /// 订阅更新后把手动节点补回去。没有手动节点时是空操作。
-  static Future<Profile> restoreManualProxies(Profile profile) =>
-      _editLock.synchronized(() async {
-        final store = await _readManualStore(profile)
-          ..removeWhere(_isRetired);
-        if (store.isEmpty) return profile;
-        return _mergeProxies(profile, store, remember: false);
-      });
+  static Future<Profile> restoreManualProxies(
+    Profile profile, {
+    Future<bool> Function()? stillCurrent,
+  }) => _editLock.synchronized(() async {
+    final store = await _readManualStore(profile)
+      ..removeWhere(_isRetired);
+    if (store.isEmpty) return profile;
+    return _mergeProxies(
+      profile,
+      store,
+      remember: false,
+      stillCurrent: stillCurrent,
+    );
+  });
 
   static Future<int> deleteStoredLegacyNode(
     Profile profile,

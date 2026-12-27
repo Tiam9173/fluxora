@@ -53,6 +53,7 @@ import 'manager/profile_chain_manager.dart';
 import 'manager/mesh_manager.dart';
 import 'services/core_health_service.dart';
 import 'services/config_history.dart';
+import 'services/profile_sync.dart';
 import 'services/network_environment.dart';
 import 'services/network_fingerprint_provider.dart';
 import 'services/system_proxy_readback.dart';
@@ -145,7 +146,15 @@ class AppController {
   final Map<DelayTestTarget, int> _activeDelayBatchTargets = {};
   final Map<DelayTestTarget, int> _backgroundTimeoutCounts = {};
   final _updatingProfileIds =
-      <String, ({Profile source, bool validate, Future<void> result})>{};
+      <
+        String,
+        ({
+          String requestKey,
+          bool validate,
+          bool Function() isCurrent,
+          Future<void> result,
+        })
+      >{};
   Timer? _idleGcTimer;
   int _localIpRequest = 0;
 
@@ -1075,7 +1084,7 @@ class AppController {
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
   }) async {
-    final currentProfile = profile ?? _ref.read(currentProfileProvider);
+    var currentProfile = profile ?? _ref.read(currentProfileProvider);
     if (currentProfile == null) {
       return false;
     }
@@ -1095,7 +1104,18 @@ class AppController {
     if (_appliedPortSettings?.controller != patchConfig.externalController) {
       await _resolveExternalControllerFallback();
     }
-    await currentProfile.checkAndUpdate();
+    if (!await currentProfile.check() && currentProfile.url.isNotEmpty) {
+      // Startup applies this config immediately, so publish through the
+      // guarded refresh path without scheduling a second Core apply.
+      await _refreshProfile(
+        currentProfile,
+        validate: true,
+        applyCurrentConfig: false,
+      );
+      currentProfile =
+          _ref.read(profilesProvider).getProfile(currentProfile.id) ??
+          (throw ProfileSyncSourceException(ProfileSyncStatus.removed));
+    }
     checkStartupCancellation(cancellation);
     final targetTun = patchConfig.tun.enable;
 
@@ -1446,46 +1466,77 @@ class AppController {
     Profile profile, {
     required bool validate,
     Profile? expected,
+    bool applyCurrentConfig = true,
   }) async {
-    Profile? current() => _ref.read(profilesProvider).getProfile(profile.id);
+    Profile? current() =>
+        _disposed ? null : _ref.read(profilesProvider).getProfile(profile.id);
     final original = current();
     final editing = expected != null;
-    if (original == null ||
-        (editing
-            ? original != expected
-            : original.url != profile.url ||
-                  original.ageSecretKey != profile.ageSecretKey)) {
-      throw StateError(appLocalizations.syncFailed);
+    if (original == null) {
+      throw ProfileSyncSourceException(ProfileSyncStatus.removed);
+    }
+    if (editing
+        ? original != expected
+        : profileSyncRequestKey(original) != profileSyncRequestKey(profile)) {
+      throw ProfileSyncSourceException(ProfileSyncStatus.changed);
     }
     final pending = _updatingProfileIds[profile.id];
     final source = (editing ? profile : original).copyWith(isUpdating: false);
-    if (pending != null) {
-      if (pending.source != source || (validate && !pending.validate)) {
-        throw StateError(appLocalizations.syncFailed);
+    final requestKey = profileSyncRequestKey(source);
+    if (pending != null && pending.isCurrent()) {
+      if (pending.requestKey != requestKey) {
+        throw ProfileSyncSourceException(ProfileSyncStatus.changed);
+      }
+      if (validate && !pending.validate) {
+        throw ProfileSyncSourceException(ProfileSyncStatus.busy);
       }
       return pending.result;
     }
 
+    var invalidated = false;
+    final sourceListener = _ref.listenManual(profilesProvider, (_, next) {
+      final latest = next.getProfile(profile.id);
+      if (latest == null ||
+          latest.url != original.url ||
+          latest.ageSecretKey != original.ageSecretKey ||
+          latest.skipCertVerify != original.skipCertVerify ||
+          latest.userAgent != original.userAgent) {
+        invalidated = true;
+      }
+    });
+    bool sourceIsCurrent(Profile? latest) =>
+        latest != null &&
+        !invalidated &&
+        latest.url == original.url &&
+        latest.ageSecretKey == original.ageSecretKey &&
+        latest.skipCertVerify == original.skipCertVerify &&
+        latest.userAgent == original.userAgent &&
+        latest.lastUpdateDate == original.lastUpdateDate &&
+        (!editing || latest == original);
     Future<void> refresh() async {
       void checkSource() {
-        final latest = _disposed ? null : current();
-        if (latest == null ||
-            latest.url != original.url ||
-            latest.ageSecretKey != original.ageSecretKey ||
-            latest.skipCertVerify != original.skipCertVerify ||
-            latest.userAgent != original.userAgent ||
-            latest.lastUpdateDate != original.lastUpdateDate ||
-            (editing && latest != original)) {
-          throw StateError(appLocalizations.syncFailed);
+        final latest = current();
+        if (latest == null) {
+          throw ProfileSyncSourceException(ProfileSyncStatus.removed);
+        }
+        if (!sourceIsCurrent(latest)) {
+          throw ProfileSyncSourceException(ProfileSyncStatus.changed);
         }
       }
 
       var updated = await source.update(
         validate: validate,
         beforeWrite: () async => checkSource(),
+        beforeReplace: checkSource,
       );
       checkSource();
-      updated = await ManualProxyHelper.restoreManualProxies(updated);
+      updated = await ManualProxyHelper.restoreManualProxies(
+        updated,
+        stillCurrent: () async {
+          checkSource();
+          return true;
+        },
+      );
       checkSource();
       final latest = current();
       if (!editing && latest != null) {
@@ -1503,21 +1554,25 @@ class AppController {
             .withSubscriptionPortalHeader(updated.portalUrl);
       }
       _ref.read(profilesProvider.notifier).setProfile(updated);
-      if (_profileFeedsCurrentConfig(profile.id)) {
+      if (applyCurrentConfig && _profileFeedsCurrentConfig(profile.id)) {
         applyProfileDebounce(silence: true);
       }
     }
 
     final result = refresh();
     _updatingProfileIds[profile.id] = (
-      source: source,
+      requestKey: requestKey,
       validate: validate,
+      isCurrent: () => sourceIsCurrent(current()),
       result: result,
     );
     try {
       await result;
     } finally {
-      _updatingProfileIds.remove(profile.id);
+      if (identical(_updatingProfileIds[profile.id]?.result, result)) {
+        _updatingProfileIds.remove(profile.id);
+      }
+      sourceListener.close();
     }
   }
 
@@ -4972,22 +5027,23 @@ class AppController {
     };
   }
 
-  Future<void> clearEffect(String profileId) async {
-    final profilePath = await appPath.getProfilePath(profileId);
-    final providersDirPath = await appPath.getProvidersDirPath(profileId);
-    await Isolate.run(() async {
-      final profileFile = File(profilePath);
-      final isExists = await profileFile.exists();
-      if (isExists) {
-        await profileFile.delete(recursive: true);
-      }
-      final providersFileDir = Directory(providersDirPath);
-      final providersFileIsExists = await providersFileDir.exists();
-      if (providersFileIsExists) {
-        await providersFileDir.delete(recursive: true);
-      }
-    });
-  }
+  Future<void> clearEffect(String profileId) =>
+      ProfileExtension.withPublicationLock(profileId, () async {
+        final profilePath = await appPath.getProfilePath(profileId);
+        final providersDirPath = await appPath.getProvidersDirPath(profileId);
+        await Isolate.run(() async {
+          final profileFile = File(profilePath);
+          final isExists = await profileFile.exists();
+          if (isExists) {
+            await profileFile.delete(recursive: true);
+          }
+          final providersFileDir = Directory(providersDirPath);
+          final providersFileIsExists = await providersFileDir.exists();
+          if (providersFileIsExists) {
+            await providersFileDir.delete(recursive: true);
+          }
+        });
+      });
 
   void updateTun() {
     _ref

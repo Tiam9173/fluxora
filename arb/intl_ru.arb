@@ -6306,5 +6306,71 @@
   "r28SourceAndroid": "Обратный вызов Android VPN",
   "r28SourceClient": "Клиент Fluxora",
   "r28SourceCore": "Состояние Core",
-  "r28SourceDetection": "Существующая проверка сети"
+  "r28SourceDetection": "Существующая проверка сети",
+  "syncProgressTitle": "Синхронизация подписок",
+  "syncProgress": "Завершено {completed} / {total}",
+  "@syncProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSummary": "Запрошено {total} · Обновлено {success} · Ошибок {failed} · Пропущено {skipped}",
+  "@syncSummary": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "success": {
+        "type": "Object"
+      },
+      "failed": {
+        "type": "Object"
+      },
+      "skipped": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncResultTitle": "Синхронизация подписок",
+  "syncUpdated": "Файл подписки обновлён",
+  "syncNotApplied": "Обновление файла подписки не означает, что изменения применены к работающей конфигурации.",
+  "syncNothingToUpdate": "Нет подписок, требующих обновления",
+  "syncRetryFailed": "Повторить только неудачные",
+  "syncSkippedLocal": "Локальная конфигурация — удалённое обновление не требуется",
+  "syncSkippedBusy": "Другое обновление ещё выполняется; результат недоступен",
+  "syncSourceRemoved": "Подписка удалена",
+  "syncSourceChanged": "Источник подписки изменён; запустите новую синхронизацию",
+  "syncShared": "Совместная задача обновления",
+  "syncIssueNetwork": "Не удалось подключиться",
+  "syncIssueTimeout": "Время ожидания запроса истекло",
+  "syncIssueAuth": "Сервер отклонил аутентификацию или доступ",
+  "syncIssueRateLimited": "Превышен лимит запросов к серверу",
+  "syncIssueServer": "Ошибка сервера",
+  "syncIssueTls": "Ошибка TLS или сертификата",
+  "syncIssueFormat": "Некорректный ответ подписки или конфигурация",
+  "syncIssueIo": "Не удалось прочитать или записать файл",
+  "syncIssueUnknown": "Не удалось синхронизировать эту подписку",
+  "syncItemLabel": "Подписка {index}",
+  "@syncItemLabel": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSensitiveLabel": "Конфиденциальная подписка",
+  "syncAllSucceeded": "Обновлено подписок: {count}",
+  "@syncAllSucceeded": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncCompletedWithSkips": "Синхронизация завершена с пропущенными подписками"
 }

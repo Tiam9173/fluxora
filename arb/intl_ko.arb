@@ -6306,5 +6306,71 @@
   "r28SourceAndroid": "Android VPN 콜백",
   "r28SourceClient": "Fluxora 클라이언트",
   "r28SourceCore": "Core 상태",
-  "r28SourceDetection": "기존 네트워크 검사"
+  "r28SourceDetection": "기존 네트워크 검사",
+  "syncProgressTitle": "구독 동기화 중",
+  "syncProgress": "완료 {completed} / {total}",
+  "@syncProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSummary": "요청 {total} · 업데이트 {success} · 실패 {failed} · 건너뜀 {skipped}",
+  "@syncSummary": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "success": {
+        "type": "Object"
+      },
+      "failed": {
+        "type": "Object"
+      },
+      "skipped": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncResultTitle": "구독 동기화",
+  "syncUpdated": "구독 파일이 업데이트되었습니다",
+  "syncNotApplied": "구독 파일을 업데이트해도 실행 중인 구성에 적용되었다고 볼 수는 없습니다.",
+  "syncNothingToUpdate": "업데이트할 구독이 없습니다",
+  "syncRetryFailed": "실패한 항목만 재시도",
+  "syncSkippedLocal": "로컬 구성으로, 원격 업데이트가 필요하지 않습니다",
+  "syncSkippedBusy": "다른 업데이트가 진행 중이어서 결과를 확인할 수 없습니다",
+  "syncSourceRemoved": "구독이 삭제되었습니다",
+  "syncSourceChanged": "구독 소스가 변경되었습니다. 새로 동기화해 주세요",
+  "syncShared": "기존 동기화 작업 공유",
+  "syncIssueNetwork": "연결에 실패했습니다",
+  "syncIssueTimeout": "요청 시간이 초과되었습니다",
+  "syncIssueAuth": "서버가 인증 또는 접근 권한을 거부했습니다",
+  "syncIssueRateLimited": "서버 요청 한도에 도달했습니다",
+  "syncIssueServer": "서버 오류",
+  "syncIssueTls": "TLS 또는 인증서 오류",
+  "syncIssueFormat": "구독 응답 또는 구성이 올바르지 않습니다",
+  "syncIssueIo": "파일을 읽거나 쓸 수 없습니다",
+  "syncIssueUnknown": "이 구독을 동기화할 수 없습니다",
+  "syncItemLabel": "구독 {index}",
+  "@syncItemLabel": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSensitiveLabel": "비공개 구독",
+  "syncAllSucceeded": "구독 {count}개를 업데이트했습니다",
+  "@syncAllSucceeded": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncCompletedWithSkips": "일부 구독을 건너뛰고 동기화를 완료했습니다"
 }

@@ -6306,5 +6306,71 @@
   "r28SourceAndroid": "Android VPN 回呼",
   "r28SourceClient": "Fluxora 用戶端",
   "r28SourceCore": "Core 狀態",
-  "r28SourceDetection": "現有網路檢測"
+  "r28SourceDetection": "現有網路檢測",
+  "syncProgressTitle": "正在同步訂閱",
+  "syncProgress": "已完成 {completed} / {total}",
+  "@syncProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSummary": "請求 {total} · 已更新 {success} · 失敗 {failed} · 略過 {skipped}",
+  "@syncSummary": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "success": {
+        "type": "Object"
+      },
+      "failed": {
+        "type": "Object"
+      },
+      "skipped": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncResultTitle": "訂閱同步",
+  "syncUpdated": "訂閱檔案已更新",
+  "syncNotApplied": "更新訂閱檔案不代表目前執行中的設定已生效。",
+  "syncNothingToUpdate": "沒有需要更新的訂閱",
+  "syncRetryFailed": "僅重試失敗項目",
+  "syncSkippedLocal": "本機設定，無需遠端更新",
+  "syncSkippedBusy": "其他更新正在進行，暫無可用結果",
+  "syncSourceRemoved": "訂閱已刪除",
+  "syncSourceChanged": "訂閱來源已變更，請重新發起同步",
+  "syncShared": "共用同步工作",
+  "syncIssueNetwork": "連線失敗",
+  "syncIssueTimeout": "請求逾時",
+  "syncIssueAuth": "伺服器拒絕驗證或權限不足",
+  "syncIssueRateLimited": "已達伺服器請求頻率限制",
+  "syncIssueServer": "伺服器錯誤",
+  "syncIssueTls": "TLS 或憑證錯誤",
+  "syncIssueFormat": "訂閱回應或設定無效",
+  "syncIssueIo": "無法讀取或寫入檔案",
+  "syncIssueUnknown": "無法同步此訂閱",
+  "syncItemLabel": "訂閱 {index}",
+  "@syncItemLabel": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSensitiveLabel": "私密訂閱",
+  "syncAllSucceeded": "已更新 {count} 個訂閱",
+  "@syncAllSucceeded": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncCompletedWithSkips": "同步已完成，部分訂閱已略過"
 }

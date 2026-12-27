@@ -1,5 +1,6 @@
 import 'dart:ffi';
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
@@ -39,8 +40,14 @@ Future<void> writeTextAtomically(
   File file,
   String content, {
   bool ownerOnly = false,
+  FutureOr<void> Function()? beforeReplace,
 }) async {
-  await writeBytesAtomically(file, utf8.encode(content), ownerOnly: ownerOnly);
+  await writeBytesAtomically(
+    file,
+    utf8.encode(content),
+    ownerOnly: ownerOnly,
+    beforeReplace: beforeReplace,
+  );
 }
 
 /// Binary counterpart used by backup restore for provider caches.
@@ -48,6 +55,7 @@ Future<void> writeBytesAtomically(
   File file,
   List<int> content, {
   bool ownerOnly = false,
+  FutureOr<void> Function()? beforeReplace,
 }) async {
   await file.parent.create(recursive: true);
   final staging = await file.parent.createTemp('.fluxora-write-');
@@ -55,6 +63,10 @@ Future<void> writeBytesAtomically(
     final temp = File(p.join(staging.path, 'data'));
     await temp.writeAsBytes(content, flush: true);
     if (ownerOnly) restrictOwnerAccess(temp.path);
+    if (beforeReplace != null) {
+      final check = beforeReplace();
+      if (check is Future<void>) await check;
+    }
     if (Platform.isWindows) {
       final source = temp.path.toNativeUtf16();
       final destination = file.path.toNativeUtf16();

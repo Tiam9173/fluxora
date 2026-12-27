@@ -6306,5 +6306,71 @@
   "r28SourceAndroid": "Android VPN コールバック",
   "r28SourceClient": "Fluxora クライアント",
   "r28SourceCore": "Core の状態",
-  "r28SourceDetection": "既存のネットワーク検査"
+  "r28SourceDetection": "既存のネットワーク検査",
+  "syncProgressTitle": "サブスクリプションを同期中",
+  "syncProgress": "完了 {completed} / {total}",
+  "@syncProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSummary": "要求 {total} · 更新 {success} · 失敗 {failed} · スキップ {skipped}",
+  "@syncSummary": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      },
+      "success": {
+        "type": "Object"
+      },
+      "failed": {
+        "type": "Object"
+      },
+      "skipped": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncResultTitle": "サブスクリプションの同期",
+  "syncUpdated": "サブスクリプションファイルを更新しました",
+  "syncNotApplied": "サブスクリプションファイルを更新しても、実行中の設定に適用されたとは限りません。",
+  "syncNothingToUpdate": "更新が必要なサブスクリプションはありません",
+  "syncRetryFailed": "失敗した項目のみ再試行",
+  "syncSkippedLocal": "ローカル設定のためリモート更新は不要です",
+  "syncSkippedBusy": "別の更新が進行中のため、結果を取得できません",
+  "syncSourceRemoved": "サブスクリプションは削除されました",
+  "syncSourceChanged": "サブスクリプションの取得元が変更されました。同期をやり直してください",
+  "syncShared": "既存の同期タスクを共有",
+  "syncIssueNetwork": "接続に失敗しました",
+  "syncIssueTimeout": "リクエストがタイムアウトしました",
+  "syncIssueAuth": "サーバーが認証またはアクセス権を拒否しました",
+  "syncIssueRateLimited": "サーバーのリクエスト上限に達しました",
+  "syncIssueServer": "サーバーエラー",
+  "syncIssueTls": "TLS または証明書のエラー",
+  "syncIssueFormat": "サブスクリプションの応答または設定が無効です",
+  "syncIssueIo": "ファイルを読み書きできません",
+  "syncIssueUnknown": "このサブスクリプションを同期できませんでした",
+  "syncItemLabel": "サブスクリプション {index}",
+  "@syncItemLabel": {
+    "placeholders": {
+      "index": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncSensitiveLabel": "非公開のサブスクリプション",
+  "syncAllSucceeded": "{count} 件のサブスクリプションを更新しました",
+  "@syncAllSucceeded": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncCompletedWithSkips": "一部のサブスクリプションをスキップして同期が完了しました"
 }
