@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Callable, Sequence
 
@@ -31,6 +32,30 @@ _CERTIFICATE_DIGEST = re.compile(
 )
 _TRUE_VALUES = {"1", "true", "yes"}
 _DEX_MAGIC = re.compile(rb"^dex\n[0-9]{3}\0$")
+_DEX_ENTRY = re.compile(r"^classes(?:[2-9]|[1-9][0-9]+)?\.dex$")
+_DEX_MAP_TYPES = {
+    0x0000,
+    0x0001,
+    0x0002,
+    0x0003,
+    0x0004,
+    0x0005,
+    0x0006,
+    0x0007,
+    0x0008,
+    0x1000,
+    0x1001,
+    0x1002,
+    0x1003,
+    0x2000,
+    0x2001,
+    0x2002,
+    0x2003,
+    0x2004,
+    0x2005,
+    0x2006,
+    0xF000,
+}
 _APK_REQUIRED_ENTRIES = ("AndroidManifest.xml", "classes.dex")
 _MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 
@@ -54,7 +79,7 @@ def signing_mode(
     authorize_formal_signing: str | bool | None,
 ) -> str:
     """Return formal signing only for a releasable v* tag or authorized dispatch."""
-    if event == "push" and ref.lower().startswith("refs/tags/v"):
+    if event == "push" and ref.startswith("refs/tags/v"):
         tag_name = ref.removeprefix("refs/tags/")
         normalized_tag_name = tag_name.lower()
         if (
@@ -103,19 +128,25 @@ def _central_directory_offset(apk: Path) -> int:
             raise ValueError("APK AndroidManifest.xml has an invalid binary XML header")
         _validate_binary_xml(archive, manifest.file_size)
 
-        dex = archive.getinfo("classes.dex")
-        if dex.file_size < 112:
-            raise ValueError("APK classes.dex is truncated")
-        with archive.open(dex) as stream:
-            header = stream.read(120)
+        dex_entries = [name for name in names if _DEX_ENTRY.fullmatch(name)]
+        for name in dex_entries:
+            _validate_dex(archive, archive.getinfo(name))
+        return archive.start_dir
+
+
+def _validate_dex(archive: zipfile.ZipFile, dex: zipfile.ZipInfo) -> None:
+    if dex.file_size < 112:
+        raise ValueError(f"APK {dex.filename} is truncated")
+    with archive.open(dex) as stream:
+        header = stream.read(120)
         if len(header) < 112 or not _DEX_MAGIC.fullmatch(header[:8]):
-            raise ValueError("APK classes.dex has an invalid DEX header")
+            raise ValueError(f"APK {dex.filename} has an invalid DEX header")
         version = int(header[4:7])
         if version < 35 or version > 41:
-            raise ValueError("APK classes.dex uses an unsupported DEX version")
+            raise ValueError(f"APK {dex.filename} uses an unsupported DEX version")
         expected_header_size = 120 if version == 41 else 112
         if len(header) < expected_header_size:
-            raise ValueError("APK classes.dex is truncated")
+            raise ValueError(f"APK {dex.filename} is truncated")
         declared_file_size = struct.unpack_from("<I", header, 32)[0]
         declared_header_size = struct.unpack_from("<I", header, 36)[0]
         dex_content_matches = (
@@ -132,8 +163,75 @@ def _central_directory_offset(apk: Path) -> int:
             or not dex_content_matches
             or struct.unpack_from("<I", header, 40)[0] != 0x12345678
         ):
-            raise ValueError("APK classes.dex has an invalid DEX header")
-        return archive.start_dir
+            raise ValueError(f"APK {dex.filename} has an invalid DEX header")
+
+        map_offset = struct.unpack_from("<I", header, 52)[0]
+        if map_offset < expected_header_size or map_offset % 4:
+            raise ValueError(f"APK {dex.filename} has an invalid map offset")
+        if version <= 40:
+            data_size, data_offset = struct.unpack_from("<II", header, 104)
+            if (
+                data_size == 0
+                or data_size % 4
+                or data_offset < expected_header_size
+                or data_offset % 4
+                or data_offset + data_size != declared_file_size
+                or not data_offset <= map_offset < data_offset + data_size
+            ):
+                raise ValueError(f"APK {dex.filename} has an invalid data section")
+        _validate_dex_map(stream, dex.file_size, map_offset)
+        stream.seek(0)
+        header = stream.read(expected_header_size)
+        signature = hashlib.sha1(header[32:])
+        checksum = zlib.adler32(header[12:])
+        while chunk := stream.read(1024 * 1024):
+            signature.update(chunk)
+            checksum = zlib.adler32(chunk, checksum)
+        if signature.digest() != header[12:32]:
+            raise ValueError(f"APK {dex.filename} has an invalid DEX signature")
+        if (checksum & 0xFFFFFFFF) != struct.unpack_from("<I", header, 8)[0]:
+            raise ValueError(f"APK {dex.filename} has an invalid DEX checksum")
+
+
+def _validate_dex_map(
+    stream: zipfile.ZipExtFile, file_size: int, map_offset: int
+) -> None:
+    stream.seek(map_offset)
+    raw_count = stream.read(4)
+    if len(raw_count) != 4:
+        raise ValueError("APK DEX map list is truncated")
+    entry_count = struct.unpack("<I", raw_count)[0]
+    if entry_count < 2 or entry_count > (file_size - map_offset - 4) // 12:
+        raise ValueError("APK DEX map list has an invalid size")
+
+    entries: dict[int, tuple[int, int]] = {}
+    previous_offset = -1
+    for _ in range(entry_count):
+        raw_entry = stream.read(12)
+        if len(raw_entry) != 12:
+            raise ValueError("APK DEX map entry is truncated")
+        item_type, unused, item_count, item_offset = struct.unpack("<HHII", raw_entry)
+        if (
+            unused != 0
+            or item_type not in _DEX_MAP_TYPES
+            or item_count == 0
+            or item_offset >= file_size
+            or item_offset <= previous_offset
+            or item_type in entries
+        ):
+            raise ValueError("APK DEX map entry is invalid")
+        previous_offset = item_offset
+        entries[item_type] = (item_count, item_offset)
+
+    if entries.get(0x0000) != (1, 0) or entries.get(0x1000) != (1, map_offset):
+        raise ValueError("APK DEX map list is missing its header or map entry")
+    map_end = map_offset + 4 + entry_count * 12
+    next_offset = min(
+        (item_offset for _, item_offset in entries.values() if item_offset > map_offset),
+        default=file_size,
+    )
+    if map_end > next_offset:
+        raise ValueError("APK DEX map list overlaps another map item")
 
 
 def _validate_binary_xml(archive: zipfile.ZipFile, file_size: int) -> None:
@@ -271,7 +369,7 @@ def verify_apk(
     apk = Path(apk)
     try:
         central_directory_offset = _central_directory_offset(apk)
-    except (OSError, zipfile.BadZipFile, ValueError) as error:
+    except (OSError, EOFError, zipfile.BadZipFile, ValueError, zlib.error) as error:
         raise ApkVerificationError(
             "CORRUPTED_APK",
             "APK is missing, corrupt, or has invalid Android structure",

@@ -5,8 +5,9 @@ import subprocess
 import tempfile
 import unittest
 import zipfile
+import zlib
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from tool import android_signing_policy as policy
 
@@ -42,14 +43,34 @@ def _manifest_fixture() -> bytes:
 
 def _dex_fixture(version: int = 39) -> bytes:
     header_size = 120 if version == 41 else 112
-    contents = bytearray(header_size)
+    map_size = 28
+    contents = bytearray(header_size + map_size)
     contents[:8] = f"dex\n{version:03d}\0".encode("ascii")
     struct.pack_into("<I", contents, 32, len(contents))
     struct.pack_into("<I", contents, 36, header_size)
     struct.pack_into("<I", contents, 40, 0x12345678)
+    struct.pack_into("<I", contents, 52, header_size)
     if version == 41:
         struct.pack_into("<I", contents, 112, len(contents))
         struct.pack_into("<I", contents, 116, 0)
+    else:
+        struct.pack_into("<II", contents, 104, map_size, header_size)
+    struct.pack_into(
+        "<IHHIIHHII",
+        contents,
+        header_size,
+        2,
+        0x0000,
+        0,
+        1,
+        0,
+        0x1000,
+        0,
+        1,
+        header_size,
+    )
+    contents[12:32] = hashlib.sha1(contents[32:]).digest()
+    struct.pack_into("<I", contents, 8, zlib.adler32(contents[12:]) & 0xFFFFFFFF)
     return bytes(contents)
 
 
@@ -108,11 +129,13 @@ class AndroidSigningPolicyTest(unittest.TestCase):
             ("push", "refs/heads/main", False, False, "unsigned-validation"),
             ("pull_request", "refs/pull/4/merge", True, True, "unsigned-validation"),
             ("push", "refs/tags/v1.2.3", False, False, "formal"),
-            ("push", "refs/tags/V1.2.3", False, False, "formal"),
+            ("push", "refs/tags/V1.2.3", False, False, "unsigned-validation"),
             ("push", "refs/tags/v1.2.3-rc.1", False, False, "formal"),
             ("push", "refs/tags/v1.2.3-RC.1", False, False, "formal"),
             ("push", "refs/tags/v1.2.3-pre.1", False, False, "formal"),
+            ("push", "refs/tags/v1.2.3-PRE.1", False, False, "formal"),
             ("push", "refs/tags/v1.2.3-beta.1", False, False, "unsigned-validation"),
+            ("push", "refs/tags/1.2.3", False, False, "unsigned-validation"),
         )
         for event, ref, validation, authorized, expected in cases:
             with self.subTest(event=event, ref=ref, validation=validation, authorized=authorized):
@@ -163,6 +186,8 @@ class AndroidSigningPolicyTest(unittest.TestCase):
         self.assertIn("contains(github.ref_name, 'pre')", sign_expression)
         self.assertIn("inputs.release_validation == true", sign_expression)
         self.assertIn("inputs.authorize_formal_signing == true", sign_expression)
+        self.assertIn("      - 'v*'", workflow)
+        self.assertNotIn("      - 'V*'", workflow)
 
         keystore = _workflow_step(workflow, "Setup Keystore (Android)")
         signed_verify = _workflow_step(workflow, "Verify Android APK Signature")
@@ -259,6 +284,11 @@ class AndroidSigningPolicyTest(unittest.TestCase):
                 policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run),
             )
             _make_apk(apk, {"classes.dex": _dex_fixture(41)})
+            self.assertEqual(
+                "UNSIGNED_VALID_APK",
+                policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run),
+            )
+            _make_apk(apk, {"classes2.dex": _dex_fixture(41)})
             self.assertEqual(
                 "UNSIGNED_VALID_APK",
                 policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run),
@@ -430,6 +460,26 @@ class AndroidSigningPolicyTest(unittest.TestCase):
             ):
                 policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run)
 
+    def test_zip_decompression_errors_are_classified_as_corrupted(self) -> None:
+        with _temporary_directory() as temp_dir:
+            apk = Path(temp_dir) / "corrupt.apk"
+            _make_apk(apk)
+            with patch.object(
+                policy,
+                "_central_directory_offset",
+                side_effect=zlib.error("synthetic malformed deflate stream"),
+            ):
+                with self.assertRaisesRegex(
+                    policy.ApkVerificationError, "invalid Android structure"
+                ) as raised:
+                    policy.verify_apk(
+                        apk,
+                        "unsigned-validation",
+                        "apksigner",
+                        run=Mock(),
+                    )
+            self.assertEqual(raised.exception.status, "CORRUPTED_APK")
+
     def test_unsigned_verification_rejects_missing_or_malformed_android_content(self) -> None:
         with _temporary_directory() as temp_dir:
             apk = Path(temp_dir) / "invalid.apk"
@@ -466,6 +516,57 @@ class AndroidSigningPolicyTest(unittest.TestCase):
                 policy.ApkVerificationError, "invalid Android structure"
             ):
                 policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run)
+
+            damaged_dex = bytearray(_dex_fixture())
+            damaged_dex[-1] ^= 0x01
+            _make_apk(apk, {"classes.dex": bytes(damaged_dex)})
+            with self.assertRaisesRegex(
+                policy.ApkVerificationError, "invalid Android structure"
+            ) as raised:
+                policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run)
+            self.assertEqual(raised.exception.status, "CORRUPTED_APK")
+
+            damaged_checksum = bytearray(_dex_fixture())
+            damaged_checksum[8] ^= 0x01
+            _make_apk(apk, {"classes.dex": bytes(damaged_checksum)})
+            with self.assertRaisesRegex(
+                policy.ApkVerificationError, "invalid Android structure"
+            ) as raised:
+                policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run)
+            self.assertEqual(raised.exception.status, "CORRUPTED_APK")
+
+            damaged_multidex = bytearray(_dex_fixture())
+            damaged_multidex[-1] ^= 0x01
+            _make_apk(apk, {"classes2.dex": bytes(damaged_multidex)})
+            with self.assertRaisesRegex(
+                policy.ApkVerificationError, "invalid Android structure"
+            ) as raised:
+                policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run)
+            self.assertEqual(raised.exception.status, "CORRUPTED_APK")
+
+            for map_offset in (0, 108, 0xFFFFFFFC):
+                damaged_map = bytearray(_dex_fixture())
+                struct.pack_into("<I", damaged_map, 52, map_offset)
+                _make_apk(apk, {"classes.dex": bytes(damaged_map)})
+                with self.assertRaisesRegex(
+                    policy.ApkVerificationError, "invalid Android structure"
+                ) as raised:
+                    policy.verify_apk(
+                        apk,
+                        "unsigned-validation",
+                        "apksigner",
+                        run=run,
+                    )
+                self.assertEqual(raised.exception.status, "CORRUPTED_APK")
+
+            damaged_map_entries = bytearray(_dex_fixture())
+            struct.pack_into("<I", damaged_map_entries, 112, 0xFFFFFFFF)
+            _make_apk(apk, {"classes.dex": bytes(damaged_map_entries)})
+            with self.assertRaisesRegex(
+                policy.ApkVerificationError, "invalid Android structure"
+            ) as raised:
+                policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run)
+            self.assertEqual(raised.exception.status, "CORRUPTED_APK")
 
     def test_unknown_signing_block_and_external_signature_sidecar_are_not_unsigned(self) -> None:
         with _temporary_directory() as temp_dir:
