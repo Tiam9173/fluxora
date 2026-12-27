@@ -98,11 +98,13 @@ else()
 endif()
 
 string(TOLOWER "${FLUXORA_MSVC_CRT_DIR}" FLUXORA_MSVC_CRT_DIR_LOWER)
-set(FLUXORA_MSVC_CRT_SUFFIX "/${FLUXORA_MSVC_ARCH}/microsoft\\.vc${MSVC_TOOLSET_VERSION}\\.crt")
+# Visual Studio 2026 reports MSVC_TOOLSET_VERSION=145, while its official
+# redistributable remains in the VC143 directory selected by the workflow.
+set(FLUXORA_MSVC_CRT_SUFFIX "/${FLUXORA_MSVC_ARCH}/microsoft\\.vc143\\.crt")
 if(NOT IS_DIRECTORY "${FLUXORA_MSVC_CRT_DIR}" OR
    NOT FLUXORA_MSVC_CRT_DIR_LOWER MATCHES "${FLUXORA_MSVC_CRT_SUFFIX}$")
   message(FATAL_ERROR
-    "Microsoft VC${MSVC_TOOLSET_VERSION} CRT directory does not match ${FLUXORA_MSVC_ARCH}: ${FLUXORA_MSVC_CRT_DIR}")
+    "Microsoft VC143 CRT directory does not match ${FLUXORA_MSVC_ARCH}: ${FLUXORA_MSVC_CRT_DIR}")
 endif()
 
 set(FLUXORA_MSVC_CRT_FILE_NAMES

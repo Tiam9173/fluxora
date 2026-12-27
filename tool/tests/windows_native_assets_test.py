@@ -209,6 +209,22 @@ class WindowsNativeAssetsTest(unittest.TestCase):
             provenance.group("body").index("flutter --version --machine"),
         )
 
+    def test_cmake_accepts_vc143_redist_with_visual_studio_2026_toolset(self):
+        cmake = (ROOT / "windows" / "CMakeLists.txt").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(
+            r'set(FLUXORA_MSVC_CRT_SUFFIX "/${FLUXORA_MSVC_ARCH}/microsoft\\.vc143\\.crt")',
+            cmake,
+        )
+        self.assertIn(
+            "Microsoft VC143 CRT directory does not match ${FLUXORA_MSVC_ARCH}",
+            cmake,
+        )
+        self.assertNotIn(
+            r"microsoft\.vc${MSVC_TOOLSET_VERSION}", cmake
+        )
+
     def test_accepts_matching_dll_and_flutter_aot(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
