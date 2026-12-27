@@ -794,7 +794,7 @@ jobs:
             exit $LASTEXITCODE
           }
           $appDirectories = @(Get-ChildItem -LiteralPath $extractRoot -Directory -Recurse |
-            Where-Object { $_.Name -ieq 'app' })
+            Where-Object { $_.Name -ieq '{app}' })
           if ($appDirectories.Count -ne 1) {
             Write-Error "Expected exactly one extracted {app} directory, found $($appDirectories.Count)."
             exit 1

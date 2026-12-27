@@ -176,6 +176,7 @@ class WindowsNativeAssetsTest(unittest.TestCase):
         self.assertIn("& $extractor -x -b -q", body)
         self.assertIn("--runtime-source $env:FLUXORA_MSVC_RUNTIME_SOURCE", body)
         self.assertIn("--compare-to $releaseDir", body)
+        self.assertIn("Where-Object { $_.Name -ieq '{app}' }", body)
         self.assertIn("$appDirectories[0].FullName", body)
         self.assertLess(
             workflow.index("Verify Windows installer payload (Windows)"),
