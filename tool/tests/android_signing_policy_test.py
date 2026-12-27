@@ -1,4 +1,5 @@
 import hashlib
+import io
 import re
 import struct
 import subprocess
@@ -6,6 +7,7 @@ import tempfile
 import unittest
 import zipfile
 import zlib
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -134,7 +136,12 @@ class AndroidSigningPolicyTest(unittest.TestCase):
             ("push", "refs/tags/v1.2.3-RC.1", False, False, "formal"),
             ("push", "refs/tags/v1.2.3-pre.1", False, False, "formal"),
             ("push", "refs/tags/v1.2.3-PRE.1", False, False, "formal"),
+            ("push", "refs/tags/v1.2.3-pre5", False, False, "formal"),
             ("push", "refs/tags/v1.2.3-beta.1", False, False, "unsigned-validation"),
+            ("push", "refs/tags/vgarbage", False, False, "unsigned-validation"),
+            ("push", "refs/tags/v1.2", False, False, "unsigned-validation"),
+            ("push", "refs/tags/v1.02.3", False, False, "unsigned-validation"),
+            ("push", "refs/tags/v1.2.3-rc", False, False, "unsigned-validation"),
             ("push", "refs/tags/1.2.3", False, False, "unsigned-validation"),
         )
         for event, ref, validation, authorized, expected in cases:
@@ -165,6 +172,27 @@ class AndroidSigningPolicyTest(unittest.TestCase):
                         ),
                     )
 
+    def test_release_tag_validator_preserves_unsigned_tags_and_rejects_malformed_formal_tags(
+        self,
+    ) -> None:
+        for ref, expected in (
+            ("refs/tags/v1.2.3", 0),
+            ("refs/tags/v1.2.3-RC.1", 0),
+            ("refs/tags/v1.2.3-pre5", 0),
+            ("refs/tags/v1.19.0-test", 0),
+            ("refs/tags/v1.2.3-beta.1", 0),
+            ("refs/tags/vgarbage", 1),
+            ("refs/tags/v1.2", 1),
+            ("refs/tags/v1.02.3", 1),
+            ("refs/heads/v1.2.3", 1),
+        ):
+            stderr = io.StringIO()
+            with self.subTest(ref=ref), redirect_stderr(stderr):
+                result = policy.main(["validate-release-tag", "--ref", ref])
+            self.assertEqual(result, expected)
+            if expected:
+                self.assertTrue(stderr.getvalue())
+
     def test_dispatch_defaults_and_all_signing_consumers_share_permission_gate(self) -> None:
         workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
         dispatch = re.search(r"(?ms)^  workflow_dispatch:\n(?P<body>.*?)(?=^env:\s*$)", workflow)
@@ -188,6 +216,15 @@ class AndroidSigningPolicyTest(unittest.TestCase):
         self.assertIn("inputs.authorize_formal_signing == true", sign_expression)
         self.assertIn("      - 'v*'", workflow)
         self.assertNotIn("      - 'V*'", workflow)
+        tag_validation = _workflow_step(workflow, "Validate formal release tag")
+        self.assertIn("tool/android_signing_policy.py validate-release-tag", tag_validation)
+        self.assertIn("needs: [ setup ]", workflow)
+        setup_job = re.search(r"(?ms)^  setup:\n(?P<body>.*?)(?=^  build:\s*$)", workflow)
+        self.assertIsNotNone(setup_job)
+        self.assertLess(
+            setup_job.group("body").index("Checkout release policy"),
+            setup_job.group("body").index("Validate formal release tag"),
+        )
 
         keystore = _workflow_step(workflow, "Setup Keystore (Android)")
         signed_verify = _workflow_step(workflow, "Verify Android APK Signature")
@@ -562,6 +599,22 @@ class AndroidSigningPolicyTest(unittest.TestCase):
             damaged_map_entries = bytearray(_dex_fixture())
             struct.pack_into("<I", damaged_map_entries, 112, 0xFFFFFFFF)
             _make_apk(apk, {"classes.dex": bytes(damaged_map_entries)})
+            with self.assertRaisesRegex(
+                policy.ApkVerificationError, "invalid Android structure"
+            ) as raised:
+                policy.verify_apk(apk, "unsigned-validation", "apksigner", run=run)
+            self.assertEqual(raised.exception.status, "CORRUPTED_APK")
+
+            damaged_section = bytearray(_dex_fixture())
+            struct.pack_into("<II", damaged_section, 56, 1, 0xFFFFFFFF)
+            damaged_section[12:32] = hashlib.sha1(damaged_section[32:]).digest()
+            struct.pack_into(
+                "<I",
+                damaged_section,
+                8,
+                zlib.adler32(damaged_section[12:]) & 0xFFFFFFFF,
+            )
+            _make_apk(apk, {"classes.dex": bytes(damaged_section)})
             with self.assertRaisesRegex(
                 policy.ApkVerificationError, "invalid Android structure"
             ) as raised:

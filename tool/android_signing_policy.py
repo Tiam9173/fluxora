@@ -31,6 +31,11 @@ _CERTIFICATE_DIGEST = re.compile(
     r"([0-9a-f:]{64,95})\s*$"
 )
 _TRUE_VALUES = {"1", "true", "yes"}
+_FORMAL_RELEASE_TAG = re.compile(
+    r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+    r"(?:-(?:rc\.(?:0|[1-9][0-9]*)|pre(?:\.?(?:0|[1-9][0-9]*))?))?",
+    re.IGNORECASE,
+)
 _DEX_MAGIC = re.compile(rb"^dex\n[0-9]{3}\0$")
 _DEX_ENTRY = re.compile(r"^classes(?:[2-9]|[1-9][0-9]+)?\.dex$")
 _DEX_MAP_TYPES = {
@@ -56,6 +61,14 @@ _DEX_MAP_TYPES = {
     0x2006,
     0xF000,
 }
+_DEX_HEADER_SECTIONS = {
+    0x0001: (56, 4),
+    0x0002: (64, 4),
+    0x0003: (72, 12),
+    0x0004: (80, 8),
+    0x0005: (88, 8),
+    0x0006: (96, 32),
+}
 _APK_REQUIRED_ENTRIES = ("AndroidManifest.xml", "classes.dex")
 _MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 
@@ -78,15 +91,10 @@ def signing_mode(
     release_validation: str | bool | None,
     authorize_formal_signing: str | bool | None,
 ) -> str:
-    """Return formal signing only for a releasable v* tag or authorized dispatch."""
+    """Return formal signing only for a valid release tag or authorized dispatch."""
     if event == "push" and ref.startswith("refs/tags/v"):
         tag_name = ref.removeprefix("refs/tags/")
-        normalized_tag_name = tag_name.lower()
-        if (
-            "-" not in tag_name
-            or "-rc." in normalized_tag_name
-            or "pre" in normalized_tag_name
-        ):
+        if _FORMAL_RELEASE_TAG.fullmatch(tag_name):
             return "formal"
     if (
         event == "workflow_dispatch"
@@ -179,7 +187,9 @@ def _validate_dex(archive: zipfile.ZipFile, dex: zipfile.ZipInfo) -> None:
                 or not data_offset <= map_offset < data_offset + data_size
             ):
                 raise ValueError(f"APK {dex.filename} has an invalid data section")
-        _validate_dex_map(stream, dex.file_size, map_offset)
+        _validate_dex_map(
+            stream, dex.file_size, map_offset, header, expected_header_size
+        )
         stream.seek(0)
         header = stream.read(expected_header_size)
         signature = hashlib.sha1(header[32:])
@@ -194,7 +204,11 @@ def _validate_dex(archive: zipfile.ZipFile, dex: zipfile.ZipInfo) -> None:
 
 
 def _validate_dex_map(
-    stream: zipfile.ZipExtFile, file_size: int, map_offset: int
+    stream: zipfile.ZipExtFile,
+    file_size: int,
+    map_offset: int,
+    header: bytes,
+    header_size: int,
 ) -> None:
     stream.seek(map_offset)
     raw_count = stream.read(4)
@@ -225,6 +239,22 @@ def _validate_dex_map(
 
     if entries.get(0x0000) != (1, 0) or entries.get(0x1000) != (1, map_offset):
         raise ValueError("APK DEX map list is missing its header or map entry")
+    for item_type, (size_offset, item_size) in _DEX_HEADER_SECTIONS.items():
+        item_count, item_offset = struct.unpack_from(
+            "<II", header, size_offset
+        )
+        map_entry = entries.get(item_type)
+        if item_count == 0:
+            if item_offset != 0 or map_entry is not None:
+                raise ValueError("APK DEX header section does not match its map")
+            continue
+        if (
+            item_offset < header_size
+            or item_offset % 4
+            or item_offset + item_count * item_size > file_size
+            or map_entry != (item_count, item_offset)
+        ):
+            raise ValueError("APK DEX header section does not match its map")
     map_end = map_offset + 4 + entry_count * 12
     next_offset = min(
         (item_offset for _, item_offset in entries.values() if item_offset > map_offset),
@@ -504,6 +534,30 @@ def _resolve_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def _validate_tag_command(args: argparse.Namespace) -> int:
+    tag_name = args.ref.removeprefix("refs/tags/")
+    if not args.ref.startswith("refs/tags/"):
+        print("Expected a ref under refs/tags/.", file=sys.stderr)
+        return 1
+    if _FORMAL_RELEASE_TAG.fullmatch(tag_name):
+        return 0
+
+    normalized_tag_name = tag_name.lower()
+    would_enable_formal_signing = (
+        "-" not in tag_name
+        or "-rc." in normalized_tag_name
+        or "pre" in normalized_tag_name
+    )
+    if would_enable_formal_signing:
+        print(
+            "Invalid formal release tag; expected vMAJOR.MINOR.PATCH with an "
+            "optional -rc.N or -preN suffix.",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
 def _verify_command(args: argparse.Namespace) -> int:
     try:
         status = verify_apk(
@@ -540,6 +594,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     resolve_parser.add_argument("--release-validation", default="false")
     resolve_parser.add_argument("--authorize-formal-signing", default="false")
     resolve_parser.set_defaults(handler=_resolve_command)
+
+    validate_tag_parser = subparsers.add_parser("validate-release-tag")
+    validate_tag_parser.add_argument("--ref", required=True)
+    validate_tag_parser.set_defaults(handler=_validate_tag_command)
 
     verify_parser = subparsers.add_parser("verify-apk")
     verify_parser.add_argument("--mode", required=True)
