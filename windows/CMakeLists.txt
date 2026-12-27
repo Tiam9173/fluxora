@@ -63,6 +63,77 @@ add_subdirectory("fluxora_loopback")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# The jni 1.0.3 Windows CMake file applies its delay-load option to an unset
+# TARGET_NAME. Bind the option to the actual target so a missing JVM stays an
+# optional feature dependency instead of a process-start import.
+if(TARGET jni)
+  target_link_options(jni PRIVATE "/DELAYLOAD:jvm.dll")
+  target_link_libraries(jni delayimp)
+endif()
+
+# vclibs 0.1.3 bundles an ARM32 CRT in its ARM64 directory. Resolve the
+# Microsoft redist for this compiler and use that same source for every target.
+if(NOT MSVC OR NOT MSVC_TOOLSET_VERSION)
+  message(FATAL_ERROR "Fluxora requires the Visual Studio MSVC toolset for Windows CRT packaging.")
+endif()
+if(MSVC_CXX_ARCHITECTURE_ID)
+  string(TOLOWER "${MSVC_CXX_ARCHITECTURE_ID}" FLUXORA_MSVC_ARCH)
+elseif(MSVC_C_ARCHITECTURE_ID)
+  string(TOLOWER "${MSVC_C_ARCHITECTURE_ID}" FLUXORA_MSVC_ARCH)
+else()
+  message(FATAL_ERROR "Unable to determine the MSVC target architecture for CRT packaging.")
+endif()
+if(NOT FLUXORA_MSVC_ARCH MATCHES "^(x64|arm64)$")
+  message(FATAL_ERROR "Unsupported MSVC target architecture for CRT packaging: ${FLUXORA_MSVC_ARCH}")
+endif()
+
+set(FLUXORA_MSVC_CRT_DIR "$ENV{FLUXORA_MSVC_CRT_DIR}")
+if(FLUXORA_MSVC_CRT_DIR)
+  file(TO_CMAKE_PATH "${FLUXORA_MSVC_CRT_DIR}" FLUXORA_MSVC_CRT_DIR)
+else()
+  # Local builds use CMake's Visual Studio redistributable discovery.
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+  include(InstallRequiredSystemLibraries)
+  set(FLUXORA_MSVC_CRT_DIR "${MSVC_CRT_DIR}")
+endif()
+
+string(TOLOWER "${FLUXORA_MSVC_CRT_DIR}" FLUXORA_MSVC_CRT_DIR_LOWER)
+set(FLUXORA_MSVC_CRT_SUFFIX "/${FLUXORA_MSVC_ARCH}/microsoft\\.vc${MSVC_TOOLSET_VERSION}\\.crt")
+if(NOT IS_DIRECTORY "${FLUXORA_MSVC_CRT_DIR}" OR
+   NOT FLUXORA_MSVC_CRT_DIR_LOWER MATCHES "${FLUXORA_MSVC_CRT_SUFFIX}$")
+  message(FATAL_ERROR
+    "Microsoft VC${MSVC_TOOLSET_VERSION} CRT directory does not match ${FLUXORA_MSVC_ARCH}: ${FLUXORA_MSVC_CRT_DIR}")
+endif()
+
+set(FLUXORA_MSVC_CRT_FILE_NAMES
+  "msvcp140.dll"
+  "vcruntime140.dll"
+)
+if(FLUXORA_MSVC_ARCH STREQUAL "x64")
+  list(APPEND FLUXORA_MSVC_CRT_FILE_NAMES "vcruntime140_1.dll")
+endif()
+set(FLUXORA_MSVC_CRT_FILES)
+foreach(FLUXORA_MSVC_CRT_FILE_NAME IN LISTS FLUXORA_MSVC_CRT_FILE_NAMES)
+  list(APPEND FLUXORA_MSVC_CRT_FILES
+    "${FLUXORA_MSVC_CRT_DIR}/${FLUXORA_MSVC_CRT_FILE_NAME}")
+endforeach()
+foreach(FLUXORA_MSVC_CRT_FILE IN LISTS FLUXORA_MSVC_CRT_FILES)
+  if(NOT EXISTS "${FLUXORA_MSVC_CRT_FILE}")
+    message(FATAL_ERROR "Required Microsoft VC runtime is missing: ${FLUXORA_MSVC_CRT_FILE}")
+  endif()
+endforeach()
+
+# Keep the plugin itself and its other assets, but never install vclibs' CRT.
+set(FLUXORA_PLUGIN_BUNDLED_LIBRARIES)
+foreach(FLUXORA_PLUGIN_LIBRARY IN LISTS PLUGIN_BUNDLED_LIBRARIES)
+  get_filename_component(FLUXORA_PLUGIN_LIBRARY_NAME "${FLUXORA_PLUGIN_LIBRARY}" NAME)
+  string(TOLOWER "${FLUXORA_PLUGIN_LIBRARY_NAME}" FLUXORA_PLUGIN_LIBRARY_NAME_LOWER)
+  if(NOT FLUXORA_PLUGIN_LIBRARY_NAME_LOWER MATCHES
+     "^(msvcp|vcruntime|concrt|vccorlib|vcamp)140.*\\.dll$")
+    list(APPEND FLUXORA_PLUGIN_BUNDLED_LIBRARIES "${FLUXORA_PLUGIN_LIBRARY}")
+  endif()
+endforeach()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
@@ -132,11 +203,16 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE"
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
-if(PLUGIN_BUNDLED_LIBRARIES)
-  install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
+if(FLUXORA_PLUGIN_BUNDLED_LIBRARIES)
+  install(FILES ${FLUXORA_PLUGIN_BUNDLED_LIBRARIES}
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()
+
+# Bundle only the app's VC runtime import closure from the selected redist.
+install(FILES ${FLUXORA_MSVC_CRT_FILES}
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
 
 # Flutter native assets (for example, sqlite3.dll) are produced under the
 # platform-specific build/native_assets directory and must ship beside the app.

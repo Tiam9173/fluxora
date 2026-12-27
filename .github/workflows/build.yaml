@@ -9,9 +9,14 @@ on:
   workflow_dispatch:
     inputs:
       release_validation:
-        description: 'Run Release Build validation only (no GitHub Release)'
+        description: 'Run Release-equivalent validation only (no GitHub Release)'
         required: true
-        default: true
+        default: false
+        type: boolean
+      authorize_formal_signing:
+        description: 'Allow this manual run to access formal signing material'
+        required: false
+        default: false
         type: boolean
       target_platform:
         description: 'Target platform to build'
@@ -31,7 +36,7 @@ env:
   APP_ENV: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && !contains(github.ref_name, '-') && !contains(github.ref_name, 'pre') && 'stable' || 'pre' }}
   IS_PRERELEASE: ${{ contains(github.ref_name, '-rc.') || contains(github.ref_name, 'pre') }}
   SHOULD_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && (!contains(github.ref, '-') || contains(github.ref_name, '-rc.') || contains(github.ref_name, 'pre')) }}
-  SHOULD_SIGN: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.release_validation == true) }}
+  SHOULD_SIGN: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && (!contains(github.ref_name, '-') || contains(github.ref_name, '-rc.') || contains(github.ref_name, 'pre'))) || (github.event_name == 'workflow_dispatch' && inputs.release_validation == true && inputs.authorize_formal_signing == true) }}
   GRADLE_OPTS: -Dorg.gradle.vfs.watch=false
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   SENTRY_BACKEND: none
@@ -144,17 +149,21 @@ jobs:
         run: git config --global core.longpaths true
 
       - name: Setup Keystore (Android)
-        if: matrix.platform == 'android'
+        if: matrix.platform == 'android' && env.SHOULD_SIGN == 'true'
         env:
           KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE" ]; then
-            echo "$KEYSTORE" | base64 --decode > android/app/keystore.jks
-            echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> android/local.properties
-            echo "storePassword=${{ secrets.STORE_PASSWORD }}" >> android/local.properties
-            echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> android/local.properties
-          else
-            echo "Error: KEYSTORE secret is not configured. Aborting Android release build to prevent debug signature fallback."
+          set -euo pipefail
+          if [ -z "$KEYSTORE" ] || [ -z "$KEY_ALIAS" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Formal Android signing configuration is incomplete."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE" | base64 --decode > android/app/keystore.jks
+          if [ ! -s android/app/keystore.jks ]; then
+            echo "::error::Formal Android keystore is empty or invalid."
             exit 1
           fi
           
@@ -249,6 +258,74 @@ jobs:
           cache-key: flutter-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('**/pubspec.lock') }}
           flutter-version: ${{ contains(matrix.os, 'arm') && '' || '3.47.4' }}
 
+      - name: Resolve Visual Studio VC Runtime (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path -LiteralPath $vswhere)) {
+            Write-Error 'Visual Studio Locator was not found.'
+            exit 1
+          }
+          $requiredComponent = if ('${{ matrix.arch }}' -eq 'arm64') {
+            'Microsoft.VisualStudio.Component.VC.Tools.ARM64'
+          } else {
+            'Microsoft.VisualStudio.Component.VC.Tools.x86.x64'
+          }
+          $installation = (& $vswhere -latest -products '*' -requires $requiredComponent -property installationPath | Select-Object -First 1)
+          if (-not $installation) {
+            Write-Error 'A Visual Studio MSVC toolset installation was not found.'
+            exit 1
+          }
+          $redistRoot = Join-Path $installation 'VC\Redist\MSVC'
+          $redistVersion = Get-ChildItem -LiteralPath $redistRoot -Directory |
+            Where-Object { $_.Name -match '^14\.\d+\.\d+$' } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+          if (-not $redistVersion) {
+            Write-Error 'The Visual Studio MSVC redistributable directory is missing.'
+            exit 1
+          }
+          $bundleArch = if ('${{ matrix.arch }}' -eq 'arm64') { 'arm64' } else { 'x64' }
+          $crtDir = Join-Path $redistVersion.FullName "$bundleArch\Microsoft.VC143.CRT"
+          if (-not (Test-Path -LiteralPath $crtDir -PathType Container)) {
+            Write-Error "The official VC143 redistributable for $bundleArch is missing."
+            exit 1
+          }
+          $runtimeNames = @('msvcp140.dll', 'vcruntime140.dll')
+          if ($bundleArch -eq 'x64') { $runtimeNames += 'vcruntime140_1.dll' }
+          $runtimeFiles = @()
+          foreach ($name in $runtimeNames) {
+            $file = Join-Path $crtDir $name
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              Write-Error "Official VC143 runtime is missing: $name"
+              exit 1
+            }
+            $runtimeFiles += [ordered]@{
+              name = $name
+              size = (Get-Item -LiteralPath $file).Length
+              sha256 = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          }
+          New-Item -ItemType Directory -Path 'build/native-assets' -Force | Out-Null
+          $runtimeManifest = "build/native-assets/vc-runtime-source-$bundleArch.json"
+          [ordered]@{
+            schema_version = 1
+            arch = $bundleArch
+            files = $runtimeFiles
+          } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $runtimeManifest -Encoding utf8NoBOM
+          [ordered]@{
+            source = 'Visual Studio MSVC redistributable'
+            version = $redistVersion.Name
+            toolset = 'VC143'
+            architecture = $bundleArch
+            relative_directory = "$bundleArch/Microsoft.VC143.CRT"
+            runtime_manifest = (Split-Path -Leaf $runtimeManifest)
+          } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "build/native-assets/vc-runtime-source-info-$bundleArch.json" -Encoding utf8NoBOM
+          "FLUXORA_MSVC_CRT_DIR=$crtDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "FLUXORA_MSVC_RUNTIME_SOURCE=$runtimeManifest" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Selected Visual Studio VC143 $bundleArch redistributable $($redistVersion.Name)."
+
       - name: Record Windows toolchain provenance
         if: matrix.platform == 'windows'
         shell: bash
@@ -299,6 +376,10 @@ jobs:
         shell: bash
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          FLUXORA_ANDROID_SIGNING_MODE: ${{ matrix.platform == 'android' && env.SHOULD_SIGN == 'true' && 'formal' || matrix.platform == 'android' && 'unsigned-validation' || 'not-applicable' }}
+          FLUXORA_ANDROID_KEY_ALIAS: ${{ matrix.platform == 'android' && env.SHOULD_SIGN == 'true' && secrets.KEY_ALIAS || '' }}
+          FLUXORA_ANDROID_STORE_PASSWORD: ${{ matrix.platform == 'android' && env.SHOULD_SIGN == 'true' && secrets.STORE_PASSWORD || '' }}
+          FLUXORA_ANDROID_KEY_PASSWORD: ${{ matrix.platform == 'android' && env.SHOULD_SIGN == 'true' && secrets.KEY_PASSWORD || '' }}
         run: |
           if [[ "${{ github.ref_name }}" =~ ^v[0-9] ]]; then
             version=$(echo "${{ github.ref_name }}" | sed 's/^v//')
@@ -431,17 +512,15 @@ jobs:
           $core = 'libclash/windows/FluxoraCore.exe'
           if (-not (Test-Path $core)) { Write-Error "Core not built: $core"; exit 1 }
 
-          # vcruntime140.dll is the only non-system dependency in the helper's
-          # import closure. It ships inside the `vclibs` plugin package, which is
-          # the exact file CMake later installs beside the app — so hashing the
-          # package copy is hashing the shipped asset, not a guess.
-          $pkgConfig = Get-Content '.dart_tool/package_config.json' -Raw | ConvertFrom-Json
-          $vclibs = $pkgConfig.packages | Where-Object { $_.name -eq 'vclibs' }
-          if (-not $vclibs) { Write-Error 'SEC-P0-01: vclibs package is not resolved'; exit 1 }
-          $vclibsRoot = ([uri]$vclibs.rootUri).LocalPath
-          $vclibsArch = if ('${{ matrix.arch }}' -eq 'arm64') { 'arm64' } else { 'x64' }
-          $vcruntime = Join-Path $vclibsRoot "windows/VCLibs/$vclibsArch/vcruntime140.dll"
-          if (-not (Test-Path $vcruntime)) { Write-Error "vcruntime140.dll not found: $vcruntime"; exit 1 }
+          if (-not $env:FLUXORA_MSVC_CRT_DIR -or -not $env:FLUXORA_MSVC_RUNTIME_SOURCE) {
+            Write-Error 'SEC-P0-01: verified Visual Studio VC Runtime source is unavailable.'
+            exit 1
+          }
+          $vcruntime = Join-Path $env:FLUXORA_MSVC_CRT_DIR 'vcruntime140.dll'
+          if (-not (Test-Path -LiteralPath $vcruntime -PathType Leaf)) {
+            Write-Error 'SEC-P0-01: selected Visual Studio vcruntime140.dll is missing.'
+            exit 1
+          }
           Write-Host "Helper:    $helper"
           Write-Host "vcruntime: $vcruntime"
           Write-Host "Core:      $core"
@@ -526,11 +605,12 @@ jobs:
           release_dir="build/windows/${flutter_arch}/runner/Release"
           python tool/check_windows_native_assets.py "$release_dir" \
             --arch "$bundle_arch" \
+            --runtime-source "$FLUXORA_MSVC_RUNTIME_SOURCE" \
             --output "build/native-assets/release-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}.json"
 
       # SEC-P0-01 — the anchor is only useful if the bundle actually contains
       # those bytes. This runs on the packaged output, so a stale helper in
-      # `libclash/windows/`, a vclibs arch mismatch, or any later asset rewrite
+      # `libclash/windows/`, a CRT source mismatch, or any later asset rewrite
       # fails the build instead of shipping an uninstallable app.
       - name: Verify helper asset consistency (Windows)
         if: matrix.platform == 'windows'
@@ -606,18 +686,27 @@ jobs:
           $releaseDir = "build/windows/$bundleArch/runner/Release"
           $portableZip = Join-Path 'dist' $portableCandidates[0].Name
           $resultPath = "build/native-assets/portable-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}.json"
-          python tool/check_windows_native_assets.py $portableZip --arch $bundleArch --compare-to $releaseDir --output $resultPath
+          python tool/check_windows_native_assets.py $portableZip `
+            --arch $bundleArch `
+            --runtime-source $env:FLUXORA_MSVC_RUNTIME_SOURCE `
+            --compare-to $releaseDir `
+            --output $resultPath
           if ($LASTEXITCODE -ne 0) {
             Write-Error "Windows portable native-asset validation failed for $desc."
             exit $LASTEXITCODE
           }
 
       - name: Find Installer Path
-        if: matrix.platform == 'windows' && env.SHOULD_SIGN == 'true'
+        if: matrix.platform == 'windows'
         shell: pwsh
         run: |
           $desc = if ('${{ matrix.compatible }}' -eq 'true') { "${{ matrix.arch }}-compatible" } else { "${{ matrix.arch }}" }
-          $installer = (Resolve-Path "dist/Fluxora-*-windows-$desc-setup.exe").Path
+          $installers = @(Get-ChildItem -LiteralPath dist -File -Filter "Fluxora-*-windows-$desc-setup.exe")
+          if ($installers.Count -ne 1) {
+            Write-Error "Expected one Windows installer for $desc, found $($installers.Count)."
+            exit 1
+          }
+          $installer = $installers[0].FullName
           echo "INSTALLER_PATH=$installer" | Out-File -FilePath $env:GITHUB_ENV -Append
           echo "INSTALLER_FILENAME=$(Split-Path -Leaf $installer)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
@@ -672,6 +761,57 @@ jobs:
           Write-Host "All Windows targets carry an Authenticode (SHA-256) signature from the self-signed Fluxora code signing certificate."
           Write-Host "Note: TrustedByWindows is expected to be false for a self-signed certificate - the artifacts are cryptographically signed but not chained to a public CA."
           exit 0
+
+      - name: Verify Windows installer payload (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $toolArchive = Join-Path $env:RUNNER_TEMP 'innounp-270.zip'
+          $toolRoot = Join-Path $env:RUNNER_TEMP 'innounp-270'
+          $extractRoot = Join-Path $env:RUNNER_TEMP 'fluxora-installer-payload'
+          $toolUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/07ee3b1a05a26fa27a0efe110fe78dfa72c06c71/innounp-2/bin/innounp-270.zip'
+          $expectedToolHash = 'd5514cac741f12ca94f642eacd30d514d820dce016e4d016325413df472c34ea'
+          Invoke-WebRequest -Uri $toolUrl -OutFile $toolArchive -ErrorAction Stop
+          $actualToolHash = (Get-FileHash -LiteralPath $toolArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualToolHash -ne $expectedToolHash) {
+            Write-Error 'Pinned innounp archive SHA-256 verification failed.'
+            exit 1
+          }
+          Expand-Archive -LiteralPath $toolArchive -DestinationPath $toolRoot -ErrorAction Stop
+          $extractor = Join-Path $toolRoot 'innounp.exe'
+          if (-not (Test-Path -LiteralPath $extractor -PathType Leaf)) {
+            Write-Error 'Pinned innounp executable was not found.'
+            exit 1
+          }
+          if (-not $env:INSTALLER_PATH -or -not (Test-Path -LiteralPath $env:INSTALLER_PATH -PathType Leaf)) {
+            Write-Error 'Windows installer path is unavailable for static extraction.'
+            exit 1
+          }
+          New-Item -ItemType Directory -Path $extractRoot | Out-Null
+          & $extractor -x -b -q "-d$extractRoot" $env:INSTALLER_PATH
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Pinned innounp failed to extract the Windows installer (exit $LASTEXITCODE)."
+            exit $LASTEXITCODE
+          }
+          $appDirectories = @(Get-ChildItem -LiteralPath $extractRoot -Directory -Recurse |
+            Where-Object { $_.Name -ieq 'app' })
+          if ($appDirectories.Count -ne 1) {
+            Write-Error "Expected exactly one extracted {app} directory, found $($appDirectories.Count)."
+            exit 1
+          }
+          $appPayload = $appDirectories[0].FullName
+          $bundleArch = if ('${{ matrix.arch }}' -eq 'arm64') { 'arm64' } else { 'x64' }
+          $releaseDir = "build/windows/$bundleArch/runner/Release"
+          $resultPath = "build/native-assets/installer-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}.json"
+          python tool/check_windows_native_assets.py "$appPayload" `
+            --arch $bundleArch `
+            --runtime-source $env:FLUXORA_MSVC_RUNTIME_SOURCE `
+            --compare-to $releaseDir `
+            --output $resultPath
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error 'Windows installer {app} payload validation failed.'
+            exit $LASTEXITCODE
+          }
       
       - name: Clean up Signing Certificate (Windows)
         if: always() && matrix.platform == 'windows' && env.SHOULD_SIGN == 'true'
@@ -722,35 +862,79 @@ jobs:
             --channel "$APP_ENV" ${{ matrix.compatible == true && '--compatible' || '' }}
 
       - name: Verify Android APK Signature
+        if: matrix.platform == 'android' && env.SHOULD_SIGN == 'true'
+        shell: bash
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          mapfile -t APK_FILES < <(find dist/ -type f -name "*.apk" -print | sort)
+          if [ "${#APK_FILES[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one Android APK in dist/."
+            exit 1
+          fi
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner | sort -r | head -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found."
+            exit 1
+          fi
+          python tool/android_signing_policy.py verify-apk \
+            --mode formal \
+            --apk "${APK_FILES[0]}" \
+            --apksigner "$APKSIGNER" \
+            --keystore android/app/keystore.jks \
+            --key-alias "$ANDROID_KEY_ALIAS"
+
+      - name: Verify Android validation APK is unsigned
+        if: matrix.platform == 'android' && env.SHOULD_SIGN != 'true'
+        shell: bash
+        run: |
+          mapfile -t APK_FILES < <(find dist/ -type f -name "*.apk" -print | sort)
+          if [ "${#APK_FILES[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one Android APK in dist/."
+            exit 1
+          fi
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner | sort -r | head -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found."
+            exit 1
+          fi
+          python tool/android_signing_policy.py verify-apk \
+            --mode unsigned-validation \
+            --apk "${APK_FILES[0]}" \
+            --apksigner "$APKSIGNER"
+
+      - name: Verify Android APK 16 KiB alignment
         if: matrix.platform == 'android'
         shell: bash
         run: |
-          echo "=== Verifying APK Signature ==="
-          APK_FILE=$(find dist/ -name "*.apk" | head -n 1)
-          if [ -z "$APK_FILE" ]; then
-            echo "Error: No APK found in dist/ directory!"
+          mapfile -t APK_FILES < <(find dist/ -type f -name "*.apk" -print | sort)
+          if [ "${#APK_FILES[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one Android APK in dist/."
             exit 1
           fi
-          echo "Checking $APK_FILE"
-          APKSIGNER=$(find $ANDROID_SDK_ROOT/build-tools -name apksigner | sort -r | head -n 1)
-          if [ -z "$APKSIGNER" ]; then
-            echo "Error: apksigner not found!"
+          ZIPALIGN=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name zipalign | sort -V | tail -n 1)
+          if [ -z "$ZIPALIGN" ]; then
+            echo "::error::zipalign not found."
             exit 1
           fi
-          "$APKSIGNER" verify --verbose --print-certs "$APK_FILE" || { echo "Signature verification failed!"; exit 1; }
-          if "$APKSIGNER" verify --print-certs "$APK_FILE" | grep -q "CN=Android Debug"; then
-            echo "Error: APK is signed with Android Debug certificate! Release builds must use release keystore."
-            exit 1
-          fi
-          CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK_FILE" | grep -i "SHA-256 digest" | awk '{print $NF}' | head -n 1)
-          echo "Release Certificate SHA-256 Verified: $CERT_SHA256"
-          
-          AAPT=$(find $ANDROID_SDK_ROOT/build-tools -name aapt | sort -r | head -n 1)
+          "$ZIPALIGN" -c -P 16 -v 4 "${APK_FILES[0]}"
+
+      - name: Clean up Android signing material
+        if: always() && matrix.platform == 'android'
+        shell: bash
+        run: |
+          rm -f android/app/keystore.jks
+
+      - name: Verify Android APK Metadata
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          AAPT=$(find "$ANDROID_SDK_ROOT/build-tools" -name aapt | sort -r | head -n 1)
           if [ -n "$AAPT" ]; then
-            echo "=== Verifying APK Metadata ==="
+            APK_FILE=$(find dist/ -type f -name "*.apk" -print | head -n 1)
             "$AAPT" dump badging "$APK_FILE" | grep -E "package: name="
           fi
-          echo "Signature verified successfully."
 
       - name: Measure release packages and payloads
         shell: bash
@@ -797,7 +981,7 @@ jobs:
         if: matrix.platform != 'linux'
         uses: actions/upload-artifact@v7
         with:
-          name: Fluxora-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}
+          name: Fluxora-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.compatible == true && '-compatible' || '' }}${{ matrix.platform == 'android' && github.event_name == 'workflow_dispatch' && (env.SHOULD_SIGN == 'true' && '-signed-validation' || '-unsigned-validation') || '' }}
           path: ./dist/*
           overwrite: true
 

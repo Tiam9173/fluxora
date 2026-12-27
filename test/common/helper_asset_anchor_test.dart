@@ -320,13 +320,33 @@ void main() {
       expect('${allSteps()[verify]['run']}', contains('exit 1'));
     });
 
-    test('the vcruntime source is the resolved package, not a path guess', () {
+    test('the trusted Visual Studio runtime source matches the anchor and checks', () {
+      final resolve =
+          allSteps()[indexOfStep('Resolve Visual Studio VC Runtime (Windows)')];
       final compute =
           allSteps()[indexOfStep('Compute helper asset anchor (Windows)')];
-      final run = '${compute['run']}';
-      expect(run, contains('package_config.json'));
-      expect(run, contains('vclibs'));
-      expect(run, contains('vcruntime140.dll'));
+      final releaseCheck =
+          allSteps()[indexOfStep('Verify Windows native assets in Release bundle')];
+      final portableCheck =
+          allSteps()[indexOfStep('Verify Windows portable native assets (Windows)')];
+      final resolveRun = '${resolve['run']}';
+      final computeRun = '${compute['run']}';
+      expect(resolveRun, contains('Visual Studio MSVC redistributable'));
+      expect(resolveRun, contains(r'VC\Redist\MSVC'));
+      expect(resolveRun, contains('Microsoft.VisualStudio.Component.VC.Tools.ARM64'));
+      expect(resolveRun, contains('Microsoft.VisualStudio.Component.VC.Tools.x86.x64'));
+      expect(resolveRun, contains('FLUXORA_MSVC_CRT_DIR'));
+      expect(resolveRun, contains('vc-runtime-source'));
+      expect(computeRun, contains(r'$env:FLUXORA_MSVC_CRT_DIR'));
+      expect(computeRun, isNot(contains('package_config.json')));
+      expect('${releaseCheck['run']}', contains('--runtime-source'));
+      expect('${portableCheck['run']}', contains('--runtime-source'));
+
+      final cmake = File('windows/CMakeLists.txt').readAsStringSync();
+      expect(cmake, contains('target_link_options(jni PRIVATE "/DELAYLOAD:jvm.dll")'));
+      expect(cmake, contains('target_link_libraries(jni delayimp)'));
+      expect(cmake, contains('if(FLUXORA_MSVC_ARCH STREQUAL "x64")'));
+      expect(cmake, contains(r'string(TOLOWER "${FLUXORA_PLUGIN_LIBRARY_NAME}"'));
     });
   });
 }

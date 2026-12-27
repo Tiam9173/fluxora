@@ -135,11 +135,12 @@ void main() {
         expect(content, contains('useLegacyPackaging = true'));
         expect(content, contains('JavaVersion.VERSION_17'));
 
-        // Security requirement: release signing guard must be enforced
-        expect(content, contains('Android Release Signing Error'));
+        // Release signing is enabled only by the explicit formal mode.
+        expect(content, contains('Android Release builds require an explicit formal or unsigned-validation signing mode.'));
+        expect(content, contains('releaseBuildRequested && usesFormalSigning'));
         expect(
           content,
-          contains('Fallback to debug signing is strictly prohibited'),
+          contains('Debug-signing fallback is prohibited'),
         );
       },
     );

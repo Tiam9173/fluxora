@@ -1,0 +1,459 @@
+#!/usr/bin/env python3
+"""Fail-closed Android build signing policy and APK signature verification."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+from typing import Callable, Sequence
+
+
+_SIGNATURE_BLOCK_MAGIC = b"APK Sig Block 42"
+_APK_SIGNATURE_SCHEME_IDS = {
+    0x7109871A,  # v2
+    0xF05368C0,  # v3
+    0x1B93AD61,  # v3.1
+}
+_V1_SIGNATURE_ENTRY = re.compile(
+    r"(?i)^META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC))$"
+)
+_CERTIFICATE_DIGEST = re.compile(
+    r"(?im)^\s*Signer\s+#\d+\s+certificate\s+SHA-256\s+digest:\s*"
+    r"([0-9a-f:]{64,95})\s*$"
+)
+_TRUE_VALUES = {"1", "true", "yes"}
+_DEX_MAGIC = re.compile(rb"^dex\n[0-9]{3}\0$")
+_APK_REQUIRED_ENTRIES = ("AndroidManifest.xml", "classes.dex")
+_MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+
+
+class ApkVerificationError(ValueError):
+    def __init__(self, status: str, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def _as_bool(value: str | bool | None) -> bool:
+    if isinstance(value, bool):
+        return value
+    return (value or "").strip().lower() in _TRUE_VALUES
+
+
+def signing_mode(
+    event: str,
+    ref: str,
+    release_validation: str | bool | None,
+    authorize_formal_signing: str | bool | None,
+) -> str:
+    """Return formal signing only for a releasable v* tag or authorized dispatch."""
+    if event == "push" and ref.lower().startswith("refs/tags/v"):
+        tag_name = ref.removeprefix("refs/tags/")
+        normalized_tag_name = tag_name.lower()
+        if (
+            "-" not in tag_name
+            or "-rc." in normalized_tag_name
+            or "pre" in normalized_tag_name
+        ):
+            return "formal"
+    if (
+        event == "workflow_dispatch"
+        and _as_bool(release_validation)
+        and _as_bool(authorize_formal_signing)
+    ):
+        return "formal"
+    return "unsigned-validation"
+
+
+def _central_directory_offset(apk: Path) -> int:
+    with zipfile.ZipFile(apk) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("APK ZIP content failed its CRC check")
+        names = archive.namelist()
+        if len(names) != len(set(names)):
+            raise ValueError("APK contains duplicate ZIP entries")
+        for name in names:
+            if (
+                name.startswith(("/", "\\"))
+                or ".." in name.replace("\\", "/").split("/")
+            ):
+                raise ValueError("APK contains an unsafe ZIP entry path")
+        missing = [name for name in _APK_REQUIRED_ENTRIES if name not in names]
+        if missing:
+            raise ValueError(
+                "APK is missing required Android content: " + ", ".join(missing)
+            )
+
+        manifest = archive.getinfo("AndroidManifest.xml")
+        if manifest.file_size > _MAX_MANIFEST_BYTES:
+            raise ValueError("APK AndroidManifest.xml exceeds the size limit")
+        if manifest.file_size < 8:
+            raise ValueError("APK AndroidManifest.xml is truncated")
+        with archive.open(manifest) as stream:
+            header = stream.read(8)
+        chunk_type, header_size, declared_size = struct.unpack("<HHI", header)
+        if chunk_type != 0x0003 or header_size != 8 or declared_size != manifest.file_size:
+            raise ValueError("APK AndroidManifest.xml has an invalid binary XML header")
+        _validate_binary_xml(archive, manifest.file_size)
+
+        dex = archive.getinfo("classes.dex")
+        if dex.file_size < 112:
+            raise ValueError("APK classes.dex is truncated")
+        with archive.open(dex) as stream:
+            header = stream.read(120)
+        if len(header) < 112 or not _DEX_MAGIC.fullmatch(header[:8]):
+            raise ValueError("APK classes.dex has an invalid DEX header")
+        version = int(header[4:7])
+        if version < 35 or version > 41:
+            raise ValueError("APK classes.dex uses an unsupported DEX version")
+        expected_header_size = 120 if version == 41 else 112
+        if len(header) < expected_header_size:
+            raise ValueError("APK classes.dex is truncated")
+        declared_file_size = struct.unpack_from("<I", header, 32)[0]
+        declared_header_size = struct.unpack_from("<I", header, 36)[0]
+        dex_content_matches = (
+            declared_file_size == dex.file_size
+            if version < 41
+            else (
+                declared_file_size >= expected_header_size
+                and struct.unpack_from("<I", header, 112)[0] == dex.file_size
+                and struct.unpack_from("<I", header, 116)[0] == 0
+            )
+        )
+        if (
+            declared_header_size != expected_header_size
+            or not dex_content_matches
+            or struct.unpack_from("<I", header, 40)[0] != 0x12345678
+        ):
+            raise ValueError("APK classes.dex has an invalid DEX header")
+        return archive.start_dir
+
+
+def _validate_binary_xml(archive: zipfile.ZipFile, file_size: int) -> None:
+    """Check compiled Android XML chunk bounds without loading APK payloads."""
+    with archive.open("AndroidManifest.xml") as stream:
+        data = stream.read()
+    if len(data) != file_size:
+        raise ValueError("APK AndroidManifest.xml could not be read completely")
+
+    offset = 8
+    string_count = None
+    has_start_element = False
+    has_end_element = False
+    while offset < file_size:
+        if file_size - offset < 8:
+            raise ValueError("APK AndroidManifest.xml has a truncated XML chunk")
+        chunk_type, header_size, chunk_size = struct.unpack_from("<HHI", data, offset)
+        if (
+            header_size < 8
+            or chunk_size < header_size
+            or offset + chunk_size > file_size
+        ):
+            raise ValueError("APK AndroidManifest.xml has an invalid XML chunk")
+        if chunk_type == 0x0001:
+            if header_size < 28:
+                raise ValueError("APK AndroidManifest.xml has an invalid string pool")
+            string_count = struct.unpack_from("<I", data, offset + 8)[0]
+            strings_start = struct.unpack_from("<I", data, offset + 20)[0]
+            if strings_start < header_size or strings_start > chunk_size:
+                raise ValueError("APK AndroidManifest.xml has an invalid string pool")
+        elif chunk_type in {0x0102, 0x0103}:
+            if header_size < 16 or chunk_size < 24:
+                raise ValueError("APK AndroidManifest.xml has an invalid element chunk")
+            if string_count is None:
+                raise ValueError(
+                    "APK AndroidManifest.xml element precedes its string pool"
+                )
+            name_index = struct.unpack_from("<I", data, offset + 20)[0]
+            if name_index >= string_count:
+                raise ValueError("APK AndroidManifest.xml has an invalid element name")
+            has_start_element |= chunk_type == 0x0102
+            has_end_element |= chunk_type == 0x0103
+        offset += chunk_size
+
+    if (
+        offset != file_size
+        or string_count is None
+        or not has_start_element
+        or not has_end_element
+    ):
+        raise ValueError("APK AndroidManifest.xml is missing required XML content")
+
+
+def _has_v1_signature(apk: Path) -> bool:
+    with zipfile.ZipFile(apk) as archive:
+        return any(_V1_SIGNATURE_ENTRY.match(name) for name in archive.namelist())
+
+
+def _signing_block_state(apk: Path, central_directory_offset: int) -> str:
+    with apk.open("rb") as stream:
+        footer_start = central_directory_offset - 24
+        if footer_start < 0:
+            return "none"
+        stream.seek(footer_start)
+        footer_size_bytes = stream.read(8)
+        magic = stream.read(16)
+        if magic != _SIGNATURE_BLOCK_MAGIC:
+            if magic.startswith(b"APK Sig Block"):
+                raise ValueError("APK signing block magic is malformed")
+            return "none"
+        if len(footer_size_bytes) != 8:
+            raise ValueError("APK signing block footer is truncated")
+
+        footer_size = struct.unpack("<Q", footer_size_bytes)[0]
+        block_start = central_directory_offset - footer_size - 8
+        if block_start < 0 or footer_size < 24:
+            raise ValueError("APK signing block has invalid bounds")
+
+        stream.seek(block_start)
+        leading_size_bytes = stream.read(8)
+        if len(leading_size_bytes) != 8 or struct.unpack("<Q", leading_size_bytes)[0] != footer_size:
+            raise ValueError("APK signing block size markers do not match")
+
+        remaining = footer_size - 24
+        recognized_signature = False
+        while remaining:
+            if remaining < 8:
+                raise ValueError("APK signing block entry is truncated")
+            entry_size_bytes = stream.read(8)
+            if len(entry_size_bytes) != 8:
+                raise ValueError("APK signing block entry is truncated")
+            entry_size = struct.unpack("<Q", entry_size_bytes)[0]
+            remaining -= 8
+            if entry_size < 4 or entry_size > remaining:
+                raise ValueError("APK signing block entry has invalid bounds")
+            entry = stream.read(entry_size)
+            if len(entry) != entry_size:
+                raise ValueError("APK signing block entry is truncated")
+            if struct.unpack("<I", entry[:4])[0] in _APK_SIGNATURE_SCHEME_IDS:
+                recognized_signature = True
+            remaining -= entry_size
+        return "signature" if recognized_signature else "unknown"
+
+
+def _run(
+    command: Sequence[str],
+    *,
+    env: dict[str, str] | None = None,
+    check: bool = False,
+) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=env,
+        check=check,
+    )
+
+
+def verify_apk(
+    apk: Path,
+    mode: str,
+    apksigner: str,
+    *,
+    keystore: Path | None = None,
+    key_alias: str | None = None,
+    keytool: str | None = None,
+    store_password: str | None = None,
+    run: Callable[..., subprocess.CompletedProcess[bytes]] = _run,
+) -> str:
+    """Verify a complete unsigned APK or the configured formal signer."""
+    if mode not in {"formal", "unsigned-validation"}:
+        raise ValueError("Android signing mode is invalid")
+    apk = Path(apk)
+    try:
+        central_directory_offset = _central_directory_offset(apk)
+    except (OSError, zipfile.BadZipFile, ValueError) as error:
+        raise ApkVerificationError(
+            "CORRUPTED_APK",
+            "APK is missing, corrupt, or has invalid Android structure",
+        ) from error
+
+    sidecars = (Path(str(apk) + ".idsig"), apk.with_suffix(".idsig"))
+    if any(path.is_file() for path in sidecars):
+        raise ApkVerificationError("UNKNOWN", "APK has an external signature sidecar")
+
+    try:
+        has_v1_signature = _has_v1_signature(apk)
+        block_state = _signing_block_state(apk, central_directory_offset)
+    except (OSError, ValueError) as error:
+        raise ApkVerificationError(
+            "CORRUPTED_APK",
+            "APK signing block is malformed",
+        ) from error
+    if block_state == "unknown" and not has_v1_signature:
+        raise ApkVerificationError(
+            "UNKNOWN",
+            "APK contains an unrecognized signing block",
+        )
+    has_signature_material = has_v1_signature or block_state == "signature"
+
+    try:
+        signed_result = run(
+            [apksigner, "verify", "--verbose", "--print-certs", str(apk)]
+        )
+    except OSError as error:
+        raise ApkVerificationError(
+            "UNKNOWN",
+            "APK signature verifier could not be started",
+        ) from error
+
+    if mode == "unsigned-validation":
+        if signed_result.returncode == 0:
+            if has_signature_material:
+                raise ApkVerificationError("SIGNED_APK", "Validation APK is signed")
+            raise ApkVerificationError(
+                "UNKNOWN",
+                "APK verifier accepted an unrecognized signature format",
+            )
+        if has_signature_material:
+            raise ApkVerificationError(
+                "INVALID_SIGNATURE",
+                "Validation APK contains invalid signature material",
+            )
+        # Accept only apksigner's precise unsigned diagnostic after ZIP checks.
+        if (
+            signed_result.returncode != 1
+            or signed_result.stdout
+            or signed_result.stderr.decode("utf-8", errors="replace").splitlines()
+            != ["DOES NOT VERIFY", "ERROR: Missing META-INF/MANIFEST.MF"]
+        ):
+            raise ApkVerificationError(
+                "UNKNOWN",
+                "APK signature verifier returned an unrecognized diagnostic",
+            )
+        return "UNSIGNED_VALID_APK"
+
+    if signed_result.returncode != 0:
+        raise ApkVerificationError(
+            "INVALID_SIGNATURE",
+            "Formal APK signature verification failed",
+        )
+    if not has_signature_material:
+        raise ApkVerificationError(
+            "UNKNOWN",
+            "Formal APK contains no recognized v1, v2, or v3 signature",
+        )
+    if keystore is None or key_alias is None or not store_password:
+        raise ApkVerificationError(
+            "INVALID_SIGNATURE",
+            "Formal APK signer identity configuration is incomplete",
+        )
+    if not key_alias or not Path(keystore).is_file():
+        raise ApkVerificationError(
+            "INVALID_SIGNATURE",
+            "Formal APK signer identity configuration is incomplete",
+        )
+
+    keytool_path = keytool or shutil.which("keytool")
+    if keytool_path is None:
+        raise ApkVerificationError(
+            "UNKNOWN",
+            "Java keytool is unavailable for signer identity verification",
+        )
+    keytool_env = dict(os.environ)
+    keytool_env["ANDROID_STORE_PASSWORD"] = store_password
+    certificate_result = run(
+        [
+            keytool_path,
+            "-exportcert",
+            "-keystore",
+            str(keystore),
+            "-alias",
+            key_alias,
+            "-storepass:env",
+            "ANDROID_STORE_PASSWORD",
+        ],
+        env=keytool_env,
+    )
+    if certificate_result.returncode != 0 or not certificate_result.stdout:
+        raise ApkVerificationError(
+            "INVALID_SIGNATURE",
+            "Configured Android keystore certificate could not be exported",
+        )
+    expected_digest = hashlib.sha256(certificate_result.stdout).hexdigest()
+    actual_digests = {
+        digest.replace(":", "").lower()
+        for digest in _CERTIFICATE_DIGEST.findall(
+            signed_result.stdout.decode("utf-8", errors="replace")
+        )
+    }
+    if actual_digests != {expected_digest}:
+        raise ApkVerificationError(
+            "INVALID_SIGNATURE",
+            "APK signer does not match the configured Android keystore",
+        )
+    return "SIGNED_APK"
+
+
+def _resolve_command(args: argparse.Namespace) -> int:
+    mode = signing_mode(
+        args.event,
+        args.ref,
+        args.release_validation,
+        args.authorize_formal_signing,
+    )
+    print(f"should_sign={'true' if mode == 'formal' else 'false'}")
+    print(f"android_signing_mode={mode}")
+    return 0
+
+
+def _verify_command(args: argparse.Namespace) -> int:
+    try:
+        status = verify_apk(
+            Path(args.apk),
+            args.mode,
+            args.apksigner,
+            keystore=Path(args.keystore) if args.keystore else None,
+            key_alias=args.key_alias,
+            keytool=args.keytool,
+            store_password=os.environ.get("ANDROID_STORE_PASSWORD"),
+        )
+    except ApkVerificationError as error:
+        print(
+            f"apk_status={error.status}\nAndroid APK verification failed: {error}",
+            file=sys.stderr,
+        )
+        return 1
+    except (OSError, ValueError) as error:
+        print(
+            f"apk_status=UNKNOWN\nAndroid APK verification failed: {error}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"apk_status={status}")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    resolve_parser = subparsers.add_parser("resolve")
+    resolve_parser.add_argument("--event", required=True)
+    resolve_parser.add_argument("--ref", required=True)
+    resolve_parser.add_argument("--release-validation", default="false")
+    resolve_parser.add_argument("--authorize-formal-signing", default="false")
+    resolve_parser.set_defaults(handler=_resolve_command)
+
+    verify_parser = subparsers.add_parser("verify-apk")
+    verify_parser.add_argument("--mode", required=True)
+    verify_parser.add_argument("--apk", required=True)
+    verify_parser.add_argument("--apksigner", required=True)
+    verify_parser.add_argument("--keystore")
+    verify_parser.add_argument("--key-alias")
+    verify_parser.add_argument("--keytool")
+    verify_parser.set_defaults(handler=_verify_command)
+    args = parser.parse_args(argv)
+    return args.handler(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

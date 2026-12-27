@@ -1,4 +1,6 @@
 import java.util.Properties
+import org.gradle.api.Action
+import org.gradle.api.execution.TaskExecutionGraph
 
 plugins {
     id("com.android.application")
@@ -6,19 +8,46 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val androidSigningMode = providers.gradleProperty("fluxoraAndroidSigningMode").orNull
+    ?: System.getenv("FLUXORA_ANDROID_SIGNING_MODE")
+if (androidSigningMode != null && androidSigningMode !in setOf("formal", "unsigned-validation")) {
+    throw GradleException("Android signing mode is invalid.")
+}
+
+val usesFormalSigning = androidSigningMode == "formal"
 val localProperties = Properties().apply {
-    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    if (usesFormalSigning) {
+        rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
 }
+val mStoreFile = if (usesFormalSigning) file("keystore.jks") else null
+val mStorePassword: String? = if (usesFormalSigning) {
+    (System.getenv("FLUXORA_ANDROID_STORE_PASSWORD")
+        ?: localProperties.getProperty("storePassword"))?.takeIf { it.isNotBlank() }
+} else null
+val mKeyAlias: String? = if (usesFormalSigning) {
+    (System.getenv("FLUXORA_ANDROID_KEY_ALIAS")
+        ?: localProperties.getProperty("keyAlias"))?.takeIf { it.isNotBlank() }
+} else null
+val mKeyPassword: String? = if (usesFormalSigning) {
+    (System.getenv("FLUXORA_ANDROID_KEY_PASSWORD")
+        ?: localProperties.getProperty("keyPassword"))?.takeIf { it.isNotBlank() }
+} else null
 
-val mStoreFile = file("keystore.jks")
-val mStorePassword: String? = localProperties.getProperty("storePassword")?.takeIf { it.isNotBlank() }
-val mKeyAlias: String? = localProperties.getProperty("keyAlias")?.takeIf { it.isNotBlank() }
-val mKeyPassword: String? = localProperties.getProperty("keyPassword")?.takeIf { it.isNotBlank() }
-
-val isReleaseBuild = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
-if (isReleaseBuild && (!mStoreFile.exists() || mStoreFile.length() == 0L || mStorePassword == null || mKeyAlias == null || mKeyPassword == null)) {
-    throw GradleException("Android Release Signing Error: KEYSTORE, KEY_ALIAS, STORE_PASSWORD, or KEY_PASSWORD configurations are missing. Fallback to debug signing is strictly prohibited.")
-}
+gradle.taskGraph.whenReady(Action<TaskExecutionGraph> {
+    val releaseBuildRequested = allTasks.any {
+        it.name.contains("release", ignoreCase = true)
+    }
+    if (releaseBuildRequested && androidSigningMode == null) {
+        throw GradleException("Android Release builds require an explicit formal or unsigned-validation signing mode.")
+    }
+    if (releaseBuildRequested && usesFormalSigning &&
+        (mStoreFile == null || !mStoreFile.isFile || mStoreFile.length() == 0L ||
+            mStorePassword == null || mKeyAlias == null || mKeyPassword == null)
+    ) {
+        throw GradleException("Android formal signing is missing KEYSTORE, KEY_ALIAS, STORE_PASSWORD, or KEY_PASSWORD. Debug-signing fallback is prohibited.")
+    }
+})
 
 // Flutter plugins in this project still use the legacy AGP DSL.
 @Suppress("DEPRECATION_ERROR")
@@ -41,11 +70,13 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = mStoreFile
-            storePassword = mStorePassword ?: ""
-            keyAlias = mKeyAlias ?: ""
-            keyPassword = mKeyPassword ?: ""
+        if (usesFormalSigning) {
+            create("release") {
+                storeFile = mStoreFile
+                storePassword = mStorePassword ?: ""
+                keyAlias = mKeyAlias ?: ""
+                keyPassword = mKeyPassword ?: ""
+            }
         }
     }
 
@@ -57,7 +88,11 @@ android {
         release {
             isMinifyEnabled = true
             isDebuggable = false
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (usesFormalSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                null
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
