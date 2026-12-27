@@ -183,6 +183,32 @@ class WindowsNativeAssetsTest(unittest.TestCase):
             workflow.index("Upload Windows build validation records"),
         )
 
+    def test_workflow_selects_latest_available_target_architecture_crt(self):
+        workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
+        step = re.search(
+            r"(?ms)^      - name: Resolve Visual Studio VC Runtime \(Windows\)\n(?P<body>.*?)(?=^      - name: |^  [A-Za-z_][A-Za-z0-9_-]*:\s*$|\Z)",
+            workflow,
+        )
+        self.assertIsNotNone(step)
+        body = step.group("body")
+        self.assertIn("-all -products '*' -requires $requiredComponent", body)
+        self.assertIn("foreach ($installation in $installations)", body)
+        self.assertIn("foreach ($candidate in Get-ChildItem", body)
+        self.assertIn('"$bundleArch\\Microsoft.VC143.CRT"', body)
+        self.assertIn("Sort-Object Version -Descending", body)
+        self.assertIn("No official VC143 redistributable for $bundleArch", body)
+        self.assertNotIn("$vswhere -latest", body)
+
+        provenance = re.search(
+            r"(?ms)^      - name: Record Windows toolchain provenance\n(?P<body>.*?)(?=^      - name: |^  [A-Za-z_][A-Za-z0-9_-]*:\s*$|\Z)",
+            workflow,
+        )
+        self.assertIsNotNone(provenance)
+        self.assertLess(
+            provenance.group("body").index("flutter --version\n"),
+            provenance.group("body").index("flutter --version --machine"),
+        )
+
     def test_accepts_matching_dll_and_flutter_aot(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

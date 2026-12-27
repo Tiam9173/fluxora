@@ -272,35 +272,57 @@ jobs:
           } else {
             'Microsoft.VisualStudio.Component.VC.Tools.x86.x64'
           }
-          $installation = (& $vswhere -latest -products '*' -requires $requiredComponent -property installationPath | Select-Object -First 1)
-          if (-not $installation) {
+          $installations = @(
+            & $vswhere -all -products '*' -requires $requiredComponent -property installationPath |
+              ForEach-Object { $_.Trim() } |
+              Where-Object { $_ } |
+              Sort-Object -Unique
+          )
+          if ($installations.Count -eq 0) {
             Write-Error 'A Visual Studio MSVC toolset installation was not found.'
             exit 1
           }
-          $redistRoot = Join-Path $installation 'VC\Redist\MSVC'
-          $redistVersion = Get-ChildItem -LiteralPath $redistRoot -Directory |
-            Where-Object { $_.Name -match '^14\.\d+\.\d+$' } |
-            Sort-Object { [version]$_.Name } -Descending |
-            Select-Object -First 1
-          if (-not $redistVersion) {
-            Write-Error 'The Visual Studio MSVC redistributable directory is missing.'
-            exit 1
-          }
           $bundleArch = if ('${{ matrix.arch }}' -eq 'arm64') { 'arm64' } else { 'x64' }
-          $crtDir = Join-Path $redistVersion.FullName "$bundleArch\Microsoft.VC143.CRT"
-          if (-not (Test-Path -LiteralPath $crtDir -PathType Container)) {
-            Write-Error "The official VC143 redistributable for $bundleArch is missing."
-            exit 1
-          }
           $runtimeNames = @('msvcp140.dll', 'vcruntime140.dll')
           if ($bundleArch -eq 'x64') { $runtimeNames += 'vcruntime140_1.dll' }
+          $redistCandidates = @(
+            foreach ($installation in $installations) {
+              $redistRoot = Join-Path $installation 'VC\Redist\MSVC'
+              if (-not (Test-Path -LiteralPath $redistRoot -PathType Container)) {
+                continue
+              }
+              foreach ($candidate in Get-ChildItem -LiteralPath $redistRoot -Directory |
+                Where-Object { $_.Name -match '^14\.\d+\.\d+$' }) {
+                $candidateCrtDir = Join-Path $candidate.FullName "$bundleArch\Microsoft.VC143.CRT"
+                if (-not (Test-Path -LiteralPath $candidateCrtDir -PathType Container)) {
+                  continue
+                }
+                $missingRuntime = @(
+                  $runtimeNames | Where-Object {
+                    -not (Test-Path -LiteralPath (Join-Path $candidateCrtDir $_) -PathType Leaf)
+                  }
+                )
+                if ($missingRuntime.Count -eq 0) {
+                  [pscustomobject]@{
+                    Version = [version]$candidate.Name
+                    VersionName = $candidate.Name
+                    CrtDir = $candidateCrtDir
+                  }
+                }
+              }
+            }
+          )
+          $redistVersion = $redistCandidates |
+            Sort-Object Version -Descending |
+            Select-Object -First 1
+          if (-not $redistVersion) {
+            Write-Error "No official VC143 redistributable for $bundleArch with all required files was found."
+            exit 1
+          }
+          $crtDir = $redistVersion.CrtDir
           $runtimeFiles = @()
           foreach ($name in $runtimeNames) {
             $file = Join-Path $crtDir $name
-            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
-              Write-Error "Official VC143 runtime is missing: $name"
-              exit 1
-            }
             $runtimeFiles += [ordered]@{
               name = $name
               size = (Get-Item -LiteralPath $file).Length
@@ -316,7 +338,7 @@ jobs:
           } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $runtimeManifest -Encoding utf8NoBOM
           [ordered]@{
             source = 'Visual Studio MSVC redistributable'
-            version = $redistVersion.Name
+            version = $redistVersion.VersionName
             toolset = 'VC143'
             architecture = $bundleArch
             relative_directory = "$bundleArch/Microsoft.VC143.CRT"
@@ -324,12 +346,13 @@ jobs:
           } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "build/native-assets/vc-runtime-source-info-$bundleArch.json" -Encoding utf8NoBOM
           "FLUXORA_MSVC_CRT_DIR=$crtDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "FLUXORA_MSVC_RUNTIME_SOURCE=$runtimeManifest" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "Selected Visual Studio VC143 $bundleArch redistributable $($redistVersion.Name)."
+          Write-Host "Selected Visual Studio VC143 $bundleArch redistributable $($redistVersion.VersionName)."
 
       - name: Record Windows toolchain provenance
         if: matrix.platform == 'windows'
         shell: bash
         run: |
+          flutter --version
           FLUTTER_VERSION="$(flutter --version --machine | python -c 'import json,sys; print(json.load(sys.stdin)["frameworkVersion"])')"
           GO_VERSION="$(go version | awk '{print $3}')"
           RUST_VERSION="$(rustc --version | awk '{print $2}')"
