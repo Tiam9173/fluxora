@@ -3741,13 +3741,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(profilesProvider).first.label, '编辑后的名称');
     expect(container.read(profilesProvider).first.isUpdating, isFalse);
-    expect(
-      find.textContaining('Update unavailable', findRichText: true),
-      findsWidgets,
-    );
+    expect(find.textContaining('Update unavailable'), findsNothing);
     await capture(tester, 'profile-stack-update-error');
-    globalState.navigatorKey.currentState!.pop();
-    await tester.pumpAndSettle();
     controller.profileUpdate = null;
     await tester.tap(find.byKey(const ValueKey('profile-stack-refresh')));
     await tester.pumpAndSettle();

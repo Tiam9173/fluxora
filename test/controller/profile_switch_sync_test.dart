@@ -23,6 +23,7 @@ import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/services/core_health_service.dart';
 import 'package:fluxora/services/config_history.dart';
+import 'package:fluxora/services/profile_sync.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/manager/clash_manager.dart';
 import 'package:fluxora/views/config/dns.dart';
@@ -76,6 +77,15 @@ class _Paths extends Fake
   Future<String?> getTemporaryPath() async => Directory.systemTemp.path;
   @override
   Future<String?> getDownloadsPath() async => Directory.systemTemp.path;
+}
+
+class _LoopbackHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    final client = super.createHttpClient(context);
+    client.findProxy = (_) => 'DIRECT';
+    return client;
+  }
 }
 
 class _Core extends Fake
@@ -1488,6 +1498,55 @@ rules: ['MATCH,Select']
       skip: scriptDll.isEmpty,
     );
   }
+
+  testWidgets(
+    'startup cannot publish a missing profile after its source is deleted',
+    (tester) async {
+      await pumpStartup(tester);
+      await tester.runAsync(() async {
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        final requestStarted = Completer<void>();
+        final releaseResponse = Completer<void>();
+        final requests = <HttpRequest>[];
+        final listener = server.listen((request) {
+          requests.add(request);
+          if (!requestStarted.isCompleted) requestStarted.complete();
+          unawaited(() async {
+            await releaseResponse.future;
+            request.response.write('proxies: []\nrules: ["MATCH,DIRECT"]\n');
+            await request.response.close();
+          }());
+        });
+        final source = profiles.first.copyWith(
+          url: 'http://127.0.0.1:${server.port}/synthetic-subscription',
+        );
+        ref.read(profilesProvider.notifier).setProfile(source);
+        final sourceFile = await source.getFile();
+        await sourceFile.delete();
+        final setup = HttpOverrides.runWithHttpOverrides(
+          () => controller.setupClashConfig(strict: true),
+          _LoopbackHttpOverrides(),
+        );
+        try {
+          await requestStarted.future.timeout(const Duration(seconds: 3));
+          expect(requests, hasLength(1));
+          await controller.deleteProfile(source.id);
+          expect(ref.read(profilesProvider).getProfile(source.id), isNull);
+          releaseResponse.complete();
+          await expectLater(setup, throwsA(isA<ProfileSyncSourceException>()));
+          expect(ref.read(profilesProvider).getProfile(source.id), isNull);
+          expect(await sourceFile.exists(), isFalse);
+          expect(core.configReads, 0);
+          expect(core.setups, isEmpty);
+        } finally {
+          if (!releaseResponse.isCompleted) releaseResponse.complete();
+          await setup.catchError((Object _) {});
+          await listener.cancel();
+          await server.close(force: true);
+        }
+      });
+    },
+  );
 
   for (final platform in ['windows', 'macos', 'linux', 'android']) {
     testWidgets(
