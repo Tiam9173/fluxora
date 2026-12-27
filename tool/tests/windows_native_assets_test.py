@@ -328,6 +328,30 @@ class WindowsNativeAssetsTest(unittest.TestCase):
             self.assertEqual(dartjni["imports"], [])
             self.assertEqual(dartjni["delay_imports"], ["jvm.dll"])
 
+    def test_rejects_normal_jvm_import_even_when_jvm_is_bundled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_bundle(root, checker.EXPECTED_MACHINES["x64"])
+            (root / "jvm.dll").write_bytes(fake_pe(checker.EXPECTED_MACHINES["x64"]))
+            (root / "dartjni.dll").write_bytes(
+                fake_pe(
+                    checker.EXPECTED_MACHINES["x64"],
+                    imports=("jvm.dll",),
+                )
+            )
+
+            result = checker.validate(root, "x64")
+
+            self.assertFalse(result["passed"])
+            self.assertTrue(
+                any(
+                    "delay-only import must not be a normal import: "
+                    "jvm.dll (required by dartjni.dll)" in error
+                    for error in result["errors"]
+                ),
+                result["errors"],
+            )
+
     def test_rejects_missing_private_delay_imports_and_only_allows_known_jvm_edge(self):
         for importer, imported in (
             ("FlutterEngine.dll", "optional.dll"),

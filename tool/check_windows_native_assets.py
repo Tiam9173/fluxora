@@ -515,7 +515,12 @@ def _validate_entries(entries, bundle, arch, runtime_source=None):
         for imported_name in pe["imports"]:
             imported_file = PureWindowsPath(imported_name).name
             key = imported_file.casefold()
-            if VC_RUNTIME_IMPORT.fullmatch(imported_file):
+            if (path.casefold(), key) in OPTIONAL_DELAY_IMPORTS:
+                errors.append(
+                    f"delay-only import must not be a normal import: "
+                    f"{imported_file} (required by {path})"
+                )
+            elif VC_RUNTIME_IMPORT.fullmatch(imported_file):
                 vc_imports.setdefault(
                     key,
                     {
