@@ -1,4 +1,5 @@
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/subscription_changes.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/services/profile_sync.dart';
@@ -30,7 +31,6 @@ class ProfileSyncSession {
   int _nextBatchId = 0;
   final _batches = <int, _ProfileSyncBatch>{};
   ProfileSyncProgressOverlay? _progress;
-  ProfileSyncCompletion? _latestCompletion;
   final _busyProfiles = <String, ({Profile profile, Object incarnation})>{};
 
   Future<void> runFullSync(Future<void> Function() action) {
@@ -89,7 +89,8 @@ class ProfileSyncSession {
     Map<String, Object?> tokens,
   ) => ProfileSyncReport([
     for (final item in report.items)
-      if (item.status == ProfileSyncStatus.failed &&
+      if ((item.status == ProfileSyncStatus.failed ||
+              item.status == ProfileSyncStatus.updated) &&
           !isCurrent(item.id, item.requestKey, tokens))
         item.copyWith(
           status: !disposed && !_identities.containsKey(item.id)
@@ -193,7 +194,6 @@ class ProfileSyncSession {
     _activeBatches = 0;
     _batches.clear();
     _identities.clear();
-    _latestCompletion = null;
     // Runtime busy flags are omitted from persisted profiles, but the current
     // config may still be used to seed a replacement ProviderContainer.
     if (_busyProfiles.isNotEmpty) {
@@ -246,7 +246,7 @@ Future<void> syncProfileSources(
 ) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final session = container.read(profileSyncSessionProvider);
-  final updateController = globalState.appController.updateProfile;
+  final updateController = globalState.appController.updateProfileWithInsights;
   final profiles = List<Profile>.of(sources);
   final tokens = session.capture(profiles);
   final batch = session.begin(profiles, tokens);
@@ -281,10 +281,9 @@ void _showProfileSyncCompletion(
   ProviderContainer container,
   ProfileSyncSession session,
   ProfileSyncCompletion completion,
-  Future<void> Function(Profile profile) updateController,
+  Future<SubscriptionChangeSummary?> Function(Profile profile) updateController,
 ) {
   if (!completion.announce) return;
-  session._latestCompletion = completion;
   final finalReport = completion.report;
   if (finalReport.items.isEmpty ||
       finalReport.items.every(
@@ -296,17 +295,16 @@ void _showProfileSyncCompletion(
   showProfileSyncResult(
     finalReport,
     onDetails: () {
-      final latest = session._latestCompletion;
-      if (session.disposed || latest == null) return;
+      if (session.disposed) return;
       showProfileSyncDetails(
-        latest.report,
+        completion.report,
         normalizeReport: (previous) =>
-            session.normalize(previous, latest.tokens),
+            session.normalize(previous, completion.tokens),
         onRetry: (previous) => _retryFailedProfiles(
           container,
           session,
           previous,
-          latest.tokens,
+          completion.tokens,
           updateController,
         ),
       );
@@ -320,7 +318,8 @@ Future<ProfileSyncReport> _runProfileBatch(
   Iterable<Profile> profiles,
   Map<String, Object?> tokens,
   ProfileSyncBatchHandle batch,
-  Future<void> Function(Profile profile) updateController, {
+  Future<SubscriptionChangeSummary?> Function(Profile profile)
+  updateController, {
   Map<String, String>? expectedRequests,
 }) async {
   final busyOwners = <String, Object>{};
@@ -332,7 +331,8 @@ Future<ProfileSyncReport> _runProfileBatch(
     expectedRequests: expectedRequests,
     readCurrent: current,
     isCurrent: (id, key) => session.isCurrent(id, key, tokens),
-    update: (source) async {
+    update: (_) async {},
+    updateWithInsights: (source) async {
       final latest = current(source.id);
       if (latest == null) {
         throw ProfileSyncSourceException(ProfileSyncStatus.removed);
@@ -344,7 +344,7 @@ Future<ProfileSyncReport> _runProfileBatch(
       )) {
         throw ProfileSyncSourceException(ProfileSyncStatus.changed);
       }
-      await updateController(latest.copyWith(isUpdating: false));
+      return updateController(latest.copyWith(isUpdating: false));
     },
     setUpdating: (id, updating) {
       final latest = current(id);
@@ -385,7 +385,7 @@ Future<ProfileSyncReport> _retryFailedProfiles(
   ProfileSyncSession session,
   ProfileSyncReport previous,
   Map<String, Object?> tokens,
-  Future<void> Function(Profile profile) updateController,
+  Future<SubscriptionChangeSummary?> Function(Profile profile) updateController,
 ) async {
   final normalized = session.normalize(previous, tokens);
   final retries = normalized.items

@@ -43,6 +43,7 @@ import 'common/config_diff.dart';
 import 'common/common.dart';
 import 'common/quick_control_window.dart';
 import 'common/startup_cancellation.dart';
+import 'common/subscription_changes.dart';
 import 'common/startup_timing.dart';
 import 'common/external_control.dart';
 import 'common/flclash_database_extractor.dart';
@@ -152,7 +153,8 @@ class AppController {
           String requestKey,
           bool validate,
           bool Function() isCurrent,
-          Future<void> result,
+          void Function() requestInsights,
+          Future<SubscriptionChangeSummary?> result,
         })
       >{};
   Timer? _idleGcTimer;
@@ -1452,21 +1454,30 @@ class AppController {
     }
   }
 
-  Future<void> updateProfile(Profile profile, {bool validate = true}) =>
-      _refreshProfile(profile, validate: validate);
+  Future<void> updateProfile(Profile profile, {bool validate = true}) async {
+    await _refreshProfile(profile, validate: validate);
+  }
+
+  Future<SubscriptionChangeSummary?> updateProfileWithInsights(
+    Profile profile, {
+    bool validate = true,
+  }) => _refreshProfile(profile, validate: validate, includeInsights: true);
 
   // Only the editor can replace a subscription URL. An old background
   // snapshot is neither a request to undo an edit nor to recreate a profile.
   Future<void> applyProfileUrlEdit(
     Profile profile, {
     required Profile expected,
-  }) => _refreshProfile(profile, validate: true, expected: expected);
+  }) async {
+    await _refreshProfile(profile, validate: true, expected: expected);
+  }
 
-  Future<void> _refreshProfile(
+  Future<SubscriptionChangeSummary?> _refreshProfile(
     Profile profile, {
     required bool validate,
     Profile? expected,
     bool applyCurrentConfig = true,
+    bool includeInsights = false,
   }) async {
     Profile? current() =>
         _disposed ? null : _ref.read(profilesProvider).getProfile(profile.id);
@@ -1490,6 +1501,7 @@ class AppController {
       if (validate && !pending.validate) {
         throw ProfileSyncSourceException(ProfileSyncStatus.busy);
       }
+      if (includeInsights) pending.requestInsights();
       return pending.result;
     }
 
@@ -1513,7 +1525,7 @@ class AppController {
         latest.userAgent == original.userAgent &&
         latest.lastUpdateDate == original.lastUpdateDate &&
         (!editing || latest == original);
-    Future<void> refresh() async {
+    Future<SubscriptionChangeSummary?> refresh() async {
       void checkSource() {
         final latest = current();
         if (latest == null) {
@@ -1524,10 +1536,44 @@ class AppController {
         }
       }
 
+      String? previousContent;
+      String? preparedContent;
+      String? manualStore;
+      var captured = false;
+      var captureStatus = SubscriptionChangeStatus.unavailable;
+      int? manualPreserved;
       var updated = await source.update(
         validate: validate,
         beforeWrite: () async => checkSource(),
         beforeReplace: checkSource,
+        captureBeforePublish: (file, content) async {
+          // A caller sharing this download can opt in before publication.
+          if (!includeInsights) return;
+          try {
+            const limit = 8 * 1024 * 1024;
+            if (await file.exists()) {
+              final bytes = await file
+                  .openRead(0, limit + 1)
+                  .fold<List<int>>(
+                    <int>[],
+                    (buffer, chunk) => buffer..addAll(chunk),
+                  );
+              if (bytes.length > limit) {
+                captureStatus = SubscriptionChangeStatus.resourceLimit;
+                return;
+              }
+              previousContent = utf8.decode(bytes);
+            }
+            manualStore = await ManualProxyHelper.readManualStoreForComparison(
+              source,
+            );
+            preparedContent = content;
+            captured = true;
+          } catch (_) {
+            previousContent = null;
+            manualStore = null;
+          }
+        },
       );
       checkSource();
       updated = await ManualProxyHelper.restoreManualProxies(
@@ -1536,8 +1582,70 @@ class AppController {
           checkSource();
           return true;
         },
+        onRestored: (count) => manualPreserved = count,
       );
       checkSource();
+      SubscriptionChangeSummary? changes;
+      if (includeInsights) {
+        var selectionSnapshot = const <String, String>{};
+        var selectionSnapshotCaptured = false;
+        try {
+          final manualStoreUncertain =
+              await ManualProxyHelper.readManualStoreForComparison(source) !=
+              manualStore;
+          selectionSnapshot = Map<String, String>.of(
+            current()?.selectedMap ?? const <String, String>{},
+          );
+          selectionSnapshotCaptured = true;
+          changes = !captured || preparedContent == null
+              ? SubscriptionChangeSummary(status: captureStatus)
+              : await analyzeSubscriptionChanges(
+                  SubscriptionChangeInput(
+                    beforeYaml: previousContent,
+                    afterYaml: preparedContent!,
+                    manualStoreJson: manualStore,
+                    manualStoreUncertain: manualStoreUncertain,
+                    manualPreserved: manualPreserved,
+                    savedSelections: selectionSnapshot,
+                    hasScriptOrOverrides:
+                        source.overrideData.enable ||
+                        source.scriptId != null ||
+                        (source.useScriptOverride &&
+                            globalState.config.scriptProps.currentScript !=
+                                null),
+                    firstImport:
+                        previousContent == null &&
+                        original.lastUpdateDate == null,
+                    encrypted: source.ageSecretKey?.isNotEmpty == true,
+                  ),
+                );
+          if (await ManualProxyHelper.readManualStoreForComparison(source) !=
+              manualStore) {
+            changes = const SubscriptionChangeSummary(
+              status: SubscriptionChangeStatus.unavailable,
+            );
+          }
+        } catch (_) {
+          changes = const SubscriptionChangeSummary(
+            status: SubscriptionChangeStatus.unavailable,
+          );
+        }
+        // Comparison runs outside publication locks; recheck after its await.
+        checkSource();
+        changes = changes.copyWith(
+          updatedAt: updated.lastUpdateDate,
+          manualPreserved: manualPreserved,
+          clearSelectionImpact:
+              selectionSnapshotCaptured &&
+              !mapEquals(
+                selectionSnapshot,
+                current()?.selectedMap ?? const <String, String>{},
+              ),
+        );
+        previousContent = null;
+        preparedContent = null;
+        manualStore = null;
+      }
       final latest = current();
       if (!editing && latest != null) {
         // Never overwrite a concurrent rule, selection or local label edit
@@ -1557,6 +1665,7 @@ class AppController {
       if (applyCurrentConfig && _profileFeedsCurrentConfig(profile.id)) {
         applyProfileDebounce(silence: true);
       }
+      return changes;
     }
 
     final result = refresh();
@@ -1564,10 +1673,11 @@ class AppController {
       requestKey: requestKey,
       validate: validate,
       isCurrent: () => sourceIsCurrent(current()),
+      requestInsights: () => includeInsights = true,
       result: result,
     );
     try {
-      await result;
+      return await result;
     } finally {
       if (identical(_updatingProfileIds[profile.id]?.result, result)) {
         _updatingProfileIds.remove(profile.id);

@@ -6372,5 +6372,96 @@
       }
     }
   },
-  "syncCompletedWithSkips": "일부 구독을 건너뛰고 동기화를 완료했습니다"
+  "syncCompletedWithSkips": "일부 구독을 건너뛰고 동기화를 완료했습니다",
+  "changesTitle": "구독 변경",
+  "changesView": "변경 보기",
+  "changesFound": "구독 노드가 변경됨",
+  "changesNone": "노드 변경 없음",
+  "changesOrderOnly": "노드 순서만 변경됨",
+  "changesPartial": "부분 비교: 신뢰성 있게 비교할 수 있는 내용만 포함",
+  "changesFirstImport": "첫 업데이트: 이전 기준 없음",
+  "changesMissingBaseline": "이전 구성이 없어 변경을 알 수 없음",
+  "changesInvalidBaseline": "이전 구성을 신뢰성 있게 비교할 수 없음",
+  "changesEncrypted": "암호화된 구성: 비교할 수 없음",
+  "changesSourceChanged": "소스가 변경되어 이 비교는 더 이상 최신이 아님",
+  "changesResourceLimit": "비교 제한에 도달하여 변경을 알 수 없음",
+  "changesUnavailable": "업데이트 완료, 변경 비교 사용 불가",
+  "changesScope": "구독 파일에서 확실히 식별되는 인라인 노드만 비교합니다. Provider 내부, 스크립트, 재정의, 실행 중인 구성은 제외됩니다.",
+  "changesTotals": "비교한 노드: {before} → {after}",
+  "@changesTotals": {
+    "placeholders": {
+      "before": {
+        "type": "Object"
+      },
+      "after": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesAdded": "추가",
+  "changesRemoved": "제거",
+  "changesModified": "구성 변경",
+  "changesRenamed": "이름 변경",
+  "changesImpact": "가능한 영향",
+  "changesSavedRemoved": "저장된 선택이 제거된 노드를 참조할 수 있음",
+  "changesSavedModified": "저장된 선택이 변경된 노드를 참조함",
+  "changesGroups": "정책 그룹 변경",
+  "changesReferences": "정적 참조 검토가 필요할 수 있음",
+  "changesManualKept": "수동 노드 유지됨",
+  "changesManualMatchUnknown": "저장된 수동 노드와 일치하는 노드가 있어 노드 수와 변경 사항을 확인할 수 없습니다.",
+  "changesProviderDefinitions": "Provider 정의가 변경되었습니다. 내부 노드는 추가로 가져오거나 비교하지 않았습니다.",
+  "changesSelectionImpactUnknown": "저장된 선택에 미치는 영향을 확인할 수 없습니다.",
+  "changesImpactScope": "정적 정보에 기반한 안내입니다. 저장된 선택은 활성 노드나 실행 오류를 뜻하지 않습니다. 선택과 규칙은 변경되지 않았습니다.",
+  "changesTruncated": "세부 정보는 최대 {count}개입니다. 합계에는 비교한 모든 노드가 포함됩니다.",
+  "@changesTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesPrivateNode": "비공개 노드",
+  "changesPreviousName": "이전 이름: {name}",
+  "@changesPreviousName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncFound": "동기화 완료: 구독 {count}개 변경됨",
+  "@changesSyncFound": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncNone": "동기화 완료: 노드 변경 없음",
+  "changesCategoryServer": "서버 주소 변경",
+  "changesCategoryPort": "포트 변경",
+  "changesCategoryProtocol": "프로토콜 변경",
+  "changesCategoryAuthentication": "인증 구성 변경",
+  "changesCategoryTls": "TLS 구성 변경",
+  "changesCategorySni": "SNI 구성 변경",
+  "changesCategoryAlpn": "ALPN 구성 변경",
+  "changesCategoryReality": "Reality 구성 변경",
+  "changesCategoryTransport": "전송 구성 변경",
+  "changesCategoryWebSocket": "WebSocket 구성 변경",
+  "changesCategoryGrpc": "gRPC 구성 변경",
+  "changesCategoryUdp": "UDP 구성 변경",
+  "changesCategoryDialer": "다이얼러 또는 프록시 참조 변경",
+  "changesCategoryOther": "노드 구성 변경",
+  "changesBeforeCount": "업데이트 전 비교 노드",
+  "changesAfterCount": "업데이트 후 비교 노드",
+  "changesFilterScope": "검색과 필터는 보관된 세부 정보 {count}개에만 적용됩니다. 요약 합계에는 이 목록 밖의 변경도 포함됩니다.",
+  "@changesFilterScope": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesNoRetainedMatches": "보관된 세부 정보에 일치하는 항목이 없습니다. 다른 변경은 세부 정보 제한 밖에 있을 수 있습니다.",
+  "changesNoMatches": "일치하는 변경 세부 정보 없음"
 }

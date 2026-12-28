@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:fluxora/services/profile_sync.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/profile_sync_feedback.dart';
+import 'package:fluxora/views/profiles/subscription_changes_view.dart';
+import 'package:fluxora/common/subscription_changes.dart';
+import 'package:fluxora/manager/message_manager.dart';
 import 'package:fluxora/widgets/sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -18,6 +21,7 @@ ProfileSyncReport _report({
   required int failed,
   int? completed,
   String label = '',
+  SubscriptionChangeSummary? changes,
 }) {
   final items = <ProfileSyncItem>[];
   for (var index = 0; index < (completed ?? total); index++) {
@@ -32,6 +36,7 @@ ProfileSyncReport _report({
         label: label,
         requestKey: 'opaque-$index',
         status: status,
+        changes: changes,
         issue: status == ProfileSyncStatus.failed
             ? ProfileSyncIssue.timeout
             : null,
@@ -40,6 +45,26 @@ ProfileSyncReport _report({
   }
   return ProfileSyncReport(items, total: total);
 }
+
+SubscriptionChangeSummary _changes({
+  SubscriptionChangeStatus status = SubscriptionChangeStatus.compared,
+  int added = 1,
+}) => SubscriptionChangeSummary(
+  status: status,
+  beforeCount: 4,
+  afterCount: 4 + added,
+  added: added,
+  removed: 0,
+  modified: 0,
+  renamed: 0,
+  unchanged: 4,
+  changes: [
+    SubscriptionNodeChange(
+      kind: SubscriptionChangeKind.added,
+      label: 'Synthetic safe node',
+    ),
+  ],
+);
 
 Widget _fixture(
   ProfileSyncReport report, {
@@ -195,6 +220,111 @@ void main() {
     _expectTitleFits(tester);
     await captureL10nPage(tester, 'desktop-all-success-dark');
   });
+
+  testWidgets('successful change result exposes an actionable insight', (
+    tester,
+  ) async {
+    await pumpL10nPage(
+      tester,
+      _fixture(_report(total: 1, updated: 1, failed: 0, changes: _changes())),
+      width: 1280,
+    );
+    expect(find.textContaining('Subscription nodes changed'), findsOneWidget);
+    final successful = find.byKey(
+      const ValueKey('profile-sync-result-synthetic-0'),
+    );
+    expect(tester.widget<ListTile>(successful).onTap, isNotNull);
+    await tester.tap(successful);
+    await tester.pumpAndSettle();
+    expect(find.byType(SubscriptionChangesPanel), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await captureL10nPage(tester, 'desktop-success-with-changes');
+  });
+
+  for (final (name, changes, title, action) in [
+    (
+      'compared zero',
+      const SubscriptionChangeSummary(
+        status: SubscriptionChangeStatus.compared,
+        beforeCount: 4,
+        afterCount: 4,
+        added: 0,
+        removed: 0,
+        modified: 0,
+        renamed: 0,
+        unchanged: 4,
+      ),
+      'Sync completed; no node changes',
+      false,
+    ),
+    (
+      'partial zero',
+      const SubscriptionChangeSummary(
+        status: SubscriptionChangeStatus.partial,
+        beforeCount: 4,
+        afterCount: 4,
+        added: 0,
+        removed: 0,
+        modified: 0,
+        renamed: 0,
+        unchanged: 4,
+      ),
+      'Updated 1 subscriptions',
+      true,
+    ),
+    (
+      'unavailable',
+      const SubscriptionChangeSummary(
+        status: SubscriptionChangeStatus.unavailable,
+      ),
+      'Updated 1 subscriptions',
+      true,
+    ),
+    ('no summary', null, 'Updated 1 subscriptions', false),
+    (
+      'uncompared nodes only',
+      const SubscriptionChangeSummary(
+        status: SubscriptionChangeStatus.partial,
+        uncompared: 2,
+      ),
+      'Updated 1 subscriptions',
+      true,
+    ),
+  ]) {
+    testWidgets('actual notifier handles $name without claiming zero changes', (
+      tester,
+    ) async {
+      await pumpL10nPage(
+        tester,
+        MessageManager(
+          child: Navigator(
+            key: globalState.navigatorKey,
+            onGenerateRoute: (_) =>
+                MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+          ),
+        ),
+        width: 1280,
+        scale: 1,
+      );
+      var actions = 0;
+      showProfileSyncResult(
+        _report(total: 1, updated: 1, failed: 0, changes: changes),
+        onDetails: () => actions++,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('View changes'), action ? findsOneWidget : findsNothing);
+      if (action) {
+        await tester.tap(find.text('View changes'));
+        await tester.pumpAndSettle();
+        expect(actions, 1);
+      }
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('long failed list remains scrollable at large font', (
     tester,

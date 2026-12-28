@@ -6372,5 +6372,96 @@
       }
     }
   },
-  "syncCompletedWithSkips": "同步已完成，部分订阅被跳过"
+  "syncCompletedWithSkips": "同步已完成，部分订阅被跳过",
+  "changesTitle": "订阅变化",
+  "changesView": "查看变化",
+  "changesFound": "订阅节点有变化",
+  "changesNone": "节点无变化",
+  "changesOrderOnly": "仅节点顺序变化",
+  "changesPartial": "部分比较：仅包含能够可靠比较的内容",
+  "changesFirstImport": "首次更新：没有旧版本基线",
+  "changesMissingBaseline": "旧配置不存在，变化情况未知",
+  "changesInvalidBaseline": "旧配置无法可靠比较",
+  "changesEncrypted": "加密配置：无法安全比较",
+  "changesSourceChanged": "来源已改变，此比较不再代表当前来源",
+  "changesResourceLimit": "达到比较资源上限，变化情况未知",
+  "changesUnavailable": "更新完成，变化比较不可用",
+  "changesScope": "仅比较订阅文件中可可靠识别的内联节点；不包含 Provider 内部节点、脚本、覆写及实际运行配置。",
+  "changesTotals": "比较范围内节点：{before} → {after}",
+  "@changesTotals": {
+    "placeholders": {
+      "before": {
+        "type": "Object"
+      },
+      "after": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesAdded": "新增",
+  "changesRemoved": "移除",
+  "changesModified": "配置变化",
+  "changesRenamed": "名称变化",
+  "changesImpact": "可能的使用影响",
+  "changesSavedRemoved": "保存的选择可能引用已移除节点",
+  "changesSavedModified": "保存的选择引用了配置变化节点",
+  "changesGroups": "策略组有变化",
+  "changesReferences": "静态引用可能需要检查",
+  "changesManualKept": "手动节点已保留",
+  "changesManualMatchUnknown": "部分节点与已保存的手动节点相同，因此无法确认节点总数及变化。",
+  "changesProviderDefinitions": "Provider 定义有变化；未额外获取或比较其内部节点。",
+  "changesSelectionImpactUnknown": "无法确认对已保存选择的影响。",
+  "changesImpactScope": "以上仅为静态提示。保存的选择不代表实际运行节点或运行故障；未修改任何选择或规则。",
+  "changesTruncated": "最多保留 {count} 项详情；汇总包含全部已比较节点。",
+  "@changesTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesPrivateNode": "已隐藏节点名称",
+  "changesPreviousName": "原名称：{name}",
+  "@changesPreviousName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncFound": "同步完成，{count} 个订阅有变化",
+  "@changesSyncFound": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncNone": "订阅同步完成，节点无变化",
+  "changesCategoryServer": "服务器地址发生变化",
+  "changesCategoryPort": "端口发生变化",
+  "changesCategoryProtocol": "协议类型发生变化",
+  "changesCategoryAuthentication": "认证配置发生变化",
+  "changesCategoryTls": "TLS 配置发生变化",
+  "changesCategorySni": "SNI 配置发生变化",
+  "changesCategoryAlpn": "ALPN 配置发生变化",
+  "changesCategoryReality": "Reality 配置发生变化",
+  "changesCategoryTransport": "传输协议配置发生变化",
+  "changesCategoryWebSocket": "WebSocket 配置发生变化",
+  "changesCategoryGrpc": "gRPC 配置发生变化",
+  "changesCategoryUdp": "UDP 配置发生变化",
+  "changesCategoryDialer": "拨号或前置配置引用发生变化",
+  "changesCategoryOther": "节点配置已变化",
+  "changesBeforeCount": "更新前节点（比较范围）",
+  "changesAfterCount": "更新后节点（比较范围）",
+  "changesFilterScope": "搜索与筛选仅覆盖已保留的 {count} 项详情；汇总还包含此列表之外的变化。",
+  "@changesFilterScope": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesNoRetainedMatches": "已保留的详情中没有匹配项；其他变化可能超出详情保留上限。",
+  "changesNoMatches": "没有匹配的变化详情"
 }

@@ -6372,5 +6372,96 @@
       }
     }
   },
-  "syncCompletedWithSkips": "همگام‌سازی با رد شدن برخی اشتراک‌ها پایان یافت"
+  "syncCompletedWithSkips": "همگام‌سازی با رد شدن برخی اشتراک‌ها پایان یافت",
+  "changesTitle": "تغییرات اشتراک",
+  "changesView": "مشاهدهٔ تغییرات",
+  "changesFound": "گره‌های اشتراک تغییر کرده‌اند",
+  "changesNone": "گره‌ها تغییری نکرده‌اند",
+  "changesOrderOnly": "فقط ترتیب گره‌ها تغییر کرده است",
+  "changesPartial": "مقایسهٔ جزئی: فقط محتوای قابل‌مقایسهٔ مطمئن لحاظ شده است",
+  "changesFirstImport": "به‌روزرسانی نخست: مبنای قبلی موجود نیست",
+  "changesMissingBaseline": "پیکربندی قبلی موجود نیست؛ تغییرات نامشخص است",
+  "changesInvalidBaseline": "مقایسهٔ مطمئن پیکربندی قبلی ممکن نیست",
+  "changesEncrypted": "پیکربندی رمزگذاری‌شده: مقایسه در دسترس نیست",
+  "changesSourceChanged": "منبع تغییر کرده است؛ این مقایسه دیگر به‌روز نیست",
+  "changesResourceLimit": "به سقف منابع مقایسه رسید؛ تغییرات نامشخص است",
+  "changesUnavailable": "به‌روزرسانی کامل شد؛ مقایسهٔ تغییرات در دسترس نیست",
+  "changesScope": "فقط گره‌های قابل‌شناسایی درون فایل اشتراک مقایسه می‌شوند. محتوای Provider، اسکریپت‌ها، بازنویسی‌ها و پیکربندی در حال اجرا خارج از این مقایسه‌اند.",
+  "changesTotals": "گره‌های مقایسه‌شده: {before} → {after}",
+  "@changesTotals": {
+    "placeholders": {
+      "before": {
+        "type": "Object"
+      },
+      "after": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesAdded": "افزوده‌شده",
+  "changesRemoved": "حذف‌شده",
+  "changesModified": "تغییر پیکربندی",
+  "changesRenamed": "تغییر نام",
+  "changesImpact": "تأثیر احتمالی",
+  "changesSavedRemoved": "انتخاب‌های ذخیره‌شده شاید به گره‌های حذف‌شده اشاره کنند",
+  "changesSavedModified": "انتخاب‌های ذخیره‌شده به گره‌های تغییرکرده اشاره دارند",
+  "changesGroups": "گروه‌های سیاست تغییر کرده‌اند",
+  "changesReferences": "ارجاع‌های ایستا شاید نیاز به بررسی داشته باشند",
+  "changesManualKept": "گره‌های دستی حفظ شده‌اند",
+  "changesManualMatchUnknown": "برخی گره‌ها با گره‌های دستی ذخیره‌شده یکسان‌اند؛ بنابراین تعداد و تغییرات گره‌ها قابل تأیید نیست.",
+  "changesProviderDefinitions": "تعریف‌های Provider تغییر کرده‌اند؛ گره‌های داخلی آن‌ها دریافت یا مقایسه نشده‌اند.",
+  "changesSelectionImpactUnknown": "تأثیر بر انتخاب‌های ذخیره‌شده قابل تأیید نیست.",
+  "changesImpactScope": "این‌ها فقط راهنمای ایستا هستند. انتخاب ذخیره‌شده گرهٔ فعال یا خرابی اجرا را تأیید نمی‌کند. هیچ انتخاب یا قاعده‌ای تغییر نکرده است.",
+  "changesTruncated": "حداکثر {count} جزئیات نمایش داده می‌شود. آمار همهٔ گره‌های مقایسه‌شده را شامل می‌شود.",
+  "@changesTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesPrivateNode": "گرهٔ خصوصی",
+  "changesPreviousName": "نام قبلی: {name}",
+  "@changesPreviousName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncFound": "همگام‌سازی کامل شد؛ {count} اشتراک تغییر کرده‌اند",
+  "@changesSyncFound": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncNone": "همگام‌سازی کامل شد؛ گره‌ها تغییری نکرده‌اند",
+  "changesCategoryServer": "نشانی سرور تغییر کرده است",
+  "changesCategoryPort": "درگاه تغییر کرده است",
+  "changesCategoryProtocol": "پروتکل تغییر کرده است",
+  "changesCategoryAuthentication": "پیکربندی احراز هویت تغییر کرده است",
+  "changesCategoryTls": "پیکربندی TLS تغییر کرده است",
+  "changesCategorySni": "پیکربندی SNI تغییر کرده است",
+  "changesCategoryAlpn": "پیکربندی ALPN تغییر کرده است",
+  "changesCategoryReality": "پیکربندی Reality تغییر کرده است",
+  "changesCategoryTransport": "پیکربندی انتقال تغییر کرده است",
+  "changesCategoryWebSocket": "پیکربندی WebSocket تغییر کرده است",
+  "changesCategoryGrpc": "پیکربندی gRPC تغییر کرده است",
+  "changesCategoryUdp": "پیکربندی UDP تغییر کرده است",
+  "changesCategoryDialer": "ارجاع شماره‌گیر یا پراکسی تغییر کرده است",
+  "changesCategoryOther": "پیکربندی گره تغییر کرده است",
+  "changesBeforeCount": "گره‌های مقایسه‌شده پیش از به‌روزرسانی",
+  "changesAfterCount": "گره‌های مقایسه‌شده پس از به‌روزرسانی",
+  "changesFilterScope": "جست‌وجو و پالایش فقط {count} مورد جزئیات نگه‌داشته‌شده را پوشش می‌دهند. آمار خلاصه تغییرات بیرون از این فهرست را نیز شامل می‌شود.",
+  "@changesFilterScope": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesNoRetainedMatches": "در جزئیات نگه‌داشته‌شده موردی یافت نشد. تغییرات دیگر ممکن است بیرون از سقف جزئیات باشند.",
+  "changesNoMatches": "جزئیات تغییری مطابق یافت نشد"
 }

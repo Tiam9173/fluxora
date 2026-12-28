@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/clash/service.dart';
+import 'package:fluxora/common/subscription_changes.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/controller.dart';
 import 'package:fluxora/l10n/l10n.dart';
@@ -134,6 +135,50 @@ class _StageFile extends Fake implements File {
   }
 }
 
+class _ManualReadGate {
+  _ManualReadGate(this.path);
+  final String path;
+  final entered = Completer<void>();
+  final release = Completer<void>();
+  int reads = 0;
+
+  Future<T> run<T>(Future<T> Function() action) {
+    final parent = Zone.current;
+    return IOOverrides.runZoned(
+      action,
+      createFile: (path) {
+        final file = parent.run(() => File(path));
+        return p.equals(path, this.path) ? _ManualReadFile(file, this) : file;
+      },
+    );
+  }
+}
+
+class _ManualReadFile extends Fake implements File {
+  _ManualReadFile(this.file, this.gate);
+  final File file;
+  final _ManualReadGate gate;
+  @override
+  String get path => file.path;
+  @override
+  Future<bool> exists() => file.exists();
+  @override
+  Future<String> readAsString({Encoding encoding = utf8}) =>
+      file.readAsString(encoding: encoding);
+  @override
+  Stream<List<int>> openRead([int? start, int? end]) async* {
+    if (++gate.reads == 3) {
+      // Capture, pre-comparison check, then post-isolate consistency check.
+      gate.entered.complete();
+      await gate.release.future;
+    }
+    final bytes = await file.readAsBytes();
+    final from = start ?? 0;
+    final to = (end ?? bytes.length).clamp(from, bytes.length);
+    yield bytes.sublist(from, to);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late HttpServer server;
@@ -216,7 +261,7 @@ void main() {
     await request.response.close();
   }
 
-  Future<void> failed(Future<void> task) =>
+  Future<void> failed(Future<Object?> task) =>
       expectLater(task, throwsA(isA<ProfileSyncSourceException>()));
 
   Future<void> mount(WidgetTester tester) => tester.pumpWidget(
@@ -250,12 +295,225 @@ void main() {
     isEmpty,
   );
 
+  raceTest(
+    'successful publication returns a safe node change summary',
+    () async {
+      const changedContent = '''
+proxies:
+  - name: Synthetic node
+    type: ss
+    server: 192.0.2.25
+    port: 443
+    cipher: aes-128-gcm
+    password: synthetic-secret
+rules: ["MATCH,DIRECT"]
+''';
+      final request = incoming.stream.first;
+      final task = controller.updateProfileWithInsights(
+        profile,
+        validate: false,
+      );
+      final response = await request;
+      await respond(response, changedContent);
+      final summary = await task;
+      expect(summary?.status, SubscriptionChangeStatus.compared);
+      expect(summary?.added, 1);
+      expect(summary?.beforeCount, 0);
+      expect(summary?.afterCount, 1);
+      expect(summary?.changes.single.label, 'Synthetic node');
+      expect(summary.toString(), isNot(contains('192.0.2.25')));
+      expect(summary.toString(), isNot(contains('synthetic-secret')));
+      expect(await file.readAsString(), contains('Synthetic node'));
+      expect(
+        container.read(profilesProvider).single.lastUpdateDate,
+        summary?.updatedAt,
+      );
+      expect(controller.applies, 0);
+      await noStagingFiles();
+    },
+  );
+
+  raceTest(
+    'insights caller shares an ordinary pending download and its comparison',
+    () async {
+      final request = incoming.stream.first;
+      final ordinary = controller.updateProfile(profile, validate: false);
+      final response = await request;
+      final first = controller.updateProfileWithInsights(
+        profile,
+        validate: false,
+      );
+      final second = controller.updateProfileWithInsights(
+        profile,
+        validate: false,
+      );
+      await respond(response, newer);
+      await ordinary;
+      final summary = await first;
+      expect(summary?.status, SubscriptionChangeStatus.compared);
+      expect(summary?.added, 0);
+      expect(summary?.removed, 0);
+      expect(await second, same(summary));
+      expect(requestCount, 1);
+      expect(await file.readAsString(), contains('MATCH,REJECT'));
+      expect(
+        container.read(profilesProvider).single.lastUpdateDate,
+        summary?.updatedAt,
+      );
+      expect(container.read(profilesProvider).single.isUpdating, isFalse);
+      await noStagingFiles();
+    },
+  );
+
+  raceTest(
+    'insights requested after capture stays unavailable without a second download',
+    () async {
+      final gate = _StageGate(file.parent.path);
+      final request = incoming.stream.first;
+      final ordinary = gate.run(
+        () => controller.updateProfile(profile, validate: false),
+      );
+      await respond(await request, newer);
+      await gate.entered.future;
+      final insights = controller.updateProfileWithInsights(
+        profile,
+        validate: false,
+      );
+      gate.release.complete();
+      await ordinary;
+      final summary = await insights;
+      expect(summary?.status, SubscriptionChangeStatus.unavailable);
+      expect(summary?.beforeCount, isNull);
+      expect(summary?.added, isNull);
+      expect(summary?.changes, isEmpty);
+      expect(requestCount, 1);
+      expect(await file.readAsString(), contains('MATCH,REJECT'));
+      expect(
+        container.read(profilesProvider).single.lastUpdateDate,
+        summary?.updatedAt,
+      );
+      expect(container.read(profilesProvider).single.isUpdating, isFalse);
+      await noStagingFiles();
+    },
+  );
+
+  raceTest(
+    'damaged comparison baseline does not fail a valid publication',
+    () async {
+      await file.writeAsString('proxies: [invalid yaml');
+      final request = incoming.stream.first;
+      final task = controller.updateProfileWithInsights(
+        profile,
+        validate: false,
+      );
+      await respond(await request, newer);
+      final summary = await task;
+      expect(summary?.status, SubscriptionChangeStatus.invalidBaseline);
+      expect(summary?.beforeCount, isNull);
+      expect(summary?.added, isNull);
+      expect(requestCount, 1);
+      expect(await file.readAsString(), contains('MATCH,REJECT'));
+      expect(
+        container.read(profilesProvider).single.lastUpdateDate,
+        summary?.updatedAt,
+      );
+      expect(container.read(profilesProvider).single.isUpdating, isFalse);
+      await noStagingFiles();
+    },
+  );
+
+  raceTest(
+    'manual store edited after comparison invalidates only its insights',
+    () async {
+      final store = File(
+        p.join(root.path, 'manual_proxies_${profile.id}.json'),
+      );
+      await store.writeAsString('[]');
+      final gate = _ManualReadGate(store.path);
+      final request = incoming.stream.first;
+      final task = gate.run(
+        () => controller.updateProfileWithInsights(profile, validate: false),
+      );
+      await respond(await request, newer);
+      await gate.entered.future;
+      const manual = '''
+[{"name":"Synthetic late manual node","type":"ss","server":"192.0.2.38","port":443,"password":"synthetic"}]
+''';
+      await store.writeAsString(manual);
+      gate.release.complete();
+      final summary = await task;
+      expect(summary?.status, SubscriptionChangeStatus.unavailable);
+      expect(summary?.added, isNull);
+      expect(summary?.manualPreserved, 0);
+      expect(await store.readAsString(), manual);
+      expect(requestCount, 1);
+      expect(await file.readAsString(), contains('MATCH,REJECT'));
+      expect(
+        container.read(profilesProvider).single.lastUpdateDate,
+        summary?.updatedAt,
+      );
+      expect(container.read(profilesProvider).single.isUpdating, isFalse);
+      await noStagingFiles();
+    },
+  );
+
+  raceTest(
+    'selection changes before insight completion clear selection impact counts',
+    () async {
+      const before = '''
+proxies:
+  - name: Removed
+    type: ss
+    server: host-a
+    port: 443
+rules: ["MATCH,DIRECT"]
+''';
+      const after = 'proxies: []\nrules: ["MATCH,DIRECT"]\n';
+      profile = profile.copyWith(selectedMap: const {'Main': 'Removed'});
+      container.read(profilesProvider.notifier).setProfile(profile);
+      await file.writeAsString(before);
+      final store = File(
+        p.join(root.path, 'manual_proxies_${profile.id}.json'),
+      );
+      await store.writeAsString('[]');
+      final gate = _ManualReadGate(store.path);
+      final request = incoming.stream.first;
+      final task = gate.run(
+        () => controller.updateProfileWithInsights(profile, validate: false),
+      );
+      await respond(await request, after);
+      await gate.entered.future;
+      container
+          .read(profilesProvider.notifier)
+          .updateProfile(
+            profile.id,
+            (current) => current.copyWith(selectedMap: const {'Main': 'Other'}),
+          );
+      gate.release.complete();
+      final summary = await task;
+      expect(summary?.status, SubscriptionChangeStatus.compared);
+      expect(summary?.removed, 1);
+      expect(summary?.selectedRemoved, isNull);
+      expect(summary?.selectedChanged, isNull);
+      expect(requestCount, 1);
+      expect(await file.readAsString(), after);
+      expect(container.read(profilesProvider).single.selectedMap, {
+        'Main': 'Other',
+      });
+      expect(container.read(profilesProvider).single.isUpdating, isFalse);
+      await noStagingFiles();
+    },
+  );
+
   for (final recreation in ['none', 'different URL', 'same URL']) {
     raceTest(
       'HTTP response cannot revive source after $recreation deletion',
       () async {
         final request = incoming.stream.first;
-        final task = controller.updateProfile(profile, validate: false);
+        final task = controller.updateProfileWithInsights(
+          profile,
+          validate: false,
+        );
         final failure = failed(task);
         final oldRequest = await request;
         await controller.deleteProfile(profile.id);
@@ -298,7 +556,10 @@ void main() {
       'late HTTP completion preserves newer $setting settings',
       () async {
         final request = incoming.stream.first;
-        final task = controller.updateProfile(profile, validate: false);
+        final task = controller.updateProfileWithInsights(
+          profile,
+          validate: false,
+        );
         final failure = failed(task);
         final oldRequest = await request;
         final replacement = switch (setting) {
@@ -331,7 +592,7 @@ void main() {
         final gate = _StageGate(file.parent.path, before: before);
         final request = incoming.stream.first;
         final task = gate.run(
-          () => controller.updateProfile(profile, validate: false),
+          () => controller.updateProfileWithInsights(profile, validate: false),
         );
         final failure = failed(task);
         await respond(await request);
@@ -355,7 +616,7 @@ void main() {
         final gate = _StageGate(file.parent.path);
         final request = incoming.stream.first;
         final task = gate.run(
-          () => controller.updateProfile(profile, validate: false),
+          () => controller.updateProfileWithInsights(profile, validate: false),
         );
         final failure = failed(task);
         await respond(await request);
@@ -369,16 +630,23 @@ void main() {
         );
         container.read(profilesProvider.notifier).setProfile(replacement);
         final newRequest = incoming.stream.first;
-        final newTask = controller.updateProfile(replacement, validate: false);
+        final newTask = controller.updateProfileWithInsights(
+          replacement,
+          validate: false,
+        );
         await respond(await newRequest, newer);
         gate.release.complete();
         await Future.wait([deletion, failure, newTask]);
+        final summary = await newTask;
         final latest = container.read(profilesProvider).single;
         expect(latest.url, replacement.url);
         expect(latest.label, replacement.label);
         expect(latest.lastUpdateDate, isNot(replacement.lastUpdateDate));
         expect(latest.subscriptionInfo?.upload, 7);
         expect(latest.isUpdating, isFalse);
+        expect(summary?.status, SubscriptionChangeStatus.missingBaseline);
+        expect(summary?.beforeCount, isNull);
+        expect(summary?.updatedAt, latest.lastUpdateDate);
         expect(await file.readAsString(), contains('MATCH,REJECT'));
         expect(requestCount, 2);
         expect(controller.applies, 0);
@@ -393,7 +661,7 @@ void main() {
       final gate = _StageGate(file.parent.path, afterReplace: true);
       final request = incoming.stream.first;
       final task = gate.run(
-        () => controller.updateProfile(profile, validate: false),
+        () => controller.updateProfileWithInsights(profile, validate: false),
       );
       final failure = failed(task);
       await respond(await request, newer);
@@ -430,7 +698,7 @@ void main() {
       final gate = _StageGate(file.parent.path, stage: 2);
       final request = incoming.stream.first;
       final task = gate.run(
-        () => controller.updateProfile(profile, validate: false),
+        () => controller.updateProfileWithInsights(profile, validate: false),
       );
       final failure = failed(task);
       await respond(await request);
@@ -449,8 +717,31 @@ void main() {
   raceTest(
     'old completion cannot evict a new pending future or clear its busy flag',
     () async {
+      const oldContent = '''
+proxies:
+  - name: Stale node
+    type: ss
+    server: stale.invalid
+    port: 443
+    cipher: aes-128-gcm
+    password: synthetic
+rules: ["MATCH,REJECT"]
+''';
+      const newContent = '''
+proxies:
+  - name: Replacement node
+    type: ss
+    server: replacement.invalid
+    port: 443
+    cipher: aes-128-gcm
+    password: synthetic
+rules: ["MATCH,DIRECT"]
+''';
       final request = incoming.stream.first;
-      final oldTask = controller.updateProfile(profile, validate: false);
+      final oldTask = controller.updateProfileWithInsights(
+        profile,
+        validate: false,
+      );
       final oldFailure = failed(oldTask);
       final oldRequest = await request;
       await controller.deleteProfile(profile.id);
@@ -460,20 +751,34 @@ void main() {
         isUpdating: true,
       );
       container.read(profilesProvider.notifier).setProfile(replacement);
+      await file.writeAsString(body);
       final newRequest = incoming.stream.first;
-      final newTask = controller.updateProfile(replacement, validate: false);
+      final newTask = controller.updateProfileWithInsights(
+        replacement,
+        validate: false,
+      );
       final response = await newRequest;
-      await respond(oldRequest);
+      await respond(oldRequest, oldContent);
       await oldFailure;
       expect(container.read(profilesProvider).single.isUpdating, isTrue);
+      expect(await file.readAsString(), body);
       extraResponse = (request) => respond(request, newer);
-      final shared = controller.updateProfile(replacement, validate: false);
-      await respond(response, newer);
+      final shared = controller.updateProfileWithInsights(
+        replacement,
+        validate: false,
+      );
+      await respond(response, newContent);
       await Future.wait([newTask, shared]);
+      final summary = await newTask;
+      expect(summary?.status, SubscriptionChangeStatus.compared);
+      expect(summary?.added, 1);
+      expect(summary?.changes.single.label, 'Replacement node');
+      expect(await shared, same(summary));
       expect(requestCount, 2);
       expect(container.read(profilesProvider).single.url, replacement.url);
       expect(container.read(profilesProvider).single.isUpdating, isFalse);
-      expect(await file.readAsString(), contains('MATCH,REJECT'));
+      expect(await file.readAsString(), contains('Replacement node'));
+      expect(await file.readAsString(), isNot(contains('Stale node')));
       expect(controller.applies, 0);
       await noStagingFiles();
     },

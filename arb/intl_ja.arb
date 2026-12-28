@@ -6372,5 +6372,96 @@
       }
     }
   },
-  "syncCompletedWithSkips": "一部のサブスクリプションをスキップして同期が完了しました"
+  "syncCompletedWithSkips": "一部のサブスクリプションをスキップして同期が完了しました",
+  "changesTitle": "サブスクリプションの変更",
+  "changesView": "変更を確認",
+  "changesFound": "ノードに変更があります",
+  "changesNone": "ノードの変更はありません",
+  "changesOrderOnly": "ノードの順序のみ変更",
+  "changesPartial": "部分比較：確実に比較できる内容のみ対象です",
+  "changesFirstImport": "初回更新：以前の比較基準がありません",
+  "changesMissingBaseline": "以前の設定がないため変更は不明です",
+  "changesInvalidBaseline": "以前の設定を正確に比較できません",
+  "changesEncrypted": "暗号化された設定：比較できません",
+  "changesSourceChanged": "取得元が変更され、この比較は最新ではありません",
+  "changesResourceLimit": "比較の上限に達したため変更は不明です",
+  "changesUnavailable": "更新は完了しましたが、変更を比較できません",
+  "changesScope": "サブスクリプション内の識別可能な直接定義ノードのみ比較します。Provider 内部、スクリプト、上書き、実行中の設定は対象外です。",
+  "changesTotals": "比較対象のノード：{before} → {after}",
+  "@changesTotals": {
+    "placeholders": {
+      "before": {
+        "type": "Object"
+      },
+      "after": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesAdded": "追加",
+  "changesRemoved": "削除",
+  "changesModified": "設定変更",
+  "changesRenamed": "名前変更",
+  "changesImpact": "考えられる影響",
+  "changesSavedRemoved": "保存した選択が削除ノードを参照する可能性",
+  "changesSavedModified": "保存した選択が変更ノードを参照しています",
+  "changesGroups": "ポリシーグループの変更",
+  "changesReferences": "静的な参照の確認を推奨します",
+  "changesManualKept": "手動ノードを保持",
+  "changesManualMatchUnknown": "保存された手動ノードと一致するノードがあるため、ノード数と変更を確認できません。",
+  "changesProviderDefinitions": "Provider の定義が変わりました。内部ノードの追加取得や比較は行っていません。",
+  "changesSelectionImpactUnknown": "保存済みの選択への影響を確認できません。",
+  "changesImpactScope": "静的な情報によるヒントです。保存した選択は稼働ノードや障害を示しません。選択やルールは変更していません。",
+  "changesTruncated": "詳細は最大 {count} 件です。集計には比較したすべてのノードを含みます。",
+  "@changesTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesPrivateNode": "非公開ノード",
+  "changesPreviousName": "以前の名前：{name}",
+  "@changesPreviousName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncFound": "同期完了：{count} 件のサブスクリプションに変更",
+  "@changesSyncFound": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncNone": "同期完了：ノードの変更はありません",
+  "changesCategoryServer": "サーバーアドレスが変更されました",
+  "changesCategoryPort": "ポートが変更されました",
+  "changesCategoryProtocol": "プロトコルが変更されました",
+  "changesCategoryAuthentication": "認証設定が変更されました",
+  "changesCategoryTls": "TLS 設定が変更されました",
+  "changesCategorySni": "SNI 設定が変更されました",
+  "changesCategoryAlpn": "ALPN 設定が変更されました",
+  "changesCategoryReality": "Reality 設定が変更されました",
+  "changesCategoryTransport": "トランスポート設定が変更されました",
+  "changesCategoryWebSocket": "WebSocket 設定が変更されました",
+  "changesCategoryGrpc": "gRPC 設定が変更されました",
+  "changesCategoryUdp": "UDP 設定が変更されました",
+  "changesCategoryDialer": "ダイヤラーまたはプロキシ参照が変更されました",
+  "changesCategoryOther": "ノードの設定が変更されました",
+  "changesBeforeCount": "更新前の比較対象ノード",
+  "changesAfterCount": "更新後の比較対象ノード",
+  "changesFilterScope": "検索と絞り込みは保存された {count} 件の詳細のみが対象です。集計にはこの一覧に含まれない変更も含みます。",
+  "@changesFilterScope": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesNoRetainedMatches": "保存された詳細に一致する項目がありません。上限を超えた変更は一覧に含まれない場合があります。",
+  "changesNoMatches": "一致する変更の詳細はありません"
 }

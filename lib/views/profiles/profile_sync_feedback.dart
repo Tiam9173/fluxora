@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/subscription_changes.dart';
 import 'package:fluxora/services/profile_sync.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+
+import 'subscription_changes_view.dart';
 
 class ProfileSyncProgressOverlay {
   ProfileSyncProgressOverlay(this._overlay)
@@ -103,6 +106,20 @@ void showProfileSyncResult(
   final context = globalState.navigatorKey.currentContext;
   if (context == null || !context.mounted) return;
   final l10n = context.l10n;
+  final updated = report.items.where(
+    (item) => item.status == ProfileSyncStatus.updated,
+  );
+  final changed = updated
+      .where((item) => item.changes?.hasChanges == true)
+      .length;
+  final noChanges =
+      updated.isNotEmpty &&
+      updated.every(
+        (item) =>
+            item.changes?.isComparable == true &&
+            item.changes?.hasChanges == false &&
+            item.changes?.status == SubscriptionChangeStatus.compared,
+      );
   final title = report.failed > 0
       ? l10n.syncSummary(
           report.total,
@@ -112,12 +129,22 @@ void showProfileSyncResult(
         )
       : report.skipped > 0
       ? l10n.syncCompletedWithSkips
+      : changed > 0
+      ? l10n.changesSyncFound(changed)
+      : noChanges
+      ? l10n.changesSyncNone
       : l10n.syncAllSucceeded(report.updated);
-  final showDetails = report.failed > 0 || report.skipped > 0;
+  final hasInsights = updated.any((item) => item.changes != null);
+  final showDetails =
+      report.failed > 0 || report.skipped > 0 || (hasInsights && !noChanges);
   globalState.showNotifier(
     title,
     onAction: showDetails ? onDetails : null,
-    actionLabel: showDetails ? l10n.details : null,
+    actionLabel: showDetails
+        ? report.failed == 0 && report.skipped == 0 && hasInsights
+              ? l10n.changesView
+              : l10n.details
+        : null,
   );
 }
 
@@ -232,6 +259,9 @@ class _ProfileSyncResultPanelState extends State<ProfileSyncResultPanel> {
         l10n.syncSourceChanged,
       ),
     };
+    final changes = item.status == ProfileSyncStatus.updated
+        ? item.changes
+        : null;
     return ListTile(
       key: ValueKey('profile-sync-result-${item.id}'),
       leading: Icon(icon),
@@ -242,14 +272,26 @@ class _ProfileSyncResultPanelState extends State<ProfileSyncResultPanel> {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(label),
-      trailing: item.shared
+      subtitle: Text(
+        changes == null
+            ? label
+            : '$label\n${subscriptionChangeStatusLabel(context, changes)}',
+      ),
+      onTap: changes == null
+          ? null
+          : () => showSubscriptionChanges(
+              context,
+              summary: changes,
+              label: item.label,
+            ),
+      trailing: changes != null
+          ? const Icon(Icons.chevron_right_rounded)
+          : item.shared
           ? Tooltip(
               message: l10n.syncShared,
               child: const Icon(Icons.link_rounded),
             )
           : null,
-      isThreeLine: item.shared,
     );
   }
 

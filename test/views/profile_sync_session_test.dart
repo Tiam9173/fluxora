@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:fluxora/common/theme.dart';
+import 'package:fluxora/common/subscription_changes.dart';
 import 'package:fluxora/common/tokens/fluxora_material.dart';
 import 'package:fluxora/l10n/l10n.dart';
 import 'package:fluxora/manager/message_manager.dart';
@@ -13,6 +14,7 @@ import 'package:fluxora/services/profile_sync.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/profile_sync.dart';
 import 'package:fluxora/views/profiles/profile_sync_feedback.dart';
+import 'package:fluxora/views/profiles/subscription_changes_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,6 +42,46 @@ const _failedSource = Profile(
   autoUpdateDuration: Duration.zero,
 );
 
+class _InsightsRecordingController extends RecordingAppController {
+  _InsightsRecordingController(super.context, super.ref);
+
+  Future<SubscriptionChangeSummary?> Function(Profile profile)? onInsights;
+
+  @override
+  Future<SubscriptionChangeSummary?> updateProfileWithInsights(
+    Profile profile, {
+    bool validate = true,
+  }) async {
+    final callback = onInsights;
+    if (callback != null) return callback(profile);
+    return super.updateProfileWithInsights(profile, validate: validate);
+  }
+}
+
+SubscriptionChangeSummary _changeSummary(String label, int added) =>
+    SubscriptionChangeSummary(
+      status: SubscriptionChangeStatus.compared,
+      beforeCount: 0,
+      afterCount: added,
+      added: added,
+      removed: 0,
+      modified: 0,
+      renamed: 0,
+      unchanged: 0,
+      changes: [
+        SubscriptionNodeChange(
+          kind: SubscriptionChangeKind.added,
+          label: label,
+        ),
+      ],
+    );
+
+Future<void> _closeChangeDetails(WidgetTester tester) async {
+  final context = tester.element(find.byType(SubscriptionChangesPanel));
+  Navigator.of(context).pop();
+  await tester.pumpAndSettle();
+}
+
 ProfileSyncReport _failure() => ProfileSyncReport([
   ProfileSyncItem(
     id: _source.id,
@@ -50,7 +92,11 @@ ProfileSyncReport _failure() => ProfileSyncReport([
   ),
 ]);
 
-Future<void> _pumpSyncApp(WidgetTester tester, List<Profile> profiles) async {
+Future<void> _pumpSyncApp(
+  WidgetTester tester,
+  List<Profile> profiles, {
+  RecordingAppController Function(BuildContext, WidgetRef)? controllerFactory,
+}) async {
   final previousAppState = globalState.appState;
   final previousController = globalState.hasAppController
       ? globalState.appController
@@ -98,7 +144,9 @@ Future<void> _pumpSyncApp(WidgetTester tester, List<Profile> profiles) async {
           builder: (context, ref, _) {
             if (!controllerBound) {
               controllerBound = true;
-              globalState.appController = RecordingAppController(context, ref);
+              globalState.appController =
+                  controllerFactory?.call(context, ref) ??
+                  RecordingAppController(context, ref);
             }
             return Scaffold(
               body: Center(
@@ -293,7 +341,7 @@ void main() {
   });
 
   testWidgets(
-    'equal-count sequential notifications open and retry the latest batch',
+    'deduplicated sequential notification remains bound to its original batch',
     (tester) async {
       final previous = globalState.config;
       addTearDown(() => globalState.config = previous);
@@ -325,10 +373,10 @@ void main() {
       final panel = tester.widget<ProfileSyncResultPanel>(
         find.byType(ProfileSyncResultPanel),
       );
-      expect(panel.report.items.single.id, second.id);
+      expect(panel.report.items.single.id, first.id);
       await tester.tap(find.byKey(const ValueKey('profile-sync-retry-failed')));
       await tester.pumpAndSettle();
-      expect(calls, [first.id, second.id, second.id]);
+      expect(calls, [first.id, second.id, first.id]);
       expect(
         find.text(AppLocalizations.current.syncSummary(1, 1, 0, 0)),
         findsOneWidget,
@@ -339,20 +387,82 @@ void main() {
   );
 
   testWidgets(
+    'successful change notification opens the summary from its own batch',
+    (tester) async {
+      final previous = globalState.config;
+      addTearDown(() => globalState.config = previous);
+      final first = _successfulSource.copyWith(id: 'change-first');
+      final second = _successfulSource.copyWith(
+        id: 'change-second',
+        label: 'Synthetic second subscription',
+      );
+      await _pumpSyncApp(
+        tester,
+        [first, second],
+        controllerFactory: (context, ref) =>
+            _InsightsRecordingController(context, ref)
+              ..onInsights = (profile) async => _changeSummary(
+                profile.id == first.id
+                    ? 'First batch node'
+                    : 'Second batch node',
+                1,
+              ),
+      );
+      final context = tester.element(
+        find.byKey(const ValueKey('start-synthetic-profile-sync')),
+      );
+
+      await syncProfileSources(context, [first]);
+      await tester.pump(const Duration(seconds: 1));
+      await syncProfileSources(context, [second]);
+      await tester.pump();
+      expect(find.text(AppLocalizations.current.changesView), findsOneWidget);
+      await tester.tap(find.text(AppLocalizations.current.changesView));
+      await tester.pumpAndSettle();
+
+      final panel = tester.widget<ProfileSyncResultPanel>(
+        find.byType(ProfileSyncResultPanel),
+      );
+      expect(panel.report.items.single.id, first.id);
+      await tester.tap(find.byKey(ValueKey('profile-sync-result-${first.id}')));
+      await tester.pumpAndSettle();
+      final changes = tester.widget<SubscriptionChangesPanel>(
+        find.byType(SubscriptionChangesPanel),
+      );
+      expect(changes.summary.changes.single.label, 'First batch node');
+      expect(changes.summary.added, 1);
+      await tester.pump(const Duration(seconds: 4));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'real sync result retries only failed sources and updates its summary',
     (tester) async {
       final previous = globalState.config;
       addTearDown(() => globalState.config = previous);
-      await _pumpSyncApp(tester, [_successfulSource, _failedSource]);
-      final controller = globalState.appController as RecordingAppController;
+      await _pumpSyncApp(
+        tester,
+        [_successfulSource, _failedSource],
+        controllerFactory: (context, ref) =>
+            _InsightsRecordingController(context, ref),
+      );
+      final controller =
+          globalState.appController as _InsightsRecordingController;
       final calls = <String>[];
       var failOnce = true;
-      controller.onProfileUpdate = (profile) async {
+      controller.onInsights = (profile) async {
         calls.add(profile.id);
         if (profile.id == _failedSource.id && failOnce) {
           failOnce = false;
           throw StateError('synthetic update failure');
         }
+        return _changeSummary(
+          profile.id == _successfulSource.id
+              ? 'Retained successful change'
+              : 'Retried failure change',
+          profile.id == _successfulSource.id ? 2 : 3,
+        );
       };
 
       await _openSyncResult(tester);
@@ -366,6 +476,20 @@ void main() {
         find.text(AppLocalizations.current.syncNotApplied),
         findsOneWidget,
       );
+
+      await tester.tap(
+        find.byKey(ValueKey('profile-sync-result-${_successfulSource.id}')),
+      );
+      await tester.pumpAndSettle();
+      var changes = tester.widget<SubscriptionChangesPanel>(
+        find.byType(SubscriptionChangesPanel),
+      );
+      expect(
+        changes.summary.changes.single.label,
+        'Retained successful change',
+      );
+      expect(changes.summary.added, 2);
+      await _closeChangeDetails(tester);
 
       await tester.tap(find.byKey(const ValueKey('profile-sync-retry-failed')));
       await tester.pumpAndSettle();
@@ -384,6 +508,29 @@ void main() {
         find.text(AppLocalizations.current.syncNotApplied),
         findsOneWidget,
       );
+
+      await tester.tap(
+        find.byKey(ValueKey('profile-sync-result-${_successfulSource.id}')),
+      );
+      await tester.pumpAndSettle();
+      changes = tester.widget<SubscriptionChangesPanel>(
+        find.byType(SubscriptionChangesPanel),
+      );
+      expect(
+        changes.summary.changes.single.label,
+        'Retained successful change',
+      );
+      expect(changes.summary.added, 2);
+      await _closeChangeDetails(tester);
+      await tester.tap(
+        find.byKey(ValueKey('profile-sync-result-${_failedSource.id}')),
+      );
+      await tester.pumpAndSettle();
+      changes = tester.widget<SubscriptionChangesPanel>(
+        find.byType(SubscriptionChangesPanel),
+      );
+      expect(changes.summary.changes.single.label, 'Retried failure change');
+      expect(changes.summary.added, 3);
       expect(tester.takeException(), isNull);
     },
   );

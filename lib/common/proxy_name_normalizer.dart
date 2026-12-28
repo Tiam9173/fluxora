@@ -13,7 +13,7 @@ Future<({String content, int renamedCount})> normalizeDuplicateProxyNames(
   final result = await Isolate.run(() {
     try {
       final yaml = loadYaml(content);
-      if (requireConfig && !_isProfileDocument(yaml)) {
+      if (requireConfig && !isProfileDocument(yaml)) {
         throw const FormatException();
       }
       if (yaml is! Map || yaml['proxies'] is! List) return null;
@@ -38,7 +38,7 @@ Future<({String content, int renamedCount})> normalizeDuplicateProxyNames(
 
 // Background refresh skips Core validation. Reject error pages and malformed
 // sections before writing, without requiring inline nodes or fetching providers.
-bool _isProfileDocument(Object? yaml) {
+bool isProfileDocument(Object? yaml) {
   if (yaml is! Map || yaml.isEmpty) return false;
   const profileFields = {
     'allow-lan',

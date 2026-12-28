@@ -6372,5 +6372,96 @@
       }
     }
   },
-  "syncCompletedWithSkips": "同步已完成，部分訂閱已略過"
+  "syncCompletedWithSkips": "同步已完成，部分訂閱已略過",
+  "changesTitle": "訂閱變化",
+  "changesView": "檢視變化",
+  "changesFound": "訂閱節點有變化",
+  "changesNone": "節點無變化",
+  "changesOrderOnly": "僅節點順序變化",
+  "changesPartial": "部分比較：僅包含能夠可靠比較的內容",
+  "changesFirstImport": "首次更新：沒有舊版本基準",
+  "changesMissingBaseline": "舊設定不存在，變化情況未知",
+  "changesInvalidBaseline": "舊設定無法可靠比較",
+  "changesEncrypted": "加密設定：無法安全比較",
+  "changesSourceChanged": "來源已變更，此比較不再代表目前來源",
+  "changesResourceLimit": "達到比較資源上限，變化情況未知",
+  "changesUnavailable": "更新完成，變化比較無法使用",
+  "changesScope": "僅比較訂閱檔案中可可靠識別的內嵌節點；不包含 Provider 內部節點、指令碼、覆寫及實際執行設定。",
+  "changesTotals": "比較範圍內節點：{before} → {after}",
+  "@changesTotals": {
+    "placeholders": {
+      "before": {
+        "type": "Object"
+      },
+      "after": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesAdded": "新增",
+  "changesRemoved": "移除",
+  "changesModified": "設定變化",
+  "changesRenamed": "名稱變化",
+  "changesImpact": "可能的使用影響",
+  "changesSavedRemoved": "儲存的選擇可能參照已移除節點",
+  "changesSavedModified": "儲存的選擇參照了設定變化節點",
+  "changesGroups": "策略群組有變化",
+  "changesReferences": "靜態參照可能需要檢查",
+  "changesManualKept": "手動節點已保留",
+  "changesManualMatchUnknown": "部分節點與已儲存的手動節點相同，因此無法確認節點總數及變化。",
+  "changesProviderDefinitions": "Provider 定義有變化；未額外取得或比較其內部節點。",
+  "changesSelectionImpactUnknown": "無法確認對已儲存選擇的影響。",
+  "changesImpactScope": "以上僅為靜態提示。儲存的選擇不代表實際執行節點或執行故障；未修改任何選擇或規則。",
+  "changesTruncated": "最多保留 {count} 項詳細資料；彙總包含全部已比較節點。",
+  "@changesTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesPrivateNode": "已隱藏節點名稱",
+  "changesPreviousName": "原名稱：{name}",
+  "@changesPreviousName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncFound": "同步完成，{count} 個訂閱有變化",
+  "@changesSyncFound": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncNone": "訂閱同步完成，節點無變化",
+  "changesCategoryServer": "伺服器位址發生變化",
+  "changesCategoryPort": "連接埠發生變化",
+  "changesCategoryProtocol": "通訊協定類型發生變化",
+  "changesCategoryAuthentication": "驗證設定發生變化",
+  "changesCategoryTls": "TLS 設定發生變化",
+  "changesCategorySni": "SNI 設定發生變化",
+  "changesCategoryAlpn": "ALPN 設定發生變化",
+  "changesCategoryReality": "Reality 設定發生變化",
+  "changesCategoryTransport": "傳輸協定設定發生變化",
+  "changesCategoryWebSocket": "WebSocket 設定發生變化",
+  "changesCategoryGrpc": "gRPC 設定發生變化",
+  "changesCategoryUdp": "UDP 設定發生變化",
+  "changesCategoryDialer": "撥號或前置設定參照發生變化",
+  "changesCategoryOther": "節點設定已變化",
+  "changesBeforeCount": "更新前節點（比較範圍）",
+  "changesAfterCount": "更新後節點（比較範圍）",
+  "changesFilterScope": "搜尋與篩選僅涵蓋已保留的 {count} 項詳細資料；彙總也包含此清單之外的變化。",
+  "@changesFilterScope": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesNoRetainedMatches": "已保留的詳細資料中沒有符合項目；其他變化可能超出詳細資料保留上限。",
+  "changesNoMatches": "沒有符合的變化詳細資料"
 }

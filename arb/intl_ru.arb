@@ -6372,5 +6372,96 @@
       }
     }
   },
-  "syncCompletedWithSkips": "Синхронизация завершена с пропущенными подписками"
+  "syncCompletedWithSkips": "Синхронизация завершена с пропущенными подписками",
+  "changesTitle": "Изменения подписки",
+  "changesView": "Посмотреть изменения",
+  "changesFound": "Узлы подписки изменились",
+  "changesNone": "Узлы не изменились",
+  "changesOrderOnly": "Изменился только порядок узлов",
+  "changesPartial": "Частичное сравнение: учтено только достоверно сравнимое содержимое",
+  "changesFirstImport": "Первое обновление: нет исходной версии",
+  "changesMissingBaseline": "Прежняя конфигурация отсутствует; изменения неизвестны",
+  "changesInvalidBaseline": "Прежнюю конфигурацию нельзя надёжно сравнить",
+  "changesEncrypted": "Зашифрованная конфигурация: сравнение недоступно",
+  "changesSourceChanged": "Источник изменился; сравнение больше не актуально",
+  "changesResourceLimit": "Достигнут предел сравнения; изменения неизвестны",
+  "changesUnavailable": "Обновление завершено; сравнение недоступно",
+  "changesScope": "Сравниваются только надёжно определённые встроенные узлы файла подписки. Содержимое Provider, скрипты, переопределения и рабочая конфигурация не учитываются.",
+  "changesTotals": "Сравнено узлов: {before} → {after}",
+  "@changesTotals": {
+    "placeholders": {
+      "before": {
+        "type": "Object"
+      },
+      "after": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesAdded": "Добавлено",
+  "changesRemoved": "Удалено",
+  "changesModified": "Настройки изменены",
+  "changesRenamed": "Переименовано",
+  "changesImpact": "Возможное влияние",
+  "changesSavedRemoved": "Сохранённые выборы могут ссылаться на удалённые узлы",
+  "changesSavedModified": "Сохранённые выборы ссылаются на изменённые узлы",
+  "changesGroups": "Изменены группы политик",
+  "changesReferences": "Статические ссылки могут требовать проверки",
+  "changesManualKept": "Ручные узлы сохранены",
+  "changesManualMatchUnknown": "Некоторые узлы совпадают с сохранёнными ручными узлами, поэтому их число и изменения нельзя подтвердить.",
+  "changesProviderDefinitions": "Определения Provider изменились; их внутренние узлы не запрашивались и не сравнивались.",
+  "changesSelectionImpactUnknown": "Не удалось подтвердить влияние на сохранённые выборы.",
+  "changesImpactScope": "Это только статические подсказки. Сохранённый выбор не подтверждает активный узел или сбой. Выборы и правила не изменялись.",
+  "changesTruncated": "Показано не более {count} деталей. Итоги включают все сравниваемые узлы.",
+  "@changesTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesPrivateNode": "Скрытый узел",
+  "changesPreviousName": "Прежнее имя: {name}",
+  "@changesPreviousName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncFound": "Синхронизация завершена; подписок с изменениями: {count}",
+  "@changesSyncFound": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncNone": "Синхронизация завершена; узлы не изменились",
+  "changesCategoryServer": "Адрес сервера изменён",
+  "changesCategoryPort": "Порт изменён",
+  "changesCategoryProtocol": "Протокол изменён",
+  "changesCategoryAuthentication": "Настройки аутентификации изменены",
+  "changesCategoryTls": "Настройки TLS изменены",
+  "changesCategorySni": "Настройки SNI изменены",
+  "changesCategoryAlpn": "Настройки ALPN изменены",
+  "changesCategoryReality": "Настройки Reality изменены",
+  "changesCategoryTransport": "Настройки транспорта изменены",
+  "changesCategoryWebSocket": "Настройки WebSocket изменены",
+  "changesCategoryGrpc": "Настройки gRPC изменены",
+  "changesCategoryUdp": "Настройки UDP изменены",
+  "changesCategoryDialer": "Изменена ссылка на подключение или прокси",
+  "changesCategoryOther": "Конфигурация узла изменена",
+  "changesBeforeCount": "Сравниваемые узлы до обновления",
+  "changesAfterCount": "Сравниваемые узлы после обновления",
+  "changesFilterScope": "Поиск и фильтры охватывают только {count} сохранённых записей. Сводные итоги включают и изменения вне этого списка.",
+  "@changesFilterScope": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesNoRetainedMatches": "Среди сохранённых записей совпадений нет. Другие изменения могут находиться за пределом подробного списка.",
+  "changesNoMatches": "Нет совпадающих записей об изменениях"
 }

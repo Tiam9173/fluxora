@@ -187,9 +187,8 @@ void main() {
         size: Size(width, 844),
         brightness: brightness,
       );
-      binding.container
-          .read(connectionProbeChainProvider.notifier)
-          .state = const [_longNode, _groupName];
+      binding.container.read(connectionProbeChainProvider.notifier).state =
+          const [_longNode, _groupName];
       binding.container.read(connectionCheckProvider.notifier).state =
           ConnectionCheck.limited;
       await tester.pump();

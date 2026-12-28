@@ -7130,5 +7130,96 @@
       }
     }
   },
-  "syncCompletedWithSkips": "Sync completed with skipped subscriptions"
+  "syncCompletedWithSkips": "Sync completed with skipped subscriptions",
+  "changesTitle": "Subscription changes",
+  "changesView": "View changes",
+  "changesFound": "Subscription nodes changed",
+  "changesNone": "No node changes",
+  "changesOrderOnly": "Only node order changed",
+  "changesPartial": "Partial comparison: only reliably comparable content is included",
+  "changesFirstImport": "First update: no previous baseline",
+  "changesMissingBaseline": "Previous configuration is missing; changes are unknown",
+  "changesInvalidBaseline": "Previous configuration cannot be compared reliably",
+  "changesEncrypted": "Encrypted configuration: comparison unavailable",
+  "changesSourceChanged": "Source changed; this comparison is no longer current",
+  "changesResourceLimit": "Comparison limit reached; changes are unknown",
+  "changesUnavailable": "Update completed; change comparison is unavailable",
+  "changesScope": "Compares reliable inline nodes in the subscription file. Provider contents, scripts, overrides and the running configuration are outside this comparison.",
+  "changesTotals": "Compared nodes: {before} → {after}",
+  "@changesTotals": {
+    "placeholders": {
+      "before": {
+        "type": "Object"
+      },
+      "after": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesAdded": "Added",
+  "changesRemoved": "Removed",
+  "changesModified": "Configuration changed",
+  "changesRenamed": "Renamed",
+  "changesImpact": "Possible impact",
+  "changesSavedRemoved": "Saved selections may reference removed nodes",
+  "changesSavedModified": "Saved selections reference changed nodes",
+  "changesGroups": "Policy groups changed",
+  "changesReferences": "Static references may need review",
+  "changesManualKept": "Manual nodes retained",
+  "changesManualMatchUnknown": "Some nodes match saved manual nodes, so node totals and changes cannot be confirmed.",
+  "changesProviderDefinitions": "Provider definitions changed; their internal nodes were not fetched or compared.",
+  "changesSelectionImpactUnknown": "Saved selection impact could not be confirmed.",
+  "changesImpactScope": "Static hints only. Saved selections do not confirm the active node or a runtime failure. No selections or rules were changed.",
+  "changesTruncated": "Showing up to {count} details. Totals include all compared nodes.",
+  "@changesTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesPrivateNode": "Private node",
+  "changesPreviousName": "Previous name: {name}",
+  "@changesPreviousName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncFound": "Sync completed; {count} subscriptions have changes",
+  "@changesSyncFound": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesSyncNone": "Sync completed; no node changes",
+  "changesCategoryServer": "Server address changed",
+  "changesCategoryPort": "Port changed",
+  "changesCategoryProtocol": "Protocol changed",
+  "changesCategoryAuthentication": "Authentication configuration changed",
+  "changesCategoryTls": "TLS configuration changed",
+  "changesCategorySni": "SNI configuration changed",
+  "changesCategoryAlpn": "ALPN configuration changed",
+  "changesCategoryReality": "Reality configuration changed",
+  "changesCategoryTransport": "Transport configuration changed",
+  "changesCategoryWebSocket": "WebSocket configuration changed",
+  "changesCategoryGrpc": "gRPC configuration changed",
+  "changesCategoryUdp": "UDP configuration changed",
+  "changesCategoryDialer": "Dialer or proxy reference changed",
+  "changesCategoryOther": "Node configuration changed",
+  "changesBeforeCount": "Compared nodes before update",
+  "changesAfterCount": "Compared nodes after update",
+  "changesFilterScope": "Search and filters cover only the {count} retained details. Summary totals also include changes outside this list.",
+  "@changesFilterScope": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "changesNoRetainedMatches": "No matches among retained details. Other changes may be outside the detail limit.",
+  "changesNoMatches": "No matching change details"
 }

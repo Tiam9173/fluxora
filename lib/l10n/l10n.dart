@@ -26163,6 +26163,521 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Subscription changes`
+  String get changesTitle {
+    return Intl.message(
+      'Subscription changes',
+      name: 'changesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View changes`
+  String get changesView {
+    return Intl.message(
+      'View changes',
+      name: 'changesView',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription nodes changed`
+  String get changesFound {
+    return Intl.message(
+      'Subscription nodes changed',
+      name: 'changesFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No node changes`
+  String get changesNone {
+    return Intl.message(
+      'No node changes',
+      name: 'changesNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only node order changed`
+  String get changesOrderOnly {
+    return Intl.message(
+      'Only node order changed',
+      name: 'changesOrderOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Partial comparison: only reliably comparable content is included`
+  String get changesPartial {
+    return Intl.message(
+      'Partial comparison: only reliably comparable content is included',
+      name: 'changesPartial',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `First update: no previous baseline`
+  String get changesFirstImport {
+    return Intl.message(
+      'First update: no previous baseline',
+      name: 'changesFirstImport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Previous configuration is missing; changes are unknown`
+  String get changesMissingBaseline {
+    return Intl.message(
+      'Previous configuration is missing; changes are unknown',
+      name: 'changesMissingBaseline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Previous configuration cannot be compared reliably`
+  String get changesInvalidBaseline {
+    return Intl.message(
+      'Previous configuration cannot be compared reliably',
+      name: 'changesInvalidBaseline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Encrypted configuration: comparison unavailable`
+  String get changesEncrypted {
+    return Intl.message(
+      'Encrypted configuration: comparison unavailable',
+      name: 'changesEncrypted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source changed; this comparison is no longer current`
+  String get changesSourceChanged {
+    return Intl.message(
+      'Source changed; this comparison is no longer current',
+      name: 'changesSourceChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Comparison limit reached; changes are unknown`
+  String get changesResourceLimit {
+    return Intl.message(
+      'Comparison limit reached; changes are unknown',
+      name: 'changesResourceLimit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update completed; change comparison is unavailable`
+  String get changesUnavailable {
+    return Intl.message(
+      'Update completed; change comparison is unavailable',
+      name: 'changesUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compares reliable inline nodes in the subscription file. Provider contents, scripts, overrides and the running configuration are outside this comparison.`
+  String get changesScope {
+    return Intl.message(
+      'Compares reliable inline nodes in the subscription file. Provider contents, scripts, overrides and the running configuration are outside this comparison.',
+      name: 'changesScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compared nodes: {before} → {after}`
+  String changesTotals(Object before, Object after) {
+    return Intl.message(
+      'Compared nodes: $before → $after',
+      name: 'changesTotals',
+      desc: '',
+      args: [before, after],
+    );
+  }
+
+  /// `Added`
+  String get changesAdded {
+    return Intl.message('Added', name: 'changesAdded', desc: '', args: []);
+  }
+
+  /// `Removed`
+  String get changesRemoved {
+    return Intl.message('Removed', name: 'changesRemoved', desc: '', args: []);
+  }
+
+  /// `Configuration changed`
+  String get changesModified {
+    return Intl.message(
+      'Configuration changed',
+      name: 'changesModified',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Renamed`
+  String get changesRenamed {
+    return Intl.message('Renamed', name: 'changesRenamed', desc: '', args: []);
+  }
+
+  /// `Possible impact`
+  String get changesImpact {
+    return Intl.message(
+      'Possible impact',
+      name: 'changesImpact',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saved selections may reference removed nodes`
+  String get changesSavedRemoved {
+    return Intl.message(
+      'Saved selections may reference removed nodes',
+      name: 'changesSavedRemoved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saved selections reference changed nodes`
+  String get changesSavedModified {
+    return Intl.message(
+      'Saved selections reference changed nodes',
+      name: 'changesSavedModified',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Policy groups changed`
+  String get changesGroups {
+    return Intl.message(
+      'Policy groups changed',
+      name: 'changesGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Static references may need review`
+  String get changesReferences {
+    return Intl.message(
+      'Static references may need review',
+      name: 'changesReferences',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual nodes retained`
+  String get changesManualKept {
+    return Intl.message(
+      'Manual nodes retained',
+      name: 'changesManualKept',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Some nodes match saved manual nodes, so node totals and changes cannot be confirmed.`
+  String get changesManualMatchUnknown {
+    return Intl.message(
+      'Some nodes match saved manual nodes, so node totals and changes cannot be confirmed.',
+      name: 'changesManualMatchUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Provider definitions changed; their internal nodes were not fetched or compared.`
+  String get changesProviderDefinitions {
+    return Intl.message(
+      'Provider definitions changed; their internal nodes were not fetched or compared.',
+      name: 'changesProviderDefinitions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saved selection impact could not be confirmed.`
+  String get changesSelectionImpactUnknown {
+    return Intl.message(
+      'Saved selection impact could not be confirmed.',
+      name: 'changesSelectionImpactUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Static hints only. Saved selections do not confirm the active node or a runtime failure. No selections or rules were changed.`
+  String get changesImpactScope {
+    return Intl.message(
+      'Static hints only. Saved selections do not confirm the active node or a runtime failure. No selections or rules were changed.',
+      name: 'changesImpactScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Showing up to {count} details. Totals include all compared nodes.`
+  String changesTruncated(Object count) {
+    return Intl.message(
+      'Showing up to $count details. Totals include all compared nodes.',
+      name: 'changesTruncated',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Private node`
+  String get changesPrivateNode {
+    return Intl.message(
+      'Private node',
+      name: 'changesPrivateNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Previous name: {name}`
+  String changesPreviousName(Object name) {
+    return Intl.message(
+      'Previous name: $name',
+      name: 'changesPreviousName',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Sync completed; {count} subscriptions have changes`
+  String changesSyncFound(Object count) {
+    return Intl.message(
+      'Sync completed; $count subscriptions have changes',
+      name: 'changesSyncFound',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Sync completed; no node changes`
+  String get changesSyncNone {
+    return Intl.message(
+      'Sync completed; no node changes',
+      name: 'changesSyncNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server address changed`
+  String get changesCategoryServer {
+    return Intl.message(
+      'Server address changed',
+      name: 'changesCategoryServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Port changed`
+  String get changesCategoryPort {
+    return Intl.message(
+      'Port changed',
+      name: 'changesCategoryPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Protocol changed`
+  String get changesCategoryProtocol {
+    return Intl.message(
+      'Protocol changed',
+      name: 'changesCategoryProtocol',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Authentication configuration changed`
+  String get changesCategoryAuthentication {
+    return Intl.message(
+      'Authentication configuration changed',
+      name: 'changesCategoryAuthentication',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TLS configuration changed`
+  String get changesCategoryTls {
+    return Intl.message(
+      'TLS configuration changed',
+      name: 'changesCategoryTls',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SNI configuration changed`
+  String get changesCategorySni {
+    return Intl.message(
+      'SNI configuration changed',
+      name: 'changesCategorySni',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `ALPN configuration changed`
+  String get changesCategoryAlpn {
+    return Intl.message(
+      'ALPN configuration changed',
+      name: 'changesCategoryAlpn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reality configuration changed`
+  String get changesCategoryReality {
+    return Intl.message(
+      'Reality configuration changed',
+      name: 'changesCategoryReality',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Transport configuration changed`
+  String get changesCategoryTransport {
+    return Intl.message(
+      'Transport configuration changed',
+      name: 'changesCategoryTransport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WebSocket configuration changed`
+  String get changesCategoryWebSocket {
+    return Intl.message(
+      'WebSocket configuration changed',
+      name: 'changesCategoryWebSocket',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `gRPC configuration changed`
+  String get changesCategoryGrpc {
+    return Intl.message(
+      'gRPC configuration changed',
+      name: 'changesCategoryGrpc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `UDP configuration changed`
+  String get changesCategoryUdp {
+    return Intl.message(
+      'UDP configuration changed',
+      name: 'changesCategoryUdp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Dialer or proxy reference changed`
+  String get changesCategoryDialer {
+    return Intl.message(
+      'Dialer or proxy reference changed',
+      name: 'changesCategoryDialer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node configuration changed`
+  String get changesCategoryOther {
+    return Intl.message(
+      'Node configuration changed',
+      name: 'changesCategoryOther',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compared nodes before update`
+  String get changesBeforeCount {
+    return Intl.message(
+      'Compared nodes before update',
+      name: 'changesBeforeCount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compared nodes after update`
+  String get changesAfterCount {
+    return Intl.message(
+      'Compared nodes after update',
+      name: 'changesAfterCount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search and filters cover only the {count} retained details. Summary totals also include changes outside this list.`
+  String changesFilterScope(Object count) {
+    return Intl.message(
+      'Search and filters cover only the $count retained details. Summary totals also include changes outside this list.',
+      name: 'changesFilterScope',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `No matches among retained details. Other changes may be outside the detail limit.`
+  String get changesNoRetainedMatches {
+    return Intl.message(
+      'No matches among retained details. Other changes may be outside the detail limit.',
+      name: 'changesNoRetainedMatches',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No matching change details`
+  String get changesNoMatches {
+    return Intl.message(
+      'No matching change details',
+      name: 'changesNoMatches',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

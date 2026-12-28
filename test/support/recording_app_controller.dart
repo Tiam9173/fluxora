@@ -1,4 +1,5 @@
 import 'package:fluxora/controller.dart';
+import 'package:fluxora/common/subscription_changes.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/profile.dart';
 
@@ -46,6 +47,20 @@ class RecordingAppController extends AppController {
       return;
     }
     await super.updateProfile(profile, validate: validate);
+  }
+
+  @override
+  Future<SubscriptionChangeSummary?> updateProfileWithInsights(
+    Profile profile, {
+    bool validate = true,
+  }) async {
+    final callback = onProfileUpdate;
+    if (callback != null) {
+      await callback(profile);
+      return null;
+    }
+    await updateProfile(profile, validate: validate);
+    return null;
   }
 
   @override

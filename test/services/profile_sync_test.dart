@@ -1,11 +1,59 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:fluxora/common/subscription_changes.dart';
 import 'package:fluxora/models/profile.dart';
 import 'package:fluxora/services/profile_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'shared source work produces exactly one shared insight summary',
+    () async {
+      final source = Profile(
+        id: 'insight-shared',
+        url: 'https://example.invalid/insight-shared',
+        autoUpdateDuration: Duration.zero,
+      );
+      final gate = Completer<void>();
+      final queue = ProfileSyncQueue(limit: 3);
+      var comparisons = 0;
+      Future<ProfileSyncReport> run() => syncProfileBatch(
+        profiles: [source],
+        queue: queue,
+        update: (_) async {},
+        updateWithInsights: (_) async {
+          comparisons++;
+          await gate.future;
+          return const SubscriptionChangeSummary(
+            status: SubscriptionChangeStatus.compared,
+            beforeCount: 1,
+            afterCount: 2,
+            added: 1,
+            removed: 0,
+            modified: 0,
+            renamed: 0,
+            unchanged: 1,
+          );
+        },
+        setUpdating: (_, _) {},
+      );
+
+      final first = run();
+      final second = run();
+      await Future<void>.delayed(Duration.zero);
+      expect(comparisons, 1);
+      gate.complete();
+      final reports = await Future.wait([first, second]);
+      expect(reports.map((report) => report.items.single.changes?.added), [
+        1,
+        1,
+      ]);
+      expect(reports.last.items.single.shared, isTrue);
+      expect(comparisons, 1);
+    },
+  );
+
   test(
     'overlapping batches share queued work and preserve failure order',
     () async {
@@ -364,6 +412,10 @@ void main() {
       '/home/private/subscription',
       'name\nSYNTHETIC',
       '0123456789abcdef0123456789abcdef',
+      '192.0.2.6',
+      'name-secret.invalid',
+      '12345678-1234-1234-1234-123456789012',
+      '名称' * 129,
     ]) {
       expect(profileSyncSafeLabel(value), isEmpty);
     }

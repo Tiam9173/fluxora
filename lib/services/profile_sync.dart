@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 
 import '../common/diagnostic_redaction.dart';
+import '../common/subscription_changes.dart';
 import '../enum/enum.dart';
 import '../models/profile.dart';
 
@@ -35,6 +36,7 @@ class ProfileSyncItem {
     required this.status,
     this.issue,
     this.shared = false,
+    this.changes,
   });
 
   final String id;
@@ -43,12 +45,14 @@ class ProfileSyncItem {
   final ProfileSyncStatus status;
   final ProfileSyncIssue? issue;
   final bool shared;
+  final SubscriptionChangeSummary? changes;
 
   ProfileSyncItem copyWith({
     String? label,
     ProfileSyncStatus? status,
     ProfileSyncIssue? issue,
     bool? shared,
+    SubscriptionChangeSummary? changes,
   }) => ProfileSyncItem(
     id: id,
     label: label ?? this.label,
@@ -56,6 +60,9 @@ class ProfileSyncItem {
     status: status ?? this.status,
     issue: issue ?? this.issue,
     shared: shared ?? this.shared,
+    changes: (status ?? this.status) == ProfileSyncStatus.updated
+        ? changes ?? this.changes
+        : null,
   );
 }
 
@@ -140,11 +147,16 @@ ProfileSyncIssue profileSyncIssue(Object error) {
 String profileSyncSafeLabel(String? value) {
   final label = value?.trim() ?? '';
   if (label.isEmpty ||
+      label.length > 256 ||
       redactDiagnosticText(label) != label ||
       label.contains(RegExp(r'[\x00-\x1f\\/?=&@:]')) ||
       label.contains(
         RegExp(
-          r'\b(?:age-secret-key|bearer|basic|token|password|credential|authorization|cookie)\b|[A-Za-z0-9._~+-]{32,}',
+          r'\b(?:age-secret-key|bearer|basic|token|password|credential|authorization|cookie)\b|'
+          r'\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b|'
+          r'\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,63}\b|'
+          r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|'
+          r'[A-Za-z0-9._~+-]{32,}',
           caseSensitive: false,
         ),
       )) {
@@ -173,6 +185,8 @@ class ProfileSyncQueue {
   Future<ProfileSyncItem> _schedule({
     required Profile profile,
     required Future<void> Function(Profile profile) update,
+    Future<SubscriptionChangeSummary?> Function(Profile profile)?
+    updateWithInsights,
     required void Function(String id, bool value) setUpdating,
     Profile? Function(String id)? readCurrent,
     bool Function(String id, String requestKey)? isCurrent,
@@ -244,7 +258,11 @@ class ProfileSyncQueue {
         } else {
           started = true;
           setUpdating(profile.id, true);
-          await update(latest);
+          if (updateWithInsights != null) {
+            item = receipt.copyWith(changes: await updateWithInsights(latest));
+          } else {
+            await update(latest);
+          }
         }
       } catch (error) {
         item = error is ProfileSyncSourceException
@@ -285,6 +303,8 @@ class ProfileSyncQueue {
 Future<ProfileSyncReport> syncProfileBatch({
   required Iterable<Profile> profiles,
   required Future<void> Function(Profile profile) update,
+  Future<SubscriptionChangeSummary?> Function(Profile profile)?
+  updateWithInsights,
   required void Function(String profileId, bool isUpdating) setUpdating,
   ProfileSyncQueue? queue,
   Profile? Function(String id)? readCurrent,
@@ -319,6 +339,7 @@ Future<ProfileSyncReport> syncProfileBatch({
           ._schedule(
             profile: profile,
             update: update,
+            updateWithInsights: updateWithInsights,
             setUpdating: setUpdating,
             readCurrent: readCurrent,
             isCurrent: isCurrent,

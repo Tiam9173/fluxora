@@ -269,6 +269,7 @@ extension ProfileExtension on Profile {
     bool validate = true,
     Future<void> Function()? beforeWrite,
     FutureOr<void> Function()? beforeReplace,
+    Future<void> Function(File file, String content)? captureBeforePublish,
   }) async {
     final response = await request.getFileResponseForUrl(
       url,
@@ -292,6 +293,7 @@ extension ProfileExtension on Profile {
           validate: validate,
           beforeWrite: beforeWrite,
           beforeReplace: beforeReplace,
+          captureBeforePublish: captureBeforePublish,
         );
   }
 
@@ -300,6 +302,7 @@ extension ProfileExtension on Profile {
     bool validate = true,
     Future<void> Function()? beforeWrite,
     FutureOr<void> Function()? beforeReplace,
+    Future<void> Function(File file, String content)? captureBeforePublish,
   }) async {
     return _saveContent(
       utf8.decode(bytes),
@@ -307,6 +310,7 @@ extension ProfileExtension on Profile {
       logLabel: 'Subscription',
       beforeWrite: beforeWrite,
       beforeReplace: beforeReplace,
+      captureBeforePublish: captureBeforePublish,
     );
   }
 
@@ -329,6 +333,7 @@ extension ProfileExtension on Profile {
     required String logLabel,
     Future<void> Function()? beforeWrite,
     FutureOr<void> Function()? beforeReplace,
+    Future<void> Function(File file, String content)? captureBeforePublish,
   }) async {
     var content = rawContent;
     final key = ageSecretKey;
@@ -379,6 +384,10 @@ extension ProfileExtension on Profile {
     final file = File(await appPath.getProfilePath(id));
     return withPublicationLock(id, () async {
       if (beforeWrite != null) await beforeWrite();
+      // Insights are observational; unavailable comparison must not block sync.
+      try {
+        await captureBeforePublish?.call(file, content);
+      } catch (_) {}
       await writeTextAtomically(file, content, beforeReplace: beforeReplace);
       return copyWith(lastUpdateDate: DateTime.now());
     });

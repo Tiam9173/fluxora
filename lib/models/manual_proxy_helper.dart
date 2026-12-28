@@ -1289,6 +1289,20 @@ class ManualProxyHelper {
     }
   }
 
+  /// Short-lived comparison input, never a provider-node expansion or history.
+  static Future<String> readManualStoreForComparison(Profile profile) async {
+    final file = File(await _manualStorePath(profile));
+    if (!await file.exists()) return '[]';
+    const limit = 2 * 1024 * 1024;
+    final bytes = await file
+        .openRead(0, limit + 1)
+        .fold<List<int>>(<int>[], (buffer, chunk) => buffer..addAll(chunk));
+    if (bytes.length > limit) {
+      throw const FormatException('Manual comparison input exceeds limit');
+    }
+    return utf8.decode(bytes);
+  }
+
   static Future<void> _writeManualStore(
     Profile profile,
     List<Map<String, dynamic>> proxies,
@@ -1325,16 +1339,29 @@ class ManualProxyHelper {
   static Future<Profile> restoreManualProxies(
     Profile profile, {
     Future<bool> Function()? stillCurrent,
+    void Function(int count)? onRestored,
   }) => _editLock.synchronized(() async {
     final store = await _readManualStore(profile)
       ..removeWhere(_isRetired);
-    if (store.isEmpty) return profile;
-    return _mergeProxies(
+    if (store.isEmpty) {
+      onRestored?.call(0);
+      return profile;
+    }
+    final updated = await _mergeProxies(
       profile,
       store,
       remember: false,
       stillCurrent: stillCurrent,
     );
+    onRestored?.call(
+      store
+          .map((node) => node['name'])
+          .whereType<String>()
+          .where((name) => name.isNotEmpty)
+          .toSet()
+          .length,
+    );
+    return updated;
   });
 
   static Future<int> deleteStoredLegacyNode(
