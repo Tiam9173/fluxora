@@ -271,6 +271,10 @@ class _SubscriptionChangesPanelState extends State<SubscriptionChangesPanel> {
                 key: 'subscription-changes-renamed',
               ),
             ]),
+            if (summary.groupOrderChanged) ...[
+              const SizedBox(height: 6),
+              Text(l10n.changesGroupOrder),
+            ],
             const SizedBox(height: 12),
             Text(
               l10n.changesImpact,

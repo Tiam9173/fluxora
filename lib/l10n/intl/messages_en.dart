@@ -1078,6 +1078,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "changesFound": MessageLookupByLibrary.simpleMessage(
       "Subscription nodes changed",
     ),
+    "changesGroupOrder": MessageLookupByLibrary.simpleMessage(
+      "Policy group order changed",
+    ),
     "changesGroups": MessageLookupByLibrary.simpleMessage(
       "Policy groups changed",
     ),
@@ -1108,7 +1111,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "changesNone": MessageLookupByLibrary.simpleMessage("No node changes"),
     "changesOrderOnly": MessageLookupByLibrary.simpleMessage(
-      "Only node order changed",
+      "Only node or policy group order changed",
     ),
     "changesPartial": MessageLookupByLibrary.simpleMessage(
       "Partial comparison: only reliably comparable content is included",

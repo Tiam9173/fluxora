@@ -145,6 +145,59 @@ void main() {
     await captureL10nPage(tester, 'mobile-change-summary-rtl-large-dark');
   });
 
+  testWidgets(
+    'production mobile bottom sheet keeps before and after counts distinct',
+    (tester) async {
+      await pumpL10nPage(
+        tester,
+        Builder(
+          builder: (context) => Center(
+            child: FilledButton(
+              key: const ValueKey('open-subscription-changes'),
+              onPressed: () => showSubscriptionChanges(
+                context,
+                summary: _summary(),
+                label: 'Synthetic subscription',
+              ),
+              child: const Text('Open changes'),
+            ),
+          ),
+        ),
+        locale: const Locale('fa'),
+        width: 320,
+        scale: 1.8,
+        brightness: Brightness.dark,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('open-subscription-changes')));
+      await tester.pumpAndSettle();
+
+      final panel = find.byType(SubscriptionChangesPanel);
+      expect(panel, findsOneWidget);
+      expect(
+        tester.widget<SubscriptionChangesPanel>(panel).type,
+        SheetType.bottomSheet,
+      );
+      final l10n = tester.element(panel).l10n;
+      _expectCardValue(tester, 'before', '2');
+      _expectCardValue(tester, 'after', '3');
+      expect(find.text(l10n.changesBeforeCount), findsOneWidget);
+      expect(find.text(l10n.changesAfterCount), findsOneWidget);
+      expect(find.textContaining('→'), findsNothing);
+      final before = tester.getRect(
+        find.byKey(const ValueKey('subscription-changes-before')),
+      );
+      final after = tester.getRect(
+        find.byKey(const ValueKey('subscription-changes-after')),
+      );
+      expect(after.top, greaterThan(before.bottom));
+      expect(before.left, greaterThanOrEqualTo(0));
+      expect(after.right, lessThanOrEqualTo(320));
+      expect(tester.takeException(), isNull);
+      await captureL10nPage(tester, 'mobile-bottom-sheet-rtl-large-dark');
+    },
+  );
+
   testWidgets('partial node comparison labels unknown selection impact', (
     tester,
   ) async {
@@ -170,6 +223,36 @@ void main() {
     expect(find.text('无法确认对已保存选择的影响。'), findsOneWidget);
     expect(find.text('部分节点与已保存的手动节点相同，因此无法确认节点总数及变化。'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('policy group ordering is called out in the change summary', (
+    tester,
+  ) async {
+    await pumpL10nPage(
+      tester,
+      _panel(
+        const SubscriptionChangeSummary(
+          status: SubscriptionChangeStatus.compared,
+          beforeCount: 2,
+          afterCount: 2,
+          added: 0,
+          removed: 0,
+          modified: 0,
+          renamed: 0,
+          unchanged: 2,
+          groupOrderChanged: true,
+          orderOnly: true,
+        ),
+      ),
+      width: 720,
+    );
+    expect(
+      find.text('Only node or policy group order changed'),
+      findsOneWidget,
+    );
+    expect(find.text('Policy group order changed'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await captureL10nPage(tester, 'desktop-policy-group-order-change');
   });
 
   testWidgets('subscription header never displays network or secret labels', (

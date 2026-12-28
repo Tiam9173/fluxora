@@ -893,6 +893,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "첫 업데이트: 이전 기준 없음",
     ),
     "changesFound": MessageLookupByLibrary.simpleMessage("구독 노드가 변경됨"),
+    "changesGroupOrder": MessageLookupByLibrary.simpleMessage("정책 그룹 순서가 변경됨"),
     "changesGroups": MessageLookupByLibrary.simpleMessage("정책 그룹 변경"),
     "changesImpact": MessageLookupByLibrary.simpleMessage("가능한 영향"),
     "changesImpactScope": MessageLookupByLibrary.simpleMessage(
@@ -916,7 +917,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "보관된 세부 정보에 일치하는 항목이 없습니다. 다른 변경은 세부 정보 제한 밖에 있을 수 있습니다.",
     ),
     "changesNone": MessageLookupByLibrary.simpleMessage("노드 변경 없음"),
-    "changesOrderOnly": MessageLookupByLibrary.simpleMessage("노드 순서만 변경됨"),
+    "changesOrderOnly": MessageLookupByLibrary.simpleMessage(
+      "노드 또는 정책 그룹 순서만 변경됨",
+    ),
     "changesPartial": MessageLookupByLibrary.simpleMessage(
       "부분 비교: 신뢰성 있게 비교할 수 있는 내용만 포함",
     ),

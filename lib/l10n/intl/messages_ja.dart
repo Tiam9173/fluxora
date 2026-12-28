@@ -912,6 +912,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "初回更新：以前の比較基準がありません",
     ),
     "changesFound": MessageLookupByLibrary.simpleMessage("ノードに変更があります"),
+    "changesGroupOrder": MessageLookupByLibrary.simpleMessage(
+      "ポリシーグループの順序が変更されました",
+    ),
     "changesGroups": MessageLookupByLibrary.simpleMessage("ポリシーグループの変更"),
     "changesImpact": MessageLookupByLibrary.simpleMessage("考えられる影響"),
     "changesImpactScope": MessageLookupByLibrary.simpleMessage(
@@ -933,7 +936,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "保存された詳細に一致する項目がありません。上限を超えた変更は一覧に含まれない場合があります。",
     ),
     "changesNone": MessageLookupByLibrary.simpleMessage("ノードの変更はありません"),
-    "changesOrderOnly": MessageLookupByLibrary.simpleMessage("ノードの順序のみ変更"),
+    "changesOrderOnly": MessageLookupByLibrary.simpleMessage(
+      "ノードまたはポリシーグループの順序のみ変更",
+    ),
     "changesPartial": MessageLookupByLibrary.simpleMessage(
       "部分比較：確実に比較できる内容のみ対象です",
     ),

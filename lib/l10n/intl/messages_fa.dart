@@ -1084,6 +1084,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "changesFound": MessageLookupByLibrary.simpleMessage(
       "گره‌های اشتراک تغییر کرده‌اند",
     ),
+    "changesGroupOrder": MessageLookupByLibrary.simpleMessage(
+      "ترتیب گروه‌های سیاست تغییر کرده است",
+    ),
     "changesGroups": MessageLookupByLibrary.simpleMessage(
       "گروه‌های سیاست تغییر کرده‌اند",
     ),
@@ -1114,7 +1117,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "گره‌ها تغییری نکرده‌اند",
     ),
     "changesOrderOnly": MessageLookupByLibrary.simpleMessage(
-      "فقط ترتیب گره‌ها تغییر کرده است",
+      "فقط ترتیب گره‌ها یا گروه‌های سیاست تغییر کرده است",
     ),
     "changesPartial": MessageLookupByLibrary.simpleMessage(
       "مقایسهٔ جزئی: فقط محتوای قابل‌مقایسهٔ مطمئن لحاظ شده است",

@@ -815,6 +815,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "changesFilterScope": m21,
     "changesFirstImport": MessageLookupByLibrary.simpleMessage("首次更新：沒有舊版本基準"),
     "changesFound": MessageLookupByLibrary.simpleMessage("訂閱節點有變化"),
+    "changesGroupOrder": MessageLookupByLibrary.simpleMessage("策略群組順序已變更"),
     "changesGroups": MessageLookupByLibrary.simpleMessage("策略群組有變化"),
     "changesImpact": MessageLookupByLibrary.simpleMessage("可能的使用影響"),
     "changesImpactScope": MessageLookupByLibrary.simpleMessage(
@@ -834,7 +835,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "已保留的詳細資料中沒有符合項目；其他變化可能超出詳細資料保留上限。",
     ),
     "changesNone": MessageLookupByLibrary.simpleMessage("節點無變化"),
-    "changesOrderOnly": MessageLookupByLibrary.simpleMessage("僅節點順序變化"),
+    "changesOrderOnly": MessageLookupByLibrary.simpleMessage("僅節點或策略群組順序變化"),
     "changesPartial": MessageLookupByLibrary.simpleMessage("部分比較：僅包含能夠可靠比較的內容"),
     "changesPreviousName": m22,
     "changesPrivateNode": MessageLookupByLibrary.simpleMessage("已隱藏節點名稱"),

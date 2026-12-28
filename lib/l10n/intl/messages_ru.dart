@@ -1116,6 +1116,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "changesFound": MessageLookupByLibrary.simpleMessage(
       "Узлы подписки изменились",
     ),
+    "changesGroupOrder": MessageLookupByLibrary.simpleMessage(
+      "Изменился порядок групп правил",
+    ),
     "changesGroups": MessageLookupByLibrary.simpleMessage(
       "Изменены группы политик",
     ),
@@ -1146,7 +1149,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "changesNone": MessageLookupByLibrary.simpleMessage("Узлы не изменились"),
     "changesOrderOnly": MessageLookupByLibrary.simpleMessage(
-      "Изменился только порядок узлов",
+      "Изменился только порядок узлов или групп правил",
     ),
     "changesPartial": MessageLookupByLibrary.simpleMessage(
       "Частичное сравнение: учтено только достоверно сравнимое содержимое",

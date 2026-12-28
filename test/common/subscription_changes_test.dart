@@ -115,6 +115,53 @@ proxy-groups:
     expect(result.changes, isEmpty);
   });
 
+  test('top-level policy group reordering is reported as order only', () {
+    const nodes = '''
+proxies:
+  - {name: Alpha, type: ss, server: host-a, port: 443}
+proxy-groups:
+  - {name: Main, type: select, proxies: [Alpha, DIRECT]}
+  - {name: Backup, type: select, proxies: [DIRECT]}
+''';
+    final result = compareSubscriptionChanges(
+      const SubscriptionChangeInput(
+        beforeYaml: nodes,
+        afterYaml: '''
+proxies:
+  - {name: Alpha, type: ss, server: host-a, port: 443}
+proxy-groups:
+  - {name: Backup, type: select, proxies: [DIRECT]}
+  - {name: Main, type: select, proxies: [Alpha, DIRECT]}
+''',
+      ),
+    );
+
+    expect(result.status, SubscriptionChangeStatus.compared);
+    expect(result.groupChanges, 0);
+    expect(result.groupOrderChanged, isTrue);
+    expect(result.orderOnly, isTrue);
+    expect(result.hasChanges, isTrue);
+  });
+
+  test('adding a policy group is not mislabeled as a reorder', () {
+    final result = compareSubscriptionChanges(
+      const SubscriptionChangeInput(
+        beforeYaml:
+            'proxy-groups: [{name: Main, type: select, proxies: [DIRECT]}]',
+        afterYaml: '''
+proxy-groups:
+  - {name: Backup, type: select, proxies: [DIRECT]}
+  - {name: Main, type: select, proxies: [DIRECT]}
+''',
+      ),
+    );
+
+    expect(result.groupChanges, 1);
+    expect(result.groupOrderChanged, isFalse);
+    expect(result.orderOnly, isFalse);
+    expect(result.hasChanges, isTrue);
+  });
+
   test(
     'semantic list order, scalar type and explicit fields remain changes',
     () {
@@ -409,6 +456,52 @@ proxy-providers:
     expect(result.changes, hasLength(3));
     expect(result.detailsTruncated, isTrue);
   });
+
+  test(
+    'mixed changes keep exact totals when one category is outside details',
+    () {
+      final removed = List.generate(
+        100,
+        (index) =>
+            '{name: Removed$index, type: ss, server: removed-$index, port: 1}',
+      );
+      final oldModified = List.generate(
+        300,
+        (index) =>
+            '{name: Modified$index, type: ss, server: before-$index, port: 1}',
+      );
+      final newModified = List.generate(
+        300,
+        (index) =>
+            '{name: Modified$index, type: ss, server: after-$index, port: 1}',
+      );
+      final added = List.generate(
+        200,
+        (index) =>
+            '{name: Added$index, type: ss, server: added-$index, port: 1}',
+      );
+      String yaml(List<String> nodes) =>
+          'proxies:\n${nodes.map((node) => '  - $node').join('\n')}';
+
+      final result = compareSubscriptionChanges(
+        SubscriptionChangeInput(
+          beforeYaml: yaml([...removed, ...oldModified]),
+          afterYaml: yaml([...newModified, ...added]),
+        ),
+      );
+
+      expect(result.status, SubscriptionChangeStatus.compared);
+      expect(result.added, 200);
+      expect(result.removed, 100);
+      expect(result.modified, 300);
+      expect(result.changes, hasLength(300));
+      expect(
+        result.changes.map((change) => change.kind),
+        isNot(contains(SubscriptionChangeKind.added)),
+      );
+      expect(result.detailsTruncated, isTrue);
+    },
+  );
 
   test(
     'does not turn absent, invalid or encrypted baselines into zero changes',

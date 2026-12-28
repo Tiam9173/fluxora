@@ -26204,10 +26204,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Only node order changed`
+  /// `Only node or policy group order changed`
   String get changesOrderOnly {
     return Intl.message(
-      'Only node order changed',
+      'Only node or policy group order changed',
       name: 'changesOrderOnly',
       desc: '',
       args: [],
@@ -26374,6 +26374,16 @@ class AppLocalizations {
     return Intl.message(
       'Policy groups changed',
       name: 'changesGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Policy group order changed`
+  String get changesGroupOrder {
+    return Intl.message(
+      'Policy group order changed',
+      name: 'changesGroupOrder',
       desc: '',
       args: [],
     );

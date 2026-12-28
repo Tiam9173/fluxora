@@ -72,6 +72,7 @@ class SubscriptionChangeSummary {
     this.selectedChanged,
     this.manualPreserved,
     this.orderOnly = false,
+    this.groupOrderChanged = false,
     this.detailsTruncated = false,
     this.changes = const [],
     this.updatedAt,
@@ -96,6 +97,7 @@ class SubscriptionChangeSummary {
   final int? selectedChanged;
   final int? manualPreserved;
   final bool orderOnly;
+  final bool groupOrderChanged;
   final bool detailsTruncated;
   final List<SubscriptionNodeChange> changes;
   final DateTime? updatedAt;
@@ -118,6 +120,7 @@ class SubscriptionChangeSummary {
               (groupChanges ?? 0) >
           0 ||
       orderOnly ||
+      groupOrderChanged ||
       providerDefinitionsChanged;
 
   SubscriptionChangeSummary copyWith({
@@ -139,6 +142,7 @@ class SubscriptionChangeSummary {
     selectedChanged: clearSelectionImpact ? null : selectedChanged,
     manualPreserved: manualPreserved ?? this.manualPreserved,
     orderOnly: orderOnly,
+    groupOrderChanged: groupOrderChanged,
     detailsTruncated: detailsTruncated,
     changes: changes,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -346,7 +350,10 @@ SubscriptionChangeSummary compareSubscriptionChanges(
       }
     }
 
-    final (groupChanges, groupsPartial) = _groupChanges(before, after);
+    final (groupChanges, groupsPartial, groupOrderChanged) = _groupChanges(
+      before,
+      after,
+    );
     final hasProviders = _hasProviders(before) || _hasProviders(after);
     final providersChanged = !nodeConfigEquality.equals(
       before['proxy-providers'],
@@ -375,15 +382,17 @@ SubscriptionChangeSummary compareSubscriptionChanges(
         ambiguousNames.isNotEmpty ||
         manualIdentityUncertain;
     final nodeChanges = added + removed + modified + renamed;
+    final nodeOrderChanged =
+        !nodeConfigEquality.equals(
+          oldByName.keys.toList(),
+          newByName.keys.toList(),
+        );
     final orderOnly =
         !manualIdentityUncertain &&
         nodeChanges == 0 &&
         groupChanges == 0 &&
         !providersChanged &&
-        !nodeConfigEquality.equals(
-          oldByName.keys.toList(),
-          newByName.keys.toList(),
-        );
+        (nodeOrderChanged || groupOrderChanged);
     return SubscriptionChangeSummary(
       status: partial
           ? SubscriptionChangeStatus.partial
@@ -405,6 +414,7 @@ SubscriptionChangeSummary compareSubscriptionChanges(
           : selections.intersection(modifiedNames).length,
       manualPreserved: input.manualPreserved,
       orderOnly: orderOnly,
+      groupOrderChanged: groupOrderChanged,
       detailsTruncated:
           !manualIdentityUncertain && nodeChanges > details.length,
       confirmedNodeChanges: manualIdentityUncertain ? null : nodeChanges,
@@ -539,16 +549,17 @@ bool _hasProviders(Map config) =>
     config['proxy-providers'] is Map &&
     (config['proxy-providers'] as Map).isNotEmpty;
 
-(int, bool) _groupChanges(Map before, Map after) {
+(int, bool, bool) _groupChanges(Map before, Map after) {
   var partial = false;
-  Map<Object?, Map> groups(Map config) {
+  (Map<String, Map>, List<String>) groups(Map config) {
     final raw = config['proxy-groups'];
-    if (raw == null) return {};
+    if (raw == null) return ({}, []);
     if (raw is! List) {
       partial = true;
-      return {};
+      return ({}, []);
     }
-    final result = <Object?, Map>{};
+    final result = <String, Map>{};
+    final order = <String>[];
     for (final group in raw) {
       if (group is! Map ||
           group['name'] is! String ||
@@ -556,18 +567,25 @@ bool _hasProviders(Map config) =>
         partial = true;
         continue;
       }
-      result[group['name']] = group;
+      final name = group['name'] as String;
+      result[name] = group;
+      order.add(name);
     }
-    return result;
+    return (result, order);
   }
 
-  final oldGroups = groups(before);
-  final newGroups = groups(after);
+  final (oldGroups, oldOrder) = groups(before);
+  final (newGroups, newOrder) = groups(after);
   var count = 0;
   for (final name in {...oldGroups.keys, ...newGroups.keys}) {
     if (!nodeConfigEquality.equals(oldGroups[name], newGroups[name])) count++;
   }
-  return (count, partial);
+  final sameNames =
+      oldGroups.length == newGroups.length &&
+      oldGroups.keys.toSet().containsAll(newGroups.keys);
+  final orderChanged =
+      !partial && sameNames && !nodeConfigEquality.equals(oldOrder, newOrder);
+  return (count, partial, orderChanged);
 }
 
 Set<SubscriptionChangeCategory> _changedCategories(Map before, Map after) {
