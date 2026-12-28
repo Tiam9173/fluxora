@@ -382,12 +382,13 @@ extension ProfileExtension on Profile {
       }
     }
     final file = File(await appPath.getProfilePath(id));
+    // Insights are observational; capture before the replacement lock so the
+    // comparison cannot extend its critical section.
+    try {
+      await captureBeforePublish?.call(file, content);
+    } catch (_) {}
     return withPublicationLock(id, () async {
       if (beforeWrite != null) await beforeWrite();
-      // Insights are observational; unavailable comparison must not block sync.
-      try {
-        await captureBeforePublish?.call(file, content);
-      } catch (_) {}
       await writeTextAtomically(file, content, beforeReplace: beforeReplace);
       return copyWith(lastUpdateDate: DateTime.now());
     });

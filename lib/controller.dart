@@ -1539,36 +1539,86 @@ class AppController {
       String? previousContent;
       String? preparedContent;
       String? manualStore;
+      File? capturedFile;
+      FileStat? capturedFileStat;
+      var capturedFileExisted = false;
       var captured = false;
       var captureStatus = SubscriptionChangeStatus.unavailable;
       int? manualPreserved;
       var updated = await source.update(
         validate: validate,
-        beforeWrite: () async => checkSource(),
+        beforeWrite: () async {
+          checkSource();
+          if (!includeInsights || !captured) return;
+          try {
+            final exists = await capturedFile!.exists();
+            if (exists != capturedFileExisted) {
+              captured = false;
+              captureStatus = exists
+                  ? SubscriptionChangeStatus.unavailable
+                  : SubscriptionChangeStatus.missingBaseline;
+              previousContent = null;
+              preparedContent = null;
+              manualStore = null;
+            } else if (exists) {
+              final currentStat = await capturedFile!.stat();
+              if (currentStat.size != capturedFileStat!.size ||
+                  currentStat.modified != capturedFileStat!.modified) {
+                captured = false;
+                captureStatus = SubscriptionChangeStatus.unavailable;
+                previousContent = null;
+                preparedContent = null;
+                manualStore = null;
+              }
+            }
+          } catch (_) {
+            captured = false;
+            captureStatus = SubscriptionChangeStatus.unavailable;
+            previousContent = null;
+            preparedContent = null;
+            manualStore = null;
+          }
+        },
         beforeReplace: checkSource,
         captureBeforePublish: (file, content) async {
           // A caller sharing this download can opt in before publication.
           if (!includeInsights) return;
           try {
-            const limit = 8 * 1024 * 1024;
-            if (await file.exists()) {
-              final bytes = await file
-                  .openRead(0, limit + 1)
-                  .fold<List<int>>(
-                    <int>[],
-                    (buffer, chunk) => buffer..addAll(chunk),
-                  );
-              if (bytes.length > limit) {
-                captureStatus = SubscriptionChangeStatus.resourceLimit;
-                return;
+            // Serialize only the bounded snapshot with profile deletion and
+            // writes; parsing and diff analysis remain outside this lock.
+            await ProfileExtension.withPublicationLock(source.id, () async {
+              const limit = 8 * 1024 * 1024;
+              if (await file.exists()) {
+                final beforeStat = await file.stat();
+                if (beforeStat.size > limit) {
+                  captureStatus = SubscriptionChangeStatus.resourceLimit;
+                  return;
+                }
+                final bytes = await file
+                    .openRead(0, limit + 1)
+                    .fold<List<int>>(
+                      <int>[],
+                      (buffer, chunk) => buffer..addAll(chunk),
+                    );
+                if (bytes.length > limit) {
+                  captureStatus = SubscriptionChangeStatus.resourceLimit;
+                  return;
+                }
+                final afterStat = await file.stat();
+                if (beforeStat.size != afterStat.size ||
+                    beforeStat.modified != afterStat.modified) {
+                  return;
+                }
+                capturedFileExisted = true;
+                capturedFileStat = afterStat;
+                previousContent = utf8.decode(bytes);
               }
-              previousContent = utf8.decode(bytes);
-            }
-            manualStore = await ManualProxyHelper.readManualStoreForComparison(
-              source,
-            );
-            preparedContent = content;
-            captured = true;
+              capturedFile = file;
+              manualStore =
+                  await ManualProxyHelper.readManualStoreForComparison(source);
+              preparedContent = content;
+              captured = true;
+            });
           } catch (_) {
             previousContent = null;
             manualStore = null;
@@ -1589,46 +1639,46 @@ class AppController {
       if (includeInsights) {
         var selectionSnapshot = const <String, String>{};
         var selectionSnapshotCaptured = false;
-        try {
-          final manualStoreUncertain =
-              await ManualProxyHelper.readManualStoreForComparison(source) !=
-              manualStore;
-          selectionSnapshot = Map<String, String>.of(
-            current()?.selectedMap ?? const <String, String>{},
-          );
-          selectionSnapshotCaptured = true;
-          changes = !captured || preparedContent == null
-              ? SubscriptionChangeSummary(status: captureStatus)
-              : await analyzeSubscriptionChanges(
-                  SubscriptionChangeInput(
-                    beforeYaml: previousContent,
-                    afterYaml: preparedContent!,
-                    manualStoreJson: manualStore,
-                    manualStoreUncertain: manualStoreUncertain,
-                    manualPreserved: manualPreserved,
-                    savedSelections: selectionSnapshot,
-                    hasScriptOrOverrides:
-                        source.overrideData.enable ||
-                        source.scriptId != null ||
-                        (source.useScriptOverride &&
-                            globalState.config.scriptProps.currentScript !=
-                                null),
-                    firstImport:
-                        previousContent == null &&
-                        original.lastUpdateDate == null,
-                    encrypted: source.ageSecretKey?.isNotEmpty == true,
-                  ),
-                );
-          if (await ManualProxyHelper.readManualStoreForComparison(source) !=
-              manualStore) {
+        if (!captured || preparedContent == null) {
+          changes = SubscriptionChangeSummary(status: captureStatus);
+        } else {
+          try {
+            final manualStoreUncertain =
+                await ManualProxyHelper.readManualStoreForComparison(source) !=
+                manualStore;
+            selectionSnapshot = Map<String, String>.of(
+              current()?.selectedMap ?? const <String, String>{},
+            );
+            selectionSnapshotCaptured = true;
+            changes = await analyzeSubscriptionChanges(
+              SubscriptionChangeInput(
+                beforeYaml: previousContent,
+                afterYaml: preparedContent!,
+                manualStoreJson: manualStore,
+                manualStoreUncertain: manualStoreUncertain,
+                manualPreserved: manualPreserved,
+                savedSelections: selectionSnapshot,
+                hasScriptOrOverrides:
+                    source.overrideData.enable ||
+                    source.scriptId != null ||
+                    (source.useScriptOverride &&
+                        globalState.config.scriptProps.currentScript != null),
+                firstImport:
+                    previousContent == null && original.lastUpdateDate == null,
+                encrypted: source.ageSecretKey?.isNotEmpty == true,
+              ),
+            );
+            if (await ManualProxyHelper.readManualStoreForComparison(source) !=
+                manualStore) {
+              changes = const SubscriptionChangeSummary(
+                status: SubscriptionChangeStatus.unavailable,
+              );
+            }
+          } catch (_) {
             changes = const SubscriptionChangeSummary(
               status: SubscriptionChangeStatus.unavailable,
             );
           }
-        } catch (_) {
-          changes = const SubscriptionChangeSummary(
-            status: SubscriptionChangeStatus.unavailable,
-          );
         }
         // Comparison runs outside publication locks; recheck after its await.
         checkSource();

@@ -179,6 +179,47 @@ class _ManualReadFile extends Fake implements File {
   }
 }
 
+class _ProfileReadGate {
+  _ProfileReadGate(this.path);
+  final String path;
+  final entered = Completer<void>();
+  final release = Completer<void>();
+  final ends = <int?>[];
+
+  Future<T> run<T>(Future<T> Function() action) {
+    final parent = Zone.current;
+    return IOOverrides.runZoned(
+      action,
+      createFile: (path) {
+        final file = parent.run(() => File(path));
+        return p.equals(path, this.path) ? _ProfileReadFile(file, this) : file;
+      },
+    );
+  }
+}
+
+class _ProfileReadFile extends Fake implements File {
+  _ProfileReadFile(this.file, this.gate);
+  final File file;
+  final _ProfileReadGate gate;
+  @override
+  String get path => file.path;
+  @override
+  Future<bool> exists() => file.exists();
+  @override
+  Future<FileStat> stat() => file.stat();
+  @override
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) =>
+      file.open(mode: mode);
+  @override
+  Stream<List<int>> openRead([int? start, int? end]) async* {
+    gate.ends.add(end);
+    gate.entered.complete();
+    await gate.release.future;
+    yield* file.openRead(start, end);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late HttpServer server;
@@ -295,6 +336,31 @@ void main() {
     isEmpty,
   );
 
+  raceTest('insight baseline read is bounded and serializes deletion', () async {
+    final gate = _ProfileReadGate(file.path);
+    final request = incoming.stream.first;
+    final update = gate.run(
+      () => controller.updateProfileWithInsights(profile, validate: false),
+    );
+    final failure = failed(update);
+    await respond(await request, newer);
+    await gate.entered.future;
+
+    var deletionFinished = false;
+    final deletion = controller.deleteProfile(profile.id).whenComplete(() {
+      deletionFinished = true;
+    });
+    expect(container.read(profilesProvider), isEmpty);
+    expect(deletionFinished, isFalse);
+
+    gate.release.complete();
+    await Future.wait([deletion, failure]);
+    expect(gate.ends, [8 * 1024 * 1024 + 1]);
+    expect(await file.exists(), isFalse);
+    expect(container.read(profilesProvider), isEmpty);
+    await noStagingFiles();
+  });
+
   raceTest(
     'successful publication returns a safe node change summary',
     () async {
@@ -393,6 +459,26 @@ rules: ["MATCH,DIRECT"]
         summary?.updatedAt,
       );
       expect(container.read(profilesProvider).single.isUpdating, isFalse);
+      await noStagingFiles();
+    },
+  );
+
+  raceTest(
+    'oversized insight baseline skips comparison without blocking publication',
+    () async {
+      await file.writeAsBytes(List<int>.filled(8 * 1024 * 1024 + 1, 0x20));
+      final request = incoming.stream.first;
+      final task = controller.updateProfileWithInsights(
+        profile,
+        validate: false,
+      );
+      await respond(await request, newer);
+      final summary = await task;
+      expect(summary?.status, SubscriptionChangeStatus.resourceLimit);
+      expect(summary?.beforeCount, isNull);
+      expect(summary?.added, isNull);
+      expect(requestCount, 1);
+      expect(await file.readAsString(), contains('MATCH,REJECT'));
       await noStagingFiles();
     },
   );
@@ -644,7 +730,13 @@ rules: ["MATCH,DIRECT"]
         expect(latest.lastUpdateDate, isNot(replacement.lastUpdateDate));
         expect(latest.subscriptionInfo?.upload, 7);
         expect(latest.isUpdating, isFalse);
-        expect(summary?.status, SubscriptionChangeStatus.missingBaseline);
+        expect(
+          summary?.status,
+          anyOf(
+            SubscriptionChangeStatus.missingBaseline,
+            SubscriptionChangeStatus.unavailable,
+          ),
+        );
         expect(summary?.beforeCount, isNull);
         expect(summary?.updatedAt, latest.lastUpdateDate);
         expect(await file.readAsString(), contains('MATCH,REJECT'));
