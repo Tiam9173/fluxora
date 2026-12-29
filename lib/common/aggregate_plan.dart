@@ -70,12 +70,36 @@ Map<String, String> remapAggregateNodeSelections(
     if (!value.startsWith('[') || names.contains(value)) return value;
     final close = value.indexOf('] ');
     if (close == -1) return value;
+    // A suffix only identifies a script rename inside the same aggregate
+    // member. Matching every alias can silently move a saved selection to a
+    // different subscription when the original member disappeared.
+    final sourcePrefix = value.substring(0, close + 2);
     final original = value.substring(close + 2);
     if (original.isEmpty) return value;
     final matches = names
-        .where((name) => name.endsWith(original) && name != value)
+        .where(
+          (name) =>
+              name.startsWith(sourcePrefix) &&
+              name.endsWith(original) &&
+              name != value,
+        )
         .toList();
-    return matches.length == 1 ? matches.single : value;
+    if (matches.length == 1) return matches.single;
+    // Preserve legacy non-aggregate selections such as `[old] A-node` when
+    // the final config has one unprefixed suffix match and no aliased
+    // candidate can compete for the suffix.
+    if (matches.isEmpty) {
+      final aliasedSuffixExists = names.any(
+        (name) => name.startsWith('[') && name.endsWith(original),
+      );
+      if (!aliasedSuffixExists) {
+        final legacy = names
+            .where((name) => !name.startsWith('[') && name.endsWith(original))
+            .toList();
+        if (legacy.length == 1) return legacy.single;
+      }
+    }
+    return value;
   }
 
   return {

@@ -6464,5 +6464,9 @@
     }
   },
   "changesNoRetainedMatches": "保存された詳細に一致する項目がありません。上限を超えた変更は一覧に含まれない場合があります。",
-  "changesNoMatches": "一致する変更の詳細はありません"
+  "changesNoMatches": "一致する変更の詳細はありません",
+  "aggregateDiffNodesChanged": "ノード設定の変更: {count}",
+  "aggregateDiffGroupsChanged": "グループの変更: {count}",
+  "aggregateDiffOrderChanged": "順序の変更: ノード {nodes}、グループ {groups}、メンバー {members}、ルール {rules}",
+  "aggregatePreviewLimited": "一部のプロバイダー内容をローカルキャッシュから取得できないため、このプレビューは不完全です。"
 }

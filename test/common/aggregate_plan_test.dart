@@ -65,6 +65,42 @@ void main() {
     expect(next['[A] 香港节点'], '[A] HK 01');
   });
 
+  test(
+    'a unique suffix from another member does not replace the selection',
+    () {
+      final selected = {'Main': '[A] HK'};
+
+      expect(remapAggregateNodeSelections(selected, ['[B] HK']), selected);
+    },
+  );
+
+  test('keeps legacy unprefixed nodes selectable after a script rename', () {
+    final selected = {'Select': '[old] A-node'};
+
+    expect(
+      remapAggregateNodeSelections(selected, ['A-node']),
+      {'Select': 'A-node'},
+    );
+  });
+
+  test('keeps legacy script renames without an aggregate alias', () {
+    final selected = {'Select': '[Source] HK'};
+
+    expect(
+      remapAggregateNodeSelections(selected, ['Renamed HK']),
+      {'Select': 'Renamed HK'},
+    );
+  });
+
+  test('an ambiguous same-member suffix keeps the saved selection', () {
+    final selected = {'Main': '[A] HK'};
+
+    expect(
+      remapAggregateNodeSelections(selected, ['[A] 🇭🇰 HK', '[A] another HK']),
+      selected,
+    );
+  });
+
   test('rule targets map nodes, groups, built-ins and base groups', () {
     final nodeNames = {'HK 01': '[A] HK 01'};
     final groupNames = {'Proxy': '[A] Proxy'};

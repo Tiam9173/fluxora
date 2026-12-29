@@ -6464,5 +6464,9 @@
     }
   },
   "changesNoRetainedMatches": "보관된 세부 정보에 일치하는 항목이 없습니다. 다른 변경은 세부 정보 제한 밖에 있을 수 있습니다.",
-  "changesNoMatches": "일치하는 변경 세부 정보 없음"
+  "changesNoMatches": "일치하는 변경 세부 정보 없음",
+  "aggregateDiffNodesChanged": "노드 구성 변경: {count}",
+  "aggregateDiffGroupsChanged": "그룹 변경: {count}",
+  "aggregateDiffOrderChanged": "순서 변경: 노드 {nodes}, 그룹 {groups}, 구성원 {members}, 규칙 {rules}",
+  "aggregatePreviewLimited": "일부 Provider 내용을 로컬 캐시에서 사용할 수 없어 미리보기가 일부만 표시됩니다."
 }

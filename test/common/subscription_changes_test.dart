@@ -260,6 +260,141 @@ proxies:
     },
   );
 
+  group('static node references', () {
+    String config(int port, {String extra = '', String groups = ''}) =>
+        '''
+proxies:
+  - {name: A, type: ss, server: host-a, port: $port}
+$extra
+$groups
+''';
+    const dialer = '  - {name: B, type: ss, server: host-b, dialer-proxy: A}';
+
+    test('a dialer target is affected when only its configuration changes', () {
+      final result = compareSubscriptionChanges(
+        SubscriptionChangeInput(
+          beforeYaml: config(443, extra: dialer),
+          afterYaml: config(8443, extra: dialer),
+        ),
+      );
+      expect(result.modified, 1);
+      expect(result.affectedReferences, 1);
+    });
+
+    for (final fromOld in [true, false]) {
+      test(
+        'recognizes a dialer reference only on the ${fromOld ? 'old' : 'new'} side',
+        () {
+          final result = compareSubscriptionChanges(
+            SubscriptionChangeInput(
+              beforeYaml: config(443, extra: fromOld ? dialer : ''),
+              afterYaml: config(8443, extra: fromOld ? '' : dialer),
+            ),
+          );
+          expect(result.affectedReferences, 1);
+        },
+      );
+    }
+
+    test('deduplicates a target across nodes, groups and versions', () {
+      const extra =
+          '''
+$dialer
+  - {name: C, type: ss, server: host-c, dialer-proxy: A}
+''';
+      const groups = '''
+proxy-groups:
+  - {name: Group, type: select, proxies: [A, B]}
+''';
+      final result = compareSubscriptionChanges(
+        SubscriptionChangeInput(
+          beforeYaml: config(443, extra: extra, groups: groups),
+          afterYaml: config(8443, extra: extra, groups: groups),
+        ),
+      );
+      expect(result.affectedReferences, 1);
+    });
+
+    test('node definitions and unrelated values are not references', () {
+      const unrelated = '  - {name: B, type: ss, server: A}';
+      final result = compareSubscriptionChanges(
+        SubscriptionChangeInput(
+          beforeYaml: config(443, extra: unrelated),
+          afterYaml: config(8443, extra: unrelated),
+        ),
+      );
+      expect(result.modified, 1);
+      expect(result.affectedReferences, 0);
+    });
+
+    test('a malformed inline scalar is not a group member reference', () {
+      final result = compareSubscriptionChanges(
+        SubscriptionChangeInput(
+          beforeYaml: config(443, extra: '  - A'),
+          afterYaml: config(8443, extra: '  - A'),
+        ),
+      );
+      expect(result.status, SubscriptionChangeStatus.partial);
+      expect(result.affectedReferences, 0);
+    });
+
+    test('reference impact remains unknown without a reliable baseline', () {
+      final result = compareSubscriptionChanges(
+        SubscriptionChangeInput(afterYaml: config(443, extra: dialer)),
+      );
+      expect(result.status, SubscriptionChangeStatus.missingBaseline);
+      expect(result.affectedReferences, isNull);
+    });
+  });
+
+  test('unrecognized proxy types can still be compared as raw fields', () {
+    final result = compareSubscriptionChanges(
+      const SubscriptionChangeInput(
+        beforeYaml: 'proxies: [{name: A, type: future-protocol, port: 443}]',
+        afterYaml: 'proxies: [{name: A, type: future-protocol, port: 8443}]',
+      ),
+    );
+    expect(result.status, SubscriptionChangeStatus.compared);
+    expect(result.modified, 1);
+    expect(result.changes.single.categories, {SubscriptionChangeCategory.port});
+  });
+
+  test('a missing proxy type cannot establish a comparable node', () {
+    final result = compareSubscriptionChanges(
+      const SubscriptionChangeInput(
+        beforeYaml: 'proxies: [{name: A, type: ss, port: 443}]',
+        afterYaml: 'proxies: [{name: A, port: 443}]',
+      ),
+    );
+    expect(result.status, SubscriptionChangeStatus.partial);
+    expect(result.modified, isNull);
+    expect(result.confirmedNodeChanges, 0);
+    expect(result.uncompared, 1);
+    expect(result.changes, isEmpty);
+  });
+
+  test('a missing proxy type does not hide changes in comparable nodes', () {
+    final result = compareSubscriptionChanges(
+      const SubscriptionChangeInput(
+        beforeYaml: '''
+proxies:
+  - {name: Known, type: ss, port: 443}
+  - {name: Unknown, port: 443}
+''',
+        afterYaml: '''
+proxies:
+  - {name: Known, type: ss, port: 8443}
+  - {name: Unknown, port: 443}
+''',
+      ),
+    );
+    expect(result.status, SubscriptionChangeStatus.partial);
+    expect(result.confirmedNodeChanges, 1);
+    expect(result.uncompared, 2);
+    expect(result.hasChanges, isTrue);
+    expect(result.changes, isEmpty);
+  });
+
   test('counts a unique rename separately from add and remove', () {
     final result = compareSubscriptionChanges(
       const SubscriptionChangeInput(

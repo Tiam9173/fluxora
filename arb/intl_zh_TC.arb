@@ -6464,5 +6464,9 @@
     }
   },
   "changesNoRetainedMatches": "已保留的詳細資料中沒有符合項目；其他變化可能超出詳細資料保留上限。",
-  "changesNoMatches": "沒有符合的變化詳細資料"
+  "changesNoMatches": "沒有符合的變化詳細資料",
+  "aggregateDiffNodesChanged": "節點設定變化：{count}",
+  "aggregateDiffGroupsChanged": "策略組變化：{count}",
+  "aggregateDiffOrderChanged": "順序變化：節點 {nodes}、策略組 {groups}、成員 {members}、規則 {rules}",
+  "aggregatePreviewLimited": "部分 Provider 內容無法從本機快取取得，此預覽不完整。"
 }

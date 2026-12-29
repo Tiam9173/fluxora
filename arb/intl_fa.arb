@@ -6464,5 +6464,9 @@
     }
   },
   "changesNoRetainedMatches": "در جزئیات نگه‌داشته‌شده موردی یافت نشد. تغییرات دیگر ممکن است بیرون از سقف جزئیات باشند.",
-  "changesNoMatches": "جزئیات تغییری مطابق یافت نشد"
+  "changesNoMatches": "جزئیات تغییری مطابق یافت نشد",
+  "aggregateDiffNodesChanged": "تغییر پیکربندی گره‌ها: {count}",
+  "aggregateDiffGroupsChanged": "تغییر گروه‌ها: {count}",
+  "aggregateDiffOrderChanged": "تغییر ترتیب: گره‌ها {nodes}، گروه‌ها {groups}، اعضا {members}، قوانین {rules}",
+  "aggregatePreviewLimited": "بخشی از محتوای ارائه‌دهنده از حافظهٔ محلی در دسترس نیست؛ این پیش‌نمایش ناقص است."
 }

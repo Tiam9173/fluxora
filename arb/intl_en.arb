@@ -4539,6 +4539,7 @@
       }
     }
   },
+  "@aggregatePreviewLimited": {},
   "@aggregateStats": {
     "placeholders": {
       "nodes": {
@@ -7222,5 +7223,27 @@
     }
   },
   "changesNoRetainedMatches": "No matches among retained details. Other changes may be outside the detail limit.",
-  "changesNoMatches": "No matching change details"
+  "changesNoMatches": "No matching change details",
+  "aggregateDiffNodesChanged": "Node configurations changed: {count}",
+  "aggregateDiffGroupsChanged": "Groups changed: {count}",
+  "aggregateDiffOrderChanged": "Order changed: nodes {nodes}, groups {groups}, members {members}, rules {rules}",
+  "aggregatePreviewLimited": "Some provider content was unavailable from the local cache; this preview is partial.",
+  "@aggregateDiffNodesChanged": {
+    "placeholders": {
+      "count": {"type": "Object"}
+    }
+  },
+  "@aggregateDiffGroupsChanged": {
+    "placeholders": {
+      "count": {"type": "Object"}
+    }
+  },
+  "@aggregateDiffOrderChanged": {
+    "placeholders": {
+      "nodes": {"type": "Object"},
+      "groups": {"type": "Object"},
+      "members": {"type": "Object"},
+      "rules": {"type": "Object"}
+    }
+  }
 }

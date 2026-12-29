@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxora/clash/core.dart';
 import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
+import 'package:fluxora/common/config_provenance.dart';
 import 'package:fluxora/common/provider_route_nodes.dart';
 import 'package:fluxora/controller.dart';
 import 'package:fluxora/enum/enum.dart';
@@ -403,6 +404,100 @@ void main() {
       WarpManager.coreConfigReloadOverride = null;
       await deleteTempDirWithRetry(temp);
     });
+
+    test(
+      'generated aggregate does not rebind a missing source selection',
+      () async {
+        const member = Profile(
+          id: 'other-member',
+          aggregateAlias: 'B',
+          autoUpdateDuration: Duration.zero,
+        );
+        final file = File(await appPath.getProfilePath(member.id));
+        await file.create(recursive: true);
+        final selected = aggregate.copyWith(selectedMap: {'Main': '[A] Front'});
+        globalState.config = globalState.config.copyWith(
+          profiles: [base, selected, member],
+          aggregates: [
+            globalState.config.aggregates.single.copyWith(
+              memberIds: [member.id],
+            ),
+          ],
+        );
+        Map<String, String>? remapped;
+        final raw = await globalState.patchRawConfig(
+          patchConfig: globalState.config.patchClashConfig,
+          profile: selected,
+          includeMesh: false,
+          forInjectionPicker: false,
+          deferControllerPreferences: (_) {},
+          onSelectionRemapped: (value) => remapped = value,
+        );
+
+        expect(
+          (raw['proxies'] as List).map((proxy) => proxy['name']),
+          contains('[B] Front'),
+        );
+        expect(remapped, isNotNull, reason: 'selection callback must run');
+        expect(remapped, selected.selectedMap);
+      },
+    );
+
+    test(
+      'aggregate preview compares against the last applied bytes on every request',
+      () async {
+        var member = const Profile(
+          id: 'preview-member',
+          aggregateAlias: 'A',
+          autoUpdateDuration: Duration.zero,
+        );
+        await File(
+          await appPath.getProfilePath(member.id),
+        ).create(recursive: true);
+        globalState.config = globalState.config.copyWith(
+          profiles: [base, aggregate, member],
+          aggregates: [
+            globalState.config.aggregates.single.copyWith(
+              memberIds: [member.id],
+            ),
+          ],
+        );
+
+        final oldSummary = globalState.lastAggregateConfigSummary;
+        final oldDiff = globalState.lastAggregateConfigDiff;
+        final oldReport = globalState.lastAggregateMergeReport;
+        final first = await globalState.previewAggregate(aggregate);
+        expect(first.baselineAvailable, isFalse);
+        expect(
+          identical(globalState.lastAggregateConfigSummary, oldSummary),
+          isTrue,
+        );
+        expect(identical(globalState.lastAggregateConfigDiff, oldDiff), isTrue);
+        expect(
+          identical(globalState.lastAggregateMergeReport, oldReport),
+          isTrue,
+        );
+        final baselineYaml = await encodeCompactYamlTask(first.config);
+        final running = File(await appPath.configFilePath);
+        await running.writeAsString(baselineYaml);
+        final trace = ConfigTrace()..written(baselineYaml);
+        globalState.lastAppliedConfig = trace.accepted('aggregate', 0);
+
+        member = member.copyWith(aggregateAlias: 'B');
+        globalState.config = globalState.config.copyWith(
+          profiles: [base, aggregate, member],
+        );
+        final second = await globalState.previewAggregate(aggregate);
+        final third = await globalState.previewAggregate(aggregate);
+        expect(second.baselineAvailable, isTrue);
+        expect(second.diff, isNotNull);
+        expect(second.diff!.addedNodes, greaterThan(0));
+        expect(second.diff!.removedNodes, greaterThan(0));
+        expect(third.diff, isNotNull);
+        expect(third.diff!.addedNodes, second.diff!.addedNodes);
+        expect(third.diff!.removedNodes, second.diff!.removedNodes);
+      },
+    );
 
     test(
       'preview skips stale dialers and active config uses aggregate ID instead of its base',

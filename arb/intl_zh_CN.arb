@@ -6464,5 +6464,9 @@
     }
   },
   "changesNoRetainedMatches": "已保留的详情中没有匹配项；其他变化可能超出详情保留上限。",
-  "changesNoMatches": "没有匹配的变化详情"
+  "changesNoMatches": "没有匹配的变化详情",
+  "aggregateDiffNodesChanged": "节点配置变化：{count}",
+  "aggregateDiffGroupsChanged": "策略组变化：{count}",
+  "aggregateDiffOrderChanged": "顺序变化：节点 {nodes}、策略组 {groups}、成员 {members}、规则 {rules}",
+  "aggregatePreviewLimited": "部分 Provider 内容无法从本地缓存取得，此预览不完整。"
 }

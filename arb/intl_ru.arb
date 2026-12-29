@@ -6464,5 +6464,9 @@
     }
   },
   "changesNoRetainedMatches": "Среди сохранённых записей совпадений нет. Другие изменения могут находиться за пределом подробного списка.",
-  "changesNoMatches": "Нет совпадающих записей об изменениях"
+  "changesNoMatches": "Нет совпадающих записей об изменениях",
+  "aggregateDiffNodesChanged": "Изменены конфигурации узлов: {count}",
+  "aggregateDiffGroupsChanged": "Изменены группы: {count}",
+  "aggregateDiffOrderChanged": "Изменён порядок: узлы {nodes}, группы {groups}, участники {members}, правила {rules}",
+  "aggregatePreviewLimited": "Некоторые данные провайдеров недоступны в локальном кэше; предварительный просмотр неполный."
 }

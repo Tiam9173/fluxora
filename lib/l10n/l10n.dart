@@ -26688,6 +26688,51 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Node configurations changed: {count}`
+  String aggregateDiffNodesChanged(Object count) {
+    return Intl.message(
+      'Node configurations changed: $count',
+      name: 'aggregateDiffNodesChanged',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Groups changed: {count}`
+  String aggregateDiffGroupsChanged(Object count) {
+    return Intl.message(
+      'Groups changed: $count',
+      name: 'aggregateDiffGroupsChanged',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Order changed: nodes {nodes}, groups {groups}, members {members}, rules {rules}`
+  String aggregateDiffOrderChanged(
+    Object nodes,
+    Object groups,
+    Object members,
+    Object rules,
+  ) {
+    return Intl.message(
+      'Order changed: nodes $nodes, groups $groups, members $members, rules $rules',
+      name: 'aggregateDiffOrderChanged',
+      desc: '',
+      args: [nodes, groups, members, rules],
+    );
+  }
+
+  /// `Some provider content was unavailable from the local cache; this preview is partial.`
+  String get aggregatePreviewLimited {
+    return Intl.message(
+      'Some provider content was unavailable from the local cache; this preview is partial.',
+      name: 'aggregatePreviewLimited',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -26,414 +26,421 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m2(added, removed) => "گروه‌ها +${added} / -${removed}";
 
-  static String m3(added, removed) => "گره‌ها +${added} / -${removed}";
+  static String m3(count) => "تغییر گروه‌ها: ${count}";
 
-  static String m4(added, removed) => "قواعد +${added} / -${removed}";
+  static String m4(added, removed) => "گره‌ها +${added} / -${removed}";
 
-  static String m5(count) => "${count} ارجاع گروه حذف شد";
+  static String m5(count) => "تغییر پیکربندی گره‌ها: ${count}";
 
-  static String m6(count) => "${count} قاعده حذف شد";
+  static String m6(nodes, groups, members, rules) =>
+      "تغییر ترتیب: گره‌ها ${nodes}، گروه‌ها ${groups}، اعضا ${members}، قوانین ${rules}";
 
-  static String m7(from, to) => "${from} → ${to}";
+  static String m7(added, removed) => "قواعد +${added} / -${removed}";
 
-  static String m8(date) => "به‌روزرسانی در ${date}";
+  static String m8(count) => "${count} ارجاع گروه حذف شد";
 
-  static String m9(alias) => "انتخاب خودکار ${alias}";
+  static String m9(count) => "${count} قاعده حذف شد";
 
-  static String m10(alias) => "گره‌های ${alias}";
+  static String m10(from, to) => "${from} → ${to}";
 
-  static String m11(count) => "اسکریپت بازنویسی ${count} گره را می‌بیند";
+  static String m11(date) => "به‌روزرسانی در ${date}";
 
-  static String m12(count) => "${count} مجموعه‌قاعده رد شد";
+  static String m12(alias) => "انتخاب خودکار ${alias}";
 
-  static String m13(names) =>
+  static String m13(alias) => "گره‌های ${alias}";
+
+  static String m14(count) => "اسکریپت بازنویسی ${count} گره را می‌بیند";
+
+  static String m15(count) => "${count} مجموعه‌قاعده رد شد";
+
+  static String m16(names) =>
       "پیش از حذف، این اشتراک را از تجمیع‌های زیر خارج کنید یا اشتراک پایه را تغییر دهید: ${names}";
 
-  static String m14(nodes, groups, rules) =>
+  static String m17(nodes, groups, rules) =>
       "${nodes} گره · ${groups} گروه · ${rules} قاعده";
 
-  static String m15(completed, total) =>
+  static String m18(completed, total) =>
       "در حال بررسی (${completed}/${total})...";
 
-  static String m16(count) => "${count} گره با موفقیت درج شد";
+  static String m19(count) => "${count} گره با موفقیت درج شد";
 
-  static String m17(hop) => "🔗 دیالر: ${hop}";
+  static String m20(hop) => "🔗 دیالر: ${hop}";
 
-  static String m18(name) => "دیالر: ${name}";
+  static String m21(name) => "دیالر: ${name}";
 
-  static String m19(index) => "رله ${index}";
+  static String m22(index) => "رله ${index}";
 
-  static String m20(server, port) => "IP خانگی ${server}:${port}";
+  static String m23(server, port) => "IP خانگی ${server}:${port}";
 
-  static String m21(count) =>
+  static String m24(count) =>
       "جست‌وجو و پالایش فقط ${count} مورد جزئیات نگه‌داشته‌شده را پوشش می‌دهند. آمار خلاصه تغییرات بیرون از این فهرست را نیز شامل می‌شود.";
 
-  static String m22(name) => "نام قبلی: ${name}";
+  static String m25(name) => "نام قبلی: ${name}";
 
-  static String m23(count) =>
+  static String m26(count) =>
       "همگام‌سازی کامل شد؛ ${count} اشتراک تغییر کرده‌اند";
 
-  static String m24(before, after) =>
+  static String m27(before, after) =>
       "گره‌های مقایسه‌شده: ${before} → ${after}";
 
-  static String m25(count) =>
+  static String m28(count) =>
       "حداکثر ${count} جزئیات نمایش داده می‌شود. آمار همهٔ گره‌های مقایسه‌شده را شامل می‌شود.";
 
-  static String m26(count) => "${count} گره نامعتبر پاک شد";
+  static String m29(count) => "${count} گره نامعتبر پاک شد";
 
-  static String m27(name) => "آیا از حذف گره «${name}» مطمئن هستید؟";
+  static String m30(name) => "آیا از حذف گره «${name}» مطمئن هستید؟";
 
-  static String m28(error) => "ایجاد گروه ناموفق بود: ${error}";
+  static String m31(error) => "ایجاد گروه ناموفق بود: ${error}";
 
-  static String m29(name) =>
+  static String m32(name) =>
       "گروه خالی «${name}» ایجاد شد، لطفاً گره اضافه کنید";
 
-  static String m30(count) => "${Intl.plural(count, other: 'روز')}";
+  static String m33(count) => "${Intl.plural(count, other: 'روز')}";
 
-  static String m31(label) =>
+  static String m34(label) =>
       "آیا می‌خواهید موارد انتخاب‌شدهٔ ${label} را حذف کنید؟";
 
-  static String m32(label) => "آیا از حذف ${label} اطمینان دارید؟";
+  static String m35(label) => "آیا از حذف ${label} اطمینان دارید؟";
 
-  static String m33(field) =>
+  static String m36(field) =>
       "پیکربندی DNS در ${field} نامعتبر است. ساختار YAML، نام فیلدها و نوع مقادیر را بررسی کنید.";
 
-  static String m34(feature) =>
+  static String m37(feature) =>
       "بازیابی تنظیمات ${feature} کامل نشد. سرویس را متوقف و دوباره تلاش کنید.";
 
-  static String m35(feature) =>
+  static String m38(feature) =>
       "اعمال تنظیمات ${feature} ناموفق بود. تنظیمات قبلی بازیابی شد.";
 
-  static String m36(feature) =>
+  static String m39(feature) =>
       "ذخیرهٔ تنظیمات ${feature} ناموفق بود. تغییرات اعمال نشد.";
 
-  static String m37(details) => "اتصال ناموفق بود: ${details}";
+  static String m40(details) => "اتصال ناموفق بود: ${details}";
 
-  static String m38(node) =>
+  static String m41(node) =>
       "در رویدادهای اخیر گره ${node}، نرخ خرابی بیش از ۶۰٪ است.";
 
-  static String m39(result) =>
+  static String m42(result) =>
       "${result} آزمایش مستقیم، زنجیرهٔ بالادستی را تأیید نمی‌کند. برای آزمایش گره انتخاب‌شده سرویس را شروع کنید.";
 
-  static String m40(node) =>
+  static String m43(node) =>
       "گره ورودی ${node} در دسترس نیست. دوباره انتخاب کنید.";
 
-  static String m41(hop) => "ابتدا اتصال مرحلهٔ ${hop} را بازیابی کنید.";
+  static String m44(hop) => "ابتدا اتصال مرحلهٔ ${hop} را بازیابی کنید.";
 
-  static String m42(details) => "بررسی اتصال Google ناموفق بود: ${details}";
+  static String m45(details) => "بررسی اتصال Google ناموفق بود: ${details}";
 
-  static String m43(name) =>
+  static String m46(name) =>
       "گروه سیاست ${name} فیلتر حذف ایستا دارد. آن را به‌عنوان گروه ورودی استفاده کنید.";
 
-  static String m44(details, hop) =>
+  static String m47(details, hop) =>
       "مرحلهٔ ${hop} ناموفق بود (${details}) و زنجیرهٔ پایین‌دستی متصل نمی‌شود.";
 
-  static String m45(role) => "گره ${role} را انتخاب کنید.";
+  static String m48(role) => "گره ${role} را انتخاب کنید.";
 
-  static String m46(hop, node) =>
+  static String m49(hop, node) =>
       "مرحلهٔ ${hop} نمی‌تواند از نام رزروشدهٔ گروه سیستم یا زنجیره استفاده کند: ${node}";
 
-  static String m47(hop, node) =>
+  static String m50(hop, node) =>
       "گره ${node} در مرحلهٔ ${hop} در فهرست پروکسی‌های در دسترس نیست.";
 
-  static String m48(first, node, second) =>
+  static String m51(first, node, second) =>
       "مرحله‌های ${first} و ${second} نمی‌توانند از یک گره استفاده کنند: ${node}";
 
-  static String m49(node, role) =>
+  static String m52(node, role) =>
       "خرابی‌ها با ${role} هم‌بستگی زیادی دارند: ${node}";
 
-  static String m50(details) =>
+  static String m53(details) =>
       "انتقال زنجیره کار می‌کند، اما سرویس IP عمومی در دسترس نیست یا مهلتش تمام شد: ${details}";
 
-  static String m51(entry, exit) =>
+  static String m54(entry, exit) =>
       "گره ورودی ${entry} برای گره خروجی ${exit} موجود نیست.";
 
-  static String m52(name) =>
+  static String m55(name) =>
       "نام تولیدشده با تنظیمات موجود تداخل دارد: ${name}";
 
-  static String m53(node) => "اتصال یا احراز هویت گره ${node} ناموفق بود.";
+  static String m56(node) => "اتصال یا احراز هویت گره ${node} ناموفق بود.";
 
-  static String m54(node) => "اتصال یا دست‌دهی گره ${node} ناموفق بود.";
+  static String m57(node) => "اتصال یا دست‌دهی گره ${node} ناموفق بود.";
 
-  static String m55(name) => "گره پروکسی پیدا نشد: ${name}";
+  static String m58(name) => "گره پروکسی پیدا نشد: ${name}";
 
-  static String m56(node) => "مهلت اتصال به گره ${node} تمام شد.";
+  static String m59(node) => "مهلت اتصال به گره ${node} تمام شد.";
 
-  static String m57(details) => "بررسی ناموفق بود: ${details}";
+  static String m60(details) => "بررسی ناموفق بود: ${details}";
 
-  static String m58(details) => "توپولوژی زنجیره نامعتبر است: ${details}";
+  static String m61(details) => "توپولوژی زنجیره نامعتبر است: ${details}";
 
-  static String m59(node, role) =>
+  static String m62(node, role) =>
       "گره ${role} به نام ${node} دیگر در این پروفایل نیست. دوباره انتخاب کنید.";
 
-  static String m60(name) => "ارائه‌دهندهٔ پروکسی پیدا نشد: ${name}";
+  static String m63(name) => "ارائه‌دهندهٔ پروکسی پیدا نشد: ${name}";
 
-  static String m61(details) =>
+  static String m64(details) =>
       "وابستگی حلقوی در زنجیرهٔ پروکسی وجود دارد: ${details}";
 
-  static String m62(attempt, total) => "در حال بررسی (${attempt}/${total})…";
+  static String m65(attempt, total) => "در حال بررسی (${attempt}/${total})…";
 
-  static String m63(attempts) => "بررسی پس از ${attempts} تلاش ناموفق بود.";
+  static String m66(attempts) => "بررسی پس از ${attempts} تلاش ناموفق بود.";
 
-  static String m64(attempt, seconds, total) =>
+  static String m67(attempt, seconds, total) =>
       "شبکه ناپایدار است. تلاش مجدد پس از ${seconds} ثانیه (${attempt}/${total})…";
 
-  static String m65(targets) =>
+  static String m68(targets) =>
       "دسترسی به برخی اهداف محدود است (${targets}). اتصال پایه برقرار است؛ از سرویس‌های در دسترس استفاده کنید.";
 
-  static String m66(hop) =>
+  static String m69(hop) =>
       "این مرحله به‌دلیل خرابی مرحلهٔ بالادستی ${hop} متصل نمی‌شود.";
 
-  static String m67(details) => "بررسی WARP ناموفق بود: ${details}";
+  static String m70(details) => "بررسی WARP ناموفق بود: ${details}";
 
-  static String m68(node) =>
+  static String m71(node) =>
       "گره ورودی WARP به نام ${node} موجود نیست یا حلقه ایجاد می‌کند.";
 
-  static String m69(status) => "ثبت Cloudflare ناموفق بود (HTTP ${status}).";
+  static String m72(status) => "ثبت Cloudflare ناموفق بود (HTTP ${status}).";
 
-  static String m70(label) => "${label} نمی‌تواند خالی باشد";
+  static String m73(label) => "${label} نمی‌تواند خالی باشد";
 
-  static String m71(label) => "${label} از قبل وجود دارد";
+  static String m74(label) => "${label} از قبل وجود دارد";
 
-  static String m72(reason) => "جابه‌جایی ناموفق بود: ${reason}";
+  static String m75(reason) => "جابه‌جایی ناموفق بود: ${reason}";
 
-  static String m73(node) => "جابه‌جایی موفق بود، به [${node}] تغییر یافت";
+  static String m76(node) => "جابه‌جایی موفق بود، به [${node}] تغییر یافت";
 
-  static String m74(count) => "${Intl.plural(count, other: 'ساعت')}";
+  static String m77(count) => "${Intl.plural(count, other: 'ساعت')}";
 
-  static String m75(count) => "${count} گره پروکسی فرود درج شد";
+  static String m78(count) => "${count} گره پروکسی فرود درج شد";
 
-  static String m76(helperServiceName) =>
+  static String m79(helperServiceName) =>
       "نسخهٔ قدیمی سرویس کمکی Fluxora در پوشه‌ای ثبت شده که کاربر می‌تواند در آن بنویسد. این چیدمان ناامن است و نصب‌کننده آن را بازنویسی نمی‌کند.\n\nهیچ تغییری انجام نشده است. برای رفع مشکل، فرمان‌های زیر را در خط فرمان با دسترسی مدیر اجرا کنید و سپس دوباره نصب کنید:\n\n    sc stop ${helperServiceName}\n    sc delete ${helperServiceName}\n\nفایل اجرایی سرویس فعلی:";
 
-  static String m77(displayName) => "در حال بستن ${displayName}…";
+  static String m80(displayName) => "در حال بستن ${displayName}…";
 
-  static String m78(count) => "${count}";
+  static String m81(count) => "${count}";
 
-  static String m79(count) => "${count} نمایه";
+  static String m82(count) => "${count} نمایه";
 
-  static String m80(count) => "${Intl.plural(count, other: 'دقیقه')}";
+  static String m83(count) => "${Intl.plural(count, other: 'دقیقه')}";
 
-  static String m81(count) => "${Intl.plural(count, other: 'ماه')}";
+  static String m84(count) => "${Intl.plural(count, other: 'ماه')}";
 
-  static String m82(name) => "گره اضافه شد: ${name}";
+  static String m85(name) => "گره اضافه شد: ${name}";
 
-  static String m83(count) =>
+  static String m86(count) =>
       "${count} گره که در آخرین تست شکست خورده‌اند حذف می‌شوند";
 
-  static String m84(name) => "گره حذف شد: ${name}";
+  static String m87(name) => "گره حذف شد: ${name}";
 
-  static String m85(count) => "${count} گره حذف شد";
+  static String m88(count) => "${count} گره حذف شد";
 
-  static String m86(name) => "ویرایش ${name}";
+  static String m89(name) => "ویرایش ${name}";
 
-  static String m87(count) => "حذف ${count} گره تکراری";
+  static String m90(count) => "حذف ${count} گره تکراری";
 
-  static String m88(count) => "${count} گروه تکراری پیدا شد";
+  static String m91(count) => "${count} گروه تکراری پیدا شد";
 
-  static String m89(name) => "مدیریت گره · ${name}";
+  static String m92(name) => "مدیریت گره · ${name}";
 
-  static String m90(proto) => "مثال: هنگ‌کنگ ۰۱ - ${proto}";
+  static String m93(proto) => "مثال: هنگ‌کنگ ۰۱ - ${proto}";
 
-  static String m91(done, total) => "در حال تست ${done}/${total}";
+  static String m94(done, total) => "در حال تست ${done}/${total}";
 
-  static String m92(label) => "هیچ مورد ${label} یافت نشد";
+  static String m95(label) => "هیچ مورد ${label} یافت نشد";
 
-  static String m93(label) => "${label} باید عدد باشد";
+  static String m96(label) => "${label} باید عدد باشد";
 
-  static String m94(from, to) =>
+  static String m97(from, to) =>
       "پورت ${from} اشغال است؛ در این نشست از ${to} استفاده می‌شود";
 
-  static String m95(label) =>
+  static String m98(label) =>
       "${label} باید بین ۱۰۲۴ تا ۴۹۱۵۱ باشد (۰ برای غیرفعال)";
 
-  static String m96(name) => "پروکسی مقدماتی و پروکسی فرود · ${name}";
+  static String m99(name) => "پروکسی مقدماتی و پروکسی فرود · ${name}";
 
-  static String m97(statusCode) =>
+  static String m100(statusCode) =>
       "خطا در دریافت پروفایل. لطفاً شبکه خود را بررسی کرده یا لینک را ریست کنید ( کد خطا: ${statusCode} )";
 
-  static String m98(count) =>
+  static String m101(count) =>
       "${Intl.plural(count, one: '${count} روز پیش', other: '${count} روز پیش')}";
 
-  static String m99(count) =>
+  static String m102(count) =>
       "${Intl.plural(count, one: '${count} ساعت پیش', other: '${count} ساعت پیش')}";
 
-  static String m100(count) =>
+  static String m103(count) =>
       "${Intl.plural(count, one: '${count} دقیقه پیش', other: '${count} دقیقه پیش')}";
 
-  static String m101(count) =>
+  static String m104(count) =>
       "${Intl.plural(count, one: '${count} ماه پیش', other: '${count} ماه پیش')}";
 
-  static String m102(count) =>
+  static String m105(count) =>
       "${Intl.plural(count, one: '${count} سال پیش', other: '${count} سال پیش')}";
 
-  static String m103(count) => "${count} مورد انتخاب شده";
+  static String m106(count) => "${count} مورد انتخاب شده";
 
-  static String m104(error) => "بررسی ناموفق: ${error}";
+  static String m107(error) => "بررسی ناموفق: ${error}";
 
-  static String m105(name) => "همچنان در حال استفاده: ${name}";
+  static String m108(name) => "همچنان در حال استفاده: ${name}";
 
-  static String m106(count) => "${count} اشتراک به‌روز شد";
+  static String m109(count) => "${count} اشتراک به‌روز شد";
 
-  static String m107(index) => "اشتراک ${index}";
+  static String m110(index) => "اشتراک ${index}";
 
-  static String m108(completed, total) => "تکمیل‌شده ${completed} / ${total}";
+  static String m111(completed, total) => "تکمیل‌شده ${completed} / ${total}";
 
-  static String m109(total, success, failed, skipped) =>
+  static String m112(total, success, failed, skipped) =>
       "درخواست ${total} · به‌روزشده ${success} · ناموفق ${failed} · ردشده ${skipped}";
 
-  static String m110(value0) => "${value0} پاسخ";
+  static String m113(value0) => "${value0} پاسخ";
 
-  static String m111(value0) =>
+  static String m114(value0) =>
       "${value0}\nپرس‌وجوهای برنامه از این ارائه‌دهنده و بدون DNS جایگزین استفاده می‌کنند. فقط نشانی خود ارائه‌دهنده با DNS شبکه حل می‌شود. سایر تنظیمات DNS پروفایل، اسکریپت و WARP موقتاً غیرفعال و بدون تغییر نگه داشته می‌شوند. ممکن است نام‌های شبکهٔ محلی در دسترس نباشند. اعتبارسنجی DoT توسط سیستم در اینجا تأیید نمی‌شود.";
 
-  static String m112(number) => "برنامهٔ ${number}";
+  static String m115(number) => "برنامهٔ ${number}";
 
-  static String m113(value0) => "حافظهٔ نهان ${value0}";
+  static String m116(value0) => "حافظهٔ نهان ${value0}";
 
-  static String m114(name, source) => "${name} (منبع: ${source})";
+  static String m117(name, source) => "${name} (منبع: ${source})";
 
-  static String m115(average, best) =>
+  static String m118(average, best) =>
       "تأخیر پاسخ: بهترین ${best} میلی‌ثانیه · میانگین ${average} میلی‌ثانیه";
 
-  static String m116(count, names) =>
+  static String m119(count, names) =>
       "گره‌های شناسایی‌شده: ${count} · ${names}";
 
-  static String m117(name, role) =>
+  static String m120(name, role) =>
       "بررسی ${role} (${name}) ناموفق بود؛ این بخش در دسترس نیست.";
 
-  static String m118(action) =>
+  static String m121(action) =>
       "برای شروع بررسی سلامت، روی «${action}» در پایین بزنید.";
 
-  static String m119(value0) => "${value0} تغییر";
+  static String m122(value0) => "${value0} تغییر";
 
-  static String m120(path) =>
+  static String m123(path) =>
       "نام این گره یا گروه قبلاً در ${path} تعریف شده است.";
 
-  static String m121(column, line) => "سطر ${line}، ستون ${column}";
+  static String m124(column, line) => "سطر ${line}، ستون ${column}";
 
-  static String m122(count, outcome) => "${outcome} · موارد: ${count}";
+  static String m125(count, outcome) => "${outcome} · موارد: ${count}";
 
-  static String m123(value0) =>
+  static String m126(value0) =>
       "فقط بخشی از موارد نمایش داده می‌شود؛ در مجموع ${value0} تغییر وجود دارد.";
 
-  static String m124(feature) => "شناسهٔ ${feature} نامعتبر یا تکراری است.";
+  static String m127(feature) => "شناسهٔ ${feature} نامعتبر یا تکراری است.";
 
-  static String m125(item, limit) => "${item} از محدودیت ${limit} بیشتر است.";
+  static String m128(item, limit) => "${item} از محدودیت ${limit} بیشتر است.";
 
-  static String m126(limit) => "نسخهٔ پشتیبان از محدودیت ${limit} بیشتر است.";
+  static String m129(limit) => "نسخهٔ پشتیبان از محدودیت ${limit} بیشتر است.";
 
-  static String m127(feature) => "فرادادهٔ ${feature} نامعتبر است.";
+  static String m130(feature) => "فرادادهٔ ${feature} نامعتبر است.";
 
-  static String m128(milliseconds) =>
+  static String m131(milliseconds) =>
       "هسته در ${milliseconds} میلی‌ثانیه آماده نشد.";
 
-  static String m129(details, operation) =>
+  static String m132(details, operation) =>
       "عملیات WebDAV «${operation}» ناموفق بود: ${details}";
 
-  static String m130(attempts) =>
+  static String m133(attempts) =>
       "پس از ${attempts} بار تلاش، نسخهٔ پشتیبان جدید در سرور تأیید نشد.";
 
-  static String m131(coreName, appName) =>
+  static String m134(coreName, appName) =>
       "مجوزدهی به ${coreName} ناموفق بود. اگر macOS برنامه را مسدود کرده است، این دستور را اجرا کنید: xattr -dr com.apple.quarantine /Applications/${appName}.app";
 
-  static String m132(resources, settings) =>
+  static String m135(resources, settings) =>
       "قوانین MRS در حافظهٔ نهان نیستند. به اینترنت وصل شوید، MRS را از ${settings} > ${resources} دانلود کنید و دوباره تلاش کنید.";
 
-  static String m133(value0) =>
+  static String m136(value0) =>
       "حذف گره‌ها گروه ${value0} را خالی می‌کند. دامنهٔ تطبیق را محدود کنید.";
 
-  static String m134(value0) =>
+  static String m137(value0) =>
       "مصرف پروکسی Fluxora در این دستگاه به ${value0}% از سهمیهٔ تعیین‌شده برای یادآوری رسیده است.";
 
-  static String m135(value0) =>
+  static String m138(value0) =>
       "خواندن مجموعه‌های آیکون ممکن نشد؛ داده‌های ذخیره‌شده تغییری نکرده‌اند: ${value0}";
 
-  static String m136(value) => "${value} میلی‌ثانیه";
+  static String m139(value) => "${value} میلی‌ثانیه";
 
-  static String m137(value0) => "تفاوت‌های بیشتر (${value0})";
+  static String m140(value0) => "تفاوت‌های بیشتر (${value0})";
 
-  static String m138(value0) => "${value0} مشکل دیگر وجود دارد.";
+  static String m141(value0) => "${value0} مشکل دیگر وجود دارد.";
 
-  static String m139(value0) => "پروفایل‌های بیشتر (${value0})";
+  static String m142(value0) => "پروفایل‌های بیشتر (${value0})";
 
-  static String m140(value0) => "تعمیر شبکه ناموفق بود: ${value0}";
+  static String m143(value0) => "تعمیر شبکه ناموفق بود: ${value0}";
 
-  static String m141(value0) => "گره · 0${value0}";
+  static String m144(value0) => "گره · 0${value0}";
 
-  static String m142(value0) => "گرهٔ پایانی مشاهده‌شده: ${value0}";
+  static String m145(value0) => "گرهٔ پایانی مشاهده‌شده: ${value0}";
 
-  static String m143(value0) => "${value0} بایت پدینگ";
+  static String m146(value0) => "${value0} بایت پدینگ";
 
-  static String m144(value0) => "${value0} مورد در بررسی اولیه";
+  static String m147(value0) => "${value0} مورد در بررسی اولیه";
 
-  static String m145(value0) => "اولویت فرایند تغییر نکرد: ${value0}";
+  static String m148(value0) => "اولویت فرایند تغییر نکرد: ${value0}";
 
-  static String m146(value0, value1) => "${value0} پروفایل · ${value1} اسکریپت";
+  static String m149(value0, value1) => "${value0} پروفایل · ${value1} اسکریپت";
 
-  static String m147(value0) =>
+  static String m150(value0) =>
       "چند ارائه‌دهنده دارای [${value0}] هستند. گروه جداگانه یا پیشوند گره به کار ببرید.";
 
-  static String m148(value0) => "گره انتخاب‌شده وابستگی حلقوی دارد: ${value0}";
+  static String m151(value0) => "گره انتخاب‌شده وابستگی حلقوی دارد: ${value0}";
 
-  static String m149(value0) =>
+  static String m152(value0) =>
       "گره [${value0}] دیگر در اشتراک نیست. دوباره انتخاب کنید.";
 
-  static String m150(reason) => "راه‌اندازی ناموفق بود: ${reason}";
+  static String m153(reason) => "راه‌اندازی ناموفق بود: ${reason}";
 
-  static String m151(value0) => "${value0} رکورد پیدا شد";
+  static String m154(value0) => "${value0} رکورد پیدا شد";
 
-  static String m152(name) => "اسکریپت «${name}» محتوای ذخیره‌شده‌ای ندارد.";
+  static String m155(name) => "اسکریپت «${name}» محتوای ذخیره‌شده‌ای ندارد.";
 
-  static String m153(value0) => "بخش آغازین اسکریپت: ${value0}";
+  static String m156(value0) => "بخش آغازین اسکریپت: ${value0}";
 
-  static String m154(value0) => "نمایش بیشتر (${value0})";
+  static String m157(value0) => "نمایش بیشتر (${value0})";
 
-  static String m155(value0) => "استفاده از گروه ${value0}";
+  static String m158(value0) => "استفاده از گروه ${value0}";
 
-  static String m156(id) =>
+  static String m159(id) =>
       "دستگاه آماده است (شناسه: ${id})؛ برای ساخت مجدد بزنید.";
 
-  static String m157(endpoint, mtu, reserved) =>
+  static String m160(endpoint, mtu, reserved) =>
       "نقطهٔ پایانی: ${endpoint} · MTU: ${mtu} · Reserved: ${reserved}";
 
-  static String m158(license) => "👑 WARP+ (فعال): ${license}";
+  static String m161(license) => "👑 WARP+ (فعال): ${license}";
 
-  static String m159(rule) =>
+  static String m162(rule) =>
       "در هر سطر یک قانون کامل Clash وارد کنید، برای مثال:\n${rule}";
 
-  static String m160(count) => "قوانین پیکربندی‌شده: ${count}";
+  static String m163(count) => "قوانین پیکربندی‌شده: ${count}";
 
-  static String m161(count) => "قوانین سفارشی ذخیره‌شده: ${count}";
+  static String m164(count) => "قوانین سفارشی ذخیره‌شده: ${count}";
 
-  static String m162(done, total) =>
+  static String m165(done, total) =>
       "در حال بررسی نقاط پایانی Cloudflare… ${done}/${total}";
 
-  static String m163(node) => "✈️ گره ورودی انتخاب‌شده: ${node}";
+  static String m166(node) => "✈️ گره ورودی انتخاب‌شده: ${node}";
 
-  static String m164(label) => "${label} باید یک URL معتبر باشد";
+  static String m167(label) => "${label} باید یک URL معتبر باشد";
 
-  static String m165(label) => "${label} کپی شد";
+  static String m168(label) => "${label} کپی شد";
 
-  static String m166(colo, ip) =>
+  static String m169(colo, ip) =>
       "🎉 عیب‌یابی موفق بود. WARP فعال است (مرکز: ${colo}, خروجی: ${ip})";
 
-  static String m167(name) => "دیالر روی ${name} تنظیم شد";
+  static String m170(name) => "دیالر روی ${name} تنظیم شد";
 
-  static String m168(code) => "گره لبه ${code}";
+  static String m171(code) => "گره لبه ${code}";
 
-  static String m169(ip) => "از سریع‌ترین گره ${ip} استفاده می‌شود";
+  static String m172(ip) => "از سریع‌ترین گره ${ip} استفاده می‌شود";
 
-  static String m170(ip) => "از ${ip} استفاده می‌شود";
+  static String m173(ip) => "از ${ip} استفاده می‌شود";
 
-  static String m171(ip) =>
+  static String m174(ip) =>
       "توجه: به خروجی ${ip} متصل شد اما امضای WARP یافت نشد — تنظیمات دیالر را بررسی کنید";
 
-  static String m172(loc) => "منطقه: ${loc}";
+  static String m175(loc) => "منطقه: ${loc}";
 
-  static String m173(label) => "به ${label} تغییر یافت";
+  static String m176(label) => "به ${label} تغییر یافت";
 
-  static String m174(count) => "${Intl.plural(count, other: 'سال')}";
+  static String m177(count) => "${Intl.plural(count, other: 'سال')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -529,10 +536,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "تغییرات از آخرین اعمال",
     ),
     "aggregateDiffGroups": m2,
-    "aggregateDiffNodes": m3,
-    "aggregateDiffRules": m4,
-    "aggregateDroppedProxies": m5,
-    "aggregateDroppedRules": m6,
+    "aggregateDiffGroupsChanged": m3,
+    "aggregateDiffNodes": m4,
+    "aggregateDiffNodesChanged": m5,
+    "aggregateDiffOrderChanged": m6,
+    "aggregateDiffRules": m7,
+    "aggregateDroppedProxies": m8,
+    "aggregateDroppedRules": m9,
     "aggregateExpandSources": MessageLookupByLibrary.simpleMessage(
       "گسترش اشتراک‌های منبع",
     ),
@@ -555,7 +565,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateGroupNodes": MessageLookupByLibrary.simpleMessage(
       "گره‌های تجمیعی",
     ),
-    "aggregateGroupRenamed": m7,
+    "aggregateGroupRenamed": m10,
     "aggregateHideSources": MessageLookupByLibrary.simpleMessage(
       "جمع‌کردن اشتراک‌های منبع در فهرست",
     ),
@@ -568,10 +578,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateJoinDesc": MessageLookupByLibrary.simpleMessage(
       "گره‌های این اشتراک را در گروه تجمیعی ادغام می‌کند",
     ),
-    "aggregateLastUpdated": m8,
+    "aggregateLastUpdated": m11,
     "aggregateManage": MessageLookupByLibrary.simpleMessage("مدیریت تجمیع"),
-    "aggregateMemberAuto": m9,
-    "aggregateMemberGroup": m10,
+    "aggregateMemberAuto": m12,
+    "aggregateMemberGroup": m13,
     "aggregateMemberScript": MessageLookupByLibrary.simpleMessage(
       "اسکریپت عضو",
     ),
@@ -626,6 +636,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregatePreviewHint": MessageLookupByLibrary.simpleMessage(
       "این تنظیم نهایی است که به هسته داده می‌شود",
     ),
+    "aggregatePreviewLimited": MessageLookupByLibrary.simpleMessage(
+      "بخشی از محتوای ارائه‌دهنده از حافظهٔ محلی در دسترس نیست؛ این پیش‌نمایش ناقص است.",
+    ),
     "aggregatePreviewNodes": MessageLookupByLibrary.simpleMessage("گره‌ها"),
     "aggregatePreviewNote": MessageLookupByLibrary.simpleMessage(
       "پورت‌ها، TUN و DNS همیشه از تنظیمات فعلی برنامه استفاده می‌کنند.",
@@ -658,19 +671,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "aggregateScriptOff": MessageLookupByLibrary.simpleMessage(
       "اسکریپت بازنویسی فعال نیست",
     ),
-    "aggregateScriptSees": m11,
+    "aggregateScriptSees": m14,
     "aggregateScriptTiming": MessageLookupByLibrary.simpleMessage(
       "زمان اجرای اسکریپت",
     ),
     "aggregateSharedSettings": MessageLookupByLibrary.simpleMessage(
       "همه تجمیع‌ها فعلاً تنظیمات ادغام یکسانی دارند",
     ),
-    "aggregateSkippedProviders": m12,
-    "aggregateSourceInUse": m13,
+    "aggregateSkippedProviders": m15,
+    "aggregateSourceInUse": m16,
     "aggregateSourceMissing": MessageLookupByLibrary.simpleMessage(
       "اشتراک منبع موجود نیست",
     ),
-    "aggregateStats": m14,
+    "aggregateStats": m17,
     "aggregateStatsFailed": MessageLookupByLibrary.simpleMessage(
       "این اشتراک خوانده نشد",
     ),
@@ -789,7 +802,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage(
       "تغییر کلی تنظیمات هسته",
     ),
-    "batchCheckingProgress": m15,
+    "batchCheckingProgress": m18,
     "batchImportLinks": MessageLookupByLibrary.simpleMessage(
       "درج دسته‌ای پیوندها",
     ),
@@ -802,7 +815,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "batchImportShareLinks": MessageLookupByLibrary.simpleMessage(
       "درج دسته‌ای پیوندهای اشتراک",
     ),
-    "batchImportSuccess": m16,
+    "batchImportSuccess": m19,
     "batchImportSupportHint": MessageLookupByLibrary.simpleMessage(
       "پشتیبانی از پیوندهای تک‌خطی/چندخطی یا بخش‌های گره YAML/JSON:",
     ),
@@ -846,7 +859,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardFollowMain": MessageLookupByLibrary.simpleMessage(
       "پیروی از انتخاب اصلی",
     ),
-    "cardHopValue": m17,
+    "cardHopValue": m20,
     "cardNodeSelect": MessageLookupByLibrary.simpleMessage("انتخاب گره"),
     "cardSelect": MessageLookupByLibrary.simpleMessage("انتخاب"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
@@ -891,7 +904,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainDiagnosticsOk": MessageLookupByLibrary.simpleMessage(
       "بررسی انجام شده است؛ برای دیدن توپولوژی باز کنید.",
     ),
-    "chainDialerValue": m18,
+    "chainDialerValue": m21,
     "chainDisabled": MessageLookupByLibrary.simpleMessage("غیرفعال"),
     "chainEdit": MessageLookupByLibrary.simpleMessage("ویرایش"),
     "chainEditLanding": MessageLookupByLibrary.simpleMessage(
@@ -1004,12 +1017,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "پیکربندی گره ورودی و پروکسی خروجی با IP مسکونی ثابت",
     ),
     "chainReady": MessageLookupByLibrary.simpleMessage("آماده"),
-    "chainRelayIndex": m19,
+    "chainRelayIndex": m22,
     "chainResetFilter": MessageLookupByLibrary.simpleMessage("بازنشانی فیلتر"),
     "chainResidentialExample": MessageLookupByLibrary.simpleMessage(
       "مثلاً IP خانگی آمریکا 01",
     ),
-    "chainResidentialIp": m20,
+    "chainResidentialIp": m23,
     "chainSearchNode": MessageLookupByLibrary.simpleMessage("جستجوی گره"),
     "chainShareLabel": MessageLookupByLibrary.simpleMessage("اشتراک‌گذاری"),
     "chainSpeedTest": MessageLookupByLibrary.simpleMessage("تست"),
@@ -1077,7 +1090,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "changesEncrypted": MessageLookupByLibrary.simpleMessage(
       "پیکربندی رمزگذاری‌شده: مقایسه در دسترس نیست",
     ),
-    "changesFilterScope": m21,
+    "changesFilterScope": m24,
     "changesFirstImport": MessageLookupByLibrary.simpleMessage(
       "به‌روزرسانی نخست: مبنای قبلی موجود نیست",
     ),
@@ -1122,7 +1135,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "changesPartial": MessageLookupByLibrary.simpleMessage(
       "مقایسهٔ جزئی: فقط محتوای قابل‌مقایسهٔ مطمئن لحاظ شده است",
     ),
-    "changesPreviousName": m22,
+    "changesPreviousName": m25,
     "changesPrivateNode": MessageLookupByLibrary.simpleMessage("گرهٔ خصوصی"),
     "changesProviderDefinitions": MessageLookupByLibrary.simpleMessage(
       "تعریف‌های Provider تغییر کرده‌اند؛ گره‌های داخلی آن‌ها دریافت یا مقایسه نشده‌اند.",
@@ -1150,13 +1163,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "changesSourceChanged": MessageLookupByLibrary.simpleMessage(
       "منبع تغییر کرده است؛ این مقایسه دیگر به‌روز نیست",
     ),
-    "changesSyncFound": m23,
+    "changesSyncFound": m26,
     "changesSyncNone": MessageLookupByLibrary.simpleMessage(
       "همگام‌سازی کامل شد؛ گره‌ها تغییری نکرده‌اند",
     ),
     "changesTitle": MessageLookupByLibrary.simpleMessage("تغییرات اشتراک"),
-    "changesTotals": m24,
-    "changesTruncated": m25,
+    "changesTotals": m27,
+    "changesTruncated": m28,
     "changesUnavailable": MessageLookupByLibrary.simpleMessage(
       "به‌روزرسانی کامل شد؛ مقایسهٔ تغییرات در دسترس نیست",
     ),
@@ -1191,7 +1204,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "clearInvalidProxies": MessageLookupByLibrary.simpleMessage(
       "پاک‌سازی گره‌های غیرقابل‌استفاده",
     ),
-    "clearedInvalidCount": m26,
+    "clearedInvalidCount": m29,
     "clipboard": MessageLookupByLibrary.simpleMessage("حافظه موقت"),
     "clipboardDesc": MessageLookupByLibrary.simpleMessage(
       "دریافت خودکار لینک از حافظه موقت",
@@ -1335,7 +1348,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "همه IPهای مسکونی که در بررسی ناموفق بودند پاک شوند؟",
     ),
     "confirmDelete": MessageLookupByLibrary.simpleMessage("تأیید حذف"),
-    "confirmDeleteNodeMsg": m27,
+    "confirmDeleteNodeMsg": m30,
     "confirmImport": MessageLookupByLibrary.simpleMessage("تأیید درج"),
     "confirmPassword": MessageLookupByLibrary.simpleMessage("تأیید گذرواژه"),
     "connection": MessageLookupByLibrary.simpleMessage("اتصال فعال"),
@@ -1501,8 +1514,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "createEmptyGroupHint": MessageLookupByLibrary.simpleMessage(
       "پس از ایجاد گروه خالی، می‌توانید گره‌های هر پروتکل را به‌صورت دستی وارد کنید یا پیوندهای اشتراک را با یک کلیک به‌صورت دسته‌ای درج کنید.",
     ),
-    "createGroupFailed": m28,
-    "createGroupSuccess": m29,
+    "createGroupFailed": m31,
+    "createGroupSuccess": m32,
     "creationTime": MessageLookupByLibrary.simpleMessage("زمان ایجاد"),
     "custom": MessageLookupByLibrary.simpleMessage("سفارشی"),
     "customConfigHintText": MessageLookupByLibrary.simpleMessage(
@@ -1549,7 +1562,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "davVaultUnavailable": MessageLookupByLibrary.simpleMessage(
       "دسترسی به دسته‌کلید تأیید نشد. قفل را باز کرده و دوباره تلاش کنید.",
     ),
-    "days": m30,
+    "days": m33,
     "dedicatedGroup": MessageLookupByLibrary.simpleMessage(
       "ایجاد گروه اختصاصی پروکسی زنجیره‌ای",
     ),
@@ -1580,9 +1593,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "مرتب‌سازی بر اساس تاخیر",
     ),
     "delete": MessageLookupByLibrary.simpleMessage("حذف"),
-    "deleteMultipTip": m31,
+    "deleteMultipTip": m34,
     "deleteNode": MessageLookupByLibrary.simpleMessage("حذف گره"),
-    "deleteTip": m32,
+    "deleteTip": m35,
     "deleteTunnel": MessageLookupByLibrary.simpleMessage("حذف هدایت"),
     "desc": MessageLookupByLibrary.simpleMessage(
       "Fluxora یک کلاینت پروکسی بر پایه هسته قدرتمند و انعطاف‌پذیر Mihomo (Clash.Meta) با هدف تجربه کاربری برتر است. چشم‌انداز ما: Clear routes, calm control",
@@ -1643,7 +1656,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تغییرات ذخیره‌نشدهٔ DNS کنار گذاشته شود؟",
     ),
     "dnsConfigEditor": MessageLookupByLibrary.simpleMessage("تنظیمات DNS"),
-    "dnsConfigInvalidField": m33,
+    "dnsConfigInvalidField": m36,
     "dnsConfigRollbackFailed": MessageLookupByLibrary.simpleMessage(
       "بازیابی پیکربندی قبلی DNS ممکن نشد. پیش از اتصال دوباره تنظیمات را بررسی کنید.",
     ),
@@ -1729,15 +1742,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "domainColoSyd": MessageLookupByLibrary.simpleMessage("سیدنی، استرالیا"),
     "domainColoTpe": MessageLookupByLibrary.simpleMessage("تایپه، تایوان"),
-    "domainConfigRestoreIncomplete": m34,
-    "domainConfigRestored": m35,
-    "domainConfigSaveFailed": m36,
-    "domainConnectionFailed": m37,
+    "domainConfigRestoreIncomplete": m37,
+    "domainConfigRestored": m38,
+    "domainConfigSaveFailed": m39,
+    "domainConnectionFailed": m40,
     "domainDecisionMonitor": MessageLookupByLibrary.simpleMessage("پایش دقیق"),
     "domainDecisionMonitorHint": MessageLookupByLibrary.simpleMessage(
       "زنجیره جهش تأخیر یا خرابی‌های پراکنده دارد. هنوز گره مشخصی شناسایی نشده است.",
     ),
-    "domainDecisionNodeHint": m38,
+    "domainDecisionNodeHint": m41,
     "domainDecisionOptimal": MessageLookupByLibrary.simpleMessage(
       "عملکرد پایدار",
     ),
@@ -1759,7 +1772,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainDecisionReplaceRelay": MessageLookupByLibrary.simpleMessage(
       "تعویض گره واسطه",
     ),
-    "domainDirectProbeCaveat": m39,
+    "domainDirectProbeCaveat": m42,
     "domainDuplicateNode": MessageLookupByLibrary.simpleMessage(
       "در یک زنجیره نمی‌توان یک گره را چند بار استفاده کرد.",
     ),
@@ -1779,7 +1792,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ورودی، ترافیک بعدی را از تونل رمزگذاری‌شده می‌فرستد. ترافیک خروجی آن اینجا رمزگشایی یا مشاهده نمی‌شود.",
     ),
     "domainEntryRole": MessageLookupByLibrary.simpleMessage("گره ورودی"),
-    "domainEntryUnavailable": m40,
+    "domainEntryUnavailable": m43,
     "domainExitCheckHint": MessageLookupByLibrary.simpleMessage(
       "گره خروجی و اطلاعات ورود را بررسی یا خروجی دیگری انتخاب کنید.",
     ),
@@ -1802,8 +1815,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainFinalExit": MessageLookupByLibrary.simpleMessage(
       "خروجی نهایی زنجیره",
     ),
-    "domainFixUpstream": m41,
-    "domainGoogleCheckFailed": m42,
+    "domainFixUpstream": m44,
+    "domainGoogleCheckFailed": m45,
     "domainGoogleConnected": MessageLookupByLibrary.simpleMessage(
       "Google در دسترس است.",
     ),
@@ -1813,7 +1826,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainGoogleRegionalRedirect": MessageLookupByLibrary.simpleMessage(
       "Google تغییرمسیر منطقه‌ای برگرداند.",
     ),
-    "domainGroupStaticFilter": m43,
+    "domainGroupStaticFilter": m46,
     "domainHealthChecking": MessageLookupByLibrary.simpleMessage(
       "در حال بررسی اتصال به سرویس‌های هدف.",
     ),
@@ -1835,11 +1848,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainHop2Exit": MessageLookupByLibrary.simpleMessage("مرحلهٔ ۲ (خروجی)"),
     "domainHop2Relay": MessageLookupByLibrary.simpleMessage("مرحلهٔ ۲ (واسطه)"),
     "domainHop3Exit": MessageLookupByLibrary.simpleMessage("مرحلهٔ ۳ (خروجی)"),
-    "domainHopBlockedChain": m44,
-    "domainHopRequired": m45,
-    "domainHopReserved": m46,
-    "domainHopUnavailable": m47,
-    "domainHopsDuplicate": m48,
+    "domainHopBlockedChain": m47,
+    "domainHopRequired": m48,
+    "domainHopReserved": m49,
+    "domainHopUnavailable": m50,
+    "domainHopsDuplicate": m51,
     "domainIndependentProbeRequired": MessageLookupByLibrary.simpleMessage(
       "استخراج مستقل پشتیبانی نمی‌شود (پروب حلقهٔ محلی جداگانه لازم است)",
     ),
@@ -1858,7 +1871,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainInsightNoCorrelation": MessageLookupByLibrary.simpleMessage(
       "هم‌بستگی قوی با خرابی پیدا نشد.",
     ),
-    "domainInsightNodeCorrelation": m49,
+    "domainInsightNodeCorrelation": m52,
     "domainInternalTunnel": MessageLookupByLibrary.simpleMessage(
       "مستقیماً قابل مشاهده نیست (انتقال داخل تونل)",
     ),
@@ -1877,8 +1890,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainIpUnavailableReason": MessageLookupByLibrary.simpleMessage(
       "انتقال زنجیره برقرار است، اما منبع IP عمومی دادهٔ معتبری نداده است.",
     ),
-    "domainIpUnavailableTransportOk": m50,
-    "domainLandingEntryMissing": m51,
+    "domainIpUnavailableTransportOk": m53,
+    "domainLandingEntryMissing": m54,
     "domainLegacyChainIncomplete": MessageLookupByLibrary.simpleMessage(
       "تنظیمات قدیمی سه‌مرحله‌ای ناقص است و بدون تغییر حفظ شد. ورودی، واسطه و خروجی را بررسی کنید.",
     ),
@@ -1886,7 +1899,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تبدیل زنجیرهٔ قدیمی ناموفق بود. تنظیمات اصلی حفظ شد.",
     ),
     "domainName": MessageLookupByLibrary.simpleMessage("دامنه"),
-    "domainNameCollision": m52,
+    "domainNameCollision": m55,
     "domainNoEntryDirectFallback": MessageLookupByLibrary.simpleMessage(
       "فهرست گره‌های ورودی خالی است. بازگشت خودکار به اتصال مستقیم مجاز نیست.",
     ),
@@ -1896,10 +1909,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainNoExitRelayWorks": MessageLookupByLibrary.simpleMessage(
       "گره خروجی تنظیم نشده است. زنجیره تا واسطه متصل است.",
     ),
-    "domainNodeAuthFailed": m53,
-    "domainNodeHandshakeFailed": m54,
-    "domainNodeMissing": m55,
-    "domainNodeTimeout": m56,
+    "domainNodeAuthFailed": m56,
+    "domainNodeHandshakeFailed": m57,
+    "domainNodeMissing": m58,
+    "domainNodeTimeout": m59,
     "domainNotTested": MessageLookupByLibrary.simpleMessage("آزمایش نشده"),
     "domainObserved": MessageLookupByLibrary.simpleMessage("مشاهده شده"),
     "domainProbeCancelled": MessageLookupByLibrary.simpleMessage(
@@ -1908,14 +1921,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainProbeCompleted": MessageLookupByLibrary.simpleMessage(
       "بررسی کامل شد",
     ),
-    "domainProbeException": m57,
-    "domainProbeTopologyInvalid": m58,
+    "domainProbeException": m60,
+    "domainProbeTopologyInvalid": m61,
     "domainProfileNoNodes": MessageLookupByLibrary.simpleMessage(
       "پروفایل گره قابل استفاده ندارد؛ تنظیمات زنجیره اعمال نمی‌شود.",
     ),
-    "domainProfileNodeMissing": m59,
-    "domainProviderMissing": m60,
-    "domainProxyCycle": m61,
+    "domainProfileNodeMissing": m62,
+    "domainProviderMissing": m63,
+    "domainProxyCycle": m64,
     "domainRelayCheckHint": MessageLookupByLibrary.simpleMessage(
       "گره واسطه و تنظیماتش را بررسی یا واسطهٔ دیگری انتخاب کنید.",
     ),
@@ -1965,9 +1978,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainResidentialUsable": MessageLookupByLibrary.simpleMessage(
       "پروکسی کار می‌کند؛ IP خروجی از طریق HTTPS دریافت شد.",
     ),
-    "domainRetryAttempt": m62,
-    "domainRetryFailed": m63,
-    "domainRetryWait": m64,
+    "domainRetryAttempt": m65,
+    "domainRetryFailed": m66,
+    "domainRetryWait": m67,
     "domainTargetAmazon": MessageLookupByLibrary.simpleMessage(
       "خرید و پرداخت بین‌المللی",
     ),
@@ -1986,7 +1999,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainTargetYoutube": MessageLookupByLibrary.simpleMessage(
       "پخش 4K و انتقال صدا و تصویر",
     ),
-    "domainTargetsLimited": m65,
+    "domainTargetsLimited": m68,
     "domainTargetsReachable": MessageLookupByLibrary.simpleMessage(
       "اهداف آزمایش در دسترس‌اند. دسترسی حساب و خانگی بودن IP باید جداگانه بررسی شوند.",
     ),
@@ -2009,7 +2022,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainUpstreamFailed": MessageLookupByLibrary.simpleMessage(
       "یکی از مراحل بالادستی خراب است؛ اتصال سرتاسری برقرار نمی‌شود.",
     ),
-    "domainUpstreamInterrupted": m66,
+    "domainUpstreamInterrupted": m69,
     "domainWaitUpstream": MessageLookupByLibrary.simpleMessage(
       "در انتظار بررسی مراحل بالادستی…",
     ),
@@ -2017,21 +2030,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "domainWarpApplyFailed": MessageLookupByLibrary.simpleMessage(
       "تنظیمات WARP اعمال نشد. دوباره تلاش کنید.",
     ),
-    "domainWarpCheckFailed": m67,
+    "domainWarpCheckFailed": m70,
     "domainWarpDirectHint": MessageLookupByLibrary.simpleMessage(
       "اتصال مستقیم به WARP از شبکهٔ فعلی، بدون پروکسی ورودی.",
     ),
     "domainWarpEntryEmpty": MessageLookupByLibrary.simpleMessage(
       "فهرست گره‌های ورودی WARP خالی است.",
     ),
-    "domainWarpEntryInvalid": m68,
+    "domainWarpEntryInvalid": m71,
     "domainWarpNameConflict": MessageLookupByLibrary.simpleMessage(
       "نام تولیدشدهٔ WARP با تنظیمات موجود تداخل دارد.",
     ),
     "domainWarpNeedConfig": MessageLookupByLibrary.simpleMessage(
       "ابتدا تنظیمات WARP را ایجاد کنید.",
     ),
-    "domainWarpRegistrationHttp": m69,
+    "domainWarpRegistrationHttp": m72,
     "domainWarpRegistrationInvalid": MessageLookupByLibrary.simpleMessage(
       "پاسخ ثبت WARP ناقص بود. تنظیمات اصلی حفظ شد.",
     ),
@@ -2063,7 +2076,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyLandingTip": MessageLookupByLibrary.simpleMessage(
       "هنوز گره فرود مسکونی وجود ندارد. فرمت‌های رایج ارائه‌دهندگان اصلی IP مسکونی (IPRoyal، LunaProxy، Oxylabs و دیگران) را برای درج با یک کلیک بچسبانید.",
     ),
-    "emptyTip": m70,
+    "emptyTip": m73,
     "enableChainProxy": MessageLookupByLibrary.simpleMessage(
       "فعال‌سازی پروکسی زنجیره‌ای",
     ),
@@ -2113,7 +2126,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "excludeDesc": MessageLookupByLibrary.simpleMessage(
       "پنهان کردن برنامه از لیست برنامه‌های اخیر",
     ),
-    "existsTip": m71,
+    "existsTip": m74,
     "exit": MessageLookupByLibrary.simpleMessage("خروج"),
     "expand": MessageLookupByLibrary.simpleMessage("استاندارد"),
     "experimental": MessageLookupByLibrary.simpleMessage("ویژگی‌های آزمایشی"),
@@ -2193,7 +2206,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "failoverEnableFirst": MessageLookupByLibrary.simpleMessage(
       "ابتدا پروکسی زنجیره‌ای را فعال کنید",
     ),
-    "failoverFailed": m72,
+    "failoverFailed": m75,
     "failoverInProgress": MessageLookupByLibrary.simpleMessage(
       "در حال جابه‌جایی...",
     ),
@@ -2206,7 +2219,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "failoverNoCandidatesAdvice": MessageLookupByLibrary.simpleMessage(
       "ابتدا برای حداقل یکی از نقش‌های بالا نامزد پشتیبان اضافه کنید و سپس دوباره تلاش کنید",
     ),
-    "failoverSuccess": m73,
+    "failoverSuccess": m76,
     "failoverTrigger": MessageLookupByLibrary.simpleMessage("جابه‌جایی فوری"),
     "failoverTriggerReason": MessageLookupByLibrary.simpleMessage(
       "کاربر به‌صورت دستی جابه‌جایی را اجرا کرد",
@@ -2377,7 +2390,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hotkeyManagementDesc": MessageLookupByLibrary.simpleMessage(
       "کنترل برنامه با صفحه کلید",
     ),
-    "hours": m74,
+    "hours": m77,
     "httpPortSniffer": MessageLookupByLibrary.simpleMessage("اسنیف پورت HTTP"),
     "icmpForwarding": MessageLookupByLibrary.simpleMessage("هدایت ICMP"),
     "icmpForwardingDesc": MessageLookupByLibrary.simpleMessage(
@@ -2398,7 +2411,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "importShareLinks": MessageLookupByLibrary.simpleMessage(
       "درج پیوندهای اشتراک",
     ),
-    "importSuccessCount": m75,
+    "importSuccessCount": m78,
     "importUrl": MessageLookupByLibrary.simpleMessage("وارد کردن از URL"),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("نامحدود"),
     "inheritDefaultDialer": MessageLookupByLibrary.simpleMessage(
@@ -2425,14 +2438,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "installerHelperStateUnknown": MessageLookupByLibrary.simpleMessage(
       "تنظیمات سرویس کمکی فعلی Fluxora قابل خواندن نبود؛ نصب متوقف شد. هیچ فایلی کپی نشده است.",
     ),
-    "installerLegacyHelperDetected": m76,
+    "installerLegacyHelperDetected": m79,
     "installerManagedHelperDetected": MessageLookupByLibrary.simpleMessage(
       "این نصب‌کننده نمی‌تواند سرویس کمکی محافظت‌شدهٔ فعلی Fluxora را ارتقا دهد. نصب پیش از کپی فایل‌ها متوقف شد.\n\nفایل اجرایی سرویس فعلی:",
     ),
     "installerRemoveUserDataPrompt": MessageLookupByLibrary.simpleMessage(
       "همهٔ داده‌های کاربر حذف شوند؟\n\nاین موارد حذف خواهند شد:\n• فایل‌های پیکربندی\n• پروفایل‌ها و اشتراک‌ها\n• تنظیمات و ترجیحات\n• ورودی‌های رجیستری\n\nاین کار قابل بازگشت نیست.",
     ),
-    "installerShuttingDownRunningApp": m77,
+    "installerShuttingDownRunningApp": m80,
     "intelligentSelected": MessageLookupByLibrary.simpleMessage(
       "انتخاب هوشمند",
     ),
@@ -2513,7 +2526,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ورودی IPv6 مجاز باشد",
     ),
     "isp": MessageLookupByLibrary.simpleMessage("ارائه‌دهنده اینترنت"),
-    "itemsCount": m78,
+    "itemsCount": m81,
     "jcLabel": MessageLookupByLibrary.simpleMessage("Jc (تعداد بسته‌های زائد)"),
     "juicityPassword": MessageLookupByLibrary.simpleMessage(
       "رمز عبور Juicity (UUID را در بالا وارد کنید)",
@@ -2725,7 +2738,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "meshPeer": MessageLookupByLibrary.simpleMessage("همتای ثابت TCP"),
     "meshPeers": MessageLookupByLibrary.simpleMessage("همتایان"),
-    "meshProfileCount": m79,
+    "meshProfileCount": m82,
     "meshReset": MessageLookupByLibrary.simpleMessage("بازنشانی هویت"),
     "meshRoutes": MessageLookupByLibrary.simpleMessage(
       "زیرشبکه‌های CIDR مجاز (هر خط یکی)",
@@ -2771,11 +2784,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "minimizeOnExitDesc": MessageLookupByLibrary.simpleMessage(
       "تغییر رفتار پیش‌فرض بستن окно",
     ),
-    "minutes": m80,
+    "minutes": m83,
     "mixedPort": MessageLookupByLibrary.simpleMessage("پورت ترکیبی (Mixed)"),
     "mode": MessageLookupByLibrary.simpleMessage("حالت"),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("تک‌رنگ"),
-    "months": m81,
+    "months": m84,
     "more": MessageLookupByLibrary.simpleMessage("بیشتر"),
     "moreIpInfo": MessageLookupByLibrary.simpleMessage("اطلاعات بیشتر IP"),
     "name": MessageLookupByLibrary.simpleMessage("نام"),
@@ -2992,12 +3005,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "وضعیتی یافت نشد",
     ),
     "noUsageData": MessageLookupByLibrary.simpleMessage("بدون آمار مصرف"),
-    "nodeAdded": m82,
+    "nodeAdded": m85,
     "nodeAllProtocols": MessageLookupByLibrary.simpleMessage("همه پروتکل‌ها"),
     "nodeCleanUnavailable": MessageLookupByLibrary.simpleMessage(
       "پاکسازی تنظیمات غیرقابل استفاده",
     ),
-    "nodeCleanUnavailableConfirm": m83,
+    "nodeCleanUnavailableConfirm": m86,
     "nodeCleanUnavailableNone": MessageLookupByLibrary.simpleMessage(
       "گره ناموفقی برای پاکسازی نیست",
     ),
@@ -3040,8 +3053,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeDeleteNoChange": MessageLookupByLibrary.simpleMessage(
       "هیچ گره‌ای حذف نشد (فایل پروفایل تغییر نکرد)",
     ),
-    "nodeDeleted": m84,
-    "nodeDeletedCount": m85,
+    "nodeDeleted": m87,
+    "nodeDeletedCount": m88,
     "nodeDetailCancel": MessageLookupByLibrary.simpleMessage("لغو"),
     "nodeDetailClose": MessageLookupByLibrary.simpleMessage("بستن"),
     "nodeDetailCopied": MessageLookupByLibrary.simpleMessage("کپی شد"),
@@ -3049,7 +3062,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "کپی پیکربندی",
     ),
     "nodeDetailEdit": MessageLookupByLibrary.simpleMessage("ویرایش"),
-    "nodeDetailEditTitle": m86,
+    "nodeDetailEditTitle": m89,
     "nodeDetailMissing": MessageLookupByLibrary.simpleMessage(
       "پیکربندی اصلی این گره پیدا نشد — شاید از یک گروه آمده یا با به‌روزرسانی اشتراک جایگزین شده",
     ),
@@ -3062,8 +3075,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeDetailSaved": MessageLookupByLibrary.simpleMessage(
       "ذخیره شد؛ برای اعمال، هسته را دوباره راه‌اندازی کنید",
     ),
-    "nodeDuplicatesDelete": m87,
-    "nodeDuplicatesFound": m88,
+    "nodeDuplicatesDelete": m90,
+    "nodeDuplicatesFound": m91,
     "nodeDuplicatesNone": MessageLookupByLibrary.simpleMessage(
       "سرور تکراری وجود ندارد",
     ),
@@ -3078,9 +3091,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeExportDone": MessageLookupByLibrary.simpleMessage("کپی شد"),
     "nodeExportEmpty": MessageLookupByLibrary.simpleMessage("چیزی انتخاب نشده"),
     "nodeExportTitle": MessageLookupByLibrary.simpleMessage("پیوندهای خروجی"),
-    "nodeManagement": m89,
+    "nodeManagement": m92,
     "nodeName": MessageLookupByLibrary.simpleMessage("نام گره"),
-    "nodeNameHint": m90,
+    "nodeNameHint": m93,
     "nodeNameLabel": MessageLookupByLibrary.simpleMessage("نام گره"),
     "nodeNoMatches": MessageLookupByLibrary.simpleMessage(
       "گره مطابقی وجود ندارد",
@@ -3109,7 +3122,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeTestUnavailable": MessageLookupByLibrary.simpleMessage(
       "برای تست URL ابتدا این اشتراک را اعمال کنید",
     ),
-    "nodeTestingProgress": m91,
+    "nodeTestingProgress": m94,
     "nodeUnsupportedLegacy": MessageLookupByLibrary.simpleMessage(
       "این پروتکل به‌صورت مستقل پشتیبانی نمی‌شود. نمایه را اصلاح یا گره را حذف کنید.",
     ),
@@ -3145,8 +3158,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullProfileDesc": MessageLookupByLibrary.simpleMessage(
       "هیچ پروفایلی یافت نشد. لطفاً یکی اضافه کنید",
     ),
-    "nullTip": m92,
-    "numberTip": m93,
+    "nullTip": m95,
+    "numberTip": m96,
     "obfsModeLabel": MessageLookupByLibrary.simpleMessage("حالت پنهان‌سازی"),
     "obfsNoneOff": MessageLookupByLibrary.simpleMessage("هیچ (خاموش)"),
     "officialCommunity": MessageLookupByLibrary.simpleMessage("جامعه رسمی"),
@@ -3296,7 +3309,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "portFallbackDesc": MessageLookupByLibrary.simpleMessage(
       "اگر پورت تنظیم‌شده اشغال باشد، از پورت دیگری استفاده کن",
     ),
-    "portFallbackNotice": m94,
+    "portFallbackNotice": m97,
     "portFallbackNoticeSwitch": MessageLookupByLibrary.simpleMessage(
       "اعلان هنگام تغییر پورت",
     ),
@@ -3304,7 +3317,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "وقتی پورت اشغال است و نشست به پورت دیگری می‌رود اطلاع بده",
     ),
     "portLabel": MessageLookupByLibrary.simpleMessage("پورت"),
-    "portTip": m95,
+    "portTip": m98,
     "powerSwitch": MessageLookupByLibrary.simpleMessage("کلید روشن/خاموش"),
     "preProxyOptionCustom": MessageLookupByLibrary.simpleMessage(
       "✏️ ورود دستی نام گره مقدماتی...",
@@ -3362,7 +3375,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileChainDeferredNode": MessageLookupByLibrary.simpleMessage(
       "پیکربندی پویا؛ بررسی هنگام اعمال",
     ),
-    "profileChainDialogTitle": m96,
+    "profileChainDialogTitle": m99,
     "profileChainDisabledHint": MessageLookupByLibrary.simpleMessage(
       "انتخاب‌ها حفظ می‌شوند؛ زنجیره فعال نخواهد شد",
     ),
@@ -3426,7 +3439,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileHasUpdate": MessageLookupByLibrary.simpleMessage(
       "پروفایل تغییر یافته است. آیا بروزرسانی خودکار غیرفعال شود؟",
     ),
-    "profileImportFailed": m97,
+    "profileImportFailed": m100,
     "profileManageNodes": MessageLookupByLibrary.simpleMessage(
       "مدیریت و افزودن گره",
     ),
@@ -3769,11 +3782,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "آیا لیست برنامه‌ها بروزرسانی شود؟",
     ),
     "regExp": MessageLookupByLibrary.simpleMessage("عبارت باقاعده (RegEx)"),
-    "relativeDaysAgo": m98,
-    "relativeHoursAgo": m99,
-    "relativeMinutesAgo": m100,
-    "relativeMonthsAgo": m101,
-    "relativeYearsAgo": m102,
+    "relativeDaysAgo": m101,
+    "relativeHoursAgo": m102,
+    "relativeMinutesAgo": m103,
+    "relativeMonthsAgo": m104,
+    "relativeYearsAgo": m105,
     "remote": MessageLookupByLibrary.simpleMessage("از راه دور"),
     "remoteBackupDesc": MessageLookupByLibrary.simpleMessage(
       "پشتیبان‌گیری داده‌ها روی WebDAV",
@@ -3927,7 +3940,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "انتخاب نسخه پشتیبان",
     ),
     "selected": MessageLookupByLibrary.simpleMessage("انتخاب شده"),
-    "selectedCountTitle": m103,
+    "selectedCountTitle": m106,
     "serverAddress": MessageLookupByLibrary.simpleMessage("آدرس سرور"),
     "serverAddressHint": MessageLookupByLibrary.simpleMessage("IP یا دامنه"),
     "serverAddressLabel": MessageLookupByLibrary.simpleMessage("آدرس سرور"),
@@ -3980,7 +3993,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartAutoStopServiceRunning": MessageLookupByLibrary.simpleMessage(
       "سرویس توقف هوشمند در حال اجرا است",
     ),
-    "smartCheckFailed": m104,
+    "smartCheckFailed": m107,
     "smartCheckNow": MessageLookupByLibrary.simpleMessage("بررسی کن"),
     "smartChecking": MessageLookupByLibrary.simpleMessage("در حال بررسی…"),
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("شروع با تاخیر"),
@@ -4054,7 +4067,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "statusDesc": MessageLookupByLibrary.simpleMessage(
       "در صورت غیرفعال بودن از DNS سیستم استفاده می‌شود",
     ),
-    "stillUsingProfile": m105,
+    "stillUsingProfile": m108,
     "stop": MessageLookupByLibrary.simpleMessage("توقف"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("در حال توقف..."),
     "storeFix": MessageLookupByLibrary.simpleMessage("ترمیم استور"),
@@ -4119,7 +4132,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sync": MessageLookupByLibrary.simpleMessage("همگام‌سازی"),
     "syncAll": MessageLookupByLibrary.simpleMessage("همگام‌سازی همه"),
-    "syncAllSucceeded": m106,
+    "syncAllSucceeded": m109,
     "syncCompletedWithSkips": MessageLookupByLibrary.simpleMessage(
       "همگام‌سازی با رد شدن برخی اشتراک‌ها پایان یافت",
     ),
@@ -4150,14 +4163,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncIssueUnknown": MessageLookupByLibrary.simpleMessage(
       "همگام‌سازی این اشتراک ممکن نشد",
     ),
-    "syncItemLabel": m107,
+    "syncItemLabel": m110,
     "syncNotApplied": MessageLookupByLibrary.simpleMessage(
       "به‌روزرسانی فایل اشتراک به این معنی نیست که تغییرات روی پیکربندی در حال اجرا اعمال شده‌اند.",
     ),
     "syncNothingToUpdate": MessageLookupByLibrary.simpleMessage(
       "هیچ اشتراکی نیاز به به‌روزرسانی ندارد",
     ),
-    "syncProgress": m108,
+    "syncProgress": m111,
     "syncProgressTitle": MessageLookupByLibrary.simpleMessage(
       "در حال همگام‌سازی اشتراک‌ها",
     ),
@@ -4183,7 +4196,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "syncSourceRemoved": MessageLookupByLibrary.simpleMessage(
       "اشتراک حذف شده است",
     ),
-    "syncSummary": m109,
+    "syncSummary": m112,
     "syncUpdated": MessageLookupByLibrary.simpleMessage(
       "فایل اشتراک به‌روز شد",
     ),
@@ -4484,7 +4497,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiAndroidVpnScopeUnknown": MessageLookupByLibrary.simpleMessage(
       "این سابقهٔ ترافیک شناسهٔ بستهٔ اندروید را ارائه نمی‌کند؛ بنابراین ورود برنامه به VPN قابل تأیید نیست.",
     ),
-    "uiAnswers": m110,
+    "uiAnswers": m113,
     "uiAnyProtocol": MessageLookupByLibrary.simpleMessage("همهٔ پروتکل‌ها"),
     "uiAppAttributionThisPeriod": MessageLookupByLibrary.simpleMessage(
       "نرخ شناسایی برنامه‌ها در این دوره",
@@ -4495,7 +4508,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "هویت برنامه توسط Core ارائه شده است؛ وضعیت نصب فعلی تأیید نشده است.",
         ),
     "uiAppInformation": MessageLookupByLibrary.simpleMessage("اطلاعات برنامه"),
-    "uiAppQueriesUseThisProviderWithoutFallbackOnly": m111,
+    "uiAppQueriesUseThisProviderWithoutFallbackOnly": m114,
     "uiAppRanking": MessageLookupByLibrary.simpleMessage(
       "رتبه‌بندی مصرف برنامه‌ها",
     ),
@@ -4515,7 +4528,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiApplicationNetworkActivity": MessageLookupByLibrary.simpleMessage(
       "فعالیت شبکهٔ برنامه",
     ),
-    "uiApplicationNumber": m112,
+    "uiApplicationNumber": m115,
     "uiApplicationSource": MessageLookupByLibrary.simpleMessage(
       "برنامه / مبدأ",
     ),
@@ -4568,7 +4581,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "سرویس‌های داخلی",
     ),
     "uiCache": MessageLookupByLibrary.simpleMessage("حافظهٔ نهان"),
-    "uiCache2": m113,
+    "uiCache2": m116,
     "uiCacheLifetimeUnavailable": MessageLookupByLibrary.simpleMessage(
       "مدت نگهداری در حافظهٔ نهان ارائه نشده است",
     ),
@@ -4590,7 +4603,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiChainDefault204": MessageLookupByLibrary.simpleMessage(
       "نقطهٔ پایانی پیش‌فرض 204",
     ),
-    "uiChainExitSource": m114,
+    "uiChainExitSource": m117,
     "uiChainFailedHop": MessageLookupByLibrary.simpleMessage("گام ناموفق"),
     "uiChainIpUnavailable": MessageLookupByLibrary.simpleMessage("دریافت نشده"),
     "uiChainLandingHelp": MessageLookupByLibrary.simpleMessage(
@@ -4599,18 +4612,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiChainLandingList": MessageLookupByLibrary.simpleMessage(
       "فهرست گره‌های خروجی",
     ),
-    "uiChainLatencySummary": m115,
-    "uiChainParsedNodes": m116,
+    "uiChainLatencySummary": m118,
+    "uiChainParsedNodes": m119,
     "uiChainProbeTarget": MessageLookupByLibrary.simpleMessage("مقصد بررسی"),
-    "uiChainSegmentFailed": m117,
-    "uiChainStartHealthCheck": m118,
+    "uiChainSegmentFailed": m120,
+    "uiChainStartHealthCheck": m121,
     "uiChainThreeHopMode": MessageLookupByLibrary.simpleMessage("حالت سه‌گامی"),
     "uiChainTwoHopMode": MessageLookupByLibrary.simpleMessage("حالت دوگامی"),
     "uiChangeGroupIcon": MessageLookupByLibrary.simpleMessage(
       "تغییر آیکون گروه",
     ),
     "uiChangeImage": MessageLookupByLibrary.simpleMessage("تغییر تصویر"),
-    "uiChanges": m119,
+    "uiChanges": m122,
     "uiChanges2": MessageLookupByLibrary.simpleMessage("تفاوت‌ها"),
     "uiCheckThatTheFileExistsIsReadableAnd":
         MessageLookupByLibrary.simpleMessage(
@@ -4696,7 +4709,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiConfigDuplicateNameAdvice": MessageLookupByLibrary.simpleMessage(
       "برای هر گره و گروه نام یکتا انتخاب کنید و ارجاع‌های آن را به‌روز کنید.",
     ),
-    "uiConfigDuplicateNameAt": m120,
+    "uiConfigDuplicateNameAt": m123,
     "uiConfigDuplicateNameMessage": MessageLookupByLibrary.simpleMessage(
       "نام این گره یا گروه قبلاً تعریف شده است.",
     ),
@@ -4750,7 +4763,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiConfigInputLimitMessage": MessageLookupByLibrary.simpleMessage(
       "حجم پیکربندی از حد بررسی 16 MiB بیشتر است.",
     ),
-    "uiConfigIssuePosition": m121,
+    "uiConfigIssuePosition": m124,
     "uiConfigLanWithoutAuthAdvice": MessageLookupByLibrary.simpleMessage(
       "نشانی اتصال و تنظیمات احراز هویت را بررسی کنید.",
     ),
@@ -4852,7 +4865,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiConfigReview": MessageLookupByLibrary.simpleMessage(
       "بازبینی و تفاوت‌های پیکربندی",
     ),
-    "uiConfigReviewSummary": m122,
+    "uiConfigReviewSummary": m125,
     "uiConfigRootMappingAdvice": MessageLookupByLibrary.simpleMessage(
       "در ریشهٔ سند از نگاشت YAML یا شیء JSON استفاده کنید.",
     ),
@@ -5054,7 +5067,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiDirectWARP": MessageLookupByLibrary.simpleMessage("اتصال مستقیم WARP"),
     "uiDisplayFilters": MessageLookupByLibrary.simpleMessage("نمایش و فیلترها"),
-    "uiDisplayIsLimitedTotalChanges": m123,
+    "uiDisplayIsLimitedTotalChanges": m126,
     "uiDisplayMaterial": MessageLookupByLibrary.simpleMessage("نمایش و بافت"),
     "uiDownloadShare": MessageLookupByLibrary.simpleMessage("سهم دانلود"),
     "uiDragToPreview": MessageLookupByLibrary.simpleMessage(
@@ -5122,7 +5135,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorBackupExpandedLimit": MessageLookupByLibrary.simpleMessage(
       "نسخهٔ پشتیبان پس از استخراج از محدودیت اندازهٔ مجاز بیشتر است.",
     ),
-    "uiErrorBackupIdentity": m124,
+    "uiErrorBackupIdentity": m127,
     "uiErrorBackupIncomplete": MessageLookupByLibrary.simpleMessage(
       "نسخهٔ پشتیبان ناقص است یا ارجاع نامعتبر دارد. چیزی بازیابی نشد.",
     ),
@@ -5135,12 +5148,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorBackupInvalidZipEntry": MessageLookupByLibrary.simpleMessage(
       "نسخهٔ پشتیبان شامل ورودی ZIP نامعتبر است.",
     ),
-    "uiErrorBackupItemLimit": m125,
-    "uiErrorBackupLimit": m126,
+    "uiErrorBackupItemLimit": m128,
+    "uiErrorBackupLimit": m129,
     "uiErrorBackupManifest": MessageLookupByLibrary.simpleMessage(
       "فهرست نسخهٔ پشتیبان با فایل‌های آن مطابقت ندارد.",
     ),
-    "uiErrorBackupMetadata": m127,
+    "uiErrorBackupMetadata": m130,
     "uiErrorBackupMissingConfig": MessageLookupByLibrary.simpleMessage(
       "config.json در نسخهٔ پشتیبان وجود ندارد.",
     ),
@@ -5192,7 +5205,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorCoreNodeSelection": MessageLookupByLibrary.simpleMessage(
       "هسته انتخاب گره را تأیید نکرد.",
     ),
-    "uiErrorCoreReadyTimeout": m128,
+    "uiErrorCoreReadyTimeout": m131,
     "uiErrorCoreStopUnconfirmed": MessageLookupByLibrary.simpleMessage(
       "هسته خاموش شدن را تأیید نکرد.",
     ),
@@ -5217,14 +5230,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorDavNetwork": MessageLookupByLibrary.simpleMessage(
       "اتصال به شبکه ناموفق بود. اتصال اینترنت و نشانی سرور WebDAV را بررسی کنید.",
     ),
-    "uiErrorDavOperation": m129,
+    "uiErrorDavOperation": m132,
     "uiErrorDavPermission": MessageLookupByLibrary.simpleMessage(
       "دسترسی رد شد. مجوزهای حساب را بررسی کنید.",
     ),
     "uiErrorDavStorage": MessageLookupByLibrary.simpleMessage(
       "فضای ذخیره‌سازی سرور پر است. در سرور WebDAV فضای خالی ایجاد کنید.",
     ),
-    "uiErrorDavStoreUnconfirmed": m130,
+    "uiErrorDavStoreUnconfirmed": m133,
     "uiErrorDavTimeout": MessageLookupByLibrary.simpleMessage(
       "مهلت عملیات پایان یافت. اتصال شبکه را بررسی کنید یا بعداً دوباره تلاش کنید.",
     ),
@@ -5264,8 +5277,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiErrorLegacyBackupMissingProfile": MessageLookupByLibrary.simpleMessage(
       "نسخهٔ پشتیبان قدیمی پروفایل ضروری را ندارد.",
     ),
-    "uiErrorMacCoreAuthorization": m131,
-    "uiErrorMrsNotCached": m132,
+    "uiErrorMacCoreAuthorization": m134,
+    "uiErrorMrsNotCached": m135,
     "uiErrorNodeOverrides": MessageLookupByLibrary.simpleMessage(
       "داده‌های بازنویسی محلی گره‌ها نامعتبر است.",
     ),
@@ -5365,7 +5378,7 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "حساب‌های WARP، اطلاعات احراز هویت سرویس کمکی، سابقهٔ اجرا، حافظهٔ نهان مشترک قواعد، داده‌های جغرافیایی و وضعیت شبکهٔ سیستم را شامل نمی‌شود. ارائه‌دهندگان خارجی ممکن است همچنان به دسترسی شبکه نیاز داشته باشند.",
         ),
-    "uiExclusionEmptyGroup": m133,
+    "uiExclusionEmptyGroup": m136,
     "uiExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "باز کردن ناوبری",
     ),
@@ -5381,7 +5394,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiFilterDomains": MessageLookupByLibrary.simpleMessage("فیلتر دامنه‌ها"),
     "uiFluid": MessageLookupByLibrary.simpleMessage("روان"),
-    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m134,
+    "uiFluxoraProxyUsageOnThisDeviceReachedOf": m137,
     "uiFontSize": MessageLookupByLibrary.simpleMessage("اندازهٔ قلم"),
     "uiFormattingOnly": MessageLookupByLibrary.simpleMessage("فقط قالب‌بندی"),
     "uiFreezeView": MessageLookupByLibrary.simpleMessage("ثابت کردن نما"),
@@ -5421,7 +5434,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiIconSetsCouldNotBeRead": MessageLookupByLibrary.simpleMessage(
       "خواندن مجموعه‌های آیکون ممکن نشد",
     ),
-    "uiIconSetsCouldNotBeReadSavedData": m135,
+    "uiIconSetsCouldNotBeReadSavedData": m138,
     "uiIconSettingFailed": MessageLookupByLibrary.simpleMessage(
       "تنظیم نماد ناموفق بود",
     ),
@@ -5523,7 +5536,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تطبیق آیکون بر اساس نام",
     ),
     "uiMatchedRule": MessageLookupByLibrary.simpleMessage("قاعدهٔ منطبق"),
-    "uiMilliseconds": m136,
+    "uiMilliseconds": m139,
     "uiMiss": MessageLookupByLibrary.simpleMessage("یافت نشد"),
     "uiMissingOrInvalidContentsBlockRestore":
         MessageLookupByLibrary.simpleMessage(
@@ -5537,9 +5550,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiMonthlyStartDay": MessageLookupByLibrary.simpleMessage(
       "روز شروع ماهانه (1–31)",
     ),
-    "uiMoreDifferences": m137,
-    "uiMoreIssues": m138,
-    "uiMoreProfiles": m139,
+    "uiMoreDifferences": m140,
+    "uiMoreIssues": m141,
+    "uiMoreProfiles": m142,
     "uiMotion": MessageLookupByLibrary.simpleMessage("حرکت"),
     "uiMotionIntensity": MessageLookupByLibrary.simpleMessage("شدت حرکت"),
     "uiMtuRange": MessageLookupByLibrary.simpleMessage(
@@ -5554,7 +5567,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiNameNotFound": MessageLookupByLibrary.simpleMessage("دامنه پیدا نشد"),
     "uiNetworkCellular": MessageLookupByLibrary.simpleMessage("شبکهٔ همراه"),
     "uiNetworkEthernet": MessageLookupByLibrary.simpleMessage("شبکهٔ سیمی"),
-    "uiNetworkFixFailed": m140,
+    "uiNetworkFixFailed": m143,
     "uiNextPage": MessageLookupByLibrary.simpleMessage("صفحهٔ بعد"),
     "uiNextPeriod": MessageLookupByLibrary.simpleMessage("دورهٔ بعد"),
     "uiNoAppRecords": MessageLookupByLibrary.simpleMessage(
@@ -5596,7 +5609,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تنظیمی در دسترس نیست",
     ),
     "uiNoTrendRecorded": MessageLookupByLibrary.simpleMessage("روندی ثبت نشده"),
-    "uiNode": m141,
+    "uiNode": m144,
     "uiNodePath": MessageLookupByLibrary.simpleMessage("مسیر"),
     "uiNodesAndProviders": MessageLookupByLibrary.simpleMessage(
       "گره‌ها و ارائه‌دهندگان",
@@ -5617,7 +5630,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiNow": MessageLookupByLibrary.simpleMessage("اکنون"),
     "uiObservedPath": MessageLookupByLibrary.simpleMessage("مسیر مشاهده‌شده"),
-    "uiObservedTerminal": m142,
+    "uiObservedTerminal": m145,
     "uiOffLiveSpeedIsUnaffected": MessageLookupByLibrary.simpleMessage(
       "خاموش · سرعت لحظه‌ای تحت تأثیر نیست",
     ),
@@ -5653,7 +5666,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "نسخهٔ پیشنهادی بازنویسی (جزئی)",
     ),
     "uiPREPreview": MessageLookupByLibrary.simpleMessage("PRE · پیش‌نمایش"),
-    "uiPaddingBytes": m143,
+    "uiPaddingBytes": m146,
     "uiPageBackground": MessageLookupByLibrary.simpleMessage("پس‌زمینهٔ صفحه"),
     "uiPagePreview": MessageLookupByLibrary.simpleMessage("پیش‌نمایش صفحه"),
     "uiPartial": MessageLookupByLibrary.simpleMessage(" · سوابق ناقص"),
@@ -5678,7 +5691,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiPerSecond": MessageLookupByLibrary.simpleMessage("در ثانیه"),
     "uiPeriodChange": MessageLookupByLibrary.simpleMessage("تغییر دوره"),
-    "uiPreflightFindings": m144,
+    "uiPreflightFindings": m147,
     "uiPreviewLaunch": MessageLookupByLibrary.simpleMessage("پیش‌نمایش آغاز"),
     "uiPreviewOnlyNotApplied": MessageLookupByLibrary.simpleMessage(
       "فقط پیش‌نمایش · اعمال نشده",
@@ -5695,7 +5708,7 @@ class MessageLookup extends MessageLookupByLibrary {
         ),
     "uiPreviousPage": MessageLookupByLibrary.simpleMessage("صفحهٔ قبل"),
     "uiPreviousPeriod": MessageLookupByLibrary.simpleMessage("دورهٔ قبل"),
-    "uiPriorityFailed": m145,
+    "uiPriorityFailed": m148,
     "uiPrivateDnsRefreshFailed": MessageLookupByLibrary.simpleMessage(
       "به‌روزرسانی DNS خصوصی ممکن نشد. با روشن نگه‌داشتن DNS خصوصی، دوباره متصل شوید و تلاش کنید.",
     ),
@@ -5712,14 +5725,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiProcessingBackupOperation": MessageLookupByLibrary.simpleMessage(
       "در حال انجام عملیات پشتیبان‌گیری",
     ),
-    "uiProfilesScripts": m146,
+    "uiProfilesScripts": m149,
     "uiProtocolDetails": MessageLookupByLibrary.simpleMessage("جزئیات پروتکل"),
     "uiProviderInvalid": MessageLookupByLibrary.simpleMessage(
       "پیکربندی ارائه‌دهندهٔ پروکسی نامعتبر است",
     ),
-    "uiProviderNodeAmbiguous": m147,
-    "uiProviderNodeCycle": m148,
-    "uiProviderNodeMissing": m149,
+    "uiProviderNodeAmbiguous": m150,
+    "uiProviderNodeCycle": m151,
+    "uiProviderNodeMissing": m152,
     "uiProxyService": MessageLookupByLibrary.simpleMessage("سرویس پروکسی"),
     "uiProxyUsageReminder": MessageLookupByLibrary.simpleMessage(
       "یادآوری مصرف پروکسی",
@@ -5733,7 +5746,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "پرس‌وجوی DNS این دامنه",
     ),
     "uiQuickSettings": MessageLookupByLibrary.simpleMessage("تنظیمات سریع"),
-    "uiQuickStartFailed": m150,
+    "uiQuickStartFailed": m153,
     "uiREFUSEDTheDNSServerRefusedTheQuery":
         MessageLookupByLibrary.simpleMessage(
           "REFUSED · سرور DNS پرس‌وجو را رد کرد.",
@@ -5753,7 +5766,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiRecording": MessageLookupByLibrary.simpleMessage("در حال ثبت"),
     "uiRecordingPaused": MessageLookupByLibrary.simpleMessage("ثبت متوقف شده"),
     "uiRecordingSince": MessageLookupByLibrary.simpleMessage("شروع ثبت از"),
-    "uiRecordsFound": m151,
+    "uiRecordsFound": m154,
     "uiRecordsUntilPausedOrTheCoreStopsKeeps":
         MessageLookupByLibrary.simpleMessage(
           "تا زمان توقف ثبت یا توقف هسته ادامه می‌یابد. حداکثر ۳۰۰ درخواست DNS هسته در ۱۰ دقیقهٔ اخیر در حافظه نگه داشته می‌شود. پرس‌وجوهای دستی و DNS رمزگذاری‌شدهٔ خود برنامه‌ها مستثنا هستند.",
@@ -5867,8 +5880,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "اسکن در این دستگاه پشتیبانی نمی‌شود.",
     ),
     "uiSchema": MessageLookupByLibrary.simpleMessage("نسخهٔ قالب"),
-    "uiScriptContentMissing": m152,
-    "uiScriptExcerpt": m153,
+    "uiScriptContentMissing": m155,
+    "uiScriptExcerpt": m156,
     "uiSearchAppNameOrID": MessageLookupByLibrary.simpleMessage(
       "جستجوی نام یا شناسهٔ برنامه",
     ),
@@ -5918,7 +5931,7 @@ class MessageLookup extends MessageLookupByLibrary {
           "UID مشترک به‌صورت گروهی ثبت می‌شود و تفکیک برنامه‌ها ممکن نیست؛ وضعیت نصب فعلی تأیید نشده است.",
         ),
     "uiShowMore": MessageLookupByLibrary.simpleMessage("نمایش بیشتر"),
-    "uiShowMore2": m154,
+    "uiShowMore2": m157,
     "uiShowSelectedNodeInNotification": MessageLookupByLibrary.simpleMessage(
       "نمایش گرهٔ انتخاب‌شده در اعلان",
     ),
@@ -6099,7 +6112,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiUseAutomaticMatch": MessageLookupByLibrary.simpleMessage(
       "استفاده از تطبیق خودکار",
     ),
-    "uiUseGroup": m155,
+    "uiUseGroup": m158,
     "uiUsePreset": MessageLookupByLibrary.simpleMessage("استفاده از پیش‌تنظیم"),
     "uiUseSystemAddressLookup": MessageLookupByLibrary.simpleMessage(
       "استفاده از جست‌وجوی نشانی سیستم",
@@ -6140,8 +6153,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "WARP فعال است (warp=on)",
     ),
     "uiWarpAnycastNode": MessageLookupByLibrary.simpleMessage("گره Anycast"),
-    "uiWarpDeviceReady": m156,
-    "uiWarpEndpointDetails": m157,
+    "uiWarpDeviceReady": m159,
+    "uiWarpEndpointDetails": m160,
     "uiWarpGuideCheck": MessageLookupByLibrary.simpleMessage(
       "• بررسی اتصال: از خروجی فعلی WARP به Cloudflare Trace و نشانی آزمایشی Google درخواست می‌فرستد و وضعیت WARP، IP خروجی و نتیجهٔ دسترسی را نشان می‌دهد. این به معنی استفادهٔ همهٔ برنامه‌ها از WARP نیست.",
     ),
@@ -6166,12 +6179,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiWarpLicensePrompt": MessageLookupByLibrary.simpleMessage(
       "کلید مجوز WARP+ خود را وارد کنید.",
     ),
-    "uiWarpPlusActive": m158,
-    "uiWarpRuleExample": m159,
-    "uiWarpRulesConfigured": m160,
-    "uiWarpRulesSaved": m161,
-    "uiWarpScanningEndpoints": m162,
-    "uiWarpSelectedEntry": m163,
+    "uiWarpPlusActive": m161,
+    "uiWarpRuleExample": m162,
+    "uiWarpRulesConfigured": m163,
+    "uiWarpRulesSaved": m164,
+    "uiWarpScanningEndpoints": m165,
+    "uiWarpSelectedEntry": m166,
     "uiWeek": MessageLookupByLibrary.simpleMessage("هفته"),
     "uiWidenTheWindowToExpandNavigation": MessageLookupByLibrary.simpleMessage(
       "برای باز کردن بخش ناوبری، عرض پنجره را بیشتر کنید",
@@ -6204,7 +6217,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "دریافت پروفایل از طریق آدرس URL",
     ),
-    "urlTip": m164,
+    "urlTip": m167,
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "استفاده از اسکریپت اورراید سراسری",
     ),
@@ -6245,18 +6258,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "wakelockDescription": MessageLookupByLibrary.simpleMessage(
       "جلوگیری از خاموش شدن خودکار صفحه نمایش برای فعال ماندن برنامه‌ها در پس‌زمینه.",
     ),
-    "warpCopied": m165,
+    "warpCopied": m168,
     "warpDedicatedGroup": MessageLookupByLibrary.simpleMessage(
       "ایجاد گروه اختصاصی WARP",
     ),
     "warpDedicatedGroupHint": MessageLookupByLibrary.simpleMessage(
       "با خاموش کردن این گزینه، قوانین WARP که به این گروه اشاره دارند از گره WARP استفاده می‌کنند.",
     ),
-    "warpDiagOk": m166,
-    "warpDialerSet": m167,
-    "warpEdgeNode": m168,
-    "warpFastestChosen": m169,
-    "warpIpChosen": m170,
+    "warpDiagOk": m169,
+    "warpDialerSet": m170,
+    "warpEdgeNode": m171,
+    "warpFastestChosen": m172,
+    "warpIpChosen": m173,
     "warpModeAll": MessageLookupByLibrary.simpleMessage("همه ترافیک از WARP"),
     "warpModeAllDesc": MessageLookupByLibrary.simpleMessage(
       "تمام ترافیک پروکسی از WARP کپسوله می‌شود و IP واقعی خروجی ارائه‌دهنده پنهان می‌ماند",
@@ -6274,8 +6287,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Google، OpenAI، Claude و Gemini از WARP عبور می‌کنند؛ بقیه سرعت اصلی ارائه‌دهنده را حفظ می‌کنند",
     ),
     "warpModeTitle": MessageLookupByLibrary.simpleMessage("حالت مسیریابی"),
-    "warpNoSignature": m171,
-    "warpRegion": m172,
+    "warpNoSignature": m174,
+    "warpRegion": m175,
     "warpRouteProxyOverWarp": MessageLookupByLibrary.simpleMessage(
       "پروکسی از طریق WARP",
     ),
@@ -6504,7 +6517,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "warpStr98": MessageLookupByLibrary.simpleMessage("انتخاب دیالر WARP"),
     "warpStr99": MessageLookupByLibrary.simpleMessage("انتخاب MTU WireGuard"),
-    "warpSwitchedTo": m173,
+    "warpSwitchedTo": m176,
     "warpUnknownColo": MessageLookupByLibrary.simpleMessage("گره لبه ناشناخته"),
     "wave": MessageLookupByLibrary.simpleMessage("موج"),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
@@ -6519,6 +6532,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "wrongBackupPassword": MessageLookupByLibrary.simpleMessage(
       "گذرواژه نادرست است یا پشتیبان دستکاری شده است",
     ),
-    "years": m174,
+    "years": m177,
   };
 }

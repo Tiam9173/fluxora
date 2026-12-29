@@ -31,6 +31,51 @@ void main() {
     await preferences.sharedPreferencesCompleter.future;
   });
   setUp(resetPhaseAcceptance);
+
+  test('aggregate preview request guard rejects stale identities', () {
+    final aggregate = Object();
+    final source = Object();
+    expect(
+      isAggregatePreviewRequestCurrent(
+        requestGeneration: 3,
+        currentGeneration: 3,
+        requestAggregateId: 'aggregate',
+        currentAggregateId: 'aggregate',
+        requestAggregateIdentity: aggregate,
+        currentAggregateIdentity: aggregate,
+        requestSourceIdentity: source,
+        currentSourceIdentity: source,
+      ),
+      isTrue,
+    );
+    expect(
+      isAggregatePreviewRequestCurrent(
+        requestGeneration: 3,
+        currentGeneration: 4,
+        requestAggregateId: 'aggregate',
+        currentAggregateId: 'aggregate',
+        requestAggregateIdentity: aggregate,
+        currentAggregateIdentity: aggregate,
+        requestSourceIdentity: source,
+        currentSourceIdentity: source,
+      ),
+      isFalse,
+    );
+    expect(
+      isAggregatePreviewRequestCurrent(
+        requestGeneration: 3,
+        currentGeneration: 3,
+        requestAggregateId: 'aggregate',
+        currentAggregateId: 'aggregate',
+        requestAggregateIdentity: aggregate,
+        currentAggregateIdentity: Object(),
+        requestSourceIdentity: source,
+        currentSourceIdentity: source,
+      ),
+      isFalse,
+    );
+  });
+
   for (final width in [390.0, 1280.0]) {
     testWidgets('saved subscription statistics work without a core at $width', (
       tester,

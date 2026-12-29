@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/node_details.dart';
+import 'package:fluxora/common/startup_cancellation.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
@@ -15,9 +16,26 @@ import 'package:fluxora/widgets/fluxora/fluxora_card.dart';
 import 'package:fluxora/widgets/section_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:flutter/services.dart';
 import 'profile_export.dart';
+
+@visibleForTesting
+bool isAggregatePreviewRequestCurrent({
+  required int requestGeneration,
+  required int currentGeneration,
+  required String? requestAggregateId,
+  required String? currentAggregateId,
+  required Object? requestAggregateIdentity,
+  required Object? currentAggregateIdentity,
+  required Object requestSourceIdentity,
+  required Object? currentSourceIdentity,
+}) {
+  return requestGeneration == currentGeneration &&
+      requestAggregateId == currentAggregateId &&
+      identical(requestAggregateIdentity, currentAggregateIdentity) &&
+      identical(requestSourceIdentity, currentSourceIdentity);
+}
 
 /// Edits a derived configuration without switching the active subscription.
 class AggregateView extends ConsumerStatefulWidget {
@@ -56,6 +74,8 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
   bool _loadingStats = true;
   bool _syncingSources = false;
   bool _buildingPreview = false;
+  Completer<void>? _previewCancellation;
+  int _previewGeneration = 0;
 
   @override
   void initState() {
@@ -133,6 +153,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
 
   Future<void> _syncSources() async {
     if (_loadingStats || _syncingSources) return;
+    _invalidatePreview();
     final aggregate = _activeAggregate;
     if (aggregate == null) {
       await _loadStats();
@@ -165,6 +186,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
 
   @override
   void dispose() {
+    _invalidatePreview();
     for (final timer in _aliasTimers.values) {
       timer.cancel();
     }
@@ -187,6 +209,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
   }
 
   void _replaceProfile(Profile profile) {
+    _invalidatePreview();
     final index = profiles.indexWhere((item) => item.id == profile.id);
     if (index == -1) return;
     final previous = profiles[index];
@@ -270,6 +293,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
       ],
     );
     if (!mounted || result == null || result.single == selected) return;
+    _invalidatePreview();
     setState(() => _editingId = result.single.isEmpty ? null : result.single);
   }
 
@@ -294,6 +318,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
     if (!mounted || result == null || result.single == selected) return;
     final current = _activeAggregate;
     if (current == null || current.id != aggregate.id) return;
+    _invalidatePreview();
     await globalState.appController.saveAggregate(
       current.copyWith(baseProfileId: result.single),
     );
@@ -337,6 +362,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
                       baseProfileId: _baseProfileId,
                       mode: current.effectiveAggregateMode,
                     );
+                _invalidatePreview();
                 await globalState.appController.saveAggregate(updated);
                 if (mounted) setState(() => _editingId = updated.id);
                 if (dialogContext.mounted) Navigator.of(dialogContext).pop();
@@ -370,6 +396,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
       ),
     );
     if (confirmed != true) return;
+    _invalidatePreview();
     if (aggregate.profileId case final id?) {
       await globalState.appController.deleteProfile(id);
     }
@@ -389,6 +416,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
         baseProfileId: _baseProfileId,
         memberIds: [profile.id],
       );
+      _invalidatePreview();
       await globalState.appController.saveAggregate(created);
       if (mounted) setState(() => _editingId = created.id);
       return;
@@ -399,6 +427,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
     } else {
       memberIds.remove(profile.id);
     }
+    _invalidatePreview();
     await globalState.appController.saveAggregate(
       active.copyWith(memberIds: memberIds),
     );
@@ -408,6 +437,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
   Future<void> _setHideSourceProfiles(bool value) async {
     final aggregate = _activeAggregate;
     if (aggregate == null || aggregate.hideSourceProfiles == value) return;
+    _invalidatePreview();
     await globalState.appController.saveAggregate(
       aggregate.copyWith(hideSourceProfiles: value),
       applyIfActive: false,
@@ -457,6 +487,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
 
   Future<void> _setMode(AggregateMode mode) async {
     if (_settings.effectiveAggregateMode == mode) return;
+    _invalidatePreview();
     final next = _withAggregateSettings(mode: mode);
     globalState.config = next;
     await preferences.saveConfig(next);
@@ -471,6 +502,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
     bool? ruleProviders,
     bool? nodeOverrides,
   }) async {
+    _invalidatePreview();
     final next = _withAggregateSettings(
       nodes: nodes,
       groups: groups,
@@ -488,6 +520,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
     bool? enable,
     OverrideRuleType? type,
   }) async {
+    _invalidatePreview();
     final override = _settings.effectiveAggregateOverride;
     final next = override.copyWith(
       enable: enable ?? override.enable,
@@ -538,6 +571,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
                   rule: override.rule.updateRules((_) => rules),
                 );
                 final config = _withAggregateSettings(overrideData: next);
+                _invalidatePreview();
                 globalState.config = config;
                 await preferences.saveConfig(config);
                 _applyIfActive();
@@ -580,6 +614,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
       }
     }
     if (!changed) return;
+    _invalidatePreview();
     globalState.appController.setProfiles([
       ...profiles,
       ...globalState.config.profiles.where(
@@ -593,6 +628,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
 
   void _reorderProfiles(int oldIndex, int newIndex) {
     if (oldIndex == newIndex) return;
+    _invalidatePreview();
     setState(() {
       final profile = profiles.removeAt(oldIndex);
       profiles.insert(newIndex, profile);
@@ -940,20 +976,31 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
       globalState.showNotifier(appLocalizations.aggregatePreviewFailed);
       return;
     }
+    final aggregate = _activeAggregate;
+    final generation = ++_previewGeneration;
     setState(() => _buildingPreview = true);
+    final cancellation = Completer<void>();
+    _previewCancellation = cancellation;
     try {
       final sourceConfig = await globalState.getProfileConfig(
         profile.id,
         applyNodeOverrides: false,
       );
+      if (!_previewIsCurrent(generation, aggregate, profile)) return;
       final sourceYaml = await encodeYamlTask(sourceConfig);
-      final raw = await globalState.patchRawConfig(
-        patchConfig: globalState.config.patchClashConfig,
-        profile: profile,
-        preferCachedProviderNodes: true,
+      if (!_previewIsCurrent(generation, aggregate, profile)) return;
+      final preview = await globalState.previewAggregate(
+        profile,
+        cancellation: cancellation,
       );
+      if (!_previewIsCurrent(generation, aggregate, profile)) return;
+      final raw = preview.config;
+      final mergeReport = preview.mergeReport;
+      final diff = preview.diff;
+      final limited = preview.limited;
       if (raw.isEmpty) throw StateError('empty config');
       final yaml = await encodeYamlTask(raw);
+      if (!_previewIsCurrent(generation, aggregate, profile)) return;
       final proxies = raw['proxies'];
       final groups = raw['proxy-groups'];
       final rules = raw['rules'];
@@ -1021,6 +1068,20 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
                                   dialogContext,
                                 ).textTheme.bodySmall,
                               ),
+                              if (limited) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  appLocalizations.aggregatePreviewLimited,
+                                  style: Theme.of(dialogContext)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(
+                                          dialogContext,
+                                        ).colorScheme.error,
+                                      ),
+                                ),
+                              ],
                               const SizedBox(height: 8),
                               Text(
                                 appLocalizations.aggregatePreviewSensitive,
@@ -1041,16 +1102,11 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
                                 ).textTheme.titleSmall,
                               ),
                               const SizedBox(height: 6),
-                              if (globalState.lastAggregateMergeReport ==
-                                      null ||
-                                  globalState.lastAggregateMergeReport!.isEmpty)
+                              if (mergeReport == null || mergeReport.isEmpty)
                                 Text(appLocalizations.aggregateNoConflicts)
                               else ...[
                                 for (final rename
-                                    in globalState
-                                        .lastAggregateMergeReport!
-                                        .groupRenames
-                                        .take(8))
+                                    in mergeReport.groupRenames.take(8))
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 3),
                                     child: Text(
@@ -1062,40 +1118,22 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                if (globalState
-                                    .lastAggregateMergeReport!
-                                    .droppedRules
-                                    .isNotEmpty)
+                                if (mergeReport.droppedRules.isNotEmpty)
                                   Text(
                                     appLocalizations.aggregateDroppedRules(
-                                      globalState
-                                          .lastAggregateMergeReport!
-                                          .droppedRules
-                                          .length,
+                                      mergeReport.droppedRules.length,
                                     ),
                                   ),
-                                if (globalState
-                                    .lastAggregateMergeReport!
-                                    .droppedGroupProxies
-                                    .isNotEmpty)
+                                if (mergeReport.droppedGroupProxies.isNotEmpty)
                                   Text(
                                     appLocalizations.aggregateDroppedProxies(
-                                      globalState
-                                          .lastAggregateMergeReport!
-                                          .droppedGroupProxies
-                                          .length,
+                                      mergeReport.droppedGroupProxies.length,
                                     ),
                                   ),
-                                if (globalState
-                                    .lastAggregateMergeReport!
-                                    .skippedProviders
-                                    .isNotEmpty)
+                                if (mergeReport.skippedProviders.isNotEmpty)
                                   Text(
                                     appLocalizations.aggregateSkippedProviders(
-                                      globalState
-                                          .lastAggregateMergeReport!
-                                          .skippedProviders
-                                          .length,
+                                      mergeReport.skippedProviders.length,
                                     ),
                                   ),
                               ],
@@ -1107,46 +1145,55 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
                                 ).textTheme.titleSmall,
                               ),
                               const SizedBox(height: 6),
-                              if (globalState.lastAggregateConfigDiff == null ||
-                                  globalState.lastAggregateConfigDiff!.isEmpty)
+                              if (diff == null)
+                                Text(appLocalizations.aggregatePreviewNote)
+                              else if (!diff.comparable)
+                                Text(appLocalizations.uiComparisonUnavailable)
+                              else if (diff.isEmpty)
                                 Text(appLocalizations.aggregateNoDiff)
                               else ...[
                                 Text(
                                   appLocalizations.aggregateDiffNodes(
-                                    globalState
-                                        .lastAggregateConfigDiff!
-                                        .addedNodes
-                                        .length,
-                                    globalState
-                                        .lastAggregateConfigDiff!
-                                        .removedNodes
-                                        .length,
+                                    diff.addedNodes,
+                                    diff.removedNodes,
                                   ),
                                 ),
                                 Text(
                                   appLocalizations.aggregateDiffGroups(
-                                    globalState
-                                        .lastAggregateConfigDiff!
-                                        .addedGroups
-                                        .length,
-                                    globalState
-                                        .lastAggregateConfigDiff!
-                                        .removedGroups
-                                        .length,
+                                    diff.addedGroups,
+                                    diff.removedGroups,
                                   ),
                                 ),
                                 Text(
                                   appLocalizations.aggregateDiffRules(
-                                    globalState
-                                        .lastAggregateConfigDiff!
-                                        .addedRules
-                                        .length,
-                                    globalState
-                                        .lastAggregateConfigDiff!
-                                        .removedRules
-                                        .length,
+                                    diff.addedRules,
+                                    diff.removedRules,
                                   ),
                                 ),
+                                if (diff.modifiedNodes > 0)
+                                  Text(
+                                    appLocalizations.aggregateDiffNodesChanged(
+                                      diff.modifiedNodes,
+                                    ),
+                                  ),
+                                if (diff.modifiedGroups > 0)
+                                  Text(
+                                    appLocalizations.aggregateDiffGroupsChanged(
+                                      diff.modifiedGroups,
+                                    ),
+                                  ),
+                                if (diff.nodeOrderChanged ||
+                                    diff.groupOrderChanged ||
+                                    diff.reorderedGroupMembers > 0 ||
+                                    diff.ruleOrderChanged)
+                                  Text(
+                                    appLocalizations.aggregateDiffOrderChanged(
+                                      diff.nodeOrderChanged ? 1 : 0,
+                                      diff.groupOrderChanged ? 1 : 0,
+                                      diff.reorderedGroupMembers,
+                                      diff.ruleOrderChanged ? 1 : 0,
+                                    ),
+                                  ),
                               ],
                             ],
                           ),
@@ -1274,6 +1321,8 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
           );
         },
       );
+    } on StartupCancelled {
+      // Cancellation is expected when the edited aggregate or source changes.
     } catch (e) {
       if (mounted) {
         globalState.showNotifier(
@@ -1281,8 +1330,40 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
         );
       }
     } finally {
+      if (identical(_previewCancellation, cancellation)) {
+        _previewCancellation = null;
+      }
+      if (!cancellation.isCompleted) cancellation.complete();
       if (mounted) setState(() => _buildingPreview = false);
     }
+  }
+
+  void _invalidatePreview() {
+    _previewGeneration++;
+    final cancellation = _previewCancellation;
+    if (cancellation != null && !cancellation.isCompleted) {
+      cancellation.complete();
+    }
+  }
+
+  bool _previewIsCurrent(
+    int generation,
+    AggregateProfile? aggregate,
+    Profile profile,
+  ) {
+    return isAggregatePreviewRequestCurrent(
+          requestGeneration: generation,
+          currentGeneration: _previewGeneration,
+          requestAggregateId: aggregate?.id,
+          currentAggregateId: _activeAggregate?.id,
+          requestAggregateIdentity: aggregate,
+          currentAggregateIdentity: _activeAggregate,
+          requestSourceIdentity: profile,
+          currentSourceIdentity: globalState.config.profiles.getProfile(
+            profile.id,
+          ),
+        ) &&
+        _editingId == aggregate?.id;
   }
 
   Widget _selector({
@@ -1549,6 +1630,7 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
                 tooltip: context.l10n.delete,
                 icon: const Icon(Icons.remove_circle_outline),
                 onPressed: () async {
+                  _invalidatePreview();
                   await globalState.appController.saveAggregate(
                     activeAggregate!.copyWith(
                       memberIds: activeAggregate.memberIds

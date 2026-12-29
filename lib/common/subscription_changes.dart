@@ -305,6 +305,11 @@ SubscriptionChangeSummary compareSubscriptionChanges(
       }
       final oldMatches = oldByConfig[old.fields]!;
       final newMatches = newByConfig[old.fields];
+      if (newNodes.missingNames.contains(old.name)) {
+        // The same name exists but its new protocol is unavailable, so this
+        // is incomparable rather than a confirmed removal or rename.
+        continue;
+      }
       if (oldMatches.length == 1 &&
           newMatches?.length == 1 &&
           !oldByName.containsKey(newMatches!.single.name)) {
@@ -339,6 +344,7 @@ SubscriptionChangeSummary compareSubscriptionChanges(
           renamedTargets.contains(node.name)) {
         continue;
       }
+      if (oldNodes.missingNames.contains(node.name)) continue;
       added++;
       if (details.length < maxDetails) {
         addDetail(
@@ -360,11 +366,12 @@ SubscriptionChangeSummary compareSubscriptionChanges(
       after['proxy-providers'],
     );
     final affected = {...removedNames, ...modifiedNames};
-    final oldReferences = Map.of(before)..remove('proxies');
-    final newReferences = Map.of(after)..remove('proxies');
+    // Keep inline node maps in the scan so dialer-proxy/proxy fields are
+    // counted as static references; node names themselves are not emitted by
+    // nodeReferences, and group/rule references retain their existing rules.
     final references = {
-      ...nodeReferences(oldReferences),
-      ...nodeReferences(newReferences),
+      ...nodeReferences(before),
+      ...nodeReferences(after),
     }.intersection(affected).length;
     final selections = input.savedSelections.values.toSet();
     final manualExcluded = oldNodes.manualExcluded + newNodes.manualExcluded;
@@ -377,16 +384,13 @@ SubscriptionChangeSummary compareSubscriptionChanges(
         manualFields.isNotEmpty ||
         ambiguousNames.isNotEmpty ||
         input.hasScriptOrOverrides;
-    final incompleteNodes =
-        oldNodes.uncertainCount + newNodes.uncertainCount > 0 ||
-        ambiguousNames.isNotEmpty ||
-        manualIdentityUncertain;
+    final missingType =
+        oldNodes.missingTypeCount + newNodes.missingTypeCount > 0;
     final nodeChanges = added + removed + modified + renamed;
-    final nodeOrderChanged =
-        !nodeConfigEquality.equals(
-          oldByName.keys.toList(),
-          newByName.keys.toList(),
-        );
+    final nodeOrderChanged = !nodeConfigEquality.equals(
+      oldByName.keys.toList(),
+      newByName.keys.toList(),
+    );
     final orderOnly =
         !manualIdentityUncertain &&
         nodeChanges == 0 &&
@@ -399,11 +403,11 @@ SubscriptionChangeSummary compareSubscriptionChanges(
           : SubscriptionChangeStatus.compared,
       beforeCount: oldNodes.manualExcluded > 0 ? null : oldNodes.validCount,
       afterCount: newNodes.manualExcluded > 0 ? null : newNodes.validCount,
-      added: incompleteNodes ? null : added,
-      removed: incompleteNodes ? null : removed,
-      modified: incompleteNodes ? null : modified,
-      renamed: incompleteNodes ? null : renamed,
-      unchanged: incompleteNodes ? null : unchanged,
+      added: partial ? null : added,
+      removed: partial ? null : removed,
+      modified: partial ? null : modified,
+      renamed: partial ? null : renamed,
+      unchanged: partial ? null : unchanged,
       groupChanges: groupChanges,
       affectedReferences: manualIdentityUncertain ? null : references,
       selectedRemoved: partial
@@ -418,7 +422,7 @@ SubscriptionChangeSummary compareSubscriptionChanges(
       detailsTruncated:
           !manualIdentityUncertain && nodeChanges > details.length,
       confirmedNodeChanges: manualIdentityUncertain ? null : nodeChanges,
-      changes: manualIdentityUncertain ? const [] : List.unmodifiable(details),
+      changes: missingType || manualIdentityUncertain ? const [] : List.unmodifiable(details),
       providerDefinitionsChanged: providersChanged,
       manualExcluded: manualExcluded,
       duplicateNames: ambiguousNames.isNotEmpty,
@@ -505,6 +509,8 @@ class _Nodes {
   var manualExcluded = 0;
   var validCount = 0;
   var uncertainCount = 0;
+  var missingTypeCount = 0;
+  final missingNames = <String>{};
 
   _Nodes.read(Map config, Map<Map, List<_Node>> manualFields) {
     for (final raw in config['proxies'] as List? ?? const []) {
@@ -520,6 +526,17 @@ class _Nodes {
       if (raw['name'] is! String || raw['name'] == '') {
         partial = true;
         uncertainCount++;
+        continue;
+      }
+      // A present but unknown protocol remains comparable as raw fields; a
+      // missing protocol cannot establish a reliable node identity or diff.
+      if (raw['type'] is! String || (raw['type'] as String).trim().isEmpty) {
+        partial = true;
+        uncertainCount++;
+        missingTypeCount++;
+        if (raw['name'] is String && (raw['name'] as String).isNotEmpty) {
+          missingNames.add(raw['name'] as String);
+        }
         continue;
       }
       final name = raw['name'] as String;

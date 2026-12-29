@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -22,7 +23,7 @@ import 'package:fluxora/providers/state.dart' as providers_state;
 
 import 'package:fluxora/widgets/dialog.dart';
 import 'package:flutter/foundation.dart'
-    show ValueListenable, visibleForTesting;
+    show ValueListenable, compute, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as flutter_riverpod;
@@ -34,6 +35,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'common/common.dart';
 import 'common/config_provenance.dart';
+import 'common/node_details.dart';
 import 'common/connection_timezone.dart';
 import 'common/quick_control_window.dart';
 import 'common/startup_cancellation.dart';
@@ -48,6 +50,27 @@ import 'models/models.dart';
 import 'package:fluxora/common/node_overrides.dart';
 
 typedef UpdateTasks = List<FutureOr Function()>;
+
+/// A request-local aggregate preview. It deliberately does not update any of
+/// GlobalState's last-* fields: opening a preview must never become a new
+/// applied-config baseline.
+class AggregatePreviewResult {
+  const AggregatePreviewResult({
+    required this.config,
+    required this.summary,
+    required this.diff,
+    required this.baselineAvailable,
+    required this.mergeReport,
+    required this.limited,
+  });
+
+  final Map<String, dynamic> config;
+  final AggregateConfigSummary summary;
+  final AggregateConfigDiff? diff;
+  final bool baselineAvailable;
+  final AggregateMergeReport? mergeReport;
+  final bool limited;
+}
 
 /// Resolves the controller endpoint without requiring a UI-owned AppController.
 /// A headless service has no session fallback, so it uses the normal loopback
@@ -955,6 +978,68 @@ class GlobalState {
     await writeTextAtomically(File(configPath), content, ownerOnly: true);
   }
 
+  /// Builds the aggregate candidate without publishing preferences, caches,
+  /// selection remaps or a global diff baseline.
+  Future<AggregatePreviewResult> previewAggregate(
+    Profile profile, {
+    Completer<void>? cancellation,
+  }) async {
+    checkStartupCancellation(cancellation);
+    final baselineReceipt = lastAppliedConfig;
+    final previous = await _readAppliedAggregateConfig(profile.id);
+    AggregateMergeReport? report;
+    final candidate = await patchRawConfig(
+      patchConfig: config.patchClashConfig,
+      profile: profile,
+      preferCachedProviderNodes: true,
+      cancellation: cancellation,
+      previewOnly: true,
+      includeMesh: false,
+      onAggregateMergeReport: (value) => report = value,
+    );
+    checkStartupCancellation(cancellation);
+    final summary = AggregateConfigSummary.fromConfig(candidate);
+    final previousSummary = previous == null
+        ? null
+        : AggregateConfigSummary.fromConfig(previous);
+    final baselineStable = identical(lastAppliedConfig, baselineReceipt);
+    final providerDefinitions = candidate['proxy-providers'];
+    final limited = providerDefinitions is Map && providerDefinitions.isNotEmpty;
+    return AggregatePreviewResult(
+      config: candidate,
+      summary: summary,
+      diff: !baselineStable || previousSummary == null
+          ? null
+          : AggregateConfigDiff.between(previousSummary, summary),
+      baselineAvailable: baselineStable && previousSummary != null,
+      mergeReport: report,
+      limited: limited,
+    );
+  }
+
+  Future<Map<String, dynamic>?> _readAppliedAggregateConfig(
+    String profileId,
+  ) async {
+    final receipt = lastAppliedConfig;
+    if (receipt == null || receipt.id != profileId) return null;
+    final paths = <String>[
+      await appPath.configFilePath,
+      await appPath.getProfilePath(profileId),
+    ];
+    for (final path in paths.toSet()) {
+      final file = File(path);
+      if (!await file.exists()) continue;
+      try {
+        final bytes = await file.readAsBytes();
+        if (!receipt.matches(bytes)) continue;
+        return await compute(decodeNodeConfig, utf8.decode(bytes));
+      } on Object {
+        // A missing or malformed candidate is an unavailable baseline.
+      }
+    }
+    return null;
+  }
+
   Future<Map<String, dynamic>> patchRawConfig({
     ConfigTrace? trace,
     required ClashConfig patchConfig,
@@ -969,6 +1054,8 @@ class GlobalState {
     bool? overrideDns,
     bool includeMesh = true,
     bool forInjectionPicker = false,
+    bool previewOnly = false,
+    void Function(AggregateMergeReport report)? onAggregateMergeReport,
   }) async {
     final selectedId = profile?.id ?? this.config.currentProfileId;
     final aggregate = this.config.aggregateForProfile(selectedId);
@@ -982,7 +1069,7 @@ class GlobalState {
     }
     final profileId = targetProfile.id;
     final labels = aggregateLabels ?? <String, String>{};
-    if (!forInjectionPicker) lastAggregateMergeReport = null;
+    if (!forInjectionPicker && !previewOnly) lastAggregateMergeReport = null;
     final configMap = await awaitStartupRead(
       getProfileConfig(profileId, trace: trace),
       cancellation,
@@ -1006,6 +1093,7 @@ class GlobalState {
               rethrowScriptErrors: rethrowScriptErrors,
               preferCachedProviderNodes: preferCachedProviderNodes,
               cancellation: cancellation,
+              previewOnly: previewOnly,
             ),
             cancellation,
           );
@@ -1024,6 +1112,8 @@ class GlobalState {
           applyMemberTransforms: false,
           labels: labels,
           forInjectionPicker: forInjectionPicker,
+          previewOnly: previewOnly,
+          onAggregateMergeReport: onAggregateMergeReport,
           settings: config,
           preferCachedProviderNodes: preferCachedProviderNodes,
           cancellation: cancellation,
@@ -1046,6 +1136,7 @@ class GlobalState {
           rethrowScriptErrors: rethrowScriptErrors,
           preferCachedProviderNodes: preferCachedProviderNodes,
           cancellation: cancellation,
+          previewOnly: previewOnly,
         ),
         cancellation,
       );
@@ -1111,7 +1202,7 @@ class GlobalState {
     );
     // Keep the controller on its configured/session endpoint. `allow-lan`
     // controls proxy listeners and must not expose the management API.
-    if (!forInjectionPicker) {
+    if (!forInjectionPicker && !previewOnly) {
       void persistController() {
         unawaited(_persistCoreEndpoint(controller.endpoint, controller.secret));
         unawaited(_persistSwitchCardPreferences());
@@ -1208,7 +1299,9 @@ class GlobalState {
       }
     }
 
-    if (!forInjectionPicker && rawConfig['rule-providers'] != null) {
+    if (!forInjectionPicker &&
+        !previewOnly &&
+        rawConfig['rule-providers'] != null) {
       final ruleProviders = rawConfig['rule-providers'] as Map;
       for (final key in ruleProviders.keys) {
         final ruleProvider = ruleProviders[key];
@@ -1527,6 +1620,8 @@ class GlobalState {
           aggregate?.baseProfileId ?? targetProfile.id,
           labels: labels,
           forInjectionPicker: forInjectionPicker,
+          previewOnly: previewOnly,
+          onAggregateMergeReport: onAggregateMergeReport,
           settings: config,
           preferCachedProviderNodes: preferCachedProviderNodes,
           cancellation: cancellation,
@@ -1585,35 +1680,38 @@ class GlobalState {
     final chainHasLanding = chain.landingProxies.any(
       (landing) => landing.enable,
     );
-    await awaitStartupRead(
-      bindProviderRouteNodes(
-        rawConfig,
-        [
-          if (chain.enable && (chainTwoHop || chainThreeHop || chainHasLanding))
-            ...[
-              ...chain.effectiveFrontHops,
-              if (chainTwoHop || chainThreeHop) chain.hop2Node,
-              if (chainThreeHop) chain.hop3Node,
-            ].where(
-              (name) => !chain.landingProxies.any(
-                (landing) => landing.enable && landing.name == name,
+    if (!previewOnly) {
+      await awaitStartupRead(
+        bindProviderRouteNodes(
+          rawConfig,
+          [
+            if (chain.enable &&
+                (chainTwoHop || chainThreeHop || chainHasLanding))
+              ...[
+                ...chain.effectiveFrontHops,
+                if (chainTwoHop || chainThreeHop) chain.hop2Node,
+                if (chainThreeHop) chain.hop3Node,
+              ].where(
+                (name) => !chain.landingProxies.any(
+                  (landing) => landing.enable && landing.name == name,
+                ),
               ),
+            if (warp.enable &&
+                warp.privateKey.trim().isNotEmpty &&
+                warp.routingMode == WarpRoutingMode.warpOverProxy)
+              warp.defaultDialerProxy,
+          ],
+          (definition) => awaitStartupRead(
+            ClashCore.readProviderNodes(
+              definition,
+              preferCache: preferCachedProviderNodes,
             ),
-          if (warp.enable &&
-              warp.privateKey.trim().isNotEmpty &&
-              warp.routingMode == WarpRoutingMode.warpOverProxy)
-            warp.defaultDialerProxy,
-        ],
-        (definition) => awaitStartupRead(
-          ClashCore.readProviderNodes(
-            definition,
-            preferCache: preferCachedProviderNodes,
+            cancellation,
           ),
-          cancellation,
         ),
-      ),
-      cancellation,
-    );
+        cancellation,
+      );
+    }
     chainProxyManager.applyToClashConfig(
       rawConfig,
       profileId: profileId,
@@ -1644,7 +1742,7 @@ class GlobalState {
       );
     }
 
-    if (includeMesh) {
+    if (includeMesh && !previewOnly) {
       await awaitStartupRead(meshManager.init(), cancellation);
       await awaitStartupRead(
         applyMeshConfig(
@@ -1709,7 +1807,9 @@ class GlobalState {
     }
     // A transactional editor owns the candidate, including its selection.
     // Return the remap in SetupParams and publish only after acknowledgement.
-    if (selectionChanged && deferControllerPreferences == null) {
+    if (selectionChanged &&
+        deferControllerPreferences == null &&
+        !previewOnly) {
       final remappedProfile = targetProfile.copyWith(
         selectedMap: remappedSelection,
       );
@@ -1735,16 +1835,20 @@ class GlobalState {
       }
     }
 
-    final summary = AggregateConfigSummary.fromConfig(rawConfig);
-    lastAggregateConfigDiff = lastAggregateConfigSummary == null
-        ? null
-        : AggregateConfigDiff.between(lastAggregateConfigSummary!, summary);
-    lastAggregateConfigSummary = summary;
+    if (!previewOnly) {
+      final summary = AggregateConfigSummary.fromConfig(rawConfig);
+      lastAggregateConfigDiff = lastAggregateConfigSummary == null
+          ? null
+          : AggregateConfigDiff.between(lastAggregateConfigSummary!, summary);
+      lastAggregateConfigSummary = summary;
+    }
 
-    await awaitStartupRead(
-      optionalResources.prepareForConfig(rawConfig),
-      cancellation,
-    );
+    if (!previewOnly) {
+      await awaitStartupRead(
+        optionalResources.prepareForConfig(rawConfig),
+        cancellation,
+      );
+    }
     return rawConfig;
   }
 
@@ -1756,6 +1860,8 @@ class GlobalState {
     required Map<String, String> labels,
     bool applyMemberTransforms = true,
     bool forInjectionPicker = false,
+    bool previewOnly = false,
+    void Function(AggregateMergeReport report)? onAggregateMergeReport,
     Config? settings,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
@@ -1793,6 +1899,7 @@ class GlobalState {
           definition,
           currentProfileId,
           preferCache: preferCachedProviderNodes,
+          previewOnly: previewOnly,
         ),
         flattenGroups: true,
       ),
@@ -1843,7 +1950,9 @@ class GlobalState {
       Map<String, dynamic> evaluated;
       final cached = _aggregateMemberCache[cacheKey];
       if (cached != null) {
-        evaluated = Map<String, dynamic>.from(cached);
+        evaluated = previewOnly
+            ? jsonDecode(jsonEncode(cached)) as Map<String, dynamic>
+            : Map<String, dynamic>.from(cached);
       } else {
         evaluated = await awaitStartupRead(
           getProfileConfig(
@@ -1861,14 +1970,18 @@ class GlobalState {
         if (_aggregateMemberCache.length > 16) {
           _aggregateMemberCache.clear();
         }
-        if (!hasProviderSource) _aggregateMemberCache[cacheKey] = evaluated;
+        if (!hasProviderSource && !previewOnly) {
+          _aggregateMemberCache[cacheKey] = evaluated;
+        }
       }
       final hasProviders =
           evaluated['proxy-providers'] is Map &&
           (evaluated['proxy-providers'] as Map).isNotEmpty;
       if (nodePool || hasProviders) {
         // Provider 内容可独立更新，不能随订阅文件永久命中成员缓存。
-        if (hasProviders) _aggregateMemberCache.remove(cacheKey);
+        if (hasProviders && !previewOnly) {
+          _aggregateMemberCache.remove(cacheKey);
+        }
         evaluated = await awaitStartupRead(
           materializeProviderNodes(
             evaluated,
@@ -1876,6 +1989,7 @@ class GlobalState {
               definition,
               profile.id,
               preferCache: preferCachedProviderNodes,
+              previewOnly: previewOnly,
             ),
             flattenGroups: true,
           ),
@@ -2001,7 +2115,9 @@ class GlobalState {
       await mergeAggregateMembers(
         rawConfig,
         mergeMembers,
-        resolveRuleProviderPath: _resolveAggregateRuleProviderPath,
+        resolveRuleProviderPath: previewOnly
+            ? (_, provider) async => provider['path'] as String?
+            : _resolveAggregateRuleProviderPath,
         mergeRules: false,
         mergeRuleProviders: false,
       );
@@ -2074,7 +2190,7 @@ class GlobalState {
       final report = await mergeAggregateMembers(
         rawConfig,
         mergeMembers,
-        resolveRuleProviderPath: forInjectionPicker
+        resolveRuleProviderPath: forInjectionPicker || previewOnly
             ? (_, provider) async => provider['path'] as String?
             : _resolveAggregateRuleProviderPath,
         mergeGroups: config.effectiveMergeGroups,
@@ -2082,7 +2198,10 @@ class GlobalState {
         mergeRuleProviders: config.effectiveMergeRuleProviders,
         log: commonPrint.log,
       );
-      if (!forInjectionPicker) lastAggregateMergeReport = report;
+      if (!forInjectionPicker && !previewOnly) {
+        lastAggregateMergeReport = report;
+      }
+      onAggregateMergeReport?.call(report);
     }
     return providerProxies;
   }
@@ -2248,11 +2367,29 @@ class GlobalState {
     Map definition,
     String? profileId, {
     required bool preferCache,
+    bool previewOnly = false,
   }) async {
     final sourceId =
         config.aggregateForProfile(profileId)?.baseProfileId ?? profileId;
     final timer = preferCache ? (Stopwatch()..start()) : null;
     try {
+      if (previewOnly && definition['type'] == 'http') {
+        if (sourceId == null || definition['url'] is! String) {
+          return const [];
+        }
+        final path = await appPath.getProvidersFilePath(
+          sourceId,
+          'proxies',
+          definition['url'] as String,
+        );
+        if (!await File(path).exists()) {
+          return const [];
+        }
+        final cached = Map<String, dynamic>.from(definition)
+          ..['type'] = 'file'
+          ..['path'] = path;
+        return await ClashCore.readProviderNodes(cached);
+      }
       final nodes = await ClashCore.readProfileProviderNodes(
         definition,
         sourceId,
@@ -2285,6 +2422,7 @@ class GlobalState {
     bool rethrowScriptErrors = false,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
+    bool previewOnly = false,
   }) async {
     final currentScript =
         script ?? globalState.config.scriptProps.currentScript;
@@ -2322,6 +2460,7 @@ class GlobalState {
               definition,
               profile?.id ?? this.config.currentProfileId,
               preferCache: preferCachedProviderNodes,
+              previewOnly: previewOnly,
             ),
             cancellation,
           ),

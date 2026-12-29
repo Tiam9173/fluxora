@@ -124,8 +124,9 @@ Set<String> nodeReferences(Map config) {
         switch (entry.key) {
           case 'dns':
             collectDns(field);
-          case 'proxies' when field is List:
-            names.addAll(field.whereType<String>());
+          case 'proxies' when field is List &&
+              field.every((item) => item is String):
+            names.addAll(field.cast<String>());
           case 'dialer-proxy' || 'proxy' when field is String:
             names.add(field);
           case 'rule' || 'rules' when field is List:
