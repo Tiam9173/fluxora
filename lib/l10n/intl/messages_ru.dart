@@ -3027,6 +3027,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "Ошибка сети, попробуйте позже",
     ),
+    "networkEvidenceCaptureNewRequest": MessageLookupByLibrary.simpleMessage(
+      "Создайте новый запрос в приложении и проверьте новое соединение.",
+    ),
     "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
       "Проверка цепочки сообщила об ошибке.",
     ),
@@ -3047,6 +3050,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
       "По наблюдаемым данным политика отклонила это соединение.",
+    ),
+    "networkEvidenceReviewRule": MessageLookupByLibrary.simpleMessage(
+      "Если это неожиданно, проверьте совпавшее правило.",
     ),
     "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage(
       "Сетевые данные",
@@ -6031,6 +6037,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Записывать трафик приложений",
     ),
     "uiRecordType": MessageLookupByLibrary.simpleMessage("Тип записи"),
+    "uiRecorded": MessageLookupByLibrary.simpleMessage("Записано"),
     "uiRecordedByCoreForThisConnectionNotA":
         MessageLookupByLibrary.simpleMessage(
           "Записано ядром для этого соединения; это не полный физический маршрут и не точка выхода в публичную сеть.",

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/connection_path.dart';
+import 'package:fluxora/common/network_evidence_analysis.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/plugins/app.dart';
@@ -389,8 +390,8 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
   }
 
   String _getRuleText(TrackerInfo info) {
-    final rule = info.rule;
-    final rulePayload = info.rulePayload;
+    final rule = info.rule.trim();
+    final rulePayload = info.rulePayload.trim();
     if (rulePayload.isNotEmpty) {
       return '$rule($rulePayload)';
     }
@@ -556,6 +557,10 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
       ),
     );
     final path = ConnectionPath(info, knownGroups: groups);
+    final evidence = NetworkEvidenceAnalysis.analyze(
+      connection: info,
+      path: path,
+    );
 
     final remoteDestParsed = _parseIpAndPort(info.metadata.remoteDestination);
 
@@ -563,6 +568,7 @@ class _TrackerInfoDetailViewState extends ConsumerState<TrackerInfoDetailView> {
       _ConnectionPathCard(
         info: info,
         path: path,
+        evidence: evidence,
         status: status,
         active: isClosed
             ? false
@@ -720,18 +726,26 @@ class _ConnectionPathCard extends StatelessWidget {
   const _ConnectionPathCard({
     required this.info,
     required this.path,
+    required this.evidence,
     required this.status,
     required this.active,
   });
 
   final TrackerInfo info;
   final ConnectionPath path;
+  final NetworkEvidenceAnalysis evidence;
   final String status;
   final bool? active;
 
   @override
   Widget build(BuildContext context) {
     final unknown = context.l10n.uiNotProvided;
+    final evidenceSuggestion = _evidenceSuggestion(
+      context,
+      evidence.kind,
+      info,
+      path,
+    );
     final metadata = info.metadata;
     String endpoint(String address, String port) => address.isEmpty
         ? unknown
@@ -753,7 +767,10 @@ class _ConnectionPathCard extends StatelessWidget {
     final rule = [
       info.rule,
       info.rulePayload,
-    ].where((v) => v.isNotEmpty).join(' · ');
+    ]
+        .map((v) => v.trim())
+        .where((v) => v.isNotEmpty)
+        .join(' · ');
     final steps = <(IconData, String, String)>[
       (
         Icons.devices_outlined,
@@ -860,6 +877,36 @@ class _ConnectionPathCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 20,
+                      color: context.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _evidenceDescription(context, evidence.kind),
+                        style: context.textTheme.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (evidenceSuggestion != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, left: 32),
+                  child: Text(
+                    evidenceSuggestion,
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 16),
               Text(
                 path.terminal == null
@@ -880,4 +927,36 @@ class _ConnectionPathCard extends StatelessWidget {
       ),
     );
   }
+
+  String _evidenceDescription(
+    BuildContext context,
+    NetworkEvidenceKind kind,
+  ) => switch (kind) {
+    NetworkEvidenceKind.noConnectionEvidence =>
+      context.l10n.networkEvidenceNoSnapshot,
+    NetworkEvidenceKind.ruleRejected => context.l10n.networkEvidenceRejected,
+    NetworkEvidenceKind.directPath => context.l10n.networkEvidenceDirect,
+    NetworkEvidenceKind.chainProbeFailed =>
+      context.l10n.networkEvidenceChainFailed,
+    NetworkEvidenceKind.chainProbeTimeout =>
+      context.l10n.networkEvidenceTimeout,
+    NetworkEvidenceKind.evidenceInsufficient =>
+      context.l10n.networkEvidenceInsufficient,
+    NetworkEvidenceKind.pathObserved => context.l10n.networkEvidenceObserved,
+  };
+
+  String? _evidenceSuggestion(
+    BuildContext context,
+    NetworkEvidenceKind kind,
+    TrackerInfo info,
+    ConnectionPath path,
+  ) => switch (kind) {
+    NetworkEvidenceKind.ruleRejected when info.rule.trim().isNotEmpty =>
+      context.l10n.networkEvidenceReviewRule,
+    NetworkEvidenceKind.directPath => context.l10n.networkEvidenceReviewRule,
+    NetworkEvidenceKind.evidenceInsufficient
+        when path.observed.every((hop) => hop.trim().isEmpty) =>
+      context.l10n.networkEvidenceCaptureNewRequest,
+    _ => null,
+  };
 }

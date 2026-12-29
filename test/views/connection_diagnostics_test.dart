@@ -114,6 +114,7 @@ void main() {
     Size size = const Size(390, 844),
     Brightness brightness = Brightness.light,
     double scale = 1,
+    Locale locale = const Locale('zh', 'CN'),
     List<TrackerInfo> live = const [],
   }) async {
     tester.view.physicalSize = size;
@@ -131,7 +132,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          locale: const Locale('zh', 'CN'),
+          locale: locale,
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
@@ -197,6 +198,13 @@ void main() {
         ConnectionPath(
           connection(chains: ['Auto']),
           knownGroups: {'Auto'},
+        ).terminal,
+        isNull,
+      );
+      expect(
+        ConnectionPath(
+          connection(chains: ['Auto']),
+          knownGroups: {'Proxy'},
         ).terminal,
         isNull,
       );
@@ -343,6 +351,7 @@ void main() {
       ];
       await tester.pump();
       expect(find.text('已观测末端：DIRECT'), findsOneWidget);
+      expect(find.textContaining('观测到的路径使用 DIRECT'), findsOneWidget);
       expect(find.text('IPCIDR · 203.0.113.0/24'), findsOneWidget);
       expect(find.textContaining('wrong-node'), findsNothing);
       container
@@ -379,9 +388,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已结束'), findsOneWidget);
     expect(find.text('已观测末端：REJECT'), findsOneWidget);
+    expect(find.textContaining('观测到的策略拒绝了此连接'), findsOneWidget);
+    expect(find.textContaining('如果与预期不符，请核对命中的规则'), findsNothing);
     expect(find.textContaining('1970'), findsNothing);
     expect(find.byKey(const ValueKey('connection-dns-query')), findsNothing);
     await capture(tester, 'connection-missing-fields');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty path explains the missing evidence without guessing', (
+    tester,
+  ) async {
+    final info = TrackerInfo.fromJson({
+      'id': 'empty-path',
+      'chains': const <String>[],
+    });
+    await show(
+      tester,
+      TrackerInfoDetailView(
+        trackerInfo: info,
+        detailTitle: '详情',
+        initiallyActive: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('现有证据不足以确认此连接的路径'), findsOneWidget);
+    expect(find.textContaining('可在应用中重新发起请求'), findsOneWidget);
+    expect(find.textContaining('DNS'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('path guidance fits narrow RTL large-text layouts', (
+    tester,
+  ) async {
+    final info = connection(chains: const ['DIRECT']);
+    await show(
+      tester,
+      TrackerInfoDetailView(trackerInfo: info, detailTitle: 'جزئیات'),
+      size: const Size(320, 720),
+      brightness: Brightness.dark,
+      scale: 1.8,
+      locale: const Locale('fa'),
+      live: [info],
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('فعال'), findsOneWidget);
+    expect(find.textContaining('DIRECT'), findsWidgets);
+    expect(
+      find.textContaining('مسیر مشاهده‌شده از DIRECT استفاده می‌کند'),
+      findsOneWidget,
+    );
+    await capture(tester, 'connection-320-rtl-dark-large');
     expect(tester.takeException(), isNull);
   });
 

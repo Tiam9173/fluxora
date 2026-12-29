@@ -3250,6 +3250,18 @@
   "@uiNoAppRecords": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiRecorded": "已记录",
+  "@uiRecorded": {
+    "description": "Fluxora UI: lib/views/connection/diagnostic_summary.dart"
+  },
+  "networkEvidenceReviewRule": "如果与预期不符，请核对命中的规则。",
+  "@networkEvidenceReviewRule": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "networkEvidenceCaptureNewRequest": "可在应用中重新发起请求，再查看新连接。",
+  "@networkEvidenceCaptureNewRequest": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
   "uiNotRecorded": "尚未记录",
   "@uiNotRecorded": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"

@@ -2162,6 +2162,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "网络异常，请稍后再试",
     ),
+    "networkEvidenceCaptureNewRequest": MessageLookupByLibrary.simpleMessage(
+      "可在应用中重新发起请求，再查看新连接。",
+    ),
     "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
       "链路探测报告失败。",
     ),
@@ -2180,6 +2183,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
       "观测到的策略拒绝了此连接。",
+    ),
+    "networkEvidenceReviewRule": MessageLookupByLibrary.simpleMessage(
+      "如果与预期不符，请核对命中的规则。",
     ),
     "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage("网络证据"),
     "networkEvidenceTags": MessageLookupByLibrary.simpleMessage("证据标签"),
@@ -4266,6 +4272,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiRecordAppTraffic": MessageLookupByLibrary.simpleMessage("按应用记录"),
     "uiRecordType": MessageLookupByLibrary.simpleMessage("记录类型"),
+    "uiRecorded": MessageLookupByLibrary.simpleMessage("已记录"),
     "uiRecordedByCoreForThisConnectionNotA":
         MessageLookupByLibrary.simpleMessage("来自此连接的 Core 记录，不代表完整物理链路或公网出口。"),
     "uiRecording": MessageLookupByLibrary.simpleMessage("正在记录"),

@@ -18230,6 +18230,36 @@ class AppLocalizations {
     );
   }
 
+  /// `Recorded`
+  String get uiRecorded {
+    return Intl.message(
+      'Recorded',
+      name: 'uiRecorded',
+      desc: 'Fluxora UI: lib/views/connection/diagnostic_summary.dart',
+      args: [],
+    );
+  }
+
+  /// `If unexpected, review the matched rule.`
+  String get networkEvidenceReviewRule {
+    return Intl.message(
+      'If unexpected, review the matched rule.',
+      name: 'networkEvidenceReviewRule',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
+  /// `Start a new request in the app to view a new connection.`
+  String get networkEvidenceCaptureNewRequest {
+    return Intl.message(
+      'Start a new request in the app to view a new connection.',
+      name: 'networkEvidenceCaptureNewRequest',
+      desc: 'Fluxora UI: lib/views/connection/item.dart',
+      args: [],
+    );
+  }
+
   /// `Not recorded`
   String get uiNotRecorded {
     return Intl.message(

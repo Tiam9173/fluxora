@@ -2927,6 +2927,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "Network error, please try again later",
     ),
+    "networkEvidenceCaptureNewRequest": MessageLookupByLibrary.simpleMessage(
+      "Start a new request in the app to view a new connection.",
+    ),
     "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
       "The chain probe reported a failure.",
     ),
@@ -2947,6 +2950,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
       "The observed policy rejected this connection.",
+    ),
+    "networkEvidenceReviewRule": MessageLookupByLibrary.simpleMessage(
+      "If unexpected, review the matched rule.",
     ),
     "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage(
       "Network evidence",
@@ -5767,6 +5773,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Record app traffic",
     ),
     "uiRecordType": MessageLookupByLibrary.simpleMessage("Record type"),
+    "uiRecorded": MessageLookupByLibrary.simpleMessage("Recorded"),
     "uiRecordedByCoreForThisConnectionNotA":
         MessageLookupByLibrary.simpleMessage(
           "Recorded by Core for this connection; not a full physical route or public egress.",

@@ -3250,6 +3250,18 @@
   "@uiNoAppRecords": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiRecorded": "ثبت شده",
+  "@uiRecorded": {
+    "description": "Fluxora UI: lib/views/connection/diagnostic_summary.dart"
+  },
+  "networkEvidenceReviewRule": "اگر این مسیر غیرمنتظره است، قانون منطبق را بررسی کنید.",
+  "@networkEvidenceReviewRule": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "networkEvidenceCaptureNewRequest": "در برنامه درخواست تازه‌ای ارسال کنید و اتصال جدید را ببینید.",
+  "@networkEvidenceCaptureNewRequest": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
   "uiNotRecorded": "ثبت نشده",
   "@uiNotRecorded": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"

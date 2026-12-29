@@ -2388,6 +2388,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "네트워크 오류가 발생했습니다. 나중에 다시 시도해 주세요",
     ),
+    "networkEvidenceCaptureNewRequest": MessageLookupByLibrary.simpleMessage(
+      "앱에서 새 요청을 시작한 뒤 새 연결을 확인하세요.",
+    ),
     "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
       "체인 탐지에서 실패가 보고되었습니다.",
     ),
@@ -2406,6 +2409,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
       "관측된 정책이 이 연결을 거부했습니다.",
+    ),
+    "networkEvidenceReviewRule": MessageLookupByLibrary.simpleMessage(
+      "예상과 다르면 일치한 규칙을 확인하세요.",
     ),
     "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage("네트워크 증거"),
     "networkEvidenceTags": MessageLookupByLibrary.simpleMessage("증거 태그"),
@@ -4746,6 +4752,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiRecordAppTraffic": MessageLookupByLibrary.simpleMessage("앱 트래픽 기록"),
     "uiRecordType": MessageLookupByLibrary.simpleMessage("레코드 유형"),
+    "uiRecorded": MessageLookupByLibrary.simpleMessage("기록됨"),
     "uiRecordedByCoreForThisConnectionNotA":
         MessageLookupByLibrary.simpleMessage(
           "이 연결에 대해 코어가 기록한 정보이며 전체 물리 경로나 공용망 출구를 나타내지는 않습니다.",

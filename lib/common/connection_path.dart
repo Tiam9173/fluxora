@@ -8,12 +8,7 @@ class ConnectionPath {
       groups = List.unmodifiable(
         info.chains.reversed.where(knownGroups.contains),
       ),
-      terminal =
-          info.chains.isEmpty ||
-              info.chains.first.trim().isEmpty ||
-              knownGroups.contains(info.chains.first)
-          ? null
-          : info.chains.first;
+      terminal = _terminal(info, knownGroups);
 
   // Mihomo NewConn appends the outbound first, then each wrapping group appends
   // itself (adapter/outbound/base.go and outboundgroup/{selector,urltest}.go).
@@ -24,4 +19,17 @@ class ConnectionPath {
 
   bool get direct => terminal == 'DIRECT';
   bool get rejected => terminal == 'REJECT' || terminal == 'REJECT-DROP';
+
+  static String? _terminal(TrackerInfo info, Set<String> knownGroups) {
+    if (info.chains.isEmpty) return null;
+    final first = info.chains.first.trim();
+    if (first.isEmpty || knownGroups.contains(first)) return null;
+    if (first == 'DIRECT' || first == 'REJECT' || first == 'REJECT-DROP') {
+      return first;
+    }
+    // A singleton hop can be a historical policy group that is absent now.
+    // Keep it unknown until the same-time configuration can identify it.
+    if (info.chains.length == 1) return null;
+    return info.chains.first;
+  }
 }

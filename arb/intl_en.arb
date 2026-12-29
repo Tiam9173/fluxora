@@ -3704,6 +3704,18 @@
   "@uiNoAppRecords": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiRecorded": "Recorded",
+  "@uiRecorded": {
+    "description": "Fluxora UI: lib/views/connection/diagnostic_summary.dart"
+  },
+  "networkEvidenceReviewRule": "If unexpected, review the matched rule.",
+  "@networkEvidenceReviewRule": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "networkEvidenceCaptureNewRequest": "Start a new request in the app to view a new connection.",
+  "@networkEvidenceCaptureNewRequest": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
   "uiNotRecorded": "Not recorded",
   "@uiNotRecorded": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"

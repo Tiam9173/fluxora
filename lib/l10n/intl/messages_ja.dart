@@ -2419,6 +2419,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "ネットワークエラーが発生しました。後でもう一度お試しください",
     ),
+    "networkEvidenceCaptureNewRequest": MessageLookupByLibrary.simpleMessage(
+      "アプリで新しいリクエストを開始し、新しい接続を確認してください。",
+    ),
     "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
       "チェーンプローブで失敗が報告されました。",
     ),
@@ -2437,6 +2440,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
       "観測されたポリシーにより、この接続は拒否されました。",
+    ),
+    "networkEvidenceReviewRule": MessageLookupByLibrary.simpleMessage(
+      "想定と異なる場合は、一致したルールを確認してください。",
     ),
     "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage("ネットワークの証拠"),
     "networkEvidenceTags": MessageLookupByLibrary.simpleMessage("証拠タグ"),
@@ -4789,6 +4795,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiRecordAppTraffic": MessageLookupByLibrary.simpleMessage("アプリの通信量を記録"),
     "uiRecordType": MessageLookupByLibrary.simpleMessage("レコード種別"),
+    "uiRecorded": MessageLookupByLibrary.simpleMessage("記録済み"),
     "uiRecordedByCoreForThisConnectionNotA":
         MessageLookupByLibrary.simpleMessage(
           "この接続についてコアが記録した情報です。完全な物理経路やパブリックネットワークへの出口を示すものではありません。",

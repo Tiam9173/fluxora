@@ -2901,6 +2901,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "خطای شبکه، لطفاً بعداً دوباره امتحان کنید",
     ),
+    "networkEvidenceCaptureNewRequest": MessageLookupByLibrary.simpleMessage(
+      "در برنامه درخواست تازه‌ای ارسال کنید و اتصال جدید را ببینید.",
+    ),
     "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
       "آزمون زنجیره خطا گزارش کرد.",
     ),
@@ -2919,6 +2922,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
       "سیاست مشاهده‌شده این اتصال را رد کرد.",
+    ),
+    "networkEvidenceReviewRule": MessageLookupByLibrary.simpleMessage(
+      "اگر این مسیر غیرمنتظره است، قانون منطبق را بررسی کنید.",
     ),
     "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage(
       "شواهد شبکه",
@@ -5759,6 +5765,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ثبت ترافیک برنامه‌ها",
     ),
     "uiRecordType": MessageLookupByLibrary.simpleMessage("نوع رکورد"),
+    "uiRecorded": MessageLookupByLibrary.simpleMessage("ثبت شده"),
     "uiRecordedByCoreForThisConnectionNotA":
         MessageLookupByLibrary.simpleMessage(
           "این اطلاعات را هسته برای این اتصال ثبت کرده است و نشان‌دهندهٔ مسیر فیزیکی کامل یا نقطهٔ خروج به شبکهٔ عمومی نیست.",

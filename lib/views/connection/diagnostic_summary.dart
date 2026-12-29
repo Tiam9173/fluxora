@@ -18,23 +18,24 @@ String diagnosticSummary(
   ChainProbeReport? chain,
 }) {
   final l = context.l10n;
-  final start = chain?.timestamp ?? connection?.start;
-  final now = DateTime.now().toUtc();
-  final version = AppIdentity.appVersion;
   final evidence = NetworkEvidenceAnalysis.analyze(
     connection: connection,
     path: connection == null ? null : ConnectionPath(connection),
     chain: chain,
   );
+  final now = DateTime.now().toUtc();
+  final version = AppIdentity.appVersion;
+  final hasRule = connection?.rule.trim().isNotEmpty == true;
   final lines = [
     'Fluxora ${RegExp(r'^[a-zA-Z0-9.+-]{1,32}$').hasMatch(version) ? version : ''} · ${Platform.operatingSystem}',
-    if (start != null) start.toUtc().toIso8601String(),
+    if (evidence.observedAt != null)
+      evidence.observedAt!.toUtc().toIso8601String(),
     now.toIso8601String(),
     '${l.networkEvidenceSummary} · ${_evidenceDescription(l, evidence.kind)}',
     '${l.networkEvidenceCode} · ${evidence.code}',
     '${l.networkEvidenceTags} · ${evidence.evidence.join(',')}',
     if (connection != null)
-      '${l.uiMatchedRule} · ${connection.rule.isEmpty ? l.unknown : l.success}',
+      '${l.uiMatchedRule} · ${hasRule ? l.uiRecorded : l.uiNotProvided}',
     if (chain != null) ...[
       if (chain.hops.isEmpty) l.domainNotTested,
       if (chain.totalChainLatencyMs case final ms? when ms > 0)

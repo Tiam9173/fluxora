@@ -2180,6 +2180,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkErrorRetryLater": MessageLookupByLibrary.simpleMessage(
       "網路異常，請稍後再試",
     ),
+    "networkEvidenceCaptureNewRequest": MessageLookupByLibrary.simpleMessage(
+      "可在應用程式中重新發起請求，再查看新連線。",
+    ),
     "networkEvidenceChainFailed": MessageLookupByLibrary.simpleMessage(
       "鏈路探測回報失敗。",
     ),
@@ -2198,6 +2201,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkEvidenceRejected": MessageLookupByLibrary.simpleMessage(
       "觀測到的政策拒絕此連線。",
+    ),
+    "networkEvidenceReviewRule": MessageLookupByLibrary.simpleMessage(
+      "如果與預期不符，請檢查命中的規則。",
     ),
     "networkEvidenceSummary": MessageLookupByLibrary.simpleMessage("網路證據"),
     "networkEvidenceTags": MessageLookupByLibrary.simpleMessage("證據標籤"),
@@ -4302,6 +4308,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiRecordAppTraffic": MessageLookupByLibrary.simpleMessage("記錄各應用程式的流量"),
     "uiRecordType": MessageLookupByLibrary.simpleMessage("記錄類型"),
+    "uiRecorded": MessageLookupByLibrary.simpleMessage("已記錄"),
     "uiRecordedByCoreForThisConnectionNotA":
         MessageLookupByLibrary.simpleMessage("來自核心對此連線的記錄，不代表完整的實體路徑或公網出口。"),
     "uiRecording": MessageLookupByLibrary.simpleMessage("正在記錄"),

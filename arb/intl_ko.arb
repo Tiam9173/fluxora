@@ -3250,6 +3250,18 @@
   "@uiNoAppRecords": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
   },
+  "uiRecorded": "기록됨",
+  "@uiRecorded": {
+    "description": "Fluxora UI: lib/views/connection/diagnostic_summary.dart"
+  },
+  "networkEvidenceReviewRule": "예상과 다르면 일치한 규칙을 확인하세요.",
+  "@networkEvidenceReviewRule": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
+  "networkEvidenceCaptureNewRequest": "앱에서 새 요청을 시작한 뒤 새 연결을 확인하세요.",
+  "@networkEvidenceCaptureNewRequest": {
+    "description": "Fluxora UI: lib/views/connection/item.dart"
+  },
   "uiNotRecorded": "기록되지 않음",
   "@uiNotRecorded": {
     "description": "Fluxora UI: lib/views/traffic_insights/traffic_insights.dart"
