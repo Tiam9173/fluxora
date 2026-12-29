@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/config_provenance.dart';
 import 'package:fluxora/common/provider_route_nodes.dart';
+import 'package:fluxora/common/provider_script.dart';
 import 'package:fluxora/controller.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
@@ -97,12 +99,21 @@ class _Paths extends Fake
 }
 
 class _Core extends Fake implements ClashHandlerInterface {
+  Map<String, dynamic> config = _fixture();
+  final List<(Completer<void>, Completer<Result>)> getConfigGates = [];
+
   @override
   bool get hasLiveProcess => true;
 
   @override
-  Future<Result> getConfig(String path, {String? ageSecretKey}) async =>
-      Result.success(_fixture());
+  Future<Result> getConfig(String path, {String? ageSecretKey}) async {
+    if (getConfigGates.isNotEmpty) {
+      final (started, result) = getConfigGates.removeAt(0);
+      if (!started.isCompleted) started.complete();
+      return result.future;
+    }
+    return Result.success(jsonDecode(jsonEncode(config)));
+  }
 }
 
 class _SelectorController extends AppController {
@@ -359,6 +370,7 @@ void main() {
     late Directory temp;
     late ClashHandlerInterface original;
     late PathProviderPlatform originalPaths;
+    late _Core fakeCore;
     const base = Profile(id: 'base', autoUpdateDuration: Duration.zero);
     const aggregate = Profile(
       id: 'aggregate',
@@ -371,7 +383,8 @@ void main() {
       originalPaths = PathProviderPlatform.instance;
       PathProviderPlatform.instance = _Paths();
       original = clashCore.clashInterface;
-      clashCore.clashInterface = _Core();
+      fakeCore = _Core();
+      clashCore.clashInterface = fakeCore;
       globalState.config = const Config(
         themeProps: ThemeProps(),
         currentProfileId: 'aggregate',
@@ -496,6 +509,174 @@ void main() {
         expect(third.diff, isNotNull);
         expect(third.diff!.addedNodes, second.diff!.addedNodes);
         expect(third.diff!.removedNodes, second.diff!.removedNodes);
+      },
+    );
+
+    test(
+      'incomplete provider input suppresses deterministic aggregate removal',
+      () async {
+        const member = Profile(
+          id: 'provider-member',
+          aggregateAlias: 'A',
+          autoUpdateDuration: Duration.zero,
+        );
+        final memberFile = File(await appPath.getProfilePath(member.id));
+        await memberFile.create(recursive: true);
+        globalState.config = globalState.config.copyWith(
+          profiles: [base, aggregate, member],
+          aggregates: [
+            globalState.config.aggregates.single.copyWith(
+              memberIds: [member.id],
+            ),
+          ],
+        );
+        final oldApplied = globalState.lastAppliedConfig;
+        addTearDown(() => globalState.lastAppliedConfig = oldApplied);
+        globalState.lastAppliedConfig = null;
+
+        final initial = await globalState.previewAggregate(aggregate);
+        final baseline =
+            jsonDecode(jsonEncode(initial.config)) as Map<String, dynamic>;
+        (baseline['proxies'] as List).add({
+          'name': '[A] Cached provider node',
+          'type': 'socks5',
+          'server': '127.0.0.1',
+          'port': 9,
+        });
+        final baselineYaml = await encodeCompactYamlTask(baseline);
+        await File(await appPath.configFilePath).writeAsString(baselineYaml);
+        globalState.lastAppliedConfig = (ConfigTrace()..written(baselineYaml))
+            .accepted('aggregate', 0);
+
+        fakeCore.config = {
+          ..._fixture(),
+          'proxy-providers': {
+            'remote': {
+              'type': 'http',
+              'url': 'https://example.invalid/provider.yaml',
+            },
+          },
+        };
+        final preview = await globalState.previewAggregate(aggregate);
+
+        expect(preview.limited, isTrue);
+        expect(
+          preview.providerReadStatuses,
+          contains(ProviderReadStatus.missing),
+        );
+        expect(preview.diff, isNotNull);
+        expect(preview.diff!.comparable, isFalse);
+
+        final stableBaselineYaml = await encodeCompactYamlTask(initial.config);
+        await File(
+          await appPath.configFilePath,
+        ).writeAsString(stableBaselineYaml);
+        globalState.lastAppliedConfig =
+            (ConfigTrace()..written(stableBaselineYaml)).accepted(
+              'aggregate',
+              0,
+            );
+        final noChangePreview = await globalState.previewAggregate(aggregate);
+        expect(noChangePreview.diff, isNotNull);
+        expect(noChangePreview.diff!.comparable, isFalse);
+      },
+    );
+
+    test('missing aggregate member suppresses deterministic removal', () async {
+      const member = Profile(
+        id: 'missing-member',
+        aggregateAlias: 'A',
+        autoUpdateDuration: Duration.zero,
+      );
+      final memberFile = File(await appPath.getProfilePath(member.id));
+      await memberFile.create(recursive: true);
+      globalState.config = globalState.config.copyWith(
+        profiles: [base, aggregate, member],
+        aggregates: [
+          globalState.config.aggregates.single.copyWith(memberIds: [member.id]),
+        ],
+      );
+      final initial = await globalState.previewAggregate(aggregate);
+      final baselineYaml = await encodeCompactYamlTask(initial.config);
+      await File(await appPath.configFilePath).writeAsString(baselineYaml);
+      globalState.lastAppliedConfig = (ConfigTrace()..written(baselineYaml))
+          .accepted('aggregate', 0);
+      await memberFile.delete();
+
+      final preview = await globalState.previewAggregate(aggregate);
+
+      expect(preview.limited, isTrue);
+      expect(
+        preview.providerReadStatuses,
+        contains(ProviderReadStatus.missing),
+      );
+      expect(preview.diff, isNotNull);
+      expect(preview.diff!.comparable, isFalse);
+    });
+
+    test(
+      'overlapping production previews keep request-local results when reordered',
+      () async {
+        final oldApplied = globalState.lastAppliedConfig;
+        final oldSummary = globalState.lastAggregateConfigSummary;
+        final oldDiff = globalState.lastAggregateConfigDiff;
+        addTearDown(() {
+          globalState.lastAppliedConfig = oldApplied;
+          globalState.lastAggregateConfigSummary = oldSummary;
+          globalState.lastAggregateConfigDiff = oldDiff;
+        });
+        globalState.lastAppliedConfig = null;
+
+        for (var round = 0; round < 20; round++) {
+          final aStarted = Completer<void>();
+          final bStarted = Completer<void>();
+          final aResult = Completer<Result>();
+          final bResult = Completer<Result>();
+          fakeCore.getConfigGates
+            ..add((aStarted, aResult))
+            ..add((bStarted, bResult));
+          final requestA = globalState.previewAggregate(aggregate);
+          await aStarted.future;
+          final requestB = globalState.previewAggregate(aggregate);
+          await bStarted.future;
+
+          final configB = _fixture();
+          (configB['proxies'] as List).add({
+            'name': 'request-$round-B',
+            'type': 'direct',
+          });
+          bResult.complete(Result.success(configB));
+          final previewB = await requestB;
+
+          final configA = _fixture();
+          (configA['proxies'] as List).add({
+            'name': 'request-$round-A',
+            'type': 'direct',
+          });
+          aResult.complete(Result.success(configA));
+          final previewA = await requestA;
+
+          final namesA = (previewA.config['proxies'] as List)
+              .whereType<Map>()
+              .map((node) => node['name'])
+              .toSet();
+          final namesB = (previewB.config['proxies'] as List)
+              .whereType<Map>()
+              .map((node) => node['name'])
+              .toSet();
+          expect(namesA, contains('request-$round-A'));
+          expect(namesA, isNot(contains('request-$round-B')));
+          expect(namesB, contains('request-$round-B'));
+          expect(namesB, isNot(contains('request-$round-A')));
+          expect(
+            identical(globalState.lastAggregateConfigSummary, oldSummary),
+            isTrue,
+          );
+          expect(
+            identical(globalState.lastAggregateConfigDiff, oldDiff),
+            isTrue,
+          );
+        }
       },
     );
 

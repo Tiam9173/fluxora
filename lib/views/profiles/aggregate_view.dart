@@ -1062,12 +1062,13 @@ class _AggregateViewState extends ConsumerState<AggregateView> {
                                 ).textTheme.titleSmall,
                               ),
                               const SizedBox(height: 8),
-                              Text(
-                                appLocalizations.aggregatePreviewHint,
-                                style: Theme.of(
-                                  dialogContext,
-                                ).textTheme.bodySmall,
-                              ),
+                              if (!limited)
+                                Text(
+                                  appLocalizations.aggregatePreviewHint,
+                                  style: Theme.of(
+                                    dialogContext,
+                                  ).textTheme.bodySmall,
+                                ),
                               if (limited) ...[
                                 const SizedBox(height: 8),
                                 Text(

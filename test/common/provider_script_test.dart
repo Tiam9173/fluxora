@@ -6,6 +6,17 @@ import 'package:fluxora/common/provider_script.dart';
 import 'package:fluxora/models/models.dart';
 
 void main() {
+  test('provider read status keeps parse and transport failures distinct', () {
+    expect(
+      providerReadStatusForError(const FormatException('bad yaml')),
+      ProviderReadStatus.parseFailure,
+    );
+    expect(
+      providerReadStatusForError(StateError('offline')),
+      ProviderReadStatus.unreadable,
+    );
+  });
+
   test(
     'provider groups retain their source scope during aggregate merge',
     () async {

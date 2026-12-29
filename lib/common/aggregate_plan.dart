@@ -63,8 +63,9 @@ Map<String, String> remapAggregateSelection(
 /// the selection instead of silently falling back to the first node.
 Map<String, String> remapAggregateNodeSelections(
   Map<String, String> selected,
-  Iterable<String> finalNames,
-) {
+  Iterable<String> finalNames, {
+  bool allowLegacyUnprefixed = true,
+}) {
   final names = finalNames.toSet();
   String? remap(String value) {
     if (!value.startsWith('[') || names.contains(value)) return value;
@@ -88,7 +89,7 @@ Map<String, String> remapAggregateNodeSelections(
     // Preserve legacy non-aggregate selections such as `[old] A-node` when
     // the final config has one unprefixed suffix match and no aliased
     // candidate can compete for the suffix.
-    if (matches.isEmpty) {
+    if (matches.isEmpty && allowLegacyUnprefixed) {
       final aliasedSuffixExists = names.any(
         (name) => name.startsWith('[') && name.endsWith(original),
       );

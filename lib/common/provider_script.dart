@@ -1,5 +1,12 @@
 import 'dart:convert';
 
+enum ProviderReadStatus { missing, unreadable, parseFailure, empty, loaded }
+
+ProviderReadStatus providerReadStatusForError(Object error) =>
+    error is FormatException
+    ? ProviderReadStatus.parseFailure
+    : ProviderReadStatus.unreadable;
+
 String? missingProviderNodesSignal(String message) =>
     switch (message.trim().toLowerCase()) {
       '未找到任何代理节点' ||

@@ -20,15 +20,9 @@ void main() {
   test('merged group names stay unique', () {
     final used = <String>{'[A] Proxy'};
 
-    expect(
-      uniqueAggregateGroupName('[A] Proxy', used),
-      '[A] Proxy (2)',
-    );
+    expect(uniqueAggregateGroupName('[A] Proxy', used), '[A] Proxy (2)');
     used.add('[A] Proxy (2)');
-    expect(
-      uniqueAggregateGroupName('[A] Proxy', used),
-      '[A] Proxy (3)',
-    );
+    expect(uniqueAggregateGroupName('[A] Proxy', used), '[A] Proxy (3)');
   });
 
   test('selection survives an aggregate alias rename', () {
@@ -54,10 +48,7 @@ void main() {
       '[A] 美国节点': '[A] [Hy2]美国-1111.0X',
       '[A] 香港节点': '[A] HK 01',
     };
-    final names = [
-      '[A] 🇺🇸 [Hy2]美国-1111.0X',
-      '[A] HK 01',
-    ];
+    final names = ['[A] 🇺🇸 [Hy2]美国-1111.0X', '[A] HK 01'];
 
     final next = remapAggregateNodeSelections(selected, names);
 
@@ -77,18 +68,26 @@ void main() {
   test('keeps legacy unprefixed nodes selectable after a script rename', () {
     final selected = {'Select': '[old] A-node'};
 
-    expect(
-      remapAggregateNodeSelections(selected, ['A-node']),
-      {'Select': 'A-node'},
-    );
+    expect(remapAggregateNodeSelections(selected, ['A-node']), {
+      'Select': 'A-node',
+    });
   });
 
   test('keeps legacy script renames without an aggregate alias', () {
     final selected = {'Select': '[Source] HK'};
 
+    expect(remapAggregateNodeSelections(selected, ['Renamed HK']), {
+      'Select': 'Renamed HK',
+    });
+  });
+  test('does not bind an aggregate selection to an unprefixed base node', () {
+    final selected = {'Main': '[A] HK'};
+
     expect(
-      remapAggregateNodeSelections(selected, ['Renamed HK']),
-      {'Select': 'Renamed HK'},
+      remapAggregateNodeSelections(selected, [
+        'HK',
+      ], allowLegacyUnprefixed: false),
+      selected,
     );
   });
 

@@ -62,6 +62,7 @@ class AggregatePreviewResult {
     required this.baselineAvailable,
     required this.mergeReport,
     required this.limited,
+    this.providerReadStatuses = const <ProviderReadStatus>{},
   });
 
   final Map<String, dynamic> config;
@@ -70,6 +71,7 @@ class AggregatePreviewResult {
   final bool baselineAvailable;
   final AggregateMergeReport? mergeReport;
   final bool limited;
+  final Set<ProviderReadStatus> providerReadStatuses;
 }
 
 /// Resolves the controller endpoint without requiring a UI-owned AppController.
@@ -988,6 +990,7 @@ class GlobalState {
     final baselineReceipt = lastAppliedConfig;
     final previous = await _readAppliedAggregateConfig(profile.id);
     AggregateMergeReport? report;
+    final providerReadStatuses = <ProviderReadStatus>{};
     final candidate = await patchRawConfig(
       patchConfig: config.patchClashConfig,
       profile: profile,
@@ -996,6 +999,9 @@ class GlobalState {
       previewOnly: true,
       includeMesh: false,
       onAggregateMergeReport: (value) => report = value,
+      onProviderReadStatus: (status) {
+        providerReadStatuses.add(status);
+      },
     );
     checkStartupCancellation(cancellation);
     final summary = AggregateConfigSummary.fromConfig(candidate);
@@ -1003,17 +1009,28 @@ class GlobalState {
         ? null
         : AggregateConfigSummary.fromConfig(previous);
     final baselineStable = identical(lastAppliedConfig, baselineReceipt);
+    final providerInputIncomplete = providerReadStatuses.any(
+      (status) =>
+          status == ProviderReadStatus.missing ||
+          status == ProviderReadStatus.unreadable ||
+          status == ProviderReadStatus.parseFailure,
+    );
     final providerDefinitions = candidate['proxy-providers'];
-    final limited = providerDefinitions is Map && providerDefinitions.isNotEmpty;
+    final limited =
+        providerInputIncomplete ||
+        (providerDefinitions is Map && providerDefinitions.isNotEmpty);
     return AggregatePreviewResult(
       config: candidate,
       summary: summary,
       diff: !baselineStable || previousSummary == null
           ? null
+          : providerInputIncomplete
+          ? const AggregateConfigDiff(comparable: false)
           : AggregateConfigDiff.between(previousSummary, summary),
       baselineAvailable: baselineStable && previousSummary != null,
       mergeReport: report,
       limited: limited,
+      providerReadStatuses: Set.unmodifiable(providerReadStatuses),
     );
   }
 
@@ -1056,6 +1073,7 @@ class GlobalState {
     bool forInjectionPicker = false,
     bool previewOnly = false,
     void Function(AggregateMergeReport report)? onAggregateMergeReport,
+    void Function(ProviderReadStatus status)? onProviderReadStatus,
   }) async {
     final selectedId = profile?.id ?? this.config.currentProfileId;
     final aggregate = this.config.aggregateForProfile(selectedId);
@@ -1094,6 +1112,7 @@ class GlobalState {
               preferCachedProviderNodes: preferCachedProviderNodes,
               cancellation: cancellation,
               previewOnly: previewOnly,
+              onProviderReadStatus: onProviderReadStatus,
             ),
             cancellation,
           );
@@ -1114,6 +1133,7 @@ class GlobalState {
           forInjectionPicker: forInjectionPicker,
           previewOnly: previewOnly,
           onAggregateMergeReport: onAggregateMergeReport,
+          onProviderReadStatus: onProviderReadStatus,
           settings: config,
           preferCachedProviderNodes: preferCachedProviderNodes,
           cancellation: cancellation,
@@ -1137,6 +1157,7 @@ class GlobalState {
           preferCachedProviderNodes: preferCachedProviderNodes,
           cancellation: cancellation,
           previewOnly: previewOnly,
+          onProviderReadStatus: onProviderReadStatus,
         ),
         cancellation,
       );
@@ -1622,6 +1643,7 @@ class GlobalState {
           forInjectionPicker: forInjectionPicker,
           previewOnly: previewOnly,
           onAggregateMergeReport: onAggregateMergeReport,
+          onProviderReadStatus: onProviderReadStatus,
           settings: config,
           preferCachedProviderNodes: preferCachedProviderNodes,
           cancellation: cancellation,
@@ -1796,6 +1818,12 @@ class GlobalState {
     final remappedSelection = remapAggregateNodeSelections(
       targetProfile.selectedMap,
       finalNames,
+      allowLegacyUnprefixed:
+          aggregate == null &&
+          !(config.aggregates.isEmpty &&
+              config.profiles.any(
+                (p) => p.joinAggregate && p.id != targetProfile.id,
+              )),
     );
     onSelectionRemapped?.call(remappedSelection);
     var selectionChanged = false;
@@ -1862,6 +1890,7 @@ class GlobalState {
     bool forInjectionPicker = false,
     bool previewOnly = false,
     void Function(AggregateMergeReport report)? onAggregateMergeReport,
+    void Function(ProviderReadStatus status)? onProviderReadStatus,
     Config? settings,
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
@@ -1900,6 +1929,7 @@ class GlobalState {
           currentProfileId,
           preferCache: preferCachedProviderNodes,
           previewOnly: previewOnly,
+          onProviderReadStatus: onProviderReadStatus,
         ),
         flattenGroups: true,
       ),
@@ -1933,6 +1963,7 @@ class GlobalState {
       final path = await appPath.getProfilePath(profile.id);
       if (!await File(path).exists()) {
         // 还没下载过就跳过：注入一个指向空文件的 provider 会让内核直接报错。
+        onProviderReadStatus?.call(ProviderReadStatus.missing);
         commonPrint.log('aggregate: skip ${profile.id}, no cached config');
         continue;
       }
@@ -1967,7 +1998,7 @@ class GlobalState {
         if (applyMemberTransforms) {
           _applyAggregateMemberOverride(evaluated, profile);
         }
-        if (_aggregateMemberCache.length > 16) {
+        if (_aggregateMemberCache.length > 16 && !previewOnly) {
           _aggregateMemberCache.clear();
         }
         if (!hasProviderSource && !previewOnly) {
@@ -1990,6 +2021,7 @@ class GlobalState {
               profile.id,
               preferCache: preferCachedProviderNodes,
               previewOnly: previewOnly,
+              onProviderReadStatus: onProviderReadStatus,
             ),
             flattenGroups: true,
           ),
@@ -2368,6 +2400,7 @@ class GlobalState {
     String? profileId, {
     required bool preferCache,
     bool previewOnly = false,
+    void Function(ProviderReadStatus status)? onProviderReadStatus,
   }) async {
     final sourceId =
         config.aggregateForProfile(profileId)?.baseProfileId ?? profileId;
@@ -2375,6 +2408,7 @@ class GlobalState {
     try {
       if (previewOnly && definition['type'] == 'http') {
         if (sourceId == null || definition['url'] is! String) {
+          onProviderReadStatus?.call(ProviderReadStatus.missing);
           return const [];
         }
         final path = await appPath.getProvidersFilePath(
@@ -2383,12 +2417,17 @@ class GlobalState {
           definition['url'] as String,
         );
         if (!await File(path).exists()) {
+          onProviderReadStatus?.call(ProviderReadStatus.missing);
           return const [];
         }
         final cached = Map<String, dynamic>.from(definition)
           ..['type'] = 'file'
           ..['path'] = path;
-        return await ClashCore.readProviderNodes(cached);
+        final nodes = await ClashCore.readProviderNodes(cached);
+        onProviderReadStatus?.call(
+          nodes.isEmpty ? ProviderReadStatus.empty : ProviderReadStatus.loaded,
+        );
+        return nodes;
       }
       final nodes = await ClashCore.readProfileProviderNodes(
         definition,
@@ -2402,8 +2441,12 @@ class GlobalState {
           'elapsed_ms=${timer.elapsedMilliseconds}',
         );
       }
+      onProviderReadStatus?.call(
+        nodes.isEmpty ? ProviderReadStatus.empty : ProviderReadStatus.loaded,
+      );
       return nodes;
-    } catch (_) {
+    } catch (error) {
+      onProviderReadStatus?.call(providerReadStatusForError(error));
       if (timer != null) {
         commonPrint.log(
           '[ProviderSnapshot] type=${definition['type']} status=failed '
@@ -2423,6 +2466,7 @@ class GlobalState {
     bool preferCachedProviderNodes = false,
     Completer<void>? cancellation,
     bool previewOnly = false,
+    void Function(ProviderReadStatus status)? onProviderReadStatus,
   }) async {
     final currentScript =
         script ?? globalState.config.scriptProps.currentScript;
@@ -2461,6 +2505,7 @@ class GlobalState {
               profile?.id ?? this.config.currentProfileId,
               preferCache: preferCachedProviderNodes,
               previewOnly: previewOnly,
+              onProviderReadStatus: onProviderReadStatus,
             ),
             cancellation,
           ),
