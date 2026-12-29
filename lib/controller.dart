@@ -6695,7 +6695,7 @@ class AppController {
   }) async {
     try {
       if (needLoading) {
-        _ref.read(loadingProvider.notifier).value = true;
+        _setLoadingSafely(true);
       }
       final res = await futureFunction();
       return res;
@@ -6703,7 +6703,7 @@ class AppController {
       commonPrint.log(e.formatErrorLog);
       final errorMessage = e.formatError;
       if (needLoading) {
-        _ref.read(loadingProvider.notifier).value = false;
+        _setLoadingSafely(false);
       }
       if (silence) {
         globalState.showNotifier(errorMessage);
@@ -6721,8 +6721,16 @@ class AppController {
       return null;
     } finally {
       if (needLoading) {
-        _ref.read(loadingProvider.notifier).value = false;
+        _setLoadingSafely(false);
       }
+    }
+  }
+
+  void _setLoadingSafely(bool value) {
+    try {
+      _ref.read(loadingProvider.notifier).value = value;
+    } on StateError {
+      // The async operation may finish after the owning ProviderScope is gone.
     }
   }
 }
