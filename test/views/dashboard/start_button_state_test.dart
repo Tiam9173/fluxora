@@ -23,6 +23,7 @@ import 'package:fluxora/views/dashboard/widgets/connection_details.dart';
 import 'package:fluxora/widgets/widgets.dart' show CommonCard;
 import 'package:fluxora/views/dns_queries.dart';
 import 'package:fluxora/manager/chain_proxy_manager.dart';
+import 'package:fluxora/services/chain_probe_service.dart';
 import 'package:fluxora/manager/warp_manager.dart';
 import 'package:fluxora/models/warp_config.dart';
 import 'package:fluxora/providers/chain_proxy.dart';
@@ -44,6 +45,7 @@ class _ControllableController extends AppController {
   int restartCoreCalls = 0;
   int initializationRetries = 0;
   int autoDelayRequests = 0;
+  bool delegateAutoDelayAfterStart = false;
   Completer<void>? pendingInitialization;
   int refreshConnectionCheckCalls = 0;
   bool? lastConnectionCheckWasImmediate;
@@ -55,6 +57,9 @@ class _ControllableController extends AppController {
   @override
   Future<void> autoDelayTestAfterStart() async {
     autoDelayRequests++;
+    if (delegateAutoDelayAfterStart) {
+      await super.autoDelayTestAfterStart();
+    }
   }
 
   @override
@@ -385,6 +390,209 @@ void main() {
       });
     },
   );
+
+  testWidgets('startup auto-delay checks the setting again before dispatch', (
+    tester,
+  ) async {
+    final previousStartTime = globalState.startTime;
+    final previousPlatform = System.platformOverride;
+    final controller = await pumpHero(
+      tester,
+      profile: const Profile(
+        id: 'auto-delay-fixture',
+        currentGroupName: 'Main',
+        autoUpdateDuration: Duration(days: 1),
+        selectedMap: {'Main': 'node'},
+      ),
+    );
+    addTearDown(() {
+      controller.dispose();
+      globalState.startTime = previousStartTime;
+      System.platformOverride = previousPlatform;
+    });
+    System.platformOverride = 'android';
+    globalState.startTime = DateTime.now().subtract(const Duration(seconds: 1));
+    final ref = controller.bindingRef;
+    ref.read(appSettingProvider.notifier).value = ref
+        .read(appSettingProvider)
+        .copyWith(smartDelayLaunch: true);
+    controller.delegateAutoDelayAfterStart = true;
+    ref.read(runTimeProvider.notifier).value = 1;
+    ref.read(groupsProvider.notifier).value = const [
+      Group(
+        type: GroupType.Selector,
+        name: 'Main',
+        now: 'node',
+        all: [Proxy(name: 'node', type: 'VLESS')],
+      ),
+    ];
+    ref.read(connectionProbeChainProvider.notifier).state = ['node', 'Main'];
+    final core = clashCore.clashInterface as _DetailsCore;
+
+    for (var attempt = 0; attempt < 20; attempt++) {
+      ref.read(appSettingProvider.notifier).value = ref
+          .read(appSettingProvider)
+          .copyWith(smartDelayLaunch: true);
+      final pending = controller.autoDelayTestAfterStart();
+      await tester.pump(const Duration(milliseconds: 2499));
+      ref.read(appSettingProvider.notifier).value = ref
+          .read(appSettingProvider)
+          .copyWith(smartDelayLaunch: false);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump();
+      await pending;
+    }
+    expect(core.delayProbes, 0);
+    expect(ref.read(runtimeDelayTestingProvider), isFalse);
+
+    ref.read(appSettingProvider.notifier).value = ref
+        .read(appSettingProvider)
+        .copyWith(smartDelayLaunch: true);
+    final positiveControl = controller.autoDelayTestAfterStart();
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pump();
+    await positiveControl;
+    expect(core.delayProbes, 1);
+    expect(ref.read(runtimeDelayTestingProvider), isFalse);
+  });
+
+  testWidgets('startup auto-delay protects the real chain manager branch', (
+    tester,
+  ) async {
+    final previousStartTime = globalState.startTime;
+    final previousPlatform = System.platformOverride;
+    final previousChainConfig = chainProxyManager.config;
+    final previousProbeReport = chainProxyManager.lastProbeReport;
+    final previousProbeOverride = ChainProxyManager.chainProbeOverride;
+    var chainProbes = 0;
+
+    try {
+      ChainProxyManager.chainProbeOverride = (_) async {
+        chainProbes++;
+        return ChainProbeReport(
+          mode: ChainHopMode.twoHop,
+          isOverallHealthy: true,
+          hops: const [],
+          timestamp: DateTime.now(),
+        );
+      };
+      ChainProxyManager.setConfigForTest(
+        previousChainConfig.copyWith(enable: true),
+      );
+
+      final controller = await pumpHero(
+        tester,
+        profile: const Profile(
+          id: 'chain-auto-delay-fixture',
+          currentGroupName: 'Main',
+          autoUpdateDuration: Duration(days: 1),
+          selectedMap: {'Main': 'node'},
+        ),
+      );
+      addTearDown(() {
+        controller.dispose();
+        globalState.startTime = previousStartTime;
+        System.platformOverride = previousPlatform;
+      });
+      System.platformOverride = 'android';
+      globalState.startTime = DateTime.now().subtract(
+        const Duration(seconds: 1),
+      );
+      final ref = controller.bindingRef;
+      ref.read(appSettingProvider.notifier).value = ref
+          .read(appSettingProvider)
+          .copyWith(smartDelayLaunch: true);
+      controller.delegateAutoDelayAfterStart = true;
+      ref.read(runTimeProvider.notifier).value = 1;
+      ref.read(groupsProvider.notifier).value = const [
+        Group(
+          type: GroupType.Selector,
+          name: 'Main',
+          now: 'node',
+          all: [Proxy(name: 'node', type: 'VLESS')],
+        ),
+      ];
+      final core = clashCore.clashInterface as _DetailsCore;
+
+      for (var attempt = 0; attempt < 20; attempt++) {
+        final positive = controller.autoDelayTestAfterStart();
+        await tester.pump(const Duration(milliseconds: 2500));
+        await tester.pump();
+        await positive;
+        expect(chainProbes, attempt + 1);
+
+        final cancelled = controller.autoDelayTestAfterStart();
+        await tester.pump(const Duration(milliseconds: 2499));
+        ref.read(appSettingProvider.notifier).value = ref
+            .read(appSettingProvider)
+            .copyWith(smartDelayLaunch: false);
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.pump();
+        await cancelled;
+        expect(chainProbes, attempt + 1);
+        ref.read(appSettingProvider.notifier).value = ref
+            .read(appSettingProvider)
+            .copyWith(smartDelayLaunch: true);
+      }
+
+      expect(chainProbes, 20);
+      expect(core.delayProbes, 0);
+      expect(ref.read(runtimeDelayTestingProvider), isFalse);
+    } finally {
+      ChainProxyManager.setConfigForTest(previousChainConfig);
+      ChainProxyManager.restoreLastProbeReportForTest(previousProbeReport);
+      ChainProxyManager.chainProbeOverride = previousProbeOverride;
+    }
+  });
+
+  testWidgets('startup auto-delay stops before reading a disposed WidgetRef', (
+    tester,
+  ) async {
+    final previousStartTime = globalState.startTime;
+    final previousPlatform = System.platformOverride;
+    final originalDebugPrint = debugPrint;
+    final autoDelayErrors = <String>[];
+    debugPrint = (message, {wrapWidth}) {
+      if (message?.contains('Auto delay test after start failed') ?? false) {
+        autoDelayErrors.add(message!);
+      }
+    };
+
+    try {
+      System.platformOverride = 'android';
+      globalState.startTime = DateTime.now().subtract(
+        const Duration(seconds: 1),
+      );
+
+      for (var attempt = 0; attempt < 20; attempt++) {
+        final controller = await pumpHero(tester);
+        final ref = controller.bindingRef;
+        ref.read(appSettingProvider.notifier).value = ref
+            .read(appSettingProvider)
+            .copyWith(smartDelayLaunch: true);
+        controller.delegateAutoDelayAfterStart = true;
+
+        final pending = controller.autoDelayTestAfterStart();
+        await tester.pump(const Duration(milliseconds: 2499));
+        await tester.pumpWidget(const SizedBox.shrink());
+        try {
+          await tester.pump(const Duration(milliseconds: 1));
+          await tester.pump();
+          await pending;
+
+          expect((clashCore.clashInterface as _DetailsCore).delayProbes, 0);
+          expect(tester.takeException(), isNull);
+        } finally {
+          controller.dispose();
+        }
+      }
+      expect(autoDelayErrors, isEmpty);
+    } finally {
+      debugPrint = originalDebugPrint;
+      globalState.startTime = previousStartTime;
+      System.platformOverride = previousPlatform;
+    }
+  });
 
   for (final brightness in Brightness.values) {
     testWidgets(
@@ -1432,6 +1640,157 @@ void main() {
     expect(find.text('67 ms'), findsOneWidget);
     expect(core.targets, [node, node]);
   });
+
+  testWidgets('real latency clicks distinguish timeout from a later success', (
+    tester,
+  ) async {
+    const node = 'Tokyo / click fixture';
+    const profile = Profile(
+      id: 'proxy-click-fixture',
+      autoUpdateDuration: defaultUpdateDuration,
+      label: 'Proxy click fixture',
+      currentGroupName: 'Main',
+      selectedMap: {'Main': 'Auto'},
+    );
+    final controller = await pumpHero(
+      tester,
+      profile: profile,
+      reduceMotion: true,
+    );
+    final ref = controller.bindingRef;
+    ref.read(groupsProvider.notifier).value = [
+      const Group(
+        type: GroupType.Selector,
+        name: 'Main',
+        now: 'Auto',
+        all: [Proxy(name: 'Auto', type: 'URLTest')],
+      ),
+      const Group(
+        type: GroupType.URLTest,
+        name: 'Auto',
+        now: node,
+        all: [Proxy(name: node, type: 'VLESS')],
+      ),
+    ];
+    ref.read(runTimeProvider.notifier).value = 1;
+    ref.read(connectionProbeChainProvider.notifier).state = [
+      node,
+      'Auto',
+      'Main',
+    ];
+    final core = clashCore.clashInterface as _DetailsCore;
+    core.delayValue = -1;
+
+    await tester.pumpAndSettle();
+    expect(core.targets, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('connection-latency')));
+    await tester.pumpAndSettle();
+    expect(core.targets, [node]);
+    expect(find.text(appLocalizations.timeoutLabel), findsOneWidget);
+    expect(ref.read(runtimeDelayTestingProvider), isFalse);
+
+    core.delayValue = 67;
+    await tester.tap(find.byKey(const ValueKey('connection-latency')));
+    await tester.pumpAndSettle();
+    expect(core.targets, [node, node]);
+    expect(find.text('67 ms'), findsOneWidget);
+    expect(find.text(appLocalizations.timeoutLabel), findsNothing);
+    expect(ref.read(runtimeDelayTestingProvider), isFalse);
+  });
+
+  testWidgets(
+    'startup auto-delay does not duplicate an active manual latency probe',
+    (tester) async {
+      const node = 'Tokyo / overlap fixture';
+      final previousStartTime = globalState.startTime;
+      final previousPlatform = System.platformOverride;
+      final controller = await pumpHero(
+        tester,
+        profile: const Profile(
+          id: 'proxy-overlap-fixture',
+          autoUpdateDuration: Duration(days: 1),
+          label: 'Proxy overlap fixture',
+          currentGroupName: 'Main',
+          selectedMap: {'Main': 'Auto'},
+        ),
+        reduceMotion: true,
+      );
+      addTearDown(() {
+        controller.dispose();
+        globalState.startTime = previousStartTime;
+        System.platformOverride = previousPlatform;
+      });
+      System.platformOverride = 'android';
+      globalState.startTime = DateTime.now().subtract(
+        const Duration(seconds: 1),
+      );
+      final ref = controller.bindingRef;
+      ref.read(runTimeProvider.notifier).value = 1;
+      ref.read(appSettingProvider.notifier).value = ref
+          .read(appSettingProvider)
+          .copyWith(smartDelayLaunch: true);
+      ref.read(groupsProvider.notifier).value = const [
+        Group(
+          type: GroupType.Selector,
+          name: 'Main',
+          now: 'Auto',
+          all: [Proxy(name: 'Auto', type: 'URLTest')],
+        ),
+        Group(
+          type: GroupType.URLTest,
+          name: 'Auto',
+          now: node,
+          all: [Proxy(name: node, type: 'VLESS')],
+        ),
+      ];
+      ref.read(connectionProbeChainProvider.notifier).state = [
+        node,
+        'Auto',
+        'Main',
+      ];
+      controller.delegateAutoDelayAfterStart = true;
+      final core = clashCore.clashInterface as _DetailsCore;
+
+      await tester.pumpAndSettle();
+      for (var attempt = 0; attempt < 20; attempt++) {
+        final pending = Completer<int>();
+        core.pendingDelay = pending;
+        final autoDeadline = tester.binding.clock.now().add(
+          const Duration(milliseconds: 2500),
+        );
+        final auto = controller.autoDelayTestAfterStart();
+
+        await tester.pump(const Duration(milliseconds: 2300));
+        await tester.tap(find.byKey(const ValueKey('connection-latency')));
+        await tester.pump();
+        expect(core.delayProbes, attempt + 1);
+        expect(ref.read(runtimeDelayTestingProvider), isTrue);
+
+        final remaining = autoDeadline.difference(tester.binding.clock.now());
+        expect(
+          remaining,
+          greaterThan(const Duration(milliseconds: 1)),
+          reason: 'the real manual button must be clicked before auto dispatch',
+        );
+        await tester.pump(remaining - const Duration(milliseconds: 1));
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.pump();
+        await auto;
+
+        expect(
+          core.delayProbes,
+          attempt + 1,
+          reason: 'startup probe must respect the active manual probe',
+        );
+        expect(pending.isCompleted, isFalse);
+        final result = 41 + attempt;
+        pending.complete(result);
+        await tester.pumpAndSettle();
+        expect(find.text('$result ms'), findsOneWidget);
+        expect(ref.read(runtimeDelayTestingProvider), isFalse);
+      }
+    },
+  );
 
   testWidgets(
     'ready core cannot report success before requested TUN is ready',

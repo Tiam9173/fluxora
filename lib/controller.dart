@@ -1873,6 +1873,7 @@ class AppController {
       await Future<void>.delayed(const Duration(milliseconds: 2500));
       if (_disposed ||
           !context.mounted ||
+          !_ref.read(appSettingProvider).smartDelayLaunch ||
           !globalState.isStart ||
           generation != _coreGeneration ||
           profileId != _ref.read(currentProfileIdProvider)) {
@@ -1884,6 +1885,7 @@ class AppController {
         return;
       }
 
+      if (_ref.read(runtimeDelayTestingProvider)) return;
       await testCurrentProxyDelay(startup: true);
     } catch (e) {
       commonPrint.log('Auto delay test after start failed: $e');

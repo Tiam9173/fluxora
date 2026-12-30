@@ -92,6 +92,23 @@ class ChainProxyManager extends ChangeNotifier {
     }
   }
 
+  /// Test-only in-memory configuration seam for controller branch tests.
+  @visibleForTesting
+  static void setConfigForTest(ChainProxyConfig config) {
+    final instance = _instance;
+    if (instance != null && !instance._disposed && !instance._isApplying) {
+      instance._config = config;
+    }
+  }
+
+  @visibleForTesting
+  static void restoreLastProbeReportForTest(ChainProbeReport? report) {
+    final instance = _instance;
+    if (instance != null && !instance._disposed && !instance._isProbingChain) {
+      instance._lastProbeReport = report;
+    }
+  }
+
   int get stateVersion => _stateVersion;
   ChainProxyConfig get config => _config;
   bool get isInitialized => _initialized;
