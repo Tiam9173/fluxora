@@ -1881,6 +1881,7 @@ class AppController {
       }
 
       if (chainProxyManager.config.enable) {
+        if (chainProxyManager.isProbingChain) return;
         await chainProxyManager.probeCurrentChain();
         return;
       }

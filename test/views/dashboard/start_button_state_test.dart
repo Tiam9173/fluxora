@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:fluxora/enum/enum.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/common/theme.dart';
 import 'package:fluxora/controller.dart';
@@ -544,6 +545,162 @@ void main() {
       ChainProxyManager.chainProbeOverride = previousProbeOverride;
     }
   });
+
+  testWidgets(
+    'startup auto-delay does not replace an active manual chain probe',
+    (tester) async {
+      final previousStartTime = globalState.startTime;
+      final previousPlatform = System.platformOverride;
+      final previousChainConfig = chainProxyManager.config;
+      final previousProbeReport = chainProxyManager.lastProbeReport;
+      final previousProbeOverride = ChainProxyManager.chainProbeOverride;
+      final controller = await pumpHero(
+        tester,
+        profile: const Profile(
+          id: 'chain-probe-overlap-fixture',
+          currentGroupName: 'Main',
+          autoUpdateDuration: Duration(days: 1),
+          selectedMap: {'Main': 'node'},
+        ),
+      );
+      addTearDown(() {
+        controller.dispose();
+        globalState.startTime = previousStartTime;
+        System.platformOverride = previousPlatform;
+      });
+
+      var probeCalls = 0;
+      var holdNextProbe = false;
+      Completer<ChainProbeReport>? pendingManualProbe;
+      ChainProbeReport reportFor(int marker) => ChainProbeReport(
+        mode: ChainHopMode.twoHop,
+        isOverallHealthy: true,
+        hops: const [],
+        timestamp: DateTime.fromMillisecondsSinceEpoch(marker, isUtc: true),
+      );
+      final autoReport = reportFor(9000);
+
+      try {
+        System.platformOverride = 'android';
+        globalState.startTime = DateTime.now().subtract(
+          const Duration(seconds: 1),
+        );
+        ChainProxyManager.setConfigForTest(
+          previousChainConfig.copyWith(enable: true),
+        );
+        ChainProxyManager.chainProbeOverride = (_) {
+          probeCalls++;
+          if (holdNextProbe) {
+            holdNextProbe = false;
+            pendingManualProbe = Completer<ChainProbeReport>();
+            return pendingManualProbe!.future;
+          }
+          return Future<ChainProbeReport>.value(autoReport);
+        };
+
+        final ref = controller.bindingRef;
+        ref.read(runTimeProvider.notifier).value = 1;
+        ref.read(appSettingProvider.notifier).value = ref
+            .read(appSettingProvider)
+            .copyWith(smartDelayLaunch: true);
+        controller.delegateAutoDelayAfterStart = true;
+        final core = clashCore.clashInterface as _DetailsCore;
+
+        for (var attempt = 0; attempt < 20; attempt++) {
+          final callsBefore = probeCalls;
+          final manualReport = reportFor(1000 + attempt);
+          holdNextProbe = true;
+          final auto = controller.autoDelayTestAfterStart();
+
+          await tester.pump(const Duration(milliseconds: 2300));
+          final manualToken = CancelToken();
+          final manual = chainProxyManager.probeCurrentChain(
+            cancelToken: manualToken,
+          );
+          final pending = pendingManualProbe!;
+          expect(probeCalls, callsBefore + 1);
+          expect(chainProxyManager.isProbingChain, isTrue);
+          expect(manualToken.isCancelled, isFalse);
+
+          try {
+            await tester.pump(const Duration(milliseconds: 200));
+            await tester.pump();
+            await auto;
+
+            expect(
+              probeCalls,
+              callsBefore + 1,
+              reason: 'startup must not dispatch over the active manual probe',
+            );
+            expect(manualToken.isCancelled, isFalse);
+            expect(chainProxyManager.isProbingChain, isTrue);
+            expect(core.delayProbes, 0);
+          } finally {
+            if (!pending.isCompleted) pending.complete(manualReport);
+            await manual;
+            await tester.pump();
+          }
+
+          expect(
+            identical(chainProxyManager.lastProbeReport, manualReport),
+            isTrue,
+          );
+          expect(chainProxyManager.isProbingChain, isFalse);
+        }
+
+        final callsBeforeDisable = probeCalls;
+        final disableReport = reportFor(3000);
+        holdNextProbe = true;
+        final autoBeforeDisable = controller.autoDelayTestAfterStart();
+        await tester.pump(const Duration(milliseconds: 2300));
+        final disableToken = CancelToken();
+        final manualBeforeDisable = chainProxyManager.probeCurrentChain(
+          cancelToken: disableToken,
+        );
+        final pendingBeforeDisable = pendingManualProbe!;
+        await tester.pump(const Duration(milliseconds: 199));
+        ref.read(appSettingProvider.notifier).value = ref
+            .read(appSettingProvider)
+            .copyWith(smartDelayLaunch: false);
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.pump();
+        await autoBeforeDisable;
+        expect(probeCalls, callsBeforeDisable + 1);
+        expect(disableToken.isCancelled, isFalse);
+        expect(chainProxyManager.isProbingChain, isTrue);
+        if (!pendingBeforeDisable.isCompleted) {
+          pendingBeforeDisable.complete(disableReport);
+        }
+        await manualBeforeDisable;
+        await tester.pump();
+        expect(
+          identical(chainProxyManager.lastProbeReport, disableReport),
+          isTrue,
+        );
+
+        ref.read(appSettingProvider.notifier).value = ref
+            .read(appSettingProvider)
+            .copyWith(smartDelayLaunch: true);
+        final positive = controller.autoDelayTestAfterStart();
+        await tester.pump(const Duration(milliseconds: 2500));
+        await tester.pump();
+        await positive;
+        expect(probeCalls, callsBeforeDisable + 2);
+        expect(
+          identical(chainProxyManager.lastProbeReport, autoReport),
+          isTrue,
+        );
+        expect(chainProxyManager.isProbingChain, isFalse);
+      } finally {
+        if (chainProxyManager.isProbingChain) {
+          chainProxyManager.cancelCurrentProbe();
+        }
+        ChainProxyManager.setConfigForTest(previousChainConfig);
+        ChainProxyManager.restoreLastProbeReportForTest(previousProbeReport);
+        ChainProxyManager.chainProbeOverride = previousProbeOverride;
+      }
+    },
+  );
 
   testWidgets('startup auto-delay stops before reading a disposed WidgetRef', (
     tester,
