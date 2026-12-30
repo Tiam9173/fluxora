@@ -9,8 +9,10 @@ import 'package:fluxora/enum/enum.dart';
 import 'package:fluxora/models/models.dart';
 import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/state.dart';
+import 'package:fluxora/views/dns_queries.dart';
 import 'package:fluxora/views/connection/connections.dart';
 import 'package:fluxora/views/connection/item.dart';
+import 'package:fluxora/widgets/dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -234,6 +236,143 @@ void main() {
     expect(container.read(connectionsProvider)[3].downloadSpeed, 3);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('reselecting the active scope preserves scroll and requests', (
+    tester,
+  ) async {
+    final live = _records(40);
+    await show(tester, live: live);
+    final listScroll = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    final position = tester.state<ScrollableState>(listScroll).position;
+    await tester.drag(listScroll, const Offset(0, -500));
+    await tester.pump();
+    final offset = position.pixels;
+    expect(offset, greaterThan(0));
+
+    final reads = core.reads;
+    await tester.tap(find.text(appLocalizations.connection));
+    await tester.pump();
+    expect(position.pixels, offset);
+    expect(core.reads, reads);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('reselecting history preserves the auto-scroll preference', (
+    tester,
+  ) async {
+    await show(tester, history: true);
+    final autoScroll = find.byTooltip(appLocalizations.autoScroll);
+    await tester.tap(autoScroll);
+    await tester.pump();
+    IconButton autoScrollButton() => tester
+        .widgetList<IconButton>(find.byType(IconButton))
+        .singleWhere((button) => button.tooltip == appLocalizations.autoScroll);
+    expect(autoScrollButton().isSelected, isTrue);
+
+    await tester.tap(find.text(appLocalizations.connectionDisabled));
+    await tester.pump();
+    expect(autoScrollButton().isSelected, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('rapidly opening one connection creates only one detail page', (
+    tester,
+  ) async {
+    final container = await show(tester, history: true);
+    for (final record in _records(4)) {
+      container.read(requestsProvider.notifier).addRequest(record);
+    }
+    await tester.pump();
+    await tester.pump();
+    final row = find.text('host-0.example.test:443');
+    await tester.tap(row);
+    await tester.tap(row, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(TrackerInfoDetailView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'returning from connection detail and DNS preserves the filtered row position',
+    (tester) async {
+      final container = await show(tester, history: true);
+      for (final record in _records(40)) {
+        container.read(requestsProvider.notifier).addRequest(record);
+      }
+      await tester.pump();
+      await tester.tap(find.byTooltip(appLocalizations.search));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.enterText(find.byType(TextField), 'host-');
+      await tester.pump();
+      await tester.tap(find.text('Example Node').first);
+      await tester.pump();
+      await tester.ensureVisible(find.text('UDP'));
+      await tester.tap(find.text('UDP'));
+      await tester.pump();
+
+      final list = find.descendant(
+        of: find.byType(ConnectionsView),
+        matching: find.byType(ListView),
+      );
+      final scrollable = find.descendant(
+        of: list,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
+      );
+      final target = find.text('host-39.example.test:443');
+      await tester.scrollUntilVisible(target, 240, scrollable: scrollable);
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final offset = position.pixels;
+      expect(offset, greaterThan(0));
+      expect(container.read(connectionsSearchProvider), 'host-');
+      expect(container.read(connectionsKeywordsProvider), ['Example Node']);
+
+      final readsBeforeDns = core.reads;
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackerInfoDetailView), findsOneWidget);
+      await tester.tap(find.text(appLocalizations.safeReport));
+      await tester.pumpAndSettle();
+      expect(find.byType(GlassAlertDialog), findsWidgets);
+      Navigator.of(tester.element(find.byType(GlassAlertDialog).last)).pop();
+      await tester.pumpAndSettle();
+
+      final dnsAction = find.byKey(const ValueKey('connection-dns-query'));
+      await tester.scrollUntilVisible(dnsAction, 180);
+      await tester.tap(dnsAction);
+      await tester.pumpAndSettle();
+      final dnsPage = find.byType(DnsQueriesView).last;
+      expect(dnsPage, findsOneWidget);
+      expect(
+        tester.widget<DnsQueriesView>(dnsPage).initialName,
+        'host-39.example.test',
+      );
+      expect(core.reads, readsBeforeDns);
+
+      Navigator.of(tester.element(dnsPage)).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackerInfoDetailView), findsOneWidget);
+      Navigator.of(tester.element(find.byType(TrackerInfoDetailView))).pop();
+      await tester.pumpAndSettle();
+      expect(position.pixels, offset);
+      expect(container.read(connectionsSearchProvider), 'host-');
+      expect(container.read(connectionsKeywordsProvider), ['Example Node']);
+      expect(target, findsOneWidget);
+      expect(core.reads, readsBeforeDns);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets(
     'active and all scopes preserve every sorting and protocol mode',

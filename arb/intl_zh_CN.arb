@@ -2879,6 +2879,14 @@
   "@uiLocateCurrentNode": {
     "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
   },
+  "uiCurrentNodeNotInFilter": "当前节点不在筛选结果中。",
+  "@uiCurrentNodeNotInFilter": {
+    "description": "Fluxora UI: current node locate action"
+  },
+  "uiCurrentNodeUnavailable": "当前节点已不存在，请重新选择。",
+  "@uiCurrentNodeUnavailable": {
+    "description": "Fluxora UI: current node locate action"
+  },
   "uiSelectThisProfileToTestLatency": "切换到此配置后可测试延迟",
   "@uiSelectThisProfileToTestLatency": {
     "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"

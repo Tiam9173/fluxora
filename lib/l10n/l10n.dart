@@ -17340,6 +17340,26 @@ class AppLocalizations {
     );
   }
 
+  /// `The current node is not in the filtered results.`
+  String get uiCurrentNodeNotInFilter {
+    return Intl.message(
+      'The current node is not in the filtered results.',
+      name: 'uiCurrentNodeNotInFilter',
+      desc: 'Fluxora UI: current node locate action',
+      args: [],
+    );
+  }
+
+  /// `The current node is no longer available. Select another node.`
+  String get uiCurrentNodeUnavailable {
+    return Intl.message(
+      'The current node is no longer available. Select another node.',
+      name: 'uiCurrentNodeUnavailable',
+      desc: 'Fluxora UI: current node locate action',
+      args: [],
+    );
+  }
+
   /// `Select this profile to test latency`
   String get uiSelectThisProfileToTestLatency {
     return Intl.message(

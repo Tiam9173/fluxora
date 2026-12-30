@@ -2879,6 +2879,14 @@
   "@uiLocateCurrentNode": {
     "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
   },
+  "uiCurrentNodeNotInFilter": "گره فعلی در نتایج فیلترشده نیست.",
+  "@uiCurrentNodeNotInFilter": {
+    "description": "Fluxora UI: current node locate action"
+  },
+  "uiCurrentNodeUnavailable": "گره فعلی دیگر در دسترس نیست. گره دیگری انتخاب کنید.",
+  "@uiCurrentNodeUnavailable": {
+    "description": "Fluxora UI: current node locate action"
+  },
   "uiSelectThisProfileToTestLatency": "برای آزمایش تأخیر، این پروفایل را انتخاب کنید",
   "@uiSelectThisProfileToTestLatency": {
     "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"

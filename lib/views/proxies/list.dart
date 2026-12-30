@@ -198,7 +198,19 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList> {
     final selectedName = ref
         .read(getSelectedProxyNameProvider(groupName))
         .getSafeValue('');
-    if (selectedName.isEmpty) return;
+    final group = widget.groups.getGroup(groupName);
+    final sourceProxies =
+        ref.read(groupsProvider).getGroup(groupName)?.all ?? const <Proxy>[];
+    final notice = getSelectedNodeLocateNotice(
+      selectedName: selectedName,
+      sourceProxies: sourceProxies,
+      visibleProxies: group?.all ?? const <Proxy>[],
+    );
+    if (notice != null) {
+      context.showSnackBar(notice);
+      return;
+    }
+    if (group == null) return;
 
     final headerHeight = _getHeaderHeight();
     final itemHeight = getItemHeight(widget.cardType);
@@ -223,18 +235,16 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList> {
       );
     }
 
-    final group = widget.groups.firstWhere((g) => g.name == groupName);
     final sortedProxies = globalState.appController.getSortProxies(
       proxies: group.all,
       sortType: widget.sortType,
       testUrl: group.testUrl,
     );
     final proxyIndex = sortedProxies.indexWhere((p) => p.name == selectedName);
-    if (proxyIndex >= 0) {
-      final rowIndex = proxyIndex ~/ widget.columns;
-      targetOffset += _getHeaderHeight(group) + 8.0;
-      targetOffset += rowIndex * (itemHeight + 8.0);
-    }
+    if (proxyIndex < 0) return;
+    final rowIndex = proxyIndex ~/ widget.columns;
+    targetOffset += _getHeaderHeight(group) + 8.0;
+    targetOffset += rowIndex * (itemHeight + 8.0);
 
     final offset = targetOffset.clamp(
       0.0,

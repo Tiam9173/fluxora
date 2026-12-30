@@ -3695,6 +3695,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "uiCreateApplicationRule": MessageLookupByLibrary.simpleMessage("为此应用创建规则"),
     "uiCropIcon": MessageLookupByLibrary.simpleMessage("裁剪图标"),
     "uiCsv": MessageLookupByLibrary.simpleMessage("CSV 文件"),
+    "uiCurrentNodeNotInFilter": MessageLookupByLibrary.simpleMessage(
+      "当前节点不在筛选结果中。",
+    ),
+    "uiCurrentNodeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "当前节点已不存在，请重新选择。",
+    ),
     "uiCurrentPeriod": MessageLookupByLibrary.simpleMessage("当前周期"),
     "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("当前配置"),
     "uiCustomIcon": MessageLookupByLibrary.simpleMessage("自定义图标"),

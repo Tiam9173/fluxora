@@ -129,6 +129,19 @@ class _ActionsState extends ConsumerState<ConnectionRuleActions> {
       receipt.generation == globalState.appController.delayConfigGeneration &&
       receipt.id == ref.read(currentProfileIdProvider);
 
+  void _configTrail(Profile profile, AppliedConfig receipt) {
+    if (!context.mounted) return;
+    if (ref.read(currentProfileProvider) != profile ||
+        !current(receipt) ||
+        receipt.warnings ||
+        !widget.info.hasKnownStart ||
+        widget.info.start.isBefore(receipt.at)) {
+      context.showNotifier(context.l10n.ruleContextChanged);
+      return;
+    }
+    showProfileConfigReview(context, profile);
+  }
+
   Future<void> _hits(AppliedConfig receipt) async {
     if (_token != null || !current(receipt)) return;
     final token = CancelToken();
@@ -249,7 +262,7 @@ class _ActionsState extends ConsumerState<ConnectionRuleActions> {
                 TextButton.icon(
                   icon: const Icon(Icons.account_tree_outlined),
                   label: Text(l.configTrail),
-                  onPressed: () => showProfileConfigReview(context, p),
+                  onPressed: () => _configTrail(p, receipt),
                 ),
               if (sameGeneration &&
                   ruleTargets.isNotEmpty &&

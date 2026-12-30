@@ -276,15 +276,22 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   }
 
   Future<void> _handleCustomOptions() async {
-    final profileOverride =
-        ref.read(currentProfileProvider)?.useScriptOverride ?? false;
+    final profile = ref.read(currentProfileProvider);
+    final profileOverride = profile?.useScriptOverride ?? false;
     final script = ref.read(scriptStateProvider).currentScript;
-    if (script != null &&
-        profileOverride &&
-        await ref.read(scriptOptionsAvailableProvider(script).future)) {
-      if (!mounted) return;
-      await showScriptCustomOptions(context, ref, script: script);
-      return;
+    if (script != null && profileOverride) {
+      final available = await ref.read(
+        scriptOptionsAvailableProvider(script).future,
+      );
+      if (!mounted ||
+          ref.read(currentProfileProvider) != profile ||
+          ref.read(scriptStateProvider).currentScript != script) {
+        return;
+      }
+      if (available) {
+        await showScriptCustomOptions(context, ref, script: script);
+        return;
+      }
     }
     if (!mounted) return;
     final profileId = ref.read(currentProfileIdProvider);

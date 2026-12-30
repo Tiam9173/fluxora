@@ -249,6 +249,7 @@ class _ConnectionsViewState extends ConsumerState<_ConnectionsPanel>
   }
 
   void _changeScope(_ConnectionScope scope) {
+    if (_scope == scope) return;
     setState(() {
       _scope = scope;
       _autoScrollToEnd = false;

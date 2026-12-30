@@ -572,17 +572,30 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
   }
 
   void scrollToSelected() {
-    if (_controller.position.maxScrollExtent == 0) {
+    final selectedName = globalState.appController.getSelectedProxyName(
+      widget.group.name,
+    );
+    final sourceProxies =
+        ref.read(groupsProvider).getGroup(widget.group.name)?.all ??
+        const <Proxy>[];
+    final notice = getSelectedNodeLocateNotice(
+      selectedName: selectedName,
+      sourceProxies: sourceProxies,
+      visibleProxies: proxies,
+    );
+    if (notice != null) {
+      context.showSnackBar(notice);
       return;
     }
-    final target = min(
-      16 +
-          getScrollToSelectedOffset(
-            groupName: widget.group.name,
-            proxies: proxies,
-          ),
-      _controller.position.maxScrollExtent,
+    if (!_controller.hasClients || _controller.position.maxScrollExtent == 0) {
+      return;
+    }
+    final offset = getScrollToSelectedOffset(
+      groupName: widget.group.name,
+      proxies: proxies,
     );
+    if (offset == null) return;
+    final target = min(16 + offset, _controller.position.maxScrollExtent);
     // A 300 ms glide across the group strip is pure motion — under reduced
     // motion the strip simply arrives at the selected group. The *result* is
     // identical, so nothing is lost by jumping.

@@ -6,7 +6,9 @@ import 'package:fluxora/common/config_preflight.dart';
 import 'package:fluxora/common/config_provenance.dart';
 import 'package:fluxora/common/connection_rule.dart';
 import 'package:fluxora/models/models.dart';
+import 'package:fluxora/providers/providers.dart';
 import 'package:fluxora/services/chain_probe_service.dart';
+import 'package:fluxora/state.dart';
 import 'package:fluxora/views/connection/diagnostic_summary.dart';
 import 'package:fluxora/views/connection/rule_actions.dart';
 import 'package:fluxora/views/profiles/config_review.dart';
@@ -326,6 +328,157 @@ void main() {
     expect(writes, 0);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('config trail rejects a callback from an outdated source', (
+    tester,
+  ) async {
+    final source = profile.copyWith(url: 'https://source-a.invalid/sub');
+    globalState.config = globalState.config.copyWith(
+      profiles: [source],
+      currentProfileId: source.id,
+    );
+    globalState.startTime = DateTime.now().subtract(const Duration(minutes: 1));
+    final accepted =
+        (ConfigTrace()
+              ..observe(ConfigStage.subscription, {
+                'rules': ['MATCH,Select'],
+              })
+              ..written('accepted'))
+            .accepted(source.id, 0);
+    globalState.lastAppliedConfig = accepted;
+    addTearDown(() {
+      globalState.lastAppliedConfig = null;
+      globalState.startTime = null;
+    });
+
+    await pumpPhasePage(
+      tester,
+      ConnectionRuleActions(
+        info: TrackerInfo(
+          id: 'source-a-connection',
+          start: accepted.at.add(const Duration(seconds: 1)),
+          metadata: const Metadata(),
+          chains: const ['Select'],
+          rule: 'Domain',
+          rulePayload: 'example.test',
+        ),
+      ),
+    );
+    final configTrail = find.text(appLocalizations.configTrail);
+    expect(configTrail, findsOneWidget);
+    final staleCallback = tester
+        .widget<TextButton>(
+          find.ancestor(of: configTrail, matching: find.byType(TextButton)),
+        )
+        .onPressed!;
+
+    globalState.appController.ref
+        .read(profilesProvider.notifier)
+        .setProfile(source.copyWith(url: 'https://source-b.invalid/sub'));
+    staleCallback();
+    await tester.pump();
+
+    expect(find.byType(ConfigReviewPage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('current config trail callback opens its read-only review', (
+    tester,
+  ) async {
+    final source = profile.copyWith(url: 'https://source-a.invalid/sub');
+    globalState.config = globalState.config.copyWith(
+      profiles: [source],
+      currentProfileId: source.id,
+    );
+    globalState.startTime = DateTime.now().subtract(const Duration(minutes: 1));
+    final accepted =
+        (ConfigTrace()
+              ..observe(ConfigStage.subscription, {
+                'rules': ['MATCH,Select'],
+              })
+              ..written('accepted'))
+            .accepted(source.id, 0);
+    globalState.lastAppliedConfig = accepted;
+    addTearDown(() {
+      globalState.lastAppliedConfig = null;
+      globalState.startTime = null;
+    });
+
+    await pumpPhasePage(
+      tester,
+      ConnectionRuleActions(
+        info: TrackerInfo(
+          id: 'source-a-connection',
+          start: accepted.at.add(const Duration(seconds: 1)),
+          metadata: const Metadata(),
+          chains: const ['Select'],
+          rule: 'Domain',
+          rulePayload: 'example.test',
+        ),
+      ),
+    );
+    await tester.tap(find.text(appLocalizations.configTrail));
+    await tester.pump();
+
+    expect(find.byType(ConfigReviewPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'config trail rejects a callback after the same profile reapplies',
+    (tester) async {
+      final source = profile.copyWith(url: 'https://source-a.invalid/sub');
+      globalState.config = globalState.config.copyWith(
+        profiles: [source],
+        currentProfileId: source.id,
+      );
+      globalState.startTime = DateTime.now().subtract(
+        const Duration(minutes: 1),
+      );
+      AppliedConfig applied(String content, int generation) =>
+          (ConfigTrace()
+                ..observe(ConfigStage.subscription, {
+                  'rules': ['MATCH,Select'],
+                })
+                ..written(content))
+              .accepted(source.id, generation);
+      final accepted = applied('accepted', 0);
+      globalState.lastAppliedConfig = accepted;
+      addTearDown(() {
+        globalState.lastAppliedConfig = null;
+        globalState.startTime = null;
+      });
+
+      await pumpPhasePage(
+        tester,
+        ConnectionRuleActions(
+          info: TrackerInfo(
+            id: 'source-a-connection',
+            start: DateTime.now().add(const Duration(seconds: 1)),
+            metadata: const Metadata(),
+            chains: const ['Select'],
+            rule: 'Domain',
+            rulePayload: 'example.test',
+          ),
+        ),
+      );
+      final configTrail = find.text(appLocalizations.configTrail);
+      final staleCallback = tester
+          .widget<TextButton>(
+            find.ancestor(of: configTrail, matching: find.byType(TextButton)),
+          )
+          .onPressed!;
+
+      globalState.lastAppliedConfig = applied(
+        'accepted-again',
+        accepted.generation + 1,
+      );
+      staleCallback();
+      await tester.pump();
+
+      expect(find.byType(ConfigReviewPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets(
     'diagnostic preview only emits allowed fields; failed save can retry and cancel',
     (t) async {

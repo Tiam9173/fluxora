@@ -5256,6 +5256,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiCropIcon": MessageLookupByLibrary.simpleMessage("Обрезать значок"),
     "uiCsv": MessageLookupByLibrary.simpleMessage("CSV"),
+    "uiCurrentNodeNotInFilter": MessageLookupByLibrary.simpleMessage(
+      "Текущий узел не отображается в отфильтрованных результатах.",
+    ),
+    "uiCurrentNodeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Текущий узел больше недоступен. Выберите другой узел.",
+    ),
     "uiCurrentPeriod": MessageLookupByLibrary.simpleMessage("Текущий период"),
     "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("Текущий профиль"),
     "uiCustomIcon": MessageLookupByLibrary.simpleMessage("Свой значок"),

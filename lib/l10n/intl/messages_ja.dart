@@ -4156,6 +4156,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiCropIcon": MessageLookupByLibrary.simpleMessage("アイコンを切り抜く"),
     "uiCsv": MessageLookupByLibrary.simpleMessage("CSV"),
+    "uiCurrentNodeNotInFilter": MessageLookupByLibrary.simpleMessage(
+      "現在のノードは絞り込み結果にありません。",
+    ),
+    "uiCurrentNodeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "現在のノードは利用できません。別のノードを選択してください。",
+    ),
     "uiCurrentPeriod": MessageLookupByLibrary.simpleMessage("現在の期間"),
     "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("現在のプロファイル"),
     "uiCustomIcon": MessageLookupByLibrary.simpleMessage("カスタムアイコン"),

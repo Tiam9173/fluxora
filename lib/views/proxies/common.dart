@@ -211,7 +211,12 @@ Future<void> _testProxyDelay(
       );
       final observedAt = DateTime.now();
       final network = networkEnvironment.contextFor(environment);
-      delayHistory.record(historyKey, result, now: observedAt, network: network);
+      delayHistory.record(
+        historyKey,
+        result,
+        now: observedAt,
+        network: network,
+      );
       unawaited(
         nodeQualityHistory.record(
           historyKey,
@@ -472,7 +477,22 @@ class _BatchDelayProgressListener with AppMessageListener {
   }
 }
 
-double getScrollToSelectedOffset({
+String? getSelectedNodeLocateNotice({
+  required String? selectedName,
+  required List<Proxy> sourceProxies,
+  required List<Proxy> visibleProxies,
+}) {
+  if (selectedName == null || selectedName.isEmpty) {
+    return appLocalizations.connectionNoSelection;
+  }
+  if (visibleProxies.any((proxy) => proxy.name == selectedName)) return null;
+  if (sourceProxies.any((proxy) => proxy.name == selectedName)) {
+    return appLocalizations.uiCurrentNodeNotInFilter;
+  }
+  return appLocalizations.uiCurrentNodeUnavailable;
+}
+
+double? getScrollToSelectedOffset({
   required String groupName,
   required List<Proxy> proxies,
 }) {
@@ -483,7 +503,7 @@ double getScrollToSelectedOffset({
   final findSelectedIndex = proxies.indexWhere(
     (proxy) => proxy.name == selectedProxyName,
   );
-  final selectedIndex = findSelectedIndex != -1 ? findSelectedIndex : 0;
-  final rows = (selectedIndex / columns).floor();
+  if (findSelectedIndex == -1) return null;
+  final rows = (findSelectedIndex / columns).floor();
   return rows * getItemHeight(proxyCardType) + (rows - 1) * 8;
 }

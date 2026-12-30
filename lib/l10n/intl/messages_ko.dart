@@ -4125,6 +4125,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiCropIcon": MessageLookupByLibrary.simpleMessage("아이콘 자르기"),
     "uiCsv": MessageLookupByLibrary.simpleMessage("CSV"),
+    "uiCurrentNodeNotInFilter": MessageLookupByLibrary.simpleMessage(
+      "현재 노드는 필터 결과에 없습니다.",
+    ),
+    "uiCurrentNodeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "현재 노드를 사용할 수 없습니다. 다른 노드를 선택하세요.",
+    ),
     "uiCurrentPeriod": MessageLookupByLibrary.simpleMessage("현재 기간"),
     "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("현재 프로필"),
     "uiCustomIcon": MessageLookupByLibrary.simpleMessage("사용자 지정 아이콘"),

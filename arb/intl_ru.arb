@@ -2879,6 +2879,14 @@
   "@uiLocateCurrentNode": {
     "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
   },
+  "uiCurrentNodeNotInFilter": "Текущий узел не отображается в отфильтрованных результатах.",
+  "@uiCurrentNodeNotInFilter": {
+    "description": "Fluxora UI: current node locate action"
+  },
+  "uiCurrentNodeUnavailable": "Текущий узел больше недоступен. Выберите другой узел.",
+  "@uiCurrentNodeUnavailable": {
+    "description": "Fluxora UI: current node locate action"
+  },
   "uiSelectThisProfileToTestLatency": "Выберите этот профиль для проверки задержки",
   "@uiSelectThisProfileToTestLatency": {
     "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"

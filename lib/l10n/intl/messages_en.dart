@@ -5054,6 +5054,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiCropIcon": MessageLookupByLibrary.simpleMessage("Crop icon"),
     "uiCsv": MessageLookupByLibrary.simpleMessage("CSV"),
+    "uiCurrentNodeNotInFilter": MessageLookupByLibrary.simpleMessage(
+      "The current node is not in the filtered results.",
+    ),
+    "uiCurrentNodeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "The current node is no longer available. Select another node.",
+    ),
     "uiCurrentPeriod": MessageLookupByLibrary.simpleMessage("Current period"),
     "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("Current profile"),
     "uiCustomIcon": MessageLookupByLibrary.simpleMessage("Custom icon"),

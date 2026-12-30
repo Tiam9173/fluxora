@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:riverpod/misc.dart' show Override;
 import 'package:flutter_svg/svg.dart' show SvgPicture;
 import 'package:intl/intl.dart';
 // Test-only platform fakes, matching the existing AppPath isolation tests.
@@ -316,6 +317,7 @@ void main() {
     bool systemProxy = false,
     String? platform,
     bool sidebarOutsideNavigator = false,
+    List<Override> extraOverrides = const [],
   }) async {
     System.platformOverride =
         platform ?? (size.width < 1000 ? 'android' : 'windows');
@@ -371,6 +373,7 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
+        ...extraOverrides,
         chainProxyConfigProvider.overrideWith((ref) => _VisualChainManager()),
         if (systemProxy) systemProxyAppliedProvider.overrideWith((ref) => true),
         startButtonSelectorStateProvider.overrideWith(
@@ -4216,6 +4219,66 @@ void main() {
         expect(result?['flags'], {'AI': true, 'ads': false});
       },
       skip: !const bool.fromEnvironment('SCRIPT_NATIVE'),
+    );
+  }
+
+  for (final availableResult in [true, false]) {
+    testWidgets(
+      'script options do not open after profile changes while waiting ($availableResult)',
+      (tester) async {
+        final available = Completer<bool>();
+        final script = Script(
+          id: 'r42-script-source',
+          label: 'R42 synthetic script',
+          content:
+              'const Compatible_With_Fluxora = {}; const ruleOptionsEnable = { sample: true };',
+          compatible: true,
+        );
+        final container = await show(
+          tester,
+          page: PageLabel.proxies,
+          reduce: true,
+          groups: const [Group(name: 'R42 group', type: GroupType.Selector)],
+          extraOverrides: [
+            scriptOptionsAvailableProvider(
+              script,
+            ).overrideWith((ref) => available.future),
+          ],
+        );
+        container.read(scriptStateProvider.notifier).setScript(script);
+        await tester.runAsync(
+          () => container.read(scriptStateProvider.notifier).setId(script.id),
+        );
+        await tester.pumpAndSettle();
+
+        final customButton = find.byTooltip(appLocalizations.custom);
+        expect(customButton, findsOneWidget);
+        await tester.tap(customButton);
+        await tester.pump();
+        expect(available.isCompleted, isFalse);
+
+        container
+            .read(profilesProvider.notifier)
+            .setProfile(
+              const Profile(
+                id: 'r42-next-profile',
+                label: 'Next profile',
+                autoUpdateDuration: Duration(days: 1),
+              ),
+            );
+        container.read(currentProfileIdProvider.notifier).value =
+            'r42-next-profile';
+        available.complete(availableResult);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(
+          find.text(appLocalizations.uiLoadingConfigurationOptions),
+          findsNothing,
+        );
+        expect(find.text(appLocalizations.custom), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
     );
   }
 

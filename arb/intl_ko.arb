@@ -2879,6 +2879,14 @@
   "@uiLocateCurrentNode": {
     "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"
   },
+  "uiCurrentNodeNotInFilter": "현재 노드는 필터 결과에 없습니다.",
+  "@uiCurrentNodeNotInFilter": {
+    "description": "Fluxora UI: current node locate action"
+  },
+  "uiCurrentNodeUnavailable": "현재 노드를 사용할 수 없습니다. 다른 노드를 선택하세요.",
+  "@uiCurrentNodeUnavailable": {
+    "description": "Fluxora UI: current node locate action"
+  },
   "uiSelectThisProfileToTestLatency": "이 프로필을 선택하면 지연 시간을 테스트할 수 있습니다",
   "@uiSelectThisProfileToTestLatency": {
     "description": "Fluxora UI: lib/views/proxies/notification_switch_card.dart"

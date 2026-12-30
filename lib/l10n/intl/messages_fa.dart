@@ -5038,6 +5038,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiCropIcon": MessageLookupByLibrary.simpleMessage("برش آیکون"),
     "uiCsv": MessageLookupByLibrary.simpleMessage("فایل CSV"),
+    "uiCurrentNodeNotInFilter": MessageLookupByLibrary.simpleMessage(
+      "گره فعلی در نتایج فیلترشده نیست.",
+    ),
+    "uiCurrentNodeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "گره فعلی دیگر در دسترس نیست. گره دیگری انتخاب کنید.",
+    ),
     "uiCurrentPeriod": MessageLookupByLibrary.simpleMessage("دورهٔ فعلی"),
     "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("پروفایل فعلی"),
     "uiCustomIcon": MessageLookupByLibrary.simpleMessage("نماد سفارشی"),

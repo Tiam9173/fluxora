@@ -3727,6 +3727,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "uiCropIcon": MessageLookupByLibrary.simpleMessage("裁切圖示"),
     "uiCsv": MessageLookupByLibrary.simpleMessage("CSV 檔案"),
+    "uiCurrentNodeNotInFilter": MessageLookupByLibrary.simpleMessage(
+      "目前節點不在篩選結果中。",
+    ),
+    "uiCurrentNodeUnavailable": MessageLookupByLibrary.simpleMessage(
+      "目前節點已不存在，請重新選擇。",
+    ),
     "uiCurrentPeriod": MessageLookupByLibrary.simpleMessage("目前週期"),
     "uiCurrentProfile": MessageLookupByLibrary.simpleMessage("目前設定檔"),
     "uiCustomIcon": MessageLookupByLibrary.simpleMessage("自訂圖示"),
