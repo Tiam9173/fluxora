@@ -1,12 +1,14 @@
-import 'dart:io';
-
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:fluxora/models/core.dart';
 import 'package:fluxora/models/delay_history.dart';
+import 'package:fluxora/models/network_environment.dart';
 import 'package:fluxora/services/node_quality_history.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   late Directory temp;
@@ -329,14 +331,29 @@ void main() {
       final burst = [for (var index = 0; index < 100; index++) item(index)];
       await Future.wait([
         for (final entry in burst)
-          store.record(entry.key, entry.result, now: now),
+          store.record(
+            entry.key,
+            entry.result,
+            now: now,
+            network:
+                int.parse(
+                  entry.key.profileId.substring('profile-'.length),
+                ).isEven
+                ? NetworkContext.wifi
+                : NetworkContext.mobile,
+          ),
       ]);
       final burstSaves = store.saveCountForTest;
       expect(burstSaves, 1);
 
       for (var index = 100; index < 200; index++) {
         final entry = item(index);
-        await store.record(entry.key, entry.result, now: now);
+        await store.record(
+          entry.key,
+          entry.result,
+          now: now,
+          network: index.isEven ? NetworkContext.wifi : NetworkContext.mobile,
+        );
       }
       final completedSaveCount = store.saveCountForTest;
       expect(completedSaveCount, burstSaves + 100);
@@ -346,10 +363,122 @@ void main() {
         final entry = item(index);
         final summary = await restored.read(entry.key, now: now);
         expect(summary.samples, hasLength(1));
-        expect(summary.samples.single.timedOut, index.isOdd);
+        final sample = summary.samples.single;
+        expect(sample.at, now);
+        expect(
+          sample.network,
+          index.isEven ? NetworkContext.wifi : NetworkContext.mobile,
+        );
+        expect(sample.timedOut, index.isOdd);
+        expect(sample.ms, index.isEven ? index + 1 : isNull);
       }
       restored.dispose();
       store.dispose();
+    },
+  );
+
+  test('interleaved clear and reset do not resurrect an old sample', () async {
+    final before = DateTime.now().toUtc();
+    final path =
+        '${temp.path}${Platform.pathSeparator}quality-clear-reset.json';
+    final store = NodeQualityHistory(filePathOverride: path);
+    await store.record(key, result(55), now: before);
+
+    await Future.wait([store.clear(key), store.reset()]);
+
+    final restored = NodeQualityHistory(filePathOverride: path);
+    expect((await restored.read(key, now: before)).samples, isEmpty);
+    restored.dispose();
+    store.dispose();
+  });
+
+  test(
+    'a sample arriving during the first atomic save is persisted in order',
+    () async {
+      final firstAt = DateTime.now().toUtc().subtract(
+        const Duration(minutes: 10),
+      );
+      final secondAt = firstAt.add(const Duration(minutes: 1));
+      final path =
+          '${temp.path}${Platform.pathSeparator}quality-write-order.json';
+      final store = NodeQualityHistory(filePathOverride: path);
+      final gate = _SplitHistoryWriteGate(
+        directory: temp.path,
+        baseName: p.basename(path),
+      );
+      var firstDone = false;
+      var secondDone = false;
+
+      try {
+        // Complete the initial load before installing the write proxy.
+        await store.read(key, now: firstAt);
+        await gate.run(() async {
+          final first = store
+              .record(
+                key,
+                result(41),
+                now: firstAt,
+                network: NetworkContext.wifi,
+              )
+              .whenComplete(() => firstDone = true);
+          await gate.firstEntered.future.timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => throw TestFailure(
+              'first history write did not reach the split-write pause',
+            ),
+          );
+
+          final second = store
+              .record(
+                key,
+                result(-1, timedOut: true),
+                now: secondAt,
+                network: NetworkContext.mobile,
+              )
+              .whenComplete(() => secondDone = true);
+          // Let the second record reach the in-memory queue without using a
+          // timing-dependent sleep. Its final persistence remains gated.
+          await Future<void>.delayed(Duration.zero);
+          expect(firstDone, isFalse);
+          expect(secondDone, isFalse);
+
+          gate.firstRelease.complete();
+          await gate.secondEntered.future.timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => throw TestFailure(
+              'second history write did not reach the split-write pause',
+            ),
+          );
+          expect(firstDone, isTrue);
+          expect(secondDone, isFalse);
+
+          gate.secondRelease.complete();
+          await Future.wait([first, second]).timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => throw TestFailure(
+              'history writes did not finish after both releases',
+            ),
+          );
+        });
+
+        expect(store.saveCountForTest, 2);
+        final restored = NodeQualityHistory(filePathOverride: path);
+        final samples = (await restored.read(key, now: secondAt)).samples;
+        expect(samples, hasLength(2));
+        expect(samples[0].at, firstAt);
+        expect(samples[0].network, NetworkContext.wifi);
+        expect(samples[0].timedOut, isFalse);
+        expect(samples[0].ms, 41);
+        expect(samples[1].at, secondAt);
+        expect(samples[1].network, NetworkContext.mobile);
+        expect(samples[1].timedOut, isTrue);
+        expect(samples[1].ms, isNull);
+        restored.dispose();
+      } finally {
+        if (!gate.firstRelease.isCompleted) gate.firstRelease.complete();
+        if (!gate.secondRelease.isCompleted) gate.secondRelease.complete();
+        store.dispose();
+      }
     },
   );
 
@@ -419,3 +548,79 @@ String _digest(DelayHistoryKey key) => sha256
       ),
     )
     .toString();
+
+class _SplitHistoryWriteGate {
+  _SplitHistoryWriteGate({required this.directory, required this.baseName});
+
+  final String directory;
+  final String baseName;
+  final firstEntered = Completer<void>();
+  final firstRelease = Completer<void>();
+  final secondEntered = Completer<void>();
+  final secondRelease = Completer<void>();
+  int writes = 0;
+
+  Future<T> run<T>(Future<T> Function() action) {
+    final parent = Zone.current;
+    return IOOverrides.runZoned(
+      action,
+      createFile: (path) {
+        final file = parent.run(() => File(path));
+        final name = p.basename(path);
+        if (p.dirname(path) == directory &&
+            name.startsWith('$baseName.') &&
+            name.endsWith('.tmp')) {
+          return _SplitHistoryFile(file, this);
+        }
+        return file;
+      },
+    );
+  }
+}
+
+class _SplitHistoryFile extends Fake implements File {
+  _SplitHistoryFile(this.file, this.gate);
+
+  final File file;
+  final _SplitHistoryWriteGate gate;
+
+  @override
+  String get path => file.path;
+
+  @override
+  Future<bool> exists() => file.exists();
+
+  @override
+  Future<String> readAsString({Encoding encoding = utf8}) =>
+      file.readAsString(encoding: encoding);
+
+  @override
+  Future<File> writeAsString(
+    String contents, {
+    Encoding encoding = utf8,
+    FileMode mode = FileMode.write,
+    bool flush = false,
+  }) async {
+    final write = ++gate.writes;
+    final bytes = encoding.encode(contents);
+    final splitAt = bytes.length ~/ 2;
+    file.writeAsBytesSync(bytes.sublist(0, splitAt), flush: true);
+    final entered = write == 1 ? gate.firstEntered : gate.secondEntered;
+    final release = write == 1 ? gate.firstRelease : gate.secondRelease;
+    entered.complete();
+    await release.future;
+    file.writeAsBytesSync(
+      bytes.sublist(splitAt),
+      mode: FileMode.append,
+      flush: flush,
+    );
+    return file;
+  }
+
+  @override
+  Future<File> rename(String newPath) => file.rename(newPath);
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) =>
+      file.delete(recursive: recursive);
+}
