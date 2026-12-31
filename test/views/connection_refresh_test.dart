@@ -661,6 +661,112 @@ void main() {
     },
   );
 
+  testWidgets(
+    'the current queued refresh reports its failure and can be retried',
+    (tester) async {
+      final container = await show(tester, live: _records(2));
+      final previous = container.read(connectionsProvider);
+      final requestA = Completer<String>();
+      core.pending = requestA.future;
+      await tester.pump(const Duration(seconds: 1));
+
+      globalState.backgroundMode.value = true;
+      await tester.pump();
+      final requestB = Completer<String>();
+      core.pending = requestB.future;
+      globalState.backgroundMode.value = false;
+      await tester.pump();
+      await tester.pump();
+
+      requestA.complete(jsonEncode({'connections': _records(99)}));
+      await tester.pump();
+      for (var i = 0; i < 20 && core.reads < 3; i++) {
+        await tester.pump();
+      }
+      expect(core.reads, greaterThanOrEqualTo(3));
+      requestB.completeError(StateError('current IPC failure'));
+      for (
+        var i = 0;
+        i < 20 &&
+            find
+                .text(appLocalizations.uiRefreshFailedShowingTheLastSnapshot)
+                .evaluate()
+                .isEmpty;
+        i++
+      ) {
+        await tester.pump();
+      }
+
+      expect(container.read(connectionsProvider), same(previous));
+      expect(
+        find.text(appLocalizations.uiRefreshFailedShowingTheLastSnapshot),
+        findsOneWidget,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+
+      core.pending = null;
+      core.reply = jsonEncode({'connections': _records(3)});
+      await tester.tap(find.text(appLocalizations.retry));
+      await tester.pump();
+      await tester.pump();
+      expect(container.read(connectionsProvider), hasLength(3));
+      expect(
+        find.text(appLocalizations.uiRefreshFailedShowingTheLastSnapshot),
+        findsNothing,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'an empty snapshot clears loading for queued success and failure',
+    (tester) async {
+      for (final fail in [false, true]) {
+        core.pending = null;
+        core.reply = '{"connections":[]}';
+        globalState.backgroundMode.value = false;
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+
+        await show(tester);
+        final expectedReads = core.reads + 2;
+        final requestA = Completer<String>();
+        core.pending = requestA.future;
+        await tester.pump(const Duration(seconds: 1));
+
+        globalState.backgroundMode.value = true;
+        await tester.pump();
+        final requestB = Completer<String>();
+        core.pending = requestB.future;
+        globalState.backgroundMode.value = false;
+        await tester.pump();
+        await tester.pump();
+        requestA.complete('{"connections":[]}');
+        await tester.pump();
+        for (var i = 0; i < 20 && core.reads < expectedReads; i++) {
+          await tester.pump();
+        }
+        expect(core.reads, greaterThanOrEqualTo(expectedReads));
+        if (fail) {
+          requestB.completeError(StateError('empty current IPC failure'));
+        } else {
+          requestB.complete('{"connections":[]}');
+        }
+        await tester.pump();
+
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+        expect(
+          find.text(appLocalizations.uiRefreshFailedShowingTheLastSnapshot),
+          fail ? findsOneWidget : findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   for (final platform in ['windows', 'android', 'macos', 'linux']) {
     testWidgets(
       'background and history transitions preserve polling on $platform',

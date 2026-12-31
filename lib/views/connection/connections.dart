@@ -161,32 +161,26 @@ class _ConnectionsViewState extends ConsumerState<_ConnectionsPanel>
   Future<void> _updateConnections({int? generation}) async {
     final requestGeneration = generation ?? _lifecycleGeneration;
     var firstRun = true;
-    try {
-      await _connectionUpdateGate.run(() async {
-        final runGeneration = firstRun
-            ? requestGeneration
-            : _lifecycleGeneration;
-        firstRun = false;
-        try {
-          await _refreshConnectionsOnce(runGeneration);
-        } catch (_) {
-          // A superseded request must not abort a queued refresh for the
-          // current lifecycle.
-          if (runGeneration == _lifecycleGeneration) rethrow;
+    await _connectionUpdateGate.run(() async {
+      final runGeneration = firstRun ? requestGeneration : _lifecycleGeneration;
+      firstRun = false;
+      try {
+        await _refreshConnectionsOnce(runGeneration);
+      } catch (_) {
+        if (mounted &&
+            runGeneration == _lifecycleGeneration &&
+            _scope != _ConnectionScope.closed) {
+          setState(() => _refreshFailed = true);
         }
-      });
-    } catch (_) {
-      if (mounted &&
-          requestGeneration == _lifecycleGeneration &&
-          _scope != _ConnectionScope.closed) {
-        setState(() => _refreshFailed = true);
+        commonPrint.log('Connections refresh failed');
+      } finally {
+        // A queued refresh executes inside the first caller's gate run. Tie
+        // loading/error state to the generation that actually performed it.
+        if (mounted && runGeneration == _lifecycleGeneration && _loading) {
+          setState(() => _loading = false);
+        }
       }
-      commonPrint.log('Connections refresh failed');
-    } finally {
-      if (mounted && requestGeneration == _lifecycleGeneration && _loading) {
-        setState(() => _loading = false);
-      }
-    }
+    });
   }
 
   Future<void> _refreshConnectionsOnce(int generation) async {
