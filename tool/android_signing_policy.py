@@ -517,7 +517,9 @@ def verify_apk(
     if actual_digests != {expected_digest}:
         raise ApkVerificationError(
             "INVALID_SIGNATURE",
-            "APK signer does not match the configured Android keystore",
+            "APK signer does not match the configured Android keystore "
+            f"(keystore certificate SHA-256: {expected_digest}; "
+            f"APK signer certificate SHA-256: {', '.join(sorted(actual_digests)) or 'none'})",
         )
     return "SIGNED_APK"
 

@@ -436,7 +436,7 @@ class AndroidSigningPolicyTest(unittest.TestCase):
                     return subprocess.CompletedProcess(command, 0, output, b"")
                 return subprocess.CompletedProcess(command, 0, certificate, b"")
 
-            with self.assertRaisesRegex(ValueError, "does not match"):
+            with self.assertRaisesRegex(ValueError, "does not match") as raised:
                 policy.verify_apk(
                     apk,
                     "formal",
@@ -447,6 +447,8 @@ class AndroidSigningPolicyTest(unittest.TestCase):
                     store_password="synthetic-only",
                     run=wrong_signer,
                 )
+            self.assertIn(certificate_digest, str(raised.exception))
+            self.assertIn("0" * 64, str(raised.exception))
 
     def test_formal_apk_rejects_missing_keystore_or_failed_apksigner(self) -> None:
         with _temporary_directory() as temp_dir:
