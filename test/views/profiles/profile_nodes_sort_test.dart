@@ -1,7 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxora/clash/core.dart';
+import 'package:fluxora/clash/interface.dart';
 import 'package:fluxora/common/common.dart';
 import 'package:fluxora/controller.dart';
 import 'package:fluxora/enum/enum.dart';
@@ -11,7 +17,21 @@ import 'package:fluxora/providers/app.dart';
 import 'package:fluxora/providers/state.dart';
 import 'package:fluxora/state.dart';
 import 'package:fluxora/views/profiles/profile_nodes_view.dart';
+import 'package:fluxora/widgets/fluxora/fluxora_latency_badge.dart';
 import '../../support/test_localizations.dart';
+
+class _ControlledDelayCore extends Fake implements ClashHandlerInterface {
+  final requests = <({String url, String name})>[];
+  final responses = <Completer<String>>[];
+
+  @override
+  Future<String> asyncTestDelay(String url, String proxyName) {
+    requests.add((url: url, name: proxyName));
+    final response = Completer<String>();
+    responses.add(response);
+    return response.future;
+  }
+}
 
 /// The **profile nodes page** sort, driven through the real widget.
 ///
@@ -45,6 +65,8 @@ void main() {
   setUp(() {
     ProfileNodesView.delaysOverrideForTest = null;
     ProfileNodesView.proxiesOverrideForTest = null;
+    ProfileNodesView.sortedProxiesRecomputedForTest = null;
+    ProfileNodesView.legacyDelayProjectionInvalidationForTest = false;
     globalState.appState = AppState(
       viewSize: const Size(400, 800),
       brightness: Brightness.dark,
@@ -60,6 +82,8 @@ void main() {
   tearDown(() {
     ProfileNodesView.delaysOverrideForTest = null;
     ProfileNodesView.proxiesOverrideForTest = null;
+    ProfileNodesView.sortedProxiesRecomputedForTest = null;
+    ProfileNodesView.legacyDelayProjectionInvalidationForTest = false;
   });
 
   /// Pumps the page on `(name, type)` pairs, preserving the given order.
@@ -72,8 +96,9 @@ void main() {
 
   Future<void> pumpTypedNodes(
     WidgetTester tester,
-    List<(String, String)> nodes,
-  ) async {
+    List<(String, String)> nodes, {
+    String profileId = 'r7123-nodes',
+  }) async {
     capturedRef = null;
     ProfileNodesView.proxiesOverrideForTest = [
       for (final (name, type) in nodes)
@@ -96,8 +121,8 @@ void main() {
               capturedRef = ref;
               return ProfileNodesView(
                 profile: Profile(
-                  id: 'r7123-nodes',
-                  label: 'R7123',
+                  id: profileId,
+                  label: profileId,
                   autoUpdateDuration: const Duration(days: 1),
                 ),
               );
@@ -113,8 +138,13 @@ void main() {
   }
 
   /// Pumps the page on [names] (in the given order), every node typed `vless`.
-  Future<void> pumpNodes(WidgetTester tester, List<String> names) =>
-      pumpTypedNodes(tester, [for (final name in names) (name, 'vless')]);
+  Future<void> pumpNodes(
+    WidgetTester tester,
+    List<String> names, {
+    String profileId = 'r7123-nodes',
+  }) => pumpTypedNodes(tester, [
+    for (final name in names) (name, 'vless'),
+  ], profileId: profileId);
 
   /// Opens the overflow menu and taps the sort entry labelled [label].
   Future<void> chooseSort(WidgetTester tester, String label) async {
@@ -414,6 +444,269 @@ void main() {
       ], reason: 'a name-ordered result would be [Alpha, Zebra]');
     });
   });
+
+  testWidgets('latency refresh preserves the name-sorted projection', (
+    tester,
+  ) async {
+    final previousCore = clashCore.clashInterface;
+    final core = _ControlledDelayCore();
+    clashCore.clashInterface = core;
+    try {
+      const names = ['Zulu', 'Alpha', 'Beta'];
+      await pumpNodes(tester, names);
+      globalState.config = globalState.config.copyWith(
+        currentProfileId: 'r7123-nodes',
+      );
+      await chooseSort(tester, appLocalizations.nodeSortName);
+
+      var recomputations = 0;
+      ProfileNodesView.sortedProxiesRecomputedForTest = (_) {
+        recomputations++;
+      };
+      await tester.tap(find.byType(FluxoraLatencyBadge).first);
+      await tester.pump();
+      expect(core.requests, hasLength(1));
+      expect(
+        recomputations,
+        0,
+        reason: 'the in-flight latency must not invalidate name projection',
+      );
+      final request = core.requests.single;
+      core.responses.single.complete(
+        jsonEncode({'name': request.name, 'url': request.url, 'value': 25}),
+      );
+      await tester.pumpAndSettle();
+
+      expect(recomputations, 0);
+      expect(renderedNames(tester, names), ['Alpha', 'Beta', 'Zulu']);
+      expect(
+        tester
+            .widget<FluxoraLatencyBadge>(find.byType(FluxoraLatencyBadge).first)
+            .delay,
+        25,
+      );
+      expect(tester.takeException(), isNull);
+    } finally {
+      ProfileNodesView.sortedProxiesRecomputedForTest = null;
+      clashCore.clashInterface = previousCore;
+    }
+  });
+
+  testWidgets('only-failed projection follows live delay results', (
+    tester,
+  ) async {
+    final previousCore = clashCore.clashInterface;
+    final core = _ControlledDelayCore();
+    clashCore.clashInterface = core;
+    try {
+      const names = ['Alpha'];
+      await pumpNodes(tester, names);
+      globalState.config = globalState.config.copyWith(
+        currentProfileId: 'r7123-nodes',
+      );
+
+      await tester.tap(find.byType(FluxoraLatencyBadge).first);
+      await tester.pump();
+      core.responses.single.completeError(StateError('synthetic failure'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(appLocalizations.nodeOnlyFailed));
+      await tester.pumpAndSettle();
+      expect(renderedNames(tester, names), names);
+
+      var recomputations = 0;
+      ProfileNodesView.sortedProxiesRecomputedForTest = (_) {
+        recomputations++;
+      };
+      await tester.tap(find.byType(FluxoraLatencyBadge).first);
+      await tester.pump();
+      expect(core.requests, hasLength(2));
+      core.responses.last.complete(
+        jsonEncode({
+          'name': core.requests.last.name,
+          'url': core.requests.last.url,
+          'value': 25,
+        }),
+      );
+      await tester.pumpAndSettle();
+
+      expect(recomputations, 2);
+      expect(renderedNames(tester, names), isEmpty);
+      expect(tester.takeException(), isNull);
+    } finally {
+      ProfileNodesView.sortedProxiesRecomputedForTest = null;
+      clashCore.clashInterface = previousCore;
+    }
+  });
+
+  testWidgets(
+    'R44 synthetic latency-update cache benchmark',
+    (tester) async {
+      final previousCore = clashCore.clashInterface;
+      final core = _ControlledDelayCore();
+      clashCore.clashInterface = core;
+      final rows = <Map<String, Object?>>[];
+      final requestedCounts = Platform.environment['R44_NODE_BENCH_COUNTS'];
+      final counts = requestedCounts == null
+          ? [200, 1000, 5000]
+          : requestedCounts.split(',').map(int.parse).toList();
+      final samplesPerMode =
+          int.tryParse(Platform.environment['R44_NODE_BENCH_SAMPLES'] ?? '') ??
+          10;
+      final outputPath = Platform.environment['R44_NODE_BENCHMARK_OUTPUT'];
+      final outputFile = outputPath == null || outputPath.isEmpty
+          ? null
+          : File(outputPath);
+      final requestedModes = Platform.environment['R44_NODE_BENCH_MODES'];
+      final modes = requestedModes == null
+          ? [
+              appLocalizations.nodeSortDefault,
+              appLocalizations.nodeSortName,
+              appLocalizations.nodeSortProtocol,
+              appLocalizations.nodeSortDelay,
+            ]
+          : requestedModes.split(',').map((mode) {
+              return switch (mode) {
+                'default' => appLocalizations.nodeSortDefault,
+                'name' => appLocalizations.nodeSortName,
+                'protocol' => appLocalizations.nodeSortProtocol,
+                'delay' => appLocalizations.nodeSortDelay,
+                _ => throw ArgumentError.value(mode, 'R44_NODE_BENCH_MODES'),
+              };
+            }).toList();
+      final includeStress =
+          Platform.environment['R44_NODE_BENCH_STRESS'] != '0';
+
+      Future<int> sample({required bool legacy, required int count}) async {
+        var recomputations = 0;
+        ProfileNodesView.legacyDelayProjectionInvalidationForTest = legacy;
+        ProfileNodesView.sortedProxiesRecomputedForTest = (proxyCount) {
+          expect(proxyCount, count);
+          recomputations++;
+        };
+        try {
+          final requestIndex = core.requests.length;
+          await tester.tap(find.byType(FluxoraLatencyBadge).first);
+          await tester.pump();
+          expect(core.requests, hasLength(requestIndex + 1));
+          final request = core.requests[requestIndex];
+          core.responses[requestIndex].complete(
+            jsonEncode({'name': request.name, 'url': request.url, 'value': 25}),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<FluxoraLatencyBadge>(
+                  find.byType(FluxoraLatencyBadge).first,
+                )
+                .delay,
+            25,
+          );
+        } finally {
+          ProfileNodesView.legacyDelayProjectionInvalidationForTest = false;
+          ProfileNodesView.sortedProxiesRecomputedForTest = null;
+        }
+        return recomputations;
+      }
+
+      Future<void> runSort(String label, int count, {int? sampleLimit}) async {
+        final samples = sampleLimit ?? samplesPerMode;
+        await chooseSort(tester, label);
+        for (var index = 0; index < 3 + samples; index++) {
+          final variants = index.isEven ? [true, false] : [false, true];
+          for (final legacy in variants) {
+            final watch = Stopwatch()..start();
+            final recomputations = await sample(legacy: legacy, count: count);
+            watch.stop();
+            expect(
+              recomputations,
+              label == appLocalizations.nodeSortDelay || legacy ? 2 : 0,
+              reason: '$label legacy=$legacy projection recomputations',
+            );
+            rows.add({
+              'nodes': count,
+              'sort': label,
+              'variant': legacy ? 'legacy-invalidation' : 'optimized',
+              'warmup': index < 3,
+              'sample': index < 3 ? index + 1 : index - 2,
+              'elapsedUs': watch.elapsedMicroseconds,
+              'projectionRecomputations': recomputations,
+            });
+            if (outputFile != null) {
+              await tester.runAsync(
+                () => outputFile.writeAsString(
+                  const JsonEncoder.withIndent('  ').convert(rows),
+                ),
+              );
+            }
+          }
+        }
+      }
+
+      try {
+        for (final count in counts) {
+          final profileId = 'r44-nodes-$count';
+          await pumpNodes(tester, [
+            for (var index = 0; index < count; index++) 'Node-$count-$index',
+          ], profileId: profileId);
+          globalState.config = globalState.config.copyWith(
+            currentProfileId: profileId,
+          );
+          var loadedCount = 0;
+          ProfileNodesView.sortedProxiesRecomputedForTest = (proxyCount) {
+            loadedCount = proxyCount;
+          };
+          await chooseSort(tester, appLocalizations.nodeSortName);
+          await chooseSort(tester, appLocalizations.nodeSortDefault);
+          expect(
+            loadedCount,
+            count,
+            reason: 'profile ID change must load each requested node count',
+          );
+          ProfileNodesView.sortedProxiesRecomputedForTest = null;
+
+          for (final mode in modes) {
+            await runSort(mode, count);
+          }
+        }
+
+        if (includeStress) {
+          const count = 10000;
+          const profileId = 'r44-nodes-10000';
+          await pumpNodes(tester, [
+            for (var index = 0; index < count; index++) 'Node-10000-$index',
+          ], profileId: profileId);
+          globalState.config = globalState.config.copyWith(
+            currentProfileId: profileId,
+          );
+          var loadedCount = 0;
+          ProfileNodesView.sortedProxiesRecomputedForTest = (proxyCount) {
+            loadedCount = proxyCount;
+          };
+          await chooseSort(tester, appLocalizations.nodeSortName);
+          expect(loadedCount, count);
+          ProfileNodesView.sortedProxiesRecomputedForTest = null;
+          await runSort(appLocalizations.nodeSortName, count, sampleLimit: 1);
+        }
+
+        expect(
+          core.requests,
+          hasLength(
+            counts.length * modes.length * (3 + samplesPerMode) * 2 +
+                (includeStress ? 8 : 0),
+          ),
+        );
+        // ignore: avoid_print
+        print(jsonEncode(rows));
+      } finally {
+        ProfileNodesView.sortedProxiesRecomputedForTest = null;
+        ProfileNodesView.legacyDelayProjectionInvalidationForTest = false;
+        clashCore.clashInterface = previousCore;
+      }
+    },
+    skip: Platform.environment['R44_NODE_BENCH'] != '1',
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
 
   group('override isolation', () {
     const names = ['Node-A', 'Node-B', 'Node-C'];

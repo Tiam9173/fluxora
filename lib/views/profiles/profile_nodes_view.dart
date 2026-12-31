@@ -61,7 +61,16 @@ class ProfileNodesView extends StatefulWidget {
   static List<Map<String, dynamic>>? proxiesOverrideForTest;
 
   @visibleForTesting
+  static void Function(int proxyCount)? sortedProxiesRecomputedForTest;
+
+  @visibleForTesting
   static Map<String, dynamic>? runtimeConfigOverrideForTest;
+
+  @visibleForTesting
+  static bool legacyDelayProjectionInvalidationForTest = false;
+
+  @visibleForTesting
+  static void Function(int groupMemberships)? testUrlGroupIndexBuiltForTest;
 
   @visibleForTesting
   static Future<List<Map<String, dynamic>>> Function(String)?
@@ -99,6 +108,9 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   final Map<String, int?> _delays = {};
   Object? _sortedProxiesCacheKey;
   List<Map<String, dynamic>> _sortedProxiesCache = const [];
+  List<Group>? _testUrlGroups;
+  String? _testUrlGroupPreference;
+  final Map<String, Group> _testUrlGroupByProxyName = {};
   int _delayRevision = 0;
   _NodeSortMode _sortMode = _NodeSortMode.original;
   bool _batchTesting = false;
@@ -110,15 +122,20 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   String? _protocolFilter;
   bool _onlyFailed = false;
 
-  void _invalidateSortedProxiesCache() {
+  // Only delay sort and "only failed" include this revision in the cache key.
+  void _delayResultsChanged() {
     _delayRevision++;
-    _sortedProxiesCacheKey = null;
+    if (ProfileNodesView.legacyDelayProjectionInvalidationForTest) {
+      _sortedProxiesCacheKey = null;
+    }
   }
 
   @override
   void dispose() {
     _loadGeneration++;
     _cancelBatch = true;
+    _testUrlGroupByProxyName.clear();
+    _testUrlGroups = null;
     _searchController.dispose();
     super.dispose();
   }
@@ -148,7 +165,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       _failures.clear();
       _measuredNames.clear();
       _delays.removeWhere((_, delay) => delay == 0);
-      _invalidateSortedProxiesCache();
+      _delayResultsChanged();
     });
     try {
       final override = ProfileNodesView.proxiesOverrideForTest;
@@ -182,7 +199,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         _delays.removeWhere(
           (name, _) => !names.contains(name) || ambiguous.contains(name),
         );
-        _invalidateSortedProxiesCache();
+        _delayResultsChanged();
         _ambiguousNames = ambiguous;
         _references = references;
         _selected.removeWhere((key) => !keys.contains(key));
@@ -503,19 +520,43 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
   String _testUrlForNode(String name) {
     final container = ProviderScope.containerOf(context, listen: false);
     final groups = container.read(groupsProvider);
-    Group? matchingGroup;
-    for (final group in groups) {
-      if (!group.all.any((proxy) => proxy.name == name)) continue;
-      if (group.name == _profile.currentGroupName) {
-        matchingGroup = group;
-        break;
+    final activeProfile = container.read(currentProfileProvider);
+    final preferredGroupName =
+        activeProfile != null && activeProfile.id == _profile.id
+        ? activeProfile.currentGroupName
+        : _profile.currentGroupName;
+    var sameGroups = _testUrlGroups?.length == groups.length;
+    if (sameGroups) {
+      for (var index = 0; index < groups.length; index++) {
+        if (!identical(_testUrlGroups![index], groups[index])) {
+          sameGroups = false;
+          break;
+        }
       }
-      matchingGroup ??= group;
+    }
+    if (!sameGroups || _testUrlGroupPreference != preferredGroupName) {
+      _testUrlGroupByProxyName.clear();
+      var groupMemberships = 0;
+      for (final group in groups) {
+        for (final proxy in group.all) {
+          groupMemberships++;
+          final previous = _testUrlGroupByProxyName[proxy.name];
+          if (previous == null ||
+              (group.name == preferredGroupName &&
+                  previous.name != preferredGroupName)) {
+            _testUrlGroupByProxyName[proxy.name] = group;
+          }
+        }
+      }
+      _testUrlGroups = List.of(groups);
+      _testUrlGroupPreference = preferredGroupName;
+      ProfileNodesView.testUrlGroupIndexBuiltForTest?.call(groupMemberships);
     }
 
     final proxyState = container.read(getProxyCardStateProvider(name));
     final fallbackUrl =
-        matchingGroup?.testUrl.getSafeValue(_testUrl) ?? _testUrl;
+        _testUrlGroupByProxyName[name]?.testUrl.getSafeValue(_testUrl) ??
+        _testUrl;
     final configuredUrl = proxyState.testUrl.getSafeValue(fallbackUrl);
     return container.read(getRealTestUrlProvider(configuredUrl));
   }
@@ -826,7 +867,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
           setState(() {
             _delays.remove(name);
             _failures.remove(name);
-            _invalidateSortedProxiesCache();
+            _delayResultsChanged();
           });
         }
         return;
@@ -838,7 +879,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
     final key = _historyKey(node, testUrl);
     setState(() {
       _delays[name] = 0;
-      _invalidateSortedProxiesCache();
+      _delayResultsChanged();
     });
     try {
       final environment = networkEnvironment.ticket;
@@ -881,14 +922,14 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
           _failures.remove(name);
         }
         _delays[name] = value == null || value <= 0 ? -1 : value;
-        _invalidateSortedProxiesCache();
+        _delayResultsChanged();
       });
     } catch (_) {
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _failures.remove(name);
         _delays[name] = -1;
-        _invalidateSortedProxiesCache();
+        _delayResultsChanged();
       });
     }
   }
@@ -902,59 +943,63 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       context.showSnackBar(appLocalizations.nodeTestUnavailable);
       return;
     }
+    final generation = _loadGeneration;
     final nodes = _sortedProxies
         .where((proxy) => proxy['name'] is String)
         .where((proxy) => !_source(proxy).retired)
         .where((proxy) => !_ambiguousNames.contains(proxy['name']?.toString()))
         .toList();
     if (nodes.isEmpty) return;
-    _RuntimeProxyIndex? runtimeProxyIndex;
-    _SourceNodeIndex? sourceNodeIndex;
-    if (_usesScriptOverride) {
-      try {
-        runtimeProxyIndex = _indexRuntimeProxyConfigs(
-          await _readRuntimeProxyConfigs(
-            sourceNames: nodes.map((proxy) => proxy['name'].toString()),
-          ),
-        );
-        sourceNodeIndex = _indexSourceNodes();
-      } catch (_) {
-        if (mounted) {
-          context.showSnackBar(appLocalizations.networkErrorRetryLater);
-        }
-        return;
-      }
-    }
-    if (!mounted) return;
     setState(() {
       _batchTesting = true;
       _cancelBatch = false;
       _batchDone = 0;
       _batchTotal = nodes.length;
     });
-    var next = 0;
-    Future<void> worker() async {
-      while (true) {
-        if (_cancelBatch) return;
-        final index = next++;
-        if (index >= nodes.length) return;
-        final node = nodes[index];
-        await _testProxy(
-          node['name'].toString(),
-          source: node,
-          runtimeProxyIndex: runtimeProxyIndex,
-          sourceNodeIndex: sourceNodeIndex,
-        );
-        if (!mounted) return;
-        setState(() => _batchDone++);
+    try {
+      _RuntimeProxyIndex? runtimeProxyIndex;
+      _SourceNodeIndex? sourceNodeIndex;
+      if (_usesScriptOverride) {
+        try {
+          runtimeProxyIndex = _indexRuntimeProxyConfigs(
+            await _readRuntimeProxyConfigs(
+              sourceNames: nodes.map((proxy) => proxy['name'].toString()),
+            ),
+          );
+          sourceNodeIndex = _indexSourceNodes();
+        } catch (_) {
+          if (mounted && generation == _loadGeneration && !_cancelBatch) {
+            context.showSnackBar(appLocalizations.networkErrorRetryLater);
+          }
+          return;
+        }
       }
-    }
+      if (!mounted || generation != _loadGeneration || _cancelBatch) return;
 
-    final concurrencyLimit = globalState.config.proxiesStyle.concurrencyLimit
-        .clamp(1, maxConcurrentDelayTests);
-    await Future.wait(List.generate(concurrencyLimit, (_) => worker()));
-    if (!mounted) return;
-    setState(() => _batchTesting = false);
+      var next = 0;
+      Future<void> worker() async {
+        while (true) {
+          if (_cancelBatch || generation != _loadGeneration) return;
+          final index = next++;
+          if (index >= nodes.length) return;
+          final node = nodes[index];
+          await _testProxy(
+            node['name'].toString(),
+            source: node,
+            runtimeProxyIndex: runtimeProxyIndex,
+            sourceNodeIndex: sourceNodeIndex,
+          );
+          if (!mounted || generation != _loadGeneration) return;
+          setState(() => _batchDone++);
+        }
+      }
+
+      final concurrencyLimit = globalState.config.proxiesStyle.concurrencyLimit
+          .clamp(1, maxConcurrentDelayTests);
+      await Future.wait(List.generate(concurrencyLimit, (_) => worker()));
+    } finally {
+      if (mounted) setState(() => _batchTesting = false);
+    }
   }
 
   List<Map<String, dynamic>> get _sortedProxies {
@@ -972,6 +1017,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       delayOverride,
     );
     if (_sortedProxiesCacheKey == cacheKey) return _sortedProxiesCache;
+    ProfileNodesView.sortedProxiesRecomputedForTest?.call(_proxies.length);
 
     final list = _proxies.where((proxy) {
       if (_exportMode && _source(proxy).retired) return false;
@@ -1080,7 +1126,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
       _delays.clear();
       _failures.clear();
       _measuredNames.clear();
-      _invalidateSortedProxiesCache();
+      _delayResultsChanged();
     });
   }
 
@@ -1187,7 +1233,7 @@ class _ProfileNodesViewState extends State<ProfileNodesView> {
         _profile = result.profile;
         if (source?.storedOnly == true || result.removed == 0) return;
         _delays.removeWhere((name, _) => names.contains(name));
-        _invalidateSortedProxiesCache();
+        _delayResultsChanged();
         _selected.removeWhere(
           (key) => key.$1 == null && names.contains(key.$2),
         );

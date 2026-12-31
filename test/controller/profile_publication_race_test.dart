@@ -319,13 +319,13 @@ void main() {
     ),
   );
 
-  void raceTest(String name, Future<void> Function() action) {
+  void raceTest(String name, Future<void> Function() action, {bool? skip}) {
     testWidgets(name, (tester) async {
       await mount(tester);
       await tester.runAsync(
         () => HttpOverrides.runWithHttpOverrides(action, _LoopbackHttp()),
       );
-    });
+    }, skip: skip);
   }
 
   Future<void> noStagingFiles() async => expect(
@@ -336,30 +336,33 @@ void main() {
     isEmpty,
   );
 
-  raceTest('insight baseline read is bounded and serializes deletion', () async {
-    final gate = _ProfileReadGate(file.path);
-    final request = incoming.stream.first;
-    final update = gate.run(
-      () => controller.updateProfileWithInsights(profile, validate: false),
-    );
-    final failure = failed(update);
-    await respond(await request, newer);
-    await gate.entered.future;
+  raceTest(
+    'insight baseline read is bounded and serializes deletion',
+    () async {
+      final gate = _ProfileReadGate(file.path);
+      final request = incoming.stream.first;
+      final update = gate.run(
+        () => controller.updateProfileWithInsights(profile, validate: false),
+      );
+      final failure = failed(update);
+      await respond(await request, newer);
+      await gate.entered.future;
 
-    var deletionFinished = false;
-    final deletion = controller.deleteProfile(profile.id).whenComplete(() {
-      deletionFinished = true;
-    });
-    expect(container.read(profilesProvider), isEmpty);
-    expect(deletionFinished, isFalse);
+      var deletionFinished = false;
+      final deletion = controller.deleteProfile(profile.id).whenComplete(() {
+        deletionFinished = true;
+      });
+      expect(container.read(profilesProvider), isEmpty);
+      expect(deletionFinished, isFalse);
 
-    gate.release.complete();
-    await Future.wait([deletion, failure]);
-    expect(gate.ends, [8 * 1024 * 1024 + 1]);
-    expect(await file.exists(), isFalse);
-    expect(container.read(profilesProvider), isEmpty);
-    await noStagingFiles();
-  });
+      gate.release.complete();
+      await Future.wait([deletion, failure]);
+      expect(gate.ends, [8 * 1024 * 1024 + 1]);
+      expect(await file.exists(), isFalse);
+      expect(container.read(profilesProvider), isEmpty);
+      await noStagingFiles();
+    },
+  );
 
   raceTest(
     'successful publication returns a safe node change summary',
@@ -398,6 +401,65 @@ rules: ["MATCH,DIRECT"]
       await noStagingFiles();
     },
   );
+
+  raceTest('R44 synthetic full subscription update benchmark', () async {
+    const nodeCount = 5000;
+    final content = StringBuffer('proxies:\n');
+    for (var index = 0; index < nodeCount; index++) {
+      content.writeln(
+        '  - {name: Node-$index, type: ss, server: '
+        'node-$index.example.invalid, port: 443, cipher: aes-128-gcm, '
+        'password: synthetic-$index}',
+      );
+    }
+    content.write('rules: ["MATCH,DIRECT"]\n');
+    final yaml = content.toString();
+    final rows = <Map<String, Object?>>[];
+
+    for (var sample = 1; sample <= 3; sample++) {
+      final ordinaryRequest = incoming.stream.first;
+      final ordinaryWatch = Stopwatch()..start();
+      final ordinary = controller.updateProfile(profile, validate: false);
+      await respond(await ordinaryRequest, yaml);
+      await ordinary;
+      ordinaryWatch.stop();
+
+      final insightRequest = incoming.stream.first;
+      final insightWatch = Stopwatch()..start();
+      final insights = controller.updateProfileWithInsights(
+        profile,
+        validate: false,
+      );
+      await respond(await insightRequest, yaml);
+      final summary = await insights;
+      insightWatch.stop();
+
+      expect(summary?.status, SubscriptionChangeStatus.compared);
+      expect(summary?.beforeCount, nodeCount);
+      expect(summary?.afterCount, nodeCount);
+      rows.add({
+        'sample': sample,
+        'nodes': nodeCount,
+        'bytes': utf8.encode(yaml).length,
+        'ordinaryFullUpdateUs': ordinaryWatch.elapsedMicroseconds,
+        'withInsightsFullUpdateUs': insightWatch.elapsedMicroseconds,
+        'insightsExtraUs':
+            insightWatch.elapsedMicroseconds -
+            ordinaryWatch.elapsedMicroseconds,
+        'requests': requestCount,
+      });
+    }
+
+    expect(requestCount, 6);
+    final outputPath = Platform.environment['R44_SUBSCRIPTION_FLOW_OUTPUT'];
+    if (outputPath != null && outputPath.isNotEmpty) {
+      await File(
+        outputPath,
+      ).writeAsString(const JsonEncoder.withIndent('  ').convert(rows));
+    }
+    // ignore: avoid_print
+    print(jsonEncode(rows));
+  }, skip: Platform.environment['R44_SUBSCRIPTION_FLOW_BENCH'] != '1');
 
   raceTest(
     'insights caller shares an ordinary pending download and its comparison',

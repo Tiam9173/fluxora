@@ -41,6 +41,8 @@ class _ProviderCore extends Fake implements ClashHandlerInterface {
   final delays = <Completer<String>>[];
   final delayRequests = <({String url, String proxyName})>[];
   Map<dynamic, dynamic> runtimeProxies = {};
+  Completer<Map>? runtimeProxySnapshot;
+  int runtimeProxyReads = 0;
   String externalProvidersJson = '[]';
 
   @override
@@ -52,7 +54,10 @@ class _ProviderCore extends Fake implements ClashHandlerInterface {
   }
 
   @override
-  Future<Map> getProxies() async => runtimeProxies;
+  Future<Map> getProxies() {
+    runtimeProxyReads++;
+    return runtimeProxySnapshot?.future ?? Future.value(runtimeProxies);
+  }
 
   @override
   FutureOr<String> getExternalProviders() async => externalProvidersJson;
@@ -132,6 +137,7 @@ void main() {
     ProfileNodesView.proxiesOverrideForTest = null;
     ProfileNodesView.runtimeConfigOverrideForTest = null;
     ProfileNodesView.parseImportOverrideForTest = null;
+    ProfileNodesView.testUrlGroupIndexBuiltForTest = null;
     System.platformOverride = null;
     await fixture.dispose();
   });
@@ -148,6 +154,7 @@ void main() {
     bool bindController = false,
     NodeQualityHistory? qualityHistory,
     String url = '',
+    Profile? profile,
   }) async {
     AppController? testController;
     System.platformOverride = platform;
@@ -218,7 +225,7 @@ void main() {
                       ),
               ),
               home: ProfileNodesView(
-                profile: fixture.profile.copyWith(url: url),
+                profile: (profile ?? fixture.profile).copyWith(url: url),
                 qualityHistory: qualityHistory,
               ),
             );
@@ -238,6 +245,56 @@ void main() {
     }
     await tester.pumpAndSettle();
     return testController;
+  }
+
+  Future<void> startBatchTest(WidgetTester tester) async {
+    await tester.tap(find.byTooltip(appLocalizations.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.nodeTestAll));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> finishRuntimeProxySnapshot(
+    WidgetTester tester,
+    _ProviderCore core,
+  ) async {
+    final snapshot = core.runtimeProxySnapshot;
+    if (snapshot != null && !snapshot.isCompleted) {
+      snapshot.complete(core.runtimeProxies);
+    }
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    for (var index = 0; index < core.delays.length; index++) {
+      if (core.delays[index].isCompleted) continue;
+      final request = core.delayRequests[index];
+      core.delays[index].complete(
+        jsonEncode({
+          'name': request.proxyName,
+          'url': request.url,
+          'value': 15,
+        }),
+      );
+    }
+    await tester.pumpAndSettle();
+  }
+
+  void enableTestScript(String profileId) {
+    globalState.config = globalState.config.copyWith(
+      currentProfileId: profileId,
+      scriptProps: const ScriptProps(
+        currentId: 'active-script',
+        scripts: [
+          Script(
+            id: 'active-script',
+            label: 'Active script',
+            content: 'function main(config) { return config; }',
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> seedProviders({bool mixed = true}) async {
@@ -843,6 +900,115 @@ void main() {
     }
   });
 
+  testWidgets(
+    'script snapshot is single-flight and cancellable before probes start',
+    (tester) async {
+      const nodeName = '节点 0 · 旅行与办公的长名称';
+      final profile = fixture.profile.copyWith(useScriptOverride: true);
+      final core = _ProviderCore()
+        ..runtimeProxySnapshot = Completer<Map>()
+        ..runtimeProxies = {
+          nodeName: {
+            'name': nodeName,
+            'type': 'trojan',
+            'id': 'runtime-proxy-id',
+            'provider-name': '',
+          },
+        };
+      clashCore.clashInterface = core;
+      await open(tester, count: 1, profile: profile);
+      enableTestScript(profile.id);
+
+      await startBatchTest(tester);
+      expect(core.runtimeProxyReads, 1);
+      expect(core.delayRequests, isEmpty);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+      await tester.tap(find.byTooltip(appLocalizations.more));
+      await tester.pumpAndSettle();
+      final cancel = find.text(appLocalizations.nodeTestCancel);
+      final cancelWasAvailable = cancel.evaluate().isNotEmpty;
+      if (cancelWasAvailable) {
+        await tester.tap(cancel);
+      } else {
+        await tester.tap(find.text(appLocalizations.nodeTestAll));
+      }
+      await tester.pump();
+      await finishRuntimeProxySnapshot(tester, core);
+
+      expect(
+        cancelWasAvailable,
+        isTrue,
+        reason: 'the pending snapshot must already be represented as a batch',
+      );
+      expect(core.runtimeProxyReads, 1);
+      expect(core.delayRequests, isEmpty);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('profile refresh drops a pending script snapshot', (
+    tester,
+  ) async {
+    const nodeName = '节点 0 · 旅行与办公的长名称';
+    final profile = fixture.profile.copyWith(useScriptOverride: true);
+    final core = _ProviderCore()
+      ..runtimeProxySnapshot = Completer<Map>()
+      ..runtimeProxies = {
+        nodeName: {
+          'name': nodeName,
+          'type': 'trojan',
+          'id': 'runtime-proxy-id',
+          'provider-name': '',
+        },
+      };
+    clashCore.clashInterface = core;
+    await open(tester, count: 1, profile: profile);
+    enableTestScript(profile.id);
+    await startBatchTest(tester);
+    expect(core.runtimeProxyReads, 1);
+
+    await open(
+      tester,
+      count: 1,
+      profile: profile.copyWith(id: '${profile.id}-replacement'),
+    );
+    await finishRuntimeProxySnapshot(tester, core);
+
+    expect(core.delayRequests, isEmpty);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('disposed node page ignores a late script snapshot', (
+    tester,
+  ) async {
+    const nodeName = '节点 0 · 旅行与办公的长名称';
+    final profile = fixture.profile.copyWith(useScriptOverride: true);
+    final core = _ProviderCore()
+      ..runtimeProxySnapshot = Completer<Map>()
+      ..runtimeProxies = {
+        nodeName: {
+          'name': nodeName,
+          'type': 'trojan',
+          'id': 'runtime-proxy-id',
+          'provider-name': '',
+        },
+      };
+    clashCore.clashInterface = core;
+    await open(tester, count: 1, profile: profile);
+    enableTestScript(profile.id);
+    await startBatchTest(tester);
+    expect(core.runtimeProxyReads, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await finishRuntimeProxySnapshot(tester, core);
+
+    expect(core.delayRequests, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('batch delay uses the matching policy group test URL', (
     tester,
   ) async {
@@ -890,6 +1056,194 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'batch delay indexes group membership once and refreshes on group change',
+    (tester) async {
+      const firstUrl = 'https://first.example.test/204';
+      const preferredUrl = 'https://preferred.example.test/204';
+      const changedUrl = 'https://changed.example.test/204';
+      const node0 = '节点 0 · 旅行与办公的长名称';
+      const node1 = '节点 1 · 旅行与办公的长名称';
+      final core = _ProviderCore();
+      clashCore.clashInterface = core;
+      final profile = fixture.profile.copyWith(currentGroupName: 'Preferred');
+      await open(tester, count: 2, profile: profile);
+      globalState.config = globalState.config.copyWith(
+        currentProfileId: fixture.profile.id,
+        proxiesStyle: globalState.config.proxiesStyle.copyWith(
+          concurrencyLimit: 1,
+        ),
+      );
+      final context = tester.element(find.byType(ProfileNodesView));
+      final container = ProviderScope.containerOf(context);
+      container.read(overrideTestUrlProvider.notifier).value = false;
+      container.read(profilesProvider.notifier).setProfile(profile);
+      container.read(groupsProvider.notifier).value = [
+        Group(
+          name: 'First',
+          type: GroupType.Selector,
+          testUrl: firstUrl,
+          all: [
+            for (var index = 0; index < 4998; index++)
+              Proxy(name: 'synthetic-$index', type: 'trojan'),
+            const Proxy(name: node0, type: 'trojan'),
+            const Proxy(name: node1, type: 'trojan'),
+          ],
+        ),
+        Group(
+          name: 'Preferred',
+          type: GroupType.Selector,
+          testUrl: preferredUrl,
+          all: const [
+            Proxy(name: node0, type: 'trojan'),
+            Proxy(name: node1, type: 'trojan'),
+          ],
+        ),
+      ];
+      final indexedMembershipCounts = <int>[];
+      ProfileNodesView.testUrlGroupIndexBuiltForTest =
+          indexedMembershipCounts.add;
+
+      await tester.tap(find.byTooltip(appLocalizations.more));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(appLocalizations.nodeTestAll));
+      await tester.pump();
+
+      expect(core.delayRequests, hasLength(1));
+      expect(core.delayRequests.single.proxyName, node0);
+      expect(core.delayRequests.single.url, preferredUrl);
+      core.delays.single.complete(
+        jsonEncode({'name': node0, 'url': preferredUrl, 'value': 18}),
+      );
+      await tester.pump();
+      expect(core.delayRequests, hasLength(2));
+      expect(core.delayRequests.last.proxyName, node1);
+      expect(core.delayRequests.last.url, preferredUrl);
+      core.delays.last.complete(
+        jsonEncode({'name': node1, 'url': preferredUrl, 'value': 21}),
+      );
+      await tester.pumpAndSettle();
+      expect(indexedMembershipCounts, [5002]);
+
+      container.read(groupsProvider.notifier).value = [
+        Group(
+          name: 'Changed',
+          type: GroupType.Selector,
+          testUrl: changedUrl,
+          all: const [
+            Proxy(name: node0, type: 'trojan'),
+            Proxy(name: node1, type: 'trojan'),
+          ],
+        ),
+      ];
+      await tester.tap(find.byType(FluxoraLatencyBadge).first);
+      await tester.pump();
+      expect(core.delayRequests, hasLength(3));
+      expect(core.delayRequests.last.url, changedUrl);
+      expect(indexedMembershipCounts, [5002, 2]);
+      core.delays.last.complete(
+        jsonEncode({'name': node0, 'url': changedUrl, 'value': 19}),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'test URL group index follows order, members, preferred group and objects',
+    (tester) async {
+      const firstUrl = 'https://first.example.test/204';
+      const secondUrl = 'https://second.example.test/204';
+      const changedUrl = 'https://changed.example.test/204';
+      const node0 = '节点 0 · 旅行与办公的长名称';
+      const node1 = '节点 1 · 旅行与办公的长名称';
+      final profile = fixture.profile.copyWith(currentGroupName: 'Missing');
+      final firstGroup = Group(
+        name: 'First',
+        type: GroupType.Selector,
+        testUrl: firstUrl,
+        all: const [
+          Proxy(name: node0, type: 'trojan'),
+          Proxy(name: node1, type: 'trojan'),
+        ],
+      );
+      final secondGroup = Group(
+        name: 'Second',
+        type: GroupType.Selector,
+        testUrl: secondUrl,
+        all: const [
+          Proxy(name: node0, type: 'trojan'),
+          Proxy(name: node1, type: 'trojan'),
+        ],
+      );
+      final core = _ProviderCore();
+      clashCore.clashInterface = core;
+      await open(tester, count: 2, profile: profile);
+      globalState.config = globalState.config.copyWith(
+        currentProfileId: profile.id,
+      );
+      final context = tester.element(find.byType(ProfileNodesView));
+      final container = ProviderScope.containerOf(context);
+      container.read(overrideTestUrlProvider.notifier).value = false;
+      container.read(groupsProvider.notifier).value = [firstGroup, secondGroup];
+      container.read(profilesProvider.notifier).setProfile(profile);
+      final indexedMembershipCounts = <int>[];
+      ProfileNodesView.testUrlGroupIndexBuiltForTest =
+          indexedMembershipCounts.add;
+
+      Future<void> probe(int index, String expectedUrl) async {
+        await tester.tap(find.byType(FluxoraLatencyBadge).at(index));
+        await tester.pump();
+        final request = core.delayRequests.last;
+        expect(request.url, expectedUrl);
+        core.delays.last.complete(
+          jsonEncode({
+            'name': request.proxyName,
+            'url': request.url,
+            'value': 18,
+          }),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await probe(0, firstUrl);
+      expect(indexedMembershipCounts, [4]);
+
+      container.read(groupsProvider.notifier).value = [secondGroup, firstGroup];
+      await probe(0, secondUrl);
+      expect(indexedMembershipCounts, [4, 4]);
+
+      final secondGroupWithoutFirstNode = secondGroup.copyWith(
+        all: const [Proxy(name: node1, type: 'trojan')],
+      );
+      container.read(groupsProvider.notifier).value = [
+        firstGroup,
+        secondGroupWithoutFirstNode,
+      ];
+      await probe(0, firstUrl);
+      expect(indexedMembershipCounts, [4, 4, 3]);
+
+      final changedFirstGroup = firstGroup.copyWith(testUrl: changedUrl);
+      container.read(groupsProvider.notifier).value = [
+        changedFirstGroup,
+        secondGroupWithoutFirstNode,
+      ];
+      await probe(0, changedUrl);
+      expect(indexedMembershipCounts, [4, 4, 3, 3]);
+
+      container.read(groupsProvider.notifier).value = [firstGroup, secondGroup];
+      await probe(0, firstUrl);
+      expect(indexedMembershipCounts, [4, 4, 3, 3, 4]);
+
+      container
+          .read(profilesProvider.notifier)
+          .setProfile(profile.copyWith(currentGroupName: 'Second'));
+      await probe(0, secondUrl);
+      expect(indexedMembershipCounts, [4, 4, 3, 3, 4, 4]);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('delay-sorted list moves a node when its live result arrives', (
     tester,
