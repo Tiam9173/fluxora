@@ -447,12 +447,347 @@ class AndroidSigningPolicyTest(unittest.TestCase):
                     store_password="synthetic-only",
                     run=wrong_signer,
                 )
-            self.assertIn(certificate_digest, str(raised.exception))
-            self.assertIn("0" * 64, str(raised.exception))
+            self.assertIn("1 distinct", str(raised.exception))
+            self.assertNotIn(certificate_digest, str(raised.exception))
+
+    def test_formal_apk_accepts_supported_apksigner_certificate_formats(self) -> None:
+        certificate = b"synthetic test certificate"
+        certificate_digest = hashlib.sha256(certificate).hexdigest()
+        colon_digest = ":".join(
+            certificate_digest[index : index + 2]
+            for index in range(0, len(certificate_digest), 2)
+        )
+        outputs = (
+            f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n",
+            f"V2 Signer: certificate SHA-256 digest: {certificate_digest}\r\n",
+            f"Signer (minSdkVersion=28, maxSdkVersion=33) "
+            f"certificate SHA-256 digest: {colon_digest.upper()}\n",
+            f"Signer (minSdkVersion=35 (dev release=true), maxSdkVersion=2147483647) "
+            f"certificate SHA-256 digest: {certificate_digest}\n",
+            f"Number of signers: 1\n"
+            f"Signer (minSdkVersion=28, maxSdkVersion=32) "
+            f"certificate SHA-256 digest: {certificate_digest}\n"
+            f"Signer (minSdkVersion=33 (dev release=true), "
+            f"maxSdkVersion=2147483647) certificate SHA-256 digest: "
+            f"{certificate_digest}\n",
+            f"Number of signers: 1\n"
+            f"Signer #1 certificate DN: CN=Synthetic\n"
+            f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n"
+            f"Signer #1 public key SHA-256 digest: {'f' * 64}\n"
+            f"Source Stamp Signer certificate SHA-256 digest: {'0' * 64}\n",
+            f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n"
+            f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n",
+            f"Signer (minSdkVersion=28, maxSdkVersion=32) "
+            f"certificate SHA-256 digest: {certificate_digest}\n"
+            f"Signer (minSdkVersion=28, maxSdkVersion=32) "
+            f"certificate SHA-256 digest: {certificate_digest}\n",
+            f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n"
+            f"V2 Signer: certificate SHA-256 digest: {certificate_digest}\n",
+        )
+        with _temporary_directory() as temp_dir:
+            root = Path(temp_dir)
+            apk = root / "signed.apk"
+            keystore = root / "synthetic.keystore"
+            keystore.write_bytes(b"test fixture only")
+            _make_apk(apk, {"META-INF/CERT.SF": b"v1"})
+
+            for output in outputs:
+                def run(
+                    command: list[str], **kwargs: object
+                ) -> subprocess.CompletedProcess[bytes]:
+                    if command[0] == "apksigner":
+                        return subprocess.CompletedProcess(
+                            command, 0, output.encode(), b""
+                        )
+                    return subprocess.CompletedProcess(command, 0, certificate, b"")
+
+                with self.subTest(output=output.splitlines()[0]):
+                    self.assertEqual(
+                        "SIGNED_APK",
+                        policy.verify_apk(
+                            apk,
+                            "formal",
+                            "apksigner",
+                            keystore=keystore,
+                            key_alias="synthetic",
+                            keytool="keytool",
+                            store_password="synthetic-only",
+                            run=run,
+                        ),
+                    )
+
+    def test_formal_apk_rejects_missing_or_unrecognized_signer_digests(self) -> None:
+        certificate = b"synthetic test certificate"
+        certificate_digest = hashlib.sha256(certificate).hexdigest()
+        unknown_outputs = (
+            b"",
+            f"Signer #1 public key SHA-256 digest: {certificate_digest}\n".encode(),
+            f"Source Stamp Signer certificate SHA-256 digest: {certificate_digest}\n".encode(),
+            f"Signer #1 certificate SHA-256 digest: {'a' * 63}\n".encode(),
+            b"Signer #1 certificate SHA-256 digest\n",
+            b"Signer #1 certificate SHA-256 digest : " + b"0" * 64 + b"\n",
+            b"Signer #1 certificate SHA-256 digest: AA:BB\n",
+            f"Unknown Signer certificate SHA-256 digest: {certificate_digest}\n".encode(),
+            (
+                f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n"
+                f"Unknown Signer certificate SHA-256 digest: {certificate_digest}\n"
+            ).encode(),
+            (
+                f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n"
+                "Signer #2 certificate SHA-256 digest\n"
+            ).encode(),
+        )
+        with _temporary_directory() as temp_dir:
+            root = Path(temp_dir)
+            apk = root / "signed.apk"
+            keystore = root / "synthetic.keystore"
+            keystore.write_bytes(b"test fixture only")
+            _make_apk(apk, {"META-INF/CERT.SF": b"v1"})
+
+            for output in unknown_outputs:
+                def run(
+                    command: list[str], **kwargs: object
+                ) -> subprocess.CompletedProcess[bytes]:
+                    if command[0] == "apksigner":
+                        return subprocess.CompletedProcess(command, 0, output, b"")
+                    return subprocess.CompletedProcess(command, 0, certificate, b"")
+
+                with self.subTest(output=output[:90]):
+                    with self.assertRaises(policy.ApkVerificationError) as raised:
+                        policy.verify_apk(
+                            apk,
+                            "formal",
+                            "apksigner",
+                            keystore=keystore,
+                            key_alias="synthetic",
+                            keytool="keytool",
+                            store_password="synthetic-only",
+                            run=run,
+                        )
+                    self.assertEqual(raised.exception.status, "UNKNOWN")
+                    self.assertNotIn(certificate_digest, str(raised.exception))
+
+            def stderr_only(
+                command: list[str], **kwargs: object
+            ) -> subprocess.CompletedProcess[bytes]:
+                if command[0] == "apksigner":
+                    return subprocess.CompletedProcess(
+                        command,
+                        0,
+                        b"",
+                        f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n".encode(),
+                    )
+                return subprocess.CompletedProcess(command, 0, certificate, b"")
+
+            with self.assertRaises(policy.ApkVerificationError) as raised:
+                policy.verify_apk(
+                    apk,
+                    "formal",
+                    "apksigner",
+                    keystore=keystore,
+                    key_alias="synthetic",
+                    keytool="keytool",
+                    store_password="synthetic-only",
+                    run=stderr_only,
+                )
+            self.assertEqual(raised.exception.status, "UNKNOWN")
+
+    def test_formal_apk_rejects_additional_distinct_signer_digests_in_any_order(self) -> None:
+        certificate = b"synthetic test certificate"
+        certificate_digest = hashlib.sha256(certificate).hexdigest()
+        wrong_digest = "0" * 64
+        outputs = (
+            f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n"
+            f"V2 Signer: certificate SHA-256 digest: {wrong_digest}\n",
+            f"V2 Signer: certificate SHA-256 digest: {wrong_digest}\n"
+            f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n",
+        )
+        with _temporary_directory() as temp_dir:
+            root = Path(temp_dir)
+            apk = root / "signed.apk"
+            keystore = root / "synthetic.keystore"
+            keystore.write_bytes(b"test fixture only")
+            _make_apk(apk, {"META-INF/CERT.SF": b"v1"})
+
+            for output in outputs:
+                def run(
+                    command: list[str], **kwargs: object
+                ) -> subprocess.CompletedProcess[bytes]:
+                    if command[0] == "apksigner":
+                        return subprocess.CompletedProcess(
+                            command, 0, output.encode(), b""
+                        )
+                    return subprocess.CompletedProcess(command, 0, certificate, b"")
+
+                with self.assertRaises(policy.ApkVerificationError) as raised:
+                    policy.verify_apk(
+                        apk,
+                        "formal",
+                        "apksigner",
+                        keystore=keystore,
+                        key_alias="synthetic",
+                        keytool="keytool",
+                        store_password="synthetic-only",
+                        run=run,
+                    )
+                self.assertEqual(raised.exception.status, "INVALID_SIGNATURE")
+                self.assertIn("2 distinct", str(raised.exception))
+                self.assertNotIn(certificate_digest, str(raised.exception))
+
+    def test_formal_apk_rejects_incomplete_signer_records(self) -> None:
+        certificate = b"synthetic independent test certificate"
+        expected_digest = hashlib.sha256(certificate).hexdigest()
+        expected_hex = expected_digest.encode()
+        cases = (
+            (
+                "v2_declared_two_incomplete",
+                b"Number of signers: 2\nV2 Signer: certificate SHA-256 digest: "
+                + expected_hex,
+                "UNKNOWN",
+            ),
+            (
+                "count_two_missing_second",
+                b"Number of signers: 2\nSigner #1 certificate SHA-256 digest: "
+                + expected_hex,
+                "UNKNOWN",
+            ),
+            (
+                "second_dn_without_digest",
+                b"Signer #1 certificate SHA-256 digest: "
+                + expected_hex
+                + b"\nSigner #2 certificate DN: CN=Synthetic",
+                "UNKNOWN",
+            ),
+            (
+                "two_second_dn_only",
+                b"Number of signers: 2\nSigner #1 certificate SHA-256 digest: "
+                + expected_hex
+                + b"\nSigner #2 certificate DN: CN=Synthetic",
+                "UNKNOWN",
+            ),
+            (
+                "only_number_2",
+                b"Number of signers: 1\nSigner #2 certificate SHA-256 digest: "
+                + expected_hex,
+                "UNKNOWN",
+            ),
+            (
+                "two_distinct_signer_indices_same_digest",
+                b"Number of signers: 2\nSigner #1 certificate SHA-256 digest: "
+                + expected_hex
+                + b"\nSigner #2 certificate SHA-256 digest: "
+                + expected_hex,
+                "INVALID_SIGNATURE",
+            ),
+            (
+                "sdk_second_dn_only",
+                b"Number of signers: 1\n"
+                b"Signer (minSdkVersion=33 (dev release=true), "
+                b"maxSdkVersion=2147483647) certificate SHA-256 digest: "
+                + expected_hex
+                + b"\nSigner (minSdkVersion=33, maxSdkVersion=2147483647) "
+                b"certificate DN: CN=Synthetic",
+                "UNKNOWN",
+            ),
+            (
+                "conflicting_counts",
+                b"Number of signers: 1\nNumber of signers: 2\n"
+                b"Signer #1 certificate SHA-256 digest: "
+                + expected_hex,
+                "UNKNOWN",
+            ),
+            (
+                "zero_with_digest",
+                b"Number of signers: 0\nSigner #1 certificate SHA-256 digest: "
+                + expected_hex,
+                "UNKNOWN",
+            ),
+            (
+                "malformed_count",
+                b"Number of signers: one\nSigner #1 certificate SHA-256 digest: "
+                + expected_hex,
+                "UNKNOWN",
+            ),
+            (
+                "numbered_gap_without_count",
+                b"Signer #1 certificate SHA-256 digest: "
+                + expected_hex
+                + b"\nSigner #3 certificate SHA-256 digest: "
+                + expected_hex,
+                "UNKNOWN",
+            ),
+            (
+                "one_sdk_range_has_conflicting_records",
+                b"Number of signers: 1\n"
+                b"Signer (minSdkVersion=28, maxSdkVersion=32) "
+                b"certificate SHA-256 digest: "
+                + expected_hex
+                + b"\nSigner (minSdkVersion=28, maxSdkVersion=32) "
+                b"certificate SHA-256 digest: "
+                + b"0" * 64,
+                "UNKNOWN",
+            ),
+            (
+                "complete_sdk_ranges_with_different_identities",
+                b"Number of signers: 1\n"
+                b"Signer (minSdkVersion=28, maxSdkVersion=32) "
+                b"certificate SHA-256 digest: "
+                + expected_hex
+                + b"\nSigner (minSdkVersion=33, maxSdkVersion=2147483647) "
+                b"certificate SHA-256 digest: "
+                + b"0" * 64,
+                "INVALID_SIGNATURE",
+            ),
+            (
+                "valid_record_with_malformed_second_record",
+                b"Number of signers: 1\nSigner #1 certificate SHA-256 digest: "
+                + expected_hex
+                + b"\nSigner #2 certificate SHA-256 digest: AA",
+                "UNKNOWN",
+            ),
+            (
+                "v2_record_cannot_satisfy_count_two",
+                b"Number of signers: 2\nV2 Signer: certificate SHA-256 digest: "
+                + expected_hex,
+                "UNKNOWN",
+            ),
+        )
+        with _temporary_directory() as temp_dir:
+            root = Path(temp_dir)
+            apk = root / "signed.apk"
+            keystore = root / "synthetic.keystore"
+            keystore.write_bytes(b"synthetic fixture only")
+            _make_apk(apk, {"META-INF/CERT.SF": b"v1"})
+
+            for name, output, expected_status in cases:
+                def run(
+                    command: list[str], **kwargs: object
+                ) -> subprocess.CompletedProcess[bytes]:
+                    if command[0] == "apksigner":
+                        return subprocess.CompletedProcess(command, 0, output, b"")
+                    return subprocess.CompletedProcess(command, 0, certificate, b"")
+
+                with self.subTest(case=name):
+                    try:
+                        result = policy.verify_apk(
+                            apk,
+                            "formal",
+                            "apksigner",
+                            keystore=keystore,
+                            key_alias="synthetic",
+                            keytool="keytool",
+                            store_password="synthetic-only",
+                            run=run,
+                        )
+                    except policy.ApkVerificationError as error:
+                        result = error.status
+                    self.assertEqual(expected_status, result)
 
     def test_formal_apk_rejects_missing_keystore_or_failed_apksigner(self) -> None:
         with _temporary_directory() as temp_dir:
             apk = Path(temp_dir) / "signed.apk"
+            keystore = Path(temp_dir) / "synthetic.keystore"
+            keystore.write_bytes(b"test fixture only")
             _make_apk(apk, {"META-INF/CERT.SF": b"v1"})
             verified = Mock(
                 return_value=subprocess.CompletedProcess(
@@ -474,6 +809,33 @@ class AndroidSigningPolicyTest(unittest.TestCase):
                     store_password="synthetic-only",
                     run=failed,
                 )
+            certificate = b"synthetic test certificate"
+            certificate_digest = hashlib.sha256(certificate).hexdigest()
+
+            def failed_keytool(
+                command: list[str], **kwargs: object
+            ) -> subprocess.CompletedProcess[bytes]:
+                if command[0] == "apksigner":
+                    return subprocess.CompletedProcess(
+                        command,
+                        0,
+                        f"Signer #1 certificate SHA-256 digest: {certificate_digest}\n".encode(),
+                        b"",
+                    )
+                return subprocess.CompletedProcess(command, 1, b"", b"synthetic failure")
+
+            with self.assertRaisesRegex(ValueError, "certificate could not be exported") as raised:
+                policy.verify_apk(
+                    apk,
+                    "formal",
+                    "apksigner",
+                    keystore=keystore,
+                    key_alias="synthetic",
+                    keytool="keytool",
+                    store_password="synthetic-only",
+                    run=failed_keytool,
+                )
+            self.assertEqual(raised.exception.status, "INVALID_SIGNATURE")
 
     def test_corrupt_zip_and_invalid_signing_block_are_rejected(self) -> None:
         with _temporary_directory() as temp_dir:

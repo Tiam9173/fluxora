@@ -26,10 +26,28 @@ _APK_SIGNATURE_SCHEME_IDS = {
 _V1_SIGNATURE_ENTRY = re.compile(
     r"(?i)^META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC))$"
 )
-_CERTIFICATE_DIGEST = re.compile(
-    r"(?im)^\s*Signer\s+#\d+\s+certificate\s+SHA-256\s+digest:\s*"
-    r"([0-9a-f:]{64,95})\s*$"
+_CERTIFICATE_DIGEST_MARKER = re.compile(
+    r"certificate\s+SHA-256\s+digest", re.IGNORECASE
 )
+_CERTIFICATE_DN_MARKER = re.compile(r"certificate\s+DN\b", re.IGNORECASE)
+_SIGNER_CERTIFICATE_DIGEST = re.compile(
+    r"^\s*certificate\s+SHA-256\s+digest:\s*(\S+)\s*$",
+    re.IGNORECASE,
+)
+_SHA256_DIGEST = re.compile(
+    r"(?:[0-9a-f]{64}|(?:[0-9a-f]{2}:){31}[0-9a-f]{2})\Z",
+    re.IGNORECASE,
+)
+_SIGNER_COUNT = re.compile(r"^\s*Number of signers:\s*(\d+)\s*$", re.IGNORECASE)
+_SIGNER_COUNT_MARKER = re.compile(r"Number\s+of\s+signers", re.IGNORECASE)
+_NUMBERED_SIGNER = re.compile(r"^\s*Signer\s+#(\d+)\b(.*)$", re.IGNORECASE)
+_SDK_SIGNER = re.compile(
+    r"^\s*Signer\s+\(minSdkVersion=(\d+)"
+    r"(?:\s+\(dev release=(true|false)\))?,\s*maxSdkVersion=(\d+)\)(.*)$",
+    re.IGNORECASE,
+)
+_V2_SIGNER = re.compile(r"^\s*V2\s+Signer:?(.*)$", re.IGNORECASE)
+_SOURCE_STAMP_SIGNER = re.compile(r"^\s*Source Stamp Signer\b", re.IGNORECASE)
 _TRUE_VALUES = {"1", "true", "yes"}
 _FORMAL_RELEASE_TAG = re.compile(
     r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
@@ -77,6 +95,77 @@ class ApkVerificationError(ValueError):
     def __init__(self, status: str, message: str) -> None:
         super().__init__(message)
         self.status = status
+
+
+def _signer_certificate_digests(output: bytes) -> tuple[set[str], int]:
+    records: dict[tuple[str, ...], set[str]] = {}
+    numbered_signers: set[int] = set()
+    declared_counts: set[int] = set()
+    for line in output.decode("utf-8", errors="replace").splitlines():
+        if _SOURCE_STAMP_SIGNER.match(line):
+            continue
+
+        count_match = _SIGNER_COUNT.fullmatch(line)
+        if count_match is not None:
+            declared_counts.add(int(count_match.group(1)))
+            continue
+        if _SIGNER_COUNT_MARKER.search(line):
+            raise ValueError("APK signer count output is malformed")
+
+        numbered_match = _NUMBERED_SIGNER.fullmatch(line)
+        sdk_match = _SDK_SIGNER.fullmatch(line)
+        v2_match = _V2_SIGNER.fullmatch(line)
+        if numbered_match is not None:
+            number = int(numbered_match.group(1))
+            numbered_signers.add(number)
+            key = ("numbered", str(number))
+            details = numbered_match.group(2)
+        elif sdk_match is not None:
+            key = (
+                "sdk",
+                sdk_match.group(1),
+                sdk_match.group(3),
+                (sdk_match.group(2) or "false").lower(),
+            )
+            details = sdk_match.group(4)
+        elif v2_match is not None:
+            key = ("v2",)
+            details = v2_match.group(1)
+        else:
+            if (
+                _CERTIFICATE_DIGEST_MARKER.search(line)
+                or _CERTIFICATE_DN_MARKER.search(line)
+            ):
+                raise ValueError("APK signer certificate digest output is unrecognized")
+            continue
+
+        record_digests = records.setdefault(key, set())
+        if _CERTIFICATE_DIGEST_MARKER.search(line):
+            match = _SIGNER_CERTIFICATE_DIGEST.fullmatch(details)
+            if match is None or not _SHA256_DIGEST.fullmatch(match.group(1)):
+                raise ValueError("APK signer certificate digest output is malformed")
+            record_digests.add(match.group(1).replace(":", "").lower())
+
+    if len(declared_counts) > 1 or (declared_counts and 0 in declared_counts):
+        raise ValueError("APK signer count output is inconsistent")
+    if any(
+        not digests or (key[0] != "v2" and len(digests) != 1)
+        for key, digests in records.items()
+    ):
+        raise ValueError("APK signer certificate records are incomplete or conflicting")
+
+    if numbered_signers:
+        if numbered_signers != set(range(1, max(numbered_signers) + 1)):
+            raise ValueError("APK signer records are not consecutively numbered")
+        if declared_counts and len(numbered_signers) != next(iter(declared_counts)):
+            raise ValueError("APK signer count does not match numbered records")
+    elif declared_counts and next(iter(declared_counts)) > 1:
+        raise ValueError("APK signer count cannot be confirmed from unnumbered records")
+    if not records:
+        return set(), 0
+
+    digests = {digest for record in records.values() for digest in record}
+    return digests, len(numbered_signers)
 
 
 def _as_bool(value: str | bool | None) -> bool:
@@ -508,18 +597,26 @@ def verify_apk(
             "Configured Android keystore certificate could not be exported",
         )
     expected_digest = hashlib.sha256(certificate_result.stdout).hexdigest()
-    actual_digests = {
-        digest.replace(":", "").lower()
-        for digest in _CERTIFICATE_DIGEST.findall(
-            signed_result.stdout.decode("utf-8", errors="replace")
+    try:
+        actual_digests, numbered_signer_count = _signer_certificate_digests(
+            signed_result.stdout
         )
-    }
-    if actual_digests != {expected_digest}:
+    except ValueError as error:
+        raise ApkVerificationError(
+            "UNKNOWN",
+            "APK signer certificate digest output is incomplete or unrecognized",
+        ) from error
+    if not actual_digests:
+        raise ApkVerificationError(
+            "UNKNOWN",
+            "APK signer certificate digest was not reported",
+        )
+    if numbered_signer_count > 1 or actual_digests != {expected_digest}:
         raise ApkVerificationError(
             "INVALID_SIGNATURE",
             "APK signer does not match the configured Android keystore "
-            f"(keystore certificate SHA-256: {expected_digest}; "
-            f"APK signer certificate SHA-256: {', '.join(sorted(actual_digests)) or 'none'})",
+            f"({numbered_signer_count} numbered signer(s), "
+            f"{len(actual_digests)} distinct certificate digest(s) found)",
         )
     return "SIGNED_APK"
 
