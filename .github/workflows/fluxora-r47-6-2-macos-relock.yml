@@ -1,0 +1,261 @@
+# Temporary, manual, read-only R47.6.2 job. Keep the exact workflow path.
+name: R47.6.2 macOS native relock
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fluxora-r47-6-2-native-lock
+  cancel-in-progress: false
+
+jobs:
+  relock:
+    if: github.repository == 'Tiam9173/fluxora' && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      COCOAPODS_DISABLE_STATS: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      BASE: '874a6b86e2ee65e69cf623d213c0b191d13a9816'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+
+      - name: Check exact workflow-only commit and reproduce the two reviewed inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$BASE"
+          test "$(git diff --name-status "$BASE" HEAD)" = $'A\t.github/workflows/fluxora-r47-6-2-macos-relock.yml'
+          python3 -I -B - <<'PY'
+          import hashlib, pathlib
+          def patch(path, before, after, count, digest):
+              p = pathlib.Path(path)
+              data = p.read_bytes()
+              if data.count(before) != count:
+                  raise SystemExit('Unexpected baseline: ' + path)
+              data = data.replace(before, after)
+              if hashlib.sha256(data).hexdigest() != digest:
+                  raise SystemExit('Candidate SHA-256 mismatch: ' + path)
+              p.write_bytes(data)
+              print(path, digest)
+          patch('macos/Podfile', b"platform :osx, '10.15'", b"platform :osx, '12.0'", 1,
+                'afad6ff9548660062696f56f9e4981fa728481517442a27d3c560a66967dec60')
+          patch('macos/Runner.xcodeproj/project.pbxproj', b'MACOSX_DEPLOYMENT_TARGET = 10.15;',
+                b'MACOSX_DEPLOYMENT_TARGET = 12.0;', 6,
+                '265ae8b0c11f82190eeee18937eb1ef75cc87ea05e1eb3f6f9cb53e33b91e26b')
+          PY
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: '3.47.4'
+          cache: 'false'
+          pub-cache: 'false'
+
+      - name: Prepare Flutter for CocoaPods without building the application
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter config --no-enable-swift-package-manager
+          flutter precache --macos
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.yaml pubspec.lock macos/Podfile.lock
+          test -s macos/Flutter/ephemeral/Flutter-Generated.xcconfig
+          test -s .flutter-plugins-dependencies
+          flutter --version --machine > "$RUNNER_TEMP/flutter-version.json"
+
+      - name: Resolve HotKey, compare native metadata, run two deployments and a negative control
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, re, shutil, subprocess, tempfile
+          from pathlib import Path
+
+          def require(test, message):
+              if not test:
+                  raise SystemExit(message)
+
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+
+          def output(*args):
+              return subprocess.check_output(args, text=True).strip()
+
+          def read_yaml(path):
+              # Parse the native file without rewriting it. CocoaPods uses :path keys.
+              rb = "require 'yaml'; require 'json'; print JSON.generate(YAML.safe_load(File.read(ARGV[0]), permitted_classes: [Symbol]))"
+              return json.loads(output('ruby', '-e', rb, str(path)))
+
+          root = Path.cwd()
+          tmp = Path(os.environ['RUNNER_TEMP'])
+          source = root / 'macos'
+          sdk = json.loads((tmp / 'flutter-version.json').read_text())
+          tools = dict(flutter=sdk['frameworkVersion'], dart=sdk['dartSdkVersion'],
+                       xcode=output('xcodebuild','-version'), ruby=output('ruby','-v'),
+                       cocoapods=output('pod','--version'), arch=output('uname','-m'))
+          print(tools, flush=True)
+          require(tools['flutter'] == '3.47.4' and tools['dart'].split()[0] == '3.13.3', 'Unexpected SDK')
+          require(tools['cocoapods'] == '1.17.0', 'Unexpected CocoaPods version')
+          expected = {
+              'FlutterMacOS': '1.0.0',
+              'HotKey': '0.2.1',
+              'app_links': '6.4.1',
+              'code_forge': '10.0.0',
+              'connectivity_plus': '0.0.1',
+              'device_info_plus': '0.0.1',
+              'dynamic_color': '0.0.3',
+              'file_picker': '0.0.1',
+              'file_selector_macos': '0.0.1',
+              'flutter_secure_storage_darwin': '10.0.0',
+              'hotkey_manager_macos': '0.0.1',
+              'mobile_scanner': '7.0.0',
+              'package_info_plus': '0.0.1',
+              'restart_app': '1.9.1',
+              'screen_retriever_macos': '0.0.1',
+              'shared_preferences_foundation': '0.0.1',
+              'sqflite_darwin': '0.0.4',
+              'tray_manager': '0.0.1',
+              'url_launcher_macos': '0.0.1',
+              'wakelock_plus': '0.0.1',
+              'window_ext': '0.0.1',
+              'window_manager': '0.5.0',
+          }
+          inputs = {
+              'pubspec.yaml': '939358cd6ff1183e1cf55ef767eb219770ae0498849053170d3e8358ab5a2cef',
+              'pubspec.lock': 'b07f9e0dbdb3fbb150f7cce4bbc77b9511a3aea467349f0fb9e16969940c6446',
+              'macos/Podfile': 'afad6ff9548660062696f56f9e4981fa728481517442a27d3c560a66967dec60',
+              'macos/Runner.xcodeproj/project.pbxproj': '265ae8b0c11f82190eeee18937eb1ef75cc87ea05e1eb3f6f9cb53e33b91e26b',
+              'macos/Podfile.lock': 'b72620640856b7988956b6f5871ce6e6e267b5807d26ffb39c8d80de726e20d7'
+          }
+          def check_inputs():
+              for path, sha in inputs.items():
+                  require(digest((root / path).read_bytes()) == sha, 'Input drift: ' + path)
+          check_inputs()
+          require(not (source / 'Pods').exists(), 'Expected a clean macOS checkout')
+          podfile = (source / 'Podfile').read_bytes()
+          log = []
+
+          def fixture():
+              # Flutter reads the project plugin list from the parent of macos/.
+              parent = Path(tempfile.mkdtemp(prefix='relock-', dir=tmp))
+              shutil.copy2(root / '.flutter-plugins-dependencies', parent)
+              copy = parent / 'macos'
+              shutil.copytree(source, copy, symlinks=True)
+              return copy
+
+          def run(where, phase, args, negative=False):
+              cmd = ['pod', *args, '--no-ansi']
+              result = subprocess.run(cmd, cwd=where, stdout=subprocess.PIPE,
+                                      stderr=subprocess.STDOUT, text=True, errors='replace')
+              print(phase, cmd, 'exit', result.returncode, flush=True)
+              entry = dict(phase=phase, argv=cmd, exit_code=result.returncode)
+              log.append(entry)
+              if negative:
+                  m = re.search(r'There were changes to the (?:podfile|lockfile) in deployment mode', result.stdout, re.I)
+                  if result.returncode <= 0 or not m:
+                      print(result.stdout[-3000:])
+                      raise SystemExit('Expected an explicit deployment-mode refusal')
+                  entry['reason'] = m.group()
+              elif result.returncode != 0:
+                  print(result.stdout[-3000:])
+                  raise SystemExit('Native command failed in ' + phase)
+              return entry
+
+          # One targeted update from the old lock. Never run an unrestricted pod update.
+          gen = fixture()
+          origin = gen / 'Podfile.lock'
+          item = run(gen, 'native-relock', ['update','HotKey','--no-repo-update'])
+          data = origin.read_bytes()
+          require(data and data == (gen / 'Pods/Manifest.lock').read_bytes(), 'Generation manifest mismatch')
+          require((gen / 'Podfile').read_bytes() == podfile, 'Podfile mutated during relock')
+          item['lock_sha256'] = digest(data)
+          lock = read_yaml(origin)
+          require(lock['COCOAPODS'] == tools['cocoapods'], 'Lock metadata differs from CocoaPods')
+          require(lock['PODFILE CHECKSUM'] == hashlib.sha1(podfile).hexdigest(), 'Wrong Podfile checksum')
+          found = {}
+          for spec in lock['PODS']:
+              label = next(iter(spec)) if isinstance(spec, dict) and len(spec) == 1 else spec
+              match = re.fullmatch(r'(\S+) \(([^)]+)\)', label)
+              require(match and match[1] not in found, 'Invalid or duplicate pod')
+              found[match[1]] = match[2]
+          if found != expected:
+              print('Expected versus observed', {k:[expected.get(k), found.get(k)] for k in sorted(set(expected)|set(found)) if expected.get(k)!=found.get(k)})
+              raise SystemExit('Unreviewed pod change')
+          require(set(lock['SPEC CHECKSUMS']) == set(expected), 'Incomplete checksums')
+          require(all(re.fullmatch('[a-f0-9]{40}',str(v)) for v in lock['SPEC CHECKSUMS'].values()), 'Unexpected checksum format')
+          # Native spec in CocoaPods/Specs@65d5df22b696e32d9ed57dabb50fff4b780e556b.
+          require(lock['SPEC CHECKSUMS']['HotKey'] == '400beb7caa29054ea8d864c96f5ba7e5b4852277',
+                  'Unexpected HotKey 0.2.1 podspec checksum')
+          require(lock['SPEC REPOS'] == {'trunk':['HotKey']}, 'Unexpected source repository')
+          require(not lock.get('CHECKOUT OPTIONS'), 'Unexpected checkout source')
+          local = set(expected) - {'HotKey'}
+          require(set(lock['EXTERNAL SOURCES']) == local, 'Unexpected local pods')
+          require(len(lock['DEPENDENCIES']) == len(local), 'Unexpected dependency count')
+          for name, src in lock['EXTERNAL SOURCES'].items():
+              path = src.get('path', src.get(':path'))
+              paths = ['Flutter/ephemeral'] if name == 'FlutterMacOS' else [
+                  'Flutter/ephemeral/.symlinks/plugins/' + name + '/' + folder for folder in ('darwin','macos')]
+              require(len(src) == 1 and path in paths, 'Unexpected source: ' + name)
+              require(name + ' (from `' + path + '`)' in lock['DEPENDENCIES'], 'Dependency/source mismatch: ' + name)
+
+          # Start again from the reviewed project with no Pods, then reuse its sandbox.
+          clean = fixture()
+          target = clean / 'Podfile.lock'
+          shutil.copyfile(origin, target)
+          require(not (clean / 'Pods').exists(), 'Pods already present')
+          for phase in ('deployment-clean','deployment-reuse'):
+              before = target.read_bytes()
+              require(before == data, 'Lock drift before ' + phase)
+              item = run(clean, phase, ['install','--deployment'])
+              after = target.read_bytes()
+              manifest = (clean / 'Pods/Manifest.lock').read_bytes()
+              require(data == after == manifest, 'Manifest or lock drift in ' + phase)
+              require((clean / 'Podfile').read_bytes() == podfile, 'Podfile drift in ' + phase)
+              project = (clean / 'Runner.xcodeproj/project.pbxproj').read_bytes()
+              require(project.count(b'MACOSX_DEPLOYMENT_TARGET = 12.0;') == 6, 'Target changed')
+              item.update(before=digest(before), after=digest(after), manifest=digest(manifest),
+                          project_after=digest(project))
+
+          # Make an unrecorded, resolvable direct dependency in a separate copy.
+          # No network or tool failure counts as a successful negative control.
+          neg = fixture()
+          shutil.copyfile(origin, neg / 'Podfile.lock')
+          marker = b"target 'Runner' do\n"
+          require(podfile.count(marker) == 1, 'Unexpected Podfile target')
+          (neg / 'Podfile').write_bytes(podfile.replace(marker, marker + b"  pod 'HotKey', '= 0.2.1'\n"))
+          item = run(neg, 'deployment-negative', ['install','--deployment'], negative=True)
+          require((neg / 'Podfile.lock').read_bytes() == data, 'Negative control rewrote the lock')
+          require(origin.read_bytes() == target.read_bytes() == data, 'Cross-fixture drift')
+          check_inputs()
+          dest = root / 'r4762-result'
+          dest.mkdir()
+          shutil.copyfile(origin, dest / 'Podfile.lock')
+          shutil.copyfile(clean / 'Pods/Manifest.lock', dest / 'Manifest.lock')
+          require((dest / 'Podfile.lock').read_bytes() == (dest / 'Manifest.lock').read_bytes() == data,
+                  'Output bytes differ from the verified native lock')
+          evidence = dict(base=os.environ['BASE'], workflow_sha=os.environ['GITHUB_SHA'],
+                          run_id=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+                          tools=tools, inputs=inputs, installed=found, lock_sha256=digest(data),
+                          podfile_checksum=lock['PODFILE CHECKSUM'], stages=log)
+          (dest / 'verification.json').write_text(json.dumps(evidence, indent=2) + '\n')
+          print('Validated native lock SHA-256:', digest(data))
+          PY
+
+      - name: Upload only the verified native files and evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: r4762-native-lock-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            r4762-result/Podfile.lock
+            r4762-result/Manifest.lock
+            r4762-result/verification.json
+          if-no-files-found: error
+          retention-days: 3
