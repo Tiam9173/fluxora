@@ -8,6 +8,7 @@ import 'package:fluxora/models/core.dart';
 import 'package:fluxora/models/delay_history.dart';
 import 'package:fluxora/models/network_environment.dart';
 import 'package:fluxora/services/network_environment.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 /// A small, privacy-preserving history for explicit node delay measurements.
@@ -33,6 +34,11 @@ class NodeQualityHistory {
   final _changes = StreamController<void>.broadcast();
   Future<void>? _loadFuture;
   Future<void> _saveFuture = Future<void>.value();
+  Completer<void>? _pendingSave;
+  bool _saveStartScheduled = false;
+
+  @visibleForTesting
+  int saveCountForTest = 0;
 
   Stream<void> get changes => _changes.stream;
 
@@ -115,11 +121,7 @@ class NodeQualityHistory {
     }
   }
 
-  DelaySample? _sampleFor(
-    Delay result,
-    DateTime at,
-    NetworkContext network,
-  ) {
+  DelaySample? _sampleFor(Delay result, DateTime at, NetworkContext network) {
     if (result.value == null || result.value == 0) return null;
     final timedOut = result.timedOut == true;
     final ms = !timedOut && result.value! > 0 && result.value != 65535
@@ -222,26 +224,43 @@ class NodeQualityHistory {
   }
 
   Future<void> _queueSave() {
-    final operation = _saveFuture.then((_) async {
-      final data = <String, dynamic>{
-        'version': schemaVersion,
-        'samples': {
-          for (final entry in _samples.entries)
-            entry.key: [
-              for (final sample in entry.value)
-                {
-                  'at': sample.at.toUtc().toIso8601String(),
-                  if (sample.ms != null) 'ms': sample.ms,
-                  'timedOut': sample.timedOut,
-                  'network': sample.network.name,
-                },
-            ],
-        },
-      };
-      await AtomicConfigStorage(await _filePath()).save(data);
-    });
-    _saveFuture = operation.catchError((_) {});
-    return operation;
+    final completer = _pendingSave ??= Completer<void>();
+    if (!_saveStartScheduled) {
+      _saveStartScheduled = true;
+      // Let concurrent unawaited record callbacks share one not-yet-started save.
+      scheduleMicrotask(() async {
+        final pending = _pendingSave!;
+        _pendingSave = null;
+        _saveStartScheduled = false;
+        final operation = _saveFuture.then((_) async {
+          final data = <String, dynamic>{
+            'version': schemaVersion,
+            'samples': {
+              for (final entry in _samples.entries)
+                entry.key: [
+                  for (final sample in entry.value)
+                    {
+                      'at': sample.at.toUtc().toIso8601String(),
+                      if (sample.ms != null) 'ms': sample.ms,
+                      'timedOut': sample.timedOut,
+                      'network': sample.network.name,
+                    },
+                ],
+            },
+          };
+          await AtomicConfigStorage(await _filePath()).save(data);
+          saveCountForTest++;
+        });
+        _saveFuture = operation.catchError((_) {});
+        try {
+          await operation;
+          pending.complete();
+        } catch (error, stack) {
+          pending.completeError(error, stack);
+        }
+      });
+    }
+    return completer.future;
   }
 
   Future<DelaySummary> read(DelayHistoryKey key, {DateTime? now}) async {

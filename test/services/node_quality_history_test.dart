@@ -268,6 +268,92 @@ void main() {
   });
 
   test(
+    'concurrent single results merge before the first save starts',
+    () async {
+      final now = DateTime.now().toUtc();
+      final path = '${temp.path}${Platform.pathSeparator}quality.json';
+      final store = NodeQualityHistory(filePathOverride: path);
+      final records = <Future<void>>[];
+      for (var index = 0; index < 1000; index++) {
+        final identity = _key(index: index);
+        records.add(
+          store.record(
+            identity,
+            Delay(name: identity.name, url: identity.url, value: index + 1),
+            now: now,
+          ),
+        );
+      }
+
+      await Future.wait(records);
+      expect(
+        store.saveCountForTest,
+        1,
+        reason: 'single-node callbacks should share one not-yet-started save',
+      );
+      final restored = NodeQualityHistory(filePathOverride: path);
+      var retained = 0;
+      for (var index = 0; index < 1000; index++) {
+        if ((await restored.read(
+          _key(index: index),
+          now: now,
+        )).samples.isNotEmpty) {
+          retained++;
+        }
+      }
+      expect(retained, NodeQualityHistory.maxKeys);
+      restored.dispose();
+      store.dispose();
+    },
+  );
+
+  test(
+    '200-result burst and completed-save rhythm retain equivalent samples',
+    () async {
+      final now = DateTime.now().toUtc();
+      final path = '${temp.path}${Platform.pathSeparator}quality-200.json';
+      final store = NodeQualityHistory(filePathOverride: path);
+      ({DelayHistoryKey key, Delay result}) item(int index) {
+        final identity = _key(index: index);
+        return (
+          key: identity,
+          result: Delay(
+            name: identity.name,
+            url: identity.url,
+            value: index.isEven ? index + 1 : -1,
+            timedOut: index.isOdd,
+          ),
+        );
+      }
+
+      final burst = [for (var index = 0; index < 100; index++) item(index)];
+      await Future.wait([
+        for (final entry in burst)
+          store.record(entry.key, entry.result, now: now),
+      ]);
+      final burstSaves = store.saveCountForTest;
+      expect(burstSaves, 1);
+
+      for (var index = 100; index < 200; index++) {
+        final entry = item(index);
+        await store.record(entry.key, entry.result, now: now);
+      }
+      final completedSaveCount = store.saveCountForTest;
+      expect(completedSaveCount, burstSaves + 100);
+
+      final restored = NodeQualityHistory(filePathOverride: path);
+      for (var index = 0; index < 200; index++) {
+        final entry = item(index);
+        final summary = await restored.read(entry.key, now: now);
+        expect(summary.samples, hasLength(1));
+        expect(summary.samples.single.timedOut, index.isOdd);
+      }
+      restored.dispose();
+      store.dispose();
+    },
+  );
+
+  test(
     'optional history storage failures do not escape recording callbacks',
     () async {
       final now = DateTime.now().toUtc();

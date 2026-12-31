@@ -63,6 +63,7 @@ class _ConnectionsViewState extends ConsumerState<_ConnectionsPanel>
   var _loading = false;
   var _refreshFailed = false;
   var _resetConnectionSpeeds = true;
+  var _lifecycleGeneration = 0;
 
   bool get _isForeground {
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
@@ -84,16 +85,22 @@ class _ConnectionsViewState extends ConsumerState<_ConnectionsPanel>
       next,
     ) {
       if (prev != next) {
-        unawaited(_syncUpdateTimer());
+        _scheduleTimerSync();
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_syncUpdateTimer());
+      _scheduleTimerSync();
     });
+  }
+
+  void _scheduleTimerSync() {
+    final generation = ++_lifecycleGeneration;
+    unawaited(_syncUpdateTimer(generation));
   }
 
   @override
   void dispose() {
+    _lifecycleGeneration++;
     _pageLabelSubscription?.close();
     globalState.backgroundMode.removeListener(_handleBackgroundModeChanged);
     if (system.isDesktop) {
@@ -126,9 +133,9 @@ class _ConnectionsViewState extends ConsumerState<_ConnectionsPanel>
     return mounted && _scope != _ConnectionScope.closed;
   }
 
-  Future<void> _syncUpdateTimer() async {
+  Future<void> _syncUpdateTimer(int generation) async {
     final shouldRun = await _shouldRunTimer();
-    if (!mounted) return;
+    if (!mounted || generation != _lifecycleGeneration) return;
     if (!shouldRun) {
       _timer?.cancel();
       _timer = null;
@@ -138,48 +145,75 @@ class _ConnectionsViewState extends ConsumerState<_ConnectionsPanel>
     if (_timer != null) {
       return;
     }
-    await _updateConnections();
-    if (!mounted || !await _shouldRunTimer()) {
+    await _updateConnections(generation: generation);
+    if (!mounted || generation != _lifecycleGeneration) return;
+    if (!await _shouldRunTimer()) {
+      if (!mounted || generation != _lifecycleGeneration) return;
       return;
     }
+    if (!mounted || generation != _lifecycleGeneration) return;
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       unawaited(_updateConnections());
     });
   }
 
-  Future<void> _updateConnections() async {
+  Future<void> _updateConnections({int? generation}) async {
+    final requestGeneration = generation ?? _lifecycleGeneration;
+    var firstRun = true;
     try {
-      await _connectionUpdateGate.run(_refreshConnectionsOnce);
+      await _connectionUpdateGate.run(() async {
+        final runGeneration = firstRun
+            ? requestGeneration
+            : _lifecycleGeneration;
+        firstRun = false;
+        try {
+          await _refreshConnectionsOnce(runGeneration);
+        } catch (_) {
+          // A superseded request must not abort a queued refresh for the
+          // current lifecycle.
+          if (runGeneration == _lifecycleGeneration) rethrow;
+        }
+      });
     } catch (_) {
-      if (mounted && _scope != _ConnectionScope.closed) {
+      if (mounted &&
+          requestGeneration == _lifecycleGeneration &&
+          _scope != _ConnectionScope.closed) {
         setState(() => _refreshFailed = true);
       }
       commonPrint.log('Connections refresh failed');
     } finally {
-      if (mounted && _loading) setState(() => _loading = false);
+      if (mounted && requestGeneration == _lifecycleGeneration && _loading) {
+        setState(() => _loading = false);
+      }
     }
   }
 
-  Future<void> _refreshConnectionsOnce() async {
-    if (!mounted || !await _shouldRunTimer()) {
+  Future<void> _refreshConnectionsOnce(int generation) async {
+    if (!mounted || generation != _lifecycleGeneration) return;
+    if (!await _shouldRunTimer()) {
+      if (!mounted || generation != _lifecycleGeneration) return;
       _timer?.cancel();
       _timer = null;
       _resetConnectionSpeeds = true;
       return;
     }
+    if (!mounted || generation != _lifecycleGeneration) return;
     if (ref.read(connectionsProvider).isEmpty && !_refreshFailed) {
       setState(() => _loading = true);
     }
     final connections = clashCore.hasLiveProcess
         ? await clashCore.getConnections(throwOnError: true)
         : const <TrackerInfo>[];
-    if (!mounted || !await _shouldRunTimer()) {
+    if (!mounted || generation != _lifecycleGeneration) return;
+    if (!await _shouldRunTimer()) {
+      if (!mounted || generation != _lifecycleGeneration) return;
       _timer?.cancel();
       _timer = null;
       _resetConnectionSpeeds = true;
       return;
     }
+    if (!mounted || generation != _lifecycleGeneration) return;
     final oldConnections = ref.read(connectionsProvider);
     if (_refreshFailed) setState(() => _refreshFailed = false);
     final oldMap = {for (final e in oldConnections) e.id: e};
@@ -212,22 +246,22 @@ class _ConnectionsViewState extends ConsumerState<_ConnectionsPanel>
   }
 
   void _handleBackgroundModeChanged() {
-    unawaited(_syncUpdateTimer());
+    _scheduleTimerSync();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    unawaited(_syncUpdateTimer());
+    _scheduleTimerSync();
   }
 
   @override
   void onWindowMinimize() {
-    unawaited(_syncUpdateTimer());
+    _scheduleTimerSync();
   }
 
   @override
   void onWindowRestore() {
-    unawaited(_syncUpdateTimer());
+    _scheduleTimerSync();
   }
 
   Future<void> _handleBlockConnection(String id) async {
@@ -259,7 +293,7 @@ class _ConnectionsViewState extends ConsumerState<_ConnectionsPanel>
       }
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
-    unawaited(_syncUpdateTimer());
+    _scheduleTimerSync();
   }
 
   @override

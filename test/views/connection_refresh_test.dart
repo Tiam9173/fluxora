@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:window_manager/window_manager.dart';
 
 import '../support/phase_acceptance.dart';
 
@@ -455,6 +456,201 @@ void main() {
       await tester.pump();
       pending.completeError(StateError('synthetic IPC failure'));
       await tester.pump();
+      expect(
+        find.text(appLocalizations.uiRefreshFailedShowingTheLastSnapshot),
+        findsNothing,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'a stale invisible result cannot cancel polling after window restore',
+    (tester) async {
+      final container = await show(
+        tester,
+        platform: 'windows',
+        live: _records(2),
+      );
+      final initialReads = core.reads;
+      final invisible = Completer<bool>();
+      var visibilityCalls = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('window_manager'),
+        (call) async {
+          if (call.method == 'isVisible') {
+            visibilityCalls++;
+            if (visibilityCalls == 1) return invisible.future;
+            return true;
+          }
+          return null;
+        },
+      );
+
+      final listener = windowManager.listeners.single;
+      listener.onWindowMinimize();
+      await tester.pump();
+      listener.onWindowRestore();
+      await tester.pump();
+      await tester.pump();
+      expect(visibilityCalls, greaterThanOrEqualTo(2));
+
+      invisible.complete(false);
+      await tester.pump();
+      core.reply = jsonEncode({'connections': _records(2, tick: 1)});
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+
+      expect(
+        core.reads,
+        greaterThan(initialReads + 1),
+        reason: 'restoring the window must restart the periodic refresh',
+      );
+      expect(container.read(connectionsProvider), hasLength(2));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'a stale visible result cannot restart polling after background entry',
+    (tester) async {
+      await show(tester, platform: 'windows', live: _records(2));
+      final initialReads = core.reads;
+      final visible = Completer<bool>();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('window_manager'),
+        (call) async {
+          if (call.method == 'isVisible') return visible.future;
+          return null;
+        },
+      );
+
+      windowManager.listeners.single.onWindowMinimize();
+      await tester.pump();
+      globalState.backgroundMode.value = true;
+      await tester.pump();
+
+      visible.complete(true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(
+        core.reads,
+        initialReads,
+        reason:
+            'a superseded visible result must not restart background polling',
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'a late active response after background restore cannot publish stale data',
+    (tester) async {
+      final container = await show(tester, live: _records(2));
+      final previous = container.read(connectionsProvider);
+      final pending = Completer<String>();
+      core.pending = pending.future;
+      await tester.pump(const Duration(seconds: 1));
+      expect(core.reads, greaterThan(1));
+
+      globalState.backgroundMode.value = true;
+      await tester.pump();
+      final next = Completer<String>();
+      core.pending = next.future;
+      globalState.backgroundMode.value = false;
+      await tester.pump();
+      await tester.pump();
+
+      pending.complete(jsonEncode({'connections': _records(99)}));
+      for (var i = 0; i < 10 && core.reads < 3; i++) {
+        await tester.pump();
+      }
+      expect(core.reads, greaterThanOrEqualTo(3));
+      expect(container.read(connectionsProvider), hasLength(2));
+
+      next.complete(jsonEncode({'connections': _records(3)}));
+      for (
+        var i = 0;
+        i < 20 && container.read(connectionsProvider).length != 3;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(container.read(connectionsProvider), hasLength(3));
+      expect(container.read(connectionsProvider), isNot(same(previous)));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('twenty rapid background restore cycles keep one refresh chain', (
+    tester,
+  ) async {
+    final container = await show(tester, live: _records(2));
+    for (var cycle = 0; cycle < 20; cycle++) {
+      globalState.backgroundMode.value = true;
+      await tester.pump();
+      final hiddenReads = core.reads;
+      await tester.pump(const Duration(seconds: 2));
+      expect(core.reads, hiddenReads);
+
+      globalState.backgroundMode.value = false;
+      await tester.pump();
+      await tester.pump();
+      expect(core.reads, hiddenReads + 1);
+      expect(
+        container
+            .read(connectionsProvider)
+            .every((item) => item.uploadSpeed == 0 && item.downloadSpeed == 0),
+        isTrue,
+      );
+    }
+    globalState.backgroundMode.value = true;
+    await tester.pump();
+    final stoppedReads = core.reads;
+    await tester.pump(const Duration(seconds: 2));
+    expect(core.reads, stoppedReads);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'a late active error after background restore cannot report stale failure',
+    (tester) async {
+      final container = await show(tester, live: _records(2));
+      final pending = Completer<String>();
+      core.pending = pending.future;
+      await tester.pump(const Duration(seconds: 1));
+      expect(core.reads, greaterThan(1));
+
+      globalState.backgroundMode.value = true;
+      await tester.pump();
+      final next = Completer<String>();
+      core.pending = next.future;
+      globalState.backgroundMode.value = false;
+      await tester.pump();
+      await tester.pump();
+
+      pending.completeError(StateError('stale IPC failure'));
+      for (var i = 0; i < 10 && core.reads < 3; i++) {
+        await tester.pump();
+      }
+      expect(core.reads, greaterThanOrEqualTo(3));
+      expect(container.read(connectionsProvider), hasLength(2));
+
+      next.complete(jsonEncode({'connections': _records(3)}));
+      for (
+        var i = 0;
+        i < 20 && container.read(connectionsProvider).length != 3;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(container.read(connectionsProvider), hasLength(3));
       expect(
         find.text(appLocalizations.uiRefreshFailedShowingTheLastSnapshot),
         findsNothing,
