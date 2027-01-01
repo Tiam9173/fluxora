@@ -1,0 +1,235 @@
+# Temporary manual diagnostic. The workflow SHA and source SHA are intentionally distinct.
+name: R47.6.4 macOS tracked changes
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fluxora-r47-6-4-macos-proof
+  cancel-in-progress: false
+
+jobs:
+  trace:
+    if: github.repository == 'Tiam9173/fluxora' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: arm64, variant: default, go: '1.25.14', rust: aarch64-apple-darwin}
+          - {arch: amd64, variant: default, go: '1.25.14', rust: x86_64-apple-darwin}
+          - {arch: amd64, variant: compatible, go: '1.20.14', rust: x86_64-apple-darwin}
+    env:
+      BASE: 'd091c30f1c0cf6c2de77947ac77d65a7a1e3aaa2'
+      ARCH: ${{ matrix.arch }}
+      VARIANT: ${{ matrix.variant }}
+      APP_ENV: pre
+      APP_VERSION: '1.1.5'
+      APP_BUILD_NAME: '1.1.5'
+      SHOULD_RELEASE: 'false'
+      SHOULD_SIGN: 'false'
+      SENTRY_BACKEND: none
+      SENTRY_DSN: ''
+      IPINFO_TOKEN: ''
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+    steps:
+      - name: Check out the audited source, not the workflow commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: d091c30f1c0cf6c2de77947ac77d65a7a1e3aaa2
+          fetch-depth: 1
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Verify clean baseline and prepare metadata-only checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          grep -Eq '^version:[[:space:]]*1\.1\.5\+2026123102[[:space:]]*$' pubspec.yaml
+          mkdir "$RUNNER_TEMP/r4764"
+          cat > "$RUNNER_TEMP/r4764-check.py" <<'PY'
+          import hashlib, json, os, pathlib, re, subprocess, sys
+          P = pathlib.Path
+          env = os.environ
+          out = P(env["RUNNER_TEMP"]) / "r4764"
+          base, arch, variant = env["BASE"], env["ARCH"], env["VARIANT"]
+          stage = sys.argv[1]
+          def sha(b):
+              return hashlib.sha256(b).hexdigest()
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+          def require(ok, message):
+              if not ok:
+                  raise SystemExit(message)
+          def write(name, obj):
+              (out / name).write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n")
+          def filehash(path):
+              p = P(path)
+              return sha(p.read_bytes()) if p.is_file() and not p.is_symlink() else None
+          metadata = out / "provenance.json"
+          require(git("rev-parse","HEAD").decode().strip() == base, "Source revision changed")
+          tool = "tool/record_build_provenance.py"
+          require(filehash(tool) == "47df1f6232b2b1eed730f5519bec3da9e3ce6fa86946a920ee8d95f90d9a385d", "Recorder changed")
+          subprocess.run([sys.executable, "-I", "-B", tool, "--output", str(metadata),
+                          "--stage", stage, "--expected-sha", base, "--platform", "macos",
+                          "--arch", arch, "--variant", variant], check=True)
+          record = json.loads(metadata.read_text())["checkpoints"][-1]
+          tracked = record["tracked_changes"]
+          changed = {os.fsdecode(x) for x in git("diff", "--no-renames", "--name-only", "-z", "HEAD", "--").split(b"\0") if x}
+          errors = []
+          if changed != {f["path"] for f in tracked}:
+              errors.append("status-vs-diff")
+          if git("diff", "--cached", "--name-only", "-z"):
+              errors.append("index-changed")
+          if git("diff", "HEAD", "--summary", "--no-renames", "--"):
+              errors.append("mode-or-type-or-path-change")
+          expected_lock = "4893536a36116e3d2a09e6fc23167115a6abd3c5e8123ad65a313aca7f81896b"
+          lock = filehash("macos/Podfile.lock")
+          manifest = filehash("macos/Pods/Manifest.lock")
+          if lock != expected_lock:
+              errors.append("pod-lock-changed")
+          if stage in {"packaged","inventory"} and manifest != expected_lock:
+              errors.append("pods-manifest-mismatch")
+          plist = "macos/Runner/Info.plist"
+          compat = variant == "compatible"
+          plist_expected = ("c517c993d8a6a91870410607b50a1a24c1cb39639532b56b24d8d9b24b263c94"
+                            if compat and stage in {"packaged","inventory"}
+                            else "589a295e8ea50913dd60d4a6583fe43da2c2e08664613a444b3f925e77d0c2bf")
+          if filehash(plist) != plist_expected:
+              errors.append("unexpected-plist")
+          source_hash = re.compile(rb"(?m)^String _\$\w+Hash\(\) =>[ \t\r\n]*r'([a-f0-9]{40})';[ \t]*\r?$")
+          def hashes(data):
+              return [m[1] for m in source_hash.finditer(data)]
+          def normalized(data):
+              return source_hash.sub(lambda m: m[0].replace(m[1], b"0" * 40), data)
+          results = []
+          for f in tracked:
+              path = f["path"]
+              kind = "review-required"
+              row = {**f}
+              regular = f["status"] == " M" and f["sha256"] and P(path).is_file() and not P(path).is_symlink()
+              if regular:
+                  old = git("cat-file", "blob", "HEAD:" + path)
+                  row["head_sha256"] = sha(old)
+                  if re.fullmatch(r"lib/providers/generated/(app|config|state)\.g\.dart", path):
+                      new = P(path).read_bytes()
+                      before, after = hashes(old), hashes(new)
+                      if (sha(new) == f["sha256"] and before != after and len(before) == len(after)
+                              and normalized(old) == normalized(new)):
+                          kind = "riverpod-source-hash-only"
+                          row["literal_count"] = sum(a != b for a,b in zip(before, after))
+                  elif (path == "core/go.sum" and row["head_sha256"] == "fe563ec8fab86da004fd5fbf3ff51f37a5e4692072e72a1d8cb70c48eb1022c3"
+                        and f["sha256"] == "9f1b521f990b02fd382fd067fbaa2e29cae6cb216d6c493e2a566d8c5a631c0a"):
+                      kind = "objx-checksum-only"
+                  elif path == plist and compat and stage in {"packaged","inventory"} and f["sha256"] == plist_expected:
+                      kind = "compatible-impeller-only"
+              row["kind"] = kind
+              results.append(row)
+              if kind == "review-required":
+                  errors.append("unclassified-change")
+          if stage in {"checkout","toolchain","dependencies"} and tracked:
+              errors.append("early-change")
+          if stage == "dart-generated" and any(r["kind"] != "riverpod-source-hash-only" for r in results):
+              errors.append("unexpected-generator-change")
+          if stage == "inventory":
+              inv = json.loads((out / "inventory.json").read_text())
+              if inv.get("workspace_revision") != base or inv.get("workspace_has_tracked_changes") is not bool(changed):
+                  errors.append("inventory-disagrees")
+          write("phase-" + stage + ".json", dict(source=base, workflow=env["GITHUB_SHA"], run=env["GITHUB_RUN_ID"],
+                attempt=env["GITHUB_RUN_ATTEMPT"], architecture=arch, variant=variant, stage=stage,
+                lock=lock, manifest=manifest, changes=results, errors=sorted(set(errors))))
+          if stage == "inventory":
+              stages = ["checkout","toolchain","dependencies","dart-generated","packaged","inventory"]
+              snapshots = [json.loads((out / ("phase-" + s + ".json")).read_text()) for s in stages]
+              issues = [s["stage"] for s in snapshots if s["errors"]]
+              if snapshots[-1]["changes"] != snapshots[-2]["changes"]:
+                  issues.append("post-package-drift")
+              if not tracked:
+                  issues.append("historical-dirty-flag-not-reproduced")
+              write("summary.json", dict(stages=stages, needs_review=issues,
+                    scope="new macOS reproduction only", source=base, workflow=env["GITHUB_SHA"]))
+              require(not issues, "Review the diagnostic JSON before drawing conclusions")
+          PY
+          python3 -I -B "$RUNNER_TEMP/r4764-check.py" checkout
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: '1.101.0'
+          targets: ${{ matrix.rust }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: '3.47.4'
+          cache: 'false'
+          pub-cache: 'false'
+
+      - name: Reproduce the pre build and collect checkpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/r4764"
+          snap() { python3 -I -B "$RUNNER_TEMP/r4764-check.py" "$1"; }
+          {
+            sw_vers
+            xcodebuild -version
+            pod --version
+            go version
+            rustc --version
+            flutter --version
+            dart --version
+          } > "$proof/versions.txt" 2>&1
+          flutter config --no-enable-swift-package-manager
+          snap toolchain
+          flutter pub get
+          snap dependencies
+          dart run build_runner build -d
+          snap dart-generated
+          args=(macos --arch "$ARCH" --env pre)
+          label="$BASE"
+          if [[ "$VARIANT" == compatible ]]; then
+            args+=(--compatible)
+            label="$BASE-compatible"
+          fi
+          dart setup.dart "${args[@]}"
+          snap packaged
+          python3 tool/measure_release_size.py \
+            --platform "macos-$ARCH" --label "$label" --artifact 'dist/*' \
+            --bundle 'build/macos/Build/Products/Release/*.app' --output "$proof/inventory.json"
+          snap inventory
+
+      - name: Keep checkpoints on partial failures
+        if: failure()
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/r4764-check.py" ]]; then
+            python3 -I -B "$RUNNER_TEMP/r4764-check.py" failure
+          fi
+
+      - name: Upload only diagnostic records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: r4764-${{ matrix.arch }}-${{ matrix.variant }}-attempt-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/r4764/provenance.json
+            ${{ runner.temp }}/r4764/phase-checkout.json
+            ${{ runner.temp }}/r4764/phase-toolchain.json
+            ${{ runner.temp }}/r4764/phase-dependencies.json
+            ${{ runner.temp }}/r4764/phase-dart-generated.json
+            ${{ runner.temp }}/r4764/phase-packaged.json
+            ${{ runner.temp }}/r4764/phase-inventory.json
+            ${{ runner.temp }}/r4764/phase-failure.json
+            ${{ runner.temp }}/r4764/inventory.json
+            ${{ runner.temp }}/r4764/summary.json
+            ${{ runner.temp }}/r4764/versions.txt
