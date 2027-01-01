@@ -327,6 +327,58 @@ class Build {
   }
 }
 
+Future<void> runMacosBuildWithPodLockGuard({
+  required File podfileLock,
+  required File manifestLock,
+  required Future<void> Function() prepare,
+  required Future<void> Function() installPods,
+  required Future<void> Function() package,
+}) async {
+  final initialLock = await _readNonEmptyPodLock(podfileLock);
+  await prepare();
+  await installPods();
+  await _verifyPodLockState(initialLock, podfileLock, manifestLock);
+  await package();
+  await _verifyPodLockState(initialLock, podfileLock, manifestLock);
+}
+
+Future<List<int>> _readNonEmptyPodLock(File file) async {
+  if (!await file.exists()) {
+    throw StateError('macOS Podfile.lock is missing');
+  }
+  final bytes = await file.readAsBytes();
+  if (bytes.isEmpty) {
+    throw StateError('macOS Podfile.lock is empty');
+  }
+  return bytes;
+}
+
+Future<void> _verifyPodLockState(
+  List<int> initialLock,
+  File podfileLock,
+  File manifestLock,
+) async {
+  final currentLock = await _readNonEmptyPodLock(podfileLock);
+  if (!_sameBytes(initialLock, currentLock)) {
+    throw StateError('macOS Podfile.lock changed during packaging');
+  }
+  if (!await manifestLock.exists()) {
+    throw StateError('macOS Pods/Manifest.lock is missing');
+  }
+  final manifest = await manifestLock.readAsBytes();
+  if (!_sameBytes(currentLock, manifest)) {
+    throw StateError('macOS Pods/Manifest.lock does not match Podfile.lock');
+  }
+}
+
+bool _sameBytes(List<int> left, List<int> right) {
+  if (left.length != right.length) return false;
+  for (var index = 0; index < left.length; index++) {
+    if (left[index] != right[index]) return false;
+  }
+  return true;
+}
+
 class BuildCommand extends Command {
   Target target;
 
@@ -459,7 +511,10 @@ class BuildCommand extends Command {
   }
 
   Future<void> _getMacosDependencies() async {
-    await Build.exec(Build.getExecutable('npm install -g appdmg'));
+    await Build.exec(
+      Build.getExecutable('npm install -g appdmg'),
+      name: 'install appdmg',
+    );
   }
 
   Future<void> _setMacOSImpeller(bool enable) async {
@@ -827,24 +882,30 @@ class BuildCommand extends Command {
         );
         return;
       case Target.macos:
-        await _getMacosDependencies();
-        await _setMacOSImpeller(!compatible);
-        await Build.exec(
-          Build.getExecutable('rm -rf Pods Podfile.lock'),
-          workingDirectory: 'macos',
-        );
-        await Build.exec(Build.getExecutable('flutter pub get'));
-        await Build.exec(
-          Build.getExecutable('pod install --repo-update'),
-          workingDirectory: 'macos',
-        );
-        _buildDistributor(
-          target: target,
-          targets: 'dmg',
-          args: ' --description $desc',
-          env: env,
-          suffix: appAssetSuffix,
-          compatible: compatible,
+        await runMacosBuildWithPodLockGuard(
+          podfileLock: File(join('macos', 'Podfile.lock')),
+          manifestLock: File(join('macos', 'Pods', 'Manifest.lock')),
+          prepare: () async {
+            await _getMacosDependencies();
+            await _setMacOSImpeller(!compatible);
+            await Build.exec(
+              Build.getExecutable('flutter pub get'),
+              name: 'flutter pub get',
+            );
+          },
+          installPods: () => Build.exec(
+            Build.getExecutable('pod install --deployment'),
+            name: 'pod install --deployment',
+            workingDirectory: 'macos',
+          ),
+          package: () => _buildDistributor(
+            target: target,
+            targets: 'dmg',
+            args: ' --description $desc',
+            env: env,
+            suffix: appAssetSuffix,
+            compatible: compatible,
+          ),
         );
         return;
     }
