@@ -129,7 +129,7 @@ Mihomo(Clash Meta) 코어 위에 Flutter 로 구축했고, 데스크톱과 모�
 
 패키지는 **[GitHub Releases](https://github.com/Tiam9173/fluxora/releases)** 에 `Fluxora-<version>-<platform>` 형식으로 배포됩니다.
 
-현재 정식 버전은 **[v1.1.2](https://github.com/Tiam9173/fluxora/releases/tag/v1.1.2)** 입니다. 소스의 버전 표기가 패키지가 이미 배포되었다는 뜻은 아닙니다. 실제 상태와 다운로드는 Releases 를 확인하세요.
+[최신 정식 버전](https://github.com/Tiam9173/fluxora/releases/latest)에서 설치 파일을 다운로드하세요. 소스 코드의 버전 번호는 출시 전에 변경될 수 있습니다.
 
 | 플랫폼 | 제공 형식 | 아키텍처 |
 |---|---|---|

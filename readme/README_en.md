@@ -72,7 +72,7 @@ Please visit the **[[Releases]](https://github.com/Tiam9173/fluxora/releases)** 
 * **Cross-Platform Desktop**: 
 **Windows 8.1+:** (x64/arm64)
 **Linux Kernel 5.4+:** (x64/arm64)
-**macOS 10.15+:** (Intel/Apple Silicon)
+**macOS 12.0+:** (Intel/Apple Silicon)
 * **Android 8.0+:** Android (ARMv8/ ARMv7/ x86_64/ Universal) 
 * **Android TV:** Fully adapted, optional ARMv7 32-bit
 * **HarmonyOS NEXT:** Supported via [[ZhuoYiTong]](https://harmonyos.cool/android-app)

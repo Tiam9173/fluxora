@@ -129,7 +129,7 @@ Open **Settings → Theme → App icon**; the icon variant and the page theme ar
 
 Packages are published on **[GitHub Releases](https://github.com/Tiam9173/fluxora/releases)**, named `Fluxora-<version>-<platform>`.
 
-The current stable release is **[v1.1.2](https://github.com/Tiam9173/fluxora/releases/tag/v1.1.2)**. The version string in the source tree does not mean a package was published — check Releases for the actual state and downloads.
+Download the [latest stable release](https://github.com/Tiam9173/fluxora/releases/latest). The source version may change before a build is published.
 
 | Platform | Formats | Architectures |
 |---|---|---|
